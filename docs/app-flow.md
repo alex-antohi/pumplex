@@ -1,6 +1,6 @@
 # PUMPLEX app flow
 
-Date: 22 November 2026. Status: draft v10 (matches the code on `main`, with D50–D54).
+Date: 22 November 2026. Status: draft v10 (matches the code on `main`, with D50–D54, D93-D99, D110).
 Read with [decisions.md](decisions.md) (it wins), [app-brief.md](app-brief.md), [data-schema.md](data-schema.md),
 `pumplex.drawio` and [docs/moodboard/](moodboard/README.md).
 
@@ -160,12 +160,12 @@ screen. There they have no BACK / NEXT and every change saves at once. BACK / NE
 
 There is no hub screen (D49), no bottom bar and no menu (D59). The app opens on the workout (§4.2).
 
-- **Level and XP bar:** in the PUMPLEX bar on the workout.
+- **Level and XP bar:** in the PUMPLEX bar on the workout. The level title shows right of the PUMPLEX logo (D96). A small arrow on the bar opens the lifter profile.
 - **Lifter profile** (D59, D62): tap the lifter in the world, or the level bar. The workout and the lifter
   shrink into a square tile at the top left that shows only the arena (D61).
   - Beside it: the **last-session tile** (date, sets, XP). Under them: the **lifter editor**, starting on BODY.
   - **The lifter editor** is the setup screen of one property, without BACK / NEXT (D60): BODY (the character
-    screen, in a card), CLASS (the class card with the difficulty slider) or AREA (the area card). It is a vertical
+    screen, in a card), CLASS (the class card with the difficulty slider) or AREA (the area card, with a row of 5 mark colour buttons, D110: NATURAL, and SKY, ORANGE, VIOLET and PINK from levels 5, 10, 15 and 20). It is a vertical
     carousel (D63): flick up for the next property, down for the one before, round and round (down from BODY is
     AREA); like the sideways carousels it reacts to the flick and slides the next one in (D64); small bars at its
     right edge show which. Every change
@@ -224,12 +224,20 @@ owner's rules ([decisions.md](decisions.md)).
   - TAP THE OBJECT: one working set of the exercise shown in the carousel.
   - HOLD THE OBJECT: take the last set back.
   - Each set plays the object's hit frames and shakes the scene in hard steps (320 ms). A starburst
-    says "+1 SET", or the area's stamp on every 5th set. There is no CRUSHED (D52).
+    says "+n XP" (D95). On every 5th set it shows the area's stamp, with the XP under it.
+    The first set of the day says "FIRST SET!". A critical set says "CRITICAL!" (D94).
+    A set after the 10th of one exercise shows a grey burst with "+1 SET" and "0 XP".
+    There is no CRUSHED (D52).
+  - The exercise card shows the mastery row under the chips: 5 bolts and the lifetime set count (D99).
+  - On the first day, Today starts with 3 starter moves of the class (D98).
   - The marks stay in the world, in the area's mark style, in groups of five. Once every mark spot is
     used, the marks start again at the first spot in a new colour per lap (sky, orange, violet, pink;
-    the first round is all one colour, D75),
+    the first round is all one colour, D75; with a mark colour picked, the first round has that colour and the
+    later laps use lime and the other lap colours, D110),
     and the number of sets shows in the top corner of the world (D74).
   - The carousel never moves on by itself.
+- **Recap card** (D97): on the first open after a training day, LAST TIME shows the sets and XP of that day. A tap closes it. It closes by itself after 4 seconds. It shows once per training day.
+- **Recap card** (D97): on the first open after a training day, LAST TIME shows the sets and XP of that day. A tap closes it. It closes by itself after 4 seconds. It shows once per training day.
 - **Over the sky:** the area's tap hint.
 - **Tip:** on the first workout, until the first set, a tag says "Only working sets count".
 - No sound (D41).
@@ -244,8 +252,8 @@ The numbers come from [rules.md](rules.md) (draft v1). They are all in `lib/game
 
 | Source | XP |
 |---|---|
-| Working set | 10 × difficulty multiplier (1.0 → 2.0, 6 modes). No targets (D52): only the first 10 sets of one exercise a day count; after that 0. |
-| Critical set | 3% chance, ×2, "CRITICAL SET!!!". The roll is repeatable (seed: date, exercise, set number). |
+| Working set | 10 × difficulty multiplier (1.0 → 2.0, 6 modes). No targets (D52): only the first 10 sets of one exercise a day count; after that 0. A loaded move pays the full mode rate (D93). |
+| Critical set | 8% chance, ×3 (D94). The burst says "CRITICAL!". There is no snackbar. The roll is repeatable (seed: date, exercise, set number). |
 | First set of the day | +50. |
 | Legacy | 150 for each old-app workout day (beta). |
 | Old streak bonus | No new streak XP (D34). The bonus that old sessions had is saved once as `streak` XP events. |
@@ -256,9 +264,10 @@ The numbers come from [rules.md](rules.md) (draft v1). They are all in `lib/game
   Legacy XP and the old streak and achievement XP are saved XP events.
 - Level curve (Habitica): 25 × L for levels 1–4, 150 at level 5, then
   round((0.25 L² + 10 L + 139.75) / 10) × 10. Level 30 needs 660 (D19: the formula wins).
-- A level-up shows the freeze-frame intro card with only "LEVEL n" (no joke line, D74).
-- A level gives only the level and its title. There is no gear (D38) and there are no achievements (D35).
-- Not built yet (later in rules.md): mastery stars, the difficulty climb, character stats,
+- A level-up shows the freeze-frame intro card with "LEVEL n". It adds the new title on a title level, or a joke line on the other levels (D96).
+- A level gives a level title (D96) and, at levels 5, 10, 15 and 20, a mark colour (D110). There is no gear (D38) and there are no achievements (D35).
+- Mastery is built (D99): 5 bolts per move, from its lifetime sets. It gives no XP.
+- Not built yet (later in rules.md): the difficulty climb, character stats,
   bounties, new game+. Embers are part of the streak, so they are gone (D34).
 - Each session stores the class, difficulty and area it used, and the exercises with sets, so its XP
   stays the same when the profile changes later (for example, after joining a gym).

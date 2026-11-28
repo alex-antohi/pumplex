@@ -46,6 +46,7 @@ erDiagram
         string classId "current"
         string difficultyId "current"
         string areaId "current"
+        string ink "default natural; natural | sky | orange | violet | pink (D110)"
         string createdAt
     }
     CHARACTER {
@@ -80,6 +81,7 @@ erDiagram
     SESSION_EXERCISE {
         string exerciseId "free-exercise-db id"
         int sets "working sets done"
+        bool loaded "optional, true when the move was a loaded move at its first set (D93)"
         list log "SET_LOG per set, weighted moves only (D84)"
     }
     EXERCISE {
@@ -134,6 +136,8 @@ The app migrates each one once (§5.2, §5.3).
 | `my_gear_v1` | "My gear" (D89): `{added: [tool ids], removed: [tool ids]}`, the lifter's changes to the class gear (TOOL word ids, `lib/game/chalk.dart`). A save without it means the class gear only. |
 | `custom_exercises_v1` | List of forged moves (D72, `lib/game/forge.dart`): `{id: "custom_<n>", words: ["<row>.<id>", ...], muscle, nickname?}`. They join the exercise list at start. UI data: not in the backup file yet. |
 | `workout_filter_v1`, `workout_variants_v1`, `workout_card_v1` | UI state of the workout (D75, D76): the last filter, the exercises picked per card, the card picked. Not in the backup. |
+| `recap_seen_v1` | The date of the last recap card shown (D97). Not in the backup. |
+| `recap_seen_v1` | The date of the last recap card shown (D97). Not in the backup. |
 | `old_exercises_v0_backup` | Written once by §5.6: the old `sessions_v3` text. |
 | `gear_v1`, `chaos`, `cel`, `sound` | **Removed** (D38–D41). The app deletes these keys on every start. |
 | `class_ids_v0_backup` | Written once by the class id migration (§5.2): the old `profile_v1` and `sessions_v3` text. |

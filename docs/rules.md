@@ -5,7 +5,7 @@ Read with [data-schema.md](data-schema.md) and [decisions.md](decisions.md) (D19
 Every number below is in one constants file, `lib/game/rules.dart`, so it is easy to tune.
 The numbers per difficulty mode are in [app-flow.md](app-flow.md) §3.
 
-In the app now: §1 (except bounties), §2 (except loot drops and new game+).
+In the app now: §1 (except bounties), §2 (except loot drops and new game+), §4.1 mastery (D99).
 Removed on 22 Nov 2026: the streak and embers of §3 (D34) and achievements (D35).
 Removed on 22 Nov 2026: gear and loot, §6 (D38).
 Not built yet: §4 and §5.
@@ -36,7 +36,7 @@ the user.** So there is no HP loss, no lost XP and no dropped currency.
 
 **Order of calculation for one set:**
 
-1. Base = 10 × XP rate. The rate is the lower of the mode's multiplier and the multiplier of mode n, where n is the exercise's difficulty score 1-6 (D71, D77, D91). A set saved before D91 has no score and keeps the mode's multiplier.
+1. Base = 10 × XP rate. The rate is the lower of the mode's multiplier and the multiplier of mode n, where n is the exercise's difficulty score 1-6 (D71, D77, D91). A set saved before D91 has no score and keeps the mode's multiplier. A loaded move uses the mode's multiplier with no score cap (D93). The day's entry saves `loaded` with its first set.
 2. If the set number (for this exercise, on this day) is above 10: 0. There are no targets (D52).
 3. Critical roll (8%): × 3.
 4. Round to a whole number.
@@ -67,7 +67,7 @@ Pace (a typical session is about 15 sets, or about 200 XP):
 - About 1 level per session around level 10.
 - About 1 level per week (3 to 4 sessions) around level 40.
 
-**Level-up:** a big animation (the freeze-frame card with the level title). No loot drop: gear is removed (D38). The body does not change; the sliders stay as the user set them.
+**Level-up:** a big animation (the freeze-frame card). It shows the new title on a title level (1, 3, 6, 10, 15, 20, 25, 30, 40, 50), else a joke line (D96). At levels 5, 10, 15 and 20 it names a new mark colour (D110). No loot drop: gear is removed (D38). The body does not change; the sliders stay as the user set them.
 
 **Level 50: new game+** (Habitica rebirth, Gloomhaven retirement). Optional. The level goes back to 1. The character keeps a cosmetic badge and gets + 10% XP for each completed run (max + 30%).
 
@@ -82,11 +82,11 @@ There are no kilos or reps, so progress comes from sets and consistency.
 
 **Since D52 there are no set targets.** The ideas below used targets, so they need a new rule before anyone builds them. Ask the owner.
 
-### 4.1 Exercise mastery (Gloomhaven checkmarks)
+### 4.1 Exercise mastery (built, D99)
 
-- A session where an exercise reaches its set target gives that exercise 1 checkmark.
-- 3 checkmarks = 1 mastery star. Max 5 stars per exercise.
-- Stars show on the exercise card.
+- A move has 5 mastery marks. It earns them at 10, 50, 100, 250 and 500 lifetime sets of the move, over all its variations.
+- Mastery gives no XP and never goes down.
+- The marks show as bolts on the exercise card, with the set count.
 
 ### 4.2 No progress → swap
 

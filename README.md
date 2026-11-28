@@ -46,9 +46,17 @@ The plan is in [docs/app-brief.md](docs/app-brief.md) and
   one big class card, both ways, round and round, D46), starting area (a swipe
   card too) and the summary. The freeze-frame intro card shows on level-ups.
 - XP from [docs/rules.md](docs/rules.md): sets × difficulty (no targets,
-  the first 10 sets of an exercise a day count), 3% critical sets, +50 for
+  the first 10 sets of an exercise a day count), 8% critical sets (x3, D94), +50 for
   the first set of
-  the day. Habitica level curve. A level gives a level title.
+  the day. A loaded move pays the full mode rate (D93). The burst shows the XP,
+  FIRST SET! on the first set, and a grey burst after set 10 (D95).
+  Habitica level curve. A level gives a level title (10 titles up to level 50,
+  shown right of the PUMPLEX logo, D96). The level-up card shows the new title,
+  or a joke line on the other levels.
+  Levels 5, 10, 15 and 20 open mark colours (D110).
+  A recap card shows LAST TIME on the first open after a training day (D97).
+  The first day starts with 3 starter moves in Today (D98).
+  Each move has 5 mastery bolts, from its lifetime sets (D99).
   No gear (D38), no streak bonus and no achievements (D34, D35). The XP
   that the streak and achievements gave before stays.
 - **Old-app data:** a one-time upgrade saves a backup file first, then
