@@ -14,6 +14,7 @@ import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
+import 'views/area_life.dart';
 import 'views/ink_row.dart';
 import 'views/intro.dart';
 import 'views/lifter_editor.dart';
@@ -535,10 +536,14 @@ class _GameShellState extends State<GameShell> {
             areaId: _areaId,
             classId: _classId,
             editing: _editing,
-            onPick: (id) => setState(() {
-              _areaId = id;
-              _areaPicked = true;
-            }),
+            onPick: (id) {
+              // The lifter jumps out of the old area and lands in the new one.
+              if (id != _areaId) LifterFx.jump.value++;
+              setState(() {
+                _areaId = id;
+                _areaPicked = true;
+              });
+            },
             onBack: _back,
             onNext: () => _go(Scene.summary),
           ),

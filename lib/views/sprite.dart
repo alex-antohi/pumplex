@@ -4,6 +4,7 @@
 // tools/moodboard/looks.mjs (docs/moodboard/looks). Pixel art only scales with
 // nearest-neighbour sampling (FilterQuality.none).
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import '../game/content.dart';
 import '../game/model.dart';
 import '../game/rules.dart';
 import '../pumplex.dart';
+import 'area_life.dart';
 
 /// The body atlas: 260×640 px, 52×64 cells. Column = fat (0, 25, 50, 75,
 /// 100). Rows 0-4 = male muscle 0..100, rows 5-9 = female, same order.
@@ -226,11 +228,51 @@ class CharacterSprite extends StatefulWidget {
 }
 
 class _CharacterSpriteState extends State<CharacterSprite>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final _bounce = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),
   );
+
+  /// The flex on a new set (350 ms) and the area-swap jump (760 ms).
+  late final _flex = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
+  late final _jump = AnimationController(vsync: this, duration: const Duration(milliseconds: 760));
+
+  /// The breath: step 0..3 of a 3 s loop (rest, rest, up, up). A Timer, not a
+  /// ticker: no frames are scheduled between the steps.
+  final _breath = ValueNotifier<int>(0);
+  Timer? _breathTimer;
+  bool _still = false;
+
+  @override
+  void initState() {
+    super.initState();
+    LifterFx.flex.addListener(_onFlex);
+    LifterFx.jump.addListener(_onJump);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = !LifeFx.on(context);
+    if (_still) {
+      _breathTimer?.cancel();
+      _breathTimer = null;
+      _breath.value = 0;
+      _flex.value = 0;
+      _jump.value = 0;
+    } else {
+      _breathTimer ??= Timer.periodic(const Duration(milliseconds: 750), (_) => _breath.value = (_breath.value + 1) % 4);
+    }
+  }
+
+  void _onFlex() {
+    if (!_still && mounted) _flex.forward(from: 0);
+  }
+
+  void _onJump() {
+    if (!_still && mounted) _jump.forward(from: 0);
+  }
 
   @override
   void didUpdateWidget(CharacterSprite old) {
@@ -244,6 +286,12 @@ class _CharacterSpriteState extends State<CharacterSprite>
 
   @override
   void dispose() {
+    LifterFx.flex.removeListener(_onFlex);
+    LifterFx.jump.removeListener(_onJump);
+    _breathTimer?.cancel();
+    _breath.dispose();
+    _flex.dispose();
+    _jump.dispose();
     _bounce.dispose();
     super.dispose();
   }
@@ -304,14 +352,29 @@ class _CharacterSpriteState extends State<CharacterSprite>
               ),
             Positioned(
               bottom: pedestal * 0.45,
-              child: AnimatedBuilder(
-                animation: _bounce,
-                builder: (context, child) => Transform.scale(
-                  alignment: Alignment.bottomCenter,
-                  scaleX: 1 + 0.08 * sin(_bounce.value * pi),
-                  scaleY: 1 - 0.06 * sin(_bounce.value * pi),
-                  child: child,
-                ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+              AnimatedBuilder(
+                animation: Listenable.merge([_bounce, _flex, _jump, _breath]),
+                builder: (context, child) {
+                  final rows = heightRows(widget.character.height).length;
+                  final m = lifterPose(
+                    bounce: _bounce.value,
+                    flex: _flex.isAnimating ? _flex.value : 0,
+                    jump: _jump.isAnimating ? _jump.value : 0,
+                    breath: _breath.value,
+                    rows: rows,
+                    px: s,
+                    drop: MediaQuery.sizeOf(context).height,
+                  );
+                  return Transform(
+                    key: const ValueKey('lifter-body'),
+                    alignment: Alignment.bottomCenter,
+                    transform: Matrix4.translationValues(0, m.dy, 0)..scaleByDouble(m.sx, m.sy, 1, 1),
+                    child: child,
+                  );
+                },
                 // The height model: rows added or taken out (D64).
                 child: Stack(
                   children: [
@@ -327,6 +390,21 @@ class _CharacterSpriteState extends State<CharacterSprite>
                       ),
                   ],
                 ),
+              ),
+              // Impact lines and landing dust: not squashed with the body.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: LifterFxPainter(
+                      px: s,
+                      flex: _flex,
+                      jump: _jump,
+                      repaint: Listenable.merge([_flex, _jump]),
+                    ),
+                  ),
+                ),
+              ),
+                ],
               ),
             ),
           ],
