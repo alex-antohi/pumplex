@@ -170,15 +170,27 @@ class ModChips extends StatelessWidget {
   Widget _chip(Pal p, String id, String label, {required bool selected, required ({CatalogExercise v, bool exact})? target}) {
     final off = !selected && target == null;
     final jump = target != null && !target.exact;
-    return PickChip(
-      id: id,
-      label: label,
+    return Semantics(
+      button: true,
       selected: selected,
-      color: p.lime,
-      line: jump ? 1 : 2,
-      opacity: off ? 0.3 : jump ? 0.7 : 1,
       enabled: !off,
-      onTap: target == null ? null : () => onPick(target.v.id),
+      child: Pressable(
+        key: ValueKey(id),
+        onTap: target == null ? null : () => onPick(target.v.id),
+        shift: jump ? 1 : 2,
+        child: Opacity(
+          opacity: off ? 0.3 : jump ? 0.7 : 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: selected ? p.lime : p.panel,
+              border: Border.all(color: p.ink, width: jump ? 1 : 2),
+              boxShadow: selected ? [BoxShadow(color: p.ink, offset: Offset(2, 2))] : null,
+            ),
+            child: Text(label.toUpperCase(), style: display(13, selected ? p.on : p.ink)),
+          ),
+        ),
+      ),
     );
   }
 }

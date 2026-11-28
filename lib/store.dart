@@ -528,6 +528,23 @@ class LogStore extends ChangeNotifier {
     if (_prefs.getString(pickedCardKey) != key) _prefs.setString(pickedCardKey, key);
   }
 
+  /// The CHALK picker's two folds, open or closed: `{"vibe":bool,"move":bool}`.
+  /// Null until the lifter taps a header; then it wins over the difficulty
+  /// default. UI state only: not in the backup.
+  static const chalkFoldsKey = 'chalk_folds_v1';
+  ({bool vibe, bool move})? get chalkFolds {
+    final raw = _prefs.getString(chalkFoldsKey);
+    if (raw == null) return null;
+    try {
+      final j = jsonDecode(raw);
+      if (j is Map && j['vibe'] is bool && j['move'] is bool) return (vibe: j['vibe'] as bool, move: j['move'] as bool);
+    } catch (_) {}
+    return null;
+  }
+
+  void setChalkFolds({required bool vibe, required bool move}) =>
+      _prefs.setString(chalkFoldsKey, jsonEncode({'vibe': vibe, 'move': move}));
+
 
   /// The CHALK line (D72): the words picked in the search, one per row
   /// (`<row>.<id>`, lib/game/chalk.dart). While it has words, the cards are
