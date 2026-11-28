@@ -237,7 +237,6 @@ owner's rules ([decisions.md](decisions.md)).
     and the number of sets shows in the top corner of the world (D74).
   - The carousel never moves on by itself.
 - **Recap card** (D97): on the first open after a training day, LAST TIME shows the sets and XP of that day. A tap closes it. It closes by itself after 4 seconds. It shows once per training day.
-- **Recap card** (D97): on the first open after a training day, LAST TIME shows the sets and XP of that day. A tap closes it. It closes by itself after 4 seconds. It shows once per training day.
 - **Over the sky:** the area's tap hint.
 - **Tip:** on the first workout, until the first set, a tag says "Only working sets count".
 - No sound (D41).
