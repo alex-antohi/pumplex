@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +12,7 @@ import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
+import 'package:gym_app/pumplex.dart' show PickChip;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
@@ -75,7 +77,71 @@ void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+  setUpAll(() async {
+    exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
+    // The app's fonts, not the test font (every glyph 1 em): the chip lines
+    // (D106) depend on the real text widths.
+    await _loadAppFonts();
+  });
+
+  group('chip lines (D106)', () {
+    const label = 40.0;
+    test('a group that fits joins the line; the gap between groups is wider', () {
+      final lines = packChipLines(const [
+        ChipGroupSize(0, [50, 50]), // 106
+        ChipGroupSize(label, [60]), // 106; 106 + 14 + 106 = 226
+      ], 226);
+      expect(lines, [
+        [const ChipSegment(0, 0, 2), const ChipSegment(1, 0, 1, label: true)],
+      ]);
+    });
+    test('a group that does not fit starts a new line', () {
+      final lines = packChipLines(const [
+        ChipGroupSize(0, [50, 50]),
+        ChipGroupSize(label, [60]),
+      ], 225);
+      expect(lines, [
+        [const ChipSegment(0, 0, 2)],
+        [const ChipSegment(1, 0, 1, label: true)],
+      ]);
+    });
+    test('a group wider than a line starts a new line and wraps chip by chip, its label with its first chip', () {
+      final lines = packChipLines(const [
+        ChipGroupSize(0, [80]),
+        ChipGroupSize(label, [100, 100, 100, 100]),
+        ChipGroupSize(0, [30]),
+      ], 250);
+      expect(lines, [
+        [const ChipSegment(0, 0, 1)],
+        [const ChipSegment(1, 0, 1, label: true)], // 40 + 6 + 100 + 6 + 100 = 252 > 250
+        [const ChipSegment(1, 1, 3)],
+        [const ChipSegment(1, 3, 4), const ChipSegment(2, 0, 1)], // the next group joins the last line
+      ]);
+    });
+    test('the groups and chips keep their order; a chip wider than the line gets a line of its own', () {
+      final lines = packChipLines(const [
+        ChipGroupSize(0, [300, 20]),
+        ChipGroupSize(0, [20]),
+        ChipGroupSize(0, []), // no chips: nothing
+        ChipGroupSize(0, [20]),
+      ], 200);
+      final order = [for (final l in lines) for (final s in l) for (var i = s.from; i < s.to; i++) (s.group, i)];
+      expect(order, [(0, 0), (0, 1), (1, 0), (3, 0)]);
+      expect(lines.first, [const ChipSegment(0, 0, 1)]);
+      expect(lines.length, 2);
+    });
+    test('a self-describing group has no label; the others have one', () {
+      expect(chipGroupNamesItself('BANDS', ['NO BANDS', 'BANDS']), isTrue);
+      expect(chipGroupNamesItself('Chains', ['no chains', 'CHAINS']), isTrue);
+      expect(chipGroupNamesItself('BENZI', ['FĂRĂ BENZI', 'BENZI']), isTrue);
+      expect(chipGroupNamesItself('STANCE', ['STANDARD', 'NARROW STANCE', 'WIDE STANCE']), isFalse);
+      expect(chipGroupNamesItself('BAND', ['NO BANDS', 'BANDS']), isFalse, reason: 'a whole word only');
+      expect(chipGroupNamesItself('GRIP', []), isFalse);
+    });
+    test('the chip area height: top gap, header, gaps, lines and the shadow room', () {
+      expect(chipFlowHeight(4, header: 14, chip: 27), 8 + 14 + 3 + 4 * 27 + 3 * 6 + 2);
+    });
+  });
 
   for (final id in areaArt.keys) {
     testWidgets('workout layout ($id): the set-count badge sits by the marks, in the world, off the object', (t) async {
@@ -193,7 +259,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout layout: a long chip row scrolls sideways; the carousel stays (D79)', (t) async {
+  testWidgets('workout layout: a long chip group wraps, no sideways scroll; a sideways drag on the chips swipes the carousel (D106)', (t) async {
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
     final prefs = await SharedPreferences.getInstance();
@@ -210,18 +276,37 @@ void main() {
     await _frames(t);
     final full = exerciseCatalog.byKey[g.key] ?? g;
     final axis = full.axesFor(store.variantFor(g)).reduce((a, b) => b.$2.length > a.$2.length ? b : a).$1;
-    final row = find.byKey(ValueKey('mod-row-${axis.id}'));
-    expect(row, findsOneWidget);
-    ScrollPosition pos() => t.state<ScrollableState>(find.descendant(of: row, matching: find.byType(Scrollable)).first).position;
-    expect(pos().maxScrollExtent, greaterThan(0), reason: 'the row is wider than the screen');
-    await t.drag(row, const Offset(-200, 0));
+    expect(find.byKey(ValueKey('mod-row-${axis.id}')), findsOneWidget);
+    final area = find.byKey(const ValueKey('mod-area'));
+    final box = t.getRect(area);
+    // Only the area's own up / down scroll: no sideways one.
+    final scrolls = t.widgetList<Scrollable>(find.descendant(of: area, matching: find.byType(Scrollable)));
+    expect(scrolls, isNotEmpty);
+    for (final s in scrolls) {
+      expect(axisDirectionToAxis(s.axisDirection), Axis.vertical);
+    }
+    // The group is wider than a line, so its chips wrap: every chip whole,
+    // inside the card's margins, on more than one line.
+    final chips = find.descendant(
+      of: area,
+      matching: find.byWidgetPredicate((w) => switch (w.key) {
+            ValueKey<String>(:final value) => value.startsWith('mod-${axis.id}-'),
+            _ => false,
+          }),
+    );
+    final rects = [for (final e in chips.evaluate()) t.getRect(find.byKey(e.widget.key!))];
+    final width = rects.fold(0.0, (s, r) => s + r.width) + 6 * (rects.length - 1);
+    expect(width, greaterThan(box.width - 28), reason: 'the group is wider than a line');
+    for (final r in rects) {
+      expect(r.left, greaterThanOrEqualTo(box.left + 14 - 0.01));
+      expect(r.right, lessThanOrEqualTo(box.right - 14 + 0.01));
+    }
+    expect({for (final r in rects) r.top}.length, greaterThan(1), reason: 'the chips wrap');
+    // A sideways swipe on a chip moves the carousel (D66).
+    expect(store.pickedCard, store.variantFor(g).id);
+    await t.fling(chips.at(1), const Offset(-300, 0), 1000);
     await _frames(t, 10);
-    expect(pos().pixels, greaterThan(0), reason: 'the row scrolled');
-    expect(store.pickedCard, store.variantFor(g).id, reason: 'the carousel did not move');
-    // A swipe on the title still moves the carousel.
-    await t.fling(find.byKey(const ValueKey('exercise-title')), const Offset(-300, 0), 1000);
-    await _frames(t, 10);
-    expect(store.pickedCard, isNot(store.variantFor(g).id));
+    expect(store.pickedCard, isNot(store.variantFor(g).id), reason: 'the carousel moved');
     expect(t.takeException(), isNull);
   });
 
@@ -250,7 +335,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout layout: on a 360 x 790 dp phone three chip rows and the weight strip all show (D100)', (t) async {
+  testWidgets('workout layout: on a 360 x 790 dp phone all four chip groups of Barbell Squat and the weight strip show, no scroll (D100, D106)', (t) async {
     t.view.physicalSize = const Size(1080, 2372); // the owner's phone
     t.view.devicePixelRatio = 3;
     t.view.padding = const FakeViewPadding(top: 100); // the phone bars are hidden (D81)
@@ -258,25 +343,34 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('riptide').toJson())});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
-    const squat = 'Barbell_Squat'; // EQUIPMENT, STANCE, BANDS, and the weight strip
+    const squat = 'Barbell_Squat'; // EQUIPMENT, STANCE, BANDS, CHAINS, and the weight strip
     store.addToToday(squat);
     store.selectExercise(squat);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     final area = find.byKey(const ValueKey('mod-area'));
-    final rows = find.descendant(
+    ScrollPosition pos() => t.state<ScrollableState>(find.descendant(of: area, matching: find.byType(Scrollable)).first).position;
+    final chips = find.descendant(
       of: area,
       matching: find.byWidgetPredicate((w) => switch (w.key) {
-            ValueKey<String>(:final value) => value.startsWith('mod-row-'),
+            ValueKey<String>(:final value) => RegExp(r'^mod-(equip|stance|bands|chains)-').hasMatch(value),
             _ => false,
           }),
     );
-    // The squat has a fourth row (CHAINS): it is under the fold, by scroll.
-    expect(t.widgetList(rows).length, greaterThanOrEqualTo(3));
+    // State A, no set yet: the four groups (D106) show whole, with no
+    // scroll, above the strip.
+    for (final axis in ['equip', 'stance', 'bands', 'chains']) {
+      expect(find.descendant(of: area, matching: find.byKey(ValueKey('mod-row-$axis'))), findsOneWidget);
+    }
+    expect(t.widgetList(chips).length, 5 + 3 + 2 + 2);
+    expect(pos().maxScrollExtent, 0, reason: 'all the chips fit');
     final box = t.getRect(area);
     final strip = t.getRect(find.byKey(const ValueKey('log-strip')));
-    // The first three rows are complete, above the strip.
-    expect(t.getRect(rows.at(2)).bottom, lessThanOrEqualTo(box.bottom));
+    for (final e in chips.evaluate()) {
+      final r = t.getRect(find.byKey(e.widget.key!));
+      expect(r.bottom, lessThanOrEqualTo(box.bottom), reason: '${e.widget.key}');
+      expect(r.right, lessThanOrEqualTo(box.right - 14 + 0.01), reason: '${e.widget.key}');
+    }
     expect(box.bottom, lessThanOrEqualTo(strip.top));
     // The two parts that take room from the chip rows keep the heights they
     // had before the bigger tap targets (measured on the phone: 6 + 2 dp more
@@ -285,6 +379,44 @@ void main() {
     final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
     expect(box.top - part.top, 55);
     expect(strip.height, t.getSize(find.byKey(const ValueKey('log-set'))).height + 56);
+    // State B, while the lifter trains: 2 sets with weight and reps, so the
+    // strip shows its trail of set pips and the chip area is lower. Only
+    // printed: the owner decides about the strip (no assert).
+    store.setNextSetLog(squat, kg: 60, reps: 8);
+    store.addSet(squat);
+    store.addSet(squat);
+    await _frames(t);
+    expect(find.byKey(const ValueKey('log-trail')), findsOneWidget);
+    final miss = pos().maxScrollExtent;
+    // ignore: avoid_print
+    print('Barbell Squat, 360 x 790 dp, 2 sets (trail): chip area ${t.getSize(area).height.toStringAsFixed(1)} dp, '
+        '${miss == 0 ? 'fits' : 'misses by ${miss.toStringAsFixed(1)} dp'}');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('workout layout: on a 320 dp phone the chips of the cards with the most chips wrap with no overflow (D106)', (t) async {
+    t.view.physicalSize = const Size(960, 2372);
+    t.view.devicePixelRatio = 3;
+    t.view.padding = const FakeViewPadding(top: 100);
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+    int chips(ExerciseGroup g) => g.axesFor(g.variants.first).fold(0, (n, a) => n + a.$2.length);
+    final most = [...exerciseCatalog.groups]..sort((a, b) => chips(b) - chips(a));
+    for (final g in most.take(6)) {
+      store.addToToday(g.variants.first.id);
+    }
+    store.selectExercise(most.first.variants.first.id);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    for (var i = 0; i < 6; i++) {
+      expect(t.takeException(), isNull);
+      final box = t.getRect(find.byKey(const ValueKey('mod-area')));
+      for (final e in find.descendant(of: find.byKey(const ValueKey('mod-area')), matching: find.byType(PickChip)).evaluate()) {
+        expect(t.getRect(find.byWidget(e.widget)).right, lessThanOrEqualTo(box.right - 14 + 0.01));
+      }
+      await _swipe(t);
+    }
     expect(t.takeException(), isNull);
   });
 
@@ -301,6 +433,16 @@ void main() {
     }
     expect(t.takeException(), isNull);
   });
+}
+
+/// Loads the app's fonts (pubspec.yaml) in place of the test font.
+Future<void> _loadAppFonts() async {
+  Future<ByteData> font(String file) async => ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync());
+  await (FontLoader('Anton')..addFont(font('Anton-Regular.ttf'))).load();
+  await (FontLoader('Space Mono')
+        ..addFont(font('SpaceMono-Regular.ttf'))
+        ..addFont(font('SpaceMono-Bold.ttf')))
+      .load();
 }
 
 /// Like [_openApp] but keeps the view size already set.

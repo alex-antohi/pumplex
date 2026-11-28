@@ -648,8 +648,73 @@ Future<bool?> _confirmRemove(BuildContext context, int sets) => showDialog<bool>
 /// catalog has (Bench Press, Pull-Up, Lat Pulldown). A test checks it.
 const chipAreaRows = 5;
 
-/// One chip row: the gap, the row name and the chips.
+/// One old chip row: the gap, the row name and the chips. The fixed area
+/// height stays [chipAreaRows] of them (D79), though the chips now flow in
+/// lines (D106).
 const _chipRowHeight = 57.0;
+
+/// The chip's side padding and border (as [PickChip] draws it; the thin
+/// border of a chip that also changes another modifier is measured as the
+/// full one, so a tap never moves the chips).
+const _chipPadX = 9.0, _chipBorder = 2.0, _chipPadY = 5.0;
+
+/// The text style of a group's name: the header line and the inline labels.
+TextStyle _axisNameStyle(Color c) => mono(10.5, c);
+
+/// The modifier chips of a card, measured and packed (D106): the inline
+/// label of each group (null: none, as for the first group, whose name is
+/// the header line, and for a self-describing group), the lines, and the
+/// height the chip area needs for them.
+class ChipFlow {
+  const ChipFlow(this.labels, this.groups, this.lines, this.height);
+
+  final List<String?> labels;
+
+  /// The measured groups, as [packChipLines] took them.
+  final List<ChipGroupSize> groups;
+  final List<List<ChipSegment>> lines;
+  final double height;
+
+  /// Measures the chips of [axes] for a chip area [areaWidth] wide (its 14
+  /// dp side margins included) with the text styles and the text scale of
+  /// [context].
+  factory ChipFlow.of(BuildContext context, List<(ModifierAxis, List<String?>)> axes, double areaWidth) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final bold = MediaQuery.boldTextOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    Size measure(String text, TextStyle style) {
+      var s = base.merge(style);
+      if (bold) s = s.merge(const TextStyle(fontWeight: FontWeight.bold));
+      final tp = TextPainter(text: TextSpan(text: text, style: s), textDirection: TextDirection.ltr, textScaler: scaler)
+        ..layout();
+      final size = tp.size;
+      tp.dispose();
+      return size;
+    }
+
+    final nameStyle = _axisNameStyle(const Color(0xFF000000)), chipStyle = display(13);
+    final labels = <String?>[];
+    final groups = <ChipGroupSize>[];
+    for (final (i, (axis, values)) in axes.indexed) {
+      final texts = [for (final value in values) chipText(axis, value)];
+      final name = axisLabel(axis).toUpperCase();
+      final label = i == 0 || chipGroupNamesItself(name, texts) ? null : name;
+      labels.add(label);
+      groups.add(ChipGroupSize(
+        label == null ? 0 : measure(label, nameStyle).width,
+        [for (final s in texts) measure(s, chipStyle).width + 2 * (_chipPadX + _chipBorder)],
+      ));
+    }
+    // A little slack, so a sum of widths never wraps a line by rounding.
+    final lines = packChipLines(groups, areaWidth - 28 - 0.1);
+    final chip = measure('X', chipStyle).height + 2 * (_chipPadY + _chipBorder);
+    return ChipFlow(labels, groups, lines, chipFlowHeight(lines.length, header: measure('X', nameStyle).height, chip: chip));
+  }
+
+  /// The shown text of chip [value] of [axis] (in capitals, as [PickChip]).
+  static String chipText(ModifierAxis axis, String? value) =>
+      (value == null ? axisNone(axis) : modLabel(value)).toUpperCase();
+}
 /// The CHALK preview card, not in Today: a thin line on top (D82).
 class _TopLine extends StatelessWidget {
   const _TopLine({required this.on, required this.child});
@@ -952,65 +1017,28 @@ class _ExerciseText extends StatelessWidget {
           // with this equipment differ (D57). The area has a fixed height for
           // the most rows a card has (D79), so the card does not move with
           // its number of rows; on a short screen it shrinks and scrolls up
-          // and down. Each row scrolls sideways: a drag on a long row scrolls
-          // it, a drag elsewhere swipes the carousel.
+          // and down. The chips flow in lines (D106): no sideways scroll, so
+          // a sideways drag anywhere here swipes the carousel (D66).
           Flexible(
             child: SizedBox(
               key: const ValueKey('mod-area'),
               height: chipAreaRows * _chipRowHeight,
               child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // A card with no chips (a forged move, a one-variation
-                    // move): its tool and body · muscle, read only, so the
-                    // card is not empty.
-                    if (full.axesFor(v).isEmpty) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                        child: Align(alignment: Alignment.centerRight, child: _mastery()),
-                      ),
-                      _info(p),
-                    ],
-                    for (final (i, (axis, values)) in full.axesFor(v).indexed) ...[
-                      const SizedBox(height: 10),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        // The mastery bolts (D99) share the line of the first
-                        // row name, so they take no room from the chip rows.
-                        child: i == 0
-                            ? Row(
-                                children: [
-                                  Text(axisLabel(axis).toUpperCase(), style: mono(10.5, p.inkSoft)),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: Align(alignment: Alignment.centerRight, child: _mastery())),
-                                ],
-                              )
-                            : Text(axisLabel(axis).toUpperCase(), style: mono(10.5, p.inkSoft)),
-                      ),
-                      const SizedBox(height: 4),
-                      SingleChildScrollView(
-                        key: ValueKey('mod-row-${axis.id}'),
-                        scrollDirection: Axis.horizontal,
-                        // Room for the selected chip's shadow.
-                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 2),
-                        child: Row(
-                          spacing: 6,
-                          children: [
-                            for (final value in values)
-                              _modChip(
-                                p,
-                                'mod-${axis.id}-${value ?? 'none'}',
-                                value == null ? axisNone(axis) : modLabel(value),
-                                selected: v.mods[axis.id] == value,
-                                target: v.mods[axis.id] == value ? null : chipTarget(g, v, axis.id, value),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                child: full.axesFor(v).isEmpty
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // A card with no chips (a forged move, a
+                          // one-variation move): its tool and body · muscle,
+                          // read only, so the card is not empty.
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                            child: Align(alignment: Alignment.centerRight, child: _mastery()),
+                          ),
+                          _info(p),
+                        ],
+                      )
+                    : LayoutBuilder(builder: (context, c) => _chips(context, p, full.axesFor(v), c.maxWidth)),
               ),
             ),
           ),
@@ -1022,6 +1050,67 @@ class _ExerciseText extends StatelessWidget {
   /// The mastery bolts of the move (D99). Keyed by the move: a swipe to
   /// another card must not pop the bolt.
   Widget _mastery() => _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}'));
+
+  /// The modifier chips (D106): the first group's name on its own line with
+  /// the mastery bolts (D99), then the chips of all the groups in lines, in
+  /// order, packed by [ChipFlow]. A later group's name is a small label
+  /// before its first chip (none for a self-describing group). The part of a
+  /// group that holds its first chip has the key `mod-row-<axis>`.
+  Widget _chips(BuildContext context, Pal p, List<(ModifierAxis, List<String?>)> axes, double width) {
+    final flow = ChipFlow.of(context, axes, width);
+    Widget segment(ChipSegment s) {
+      final (axis, values) = axes[s.group];
+      return Wrap(
+        // A Wrap, not a Row: if a chip is ever wider than the line, it is
+        // squeezed, with no overflow.
+        key: s.from == 0 ? ValueKey('mod-row-${axis.id}') : null,
+        spacing: chipGap,
+        runSpacing: chipLineGap,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (s.label && flow.labels[s.group] != null)
+            Text(flow.labels[s.group]!, key: ValueKey('mod-label-${axis.id}'), style: _axisNameStyle(p.inkSoft)),
+          for (final value in values.sublist(s.from, s.to))
+            _modChip(
+              p,
+              'mod-${axis.id}-${value ?? 'none'}',
+              ChipFlow.chipText(axis, value),
+              selected: v.mods[axis.id] == value,
+              target: v.mods[axis.id] == value ? null : chipTarget(g, v, axis.id, value),
+            ),
+        ],
+      );
+    }
+
+    return Padding(
+      // The bottom gap: room for the selected chip's shadow.
+      padding: const EdgeInsets.fromLTRB(14, chipTopGap, 14, chipBottomGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The mastery bolts (D99) share the line of the first group's
+          // name, so they take no room from the chips.
+          Row(
+            children: [
+              Text(axisLabel(axes.first.$1).toUpperCase(), style: _axisNameStyle(p.inkSoft)),
+              const SizedBox(width: 8),
+              Expanded(child: Align(alignment: Alignment.centerRight, child: _mastery())),
+            ],
+          ),
+          const SizedBox(height: chipHeaderGap),
+          for (final (i, line) in flow.lines.indexed) ...[
+            if (i > 0) const SizedBox(height: chipLineGap),
+            Wrap(
+              spacing: chipGroupGap,
+              runSpacing: chipLineGap,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [for (final s in line) segment(s)],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   /// The tool and body · muscle of [v] as read-only chips (no tap, no
   /// lime: nothing to pick).
