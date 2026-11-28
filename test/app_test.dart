@@ -1091,9 +1091,9 @@ void main() {
     expect(saved.character,
         const Character(sex: 'female', height: 100, muscle: 100, fat: 0, skin: 'deep', hair: 'blonde', facialHair: 'beard'));
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
-    // The workout is home (D49); a new lifter's Today is empty: OPEN CHALK (D82).
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('world-object')), findsNothing); // no card to add a set to
+    // The workout is home (D49); a new lifter's Today has the 3 starter exercises (D98).
+    expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
+    expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
     expect(pushes.pushes, 1); // only the home route: views never push routes
   });
