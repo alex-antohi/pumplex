@@ -939,7 +939,8 @@ class _ExerciseText extends StatelessWidget {
               ),
             ),
           ),
-          _MasteryRow(lifetime),
+          // Keyed by the move: a swipe to another card must not pop the bolt.
+          _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}')),
         ],
       ),
     );
@@ -991,7 +992,7 @@ class _ExerciseText extends StatelessWidget {
 /// The mastery row (D99): 5 bolts that light at 10, 50, 100, 250 and 500
 /// lifetime sets of the move. The newest bolt pops when the level goes up.
 class _MasteryRow extends StatefulWidget {
-  const _MasteryRow(this.sets);
+  const _MasteryRow(this.sets, {super.key});
 
   final int sets;
 
