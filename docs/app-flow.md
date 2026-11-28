@@ -160,7 +160,7 @@ screen. There they have no BACK / NEXT and every change saves at once. BACK / NE
 
 There is no hub screen (D49), no bottom bar and no menu (D59). The app opens on the workout (§4.2).
 
-- **Level and XP bar:** in the PUMPLEX bar on the workout. The level title shows right of the PUMPLEX logo (D96). A small arrow on the bar opens the lifter profile.
+- **Level and XP bar:** in the PUMPLEX bar on the workout. The level title shows right of the PUMPLEX logo (D96). A small arrow on the bar opens the lifter profile. On a phone with one small centre camera hole, the logo and title sit left of the hole and the level sits right of it, in the height of the top inset (D115). On any other phone the bar content stays under the inset, the bar colour fills the inset, and the bar's top padding is 2 dp.
 - **Lifter profile** (D59, D62): tap the lifter in the world, or the level bar. The workout and the lifter
   shrink into a square tile at the top left that shows only the arena (D61).
   - Beside it: the **last-session tile** (date, sets, XP). Under them: the **lifter editor**, starting on BODY.
@@ -192,28 +192,39 @@ owner's rules ([decisions.md](decisions.md)).
 - **Today** (D79, D82): one card per exercise variation, for one day. The lifter makes the list; the app
   picks nothing, except the 3 starter moves on the first day (D98). Swipe left or right to change the card,
   round and round. Dots under the card show the Today cards, with no total. Each dot has a 24 x 44 dp tap
-  box (D100). The "+ CHALK" button sits at the right end of the dots row. With sets on the card, its set
-  count sits at the left end.
+  box (D100). The "+ CHALK" button sits at the right end of the dots row. With sets on the card, a set count
+  sits at the left end: "n / m SETS", where m is the number of sets of the last day (D111). With no last
+  day it says "n SETS".
   - An empty Today shows the COPY A PAST DAY card (it copies the cards of a past day, with no sets) and the
     OPEN CHALK card.
-  - **CHALK** (D87) is the only way to the whole catalog. A card picked there that is not in Today shows
-    after the Today cards, with a thin line on top, until you swipe away. Its first set adds it. FORGE makes
-    a move of your own. Both screens change soon: see their sections below.
+  - A card picked in CHALK that is not in Today shows after the Today cards, with a thin line on top, until
+    you swipe away. Its first set adds it. It has no trash and no EDIT button.
 - **The exercise card:** the title is the exercise picked (D75). Right of it: a HARD badge when the move is
-  above your mode, a trash button and a star button (44 dp each, D100). The trash removes the card from Today
-  and asks first when the card has sets. A long-press on the title of a forged move opens FORGE in edit mode
-  (D78). Under the title: the modifier chips, then the weight strip, then the dots row. There is no
-  subtitle and no sets line (D74): the sets show in the world.
-- **Modifier chips** (D55, D57, D106): exercises that are one move with different equipment, angle, grip and
-  so on share one card. A tap on a chip picks that exercise. A chip with no exercise is greyed out.
-  - The chips flow in lines and wrap. They never scroll sideways, so a sideways swipe on the chips swipes
-    the carousel (D66).
-  - The first group's name has its own line, with the mastery bolts at its right end. The chips of all
-    groups follow, in order. A later group shows a small name label before its first chip. A group that
-    already names itself in its chips has no label.
-  - The chip area has a fixed height. It scrolls up and down only when the lines do not fit.
-- **Weight strip** (D84, D85, D100, D101, D107): on a weighted move (barbell, dumbbell, kettlebell, cable,
-  machine, Smith machine, EZ bar) a strip sits between the chips and the dots. It shows from the start.
+  above your mode, an EDIT button (a pencil), a trash button and a star button (44 dp each, D100, D112). A
+  long-press on the title of a forged move opens FORGE in edit mode (D78). Under the title:
+  - a LAST · date row (D111) with every set of the last day the exercise was done (`102×4 · 72×12`). A move
+    with no values shows its number of sets. With no last day the row shows only the bolts. The mastery bolts sit at
+    its right end (D99). The bolts show no count text; the count is in the screen-reader label.
+  - the tool and the body part · muscle of the exercise, as read-only chips;
+  - then the weight strip and the dots row. The area keeps a fixed height, so the card does not move after
+    a set. It scrolls up and down only on a short screen.
+  - There is no subtitle and no sets line (D74): the sets show in the world. The variation chips are not
+    on the card any more (D111). They are in the EDIT sheet.
+  - The trash always asks first (D112): REMOVE? with the number of sets and XP that go too, or REMOVE FROM
+    TODAY? at 0 sets. KEEP or REMOVE.
+- **EDIT sheet** (D112, `lib/views/exercise_edit.dart`): opens from the pencil. It has:
+  - the **variation chips** of the move (D55, D57, D106). A tap on a chip picks that exercise and the sheet
+    stays open. A chip with no exercise is greyed out; a chip with a thin border also changes another
+    modifier. The chips flow in lines and wrap (D106). The first group's name has its own line. A later
+    group shows a small name label before its first chip, unless its chips name it already. A group goes on
+    the current line when all of it fits;
+  - MOVE EARLIER and MOVE LATER: they change the order of Today and keep the sheet open (two buttons, no
+    drag and drop; each is off at the end of the list);
+  - SWAP EXERCISE: it closes the sheet and opens CHALK. The next exercise added there takes the place of
+    the card. With sets today, a dialog asks first, like the trash;
+  - REMOVE: it closes the sheet and asks, like the trash.
+- **Weight strip** (D84, D85, D100, D101, D107, D111): on a weighted move (barbell, dumbbell, kettlebell, cable,
+  machine, Smith machine, EZ bar) a strip sits between the card and the dots. It shows from the start.
   Bodyweight, bands, balls and cardio have no strip.
   - Before the first set it sets the coming set (SET 1). After a set it edits the set just done.
   - The SET n line holds the label and, to its right, the trail of today's sets (`1 · 72×12`). The trail
@@ -223,9 +234,37 @@ owner's rules ([decisions.md](decisions.md)).
     around a 34 dp button.
   - A tap on a number opens the arcade keypad (digits, and a point for kg). The unit (KG or REPS) shows.
     The value is selected: the first key replaces it, DEL clears it. OK and DEL have dark, readable text.
-  - A new set carries the values of the set before, else of the last day with that exercise. Carried values
+  - Set k of today starts with the values of set k of the last day (D111). With no such set, it carries the values of the set before. Carried values
     are muted. The hold that takes a set back takes its values too. Weight and reps never change XP.
-- **No tools:** no swap, skip or add. To skip an exercise, swipe past it.
+- **CHALK** (D113, D114; `lib/views/chalk.dart`, `lib/game/chalk.dart`) is the only way to the whole catalog. It
+  searches all exercises. The class is a hint, never a filter (D89). "+ CHALK" or the OPEN CHALK card opens it.
+  - **Picker.** The lifter stands in the middle with six body tags (SHOULDERS, ARMS, LEGS / CHEST, CORE,
+    BACK), the WHOLE BODY words under it (JUMP, CARRY, CARDIO), the GEAR RACK (one pixel icon per tool) and
+    OR SAY THE MOVE (the 5 moves of the class, then "+n"). A rack label has one size and two lines (a long
+    word has its own two-line text, KETTLE / BELL). The tools of your class and your gear are lit and come
+    first. A long-press on a tool adds it to my gear or removes it. A picked word is lime. A word that
+    gives no exercise is dimmed but still works.
+  - **Results.** A body tag, a tool or a move word opens the results. They slide in (200 ms; no motion with
+    reduced motion). The header has ← FILTERS, the picked words with × (a drop that leaves no word opens
+    the picker), and N EXERCISES (the number of cards). WHICH MOVE? shows the move words that still match,
+    on one line; it is gone once a move word is picked.
+  - **Cards.** A card matches when one of its variations has every picked word (D114). The card then
+    shows all its variations as chips that wrap: first the ones that match and use your gear, then the
+    other matches, then the rest. The move words come from the base name of the card. A card has a title,
+    an info line and one button. ADD TO TODAY adds the selected variation, and CHALK stays open. Then the
+    button is IN TODAY ✓ · REMOVE (a tap takes it out); with sets today it is only IN TODAY ✓. There is no
+    DO IT and no "+" per variation.
+  - **No match.** An empty slot says NO SUCH MOVE. with FORGE IT, and OR DROP ONE says what each drop
+    brings back. FORGE opens the FORGE card (below).
+  - **DONE** at the bottom closes CHALK, clears the words and goes to the first Today card. A SWAP that
+    waits ends when CHALK closes with no pick.
+- **FORGE** (D83; `lib/views/forge.dart`) makes a move of your own, from the CHALK words. It is a short card
+  with MOVE, TOOL and PATTERN slots, a typed move, BODY with its muscles (GUESSED until a tap) and an
+  optional nickname on the arcade keyboard. FORGE IT puts the move into Today and selects it. After the
+  reveal, FORGE ANOTHER goes back to CHALK and TO TODAY closes on the new card (it clears the CHALK words).
+  In edit mode (a long-press on a forged card's title) the bar has SAVE, BACK and MELT (delete; a dialog
+  asks first when the move has sets).
+- **No tools:** no skip. To skip an exercise, swipe past it.
 - **World scene:** the area's scene from the design PNG layers, with the lifter and the area's object.
   - TAP THE OBJECT: one working set of the exercise shown in the carousel.
   - HOLD THE OBJECT: take the last set back.
@@ -234,7 +273,7 @@ owner's rules ([decisions.md](decisions.md)).
     The first set of the day says "FIRST SET!". A critical set says "CRITICAL!" (D94).
     A set after the 10th of one exercise shows a grey burst with "+1 SET" and "0 XP".
     There is no CRUSHED (D52).
-  - The exercise card shows the mastery bolts at the right end of the first group's name line: 5 bolts and the lifetime set count (D99). They take no room from the chips. A card with no chips shows them above its info line.
+  - The exercise card shows the mastery bolts at the right end of the LAST row (D99, D111): 5 bolts that light at 10, 50, 100, 250 and 500 lifetime sets of the move.
   - On the first day, Today starts with 3 starter moves of the class, in 3 body parts (D98).
   - The marks stay in the world, in the area's mark style, in groups of five. Once every mark spot is
     used, the marks start again at the first spot in a new colour per lap (sky, orange, violet, pink;
@@ -325,7 +364,7 @@ The saved data follows [data-schema.md](data-schema.md). The code is in `lib/gam
 | `sessions_v3` | Map date → session: class, difficulty, area, first and last mark, legacy, exercise list. |
 | `xp_events_v1` | Saved XP events (legacy, and the old streak and achievement XP). |
 | `favorites_v1`, `my_gear_v1` | Favorite exercises and my gear. In the backup. |
-| `today_v2`, `custom_exercises_v1` | The Today list and the forged moves. |
+| `today_v2`, `custom_exercises_v1` | The Today list and the forged moves. The forged moves are in the backup (D78); a backup file with no forged moves keeps the ones on the phone. |
 | `workout_card_v1`, `workout_variants_v1`, `recap_seen_v1` | UI state on the phone (the card shown, the variations picked, the recap). Not in the backup. |
 | `gear_v1`, `chaos`, `cel`, `sound` | Removed (D38–D41). Deleted on start. |
 | `class_ids_v0_backup` | The profile and sessions text from before the class id migration (D31). |

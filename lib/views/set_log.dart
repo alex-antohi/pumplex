@@ -21,8 +21,12 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 
-/// Weight as text: 24, 22.5; null: —.
-String kgText(double? kg) => kg == null ? '—' : (kg == kg.roundToDouble() ? '${kg.toInt()}' : kg.toStringAsFixed(1));
+/// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
+/// Romanian); null: —.
+String kgText(double? kg) => kg == null ? '—' : (kg == kg.roundToDouble() ? '${kg.toInt()}' : decimal(kg, 1));
+
+/// A weight typed on the [ArcadeKeypad] (either decimal sign); null: none.
+double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 
 /// One set in the trail: 22×10, —×8.
 String pipText(SetLog l) => '${kgText(l.kg)}×${l.reps ?? '—'}';
@@ -122,9 +126,16 @@ class _LogStripState extends State<LogStrip> {
                                     color: i == at ? p.lime : p.panel,
                                     border: Border.all(color: p.ink, width: 2),
                                   ),
+                                  // On the lime fill: night ink ([Pal.on]), in both themes.
                                   child: Text(
                                     '${i + 1} · ${pipText(s)}',
-                                    style: mono(10, s.kgTyped || s.repsTyped ? p.ink : p.inkSoft).copyWith(height: 1),
+                                    key: ValueKey('log-pip-text-$i'),
+                                    style: mono(
+                                      10,
+                                      s.kgTyped || s.repsTyped
+                                          ? (i == at ? p.on : p.ink)
+                                          : (i == at ? p.onSoft : p.inkSoft),
+                                    ).copyWith(height: 1),
                                   ),
                                 ),
                               ),
@@ -145,7 +156,7 @@ class _LogStripState extends State<LogStrip> {
                     typed: l.kgTyped,
                     onStep: (d, hold) => setKg((now().kg ?? 0) + d * (hold ? 5 : 2.5)),
                     onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
-                      final v = double.tryParse(s);
+                      final v = parseKg(s);
                       if (v != null) setKg(v);
                     }),
                   ),
@@ -325,11 +336,14 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
   /// "." keeps it. Any key ends this.
   late bool _selected = widget.start.isNotEmpty;
 
+  /// The language's decimal sign ("." or ","), on the point key and in the value.
+  String get _point => t('num.decimal');
+
   void _key(String k) => setState(() {
     final sel = _selected;
     _selected = false;
-    if (k == '.') {
-      if (_s.contains('.') || _s.isEmpty || _s.length >= 6) return;
+    if (k == _point) {
+      if (_s.contains(_point) || _s.isEmpty || _s.length >= 6) return;
       _s += k;
       return;
     }
@@ -413,7 +427,7 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
               Row(children: [for (final c in row.split('')) key(c, c, () => _key(c))]),
             Row(
               children: [
-                key('point', '.', widget.decimal ? () => _key('.') : null),
+                key('point', _point, widget.decimal ? () => _key(_point) : null),
                 key('0', '0', () => _key('0')),
                 key('del', t('kb.del'), _del, color: p.orange),
               ],

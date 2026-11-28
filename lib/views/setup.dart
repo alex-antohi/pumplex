@@ -223,7 +223,7 @@ class CreateView extends StatelessWidget {
   }
 
   List<Widget> _bodyPanel(Pal p) => [
-        Shout(t('body.title'), size: 14, color: p.pink),
+        Shout(t('body.title'), size: 14, color: p.accentText(p.pink)),
         const SizedBox(height: 10),
         _BodySlider(
           id: 'HEIGHT',
@@ -270,10 +270,10 @@ class CreateView extends StatelessWidget {
     return [
       // The editor has no DONE bar: DONE sits at the end of the title.
       if (buttons)
-        Shout(t('head.title'), size: 14, color: p.pink)
+        Shout(t('head.title'), size: 14, color: p.accentText(p.pink))
       else
         Row(children: [
-          Expanded(child: Shout(t('head.title'), size: 14, color: p.pink)),
+          Expanded(child: Shout(t('head.title'), size: 14, color: p.accentText(p.pink))),
           BrutalButton(
             key: const ValueKey('head-done'),
             small: true,
@@ -412,40 +412,53 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
     final color = classColor(p, cls.id);
     final di = difficultyIndex(widget.difficultyId);
     return LayoutBuilder(builder: (context, box) {
-      final card = classLayout(box.biggest, MediaQuery.paddingOf(context).bottom, buttons: widget.buttons).card;
+      final layout = classLayout(box.biggest, MediaQuery.paddingOf(context).bottom, buttons: widget.buttons);
+      final card = layout.card;
+      // The gap under the difficulty card (its shadow and [_classCardGap]).
+      const gap = _classCardGap + 8;
       return Stack(
         children: [
-          // Difficulty (D47): 6 modes, the current one named on the right, who
-          // the mode is for, then the slider. In a card on top (D74).
           Positioned(
-            left: 16,
-            right: 22,
+            left: card.left,
+            width: card.width,
             top: _setupCardTop,
-            height: _classDifficultyHeight - 8,
-            child: DifficultyCard(
-              index: di,
-              onChanged: (i) => widget.onDifficulty(difficulties[i].id),
-            ),
-          ),
-          // The card: the shell draws the lifter at [stage], at its top.
-          Positioned.fromRect(
-            rect: card,
-            child: swipe(
-              key: const ValueKey('class-card'),
-              child: Brutal(
-                shadow: color,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // The lifter fills the top; the class info sits at the bottom (D64).
-                    const Spacer(),
-                    SizedBox(
-                      height: classTextHeight,
-                      child: slide(cls.id, ClassCardText(cls: cls, color: color)),
-                    ),
-                  ],
+            bottom: box.maxHeight - card.bottom,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Difficulty (D47): 6 modes, the current one named on the right, who
+                // the mode is for, then the slider. In a card on top (D74). When
+                // its line needs more room, it takes it from the empty top of the
+                // class card, never from the lifter.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: max(DifficultyCard.minHeight, layout.stage.top - 4 - gap - _setupCardTop)),
+                  child: DifficultyCard(
+                    index: di,
+                    onChanged: (i) => widget.onDifficulty(difficulties[i].id),
+                  ),
                 ),
-              ),
+                const SizedBox(height: gap),
+                // The card: the shell draws the lifter at [stage], at its top.
+                Expanded(
+                  child: swipe(
+                    key: const ValueKey('class-card'),
+                    child: Brutal(
+                      shadow: color,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // The lifter fills the top; the class info sits at the bottom (D64).
+                          const Spacer(),
+                          SizedBox(
+                            height: classTextHeight,
+                            child: slide(cls.id, ClassCardText(cls: cls, color: color)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           Positioned(
@@ -476,7 +489,8 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
 }
 
 /// The texts of one class in the card: the name and the equipment, big,
-/// with room around them.
+/// with room around them. With large system fonts both get smaller to fit
+/// the card's text room (the flex values are the font sizes).
 class ClassCardText extends StatelessWidget {
   const ClassCardText({super.key, required this.cls, required this.color});
 
@@ -491,12 +505,16 @@ class ClassCardText extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color),
+          Flexible(flex: 38, child: ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)),
           const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(cls.equipment.toUpperCase(), style: display(20, color).copyWith(letterSpacing: 1.4)),
+          Flexible(
+            flex: 20,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(cls.equipment.toUpperCase(),
+                  style: display(20, Pal.of(context).accentText(color)).copyWith(letterSpacing: 1.4)),
+            ),
           ),
         ],
       ),
@@ -505,8 +523,8 @@ class ClassCardText extends StatelessWidget {
 }
 
 /// The difficulty card (D47, D74): the mode name on the right, who the mode
-/// is for, then the slider over the 6 modes. Give it a height (120 on the
-/// class screen).
+/// is for, then the slider over the 6 modes. At least [minHeight] high,
+/// higher when the line needs it (Romanian, large system fonts).
 class DifficultyCard extends StatelessWidget {
   const DifficultyCard({super.key, required this.index, required this.onChanged});
 
@@ -514,66 +532,129 @@ class DifficultyCard extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
 
+  /// The least height (with the border; the shadow is outside).
+  static const minHeight = _classDifficultyHeight - 8;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final di = index;
     final dColor = difficultyColor(p, di);
-    return Brutal(
-      key: const ValueKey('difficulty-card'),
-      shadow: dColor,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Shout(t('label.difficulty'), size: 14),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(difficulties[di].name.toUpperCase(),
-                        key: const ValueKey('value-DIFFICULTY'), style: display(16, dColor)),
-                  ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: minHeight),
+      child: Brutal(
+        key: const ValueKey('difficulty-card'),
+        shadow: dColor,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+          // As high as the texts need; with room to spare, the slider sits at
+          // the bottom.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Flexible(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Shout(t('label.difficulty'), size: 14),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(difficulties[di].name.toUpperCase(),
+                                key: const ValueKey('value-DIFFICULTY'), style: display(16, p.accentText(dColor))),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    // The whole line, on at most 3 lines: at most 1.3 times the
+                    // font and smaller when the card has no more room (it never
+                    // takes the lifter's room).
+                    Flexible(
+                      child: FitLinesText(
+                        difficulties[di].line,
+                        key: const ValueKey('difficulty-line'),
+                        maxLines: 3,
+                        maxScale: 1.3,
+                        style: mono(11.5, p.ink),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              difficulties[di].line,
-              key: const ValueKey('difficulty-line'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: mono(11.5, p.ink),
-            ),
-            const Spacer(),
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 10,
-                activeTrackColor: dColor,
-                inactiveTrackColor: p.panel2,
-                thumbColor: p.lime,
-                overlayColor: dColor.withValues(alpha: 0.2),
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
-                tickMarkShape: const _StopMarks(),
-                activeTickMarkColor: p.on,
-                inactiveTickMarkColor: p.ink,
               ),
-              child: Slider(
-                key: const ValueKey('slider-DIFFICULTY'),
-                value: di.toDouble(),
-                max: difficulties.length - 1.0,
-                divisions: difficulties.length - 1,
-                onChanged: (v) => onChanged(v.round()),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 10,
+                  activeTrackColor: dColor,
+                  inactiveTrackColor: p.panel2,
+                  thumbColor: p.lime,
+                  overlayColor: dColor.withValues(alpha: 0.2),
+                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
+                  tickMarkShape: const _StopMarks(),
+                  activeTickMarkColor: p.on,
+                  inactiveTickMarkColor: p.ink,
+                ),
+                child: Slider(
+                  key: const ValueKey('slider-DIFFICULTY'),
+                  value: di.toDouble(),
+                  max: difficulties.length - 1.0,
+                  divisions: difficulties.length - 1,
+                  onChanged: (v) => onChanged(v.round()),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+}
+
+/// [text] in [style] on at most [maxLines] lines and in the height it is
+/// given: at the phone's font scale (at most [maxScale]), made smaller in
+/// 5 % steps (never below 1) until the whole text fits; only then cut with
+/// an ellipsis.
+class FitLinesText extends StatelessWidget {
+  const FitLinesText(this.text, {super.key, required this.style, required this.maxLines, this.maxScale = double.infinity});
+
+  final String text;
+  final TextStyle style;
+  final int maxLines;
+  final double maxScale;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = style.fontSize ?? 14;
+    final phone = MediaQuery.textScalerOf(context).scale(size) / size;
+    final dir = Directionality.of(context);
+    // As the Text draws it (the theme adds letter spacing, for example).
+    final drawn = DefaultTextStyle.of(context).style.merge(style);
+    return LayoutBuilder(builder: (context, box) {
+      bool fits(double f) {
+        final tp = TextPainter(
+          text: TextSpan(text: text, style: drawn),
+          textDirection: dir,
+          textScaler: TextScaler.linear(f),
+          maxLines: maxLines,
+        )..layout(maxWidth: box.maxWidth);
+        final ok = !tp.didExceedMaxLines && tp.height <= box.maxHeight;
+        tp.dispose();
+        return ok;
+      }
+
+      var f = min(phone, maxScale);
+      while (f > 1 && !fits(f)) {
+        f = max(1.0, f - 0.05);
+      }
+      return Text(text, maxLines: maxLines, overflow: TextOverflow.ellipsis, style: style, textScaler: TextScaler.linear(f));
+    });
   }
 }
 
@@ -636,7 +717,7 @@ class _BodySlider extends StatelessWidget {
           children: [
             Shout(label, size: 14),
             const Spacer(),
-            if (shown != null) Text(shown!, key: ValueKey('value-$id'), style: display(16, p.lime)),
+            if (shown != null) Text(shown!, key: ValueKey('value-$id'), style: display(16, p.accentText(p.lime))),
           ],
         ),
         SliderTheme(
@@ -884,15 +965,22 @@ class _AreaText extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          // The name is Flexible: with large system fonts it gets smaller
+          // to leave room for the rest.
           if (extra != null) ...[
-            Row(children: [
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent))),
-              if (isDefault) ...[const SizedBox(width: 8), Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0)],
-            ]),
+            Flexible(
+              child: Row(children: [
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent))),
+                if (isDefault) ...[
+                  const SizedBox(width: 8),
+                  FittedBox(fit: BoxFit.scaleDown, child: Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0)),
+                ],
+              ]),
+            ),
             const SizedBox(height: 4),
             extra!,
           ] else ...[
-          ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent),
+          Flexible(child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent)),
           if (isDefault) ...[
             const SizedBox(height: 8),
             Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0),
