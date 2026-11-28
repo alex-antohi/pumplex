@@ -104,4 +104,43 @@ void main() {
     _checkClassScreen(t);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('lifter editor: the CLASS tab shows the class card', (t) async {
+    _phone(t);
+    final store = await _store(setUp: true);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+    expect(t.getSize(find.byKey(const ValueKey('editor-tab-1'))).height, greaterThanOrEqualTo(48));
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
+    _checkClassScreen(t);
+    // A page dot's tap box is at least 48 dp high.
+    expect(t.getSize(find.byKey(const ValueKey('class-dot-paladin'))).height, greaterThanOrEqualTo(48));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('area-dot-riptide')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('lifter editor: DONE closes the head panel', (t) async {
+    _phone(t);
+    final store = await _store(setUp: true);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('creator-head')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('head-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('head-outline')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('head-done')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('head-done')), findsNothing);
+    expect(find.byKey(const ValueKey('head-outline')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }

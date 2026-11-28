@@ -49,7 +49,10 @@ EdgeInsets _setupBarPadding(BuildContext context) =>
 /// A small square toggle beside the body card: the sex buttons on the
 /// left, the language buttons on the right. [onColor] fills it when on.
 class _SideToggle extends StatelessWidget {
-  const _SideToggle({required this.id, required this.on, required this.onColor, required this.onTap, required this.child});
+  const _SideToggle({required this.id, required this.on, required this.onColor, required this.onTap, required this.child, this.label});
+
+  /// For screen readers (null: the child names itself).
+  final String? label;
 
   /// The key of the button (`sex-<sex>`, `lang-<lang>`).
   final String id;
@@ -61,15 +64,18 @@ class _SideToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
+    final button = BrutalButton(
+      key: ValueKey(id),
+      small: true,
+      color: on ? onColor : p.panel,
+      onTap: onTap,
+      child: SizedBox(width: 34, height: 26, child: Center(child: child)),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: BrutalButton(
-        key: ValueKey(id),
-        small: true,
-        color: on ? onColor : p.panel,
-        onTap: onTap,
-        child: SizedBox(width: 34, height: 26, child: Center(child: child)),
-      ),
+      child: label == null
+          ? button
+          : Semantics(label: label, selected: on, button: true, excludeSemantics: true, onTap: onTap, child: button),
     );
   }
 }
@@ -145,6 +151,7 @@ class CreateView extends StatelessWidget {
                   for (final sex in ['male', 'female'])
                     _SideToggle(
                       id: 'sex-$sex',
+                      label: t('setup.$sex'),
                       on: character.sex == sex,
                       onColor: p.pink,
                       onTap: () => onCharacter(character.copyWith(sex: sex)),
@@ -261,7 +268,20 @@ class CreateView extends StatelessWidget {
           ],
         );
     return [
-      Shout(t('head.title'), size: 14, color: p.pink),
+      // The editor has no DONE bar: DONE sits at the end of the title.
+      if (buttons)
+        Shout(t('head.title'), size: 14, color: p.pink)
+      else
+        Row(children: [
+          Expanded(child: Shout(t('head.title'), size: 14, color: p.pink)),
+          BrutalButton(
+            key: const ValueKey('head-done'),
+            small: true,
+            color: p.pink,
+            onTap: () => onHead(false),
+            child: Text(t('nav.done'), style: display(16, p.on)),
+          ),
+        ]),
       const SizedBox(height: 10),
       row(t('head.skin'), 'skin', skinLooks, character.skin, (id) => character.copyWith(skin: id)),
       row(t('head.hair'), 'hair', hairLooks, character.hair, (id) => character.copyWith(hair: id)),
@@ -309,7 +329,7 @@ class _LookButton extends StatelessWidget {
 
 /// The class screen, top to bottom: the difficulty card, the class card,
 /// the dots row and the BACK / NEXT row.
-const _classDotsHeight = 30.0, _classDifficultyHeight = 128.0, _classNavHeight = 92.0;
+const _classDotsHeight = 48.0, _classDifficultyHeight = 128.0, _classNavHeight = 92.0;
 
 /// Top of the setup cards (class, area): no title block above them.
 const _setupCardTop = 8.0;
@@ -431,8 +451,8 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
           Positioned(
             left: 0,
             right: 0,
-            top: card.bottom + 8,
-            height: _classDotsHeight - 8,
+            top: card.bottom,
+            height: _classDotsHeight,
             child: CarouselDots(
               prefix: 'class',
               ids: [for (final c in gameClasses) c.id],
@@ -538,7 +558,9 @@ class DifficultyCard extends StatelessWidget {
                 thumbColor: p.lime,
                 overlayColor: dColor.withValues(alpha: 0.2),
                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
-                tickMarkShape: SliderTickMarkShape.noTickMark,
+                tickMarkShape: const _StopMarks(),
+                activeTickMarkColor: p.on,
+                inactiveTickMarkColor: p.ink,
               ),
               child: Slider(
                 key: const ValueKey('slider-DIFFICULTY'),
@@ -552,6 +574,33 @@ class DifficultyCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Small square tick marks on a slider track, one per stop.
+class _StopMarks extends SliderTickMarkShape {
+  const _StopMarks();
+
+  @override
+  Size getPreferredSize({required SliderThemeData sliderTheme, required bool isEnabled}) => const Size(4, 4);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required Offset thumbCenter,
+    required bool isEnabled,
+    required TextDirection textDirection,
+  }) {
+    final active = switch (textDirection) {
+      TextDirection.ltr => center.dx <= thumbCenter.dx,
+      TextDirection.rtl => center.dx >= thumbCenter.dx,
+    };
+    final color = (active ? sliderTheme.activeTickMarkColor : sliderTheme.inactiveTickMarkColor) ?? Colors.white;
+    context.canvas.drawRect(Rect.fromCenter(center: center, width: 4, height: 4), Paint()..color = color);
   }
 }
 
@@ -622,7 +671,7 @@ Color difficultyColor(Pal p, int i) =>
 // ----------------------------------------------------------- starting area
 
 /// Room under the area card: the dots row and the BACK / NEXT row.
-const _areaDotsHeight = 30.0;
+const _areaDotsHeight = 48.0;
 
 /// Height of the texts at the bottom of the area card (name, home tag).
 const _areaTextHeight = 92.0;
@@ -792,8 +841,8 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
           Positioned(
             left: 0,
             right: 0,
-            top: l.card.bottom + 8,
-            height: _areaDotsHeight - 8,
+            top: l.card.bottom,
+            height: _areaDotsHeight,
             child: CarouselDots(
               prefix: 'area',
               ids: [for (final x in areas) x.id],

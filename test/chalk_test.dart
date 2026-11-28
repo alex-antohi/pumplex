@@ -18,7 +18,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/chalk.dart' show chalkToolIcon, kChalkSheetFraction;
+import 'package:gym_app/views/chalk.dart' show chalkConnectors, chalkPipLabel, chalkToolIcon, kChalkAddSize, kChalkSheetFraction;
 import 'package:gym_app/views/play.dart' show SessionPage;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
@@ -425,6 +425,172 @@ void main() {
     expect(fill(b.exercise.id), p.lime);
     expect(t.takeException(), isNull);
   });
+
+  test('pip labels: never empty or only "WITH" / "CU", unique in a card; WITH BANDS keeps BANDS (EN, RO)', () {
+    final index = ChalkIndex.of(exerciseCatalog);
+    final bands = exerciseCatalog.groups.expand((g) => g.variants).firstWhere((v) => v.name == 'Barbell Bench Press with Bands');
+    for (final lang in ['en', 'ro']) {
+      I18n.instance.useJson(langFiles, lang: lang);
+      // The whole catalog, and the cards as CHALK shows them for each word
+      // (a TOOL word keeps only that tool's variations).
+      final shown = <String, List<ExerciseGroup>>{
+        'all': exerciseCatalog.groups,
+        for (final w in chalkWords) w.key: index.search({w.key}),
+      };
+      for (final MapEntry(key: line, value: cards) in shown.entries) {
+        for (final g in cards) {
+          final labels = [for (final v in g.variants) chalkPipLabel(v, g)];
+          for (final l in labels) {
+            final words = l.split(' ').where((w) => w.isNotEmpty);
+            expect(words.isNotEmpty && !words.every(chalkConnectors.contains), isTrue, reason: '$lang $line ${g.key}: "$l"');
+          }
+          expect(labels.toSet().length, labels.length, reason: '$lang $line ${g.key}: $labels');
+        }
+      }
+      final bench = index.search({'tool.barbell'}).firstWhere((g) => g.variants.contains(bands));
+      expect(chalkPipLabel(bands, bench), lang == 'en' ? 'WITH BANDS' : 'CU BENZI');
+    }
+    I18n.instance.useJson(langFiles);
+  });
+
+  test('the info line counts the ways: plural forms in EN and RO', () {
+    expect([for (final n in [1, 2, 11]) tn('chalk.ways', n)], ['1 WAY', '2 WAYS', '11 WAYS']);
+    I18n.instance.useJson(langFiles, lang: 'ro');
+    expect([for (final n in [1, 5, 20]) tn('chalk.ways', n)], ['1 VARIANTĂ', '5 VARIANTE', '20 DE VARIANTE']);
+    expect(t('chalk.narrow'), 'CE MIȘCARE?');
+    I18n.instance.useJson(langFiles);
+    expect(t('chalk.narrow'), 'WHICH MOVE?');
+  });
+
+  testWidgets('a one-variation loot card: no pip, "+" beside DO IT, short; a multi-variation card says N WAYS', (tester) async {
+    final store = await _openApp(tester);
+    final index = ChalkIndex.of(exerciseCatalog);
+    const line = {'tool.barbell'};
+    final cards = index.search(line);
+    final one = cards.firstWhere((g) => g.variants.length == 1);
+    final many = cards.firstWhere((g) => g.variants.length > 1);
+    final v = one.variants.single;
+    store.setChalk(line);
+    await _frames(tester, 4);
+    await tester.tap(find.byKey(const ValueKey('filter-chalk')));
+    await _frames(tester, 10);
+    // N WAYS on a card with several variations, no count on a card with one.
+    final manyInfo = tester.widget<Text>(find.byKey(ValueKey('chalk-info-${many.key}'))).data!;
+    expect(manyInfo, endsWith(tn('chalk.ways', many.variants.length).toUpperCase()));
+    await tester.scrollUntilVisible(find.byKey(ValueKey('chalk-card-${one.key}')), 120, scrollable: _resultsList);
+    await tester.pump();
+    final card = find.byKey(ValueKey('chalk-card-${one.key}'));
+    final oneInfo = find.byKey(ValueKey('chalk-info-${one.key}'));
+    expect(tester.widget<Text>(oneInfo).data, isNot(contains(tn('chalk.ways', 1).toUpperCase())));
+    expect(tester.widget<Text>(oneInfo).data, isNot(matches(RegExp(r'\d$'))));
+    // No pip: the name is shown once, and the card is short.
+    expect(find.descendant(of: card, matching: find.text(chalkPipLabel(v, one))), findsNothing);
+    // The "+" (44 dp, orange) sits in the title row, beside DO IT.
+    final add = find.byKey(ValueKey('chalk-result-add-${v.id}'));
+    final doIt = find.byKey(ValueKey('chalk-do-${one.key}'));
+    final titleRow = find.ancestor(of: add, matching: find.byType(Row)).first;
+    // Under the title row only the info line: no pip row.
+    expect(tester.getRect(card).bottom - tester.getRect(titleRow).bottom, lessThan(32));
+    expect(tester.getSize(add), const Size(kChalkAddSize, kChalkAddSize));
+    expect(tester.getCenter(add).dy, closeTo(tester.getCenter(doIt).dy, 1));
+    expect(tester.getRect(add).left, greaterThan(tester.getRect(doIt).right));
+    expect(find.descendant(of: add, matching: find.byKey(const ValueKey('chalk-plus'))), findsOneWidget);
+    expect(find.bySemanticsLabel('+ ${t('today.title')}'), findsWidgets);
+    // A tap adds it; the sheet stays and the "+" turns into the ✓.
+    await tester.tap(add);
+    await _frames(tester, 4);
+    expect(store.todayIds, [v.id]);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
+    expect(add, findsNothing);
+    final check = find.byKey(ValueKey('chalk-result-today-${v.id}'));
+    expect(tester.getSize(check), const Size(kChalkAddSize, kChalkAddSize));
+    // DO IT still selects the move and closes CHALK.
+    await tester.tap(doIt);
+    await _frames(tester, 20);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
+    expect(store.pickedCard, v.id);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('WHICH MOVE? is one sideways line; a picked word far right is in sight on open; a drag on the cards scrolls them',
+      (tester) async {
+    final store = await _openApp(tester);
+    final index = ChalkIndex.of(exerciseCatalog);
+    // The last move word that still gives a barbell move.
+    final last = chalkWords.lastWhere((w) => w.row == 'move' && index.count({'tool.barbell', w.key}) > 0);
+    store.setChalk({'tool.barbell', last.key});
+    await _frames(tester, 4);
+    await tester.tap(find.byKey(const ValueKey('filter-chalk')));
+    await _frames(tester, 10);
+    final row = find.byKey(const ValueKey('chalk-narrow'));
+    expect(tester.widget<SingleChildScrollView>(row).scrollDirection, Axis.horizontal);
+    final chips = [
+      for (final w in chalkWords)
+        if (w.row == 'move' && find.byKey(ValueKey('chalk-${w.key}')).evaluate().isNotEmpty) find.byKey(ValueKey('chalk-${w.key}')),
+    ];
+    expect(chips.length, greaterThan(3));
+    final top = tester.getRect(chips.first).top;
+    for (final c in chips) {
+      expect(tester.getRect(c).top, closeTo(top, 0.5)); // one line
+    }
+    // The picked word is in sight, inside the line.
+    final rowRect = tester.getRect(row), picked = tester.getRect(find.byKey(ValueKey('chalk-${last.key}')));
+    expect(picked.left, greaterThanOrEqualTo(rowRect.left - 0.5));
+    expect(picked.right, lessThanOrEqualTo(rowRect.right + 0.5));
+    // With BARBELL only: a sideways drag scrolls the line, a vertical drag
+    // the results.
+    store.setChalk({'tool.barbell'});
+    await _frames(tester, 4);
+    final firstChip = tester.getRect(chips.first).left;
+    // (The line is still scrolled to the right, where the picked word was.)
+    await tester.drag(row, const Offset(150, 0));
+    await _frames(tester, 4);
+    expect(tester.getRect(chips.first).left, greaterThan(firstChip));
+    final results = tester.state<ScrollableState>(_resultsList);
+    final before = results.position.pixels;
+    await tester.drag(_resultsList, const Offset(0, -200));
+    await _frames(tester, 4);
+    expect(results.position.pixels, greaterThan(before));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final lang in ['en', 'ro']) {
+    testWidgets('GEAR RACK at 360 dp ($lang): one label size, two lines, one slot height, no overflow', (tester) async {
+      tester.view.physicalSize = const Size(990, 2035); // 360 x 740 dp
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+      final prefs = await SharedPreferences.getInstance();
+      final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
+      I18n.instance.useJson(langFiles, lang: lang);
+      addTearDown(() => I18n.instance.useJson(langFiles));
+      await tester.pumpWidget(GymApp(store: store));
+      await _frames(tester);
+      await tester.tap(find.byKey(const ValueKey('filter-chalk')));
+      await _frames(tester, 10);
+      final sizes = <double>{}, heights = <double>{}, labels = <double>{};
+      for (final w in chalkRackTools) {
+        final slot = find.byKey(ValueKey('chalk-${w.key}'));
+        heights.add(tester.getSize(slot).height);
+        final label = find.byKey(ValueKey('chalk-rack-label-${w.id}'));
+        labels.add(tester.getSize(label).height);
+        final text = tester.widget<Text>(find.descendant(of: label, matching: find.byType(Text)));
+        expect(text.maxLines, 2);
+        sizes.add(text.style!.fontSize!);
+      }
+      expect(sizes.length, 1, reason: '$sizes');
+      // The longest word takes two lines (KETTLE / BELL, `chalk.rack.*`), so
+      // the one size is not made small for it.
+      final kettle = find.descendant(
+        of: find.byKey(const ValueKey('chalk-rack-label-kettlebell')),
+        matching: find.byType(Text),
+      );
+      expect(tester.widget<Text>(kettle).data, 'KETTLE\nBELL');
+      expect(heights.length, 1, reason: '$heights');
+      expect(labels.length, 1, reason: '$labels');
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('BACK TO TODAY (D81): wipes the words, closes CHALK, the carousel goes to the first Today card', (t) async {
     final store = await _openApp(t);

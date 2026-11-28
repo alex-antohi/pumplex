@@ -73,7 +73,9 @@ class _LogStripState extends State<LogStrip> {
       padding: const EdgeInsets.fromLTRB(14, 4, 18, 6),
       child: Container(
         key: const ValueKey('log-strip'),
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+        // The stepper boxes are 48 dp tall and wide (tap area): the padding gives
+        // back the room, so the strip keeps its size.
+        padding: EdgeInsets.fromLTRB(3, 0, 3, logs.length > 1 ? 6 : 0),
         decoration: BoxDecoration(
           color: p.panel,
           border: Border.all(color: p.ink, width: 3),
@@ -83,8 +85,11 @@ class _LogStripState extends State<LogStrip> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
-            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(top: 6, left: 7),
+              child: Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
+            ),
+            const SizedBox(height: 2),
             Row(
               children: [
                 Expanded(
@@ -94,13 +99,12 @@ class _LogStripState extends State<LogStrip> {
                     unit: t('log.kg'),
                     typed: l.kgTyped,
                     onStep: (d, hold) => setKg((now().kg ?? 0) + d * (hold ? 5 : 2.5)),
-                    onType: () => _type(context, kgText(l.kg), decimal: true, (s) {
+                    onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
                       final v = double.tryParse(s);
                       if (v != null) setKg(v);
                     }),
                   ),
                 ),
-                const SizedBox(width: 10),
                 Expanded(
                   child: _Stepper(
                     id: 'reps',
@@ -108,7 +112,7 @@ class _LogStripState extends State<LogStrip> {
                     unit: t('log.reps'),
                     typed: l.repsTyped,
                     onStep: (d, hold) => setReps((now().reps ?? 0) + d * (hold ? 5 : 1)),
-                    onType: () => _type(context, '${l.reps ?? ''}', decimal: false, (s) {
+                    onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
                       final v = int.tryParse(s);
                       if (v != null) setReps(v);
                     }),
@@ -117,7 +121,6 @@ class _LogStripState extends State<LogStrip> {
               ],
             ),
             if (logs.length > 1) ...[
-              const SizedBox(height: 6),
               SingleChildScrollView(
                 key: const ValueKey('log-trail'),
                 scrollDirection: Axis.horizontal,
@@ -151,11 +154,13 @@ class _LogStripState extends State<LogStrip> {
     );
   }
 
-  Future<void> _type(BuildContext context, String start, ValueChanged<String> done, {required bool decimal}) async {
+  Future<void> _type(BuildContext context, String start, ValueChanged<String> done,
+      {required bool decimal, required String unit}) async {
     final s = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: kNight,
-      builder: (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal),
+      shape: Border(top: BorderSide(color: Pal.of(context).ink, width: 4)),
+      builder: (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
     );
     if (s != null && s.isNotEmpty) done(s);
   }
@@ -252,16 +257,23 @@ class _RepeatButtonState extends State<_RepeatButton> {
       },
       onLongPressEnd: (_) => _stop(),
       onLongPressCancel: _stop,
-      child: Container(
-        width: 34,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: p.sky,
-          border: Border.all(color: p.ink, width: 2),
-          boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))],
+      // The tap box is 48 x 48 dp; the visible button stays 34 dp.
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: Center(
+          child: Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: p.sky,
+              border: Border.all(color: p.ink, width: 2),
+              boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))],
+            ),
+            child: Text(widget.label, style: display(20, p.on)),
+          ),
         ),
-        child: Text(widget.label, style: display(20, p.on)),
       ),
     );
   }
@@ -270,10 +282,13 @@ class _RepeatButtonState extends State<_RepeatButton> {
 /// The arcade keypad (D84): digits only (and a point for kg), DEL and OK,
 /// in the style of the FORJA keyboard. Pops with the text typed.
 class ArcadeKeypad extends StatefulWidget {
-  const ArcadeKeypad({super.key, required this.start, required this.decimal});
+  const ArcadeKeypad({super.key, required this.start, required this.decimal, this.unit = ''});
 
   final String start;
   final bool decimal;
+
+  /// What the lifter edits (KG, REPS), shown after the value.
+  final String unit;
 
   @override
   State<ArcadeKeypad> createState() => _ArcadeKeypadState();
@@ -282,10 +297,29 @@ class ArcadeKeypad extends StatefulWidget {
 class _ArcadeKeypadState extends State<ArcadeKeypad> {
   late String _s = widget.start;
 
+  /// The start value is selected: the first digit replaces it, DEL clears it,
+  /// "." keeps it. Any key ends this.
+  late bool _selected = widget.start.isNotEmpty;
+
   void _key(String k) => setState(() {
-        if (k == '.' && (_s.contains('.') || _s.isEmpty)) return;
+        final sel = _selected;
+        _selected = false;
+        if (k == '.') {
+          if (_s.contains('.') || _s.isEmpty || _s.length >= 6) return;
+          _s += k;
+          return;
+        }
+        if (sel) {
+          _s = k;
+          return;
+        }
         if (_s.length >= 6) return;
         _s += k;
+      });
+
+  void _del() => setState(() {
+        _s = _selected || _s.isEmpty ? '' : _s.substring(0, _s.length - 1);
+        _selected = false;
       });
 
   @override
@@ -309,7 +343,7 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
                   height: 46,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: color ?? p.panel, border: Border.all(color: p.ink, width: 2)),
-                  child: Text(label, style: display(20, p.ink)),
+                  child: Text(label, style: display(20, color == null ? p.ink : p.on)),
                 ),
               ),
             ),
@@ -327,15 +361,30 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
               height: 48,
               alignment: Alignment.center,
               margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(border: Border.all(color: p.lime, width: 2)),
-              child: Text(_s.isEmpty ? '—' : '${_s}_', key: const ValueKey('pad-value'), style: display(28, p.lime)),
+              decoration: BoxDecoration(color: _selected ? p.lime : null, border: Border.all(color: p.lime, width: 2)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    _s.isEmpty ? '—' : (_selected ? _s : '${_s}_'),
+                    key: const ValueKey('pad-value'),
+                    style: display(28, _selected ? p.on : p.lime),
+                  ),
+                  if (widget.unit.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Text(widget.unit, key: const ValueKey('pad-unit'), style: mono(12, _selected ? p.on : p.lime)),
+                  ],
+                ],
+              ),
             ),
             for (final row in ['123', '456', '789'])
               Row(children: [for (final c in row.split('')) key(c, c, () => _key(c))]),
             Row(children: [
               key('point', '.', widget.decimal ? () => _key('.') : null),
               key('0', '0', () => _key('0')),
-              key('del', t('kb.del'), () => setState(() => _s = _s.isEmpty ? '' : _s.substring(0, _s.length - 1)), color: p.orange),
+              key('del', t('kb.del'), _del, color: p.orange),
             ]),
             Row(children: [key('ok', t('kb.ok'), () => Navigator.of(context).pop(_s), color: p.lime)]),
           ],

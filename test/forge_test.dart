@@ -271,4 +271,34 @@ void main() {
       I18n.instance.useJson(langFiles);
     },
   );
+
+  testWidgets('the bottom FORGE button reads TO TODAY and clears the CHALK words', (t) async {
+    final store = await _store();
+    await _pumpApp(t, store);
+    store.setChalk({'pattern.push', 'move.fly'});
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await _frames(t, 10);
+    final forgeIt = find.byKey(const ValueKey('chalk-forge-it'), skipOffstage: false);
+    await t.scrollUntilVisible(
+      find.byKey(const ValueKey('chalk-forge-it')),
+      120,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('chalk-results-scroll')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await t.ensureVisible(forgeIt);
+    await _frames(t, 4);
+    await t.tap(forgeIt);
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('forge-card')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('forge-back')), matching: find.text('TO TODAY')), findsOneWidget);
+    expect(store.chalk, isNotEmpty);
+    await t.tap(find.byKey(const ValueKey('forge-back')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('forge-card')), findsNothing);
+    expect(store.chalk, isEmpty);
+    expect(t.takeException(), isNull);
+  });
 }

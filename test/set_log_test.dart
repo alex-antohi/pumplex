@@ -14,7 +14,9 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
+import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/set_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -156,6 +158,73 @@ void main() {
     await t.tap(find.byKey(const ValueKey('log-pip-1')));
     await t.pump();
     expect(find.text('SET 2'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  Future<void> pad(WidgetTester t, String start, {bool decimal = true}) async {
+    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: ArcadeKeypad(start: start, decimal: decimal, unit: 'KG'))));
+  }
+
+  String val(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data!;
+
+  testWidgets('keypad: the first digit replaces the start value; unit shown', (t) async {
+    await pad(t, '72');
+    expect(val(t), '72'); // selected: no trailing _
+    expect(find.text('KG'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('pad-8')));
+    await t.pump();
+    expect(val(t), '8_');
+    await t.tap(find.byKey(const ValueKey('pad-0')));
+    await t.pump();
+    expect(val(t), '80_'); // normal: digits append
+  });
+
+  testWidgets('keypad: DEL clears a selected value, then removes one character', (t) async {
+    await pad(t, '72');
+    await t.tap(find.byKey(const ValueKey('pad-del')));
+    await t.pump();
+    expect(val(t), '—');
+    await t.tap(find.byKey(const ValueKey('pad-1')));
+    await t.tap(find.byKey(const ValueKey('pad-2')));
+    await t.tap(find.byKey(const ValueKey('pad-del')));
+    await t.pump();
+    expect(val(t), '1_');
+  });
+
+  testWidgets('keypad: "." keeps a selected value; then digits append', (t) async {
+    await pad(t, '72');
+    await t.tap(find.byKey(const ValueKey('pad-point')));
+    await t.pump();
+    expect(val(t), '72._');
+    await t.tap(find.byKey(const ValueKey('pad-5')));
+    await t.pump();
+    expect(val(t), '72.5_');
+  });
+
+  testWidgets('keypad: an empty start is not selected (digits append)', (t) async {
+    await pad(t, '');
+    await t.tap(find.byKey(const ValueKey('pad-4')));
+    await t.tap(find.byKey(const ValueKey('pad-5')));
+    await t.pump();
+    expect(val(t), '45_');
+  });
+
+  testWidgets('stepper buttons: tap box at least 48 x 48, no overflow at 360 dp', (t) async {
+    t.view.physicalSize = const Size(360, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final (store, _) = await newStore();
+    final db = firstWith('dumbbell');
+    store.addToToday(db);
+    store.addSet(db);
+    store.setSetLog(db, 0, kg: 102.5, reps: 100);
+    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
+    await t.pump();
+    for (final k in ['log-kg-minus', 'log-kg-plus', 'log-reps-minus', 'log-reps-plus']) {
+      final s = t.getSize(find.byKey(ValueKey(k)));
+      expect(s.width, greaterThanOrEqualTo(48), reason: k);
+      expect(s.height, greaterThanOrEqualTo(48), reason: k);
+    }
     expect(t.takeException(), isNull);
   });
 }

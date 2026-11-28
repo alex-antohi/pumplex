@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
+import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
 import 'package:gym_app/views/sprite.dart';
 
@@ -151,6 +152,14 @@ void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   // One text of a language file, as it is (no params).
   String t2(String lang, String key) => I18n.parse(langFiles[lang]!)[key]!;
+  test('equal consecutive sets group into one line; unequal ones do not', () {
+    expect(groupSets(['32 KG × 5 REPS', '32 KG × 5 REPS', '32 KG × 5 REPS']), [(0, 2, '32 KG × 5 REPS')]);
+    expect(groupSets(['a', 'b', 'b', 'a']), [(0, 0, 'a'), (1, 2, 'b'), (3, 3, 'a')]);
+    expect(groupSets(['—', '—']), [(0, 1, '—')]);
+    expect(setRunLabel(0, 4), 'SET 1–5');
+    expect(setRunLabel(1, 1), 'SET 2');
+  });
+
   setUp(() {
     _now = DateTime(2026, 11, 21, 10);
     I18n.instance.useJson(langFiles);
@@ -583,7 +592,8 @@ void main() {
     }
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('SCRATCH THE WALL'), findsOneWidget);
+    expect(find.text('HOLD = UNDO'), findsOneWidget); // with sets on the card, the hint is the hold (D100)
+    expect(find.text('SCRATCH THE WALL'), findsNothing);
     await t.tap(find.byKey(const ValueKey('world-object'))); // 4th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining(RegExp(r'[+][0-9]+ XP')), findsWidgets); // the burst shows the XP (D95)
@@ -595,6 +605,26 @@ void main() {
     expect(store.setsToday(first), 5);
     expect(find.byKey(ValueKey('exercise-${card.key}')), findsOneWidget); // no moving on
     await _frames(t, 80);
+  });
+
+  testWidgets('the sky hint: the area hint, then HOLD = UNDO; full tap targets on the card (D100)', (t) async {
+    final (store, _) = await _openApp(t); // 3 Today cards, no sets
+    final hint = find.byKey(const ValueKey('sky-hint'));
+    expect(t.widget<Tag>(hint).text, 'SCRATCH THE WALL');
+    // A Today dot, the trash and the star are full tap targets.
+    final dot = t.getSize(find.byKey(const ValueKey('today-dot-1')));
+    expect(dot.height, greaterThanOrEqualTo(44));
+    expect(dot.width, greaterThanOrEqualTo(24));
+    expect(t.getSize(find.byKey(const ValueKey('favorite-star'))).shortestSide, greaterThanOrEqualTo(44));
+    expect(t.getSize(find.byKey(const ValueKey('today-remove'))).shortestSide, greaterThanOrEqualTo(44));
+    // With a set on the card, the hint is the hold that takes it back.
+    store.addSet(store.todayIds.first);
+    await _frames(t);
+    expect(t.widget<Tag>(hint).text, 'HOLD = UNDO');
+    // The minimised arena tile has no hint: its square crop would cut it.
+    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await _frames(t, 30);
+    expect(hint, findsNothing);
   });
 
   test('sprites: nearest drawn frame for slider values', () {

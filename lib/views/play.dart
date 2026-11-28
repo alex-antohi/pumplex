@@ -14,6 +14,23 @@ import '../pumplex.dart';
 import 'set_log.dart' show kgText;
 import 'sprite.dart';
 
+/// Consecutive equal sets of one exercise as runs: (first index, last
+/// index, shown values). Equal means the same weight and reps text.
+List<(int, int, String)> groupSets(List<String> values) {
+  final runs = <(int, int, String)>[];
+  for (var i = 0; i < values.length; i++) {
+    if (runs.isNotEmpty && runs.last.$3 == values[i]) {
+      runs.last = (runs.last.$1, i, values[i]);
+    } else {
+      runs.add((i, i, values[i]));
+    }
+  }
+  return runs;
+}
+
+/// The label of a run: SET 2 or SET 1–5 (en dash).
+String setRunLabel(int from, int to) => t('log.set', {'n': from == to ? '${from + 1}' : '${from + 1}–${to + 1}'});
+
 /// One training day: the date, the XP, sets / time / class / area, and the
 /// sets per exercise (no targets, D52). Old-app days show as OLD WORKOUT;
 /// days frozen by D54 keep their class, area and XP, with no exercise lines.
@@ -89,14 +106,14 @@ class SessionPage extends StatelessWidget {
             ),
             // No log (a bodyweight move, an old day): the set count only.
             if (setLines && e.log.any((l) => !l.isEmpty))
-              for (var i = 0; i < e.sets; i++)
+              // Equal sets in a row share one line: SET 1–5 · 32 KG × 5 REPS (D100).
+              for (final (from, to, values) in groupSets([
+                for (var i = 0; i < e.sets; i++) setValues(i < e.log.length ? e.log[i] : const SetLog()),
+              ]))
                 Padding(
-                  key: ValueKey('set-line-${e.exerciseId}-$i'),
+                  key: ValueKey('set-line-${e.exerciseId}-$from'),
                   padding: const EdgeInsets.only(left: 10, bottom: 2),
-                  child: Text(
-                    '${t('log.set', {'n': i + 1})} · ${setValues(i < e.log.length ? e.log[i] : const SetLog())}',
-                    style: mono(11.5, p.ink),
-                  ),
+                  child: Text('${setRunLabel(from, to)} · $values', style: mono(11.5, p.ink)),
                 ),
             if (setLines) const SizedBox(height: 6),
           ],

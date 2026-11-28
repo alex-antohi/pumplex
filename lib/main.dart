@@ -550,6 +550,7 @@ class _GameShellState extends State<GameShell> {
             onAdd: _addSet,
             onRemove: _removeSet,
             onBody: _openLifter,
+            mini: _lifter,
           ),
       };
 
@@ -566,10 +567,15 @@ class _GameShellState extends State<GameShell> {
               transform: shrink,
               child: IgnorePointer(
                 ignoring: _lifter,
-                child: SceneSwitcher(
-                  scene: _scene,
-                  motion: _motion,
-                  child: _view(_scene, stage),
+                // The minimised workout is a picture: its controls are not
+                // for screen readers either (D100).
+                child: ExcludeSemantics(
+                  excluding: _lifter,
+                  child: SceneSwitcher(
+                    scene: _scene,
+                    motion: _motion,
+                    child: _view(_scene, stage),
+                  ),
                 ),
               ),
             ),

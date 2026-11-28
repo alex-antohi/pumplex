@@ -148,13 +148,19 @@ class CarouselDots extends StatelessWidget {
     Widget dot(int i, String id) {
       final on = id == current;
       final box = across
-          ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                width: on ? 26 : 12,
-                height: 12,
-                decoration: BoxDecoration(color: on ? colorOf(id) : p.panel2, border: Border.all(color: p.ink, width: 2)),
+          // The box itself is 48 dp high: that is the tap area (the dot stays small).
+          ? SizedBox(
+              height: 48,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: on ? 26 : 12,
+                    height: 12,
+                    decoration: BoxDecoration(color: on ? colorOf(id) : p.panel2, border: Border.all(color: p.ink, width: 2)),
+                  ),
+                ),
               ),
             )
           : Container(

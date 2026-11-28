@@ -260,7 +260,7 @@ class SessionsBack extends StatelessWidget {
 }
 
 /// SAVE BACKUP and LOAD BACKUP, stacked in the free tile space beside the
-/// last-session tile. Placeholder look: design may restyle it.
+/// last-session tile. Quiet look (panel fill): rare actions, and LOAD replaces all data.
 class BackupButtons extends StatelessWidget {
   const BackupButtons({super.key, required this.onSave, required this.onLoad});
 
@@ -269,11 +269,11 @@ class BackupButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    Widget button(String key, String text, Color color, VoidCallback onTap) => Expanded(
+    Widget button(String key, String text, VoidCallback onTap) => Expanded(
           child: BrutalButton(
             key: ValueKey(key),
             small: true,
-            color: color,
+            color: p.panel,
             onTap: onTap,
             child: Center(
               child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, textAlign: TextAlign.center)),
@@ -287,8 +287,8 @@ class BackupButtons extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          button('backup-save', t('backup.save'), p.lime, onSave),
-          button('backup-load', t('backup.load'), p.sky, onLoad),
+          button('backup-save', t('backup.save'), onSave),
+          button('backup-load', t('backup.load'), onLoad),
         ],
       ),
     );
