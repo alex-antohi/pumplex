@@ -228,6 +228,20 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('top bar: no dead band above the logo; content starts 2 dp under the inset', (t) async {
+    await _openApp(t);
+    final inset = 110 / 2.75; // 40 dp in this test phone
+    final logo = t.getRect(find.text('PUMPLEX').first);
+    final title = t.getRect(find.byKey(const ValueKey('top-title')));
+    final level = t.getRect(find.byKey(const ValueKey('top-level')));
+    // Never above the inset; the logo text sits within a few dp of it.
+    expect(logo.top, greaterThanOrEqualTo(inset));
+    expect(logo.top, lessThan(inset + 12));
+    expect(title.top, greaterThanOrEqualTo(inset));
+    expect(level.top, greaterThan(logo.top));
+    expect(t.takeException(), isNull);
+  });
+
   test('workout layout: the fixed chip area fits the card with the most chip rows (D79)', () {
     var most = 0;
     for (final g in exerciseCatalog.groups) {

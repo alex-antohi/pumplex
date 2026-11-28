@@ -644,11 +644,6 @@ class _GameShellState extends State<GameShell> {
         body: DotBackground(
           child: Column(
             children: [
-              // The phone status bar sits on the dark strip.
-              Container(
-                color: kNight,
-                child: const SafeArea(bottom: false, child: SizedBox(width: double.infinity)),
-              ),
               _TopBar(
                 info: _info,
                 // On the workout (home) the bar shows the level and XP (D49).
@@ -801,7 +796,9 @@ class _TopBar extends StatelessWidget {
         color: p.panel,
         border: Border(bottom: BorderSide(color: p.ink, width: 5)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 10, 2, 10),
+      // The bar colour fills the top inset (cut-out); the content starts
+      // below it, with only 2 dp of its own top padding.
+      padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(context).top + 2, 2, 10),
       child: Row(
         children: [
           Expanded(
