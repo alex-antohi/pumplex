@@ -15,7 +15,7 @@
 // still match, one line that scrolls sideways; it and the LOADOUT stay over
 // the results) and the results as loot cards, one per move: DO IT ▸ selects
 // the move and closes CHALK; each variation is a pip: its name selects it,
-// "+" adds it to Today (✓ TODAY when it is there, D82: per exercise). A move
+// "+" adds it to Today (IN TODAY when it is there, D82: per exercise). A move
 // with one variation has no pip: its "+" is beside DO IT. The list ends with
 // FORGE IT.
 //
@@ -199,7 +199,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                total == 0 ? t('chalk.zero') : t('chalk.count', {'n': count}),
+                                total == 0 ? t('chalk.zero') : tn('chalk.count', count),
                                 key: const ValueKey('chalk-subtitle'),
                                 textAlign: TextAlign.right,
                                 maxLines: 1,
@@ -991,18 +991,43 @@ class _LootCards extends StatelessWidget {
           _LootCard(store: store, card: g, index: index),
           const SizedBox(height: 12),
         ],
-        BrutalButton(
+        _QuietButton(
           key: const ValueKey('chalk-forge-it'),
-          small: true,
-          color: p.pink,
           onTap: onForge,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Image.asset(chalkToolIcon('hammer'), width: 18, height: 18, fit: BoxFit.contain, filterQuality: FilterQuality.none),
             const SizedBox(width: 6),
-            Text(t('forge.go')),
+            Text(t('forge.go'), style: display(14, p.ink)),
           ]),
         ),
       ],
+    );
+  }
+}
+
+/// A quiet outline button: ink border, no fill, no shadow, 44 dp tall.
+class _QuietButton extends StatelessWidget {
+  const _QuietButton({super.key, required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: kChalkTap),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(border: Border.all(color: p.ink, width: 2)),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -1029,6 +1054,18 @@ const kChalkTap = 44.0;
 class _LootCardState extends State<_LootCard> {
   String? _sel;
 
+  @override
+  void initState() {
+    super.initState();
+    // A variation already in Today is the one the card shows first.
+    for (final v in widget.card.variants) {
+      if (widget.store.todayIds.contains(v.id)) {
+        _sel = v.id;
+        break;
+      }
+    }
+  }
+
   LogStore get store => widget.store;
   ExerciseGroup get card => widget.card;
 
@@ -1050,11 +1087,6 @@ class _LootCardState extends State<_LootCard> {
     final inToday = store.inToday(v.id);
     final sets = store.setsToday(v.id);
     final locked = inToday && sets > 0;
-    final label = !inToday
-        ? t('chalk.addToday')
-        : locked
-            ? t('chalk.inToday')
-            : t('chalk.inTodayRemove');
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -1087,29 +1119,52 @@ class _LootCardState extends State<_LootCard> {
               ),
             ),
           const SizedBox(height: 12),
-          Semantics(
-            button: true,
-            enabled: !locked,
-            child: GestureDetector(
-              key: ValueKey(inToday ? 'chalk-result-today-${v.id}' : 'chalk-result-add-${v.id}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: locked
-                  ? null
-                  : () => inToday ? store.removeFromToday(v.id) : store.addToToday(v.id),
-              child: Container(
-                key: ValueKey('chalk-add-${card.key}'),
-                constraints: const BoxConstraints(minHeight: kChalkTap),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: inToday ? p.lime : p.orange,
-                  border: Border.all(color: p.ink, width: 3),
-                  boxShadow: locked ? null : [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
+          if (!inToday)
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                key: ValueKey('chalk-result-add-${v.id}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => store.addToToday(v.id),
+                child: Container(
+                  key: ValueKey('chalk-add-${card.key}'),
+                  constraints: const BoxConstraints(minHeight: kChalkTap),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: p.orange,
+                    border: Border.all(color: p.ink, width: 3),
+                    boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
+                  ),
+                  child: Text(t('chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
                 ),
-                child: Text(label, textAlign: TextAlign.center, style: display(14, inToday ? p.on : kNight)),
+              ),
+            )
+          else
+            ConstrainedBox(
+              key: ValueKey('chalk-add-${card.key}'),
+              constraints: const BoxConstraints(minHeight: kChalkTap),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      key: ValueKey('chalk-result-today-${v.id}'),
+                      children: [
+                        PxIcon('check', size: 18, color: p.ink),
+                        const SizedBox(width: 6),
+                        Flexible(child: Text(t('chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                      ],
+                    ),
+                  ),
+                  if (!locked)
+                    _QuietButton(
+                      key: ValueKey('chalk-result-remove-${v.id}'),
+                      onTap: () => store.removeFromToday(v.id),
+                      child: Text(t('chalk.remove'), style: display(12, p.ink)),
+                    ),
+                ],
               ),
             ),
-          ),
         ],
       ),
     );
