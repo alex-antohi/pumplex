@@ -333,9 +333,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
-          last: store.lastDaySets(e.id, sameMove: true),
+          lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
           onEditCard: preview ? null : () => _editCard(e),
-          bodyExtra: store.isWeighted(e.id) ? 0 : stripRoom,
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
                 HapticFeedback.mediumImpact();
@@ -439,26 +438,26 @@ class _ExercisePanel extends StatelessWidget {
       // under the world. The room left stays floor: the world's floor colour
       // shows between the scene and this panel, so no band opens inside the
       // card.
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
+      child: SizedBox(
+        height: maxHeight,
         child: DecoratedBox(
           key: const ValueKey('exercise-part'),
           decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 3), // the border
-              Flexible(
+              Expanded(
                 child: swipe(
                   key: const ValueKey('exercise-card'),
                   // The card at the top, the dots at the bottom.
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisSize: MainAxisSize.max,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Bounded, so a tall card is cut off, not overflowing.
-                      Flexible(child: card),
+                      Expanded(child: LayoutBuilder(builder: (_, box) => _CardRoom(box.maxHeight, card))),
                       strip ?? SizedBox(height: stripGap),
                       dots,
                       const SizedBox(height: 2),
@@ -966,19 +965,15 @@ class _ExerciseText extends StatelessWidget {
     required this.onPick,
     this.onRemove,
     this.onEdit,
-    this.last,
+    this.lasts = const [],
     this.onEditCard,
-    this.bodyExtra = 0,
   });
 
-  /// The last day with this exercise (null: none).
-  final ({String date, List<SetLog> log, int sets, String? other})? last;
+  /// The last days with this exercise, newest first (at most 3).
+  final List<({String date, List<SetLog> log, int sets, String? other})> lasts;
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
-
-  /// More height for the card body: a move with no weight strip has its room.
-  final double bodyExtra;
 
   /// The long-press on the title of a forged move (D78); null otherwise.
   final VoidCallback? onEdit;
@@ -1008,13 +1003,16 @@ class _ExerciseText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return Padding(
+    final room = _CardRoom.of(context);
+    return SizedBox(
+      height: room,
+      child: Padding(
       // 8 on top, not 10: the 44 dp trash and star make the title row 2 dp
       // higher than the old 42 dp star did, and the chip rows under it need
       // every dp on a 360 x 790 dp phone (D100).
       padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -1085,67 +1083,69 @@ class _ExerciseText extends StatelessWidget {
           // sets of the last day with this exercise, wrapping, never cut.
           // The area has a fixed height, so the card does not move after a
           // set; on a short screen it shrinks and scrolls up and down.
-          Flexible(
-            child: SizedBox(
+          // The body takes all the room the card has (the same for every
+          // card on a phone, so nothing jumps): as many past days as fit
+          // (1 to 5), then the tags with the mastery bolts. Spare room is
+          // at the bottom.
+          Expanded(
+            child: LayoutBuilder(
               key: const ValueKey('mod-area'),
-              height: cardBodyHeight + bodyExtra,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              builder: (context, box) {
+                final fit = ((box.maxHeight - 6 - tagsReserve) / pastLineHeight).floor().clamp(1, maxPastDays);
+                final shown = lasts.take(fit).toList();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (last != null)
-                          Expanded(
-                            child: Text(
-                              // Another variation of the move (no day of this one): its name follows.
-                              [
-                                t('today.lastLabel', {'date': lastDateText(last!.date)}),
-                                if (exerciseCatalog.byId[last!.other] case final o?) displayName(o).toUpperCase(),
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              key: const ValueKey('last-time-label'),
-                              style: _axisNameStyle(p.inkSoft),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        _mastery(),
+                        for (var i = 0; i < shown.length; i++) _pastLine(context, p, shown[i], i),
+                        _info(p, top: shown.isEmpty ? 0 : 6),
                       ],
                     ),
-                    // The sets and the tags: with no LAST row they sit in the
-                    // middle of the room left, so no band opens under them.
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: box.maxHeight),
-                            child: Align(
-                              alignment: const Alignment(-1, 0.2),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (last != null) ...[
-                                    const SizedBox(height: 4),
-                                    Text(lastSetsText(last!), key: const ValueKey('last-time-sets'), style: mono(15, p.ink)),
-                                  ],
-                                  _info(p, top: last != null ? 6 : 0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ],
+      ),
+      ),
+    );
+  }
+
+  /// One past day on one line: the date in a fixed column (the sets of every
+  /// line start at the same x), then the sets in full (they scroll sideways
+  /// only when longer than the line), then, only if room is left, the short
+  /// name of the other variation in the soft style.
+  Widget _pastLine(BuildContext context, Pal p, ({String date, List<SetLog> log, int sets, String? other}) day, int i) {
+    final other = exerciseCatalog.byId[day.other];
+    final setsText = lastSetsText(day), setsStyle = mono(15, p.ink), softStyle = _axisNameStyle(p.inkSoft);
+    final scaler = MediaQuery.textScalerOf(context);
+    double width(String s, TextStyle st) =>
+        (TextPainter(text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout()).width;
+    return SizedBox(
+      height: pastLineHeight,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final sets = Text(setsText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-sets') : null, style: setsStyle);
+          final left = box.maxWidth - pastDateWidth - 8 - width(setsText, setsStyle) - 8;
+          return Row(
+            children: [
+              SizedBox(
+                width: pastDateWidth,
+                child: Text(lastDateText(day.date), maxLines: 1, key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'), style: softStyle),
+              ),
+              const SizedBox(width: 8),
+              if (other != null && left >= 36) ...[
+                sets,
+                const SizedBox(width: 8),
+                Expanded(child: Text(displayName(other).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: softStyle)),
+              ] else
+                Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: sets)),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1167,12 +1167,21 @@ class _ExerciseText extends StatelessWidget {
     return Padding(
       key: const ValueKey('card-info'),
       padding: EdgeInsets.only(top: top),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
           if (tags.tool case final tool?) chip('card-info-tool', chalkLabel(tool)),
           if (tags.part case final part?) chip('card-info-body', '${bodyPartLabel(part.id)} · ${muscleLabel(v.muscle)}'),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Padding(padding: const EdgeInsets.only(bottom: 4), child: _mastery()),
         ],
       ),
     );
@@ -1238,7 +1247,11 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
 /// The fixed height of the card's body under the title (D79): LAST TIME and
 /// the info line. It stays the same after a set, so the card never jumps; a
 /// long last day scrolls up and down inside it.
-const cardBodyHeight = 98.0;
+const pastLineHeight = 26.0;
+const pastDateWidth = 46.0;
+const maxPastDays = 5;
+/// The room kept for the tag row (two chip lines) when the past days are counted.
+const tagsReserve = 80.0;
 
 /// The room of the weight strip (D84) when a card has none (a bodyweight
 /// move, COPY A PAST DAY, OPEN CHALK): the panel keeps one height.
@@ -1260,3 +1273,15 @@ String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) l
 /// where the pale background hides a thin ink.
 Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>
     p.ink.withValues(alpha: Theme.of(context).brightness == Brightness.light ? light : dark);
+
+/// The height the card has in the panel (the room left under the scene).
+class _CardRoom extends InheritedWidget {
+  const _CardRoom(this.height, Widget child) : super(child: child);
+
+  final double height;
+
+  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_CardRoom>()?.height ?? 400;
+
+  @override
+  bool updateShouldNotify(_CardRoom old) => height != old.height;
+}

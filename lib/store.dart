@@ -1078,24 +1078,33 @@ class LogStore extends ChangeNotifier {
   /// Null with none. With no day of this variation and [sameMove], the
   /// newest day of another variation of the same move: [other] is its id.
   ({String date, List<SetLog> log, int sets, String? other})? lastDaySets(String id, {bool sameMove = false}) {
-    final days = _sessions.keys.where((d) => d.compareTo(_today) < 0).toList()..sort();
+    final all = lastDaysSets(id, days: 1 << 30, sameMove: sameMove);
+    // Own days first; with none, the newest day of another variation.
+    return all.where((d) => d.other == null).firstOrNull ?? all.firstOrNull;
+  }
+
+  /// The newest days (newest first, at most [days]) before today with sets
+  /// of [id], as [lastDaySets] returns them. With [sameMove] a day with no
+  /// set of this variation counts when it has sets of another variation of
+  /// the move ([other] is its id); per day this variation wins.
+  List<({String date, List<SetLog> log, int sets, String? other})> lastDaysSets(String id, {int days = 3, bool sameMove = false}) {
+    final keys = _sessions.keys.where((d) => d.compareTo(_today) < 0).toList()..sort();
     final move = sameMove ? exerciseCatalog.groupOf(id) : null;
-    for (final same in [true, if (move != null) false]) {
-      for (final d in days.reversed) {
-        final e = _sessions[d]!
-            .exercises
-            .where((e) => e.sets > 0 && (same ? e.exerciseId == id : identical(exerciseCatalog.groupOf(e.exerciseId), move)))
-            .firstOrNull;
-        if (e == null) continue;
-        return (
-          date: d,
-          log: [for (var k = 0; k < e.sets; k++) k < e.log.length ? e.log[k] : const SetLog()],
-          sets: e.sets,
-          other: same ? null : e.exerciseId,
-        );
-      }
+    final out = <({String date, List<SetLog> log, int sets, String? other})>[];
+    for (final d in keys.reversed) {
+      if (out.length >= days) break;
+      final es = _sessions[d]!.exercises.where((e) => e.sets > 0);
+      final own = es.where((e) => e.exerciseId == id).firstOrNull;
+      final e = own ?? (move == null ? null : es.where((e) => identical(exerciseCatalog.groupOf(e.exerciseId), move)).firstOrNull);
+      if (e == null) continue;
+      out.add((
+        date: d,
+        log: [for (var k = 0; k < e.sets; k++) k < e.log.length ? e.log[k] : const SetLog()],
+        sets: e.sets,
+        other: own != null ? null : e.exerciseId,
+      ));
     }
-    return null;
+    return out;
   }
 
   /// The values set [k] (0 = the first) of [id] starts with today: set k of

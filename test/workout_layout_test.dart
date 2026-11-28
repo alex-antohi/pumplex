@@ -75,6 +75,7 @@ Future<void> _swipe(WidgetTester t) async {
 }
 
 void main() {
+  _pastDaysTests();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -345,14 +346,8 @@ void main() {
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: no empty band over 32 dp', (t) async {
-        t.view.physicalSize = const Size(1080, 2370);
-        t.view.devicePixelRatio = 3;
-        t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
-        t.view.displayFeatures = [
-          const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
-        ];
-        addTearDown(t.view.reset);
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: tags under the lines, one panel height', (t) async {
+        _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
         var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
@@ -375,19 +370,14 @@ void main() {
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
-        final info = rect('card-info'), mastery = rect('mastery-row');
-        // The tags end the body; the strip (or, with none, the dots) follows.
-        final next = weighted ? rect('log-strip').top : rect('exercise-counter').top;
-        final under = next - info.bottom, over = info.top - mastery.bottom - (withLast ? 6 : 0);
-        if (weighted) {
-          expect(under, lessThanOrEqualTo(32), reason: 'band under the tags');
-          if (!withLast) expect(over, lessThanOrEqualTo(32), reason: 'band over the tags');
-        } else if (!withLast) {
-          // No strip: the content sits in the middle of the room.
-          expect((under - over).abs(), lessThan(24));
-        }
+        final info = rect('card-info');
+        // The tags follow the past-day lines (or the bolts line) at once; the
+        // spare room of the fixed body stays under them.
+        final lines = withLast ? rect("last-time-label").bottom : rect("mod-area").top;
+        expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
+        expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards).
-        expect(rect('exercise-part').top, moreOrLessEquals(454, epsilon: 4));
+        expect(rect('exercise-part').top, moreOrLessEquals(371, epsilon: 4));
         expect(t.takeException(), isNull);
       });
     }
@@ -511,4 +501,86 @@ Future<LogStore> _openAppKeepView(WidgetTester t) async {
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   return store;
+}
+
+/// The real 360 x 790.67 dp phone: dpr 3, immersive (no bottom inset), a top
+/// cut-out inset of 40 dp with a centre camera hole (the top bar is 57 dp).
+void _phone360(WidgetTester t) {
+  t.view.physicalSize = const Size(1080, 2372);
+  t.view.devicePixelRatio = 3;
+  t.view.padding = const FakeViewPadding(top: 120);
+  t.view.displayFeatures = [
+    const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
+  ];
+  addTearDown(t.view.reset);
+}
+
+/// Opens a weighted card with [days] past days on the 360 phone; [otherSets]
+/// puts the past days on another variation of the move, with that many sets.
+/// Returns the body height and the floor band between the scene and the card.
+Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets}) async {
+  _phone360(t);
+  final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
+  SharedPreferences.setMockInitialValues(prefs0);
+  var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+  final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id) && g.variants.length > 1);
+  final id = store.variantFor(g).id;
+  final past = otherSets == null ? id : g.variants.firstWhere((v) => v.id != id).id;
+  final n = otherSets ?? 3;
+  prefs0['sessions_v3'] = jsonEncode({
+    for (var i = 0; i < days; i++)
+      '2026-11-${18 - i}': {
+        'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
+        'exercises': [
+          {'exerciseId': past, 'sets': n, 'log': [for (var k = 0; k < n; k++) {'kg': 102 - k, 'reps': 4 + k}]},
+        ],
+      },
+  });
+  SharedPreferences.setMockInitialValues(prefs0);
+  store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+  store.addToToday(id);
+  store.selectExercise(id);
+  await t.pumpWidget(GymApp(store: store));
+  await _frames(t);
+  final part = find.byKey(const ValueKey('exercise-part'));
+  final box = t.getRect(find.ancestor(of: part, matching: find.byType(LayoutBuilder)).first);
+  final inset = MediaQuery.paddingOf(t.element(part)).bottom;
+  final world = workoutWorld(box.size, inset);
+  expect(t.takeException(), isNull);
+  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, t.getRect(part).top - box.top - world.bottom);
+}
+
+void _pastDaysTests() {
+  testWidgets('card on the 360 x 790 dp phone: no floor band, one body height for 0, 1 and 5 past days', (t) async {
+    final (h0, band0) = await _pastDaysCard(t, 0);
+    final (h1, band1) = await _pastDaysCard(t, 1);
+    final (h5, band5) = await _pastDaysCard(t, 5);
+    expect([band0, band1, band5], [0, 0, 0]);
+    expect(h1, h0);
+    expect(h5, h0, reason: 'one body height whatever the number of days');
+    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(find.text('18 NOV'), findsOneWidget);
+    final lines = [for (var i = 1; i < 5; i++) find.byKey(ValueKey('past-day-$i')).evaluate().length].fold(1, (a, b) => a + b);
+    expect(lines, inInclusiveRange(2, 5));
+    // The sets start at one x on every line; the bolts end the tag row.
+    final xs = {for (final e in find.textContaining('102×4').evaluate()) t.getTopLeft(find.byWidget(e.widget)).dx};
+    expect(xs.length, 1);
+    final body = t.getRect(find.byKey(const ValueKey('mod-area')));
+    final info = t.getRect(find.byKey(const ValueKey('card-info')));
+    expect(info.bottom, lessThanOrEqualTo(body.bottom));
+    final bolts = t.getRect(find.byKey(const ValueKey('mastery-row')));
+    expect(bolts.bottom, lessThanOrEqualTo(info.bottom));
+    expect(bolts.top, greaterThanOrEqualTo(info.top));
+    final last = t.getRect(find.byKey(ValueKey('past-day-${lines - 1}')));
+    expect(info.top, greaterThanOrEqualTo(last.bottom));
+  });
+
+  testWidgets('a past day of another variation with 4 sets shows all its sets whole on 360 dp', (t) async {
+    await _pastDaysCard(t, 2, otherSets: 4);
+    final sets = find.byKey(const ValueKey('last-time-sets'));
+    expect(find.text('102×4 · 101×5 · 100×6 · 99×7'), findsWidgets);
+    final line = t.getRect(find.byKey(const ValueKey('mod-area')));
+    expect(t.getRect(sets).right, lessThanOrEqualTo(line.right));
+    expect(t.getSize(sets).height, lessThan(26));
+  });
 }
