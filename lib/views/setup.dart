@@ -625,7 +625,11 @@ Color difficultyColor(Pal p, int i) =>
 const _areaDotsHeight = 30.0;
 
 /// Height of the texts at the bottom of the area card (name, home tag).
-const _areaTextHeight = 124.0;
+const _areaTextHeight = 92.0;
+
+/// The same in the lifter editor (no BACK / NEXT buttons), where the mark
+/// colour row sits under the name (D110). The first setup keeps 92.
+const _areaTextHeightInk = 124.0;
 
 /// The art-pixel span (left, right) that holds the lifter, the object and all
 /// marks of every area: it must stay visible in the area card.
@@ -657,7 +661,8 @@ final (double, double) _areaContentSpan = () {
   final card = Rect.fromLTRB(16, _setupCardTop, area.width - 22,
       area.height - bottomInset - (buttons ? _classNavHeight : 8) - _areaDotsHeight);
   // Inside the card's 4 px border, above the texts.
-  final arena = Rect.fromLTRB(card.left + 4, card.top + 4, card.right - 4, card.bottom - 4 - _areaTextHeight);
+  final arena = Rect.fromLTRB(
+      card.left + 4, card.top + 4, card.right - 4, card.bottom - 4 - (buttons ? _areaTextHeight : _areaTextHeightInk));
   // The sides may be cropped, but never the lifter, the object or a mark of
   // any area: the scale is capped so that span stays inside the arena.
   final (spanL, spanR) = _areaContentSpan;
@@ -775,7 +780,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                       ),
                       // The title and the subtext at the bottom.
                       SizedBox(
-                        height: _areaTextHeight - 3,
+                        height: (widget.buttons ? _areaTextHeight : _areaTextHeightInk) - 3,
                         child: _AreaText(area: a, isDefault: a.defaultFor == widget.classId, extra: widget.inkRow),
                       ),
                     ],

@@ -74,7 +74,8 @@ class _InkButton extends StatelessWidget {
     final p = Pal.of(context);
     final color = inkColors[id];
     final name = t('ink.$id');
-    final label = open ? (picked ? '$name, selected' : name) : '$name, ${t('ink.locked', {'n': need})}';
+    // The selected state is in the Semantics flag, not in the label text.
+    final label = open ? name : '$name, ${t('ink.locked', {'n': need})}';
     final Widget face;
     if (!open) {
       face = Center(child: PxIcon('lock', size: 24, color: p.ink.withValues(alpha: 0.5)));
@@ -104,7 +105,8 @@ class _InkButton extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: open ? (color ?? p.panel2) : p.panel2,
+                  // A locked colour still shows (dim), so the reward is visible.
+                  color: color ?? p.panel2,
                   border: Border.all(color: picked ? p.lime : p.ink, width: picked ? 4 : 2),
                 ),
                 child: face,
