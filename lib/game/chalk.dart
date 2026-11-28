@@ -253,8 +253,12 @@ Set<String> _wordsOf(CatalogExercise e) {
   for (final MapEntry(:key, :value) in chalkPatternWords.entries) {
     if (value.contains(e.pattern)) w.add('pattern.$key');
   }
+  // The move words come from the card's base name (Reverse Fly is FLY, not
+  // RAISE because one variation's database name says "raise"); a card whose
+  // base name has no move word falls back to the exercise's own name.
+  final text = chalkMoveWords.values.any((r) => r.hasMatch(e.base)) ? e.base : e.name;
   for (final MapEntry(:key, :value) in chalkMoveWords.entries) {
-    if (value.hasMatch(e.name)) w.add('move.$key');
+    if (value.hasMatch(text)) w.add('move.$key');
   }
   // BENCH is the Bench Press move (D89), by its move, not its name.
   if (e.base.toLowerCase() == 'bench press') w.add('move.bench');
@@ -286,11 +290,13 @@ class ChalkIndex {
 
   bool _has(CatalogExercise e, Iterable<String> line) => (words[e.id] ?? const {}).containsAll(line);
 
-  /// The cards with an exercise that has every word of [line], each with only
-  /// those exercises. With [lit] gear (D89): the cards that use it first,
+  /// The cards with an exercise that has every word of [line], each with ALL
+  /// its variations (the filter points to the exercise; the lifter picks the
+  /// variation). Inside a card: the variations that match and use lit gear
+  /// first, then the matching ones, then the rest, each part in card order.
+  /// With [lit] gear (D89): the cards whose matching variations use it first,
   /// by gear (the first lit tool they use, in [lit] order; no divider), then
-  /// the rest; inside a card, the variations of the lit gear first. Then the
-  /// most common first (D67), then by name.
+  /// the rest. Then the most common first (D67), then by name.
   List<ExerciseGroup> search(Iterable<String> line, {List<String> lit = const []}) {
     int gear(CatalogExercise e) {
       final i = lit.indexOf(chalkToolOf(e) ?? '');
@@ -303,7 +309,11 @@ class ChalkIndex {
       if (keep.isEmpty) continue;
       final mine = [for (final e in keep) if (gear(e) < lit.length) e];
       out.add((
-        g.only([...mine, for (final e in keep) if (gear(e) == lit.length) e]),
+        g.only([
+          ...mine,
+          for (final e in keep) if (gear(e) == lit.length) e,
+          for (final e in g.variants) if (!keep.contains(e)) e,
+        ]),
         mine.isEmpty ? lit.length : mine.map(gear).reduce((a, b) => a < b ? a : b),
       ));
     }
@@ -332,8 +342,10 @@ class ChalkIndex {
         tool: (words[e.id] ?? const <String>{}).where((k) => k.startsWith('tool.')).map(chalkWordByKey).firstOrNull,
       );
 
-  /// How many exercises have every word of [line] (the rows of [results]).
-  int count(Iterable<String> line) => catalog.groups.fold(0, (n, g) => n + g.variants.where((e) => _has(e, line)).length);
+  /// How many exercises the screen shows for [line]: all the variations of
+  /// the matching cards (the rows of [results]). 0 only when no card matches.
+  int count(Iterable<String> line) =>
+      catalog.groups.fold(0, (n, g) => g.variants.any((e) => _has(e, line)) ? n + g.variants.length : n);
 }
 
 /// One CHALK result row: an [exercise] with every picked word, and its
