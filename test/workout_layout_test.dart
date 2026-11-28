@@ -75,6 +75,7 @@ Future<void> _swipe(WidgetTester t) async {
 }
 
 void main() {
+  _pastDaysTests();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -345,7 +346,7 @@ void main() {
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: no empty band over 32 dp', (t) async {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: tags under the lines, one panel height', (t) async {
         t.view.physicalSize = const Size(1080, 2370);
         t.view.devicePixelRatio = 3;
         t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
@@ -376,18 +377,13 @@ void main() {
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
         final info = rect('card-info'), mastery = rect('mastery-row');
-        // The tags end the body; the strip (or, with none, the dots) follows.
-        final next = weighted ? rect('log-strip').top : rect('exercise-counter').top;
-        final under = next - info.bottom, over = info.top - mastery.bottom - (withLast ? 6 : 0);
-        if (weighted) {
-          expect(under, lessThanOrEqualTo(32), reason: 'band under the tags');
-          if (!withLast) expect(over, lessThanOrEqualTo(32), reason: 'band over the tags');
-        } else if (!withLast) {
-          // No strip: the content sits in the middle of the room.
-          expect((under - over).abs(), lessThan(24));
-        }
+        // The tags follow the past-day lines (or the bolts line) at once; the
+        // spare room of the fixed body stays under them.
+        final lines = withLast ? rect('last-time-label').bottom : mastery.bottom;
+        expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
+        expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards).
-        expect(rect('exercise-part').top, moreOrLessEquals(454, epsilon: 4));
+        expect(rect('exercise-part').top, moreOrLessEquals(382, epsilon: 4));
         expect(t.takeException(), isNull);
       });
     }
@@ -511,4 +507,68 @@ Future<LogStore> _openAppKeepView(WidgetTester t) async {
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   return store;
+}
+
+/// The 360 x 790 dp phone (dpr 3, camera hole in the middle of the top).
+void _phone360(WidgetTester t) {
+  t.view.physicalSize = const Size(1080, 2370);
+  t.view.devicePixelRatio = 3;
+  t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
+  t.view.displayFeatures = [
+    const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
+  ];
+  addTearDown(t.view.reset);
+}
+
+/// Opens a weighted card with [days] past days (14, 16, 18 Nov..) on the 360 phone.
+/// Returns the body height and the floor band between the scene and the card.
+Future<(double, double)> _pastDaysCard(WidgetTester t, int days) async {
+  _phone360(t);
+  final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
+  SharedPreferences.setMockInitialValues(prefs0);
+  var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+  final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id));
+  final id = store.variantFor(g).id;
+  prefs0['sessions_v3'] = jsonEncode({
+    for (var i = 0; i < days; i++)
+      '2026-11-${18 - 2 * i}': {
+        'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
+        'exercises': [
+          {'exerciseId': id, 'sets': 3, 'log': [for (var k = 0; k < 3; k++) {'kg': 102.5 - k, 'reps': 4 + k}]},
+        ],
+      },
+  });
+  SharedPreferences.setMockInitialValues(prefs0);
+  store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+  store.addToToday(id);
+  store.selectExercise(id);
+  await t.pumpWidget(GymApp(store: store));
+  await _frames(t);
+  final part = find.byKey(const ValueKey('exercise-part'));
+  final box = t.getRect(find.ancestor(of: part, matching: find.byType(LayoutBuilder)).first);
+  final inset = MediaQuery.paddingOf(t.element(part)).bottom;
+  final world = workoutWorld(box.size, inset);
+  expect(t.takeException(), isNull);
+  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, t.getRect(part).top - box.top - world.bottom);
+}
+
+void _pastDaysTests() {
+  testWidgets('card with 3 past days on a 360 x 790 dp phone: 3 date lines, one body height, floor band under 16 dp', (t) async {
+    final (h0, band0) = await _pastDaysCard(t, 0);
+    final (h3, band3) = await _pastDaysCard(t, 3);
+    expect(h3, h0, reason: 'one body height for 0 and 3 days');
+    expect(band3, lessThan(16));
+    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey('past-day-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('past-day-2')), findsOneWidget);
+    expect(find.text('LAST · 18 NOV'), findsOneWidget);
+    expect(find.text('16 NOV'), findsOneWidget);
+    expect(find.text('14 NOV'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mastery-row')), findsOneWidget);
+    // The tags sit under the last line, whole in the body.
+    final body = t.getRect(find.byKey(const ValueKey('mod-area')));
+    final info = t.getRect(find.byKey(const ValueKey('card-info')));
+    expect(info.bottom, lessThanOrEqualTo(body.bottom));
+    expect(info.top, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('past-day-2'))).bottom));
+  });
 }
