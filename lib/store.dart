@@ -955,7 +955,7 @@ class LogStore extends ChangeNotifier {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return i < 0
           // The score now sets the XP tier of the day's sets (D91).
-          ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score)))
+          ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score, loaded: isWeighted(id) && !forgedMoves.containsKey(id))))
           : (l..[i] = l[i].copyWith(sets: l[i].sets + 1, log: log));
     });
   }
@@ -1062,7 +1062,7 @@ class LogStore extends ChangeNotifier {
       final g = exerciseCatalog.groupKeyOf(e.exerciseId);
       for (var i = 0; i < e.sets; i++) {
         final k = n[g] = (n[g] ?? 0) + 1;
-        if ((key == null || key == g) && (id == null || id == e.exerciseId)) xp += xpForSet(setNumber: k, difficulty: d, score: e.score, critical: isCritical(s.date, g, k));
+        if ((key == null || key == g) && (id == null || id == e.exerciseId)) xp += xpForSet(setNumber: k, difficulty: d, score: e.score, loaded: e.loaded, critical: isCritical(s.date, g, k));
       }
     }
     return xp;
@@ -1125,6 +1125,30 @@ class LogStore extends ChangeNotifier {
       if (e.exerciseId == id) break;
     }
     return setsToday(id) > 0 && n <= xpSetsPerExercise && isCritical(_today, g, n);
+  }
+
+  /// What the last set of exercise [id] today earned (D95), for the burst:
+  /// the same numbers as [_setsXp]. [critical] only within the set cap.
+  /// [firstOfDay]: the only set of the day; [xp] then holds the day bonus
+  /// too, when it is really given. [moveSet] is the set number on the move.
+  ({int xp, bool critical, bool firstOfDay, int moveSet}) lastSetReward(String id) {
+    final s = todaySession;
+    final g = exerciseCatalog.groupKeyOf(id);
+    var n = 0;
+    SessionExercise? entry;
+    for (final e in s?.exercises ?? const <SessionExercise>[]) {
+      if (exerciseCatalog.groupKeyOf(e.exerciseId) == g) n += e.sets;
+      if (e.exerciseId == id) {
+        entry = e;
+        break;
+      }
+    }
+    if (s == null || entry == null || entry.sets == 0) return (xp: 0, critical: false, firstOfDay: false, moveSet: 0);
+    final crit = n <= xpSetsPerExercise && isCritical(_today, g, n);
+    var xp = xpForSet(setNumber: n, difficulty: difficultyIndex(s.difficultyId), score: entry.score, loaded: entry.loaded, critical: crit);
+    final first = s.totalSets == 1;
+    if (first && !_events.any((e) => e.ref == s.date && e.source == 'workout')) xp += xpFirstSetOfDay;
+    return (xp: xp, critical: crit, firstOfDay: first, moveSet: n);
   }
 
   // ----------------------------------------------------------------- backup

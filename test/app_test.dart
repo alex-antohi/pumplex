@@ -338,15 +338,15 @@ void main() {
     expect(set(1), 10);
     expect(set(xpSetsPerExercise), 10);
     expect(set(xpSetsPerExercise + 1), 0); // no farming
-    expect(set(1, crit: true), 20);
+    expect(set(1, crit: true), 30);
     expect(set(1, d: 5), 20);
     // The old target rules, kept for the one-time freeze (D54).
     expect([for (final n in [3, 4, 6, 7]) oldSetXp(setNumber: n, target: 3, difficulty: 0)], [10, 15, 15, 0]);
     expect(xpPerLegacySession, 150);
-    // Repeatable criticals, about 3% of sets.
+    // Repeatable criticals, about 8% of sets.
     expect(isCritical('2026-11-21', 'paladin.squat', 1), isCritical('2026-11-21', 'paladin.squat', 1));
     final crits = [for (var i = 1; i <= 10000; i++) isCritical('2026-11-21', 'x', i)].where((c) => c).length;
-    expect(crits, inInclusiveRange(200, 400));
+    expect(crits, inInclusiveRange(700, 900));
     // Habitica level curve.
     expect([for (final l in [1, 4, 5, 10, 20, 30, 40, 50]) xpToNext(l)], [25, 100, 150, 260, 440, 660, 940, 1260]); // rules.md says 670 at L30; its formula gives 660
     expect(levelFor(0), (level: 1, into: 0, need: 25));
@@ -385,11 +385,12 @@ void main() {
     final old = store.sessions['2026-11-20']!;
     expect(old.exercises.single.score, isNull);
     expect(store.xpEvents.where((e) => e.source == 'sets' && e.ref == '2026-11-20').single.amount,
-        isCritical('2026-11-20', exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 40 : 20);
-    store.addSet('Face_Pull'); // score 2: at most Warm-up's 1.2
+        isCritical('2026-11-20', exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 60 : 20);
+    store.addSet('Face_Pull'); // score 2, but loaded
     expect(store.todaySession!.exercises.single.score, 2);
     expect(store.todaySession!.exercises.single.toJson()['score'], 2);
-    expect(store.xpToday('Face_Pull'), isCritical(store.todaySession!.date, exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 24 : 12);
+    expect(store.todaySession!.exercises.single.loaded, isTrue); // a cable move is loaded (D93): the full mode rate, no score cap
+    expect(store.xpToday('Face_Pull'), isCritical(store.todaySession!.date, exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 60 : 20);
   });
 
   test('fixed data: difficulty numbers, classes, the exercise list', () {
@@ -585,12 +586,12 @@ void main() {
     expect(find.text('SCRATCH THE WALL'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('world-object'))); // 4th set
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('+1 SET'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'[+][0-9]+ XP')), findsWidgets); // the burst shows the XP (D95)
     expect(find.text('CRUSHED!'), findsNothing);
     await _frames(t, 40);
     await t.tap(find.byKey(const ValueKey('world-object'))); // 5th set
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('SLASHED!'), findsOneWidget);
+    expect(find.textContaining('SLASHED!'), findsOneWidget);
     expect(store.setsToday(first), 5);
     expect(find.byKey(ValueKey('exercise-${card.key}')), findsOneWidget); // no moving on
     await _frames(t, 80);
@@ -640,7 +641,7 @@ void main() {
     expect([s.exercises[0].sets, s.exercises[1].sets], [2, 1]);
     // Saved under sessions_v3 as date -> session, and loads again.
     final raw = jsonDecode(prefs.getString('sessions_v3')!) as Map;
-    expect(raw['2026-11-21']['exercises'][0], {'exerciseId': _squat, 'sets': 2, 'score': 3}); // the score sets the XP tier (D91)
+    expect(raw['2026-11-21']['exercises'][0], {'exerciseId': _squat, 'sets': 2, 'score': 3, 'loaded': true}); // the score sets the XP tier (D91)
     expect(LogStore(prefs, clock: () => _now).todaySession!.totalSets, 3);
   });
 
@@ -776,7 +777,7 @@ void main() {
     int expected(Session s) => [
           for (final e in s.exercises)
             for (var n = 1; n <= e.sets; n++)
-              xpForSet(setNumber: n, difficulty: _d, critical: isCritical(s.date, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
+              xpForSet(setNumber: n, difficulty: _d, score: e.score, loaded: e.loaded, critical: isCritical(s.date, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
         ].fold(0, (a, b) => a + b);
     final sat = store.todaySession!;
     expect(store.xpEvents.where((e) => e.source == 'sets').single.amount, expected(sat));

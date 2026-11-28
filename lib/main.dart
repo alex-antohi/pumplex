@@ -380,7 +380,6 @@ class _GameShellState extends State<GameShell> {
     final crit = _store.lastSetCritical(id);
     if (crit) {
       HapticFeedback.heavyImpact();
-      _snack(t('workout.critical', {'n': critMultiplier}));
     }
     final after = levelFor(_store.totalXp).level;
     if (after > before) {
