@@ -1,5 +1,6 @@
 // The workout's layout maths (D75): where the world, the scene, the arena,
-// the lifter and the set-count badge go for a view size. No widgets here.
+// the lifter and the set-count badge go for a view size, and how the
+// modifier chips flow in lines (D106). No widgets here.
 
 import 'dart:math';
 
@@ -106,4 +107,117 @@ Rect markBox(AreaArt art, Rect scene, int scale) {
     box = i == 0 ? r : box.expandToInclude(r);
   }
   return box;
+}
+
+// ---------------------------------------------------------------------------
+// The modifier chips (D106): the groups flow in lines, with no sideways
+// scroll. Pure maths on widths; the card measures the texts.
+
+/// The gap between two chips, and between an inline label and its first chip.
+const chipGap = 6.0;
+
+/// The gap between two groups on one line: wider than [chipGap].
+const chipGroupGap = 14.0;
+
+/// The gaps of the chip area, top to bottom: above the header line, between
+/// the header line and the first chip line, between two chip lines, and
+/// under the last line (room for the selected chip's shadow).
+const chipTopGap = 8.0, chipHeaderGap = 3.0, chipLineGap = 6.0, chipBottomGap = 2.0;
+
+/// One modifier group, measured: the width of its inline label (0: no
+/// label) and the width of each chip, in order.
+class ChipGroupSize {
+  const ChipGroupSize(this.label, this.chips);
+
+  final double label;
+  final List<double> chips;
+
+  /// The whole group on one line: the label, the chips, the gaps.
+  double get width {
+    final parts = [if (label > 0) label, ...chips];
+    return parts.fold(0.0, (s, w) => s + w) + chipGap * max(0, parts.length - 1);
+  }
+}
+
+/// The part of group [group] on one line: its label (when [label]) and its
+/// chips [from] to [to] (not included).
+@immutable
+class ChipSegment {
+  const ChipSegment(this.group, this.from, this.to, {this.label = false});
+
+  final int group, from, to;
+  final bool label;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChipSegment && other.group == group && other.from == from && other.to == to && other.label == label;
+
+  @override
+  int get hashCode => Object.hash(group, from, to, label);
+
+  @override
+  String toString() => 'ChipSegment($group, $from, $to${label ? ', label' : ''})';
+}
+
+/// Packs [groups] in lines [width] wide (D106), in their order. A group goes
+/// on the current line when all of it fits in the room left (after a
+/// [chipGroupGap]); else it starts a new line. A group wider than a full
+/// line starts a new line and wraps chip by chip; its label stays with its
+/// first chip. A chip wider than the line gets a line of its own.
+List<List<ChipSegment>> packChipLines(List<ChipGroupSize> groups, double width) {
+  final lines = <List<ChipSegment>>[];
+  var line = <ChipSegment>[];
+  var used = 0.0;
+  void newLine() {
+    if (line.isNotEmpty) lines.add(line);
+    line = [];
+    used = 0;
+  }
+
+  for (final (gi, g) in groups.indexed) {
+    if (g.chips.isEmpty) continue;
+    final whole = g.width;
+    final hasLabel = g.label > 0;
+    if (line.isNotEmpty && used + chipGroupGap + whole <= width) {
+      line.add(ChipSegment(gi, 0, g.chips.length, label: hasLabel));
+      used += chipGroupGap + whole;
+      continue;
+    }
+    newLine();
+    if (whole <= width) {
+      line.add(ChipSegment(gi, 0, g.chips.length, label: hasLabel));
+      used = whole;
+      continue;
+    }
+    // Wider than a line: chip by chip.
+    var from = 0;
+    var w = (hasLabel ? g.label + chipGap : 0) + g.chips[0];
+    for (var i = 1; i < g.chips.length; i++) {
+      if (w + chipGap + g.chips[i] <= width) {
+        w += chipGap + g.chips[i];
+      } else {
+        line.add(ChipSegment(gi, from, i, label: hasLabel && from == 0));
+        newLine();
+        from = i;
+        w = g.chips[i];
+      }
+    }
+    line.add(ChipSegment(gi, from, g.chips.length, label: hasLabel && from == 0));
+    used = w;
+  }
+  newLine();
+  return lines;
+}
+
+/// The height the chip area needs for [lines] chip lines under a header
+/// line [header] high, chips [chip] high (D106).
+double chipFlowHeight(int lines, {required double header, required double chip}) =>
+    chipTopGap + header + chipHeaderGap + lines * chip + max(0, lines - 1) * chipLineGap + chipBottomGap;
+
+/// A self-describing group (D106) shows no inline label: every chip text
+/// holds the group's [name] as a whole word, without case (BANDS: NO BANDS,
+/// BANDS). [chips] are the shown texts.
+bool chipGroupNamesItself(String name, List<String> chips) {
+  final word = RegExp('(^|[^\\p{L}\\p{N}])${RegExp.escape(name.toUpperCase())}(\$|[^\\p{L}\\p{N}])', unicode: true);
+  return chips.isNotEmpty && chips.every((c) => word.hasMatch(c.toUpperCase()));
 }
