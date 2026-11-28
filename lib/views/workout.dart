@@ -356,7 +356,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         child: Row(
           children: [
             if (sets > 0 || last != null) ...[
-              Flexible(
+              // A cap, not a Flexible: a Flexible would keep half the free room
+              // and push + CHALK away from the right edge.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.28),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Tag(last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}), key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
