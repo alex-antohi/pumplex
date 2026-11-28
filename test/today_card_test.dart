@@ -6,12 +6,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
+import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
@@ -218,6 +221,58 @@ void main() {
     expect(find.byKey(const ValueKey('edit-remove')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  Future<void> openPhone(WidgetTester t, LogStore store, double scale) async {
+    t.view.physicalSize = const Size(360 * 3, 790 * 3);
+    t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+      await t.pump(const Duration(milliseconds: 4100));
+      await _frames(t, 4);
+    }
+  }
+
+  for (final scale in [1.0, 1.3, 1.6]) {
+    testWidgets('past-day date is whole and the line does not overflow at text scale $scale', (t) async {
+      final id = firstWith('barbell');
+      final (store, _) = await newStore();
+      for (final (kg, reps) in [(60.0, 8), (62.5, 6), (62.5, 5), (65.0, 4)]) {
+        store.addSet(id);
+        store.setSetLog(id, store.setLogs(id).length - 1, kg: kg, reps: reps);
+      }
+      now = DateTime(2026, 11, 21, 10);
+      store.addToToday(id);
+      store.selectExercise(id);
+      await openPhone(t, store, scale);
+      final label = find.byKey(const ValueKey('last-time-label'));
+      expect(label, findsOneWidget);
+      final para = t.renderObject<RenderParagraph>(find.descendant(of: label, matching: find.byType(RichText)));
+      expect(para.size.width, greaterThanOrEqualTo(para.getMaxIntrinsicWidth(double.infinity)));
+      expect(para.didExceedMaxLines, isFalse);
+      final ex = t.takeException();
+      if (ex != null) debugPrint(ex.toString());
+      expect(ex, isNull);
+    });
+  }
+
+  for (final lang in ['ro', 'en']) {
+    testWidgets('tag shows a name once when body and muscle match ($lang)', (t) async {
+      I18n.instance.useJson(langFiles, lang: lang);
+      final same = exerciseCatalog.all.where((e) => e.category != 'cardio').firstWhere(
+          (e) => bodyPartLabel(ChalkIndex.of(exerciseCatalog).tagsOf(e).part!.id).toLowerCase() == muscleLabel(e.muscle).toLowerCase(),
+          orElse: () => throw StateError('no matching move'));
+      final (store, _) = await newStore();
+      store.addToToday(same.id);
+      store.selectExercise(same.id);
+      await openApp(t, store);
+      final label = bodyPartLabel(ChalkIndex.of(exerciseCatalog).tagsOf(same).part!.id).toUpperCase();
+      expect(find.descendant(of: find.byKey(const ValueKey('card-info-body')), matching: find.text(label)), findsOneWidget);
+    });
+  }
 
   testWidgets('delete asks also at 0 sets', (t) async {
     final (store, _) = await newStore();

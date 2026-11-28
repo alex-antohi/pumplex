@@ -356,7 +356,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         child: Row(
           children: [
             if (sets > 0 || last != null) ...[
-              Tag(last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}), key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Tag(last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}), key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
+                ),
+              ),
               const SizedBox(width: 8),
             ],
             Expanded(
@@ -1129,12 +1134,15 @@ class _ExerciseText extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, box) {
           final sets = Text(setsText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-sets') : null, style: setsStyle);
-          final left = box.maxWidth - pastDateWidth - 8 - width(setsText, setsStyle) - 8;
+          final dateText = lastDateText(day.date);
+          final dateW = max(max(pastDateWidth, width('88 MMM', softStyle)), width(dateText, softStyle)).ceilToDouble() + 2;
+          final setsW = width(setsText, setsStyle);
+          final left = box.maxWidth - dateW - 8 - setsW - 8;
           return Row(
             children: [
               SizedBox(
-                width: pastDateWidth,
-                child: Text(lastDateText(day.date), maxLines: 1, key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'), style: softStyle),
+                width: dateW,
+                child: Text(dateText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'), style: softStyle),
               ),
               const SizedBox(width: 8),
               if (other != null && left >= 36) ...[
@@ -1142,7 +1150,19 @@ class _ExerciseText extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(child: Text(displayName(other).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: softStyle)),
               ] else
-                Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: sets)),
+                Expanded(
+                  child: LayoutBuilder(builder: (context, room) {
+                    final scroll = SingleChildScrollView(scrollDirection: Axis.horizontal, child: sets);
+                    if (setsW <= room.maxWidth) return scroll;
+                    // Longer than the line: fade the right edge so the cut shows.
+                    return ShaderMask(
+                      key: const ValueKey('past-sets-fade'),
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (r) => const LinearGradient(colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, 0.85, 1]).createShader(r),
+                      child: scroll,
+                    );
+                  }),
+                ),
             ],
           );
         },
@@ -1153,6 +1173,12 @@ class _ExerciseText extends StatelessWidget {
   /// The mastery bolts of the move (D99). Keyed by the move: a swipe to
   /// another card must not pop the bolt.
   Widget _mastery() => _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}'));
+
+  /// "BODY · MUSCLE", or the name once when both are equal in this language.
+  String _bodyMuscle(String partId) {
+    final b = bodyPartLabel(partId), m = muscleLabel(v.muscle);
+    return b.toLowerCase() == m.toLowerCase() ? b : '$b · $m';
+  }
 
   /// The tool and body · muscle of [v] as read-only chips (no tap, no
   /// lime: nothing to pick).
@@ -1176,7 +1202,7 @@ class _ExerciseText extends StatelessWidget {
               runSpacing: 6,
               children: [
           if (tags.tool case final tool?) chip('card-info-tool', chalkLabel(tool)),
-          if (tags.part case final part?) chip('card-info-body', '${bodyPartLabel(part.id)} · ${muscleLabel(v.muscle)}'),
+          if (tags.part case final part?) chip('card-info-body', _bodyMuscle(part.id)),
               ],
             ),
           ),
