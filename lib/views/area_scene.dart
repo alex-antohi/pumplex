@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../game/area_art.dart';
 import '../pumplex.dart';
+import 'area_life.dart';
 
 /// The colour of every mark in the first round (D75): one colour for all.
 const markFirst = Color(0xFFC6FF3D);
@@ -129,6 +130,10 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
   @override
   void didUpdateWidget(AreaScene old) {
     super.didUpdateWidget(old);
+    if (widget.hitRun != old.hitRun && LifeFx.on(context)) {
+      // The lifter flexes on every new set (the shell draws it: sprite.dart).
+      WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.flex.value++);
+    }
     if (widget.hitRun != old.hitRun && widget.count > old.count) {
       _played = true;
       if (MediaQuery.disableAnimationsOf(context)) {
@@ -260,6 +265,8 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
                   _img(a.background, Offset.zero, sceneSize),
                   _img(a.floor, a.floorPos, Size(sceneSize.width, sceneSize.height - a.floorPos.dy)),
                   _img(a.shadow, a.shadowPos, Size(46, 5)),
+                  // Critters: only on a live scene, never on a still picture.
+                  if (widget.onHit != null) AmbientLayer(key: ValueKey('life-layer-${a.id}'), areaId: a.id, scale: s),
                   if (!a.marksOverObject) ...marks,
                   Positioned(left: a.objectPos.dx * s, top: a.objectPos.dy * s, child: object),
                   if (a.ledRect != null)
