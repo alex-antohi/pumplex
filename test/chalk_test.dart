@@ -249,7 +249,7 @@ void main() {
     }
     expect(find.byKey(const ValueKey('chalk-result-Dumbbell_Flyes'), skipOffstage: false), findsOneWidget);
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
-    expect(find.text('${shown.fold<int>(0, (n, g) => n + g.variants.length)} EXERCISES'), findsOneWidget);
+    expect(find.text('${shown.length} EXERCISES'), findsOneWidget);
     // A tap on the Dumbbell Fly chip selects it (lime); it does not add it.
     final row = find.byKey(const ValueKey('chalk-result-Dumbbell_Flyes'));
     await t.ensureVisible(row);
@@ -348,7 +348,7 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-unfold')), findsNothing); // no "+" in the LOADOUT
     // A header line: the count, and no WHERE? WITH WHAT? label.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
-    expect(find.text('${shown.fold<int>(0, (n, g) => n + g.variants.length)} EXERCISES'), findsOneWidget);
+    expect(find.text('${shown.length} EXERCISES'), findsOneWidget);
     expect(find.text('WHERE? WITH WHAT?'), findsNothing);
     // Cards: one per move; no DO IT, one ADD TO TODAY button.
     expect(find.byKey(ValueKey('chalk-card-${shown.first.key}')), findsOneWidget);

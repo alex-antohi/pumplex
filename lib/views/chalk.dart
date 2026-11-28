@@ -124,7 +124,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final cards = store.chalkCards(line); // my gear first (D89)
         final total = index.count(line);
         final open = _open || line.isEmpty;
-        final count = cards.fold<int>(0, (n, g) => n + g.variants.length);
+        final count = cards.length;
         // The FORGE card, from the picked words (CHALK closes first).
         void forge() {
           final nav = Navigator.of(context)..pop();
