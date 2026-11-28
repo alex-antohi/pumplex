@@ -91,7 +91,8 @@ class _InkButton extends StatelessWidget {
       enabled: open,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: Pressable(
+        shift: 2,
         key: ValueKey('ink-$id'),
         behavior: HitTestBehavior.opaque,
         onTap: open ? onTap : null,
