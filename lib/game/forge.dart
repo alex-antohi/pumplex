@@ -8,7 +8,9 @@
 //
 // When CHALK has no MOVE word for it, the lifter types the move (D83): the
 // typed word is the move part of the name, kept as typed (user text, not
-// translated).
+// translated). The lifter can type the TOOL and the PATTERN the same way:
+// they are kept as typed, and CHALK treats them as custom words (a typed
+// tool gives no tool word, a typed pattern gives no pattern word).
 //
 // Kept on the phone as `custom_exercises_v1` (a list of [ForgedMove] JSON).
 // A long-press on its Today card title edits it or melts (deletes) it
@@ -109,6 +111,12 @@ const _patternFields = <String, String>{
   'cardio': 'cardio',
 };
 
+const _toolMark = 'tool~', _patternMark = 'pattern~';
+
+/// The marker word for a typed TOOL or PATTERN ([row] 'tool' or 'pattern')
+/// in a words set, for callers that pass only `words` (see [ForgedMove]).
+String typedWordKey(String row, String text) => '$row~$text';
+
 /// The word of [row] in the chalk [line], if any.
 String? chalkIdOf(Iterable<String> line, String row) =>
     line.where((k) => k.startsWith('$row.')).map((k) => k.substring(row.length + 1)).firstOrNull;
@@ -119,21 +127,24 @@ String? chalkIdOf(Iterable<String> line, String row) =>
 /// [look] reads the current language (key -> text, null when missing);
 /// without it the name is English, from the words' labels. A [typed] move
 /// word (D83) is kept as typed. Bodyweight adds no part.
-String forgeName(Iterable<String> line, {String? typed, String? Function(String key)? look}) {
+String forgeName(Iterable<String> line,
+    {String? typed, String? typedTool, String? typedPattern, String? Function(String key)? look}) {
   String? get(String key) => look?.call(key);
   String label(String key) => get('chalk.$key') ?? chalkWordByKey(key)!.label;
   final tool = chalkIdOf(line, 'tool');
   final move = chalkIdOf(line, 'move');
   final pattern = chalkIdOf(line, 'pattern');
   final own = cleanTyped(typed);
+  final ownTool = cleanTyped(typedTool);
+  final ownPattern = cleanTyped(typedPattern);
   final moveWord = own ??
       (move != null
           ? label('move.$move')
-          : pattern != null
-              ? label('pattern.$pattern')
-              : null);
+          : ownPattern ?? (pattern != null ? label('pattern.$pattern') : null));
   String? toolWord;
-  if (tool != null && tool != 'bodyweight') {
+  if (ownTool != null) {
+    toolWord = ownTool; // kept as typed
+  } else if (tool != null && tool != 'bodyweight') {
     if (look == null) {
       toolWord = chalkWordByKey('tool.$tool')!.label;
     } else {
@@ -156,7 +167,7 @@ String forgeName(Iterable<String> line, {String? typed, String? Function(String 
   ];
   if (parts.isEmpty) return get('forge.myMove') ?? 'My move';
   final name = parts.join(' ');
-  if (own != null && parts.first == own) return name; // kept as typed
+  if (parts.first == own || parts.first == ownTool || parts.first == ownPattern) return name; // kept as typed
   return name[0].toUpperCase() + name.substring(1);
 }
 
@@ -190,7 +201,50 @@ String forgeEquipment(Iterable<String> line) => (_toolFields[chalkIdOf(line, 'to
 
 /// A forged move, as kept on the phone.
 class ForgedMove {
-  const ForgedMove({required this.id, required this.words, required this.muscle, this.nickname, this.typed});
+  const ForgedMove._(
+      {required this.id,
+      required this.words,
+      required this.muscle,
+      this.nickname,
+      this.typed,
+      this.typedTool,
+      this.typedPattern});
+
+  /// A typed TOOL or PATTERN can also come as a marker word in [words]
+  /// ([typedWordKey]), so a caller that only knows `words` (the store) keeps
+  /// it. The marker goes into the matching field. A typed word takes the
+  /// place of the chalk word of its row.
+  factory ForgedMove(
+      {required String id,
+      required Set<String> words,
+      required String muscle,
+      String? nickname,
+      String? typed,
+      String? typedTool,
+      String? typedPattern}) {
+    var tool = cleanTyped(typedTool), pattern = cleanTyped(typedPattern);
+    final keep = <String>{};
+    for (final w in words) {
+      if (w.startsWith(_toolMark)) {
+        tool ??= cleanTyped(w.substring(_toolMark.length));
+      } else if (w.startsWith(_patternMark)) {
+        pattern ??= cleanTyped(w.substring(_patternMark.length));
+      } else {
+        keep.add(w);
+      }
+    }
+    if (tool != null) keep.removeWhere((w) => w.startsWith('tool.'));
+    if (pattern != null) keep.removeWhere((w) => w.startsWith('pattern.'));
+    return ForgedMove._(
+      id: id,
+      words: keep.length == words.length ? words : keep,
+      muscle: muscle,
+      nickname: nickname,
+      typed: cleanTyped(typed),
+      typedTool: tool,
+      typedPattern: pattern,
+    );
+  }
 
   /// `custom_<n>`; saved sets use it like any exercise id.
   final String id;
@@ -209,11 +263,18 @@ class ForgedMove {
   /// [words] has no MOVE word. Shown as typed, never translated.
   final String? typed;
 
+  /// The tool the lifter typed: [words] has no TOOL word. Kept as typed.
+  final String? typedTool;
+
+  /// The pattern the lifter typed: [words] has no PATTERN word. Kept as typed.
+  final String? typedPattern;
+
   /// The name in English (the exercise list's language).
-  String get name => forgeName(words, typed: typed);
+  String get name => forgeName(words, typed: typed, typedTool: typedTool, typedPattern: typedPattern);
 
   /// The name in the language [look] reads (i18n.dart's forgedLabel).
-  String nameIn(String? Function(String key) look) => forgeName(words, typed: typed, look: look);
+  String nameIn(String? Function(String key) look) =>
+      forgeName(words, typed: typed, typedTool: typedTool, typedPattern: typedPattern, look: look);
 
   /// A forged move is kept as its words, never as a name, so its name
   /// follows the language. An older entry with an English `name` and no
@@ -228,6 +289,9 @@ class ForgedMove {
       muscle: j['muscle'] as String? ?? 'chest',
       nickname: j['nickname'] as String?,
       typed: cleanTyped(j['typed'] as String?),
+      // Older data has neither field: null.
+      typedTool: cleanTyped(j['typedTool'] as String?),
+      typedPattern: cleanTyped(j['typedPattern'] as String?),
     );
   }
 
@@ -251,14 +315,18 @@ class ForgedMove {
         'muscle': muscle,
         if (nickname != null) 'nickname': nickname,
         if (typed != null) 'typed': typed,
+        if (typedTool != null) 'typedTool': typedTool,
+        if (typedPattern != null) 'typedPattern': typedPattern,
       };
 
   /// The exercise for the list: no rank (last among equals), and its tool
   /// lights it like any other lift (D89).
   CatalogExercise toExercise() {
-    final tool = _toolFields[chalkIdOf(words, 'tool')] ?? ('body only', null);
+    // A typed tool is a custom word: gear 'other' (no CHALK tool word, no
+    // weight field) and no equipment modifier.
+    final tool = typedTool != null ? ('other', null) : _toolFields[chalkIdOf(words, 'tool')] ?? ('body only', null);
     final pattern = (typed == null ? _moveFields[chalkIdOf(words, 'move')]?.$3 : null) ??
-        _patternFields[chalkIdOf(words, 'pattern')];
+        (typedPattern == null ? _patternFields[chalkIdOf(words, 'pattern')] : null);
     return CatalogExercise(
       id: id,
       name: name,

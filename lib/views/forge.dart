@@ -1,24 +1,30 @@
-// The FORGE card, FORJA in Romanian (D72, D83; the MINIMAL take of
-// docs/moodboard/forge/01-forge-remodel.html). Opened from CHALK's FORGE IT
-// (or NO SUCH MOVE. FORGE IT?), so a forge is 2 taps: FORGE IT there, FORGE
-// IT here. One short card, no scroll: the name from the words (or the
-// nickname, big, with the words' name small under it), 3 word slots (MOVE,
-// TOOL, PATTERN; a tap on a slot opens only that row's tiles; no ANGLE or
-// GRIP, D81), "+ TYPE THE MOVE" (a move CHALK has no word for, typed on
-// the arcade keyboard and kept as typed), BODY (one chip; a tap opens the
-// parts) with its muscles (the guess tagged GUESSED until the lifter taps
-// one), and an optional NICKNAME on the arcade keyboard (QWERTY, a
-// Romanian row, no digits). While the keyboard is up, BODY and MUSCLE hide.
-// BACK and FORGE IT sit in a bar at the bottom, over the keyboard; FORGE IT
-// works before OK. FORGE IT needs a move (a MOVE word or a typed one):
-// until then it is off, the MOVE slot is pink and PICK A MOVE sits under it.
-// TO TODAY clears the CHALK words; FORGE ANOTHER keeps them. The forged move goes into Today and is selected (D79,
-// D82), then the ANVIL reveal plays: the words drop onto an anvil, a
-// hammer strikes, and the move shows as a NEW ITEM! loot card with FORGE
-// ANOTHER (back to CHALK) and TO TODAY (closes on the new Today card).
+// The FORGE sheet, FORJA in Romanian (D72, D83; the MINIMAL take of
+// docs/moodboard/forge/01-forge-remodel.html). It is a pop-up sheet like
+// CHALK, not a page. CHALK's FORGE IT opens it (or NO SUCH MOVE. FORGE IT?).
+// So a forge is 2 taps: FORGE IT there, FORGE IT here.
+//
+// The card shows the name from the words (or the nickname, big, with the
+// words' name small under it). It has 3 word slots: MOVE, TOOL, PATTERN. A
+// tap on a slot opens only the tiles of that row. Each row ends with a
+// dashed "+ TYPE" tile: the lifter types a word that CHALK does not have
+// on the arcade keyboard, and it is kept as typed. The BODY row is one chip;
+// a tap opens the parts. The muscles come under it. The body and muscle
+// chips look like the variation chips of the exercise cards. An optional
+// NICKNAME uses the same keyboard (QWERTY, a Romanian row, no digits).
+// While the keyboard is up, BODY and MUSCLE hide. The content scrolls inside
+// the sheet.
+//
+// BACK and FORGE IT sit in a bar at the bottom, over the keyboard. FORGE IT
+// needs a move (a MOVE word or a typed one). Until then it is off, the MOVE
+// slot is pink and PICK A MOVE sits under it. The forged move goes into
+// Today and is selected (D79, D82). Then the ANVIL reveal plays over the
+// sheet: the words drop onto an anvil, a hammer strikes, and the move shows
+// as a NEW ITEM! loot card. FORGE ANOTHER goes back to CHALK and keeps the
+// words. A tap on the loot card closes the sheet and clears the CHALK
+// words. The hint says ADDED TO TODAY.
 //
 // Edit mode (D78): a long-press on a forged card's title in Today opens the
-// same card, filled in; the bar reads SAVE, plus MELT (delete; a dialog
+// same sheet, filled in. The bar reads SAVE, plus MELT (delete; a dialog
 // asks first when the move has sets).
 
 import 'dart:async';
@@ -35,23 +41,22 @@ import '../labels.dart' show bodyPartLabel, muscleLabel;
 import '../pumplex.dart';
 import '../store.dart';
 import 'chalk.dart';
+import 'workout_layout.dart' show chipGap, chipHeaderGap, chipLineGap;
 
-/// Opens the FORGE card over the app, starting from the chalk [words].
+/// Opens the FORGE sheet over the app, starting from the chalk [words].
 /// [onBackToChalk] reopens CHALK (the BACK TO CHALK button).
 Future<void> showForge(NavigatorState nav, LogStore store, Set<String> words, {VoidCallback? onBackToChalk}) =>
-    nav.push(MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) => ForgeScreen(store: store, words: words, onBackToChalk: onBackToChalk)));
+    showBrutalSheet(nav.context, (_) => ForgeScreen(store: store, words: words, onBackToChalk: onBackToChalk));
 
-/// Opens the FORGE card in edit mode for forged move [move] (D78).
-Future<void> showForgeEdit(NavigatorState nav, LogStore store, ForgedMove move) => nav.push(MaterialPageRoute<void>(
-    fullscreenDialog: true, builder: (_) => ForgeScreen(store: store, words: move.words, edit: move)));
+/// Opens the FORGE sheet in edit mode for forged move [move] (D78).
+Future<void> showForgeEdit(NavigatorState nav, LogStore store, ForgedMove move) =>
+    showBrutalSheet(nav.context, (_) => ForgeScreen(store: store, words: move.words, edit: move));
 
 /// The word slots on the card, left to right (the mockup's order).
 const forgeSlots = ['move', 'tool', 'pattern'];
 
 /// How long the ANVIL reveal plays before its loot card is fully in. The
-/// loot card then stays until FORGE ANOTHER or TO TODAY (no auto-close).
+/// loot card then stays until FORGE ANOTHER or a tap (no auto-close).
 const kRevealPlay = Duration(milliseconds: 1400);
 
 /// The body part a muscle belongs to.
@@ -77,19 +82,26 @@ class _ForgeScreenState extends State<ForgeScreen> {
       ? (_partOf(widget.edit!.muscle), widget.edit!.muscle)
       : forgeBody(_words) ?? ('chest', 'chest');
 
-  /// The lifter picked the body part or muscle: the words no longer move it
-  /// and the GUESSED tag goes.
+  /// The lifter picked the body part or muscle: the words no longer move it.
   late bool _bodyPicked = widget.edit != null;
   late String _nick = widget.edit?.nickname ?? '';
 
-  /// The move word typed with "+ TYPE THE MOVE" (D83).
-  late String _typed = widget.edit?.typed ?? '';
+  /// The words typed with "+ TYPE" (D83), by row: 'move', 'tool', 'pattern'.
+  late final Map<String, String> _typedWords = {
+    'move': widget.edit?.typed ?? '',
+    'tool': widget.edit?.typedTool ?? '',
+    'pattern': widget.edit?.typedPattern ?? '',
+  };
 
-  /// What the keyboard types: 'nick', 'move', or null (no keyboard).
+  /// What the keyboard types: 'nick', a row ('move', 'tool', 'pattern'), or
+  /// null (no keyboard).
   String? _typing;
 
   /// The slot (or 'body') whose tiles are open, or null.
   String? _open;
+
+  /// Keys to scroll the typed field into view.
+  final _fieldKeys = {for (final k in ['move', 'tool', 'pattern', 'nick']) k: GlobalKey()};
 
   /// The move just forged: the ANVIL reveal plays over the card.
   ForgedMove? _reveal;
@@ -97,28 +109,46 @@ class _ForgeScreenState extends State<ForgeScreen> {
 
   bool get _editing => widget.edit != null;
 
+  String _typedOf(String row) => cleanTyped(_typedWords[row]) ?? '';
+
   void _toggle(ChalkWord w) => setState(() {
         _words = chalkToggle(_words, w);
-        if (w.row == 'move') _typed = ''; // a chalk word takes the typed one's place
+        if (_typedWords.containsKey(w.row)) _typedWords[w.row] = ''; // a chalk word takes the typed one's place
         if (!_bodyPicked) _body = forgeBody(_words) ?? _body;
       });
 
+  /// Starts the keyboard for [what] and scrolls its field into view.
+  void _startTyping(String what) {
+    setState(() {
+      _typing = what;
+      _open = what == 'nick' ? null : what;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _fieldKeys[what]?.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 150), alignment: 0.1);
+    });
+  }
+
   void _type(String k) => setState(() {
-        if (_typing == 'move') {
-          if (_typed.isEmpty && k == ' ') return;
-          _typed += k;
-          _words = {for (final w in _words) if (!w.startsWith('move.')) w}; // the typed word is the MOVE
-        } else {
+        final row = _typing;
+        if (row == null) return;
+        if (row == 'nick') {
           _nick += k;
+          return;
         }
+        final text = _typedWords[row]!;
+        if (text.isEmpty && k == ' ') return;
+        _typedWords[row] = text + k;
+        _words = {for (final w in _words) if (!w.startsWith('$row.')) w}; // the typed word is the row's word
       });
 
   void _delete() => setState(() {
         String cut(String s) => s.isEmpty ? '' : s.substring(0, s.length - 1);
-        if (_typing == 'move') {
-          _typed = cut(_typed);
-        } else {
+        final row = _typing;
+        if (row == 'nick') {
           _nick = cut(_nick);
+        } else if (row != null) {
+          _typedWords[row] = cut(_typedWords[row]!);
         }
       });
 
@@ -127,19 +157,27 @@ class _ForgeScreenState extends State<ForgeScreen> {
   /// FORGE IT needs a move (D83): a MOVE word or a typed one. Until then
   /// the button is off, the MOVE slot is pink and PICK A MOVE sits under
   /// the button.
-  bool get _ready => forgeReady(_words, typed: _typed);
+  bool get _ready => forgeReady(_words, typed: _typedWords['move']);
+
+  /// The words to keep: the chalk words, and a typed TOOL or PATTERN as a
+  /// marker word (the store keeps `words` as given; see [ForgedMove]).
+  Set<String> get _wordsToKeep => {
+        ..._words,
+        for (final row in const ['tool', 'pattern'])
+          if (_typedOf(row).isNotEmpty) typedWordKey(row, _typedOf(row)),
+      };
 
   void _forge() {
     if (_reveal != null || !_ready) return;
     HapticFeedback.heavyImpact();
     if (_editing) {
-      widget.store.editForged(widget.edit!.id, _words, _body.$2, _nickOrNull, typed: _typed);
+      widget.store.editForged(widget.edit!.id, _wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move']);
       _close();
       return;
     }
     // Saved before the hammer falls, so a skip or a locked phone loses
     // nothing. Every new forge gets the ANVIL reveal (D83).
-    final move = widget.store.forge(_words, _body.$2, _nickOrNull, typed: _typed);
+    final move = widget.store.forge(_wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move']);
     setState(() {
       _typing = null;
       _open = null;
@@ -158,8 +196,9 @@ class _ForgeScreenState extends State<ForgeScreen> {
     }
   }
 
-  /// TO TODAY on the loot card: the CHALK words go (the move is in Today),
-  /// so "+ CHALK" has no count. FORGE ANOTHER keeps them (D83).
+  /// A tap on the loot card, or the bottom button: the CHALK words go (the
+  /// move is in Today), so "+ CHALK" has no count. FORGE ANOTHER keeps them
+  /// (D83).
   void _toToday() {
     widget.store.setChalk(const {});
     _close();
@@ -184,14 +223,20 @@ class _ForgeScreenState extends State<ForgeScreen> {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final name = forgeName(_words, typed: _typed, look: I18n.instance.lookup);
+    final name = forgeName(_words,
+        typed: _typedWords['move'],
+        typedTool: _typedWords['tool'],
+        typedPattern: _typedWords['pattern'],
+        look: I18n.instance.lookup);
     final nick = _nick.trim();
-    return Scaffold(
-      backgroundColor: p.bg,
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Column(
+    final typedAny = [for (final r in forgeSlots) _typedOf(r)].any((s) => s.isNotEmpty);
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * kChalkSheetFraction,
+      child: SafeArea(
+        top: false,
+        child: Stack(
+          children: [
+            Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // The title and BACK TO CHALK.
@@ -224,6 +269,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
+                    key: const ValueKey('forge-scroll'),
                     padding: const EdgeInsets.fromLTRB(16, 8, 24, 12),
                     child: Brutal(
                       key: const ValueKey('forge-card'),
@@ -233,15 +279,18 @@ class _ForgeScreenState extends State<ForgeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Text(t(_editing ? 'forge.editMove' : 'forge.newMove'), style: mono(10, p.inkQuiet)),
-                                const Spacer(),
-                                Text(t(_typed.trim().isNotEmpty ? 'forge.typed' : 'forge.fromChalk'),
-                                    style: mono(10, p.accentText(p.lime)).copyWith(fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
+                            if (_editing || typedAny) ...[
+                              Row(
+                                children: [
+                                  if (_editing) Text(t('forge.editMove'), style: mono(10, p.inkQuiet)),
+                                  const Spacer(),
+                                  if (typedAny)
+                                    Text(t('forge.typed'),
+                                        style: mono(10, p.accentText(p.lime)).copyWith(fontWeight: FontWeight.bold)),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                            ],
                             // The name on one line, smaller when long.
                             ShadowTitle(
                               (nick.isEmpty ? name : nick).toUpperCase(),
@@ -253,12 +302,8 @@ class _ForgeScreenState extends State<ForgeScreen> {
                             if (nick.isNotEmpty)
                               Text(name.toUpperCase(), key: const ValueKey('forge-chalk-name'), style: display(16, p.accentText(p.orange))),
                             const SizedBox(height: 10),
-                            Text(t('forge.words'), style: mono(10, p.inkQuiet)),
-                            const SizedBox(height: 4),
                             _slots(p),
                             if (_open != null && _open != 'body') _tiles(p, _open!),
-                            const SizedBox(height: 8),
-                            _typeTile(p),
                             if (_typing == null) ...[
                               const SizedBox(height: 10),
                               _bodyAndMuscles(p),
@@ -266,10 +311,11 @@ class _ForgeScreenState extends State<ForgeScreen> {
                             const SizedBox(height: 10),
                             Text(t('forge.nickname'), style: mono(10, p.ink)),
                             const SizedBox(height: 4),
-                            GestureDetector(
+                            Pressable(
                               key: const ValueKey('forge-nickname'),
-                              onTap: () => setState(() => _typing = 'nick'),
+                              onTap: () => _startTyping('nick'),
                               child: Container(
+                                key: _fieldKeys['nick'],
                                 width: double.infinity,
                                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                                 decoration: BoxDecoration(
@@ -342,12 +388,12 @@ class _ForgeScreenState extends State<ForgeScreen> {
                   ),
               ],
             ),
-          ),
-          // The ANVIL reveal: over the whole screen (status bar too), on top
-          // of the card in this same route; it takes every tap (D83).
-          if (_reveal != null)
-            Positioned.fill(child: ForgeReveal(move: _reveal!, onAnother: _another, onToday: _toToday)),
-        ],
+            // The ANVIL reveal: over the sheet, on top of the card; it takes
+            // every tap (D83).
+            if (_reveal != null)
+              Positioned.fill(child: ForgeReveal(move: _reveal!, onAnother: _another, onClose: _toToday)),
+          ],
+        ),
       ),
     );
   }
@@ -360,15 +406,17 @@ class _ForgeScreenState extends State<ForgeScreen> {
             Expanded(
               child: Builder(builder: (context) {
                 final id = chalkIdOf(_words, row);
-                final typed = row == 'move' && _typed.trim().isNotEmpty;
-                final word = typed ? _typed.trim() : id == null ? '—' : chalkLabel(chalkWordByKey('$row.$id')!);
-                final filled = typed || id != null;
+                final typed = _typedOf(row);
+                final word = typed.isNotEmpty ? typed : id == null ? '—' : chalkLabel(chalkWordByKey('$row.$id')!);
+                final filled = typed.isNotEmpty || id != null;
                 final open = _open == row;
                 final missing = row == 'move' && !_ready; // FORGE IT needs it: pink
-                return GestureDetector(
+                return Pressable(
                   key: ValueKey('forge-slot-$row'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(() => _open = open ? null : row),
+                  onTap: () => setState(() {
+                    _typing = null;
+                    _open = open ? null : row;
+                  }),
                   child: Container(
                     height: 52,
                     padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
@@ -401,43 +449,49 @@ class _ForgeScreenState extends State<ForgeScreen> {
         ],
       );
 
-  /// The tiles of slot [row] (only the open one).
+  /// The tiles of slot [row] (only the open one), then its "+ TYPE" tile.
+  /// While the lifter types in this row, only the "+ TYPE" tile shows.
   Widget _tiles(Pal p, String row) => Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Wrap(
           key: ValueKey('forge-tiles-$row'),
-          spacing: 4,
-          runSpacing: 4,
+          spacing: chipGap,
+          runSpacing: chipLineGap,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            for (final w in chalkWords.where((w) => w.row == row))
-              PickChip(
-                id: 'forge-${w.key}',
-                label: chalkLabel(w),
-                dense: true,
-                selected: _words.contains(w.key),
-                color: kNight,
-                selectedFg: p.chalk,
-                onTap: () => _toggle(w),
-              ),
+            if (_typing != row)
+              for (final w in chalkWords.where((w) => w.row == row))
+                PickChip(
+                  id: 'forge-${w.key}',
+                  label: chalkLabel(w),
+                  selected: _words.contains(w.key),
+                  color: p.lime,
+                  line: 2,
+                  onTap: () => _toggle(w),
+                ),
+            _typeTile(p, row),
           ],
         ),
       );
 
-  /// "+ TYPE THE MOVE" (D83): a dashed tile; while typing it shows the word.
-  Widget _typeTile(Pal p) {
-    final on = _typing == 'move';
-    return GestureDetector(
-      key: const ValueKey('forge-type-move'),
-      onTap: () => setState(() {
-        _typing = 'move';
-        _open = null;
-      }),
+  /// "+ TYPE" (D83): a dashed tile of the chip size; while typing it shows the word.
+  Widget _typeTile(Pal p, String row) {
+    final on = _typing == row;
+    final label = switch (row) {
+      'tool' => t('forge.typeTool'),
+      'pattern' => t('forge.typePattern'),
+      _ => t('forge.typeMove'),
+    };
+    return Pressable(
+      key: ValueKey('forge-type-$row'),
+      onTap: () => _startTyping(row),
       child: CustomPaint(
+        key: _fieldKeys[row],
         painter: _Dashed(on ? p.pink : p.ink),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 5, 8, 4),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           child: Text(
-            on ? '${_typed.toUpperCase()}_' : t('forge.typeMove'),
+            on ? '${_typedWords[row]!.toUpperCase()}_' : label.toUpperCase(),
             style: display(13, on ? p.accentText(p.pink) : p.ink),
           ),
         ),
@@ -445,28 +499,28 @@ class _ForgeScreenState extends State<ForgeScreen> {
     );
   }
 
-  /// BODY (one chip; a tap opens all parts) and its muscles, the guess
-  /// tagged GUESSED until the lifter picks.
+  /// BODY (one chip; a tap opens all parts) and its muscles. The chips look
+  /// like the variation chips of the exercise cards.
   Widget _bodyAndMuscles(Pal p) {
     final part = bodyPartById(_body.$1)!;
     final openBody = _open == 'body';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(chalkRowLabel('body').toUpperCase(), style: mono(10, p.inkQuiet)),
-        const SizedBox(height: 4),
+        Text(chalkRowLabel('body').toUpperCase(), style: mono(10.5, p.inkSoft)),
+        const SizedBox(height: chipHeaderGap),
         Wrap(
-          spacing: 4,
-          runSpacing: 4,
+          spacing: chipGap,
+          runSpacing: chipLineGap,
           children: [
             for (final b in bodyParts)
               if (openBody || b.id == _body.$1)
                 PickChip(
                   id: 'forge-body-${b.id}',
                   label: openBody ? bodyPartLabel(b.id) : '${bodyPartLabel(b.id)} ▾',
-                  dense: true,
                   selected: _body.$1 == b.id,
-                  color: p.sky,
+                  color: p.lime,
+                  line: 2,
                   onTap: () => setState(() {
                     if (!openBody) {
                       _open = 'body';
@@ -482,32 +536,19 @@ class _ForgeScreenState extends State<ForgeScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Text(t('label.muscle').toUpperCase(), style: mono(10, p.inkQuiet)),
-            if (!_bodyPicked) ...[
-              const SizedBox(width: 6),
-              Container(
-                key: const ValueKey('forge-guessed'),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                color: p.orange,
-                child: Text(t('forge.guessed'), style: mono(9, p.on).copyWith(fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 4),
+        Text(t('label.muscle').toUpperCase(), style: mono(10.5, p.inkSoft)),
+        const SizedBox(height: chipHeaderGap),
         Wrap(
-          spacing: 4,
-          runSpacing: 4,
+          spacing: chipGap,
+          runSpacing: chipLineGap,
           children: [
             for (final m in part.muscles)
               PickChip(
                 id: 'forge-muscle-$m',
                 label: muscleLabel(m),
-                dense: true,
                 selected: _body.$2 == m,
-                color: p.violet,
+                color: p.lime,
+                line: 2,
                 onTap: () => setState(() {
                   _bodyPicked = true;
                   _body = (part.id, m);
@@ -520,7 +561,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
   }
 }
 
-/// A dashed ink border (the "+ TYPE THE MOVE" tile: raw ore).
+/// A dashed ink border (the "+ TYPE" tiles: raw ore).
 class _Dashed extends CustomPainter {
   _Dashed(this.color);
 
@@ -605,15 +646,15 @@ const _hammerHead = Color(0xFFC9B8E8), _wood = Color(0xFFA6643C), _outline = Col
 /// sparks, then rays and the NEW ITEM! loot card: the name (the nickname
 /// big), body and muscle, tool and pattern, in a rarity frame
 /// (RARE for a typed word, COMMON for a chalk mix). FORGE ANOTHER
-/// ([onAnother]) and TO TODAY ([onToday]) are the only ways out: no
-/// auto-close, so the lifter sees the loot. A tap while it plays skips to
-/// the loot card and does nothing else. With reduced motion, the loot card
-/// shows at once, with no rays.
+/// ([onAnother], the button) and a tap on the card ([onClose]) are the only
+/// ways out: no auto-close, so the lifter sees the loot. A tap while it
+/// plays skips to the loot card and does nothing else. With reduced motion,
+/// the loot card shows at once, with no rays.
 class ForgeReveal extends StatefulWidget {
-  const ForgeReveal({super.key, required this.move, required this.onAnother, required this.onToday});
+  const ForgeReveal({super.key, required this.move, required this.onAnother, required this.onClose});
 
   final ForgedMove move;
-  final VoidCallback onAnother, onToday;
+  final VoidCallback onAnother, onClose;
 
   @override
   State<ForgeReveal> createState() => _ForgeRevealState();
@@ -653,18 +694,24 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
     final p = Pal.of(context);
     final move = widget.move;
     final moveId = chalkIdOf(move.words, 'move');
+    final typedOf = {'tool': move.typedTool, 'pattern': move.typedPattern};
     final words = [
       if (move.typed != null) move.typed! else if (moveId != null) chalkLabel(chalkWordByKey('move.$moveId')!),
       for (final row in ['tool', 'pattern'])
-        if (chalkIdOf(move.words, row) case final id?) chalkLabel(chalkWordByKey('$row.$id')!),
+        if (typedOf[row] case final own?)
+          own
+        else if (chalkIdOf(move.words, row) case final id?)
+          chalkLabel(chalkWordByKey('$row.$id')!),
     ];
-    return GestureDetector(
+    return Pressable(
       key: const ValueKey('forge-reveal'),
-      behavior: HitTestBehavior.opaque,
-      onTap: _skip, // a skip only; on the loot card, only the 2 buttons act
+      shift: 0, // the whole overlay must not move
+      haptic: false,
+      onTap: () => _c.isCompleted ? widget.onClose() : _skip(), // a skip while it plays, a close on the loot card
       child: ColoredBox(
         color: _outline.withValues(alpha: 0.9),
         child: SafeArea(
+          top: false,
           child: AnimatedBuilder(
             animation: _c,
             builder: (context, _) {
@@ -700,7 +747,7 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
                   ),
                   Text(t(done ? 'forge.revealHint' : 'forge.revealSkip'),
                       textAlign: TextAlign.center, style: mono(11, Pal.chalkWhite.withValues(alpha: 0.7))),
-                  // The 2 buttons, only on the loot card (a tap there while it
+                  // FORGE ANOTHER, only on the loot card (a tap there while it
                   // plays is a skip).
                   IgnorePointer(
                     ignoring: !done,
@@ -709,18 +756,11 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
                       child: ActionBar(
                         padding: const EdgeInsets.fromLTRB(16, 10, 24, 12),
                         gap: 12,
-                        back: BrutalButton(
-                          key: const ValueKey('forge-another'),
-                          small: true,
-                          color: p.sky,
-                          onTap: widget.onAnother,
-                          child: Text(t('forge.another')),
-                        ),
                         main: BrutalButton(
-                          key: const ValueKey('forge-to-today'),
+                          key: const ValueKey('forge-another'),
                           color: p.lime,
-                          onTap: widget.onToday,
-                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('forge.toToday'))),
+                          onTap: widget.onAnother,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('forge.another'))),
                         ),
                       ),
                     ),
@@ -948,9 +988,11 @@ class _LootCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final rare = move.typed != null;
+    final rare = move.typed != null || move.typedTool != null || move.typedPattern != null;
     final frame = rare ? p.lime : p.sky;
     String word(String row) {
+      final own = row == 'tool' ? move.typedTool : move.typedPattern;
+      if (own != null) return own;
       final id = chalkIdOf(move.words, row);
       return id == null ? '—' : chalkLabel(chalkWordByKey('$row.$id')!);
     }
@@ -1021,7 +1063,7 @@ class _LootCard extends StatelessWidget {
                   ),
                   stat(chalkRowLabel('body'), '${bodyPartLabel(_partOf(move.muscle))} · ${muscleLabel(move.muscle)}'),
                   stat(chalkRowLabel('tool'), word('tool')),
-                  if (chalkIdOf(move.words, 'pattern') != null) stat(chalkRowLabel('pattern'), word('pattern')),
+                  if (chalkIdOf(move.words, 'pattern') != null || move.typedPattern != null) stat(chalkRowLabel('pattern'), word('pattern')),
                   stat(t('forge.xpPerSet'), t('forge.xpLikeAny')),
                 ],
               ),
@@ -1050,13 +1092,10 @@ class ArcadeKeyboard extends StatelessWidget {
           flex: flex,
           child: Padding(
             padding: const EdgeInsets.all(2),
-            child: GestureDetector(
+            child: Pressable(
               key: ValueKey('key-$id'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                onTap();
-              },
+              shift: 2,
+              onTap: onTap, // Pressable gives the click feel
               child: Container(
                 height: 40,
                 alignment: Alignment.center,
