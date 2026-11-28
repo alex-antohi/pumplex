@@ -582,7 +582,8 @@ void main() {
     }
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('SCRATCH THE WALL'), findsOneWidget);
+    expect(find.text('HOLD = UNDO'), findsOneWidget); // with sets on the card, the hint is the hold (D100)
+    expect(find.text('SCRATCH THE WALL'), findsNothing);
     await t.tap(find.byKey(const ValueKey('world-object'))); // 4th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('+1 SET'), findsOneWidget);
@@ -594,6 +595,26 @@ void main() {
     expect(store.setsToday(first), 5);
     expect(find.byKey(ValueKey('exercise-${card.key}')), findsOneWidget); // no moving on
     await _frames(t, 80);
+  });
+
+  testWidgets('the sky hint: the area hint, then HOLD = UNDO; full tap targets on the card (D100)', (t) async {
+    final (store, _) = await _openApp(t); // 3 Today cards, no sets
+    final hint = find.byKey(const ValueKey('sky-hint'));
+    expect(t.widget<Tag>(hint).text, 'SCRATCH THE WALL');
+    // A Today dot, the trash and the star are full tap targets.
+    final dot = t.getSize(find.byKey(const ValueKey('today-dot-1')));
+    expect(dot.height, greaterThanOrEqualTo(44));
+    expect(dot.width, greaterThanOrEqualTo(24));
+    expect(t.getSize(find.byKey(const ValueKey('favorite-star'))).shortestSide, greaterThanOrEqualTo(44));
+    expect(t.getSize(find.byKey(const ValueKey('today-remove'))).shortestSide, greaterThanOrEqualTo(44));
+    // With a set on the card, the hint is the hold that takes it back.
+    store.addSet(store.todayIds.first);
+    await _frames(t);
+    expect(t.widget<Tag>(hint).text, 'HOLD = UNDO');
+    // The minimised arena tile has no hint: its square crop would cut it.
+    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await _frames(t, 30);
+    expect(hint, findsNothing);
   });
 
   test('sprites: nearest drawn frame for slider values', () {

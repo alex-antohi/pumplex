@@ -47,10 +47,14 @@ class WorkoutView extends StatefulWidget {
     required this.onAdd,
     required this.onRemove,
     required this.onBody,
+    this.mini = false,
   });
 
   final Rect stage;
   final LogStore store;
+
+  /// The workout is the minimised arena tile (D61): no hint tag over the sky.
+  final bool mini;
 
   /// Exercise id -> one set more / one set less.
   final ValueChanged<String> onAdd, onRemove;
@@ -224,7 +228,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               count: sets,
               hitRun: _hitRun,
               burstText: _burst,
-              hitLabel: '${area.hint}: one working set. Hold to take one back.',
+              hitLabel: t('workout.hitLabel', {'hint': area.hint}),
               onHit: e == null ? null : _hit,
               onUndo: e == null ? null : _undo,
             ),
@@ -241,7 +245,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               onTap: widget.onBody,
             ),
           ),
-          if (e != null) _SkyHint(world: world, area: area, tip: tip),
+          // Not in the minimised tile: the square crop cuts the tag (D100).
+          if (e != null && !widget.mini) _SkyHint(world: world, area: area, tip: tip, sets: sets),
         ],
       );
     });
@@ -297,6 +302,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 current: onCopy ? -1 : index - _todayStart,
                 onCopy: onCopy,
                 onDot: (i) => jump(_todayStart + i),
+                names: [
+                  for (final o in _items.skip(_todayStart).take(_todayCount))
+                    if (o is TodayEntry) displayName(o.exercise),
+                ],
               ),
             ),
             const SizedBox(width: 8),
@@ -442,13 +451,16 @@ class _SetCountBadge extends StatelessWidget {
   }
 }
 
-/// The hint over the sky, and the first-workout [tip] under it.
+/// The hint over the sky, and the first-workout [tip] under it. With [sets]
+/// on the card shown, the hint is the hold that takes one back (D100): the
+/// lifter knows the tap by then, and the hold shows nowhere else.
 class _SkyHint extends StatelessWidget {
-  const _SkyHint({required this.world, required this.area, required this.tip});
+  const _SkyHint({required this.world, required this.area, required this.tip, required this.sets});
 
   final Rect world;
   final Area area;
   final bool tip;
+  final int sets;
 
   @override
   Widget build(BuildContext context) {
@@ -460,7 +472,14 @@ class _SkyHint extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Tag(area.hint, bg: kNight, fg: Color(area.accent), size: 13, angle: -2),
+            Tag(
+              sets > 0 ? t('nav.holdUndo') : area.hint,
+              key: const ValueKey('sky-hint'),
+              bg: kNight,
+              fg: Color(area.accent),
+              size: 13,
+              angle: -2,
+            ),
             if (tip) ...[
               const SizedBox(height: 4),
               Tag(t('workout.firstTip'), bg: p.lime, fg: p.on, size: 11, angle: 1),
@@ -636,6 +655,7 @@ class _TodayDots extends StatelessWidget {
     required this.current,
     required this.onCopy,
     required this.onDot,
+    this.names = const [],
   });
 
   /// How many Today cards, and the one shown (0-based; >= [today]: a card
@@ -644,30 +664,45 @@ class _TodayDots extends StatelessWidget {
   final bool onCopy;
   final ValueChanged<int> onDot;
 
+  /// The exercise of each Today card, for screen readers.
+  final List<String> names;
+
+  /// A dot's tap box (D100): the row is as high as the "+ CHALK" button
+  /// beside it, and each dot takes [dotPitch] of its width.
+  static const dotHeight = 44.0, dotPitch = 24.0;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     if (onCopy) return Text(t('today.swipe'), style: mono(11, p.inkQuiet));
     return SizedBox(
-      height: 18,
+      height: dotHeight,
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < today; i++)
-              GestureDetector(
-                key: ValueKey('today-dot-$i'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onDot(i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                  child: Container(
-                    width: 11,
-                    height: 11,
-                    decoration: BoxDecoration(
-                      color: i == current ? p.lime : p.panel,
-                      border: Border.all(color: p.ink, width: 2),
+              Semantics(
+                label: i < names.length ? names[i] : null,
+                button: true,
+                selected: i == current,
+                child: GestureDetector(
+                  key: ValueKey('today-dot-$i'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onDot(i),
+                  child: SizedBox(
+                    width: dotPitch,
+                    height: dotHeight,
+                    child: Center(
+                      child: Container(
+                        width: 11,
+                        height: 11,
+                        decoration: BoxDecoration(
+                          color: i == current ? p.lime : p.panel,
+                          border: Border.all(color: p.ink, width: 2),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -863,21 +898,22 @@ class _ExerciseText extends StatelessWidget {
                 IconTapButton(
                   key: const ValueKey('today-remove'),
                   label: t('today.remove'),
-                  size: 0,
+                  size: 44, // a full tap target (D100)
                   padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
                   decoration: const BoxDecoration(),
                   onTap: onRemove!,
-                  icon: PxIcon('trash', size: 24, color: p.ink.withValues(alpha: 0.45)),
+                  icon: PxIcon('trash', size: 24, color: p.ink.withValues(alpha: 0.6)),
                 ),
               IconTapButton(
                 key: const ValueKey('favorite-star'),
                 selected: favorite,
                 label: favorite ? t('workout.favRemove') : t('workout.favAdd'),
-                size: 0,
+                size: 44,
                 padding: const EdgeInsets.all(6),
                 decoration: const BoxDecoration(),
                 onTap: onStar,
-                icon: PxIcon('star', size: 30, color: favorite ? p.orange : p.ink.withValues(alpha: 0.25)),
+                // Off: still readable (4.8:1 on the floor), not a disabled look.
+                icon: PxIcon('star', size: 30, color: favorite ? p.orange : p.ink.withValues(alpha: 0.5)),
               ),
             ],
           ),
