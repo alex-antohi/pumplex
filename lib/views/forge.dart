@@ -305,8 +305,8 @@ class _ForgeScreenState extends State<ForgeScreen> {
                         key: const ValueKey('forge-back'),
                         small: true,
                         color: p.sky,
-                        onTap: _close,
-                        child: Text(t('nav.back')),
+                        onTap: _editing ? _close : _toToday,
+                        child: Text(t(_editing ? 'nav.back' : 'forge.toToday')),
                       ),
                       if (_editing)
                         BrutalButton(

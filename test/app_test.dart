@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
+import 'package:gym_app/views/profile.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
 import 'package:gym_app/views/sprite.dart';
 
@@ -151,6 +152,14 @@ void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   // One text of a language file, as it is (no params).
   String t2(String lang, String key) => I18n.parse(langFiles[lang]!)[key]!;
+  test('equal consecutive sets group into one line; unequal ones do not', () {
+    expect(groupSets(['32 KG × 5 REPS', '32 KG × 5 REPS', '32 KG × 5 REPS']), [(0, 2, '32 KG × 5 REPS')]);
+    expect(groupSets(['a', 'b', 'b', 'a']), [(0, 0, 'a'), (1, 2, 'b'), (3, 3, 'a')]);
+    expect(groupSets(['—', '—']), [(0, 1, '—')]);
+    expect(setRunLabel(0, 4), 'SET 1–5');
+    expect(setRunLabel(1, 1), 'SET 2');
+  });
+
   setUp(() {
     _now = DateTime(2026, 11, 21, 10);
     I18n.instance.useJson(langFiles);
