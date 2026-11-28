@@ -1263,6 +1263,10 @@ void main() {
     await _frames(t, 8);
     expect(find.text(store.variantFor(bench).name.toUpperCase()), findsOneWidget); // the title (D75)
     expect(find.byKey(const ValueKey('exercise-variant')), findsNothing); // no subtitle (D74)
+    // The chips left the card (LAST TIME took their place): the EDIT sheet has them.
+    expect(find.byKey(const ValueKey('mod-angle-Incline')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _frames(t, 10);
     // Rows for equipment and angle; no Smith machine for a Paladin (greyed).
     expect(find.text('EQUIPMENT'), findsOneWidget);
     expect(find.text('ANGLE'), findsOneWidget);
@@ -1272,6 +1276,8 @@ void main() {
     await _frames(t, 6);
     final picked = store.variantFor(bench);
     expect(picked.mods['angle'], 'Incline');
+    await t.tapAt(const Offset(10, 10)); // the barrier closes the sheet
+    await _frames(t, 10);
     expect(find.text(picked.name.toUpperCase()), findsOneWidget); // the picked exercise is the title (D75)
     // The world adds the set to the exercise picked.
     await t.tap(find.byKey(const ValueKey('world-object')));

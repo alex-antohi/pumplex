@@ -492,9 +492,13 @@ void main() {
     expect(find.byKey(ValueKey('exercise-${g.key}#2')), findsOneWidget);
     expect(store.pickedCard, y);
     // A chip on the second card: only it changes.
+    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _frames(t, 10);
     final angle = find.byKey(const ValueKey('mod-angle-Incline'));
     await t.ensureVisible(angle);
     await t.tap(angle);
+    await _frames(t, 10);
+    await t.tapAt(const Offset(10, 10));
     await _frames(t, 10);
     final now = store.todayIds;
     expect(now.first, x);
@@ -544,8 +548,13 @@ void main() {
       s.addToToday(b);
       s.selectExercise(b);
     });
-    // b has no sets: no dialog.
+    // b has no sets: the dialog still asks, with the short text (D108).
     await t.tap(find.byKey(const ValueKey('today-remove')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
+    expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
+    expect(find.textContaining('GO TOO'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsNothing);
     expect(store.todayIds, [a]);

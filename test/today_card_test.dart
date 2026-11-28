@@ -1,0 +1,208 @@
+// The Today card (D108): LAST TIME, the "n / m SETS" count with no imposed
+// number, the next-set default per set number, MOVE EARLIER / LATER, SWAP
+// EXERCISE keeping the place, and the delete confirm at 0 sets.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/main.dart';
+import 'package:gym_app/store.dart';
+
+const _profile = Profile(
+  character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+  classId: 'paladin',
+  difficultyId: 'sweat',
+  areaId: 'gainsgard',
+);
+
+Future<void> _frames(WidgetTester t, [int n = 20]) async {
+  for (var i = 0; i < n; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
+void main() {
+  final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+  setUp(() => I18n.instance.useJson(langFiles));
+  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+
+  var now = DateTime(2026, 11, 19, 10);
+  Future<(LogStore, SharedPreferences)> newStore() async {
+    now = DateTime(2026, 11, 19, 10);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+    final prefs = await SharedPreferences.getInstance();
+    return (LogStore(prefs, clock: () => now), prefs);
+  }
+
+  String firstWith(String equipment) =>
+      exerciseCatalog.all.firstWhere((e) => e.equipment == equipment && e.category != 'cardio').id;
+
+  /// On 19 Nov: [id] 102 kg x 4, then 72 kg x 12. Then it is 21 Nov.
+  Future<(LogStore, SharedPreferences)> withLastDay(String id) async {
+    final r = await newStore();
+    final store = r.$1;
+    store.addSet(id);
+    store.setSetLog(id, 0, kg: 102, reps: 4);
+    store.addSet(id);
+    store.setSetLog(id, 1, kg: 72, reps: 12);
+    now = DateTime(2026, 11, 21, 10);
+    return r;
+  }
+
+  List<String> cardIds(LogStore store, int n, [int skip = 0]) =>
+      [for (final g in store.chalkCards(const {}).skip(skip).take(n)) g.variants.first.id];
+
+  test('lastDaySets: the newest day before today, with all its sets', () async {
+    final id = firstWith('barbell');
+    final (store, _) = await withLastDay(id);
+    final last = store.lastDaySets(id)!;
+    expect(last.date, '2026-11-19');
+    expect(last.sets, 2);
+    expect([for (final l in last.log) (l.kg, l.reps)], [(102.0, 4), (72.0, 12)]);
+    expect(store.lastDaySets(firstWith('dumbbell')), isNull);
+    // Today's own sets are not "last time".
+    store.addSet(id);
+    expect(store.lastDaySets(id)!.date, '2026-11-19');
+    // The same day: nothing before it.
+    now = DateTime(2026, 11, 19, 12);
+    expect(store.lastDaySets(id), isNull);
+  });
+
+  test('a bodyweight move keeps its set count as the last time', () async {
+    final (store, _) = await newStore();
+    final body = firstWith('body only');
+    for (var i = 0; i < 3; i++) {
+      store.addSet(body);
+    }
+    now = DateTime(2026, 11, 21, 10);
+    final last = store.lastDaySets(body)!;
+    expect((last.sets, last.log.every((l) => l.isEmpty)), (3, true));
+  });
+
+  test('next-set default: set k starts with set k of the last day, then the set before', () async {
+    final id = firstWith('barbell');
+    final (store, _) = await withLastDay(id);
+    expect(store.nextSetLog(id), const SetLog(kg: 102, reps: 4));
+    store.addSet(id);
+    expect(store.setLogs(id)[0], const SetLog(kg: 102, reps: 4));
+    expect(store.nextSetLog(id), const SetLog(kg: 72, reps: 12));
+    store.addSet(id);
+    expect(store.setLogs(id)[1], const SetLog(kg: 72, reps: 12));
+    // Past the last day's sets: the present carry rule.
+    store.setSetLog(id, 1, kg: 80);
+    store.addSet(id);
+    expect(store.setLogs(id)[2], const SetLog(kg: 80, reps: 12));
+  });
+
+  test('moveInToday: one place, stops at the ends, saves the whole list, the carousel follows', () async {
+    final (store, prefs) = await newStore();
+    final [a, b, c] = cardIds(store, 3);
+    store.addToToday(a);
+    store.addToToday(b);
+    store.addToToday(c);
+    store.moveInToday(b, -1);
+    expect(store.todayIds, [b, a, c]);
+    expect(store.pickedCard, b);
+    store.moveInToday(b, -1); // already first
+    expect(store.todayIds, [b, a, c]);
+    store.moveInToday(b, 1);
+    store.moveInToday(b, 1);
+    expect(store.todayIds, [a, c, b]);
+    // An exercise in Today only by its sets is saved into the list.
+    final d = cardIds(store, 1, 5).single;
+    store.addSet(d);
+    store.moveInToday(d, -1);
+    expect(store.todayIds, [a, c, d, b]);
+    expect(jsonDecode(prefs.getString(LogStore.todayKey)!)['exercises'], [a, c, d, b]);
+  });
+
+  test('SWAP: the next CHALK plus takes the place of the target; its sets go; the swap clears', () async {
+    final (store, _) = await newStore();
+    final [a, b, c, d, e] = cardIds(store, 5);
+    store.addToToday(a);
+    store.addToToday(b);
+    store.addToToday(c);
+    store.addSet(b);
+    store.startSwap(b);
+    store.addToToday(d);
+    expect(store.todayIds, [a, d, c]);
+    expect(store.setsToday(b), 0);
+    expect(store.pickedCard, d);
+    expect(store.swapTarget, isNull);
+    store.addToToday(e); // a plain plus again: the end
+    expect(store.todayIds, [a, d, c, e]);
+    // The target clears with no pick.
+    store.startSwap(a);
+    store.clearSwap();
+    store.addToToday(b);
+    expect(store.todayIds, [a, d, c, e, b]);
+  });
+
+  Future<void> openApp(WidgetTester t, LogStore store) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.75;
+    t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+      await t.pump(const Duration(milliseconds: 4100));
+      await _frames(t, 4);
+    }
+  }
+
+  testWidgets('the card: LAST row, "n / m SETS" (never 10), no chips, EDIT sheet', (t) async {
+    final id = firstWith('barbell');
+    final (store, _) = await withLastDay(id);
+    store.addToToday(id);
+    store.selectExercise(id);
+    await openApp(t, store);
+    expect(find.text('LAST · 19 NOV'), findsOneWidget);
+    expect(find.text('102×4 · 72×12'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mastery-row')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('0 / 2 SETS')), findsOneWidget);
+    expect(find.textContaining('/ 10'), findsNothing);
+    expect(
+        find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
+        findsNothing);
+    final box = t.getRect(find.byKey(const ValueKey('mod-area')));
+    await t.tap(find.byKey(const ValueKey('world-object')));
+    await _frames(t, 70);
+    expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
+    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 / 2 SETS')), findsOneWidget);
+    // EDIT: a 44 dp button; the sheet has the buttons.
+    expect(t.getSize(find.byKey(const ValueKey('today-edit'))).height, greaterThanOrEqualTo(44));
+    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('edit-swap')), findsOneWidget);
+    expect(find.byKey(const ValueKey('edit-earlier')), findsOneWidget);
+    expect(find.byKey(const ValueKey('edit-remove')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('delete asks also at 0 sets', (t) async {
+    final (store, _) = await newStore();
+    final id = firstWith('dumbbell');
+    store.addToToday(id);
+    store.selectExercise(id);
+    await openApp(t, store);
+    await t.tap(find.byKey(const ValueKey('today-remove')));
+    await _frames(t, 10);
+    expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('today-remove-cancel')));
+    await _frames(t, 10);
+    expect(store.todayIds, [id]);
+    await t.tap(find.byKey(const ValueKey('today-remove')));
+    await _frames(t, 10);
+    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
+    await _frames(t, 10);
+    expect(store.todayIds, isEmpty);
+  });
+}

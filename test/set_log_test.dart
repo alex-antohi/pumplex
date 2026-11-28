@@ -84,10 +84,10 @@ void main() {
     // The next day starts from the last day's last set.
     now = now.add(const Duration(days: 1));
     store.addSet(db);
-    expect(store.setLogs(db).single, const SetLog(kg: 24, reps: 10));
+    expect(store.setLogs(db).single, const SetLog(kg: 22, reps: 12)); // set 1 of the last day (D107 follow-up)
     // Kept on the phone, and in the session JSON.
     final again = LogStore(prefs, clock: () => now);
-    expect(again.setLogs(db).single, const SetLog(kg: 24, reps: 10));
+    expect(again.setLogs(db).single, const SetLog(kg: 22, reps: 12));
     expect(SessionExercise.fromJson({'exerciseId': db, 'sets': 2}).log, isEmpty); // old sets stay valid
   });
 
