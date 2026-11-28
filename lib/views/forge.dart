@@ -238,7 +238,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                                 Text(t(_editing ? 'forge.editMove' : 'forge.newMove'), style: mono(10, p.inkQuiet)),
                                 const Spacer(),
                                 Text(t(_typed.trim().isNotEmpty ? 'forge.typed' : 'forge.fromChalk'),
-                                    style: mono(10, p.lime).copyWith(fontWeight: FontWeight.bold)),
+                                    style: mono(10, p.accentText(p.lime)).copyWith(fontWeight: FontWeight.bold)),
                               ],
                             ),
                             const SizedBox(height: 4),
@@ -251,7 +251,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                               shadowColor: p.orange,
                             ),
                             if (nick.isNotEmpty)
-                              Text(name.toUpperCase(), key: const ValueKey('forge-chalk-name'), style: display(16, p.orange)),
+                              Text(name.toUpperCase(), key: const ValueKey('forge-chalk-name'), style: display(16, p.accentText(p.orange))),
                             const SizedBox(height: 10),
                             Text(t('forge.words'), style: mono(10, p.inkQuiet)),
                             const SizedBox(height: 4),
@@ -332,7 +332,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                     child: Text(t('forge.needMove'),
                         key: const ValueKey('forge-need-move'),
                         textAlign: TextAlign.right,
-                        style: display(15, p.pink)),
+                        style: display(15, p.accentText(p.pink))),
                   ),
                 if (_typing != null)
                   ArcadeKeyboard(
@@ -383,11 +383,14 @@ class _ForgeScreenState extends State<ForgeScreen> {
                       children: [
                         Text(chalkRowLabel(row).toUpperCase(),
                             maxLines: 1, style: mono(8, filled ? p.on.withValues(alpha: 0.7) : p.chalkFaint)),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(word.toUpperCase(),
-                              key: ValueKey('forge-slot-$row-word'), style: display(17, filled ? p.on : p.chalk)),
+                        // Smaller when long or with large system fonts.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(word.toUpperCase(),
+                                key: ValueKey('forge-slot-$row-word'), style: display(17, filled ? p.on : p.chalk)),
+                          ),
                         ),
                       ],
                     ),
@@ -435,7 +438,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
           padding: const EdgeInsets.fromLTRB(8, 5, 8, 4),
           child: Text(
             on ? '${_typed.toUpperCase()}_' : t('forge.typeMove'),
-            style: display(13, on ? p.pink : p.ink),
+            style: display(13, on ? p.accentText(p.pink) : p.ink),
           ),
         ),
       ),

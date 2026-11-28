@@ -1576,7 +1576,7 @@ void main() {
     await _frames(t);
     expect(t.takeException(), isNull);
     expect(find.descendant(of: find.byKey(const ValueKey('session-detail')), matching: find.textContaining(displayName(long.first).toUpperCase())), findsOneWidget);
-    expect(find.text('SERIA 1 · 222.5 KG × 1000 REPETĂRI'), findsWidgets);
+    expect(find.text('SERIA 1 · 222,5 KG × 1000 REPETĂRI'), findsWidgets); // the Romanian decimal comma
     await t.drag(find.byKey(const ValueKey('session-detail-scroll')), const Offset(0, -3000));
     await _frames(t);
     expect(t.takeException(), isNull);

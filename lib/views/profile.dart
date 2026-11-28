@@ -40,7 +40,7 @@ class SessionsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Shout(t('sessions.title'), color: p.violet, size: 14),
+            Shout(t('sessions.title'), color: p.accentText(p.violet), size: 14),
             const SizedBox(height: 8),
             if (sessions.isEmpty)
               Terminal([t('sessions.empty1'), t('sessions.empty2')])
@@ -132,7 +132,7 @@ class SessionDetail extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Shout(t('tile.session'), color: p.violet, size: 14),
+            Shout(t('tile.session'), color: p.accentText(p.violet), size: 14),
             const SizedBox(height: 8),
             SessionPage(
               session: session,
@@ -171,7 +171,7 @@ class _Tile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FittedBox(fit: BoxFit.scaleDown, child: Shout(title, color: color, size: 10)),
+            FittedBox(fit: BoxFit.scaleDown, child: Shout(title, color: p.accentText(color), size: 10)),
             const SizedBox(height: 4),
             for (final l in lines)
               Padding(

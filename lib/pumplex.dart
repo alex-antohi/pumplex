@@ -78,6 +78,32 @@ class Pal extends ThemeExtension<Pal> {
 
   /// [chalk] for a placeholder on the dark floor.
   Color get chalkFaint => chalk.withValues(alpha: 0.35);
+
+  /// True for the light theme (its panel is white).
+  bool get isLight => panel.computeLuminance() > 0.5;
+
+  /// [accent] (lime, sky, orange, violet, pink, [muted], a class or area
+  /// colour) as a TEXT colour on the panel or the page. Dark theme: the
+  /// accent itself. Light theme: the same hue, darker (HSL lightness down in
+  /// 1 % steps) until it has a contrast of at least 4.5:1 (WCAG AA) on
+  /// [panel], [panel2] and [bg]: lime on white is only 1.2:1.
+  /// Not for fills, borders, shadows or text on a bright fill (that is [on]).
+  Color accentText(Color accent) {
+    if (!isLight) return accent;
+    return _accentText.putIfAbsent((bg, accent), () {
+      bool reads(Color c) => [panel, panel2, bg].every((s) => contrastRatio(c, s) >= 4.5);
+      var hsl = HSLColor.fromColor(accent);
+      var c = accent;
+      while (!reads(c) && hsl.lightness > 0) {
+        hsl = hsl.withLightness(max(0, hsl.lightness - 0.01));
+        c = hsl.toColor();
+      }
+      return c;
+    });
+  }
+
+  static final _accentText = <(Color, Color), Color>{};
+
   List<Color> get rainbow => [pink, orange, lime, sky, violet, pink];
   List<Color> get accents => [pink, sky, orange, lime, violet];
 
@@ -240,6 +266,12 @@ class Brutal extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The WCAG contrast ratio of two colours (1 to 21; alpha is ignored).
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
 }
 
 /// The label colour on a button filled with [fill]: [Pal.on] (night ink) on
