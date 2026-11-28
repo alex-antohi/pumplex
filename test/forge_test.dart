@@ -220,9 +220,9 @@ void main() {
     expect(t.widget<Text>(hint).data, 'ALEGE O MIȘCARE');
     expect(t.getRect(hint).top, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('forge-it'))).bottom));
     Color slotBorder(String row) {
-      final box = t.widget<Container>(
-        find.descendant(of: find.byKey(ValueKey('forge-slot-$row')), matching: find.byType(Container)).first,
-      );
+      final box = t
+          .widgetList<Container>(find.descendant(of: find.byKey(ValueKey('forge-slot-$row')), matching: find.byType(Container)))
+          .firstWhere((c) => c.decoration is BoxDecoration);
       return ((box.decoration! as BoxDecoration).border! as Border).top.color;
     }
 
@@ -237,7 +237,9 @@ void main() {
     // A MOVE word: the hint goes, the slot is no longer pink, FORGE IT works.
     await t.tap(find.byKey(const ValueKey('forge-slot-move')));
     await t.pump();
+    await t.ensureVisible(find.byKey(const ValueKey('forge-move.shrug')));
     await t.tap(find.byKey(const ValueKey('forge-move.shrug')));
+    await t.ensureVisible(find.byKey(const ValueKey('forge-slot-move')));
     await t.tap(find.byKey(const ValueKey('forge-slot-move'))); // close the row
     await t.pump();
     expect(hint, findsNothing);
@@ -268,7 +270,7 @@ void main() {
       final loot = find.byKey(const ValueKey('forge-loot'));
       expect(find.descendant(of: loot, matching: find.text('HELCOMETRU CU KETTLEBELL')), findsOneWidget);
       expect(store.chalk, isNotEmpty); // kept for FORGE ANOTHER (D83)
-      await t.tap(find.byKey(const ValueKey('forge-to-today')));
+      await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
       await _frames(t, 20);
       expect(store.chalk, isEmpty);
       expect(find.text('+ CRETĂ'), findsOneWidget);
@@ -310,12 +312,12 @@ void main() {
     await t.tap(forgeIt);
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('forge-back')), matching: find.text('TO TODAY')), findsOneWidget);
+    // No TO TODAY button: the sheet closes like CHALK (swipe down or a tap outside).
+    expect(find.byKey(const ValueKey('forge-back')), findsNothing);
     expect(store.chalk, isNotEmpty);
-    await t.tap(find.byKey(const ValueKey('forge-back')));
+    Navigator.of(t.element(find.byKey(const ValueKey('forge-card')))).pop();
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    expect(store.chalk, isEmpty);
     expect(t.takeException(), isNull);
   });
 }
