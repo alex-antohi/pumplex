@@ -32,6 +32,19 @@ const _profile = Profile(
   areaId: 'gainsgard',
 );
 
+/// A chip of the card [g] (selected [from]) that picks another variation:
+/// its key and the id the pick gives.
+({String chip, String id}) _chipFrom(ExerciseGroup g, CatalogExercise from) {
+  for (final (axis, values) in g.axesFor(from)) {
+    for (final value in values) {
+      if (from.mods[axis.id] == value) continue;
+      final tgt = chipTarget(g, from, axis.id, value);
+      if (tgt != null && tgt.v.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.v.id);
+    }
+  }
+  throw StateError('no chip on ${g.key}');
+}
+
 Future<void> _frames(WidgetTester t, [int n = 20]) async {
   for (var i = 0; i < n; i++) {
     await t.pump(const Duration(milliseconds: 50));
@@ -302,14 +315,14 @@ void main() {
     final card = rows.first.card;
     final same = rows.where((r) => r.card.key == card.key).toList();
     expect(same.length, greaterThan(1));
-    final pick = same[1].exercise.id;
+    final hopA = _chipFrom(card, card.variants.first), pick = hopA.id;
     final add = find.byKey(ValueKey('chalk-add-${card.key}'));
     // A chip tap selects the variation; the card button adds that one.
-    await t.ensureVisible(find.byKey(ValueKey('chalk-result-$pick')));
+    final chipA = find.descendant(of: find.byKey(ValueKey('chalk-card-${card.key}')), matching: find.byKey(ValueKey(hopA.chip)));
+    await t.ensureVisible(chipA);
     await t.pump();
-    await t.tap(find.byKey(ValueKey('chalk-result-$pick')));
+    await t.tap(chipA);
     await _frames(t, 4);
-    expect(find.byKey(ValueKey('chalk-result-on-$pick')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsOneWidget);
     await t.ensureVisible(add);
     await t.pump();
@@ -319,8 +332,8 @@ void main() {
     expect(find.byKey(ValueKey('chalk-result-today-$pick')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsNothing);
     // A second variation of the same move: both in Today.
-    final also = same[0].exercise.id;
-    await t.tap(find.byKey(ValueKey('chalk-result-$also')));
+    final hopB = _chipFrom(card, card.variants.firstWhere((v) => v.id == pick)), also = hopB.id;
+    await t.tap(find.descendant(of: find.byKey(ValueKey('chalk-card-${card.key}')), matching: find.byKey(ValueKey(hopB.chip))));
     await _frames(t, 4);
     expect(find.byKey(ValueKey('chalk-result-add-$also')), findsOneWidget);
     await t.tap(add);
@@ -342,14 +355,13 @@ void main() {
     await t.tap(find.byKey(const ValueKey('filter-chalk')));
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
-    final g = cards.firstWhere((c) => c.variants.length > 1), id = g.variants[1].id;
+    final g = cards.firstWhere((c) => c.variants.length > 1), hopC = _chipFrom(g, g.variants.first), id = hopC.id;
+    final chipC = find.descendant(of: find.byKey(ValueKey('chalk-card-${g.key}')), matching: find.byKey(ValueKey(hopC.chip)));
     expect(find.text('${cards.length} EXERCISES'), findsOneWidget);
-    await t.ensureVisible(find.byKey(ValueKey('chalk-result-$id')));
+    await t.ensureVisible(chipC);
     await t.pump();
-    await t.tap(find.byKey(ValueKey('chalk-result-$id')));
+    await t.tap(chipC);
     await _frames(t, 4);
-    expect(find.byKey(ValueKey('chalk-result-on-$id')), findsOneWidget);
-    expect(find.byKey(ValueKey('chalk-result-on-${g.variants.first.id}')), findsNothing);
     expect(store.todayIds, isEmpty); // selected, not added
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsNothing);
     // The first set puts it in Today (D79): the button shows the state.

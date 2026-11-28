@@ -35,6 +35,7 @@ import '../i18n.dart';
 import '../labels.dart' show bodyPartLabel;
 import '../pumplex.dart';
 import '../store.dart';
+import 'exercise_edit.dart' show ModChips;
 import 'forge.dart';
 import 'sprite.dart' show CharacterSprite;
 
@@ -268,7 +269,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
                       store.backToToday();
                       Navigator.of(context).pop();
                     },
-                    child: Text(t('chalk.done')),
+                    child: Center(child: Text(t('chalk.done'), textAlign: TextAlign.center)),
                   ),
                 ),
               ],
@@ -1038,6 +1039,7 @@ class _LootCardState extends State<_LootCard> {
     final p = Pal.of(context);
     final v = _v;
     final single = card.variants.length == 1;
+    final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axesFor(v);
     final (:part, :tool) = widget.index.tagsOf(card.variants.first);
     final info = [
       if (part != null) bodyPartLabel(part.id),
@@ -1071,13 +1073,19 @@ class _LootCardState extends State<_LootCard> {
           ),
           if (info.isNotEmpty) Text(info.toUpperCase(), key: ValueKey('chalk-info-${card.key}'), style: mono(9.5, p.inkSoft)),
           if (!single) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [for (final x in card.variants) _chip(p, x)],
-            ),
+            const SizedBox(height: 4),
+            Text(displayName(v).toUpperCase(), key: ValueKey('chalk-selected-${card.key}'), style: mono(12, p.ink)),
           ],
+          if (axes.isNotEmpty)
+            LayoutBuilder(
+              builder: (context, c) => ModChips(
+                g: card,
+                v: v,
+                axes: axes,
+                width: c.maxWidth,
+                onPick: (id) => setState(() => _sel = id),
+              ),
+            ),
           const SizedBox(height: 12),
           Semantics(
             button: true,
@@ -1103,39 +1111,6 @@ class _LootCardState extends State<_LootCard> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// One variation chip, drawn like the workout card's chips (PickChip), at
-  /// least 44 dp high. A tap selects it.
-  Widget _chip(Pal p, CatalogExercise x) {
-    final on = x.id == _v.id;
-    final sets = store.setsToday(x.id);
-    final text = chalkPipLabel(x, card);
-    return Semantics(
-      button: true,
-      selected: on,
-      value: store.fitsMyGear(x) ? 'my gear' : null,
-      child: GestureDetector(
-        key: ValueKey('chalk-result-${x.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _sel = x.id),
-        child: Container(
-          key: on ? ValueKey('chalk-result-on-${x.id}') : null,
-          constraints: const BoxConstraints(minHeight: kChalkTap),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-            color: on ? p.lime : p.panel,
-            border: Border.all(color: p.ink, width: 2),
-            boxShadow: on ? [BoxShadow(color: p.ink, offset: const Offset(2, 2))] : null,
-          ),
-          child: Text(
-            (sets > 0 ? '$text · ${tn('today.setsToday', sets)}' : text).toUpperCase(),
-            style: display(13, on ? p.on : p.ink),
-          ),
-        ),
       ),
     );
   }
