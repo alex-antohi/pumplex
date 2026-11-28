@@ -1075,17 +1075,25 @@ class LogStore extends ChangeNotifier {
 
   /// The newest day before today with sets of exercise [id]: its date, the
   /// log of every set (empty logs for sets with no values) and its set count.
-  /// Null with none.
-  ({String date, List<SetLog> log, int sets})? lastDaySets(String id) {
+  /// Null with none. With no day of this variation and [sameMove], the
+  /// newest day of another variation of the same move: [other] is its id.
+  ({String date, List<SetLog> log, int sets, String? other})? lastDaySets(String id, {bool sameMove = false}) {
     final days = _sessions.keys.where((d) => d.compareTo(_today) < 0).toList()..sort();
-    for (final d in days.reversed) {
-      final e = _sessions[d]!.exercises.where((e) => e.exerciseId == id && e.sets > 0).firstOrNull;
-      if (e == null) continue;
-      return (
-        date: d,
-        log: [for (var k = 0; k < e.sets; k++) k < e.log.length ? e.log[k] : const SetLog()],
-        sets: e.sets,
-      );
+    final move = sameMove ? exerciseCatalog.groupOf(id) : null;
+    for (final same in [true, if (move != null) false]) {
+      for (final d in days.reversed) {
+        final e = _sessions[d]!
+            .exercises
+            .where((e) => e.sets > 0 && (same ? e.exerciseId == id : identical(exerciseCatalog.groupOf(e.exerciseId), move)))
+            .firstOrNull;
+        if (e == null) continue;
+        return (
+          date: d,
+          log: [for (var k = 0; k < e.sets; k++) k < e.log.length ? e.log[k] : const SetLog()],
+          sets: e.sets,
+          other: same ? null : e.exerciseId,
+        );
+      }
     }
     return null;
   }

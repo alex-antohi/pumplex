@@ -274,7 +274,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
-            dots: _dotsRow(context, onCopy, sets, e == null ? null : store.lastDaySets(e.id)),
+            dots: _dotsRow(context, onCopy, sets, e == null ? null : store.lastDaySets(e.id, sameMove: true)),
           ),
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
           Positioned.fromRect(
@@ -332,7 +332,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
-          last: store.lastDaySets(e.id),
+          last: store.lastDaySets(e.id, sameMove: true),
           onEditCard: preview ? null : () => _editCard(e),
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
@@ -350,7 +350,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// and "+ CHALK" at the right end, in thumb reach (D82). With [sets] on
   /// the card shown, its set count ("2 SETS") at the left end: the world's
   /// count badge shows only past the mark spots.
-  Widget _dotsRow(BuildContext context, bool onCopy, int sets, ({String date, List<SetLog> log, int sets})? last) => Padding(
+  Widget _dotsRow(BuildContext context, bool onCopy, int sets, ({String date, List<SetLog> log, int sets, String? other})? last) => Padding(
         padding: const EdgeInsets.only(left: 14, right: 10),
         child: Row(
           children: [
@@ -963,7 +963,7 @@ class _ExerciseText extends StatelessWidget {
   });
 
   /// The last day with this exercise (null: none).
-  final ({String date, List<SetLog> log, int sets})? last;
+  final ({String date, List<SetLog> log, int sets, String? other})? last;
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
@@ -1088,7 +1088,13 @@ class _ExerciseText extends StatelessWidget {
                           if (last != null)
                             Expanded(
                               child: Text(
-                                t('today.lastLabel', {'date': lastDateText(last!.date)}),
+                                // Another variation of the move (no day of this one): its name follows.
+                                [
+                                  t('today.lastLabel', {'date': lastDateText(last!.date)}),
+                                  if (exerciseCatalog.byId[last!.other] case final o?) displayName(o).toUpperCase(),
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 key: const ValueKey('last-time-label'),
                                 style: _axisNameStyle(p.inkSoft),
                               ),
@@ -1212,5 +1218,5 @@ String lastDateText(String date) {
 
 /// The sets of a last day as "102×4 · 72×12"; with no values at all (a
 /// bodyweight move) "3 SETS".
-String lastSetsText(({String date, List<SetLog> log, int sets}) last) =>
+String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) =>
     last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map(pipText).join(' · ');

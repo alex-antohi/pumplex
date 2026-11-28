@@ -59,6 +59,17 @@ void main() {
   List<String> cardIds(LogStore store, int n, [int skip = 0]) =>
       [for (final g in store.chalkCards(const {}).skip(skip).take(n)) g.variants.first.id];
 
+  test('lastDaySets: with no day of this variation, the last day of another variation of the move', () async {
+    final card = exerciseCatalog.groups.firstWhere((g) => g.variants.length > 1);
+    final (a, b) = (card.variants[0].id, card.variants[1].id);
+    final (store, _) = await withLastDay(a);
+    expect(store.lastDaySets(b), isNull);
+    final last = store.lastDaySets(b, sameMove: true)!;
+    expect((last.date, last.sets, last.other), ('2026-11-19', 2, a));
+    // The variation's own day wins, with no other id.
+    expect(store.lastDaySets(a, sameMove: true)!.other, isNull);
+  });
+
   test('lastDaySets: the newest day before today, with all its sets', () async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
