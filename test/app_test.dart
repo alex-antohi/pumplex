@@ -1115,7 +1115,7 @@ void main() {
     // A tap on a level-up card only closes it; let it close by itself.
     Future<void> closeCard() async {
       if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-        await t.pump(const Duration(milliseconds: 1900)); // a tap would only close it: wait
+        await t.pump(const Duration(milliseconds: 2700)); // a tap would only close it: wait
         await t.pump(const Duration(milliseconds: 80));
       }
     }
@@ -1207,7 +1207,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('world-object')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 1900)); // a tap would go through it: wait
+      await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
       await _frames(t, 4);
     }
     expect((store.groupSetsToday(list[0]), store.groupSetsToday(list[1])), (0, 1));
@@ -1527,6 +1527,7 @@ void main() {
       }),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+    store.setRecapSeen(store.history.first.date); // no recap card over the list
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('workout-character')));
@@ -1568,7 +1569,9 @@ void main() {
                 },
       }),
     });
-    return LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+    store.setRecapSeen(store.history.first.date); // no recap card over the list
+    return store;
   }
 
   Future<void> openSessions(WidgetTester t, LogStore store) async {
@@ -1748,9 +1751,9 @@ void main() {
     expect(level, greaterThan(1));
     expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
     expect(find.text('LEVEL $level'), findsOneWidget);
-    for (final line in levelUpLines) {
-      expect(find.text(line.toUpperCase()), findsNothing); // no joke line (D74)
-    }
+    // A subtitle shows: a joke line, or the new title on a title level (D96).
+    final sub = isTitleLevel(level) ? I18n.instance.t('level.newTitle', {'title': levelTitle(level)}) : levelUpLines[level % 5];
+    expect(find.text(sub.toUpperCase()), findsOneWidget);
     await _frames(t, 70);
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)

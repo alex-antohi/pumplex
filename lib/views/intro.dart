@@ -35,10 +35,13 @@ const freezeFilter = ColorFilter.matrix([
 ]);
 
 class IntroCard extends StatefulWidget {
-  const IntroCard({super.key, required this.spec, required this.onDone});
+  const IntroCard({super.key, required this.spec, required this.onDone, this.hold = introHold});
 
   final IntroSpec spec;
   final VoidCallback onDone;
+
+  /// How long the card shows before it closes by itself.
+  final Duration hold;
 
   @override
   State<IntroCard> createState() => _IntroCardState();
@@ -53,7 +56,7 @@ class _IntroCardState extends State<IntroCard> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    _close = Timer(introHold, widget.onDone);
+    _close = Timer(widget.hold, widget.onDone);
   }
 
   @override

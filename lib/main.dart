@@ -96,9 +96,13 @@ class _GameShellState extends State<GameShell> {
     _life = AppLifecycleListener(onResume: () {
       hideSystemBars(); // the phone may show its bars again while away (D81)
       _onStore(); // one session per calendar day: a new day shows a new workout
+      _maybeRecap();
     });
     _store.addListener(_onStore);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onStore());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _onStore();
+      _maybeRecap();
+    });
   }
 
   @override
@@ -386,7 +390,9 @@ class _GameShellState extends State<GameShell> {
       HapticFeedback.heavyImpact();
       _showIntro((
         title: t('level.up', {'n': after}),
-        subtitle: '', // only LEVEL n
+        subtitle: isTitleLevel(after)
+            ? t('level.newTitle', {'title': levelTitle(after)})
+            : levelUpLines[after % 5],
         color: Pal.of(context).pink,
       ));
     }
@@ -400,14 +406,39 @@ class _GameShellState extends State<GameShell> {
   IntroSpec? _intro;
   int _introRun = 0; // a new pick restarts the card
 
-  void _showIntro(IntroSpec spec) => setState(() {
+  Duration _introHold = introHold;
+
+  void _showIntro(IntroSpec spec, {Duration? hold}) => setState(() {
         _intro = spec;
+        _introHold = hold ?? (spec.subtitle.isEmpty ? introHold : const Duration(milliseconds: 2600));
         _introRun++;
       });
+
+  /// The recap card (D97): once per past day, on start and on resume.
+  void _maybeRecap() {
+    if (!mounted || _scene != Scene.workout || _intro != null) return;
+    final s = _store.recapSession;
+    if (s == null) return;
+    _store.setRecapSeen(s.date);
+    var line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
+    var crit = 0;
+    final seen = <String, int>{};
+    for (final e in s.exercises) {
+      final g = exerciseCatalog.groupKeyOf(e.exerciseId);
+      for (var i = 0; i < e.sets; i++) {
+        final n = seen[g] = (seen[g] ?? 0) + 1;
+        if (n <= xpSetsPerExercise && isCritical(s.date, g, n)) crit++;
+      }
+    }
+    if (crit > 0) line += t('recap.crit', {'n': crit});
+    _showIntro((title: t('recap.title'), subtitle: line, color: Pal.of(context).lime),
+        hold: const Duration(seconds: 4));
+  }
 
   Widget _introCard() => IntroCard(
         key: ValueKey(_introRun),
         spec: _intro!,
+        hold: _introHold,
         onDone: () => setState(() => _intro = null),
       );
 
@@ -788,7 +819,15 @@ class _TopLevel extends StatelessWidget {
       child: Row(
         children: [
           Text(t('level.short', {'n': l.level}), style: display(16, p.pink)),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
+          Flexible(
+            flex: 0,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 96),
+              child: Text(levelTitle(l.level), style: mono(10, p.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          const SizedBox(width: 6),
           Expanded(
             child: Container(
               height: 12,
@@ -802,7 +841,9 @@ class _TopLevel extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Text('${l.into}/${l.need} XP', style: mono(11, p.ink)),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+          PxIcon('next', size: 12, color: p.ink),
+          const SizedBox(width: 4),
         ],
       ),
     );

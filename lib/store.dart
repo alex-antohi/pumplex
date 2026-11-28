@@ -1244,6 +1244,22 @@ class LogStore extends ChangeNotifier {
     _freezeOldWorkouts();
     notifyListeners();
   }
+
+  /// The day of the last recap card shown (phone-only UI state, not in the backup).
+  static const recapSeenKey = 'recap_seen_v1';
+  String? get recapSeen => _prefs.getString(recapSeenKey);
+  void setRecapSeen(String date) => _prefs.setString(recapSeenKey, date);
+
+  /// The session the recap card is about: today has no sets, and the newest
+  /// session with sets is from an earlier day that was not shown yet.
+  Session? get recapSession {
+    if ((todaySession?.totalSets ?? 0) > 0) return null;
+    for (final s in history) {
+      if (s.legacy || s.totalSets == 0 || s.date.compareTo(_today) >= 0) continue;
+      return s.date == recapSeen ? null : s;
+    }
+    return null;
+  }
 }
 
 /// A saved session read straight from the JSON, with the old target field.
