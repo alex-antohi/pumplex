@@ -77,6 +77,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   late String? _seenPick = widget.store.pickedCard;
   String? _burst;
   bool _burstMuted = false;
+  Color? _burstColor;
   int _hitRun = 0;
 
   /// The carousel (D82), refreshed on every build: on an empty Today the
@@ -137,11 +138,21 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final xp = t('workout.xp', {'n': rw.xp});
       text = top == null ? xp : '$top\n$xp';
     }
+    // A critical set is orange, the first set of the day lime, the rest white.
+    final p = Pal.of(context);
+    final color = muted
+        ? null
+        : rw.critical
+            ? p.orange
+            : rw.firstOfDay
+                ? p.lime
+                : null;
     HapticFeedback.lightImpact();
     setState(() {
       _keep(e.id);
       _burst = text;
       _burstMuted = muted;
+      _burstColor = color;
       _hitRun++;
     });
   }
@@ -244,6 +255,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               hitRun: _hitRun,
               burstText: _burst,
               burstMuted: _burstMuted,
+              burstColor: _burstColor,
               hitLabel: '${area.hint}: one working set. Hold to take one back.',
               onHit: e == null ? null : _hit,
               onUndo: e == null ? null : _undo,

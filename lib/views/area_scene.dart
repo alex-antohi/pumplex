@@ -45,6 +45,23 @@ Color markColor(int lap, Color? ink) {
   return rest[(lap - 2) % rest.length];
 }
 
+/// The grey of the burst text of a set with no XP (past the cap, D95).
+const burstMutedInk = Color(0xFFB9B4C7);
+
+/// How long the burst text shows after a hit, in ms: the burst picture's
+/// frames and 700 ms more, inside the 1400 ms of the hit animation.
+int burstTextMs(AreaArt a) => min(1300, a.burst.fold<int>(0, (t, f) => t + f.ms) + 700);
+
+/// A hard dark outline for the burst text at scene scale [s]: 8 shadows
+/// with no blur. One Text widget, so the text reads on any background.
+List<Shadow> burstOutline(double s) {
+  final d = max(1.5, s * 0.8);
+  return [
+    for (final (dx, dy) in const [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)])
+      Shadow(color: kNight, offset: Offset(dx * d, dy * d)),
+  ];
+}
+
 /// The lap of the set shown at mark spot [i] with [count] sets and [spots]
 /// spots: 0 for the first round, 1 once the marks start again, and so on.
 int markLap(int i, int count, int spots) => count <= i ? 0 : (count - 1 - i) ~/ spots;
@@ -67,6 +84,7 @@ class AreaScene extends StatefulWidget {
     this.hitRun = 0,
     this.burstText,
     this.burstMuted = false,
+    this.burstColor,
     this.onHit,
     this.onUndo,
     this.hitLabel = '',
@@ -85,8 +103,12 @@ class AreaScene extends StatefulWidget {
   /// "+1 SET", "CRUSHED!" or the 5th-mark stamp, written on the burst.
   final String? burstText;
 
-  /// A set with no XP (past the cap): the burst picture is grey.
+  /// A set with no XP (past the cap): the burst picture and text are grey.
   final bool burstMuted;
+
+  /// The colour of the burst text; null = white. A critical set and the
+  /// first set of the day have their own colour (D94, D95).
+  final Color? burstColor;
 
   /// Null = a still picture (setup cards).
   final VoidCallback? onHit, onUndo;
@@ -202,6 +224,10 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
         final fifth = widget.count > 0 && widget.count % 5 == 0;
         final fx = _frameAt(fifth && a.fx5.isNotEmpty ? a.fx5 : a.fx, ms);
         final burst = _frameAt(a.burst, ms, holdLast: 300);
+        // The text outlives the picture (enough time to read the XP), and
+        // rises 1 art pixel per 100 ms, 6 steps at most.
+        final textOn = ms < burstTextMs(a);
+        final textRise = textOn ? min(6, ms ~/ 100) : 0;
         final object = Transform.translate(
           offset: Offset(objDx * s, 0),
           child: Transform.rotate(
@@ -249,28 +275,31 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
                     ),
                   if (a.marksOverObject) ...marks,
                   if (fx != null) _img(fx.file, Offset.zero, sceneSize),
-                  if (burst != null) ...[
+                  if (burst != null)
                     _img(burst.file, a.burstPos, const Size(50, 50), tint: widget.burstMuted ? const Color(0xFF8A8A8A) : null),
-                    if (widget.burstText != null)
-                      Positioned(
-                        left: (a.burstPos.dx - 15) * s,
-                        top: a.burstPos.dy * s,
-                        width: 80 * s,
-                        height: 50 * s,
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              widget.burstText!,
-                              textAlign: TextAlign.center,
-                              style: display(9 * s, kNight).copyWith(
-                                shadows: const [Shadow(color: Colors.white, offset: Offset(1, 1))],
-                              ),
-                            ),
+                  // The burst text (D95): light letters with a dark outline,
+                  // so it reads on the burst picture and on a dark scene. It
+                  // stays a little longer than the picture, rises in hard
+                  // steps, and never leaves the scene at the sides.
+                  if (textOn && widget.burstText != null)
+                    Positioned(
+                      left: (a.burstPos.dx - 15).clamp(0.0, sceneSize.width - 80) * s,
+                      top: (a.burstPos.dy - textRise) * s,
+                      width: 80 * s,
+                      height: 50 * s,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            widget.burstText!,
+                            key: const ValueKey('burst-text'),
+                            textAlign: TextAlign.center,
+                            style: display(9 * s, widget.burstMuted ? burstMutedInk : widget.burstColor ?? Colors.white)
+                                .copyWith(shadows: burstOutline(s)),
                           ),
                         ),
                       ),
-                  ],
+                    ),
                   // The object: tap = one working set, hold = take one back.
                   if (widget.onHit != null) _hitArea(),
                 ],
