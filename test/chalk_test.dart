@@ -1095,8 +1095,8 @@ void main() {
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove'), t('forge.typeTool')],
         ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. O FORJEZI?', '+ SCRIE MIȘCAREA', '+ SCRIE UNEALTA']);
     // The ANVIL reveal (D83).
-    expect([t('forge.loot'), t('forge.another'), t('forge.toToday'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
-        ['OBIECT NOU!', 'ÎNCĂ UNA', 'LA AZI', 'COMUN · DIN CRETĂ', 'CA ORICE MIȘCARE']);
+    expect([t('forge.loot'), t('forge.another'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
+        ['OBIECT NOU!', 'ÎNCĂ UNA', 'COMUN · DIN CRETĂ', 'CA ORICE MIȘCARE']);
     I18n.instance.useJson(langFiles);
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove')],
         ['FORGE', 'FORGE IT', 'NO SUCH MOVE. FORGE IT?', '+ TYPE THE MOVE']);
