@@ -218,7 +218,7 @@ class EditorTabs extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: i == prop ? p.lime : null,
-                          border: Border.all(color: i == prop ? p.on : p.ink, width: 2),
+                          border: Border.all(color: p.ink, width: 2),
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -247,14 +247,19 @@ class MiniWorkoutFrame extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        key: const ValueKey('mini-workout'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        // A card only while minimised (D75).
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border.all(color: Pal.of(context).ink.withValues(alpha: t), width: 3),
+  Widget build(BuildContext context) => Semantics(
+        // The tile is the way back to the workout: say so (D100).
+        label: onTap == null ? null : tOr('nav.toWorkout', 'Back to the workout'),
+        button: onTap != null,
+        child: GestureDetector(
+          key: const ValueKey('mini-workout'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          // A card only while minimised (D75).
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: Pal.of(context).ink.withValues(alpha: t), width: 3),
+            ),
           ),
         ),
       );

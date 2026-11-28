@@ -17,7 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
-import 'package:gym_app/views/profile.dart' show groupSets, setRunLabel;
+import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
 import 'package:gym_app/views/sprite.dart';
 
