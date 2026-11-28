@@ -303,33 +303,33 @@ void main() {
     final same = rows.where((r) => r.card.key == card.key).toList();
     expect(same.length, greaterThan(1));
     final pick = same[1].exercise.id;
-    await t.ensureVisible(find.byKey(ValueKey('chalk-result-add-$pick')));
-    await t.tap(find.byKey(ValueKey('chalk-result-add-$pick')));
+    final add = find.byKey(ValueKey('chalk-add-${card.key}'));
+    // A chip tap selects the variation; the card button adds that one.
+    await t.ensureVisible(find.byKey(ValueKey('chalk-result-$pick')));
+    await t.pump();
+    await t.tap(find.byKey(ValueKey('chalk-result-$pick')));
+    await _frames(t, 4);
+    expect(find.byKey(ValueKey('chalk-result-on-$pick')), findsOneWidget);
+    expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsOneWidget);
+    await t.ensureVisible(add);
+    await t.pump();
+    await t.tap(add);
     await _frames(t, 6);
-    final list = find.descendant(of: find.byKey(const ValueKey('chalk-results-scroll')), matching: find.byType(Scrollable));
-    for (final r in same) {
-      t.state<ScrollableState>(list).position.jumpTo(0);
-      await t.pump();
-      await t.scrollUntilVisible(find.byKey(ValueKey('chalk-result-${r.exercise.id}')), 60, scrollable: list);
-      await t.pump();
-      expect(find.byKey(ValueKey('chalk-result-today-${r.exercise.id}')), r.exercise.id == pick ? findsOneWidget : findsNothing,
-          reason: r.exercise.id);
-      expect(find.byKey(ValueKey('chalk-result-add-${r.exercise.id}')), r.exercise.id == pick ? findsNothing : findsOneWidget,
-          reason: r.exercise.id);
-    }
+    expect(store.todayIds, [pick]);
+    expect(find.byKey(ValueKey('chalk-result-today-$pick')), findsOneWidget);
+    expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsNothing);
     // A second variation of the same move: both in Today.
     final also = same[0].exercise.id;
-    t.state<ScrollableState>(list).position.jumpTo(0);
-    await t.pump();
-    await t.scrollUntilVisible(find.byKey(ValueKey('chalk-result-add-$also')), 60, scrollable: list);
-    await t.pump();
-    await t.tap(find.byKey(ValueKey('chalk-result-add-$also')));
+    await t.tap(find.byKey(ValueKey('chalk-result-$also')));
+    await _frames(t, 4);
+    expect(find.byKey(ValueKey('chalk-result-add-$also')), findsOneWidget);
+    await t.tap(add);
     await _frames(t, 6);
     expect(store.todayIds, [pick, also]);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a CHALK result row selects the exercise (not in Today); the sheet closes on it; highlighted; TODAY mark after a set', (t) async {
+  testWidgets('a CHALK chip selects a variation (not in Today); ADD adds it and the sheet stays; DONE closes; TODAY mark after a set', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -341,32 +341,26 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const ValueKey('filter-chalk')));
     await _frames(t, 10);
-    final results = ChalkIndex.of(exerciseCatalog).results(store.chalk);
-    expect(results.length, greaterThan(2));
-    final r = results[1], g = r.card, id = r.exercise.id;
-    expect(find.text('${ChalkIndex.of(exerciseCatalog).search(store.chalk).length} MOVES · + ADDS TO TODAY'), findsOneWidget);
+    final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
+    final g = cards.firstWhere((c) => c.variants.length > 1), id = g.variants[1].id;
+    expect(find.text('${cards.length} EXERCISES'), findsOneWidget);
     await t.ensureVisible(find.byKey(ValueKey('chalk-result-$id')));
+    await t.pump();
     await t.tap(find.byKey(ValueKey('chalk-result-$id')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('chalk-results')), findsNothing); // the sheet closed
-    expect(store.todayIds, isEmpty); // selected, not added (D81)
-    expect(store.pickedCard, id);
-    expect(find.byKey(ValueKey('exercise-${g.key}')), findsOneWidget); // on that card
-    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
-    expect(find.byKey(const ValueKey('suggested-label')), findsNothing); // no label after the dots
-    expect(find.text('SUGGESTED'), findsNothing);
-    // Open again: that row is highlighted, no TODAY mark yet.
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
-    await _frames(t, 10);
-    await t.ensureVisible(find.byKey(ValueKey('chalk-result-$id')));
+    await _frames(t, 4);
     expect(find.byKey(ValueKey('chalk-result-on-$id')), findsOneWidget);
-    expect(find.byKey(ValueKey('chalk-result-on-${results.first.exercise.id}')), findsNothing);
+    expect(find.byKey(ValueKey('chalk-result-on-${g.variants.first.id}')), findsNothing);
+    expect(store.todayIds, isEmpty); // selected, not added
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsNothing);
-    // The first set puts it in Today (D79): the row shows TODAY.
+    // The first set puts it in Today (D79): the button shows the state.
     store.addSet(id);
     await _frames(t, 4);
     expect(store.todayIds, [id]);
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsOneWidget);
+    // DONE closes the sheet.
+    await t.tap(find.byKey(const ValueKey('chalk-back-today')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('chalk-results')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
