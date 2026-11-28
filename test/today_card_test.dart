@@ -70,6 +70,27 @@ void main() {
     expect(store.lastDaySets(a, sameMove: true)!.other, isNull);
   });
 
+  test('lastDaysSets: newest first, at most 3, this variation wins per day', () async {
+    final card = exerciseCatalog.groups.firstWhere((g) => g.variants.length > 1);
+    final (a, b) = (card.variants[0].id, card.variants[1].id);
+    final (store, _) = await newStore();
+    for (final (day, id) in [(10, a), (12, b), (14, a), (16, a), (17, b)]) {
+      now = DateTime(2026, 11, day, 10);
+      store.addSet(id);
+      store.setSetLog(id, 0, kg: day.toDouble(), reps: 5);
+      if (day == 16) {
+        store.addSet(b); // both variations on 16 Nov: a wins
+      }
+    }
+    now = DateTime(2026, 11, 21, 10);
+    expect([for (final d in store.lastDaysSets(a)) d.date], ['2026-11-16', '2026-11-14', '2026-11-10']);
+    final move = store.lastDaysSets(a, sameMove: true);
+    expect([for (final d in move) (d.date, d.other)], [('2026-11-17', b), ('2026-11-16', null), ('2026-11-14', null)]);
+    expect(store.lastDaysSets(a, days: 5, sameMove: true).length, 5);
+    expect(store.lastDaysSets(a, days: 1).single.date, '2026-11-16');
+    expect(store.lastDaySets(a, sameMove: true)!.date, '2026-11-16');
+  });
+
   test('lastDaySets: the newest day before today, with all its sets', () async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);

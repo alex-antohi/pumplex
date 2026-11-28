@@ -333,7 +333,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
-          last: store.lastDaySets(e.id, sameMove: true),
+          lasts: store.lastDaysSets(e.id, sameMove: true),
           onEditCard: preview ? null : () => _editCard(e),
           bodyExtra: store.isWeighted(e.id) ? 0 : stripRoom,
           onEdit: switch (store.forgedById(e.id)) {
@@ -966,13 +966,13 @@ class _ExerciseText extends StatelessWidget {
     required this.onPick,
     this.onRemove,
     this.onEdit,
-    this.last,
+    this.lasts = const [],
     this.onEditCard,
     this.bodyExtra = 0,
   });
 
-  /// The last day with this exercise (null: none).
-  final ({String date, List<SetLog> log, int sets, String? other})? last;
+  /// The last days with this exercise, newest first (at most 3).
+  final List<({String date, List<SetLog> log, int sets, String? other})> lasts;
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
@@ -1094,49 +1094,19 @@ class _ExerciseText extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        if (last != null)
-                          Expanded(
-                            child: Text(
-                              // Another variation of the move (no day of this one): its name follows.
-                              [
-                                t('today.lastLabel', {'date': lastDateText(last!.date)}),
-                                if (exerciseCatalog.byId[last!.other] case final o?) displayName(o).toUpperCase(),
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              key: const ValueKey('last-time-label'),
-                              style: _axisNameStyle(p.inkSoft),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        _mastery(),
-                      ],
-                    ),
-                    // The sets and the tags: with no LAST row they sit in the
-                    // middle of the room left, so no band opens under them.
+                    // The past days (newest first, one line each), then the
+                    // tags right under them; spare room stays at the bottom.
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minHeight: box.maxHeight),
-                            child: Align(
-                              alignment: const Alignment(-1, 0.2),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (last != null) ...[
-                                    const SizedBox(height: 4),
-                                    Text(lastSetsText(last!), key: const ValueKey('last-time-sets'), style: mono(15, p.ink)),
-                                  ],
-                                  _info(p, top: last != null ? 6 : 0),
-                                ],
-                              ),
-                            ),
-                          ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (lasts.isEmpty)
+                              Align(alignment: Alignment.centerRight, child: SizedBox(height: pastLineHeight, child: Center(child: _mastery())))
+                            else
+                              for (var i = 0; i < lasts.length; i++) _pastLine(p, lasts[i], i),
+                            _info(p, top: 6),
+                          ],
                         ),
                       ),
                     ),
@@ -1145,6 +1115,43 @@ class _ExerciseText extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// One past day on one line: the date (and, for another variation of the
+  /// move, its short name) in the soft style, then the sets, which scroll
+  /// sideways when too long. The first line ends with the mastery bolts.
+  Widget _pastLine(Pal p, ({String date, List<SetLog> log, int sets, String? other}) day, int i) {
+    final other = exerciseCatalog.byId[day.other];
+    return SizedBox(
+      height: pastLineHeight,
+      child: Row(
+        children: [
+          Text(
+            i == 0 ? t('today.lastLabel', {'date': lastDateText(day.date)}) : lastDateText(day.date),
+            maxLines: 1,
+            key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'),
+            style: _axisNameStyle(p.inkSoft),
+          ),
+          if (other != null)
+            Flexible(
+              flex: 2,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: Text(displayName(other).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: _axisNameStyle(p.inkSoft)),
+              ),
+            ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 3,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Text(lastSetsText(day), maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-sets') : null, style: mono(15, p.ink)),
+            ),
+          ),
+          if (i == 0) ...[const SizedBox(width: 8), _mastery()],
         ],
       ),
     );
@@ -1238,7 +1245,8 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
 /// The fixed height of the card's body under the title (D79): LAST TIME and
 /// the info line. It stays the same after a set, so the card never jumps; a
 /// long last day scrolls up and down inside it.
-const cardBodyHeight = 98.0;
+const pastLineHeight = 26.0;
+const cardBodyHeight = 170.0;
 
 /// The room of the weight strip (D84) when a card has none (a bodyweight
 /// move, COPY A PAST DAY, OPEN CHALK): the panel keeps one height.
