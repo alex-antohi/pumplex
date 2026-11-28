@@ -209,7 +209,7 @@ void main() {
     expect(val(t), '45_');
   });
 
-  testWidgets('stepper buttons: tap box at least 48 x 48, no overflow at 360 dp', (t) async {
+  testWidgets('stepper buttons: tap box at least 48 x 44, the strip keeps its height, no overflow at 360 dp', (t) async {
     t.view.physicalSize = const Size(360, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -223,8 +223,14 @@ void main() {
     for (final k in ['log-kg-minus', 'log-kg-plus', 'log-reps-minus', 'log-reps-plus']) {
       final s = t.getSize(find.byKey(ValueKey(k)));
       expect(s.width, greaterThanOrEqualTo(48), reason: k);
-      expect(s.height, greaterThanOrEqualTo(48), reason: k);
+      expect(s.height, greaterThanOrEqualTo(44), reason: k);
     }
+    // The strip is as high as before the bigger tap boxes (the label, a
+    // 34 dp button, 16 dp of padding and gap, the 3 dp borders): a higher
+    // strip takes room from the chip rows above it (seen on a 360 x 790 dp
+    // phone: the third chip row was cut).
+    final label = t.getSize(find.byKey(const ValueKey('log-set'))).height;
+    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, label + 56);
     expect(t.takeException(), isNull);
   });
 }

@@ -250,6 +250,44 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('workout layout: on a 360 x 790 dp phone three chip rows and the weight strip all show (D100)', (t) async {
+    t.view.physicalSize = const Size(1080, 2372); // the owner's phone
+    t.view.devicePixelRatio = 3;
+    t.view.padding = const FakeViewPadding(top: 100); // the phone bars are hidden (D81)
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('riptide').toJson())});
+    final prefs = await SharedPreferences.getInstance();
+    final store = LogStore(prefs, clock: () => _now);
+    const squat = 'Barbell_Squat'; // EQUIPMENT, STANCE, BANDS, and the weight strip
+    store.addToToday(squat);
+    store.selectExercise(squat);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    final area = find.byKey(const ValueKey('mod-area'));
+    final rows = find.descendant(
+      of: area,
+      matching: find.byWidgetPredicate((w) => switch (w.key) {
+            ValueKey<String>(:final value) => value.startsWith('mod-row-'),
+            _ => false,
+          }),
+    );
+    // The squat has a fourth row (CHAINS): it is under the fold, by scroll.
+    expect(t.widgetList(rows).length, greaterThanOrEqualTo(3));
+    final box = t.getRect(area);
+    final strip = t.getRect(find.byKey(const ValueKey('log-strip')));
+    // The first three rows are complete, above the strip.
+    expect(t.getRect(rows.at(2)).bottom, lessThanOrEqualTo(box.bottom));
+    expect(box.bottom, lessThanOrEqualTo(strip.top));
+    // The two parts that take room from the chip rows keep the heights they
+    // had before the bigger tap targets (measured on the phone: 6 + 2 dp more
+    // cut the third row): the title row with its top gap is 52 dp (+ the 3 dp
+    // line of the panel), and the strip is its label + 56 dp.
+    final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
+    expect(box.top - part.top, 55);
+    expect(strip.height, t.getSize(find.byKey(const ValueKey('log-set'))).height + 56);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('workout layout: a card taller than the room is cut off cleanly', (t) async {
     _phone(t);
     t.view.physicalSize = const Size(1080, 1500); // a short screen

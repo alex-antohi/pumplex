@@ -886,7 +886,10 @@ class _ExerciseText extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 4),
+      // 8 on top, not 10: the 44 dp trash and star make the title row 2 dp
+      // higher than the old 42 dp star did, and the chip rows under it need
+      // every dp on a 360 x 790 dp phone (D100).
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

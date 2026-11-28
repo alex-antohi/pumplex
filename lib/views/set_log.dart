@@ -73,8 +73,10 @@ class _LogStripState extends State<LogStrip> {
       padding: const EdgeInsets.fromLTRB(14, 4, 18, 6),
       child: Container(
         key: const ValueKey('log-strip'),
-        // The stepper boxes are 48 dp tall and wide (tap area): the padding gives
-        // back the room, so the strip keeps its size.
+        // The stepper tap boxes are 48 x 44 dp around the 34 dp buttons. The
+        // boxes take the place of the old padding and gaps, so the strip is
+        // exactly as high as with 34 dp boxes: a higher strip cuts the chip
+        // rows above it on a 360 x 790 dp phone.
         padding: EdgeInsets.fromLTRB(3, 0, 3, logs.length > 1 ? 6 : 0),
         decoration: BoxDecoration(
           color: p.panel,
@@ -89,7 +91,6 @@ class _LogStripState extends State<LogStrip> {
               padding: const EdgeInsets.only(top: 6, left: 7),
               child: Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
             ),
-            const SizedBox(height: 2),
             Row(
               children: [
                 Expanded(
@@ -257,10 +258,11 @@ class _RepeatButtonState extends State<_RepeatButton> {
       },
       onLongPressEnd: (_) => _stop(),
       onLongPressCancel: _stop,
-      // The tap box is 48 x 48 dp; the visible button stays 34 dp.
+      // The tap box is 48 x 44 dp; the visible button stays 34 dp. Not 48
+      // high: the strip must keep its height (see [LogStrip]).
       child: SizedBox(
         width: 48,
-        height: 48,
+        height: 44,
         child: Center(
           child: Container(
             width: 34,
