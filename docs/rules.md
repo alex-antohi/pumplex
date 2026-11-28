@@ -22,7 +22,8 @@ the user.** So there is no HP loss, no lost XP and no dropped currency.
 | ~~Set above the target~~ | Removed (D52): there are no targets. | |
 | Set 11 and later of one exercise on one day | 0 | No farming (Habitica diminishing returns) |
 | First set of the day | + 50 | Daily bonus |
-| Critical set | 3% chance, × 2 XP, "CRITICAL SET!" | Habitica crits |
+| Critical set | 8% chance, × 3 XP. The burst shows "CRITICAL!" and the XP (D94, D95). | Habitica crits |
+| Loaded move (barbell, dumbbell, kettlebell, cable, machine, Smith machine, EZ bar) | The full mode rate, no score cap (D93). | |
 | Bounty done | + 100 to + 300 | Gloomhaven battle goals |
 | Old session (beta) | 150 each | Legacy conversion |
 | ~~Weekly streak~~ | Removed (D34). The old streak XP stays as saved `streak` XP events. | Habitica streak bonus |
@@ -37,7 +38,7 @@ the user.** So there is no HP loss, no lost XP and no dropped currency.
 
 1. Base = 10 × XP rate. The rate is the lower of the mode's multiplier and the multiplier of mode n, where n is the exercise's difficulty score 1-6 (D71, D77, D91). A set saved before D91 has no score and keeps the mode's multiplier.
 2. If the set number (for this exercise, on this day) is above 10: 0. There are no targets (D52).
-3. Critical roll (3%): × 2.
+3. Critical roll (8%): × 3.
 4. Round to a whole number.
 
 There is no streak step (D34).

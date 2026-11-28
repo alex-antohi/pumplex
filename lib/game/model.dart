@@ -210,7 +210,7 @@ class SetLog {
 }
 
 class SessionExercise {
-  const SessionExercise({required this.exerciseId, this.sets = 0, this.log = const [], this.score});
+  const SessionExercise({required this.exerciseId, this.sets = 0, this.log = const [], this.score, this.loaded = false});
 
   final String exerciseId;
 
@@ -227,8 +227,12 @@ class SessionExercise {
   /// moves): the mode's rate, as before.
   final int? score;
 
+  /// A loaded move (D93) when its first set was done: it pays the mode's
+  /// full rate, with no score cap. False for entries saved before D93.
+  final bool loaded;
+
   SessionExercise copyWith({int? sets, List<SetLog>? log}) =>
-      SessionExercise(exerciseId: exerciseId, sets: sets ?? this.sets, log: log ?? this.log, score: score);
+      SessionExercise(exerciseId: exerciseId, sets: sets ?? this.sets, log: log ?? this.log, score: score, loaded: loaded);
 
   Map<String, dynamic> toJson() => {
         'exerciseId': exerciseId,
@@ -236,6 +240,7 @@ class SessionExercise {
         // Only when a set has a value: an all-empty log is not saved.
         if (log.any((l) => !l.isEmpty)) 'log': [for (final l in log) l.toJson()],
         if (score != null) 'score': score,
+        if (loaded) 'loaded': true,
       };
 
   /// Old entries also had position, originalExerciseId, targetSets, added
@@ -251,6 +256,7 @@ class SessionExercise {
           if (l is Map) SetLog.fromJson(Map<String, dynamic>.from(l)),
       ],
       score: (j['score'] as num?)?.toInt().clamp(1, 6),
+      loaded: j['loaded'] == true,
     );
   }
 }
@@ -308,12 +314,12 @@ class Session {
       if (id != e.exerciseId) changed = true;
       final had = out[id];
       if (had == null) {
-        out[id] = SessionExercise(exerciseId: id, sets: e.sets, log: e.log, score: e.score);
+        out[id] = SessionExercise(exerciseId: id, sets: e.sets, log: e.log, score: e.score, loaded: e.loaded);
       } else {
         changed = true;
         // An old entry may have fewer logs than sets: pad, so each log stays on its set.
         final log = [...had.log, for (var i = had.log.length; i < had.sets; i++) const SetLog(), ...e.log];
-        out[id] = SessionExercise(exerciseId: id, sets: had.sets + e.sets, log: log.any((l) => !l.isEmpty) ? log : const [], score: had.score);
+        out[id] = SessionExercise(exerciseId: id, sets: had.sets + e.sets, log: log.any((l) => !l.isEmpty) ? log : const [], score: had.score, loaded: had.loaded);
       }
     }
     return changed ? copyWith(exercises: out.values.toList()) : this;

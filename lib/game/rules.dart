@@ -42,15 +42,15 @@ const xpSetsPerExercise = 10;
 /// XP for the first working set of the day.
 const xpFirstSetOfDay = 50;
 
-/// Critical set: 3% chance, ×2 XP. The roll is repeatable (seed from the
+/// Critical set (D94): 8% chance, ×3 XP. The roll is repeatable (seed from the
 /// date, the exercise and the set number), so XP can be computed again.
-const critChance = 0.03;
-const critMultiplier = 2;
+const critChance = 0.08;
+const critMultiplier = 3;
 
 /// Beta: XP for each old-app workout day (legacy session).
 const xpPerLegacySession = 150;
 
-/// Repeatable 3% roll for set [setNumber] of [exerciseId] on [date].
+/// Repeatable 8% roll for set [setNumber] of [exerciseId] on [date].
 bool isCritical(String date, String exerciseId, int setNumber) {
   // FNV-1a, 32 bit: the same on every phone and every run.
   var h = 0x811c9dc5;
@@ -63,24 +63,25 @@ bool isCritical(String date, String exerciseId, int setNumber) {
 /// The XP rate of a set (D71, D77, D91): the lower of the mode's multiplier
 /// and the multiplier of mode n for an exercise of score n (six tiers: score
 /// 1 pays at most Sofa's 1.0, score 6 up to Nightmare's 2.0). No [score]
-/// (a set saved before D91, a forged move): the mode's multiplier.
-double xpRate({required int difficulty, int? score}) {
+/// (a set saved before D91, a forged move): the mode's multiplier. A
+/// [loaded] move (D93) pays the mode's multiplier with no score cap.
+double xpRate({required int difficulty, int? score, bool loaded = false}) {
   final mode = rulesFor(difficulty).xpMultiplier;
-  return score == null ? mode : min(mode, rulesFor(score - 1).xpMultiplier);
+  return loaded || score == null ? mode : min(mode, rulesFor(score - 1).xpMultiplier);
 }
 
 /// XP of set number [setNumber] (from 1) of one exercise in a day, before
-/// rounding: base × [xpRate], ×2 on a critical, 0 past the cap.
-double setXp({required int setNumber, required int difficulty, int? score, bool critical = false}) {
+/// rounding: base × [xpRate], ×3 on a critical, 0 past the cap.
+double setXp({required int setNumber, required int difficulty, int? score, bool loaded = false, bool critical = false}) {
   if (setNumber > xpSetsPerExercise) return 0;
-  var xp = xpPerSet * xpRate(difficulty: difficulty, score: score);
+  var xp = xpPerSet * xpRate(difficulty: difficulty, score: score, loaded: loaded);
   if (critical) xp *= critMultiplier;
   return xp;
 }
 
 /// [setXp], rounded.
-int xpForSet({required int setNumber, required int difficulty, int? score, bool critical = false}) =>
-    setXp(setNumber: setNumber, difficulty: difficulty, score: score, critical: critical).round();
+int xpForSet({required int setNumber, required int difficulty, int? score, bool loaded = false, bool critical = false}) =>
+    setXp(setNumber: setNumber, difficulty: difficulty, score: score, loaded: loaded, critical: critical).round();
 
 /// Set XP by the rules before D52 (targets, ×1.5 over the target up to 2×
 /// the target). Only for the one-time freeze of old sessions (store.dart).

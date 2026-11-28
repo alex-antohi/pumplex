@@ -28,6 +28,7 @@ import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
@@ -75,6 +76,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// one (a CHALK row, COPY, FORGE IT, a delete), the carousel goes there.
   late String? _seenPick = widget.store.pickedCard;
   String? _burst;
+  bool _burstMuted = false;
   int _hitRun = 0;
 
   /// The carousel (D82), refreshed on every build: on an empty Today the
@@ -119,10 +121,27 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
     final sets = _store.setsToday(e.id);
     final area = areaById(_store.todaySession?.areaId ?? _store.profile?.areaId);
+    final rw = _store.lastSetReward(e.id);
+    final muted = rw.moveSet > xpSetsPerExercise;
+    final String text;
+    if (muted) {
+      text = "${t('workout.plusOne')}\n${t('workout.noXp')}";
+    } else {
+      final top = rw.critical
+          ? t('workout.critShort')
+          : rw.firstOfDay
+              ? t('workout.firstSet')
+              : sets % 5 == 0
+                  ? area.stamp
+                  : null;
+      final xp = t('workout.xp', {'n': rw.xp});
+      text = top == null ? xp : '$top\n$xp';
+    }
     HapticFeedback.lightImpact();
     setState(() {
       _keep(e.id);
-      _burst = sets % 5 == 0 ? area.stamp : t('workout.plusOne');
+      _burst = text;
+      _burstMuted = muted;
       _hitRun++;
     });
   }
@@ -224,6 +243,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               count: sets,
               hitRun: _hitRun,
               burstText: _burst,
+              burstMuted: _burstMuted,
               hitLabel: '${area.hint}: one working set. Hold to take one back.',
               onHit: e == null ? null : _hit,
               onUndo: e == null ? null : _undo,

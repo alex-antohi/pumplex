@@ -46,6 +46,7 @@ class AreaScene extends StatefulWidget {
     this.count = 0,
     this.hitRun = 0,
     this.burstText,
+    this.burstMuted = false,
     this.onHit,
     this.onUndo,
     this.hitLabel = '',
@@ -62,6 +63,9 @@ class AreaScene extends StatefulWidget {
 
   /// "+1 SET", "CRUSHED!" or the 5th-mark stamp, written on the burst.
   final String? burstText;
+
+  /// A set with no XP (past the cap): the burst picture is grey.
+  final bool burstMuted;
 
   /// Null = a still picture (setup cards).
   final VoidCallback? onHit, onUndo;
@@ -222,7 +226,7 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
                   if (a.marksOverObject) ...marks,
                   if (fx != null) _img(fx.file, Offset.zero, sceneSize),
                   if (burst != null) ...[
-                    _img(burst.file, a.burstPos, const Size(50, 50)),
+                    _img(burst.file, a.burstPos, const Size(50, 50), tint: widget.burstMuted ? const Color(0xFF8A8A8A) : null),
                     if (widget.burstText != null)
                       Positioned(
                         left: (a.burstPos.dx - 15) * s,
@@ -230,11 +234,14 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
                         width: 80 * s,
                         height: 50 * s,
                         child: Center(
-                          child: Text(
-                            widget.burstText!,
-                            textAlign: TextAlign.center,
-                            style: display(9 * s, kNight).copyWith(
-                              shadows: const [Shadow(color: Colors.white, offset: Offset(1, 1))],
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.burstText!,
+                              textAlign: TextAlign.center,
+                              style: display(9 * s, kNight).copyWith(
+                                shadows: const [Shadow(color: Colors.white, offset: Offset(1, 1))],
+                              ),
                             ),
                           ),
                         ),
