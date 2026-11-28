@@ -321,16 +321,41 @@ Future<void> _app(WidgetTester t) async {
   await _tap(t, _k('sessions-back'), 20);
   await _tap(t, _k('mini-workout'), 30);
 
-  // CHALK (one start shot: CHALK is being redesigned), then FORGE.
+  // CHALK: the start, then results (a word tap opens them; FILTERS goes back
+  // to the picker; no word shows the picker again).
+  Future<void> words(List<String> keys) async {
+    store.setChalk(const {});
+    await _frames(t, 6);
+    for (final (i, k) in keys.indexed) {
+      if (i > 0) await _tap(t, _k('chalk-filters'), 10);
+      await _tap(t, _k('chalk-$k'), 20);
+    }
+  }
+
   store.setChalk(const {});
   await _frames(t, 4);
   if (await _tap(t, _k('filter-chalk'), 20)) {
     await shot(t, 'chalk');
+    await words(['body.legs']);
+    await shot(t, 'chalk-legs');
+    await words(['tool.barbell']);
+    await shot(t, 'chalk-barbell');
+    await words(['body.arms', 'tool.barbell']);
+    await shot(t, 'chalk-arms-barbell');
+    await words(['move.bench']);
+    await shot(t, 'chalk-bench');
+    // ADD TO TODAY on the first result card: it shows IN TODAY ✓ · REMOVE.
+    final add = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('chalk-result-add-'));
+    if (await _tap(t, add, 20)) await shot(t, 'chalk-added');
     await _tap(t, _k('chalk-back-today'), 20);
   }
-  store.setChalk(const {'tool.kettlebell', 'move.pulldown'}); // no such move: NO SUCH MOVE. FORGE IT?
+  // No such move: NO SUCH MOVE. FORGE IT?, then the FORGE card.
+  store.setChalk(const {'tool.kettlebell', 'move.pulldown'});
   await _frames(t, 4);
-  if (await _tap(t, _k('filter-chalk'), 20) && await _tap(t, _k('chalk-forge'), 30)) await shot(t, 'forge');
+  if (await _tap(t, _k('filter-chalk'), 20)) {
+    await shot(t, 'chalk-nomatch');
+    if (await _tap(t, _k('chalk-forge'), 30)) await shot(t, 'forge');
+  }
 }
 
 void main() {
