@@ -1,6 +1,6 @@
 # PUMPLEX app flow
 
-Date: 22 November 2026. Status: draft v10 (matches the code on `main`, with D50–D54, D93-D99, D110).
+Date: 28 November 2026. Status: draft v11 (matches the code, with D50–D54, D84, D93–D110).
 Read with [decisions.md](decisions.md) (it wins), [app-brief.md](app-brief.md), [data-schema.md](data-schema.md),
 `pumplex.drawio` and [docs/moodboard/](moodboard/README.md).
 
@@ -38,7 +38,7 @@ flowchart TD
 
     work -- each set --> xp[XP, critical sets, level-up intro card]
 
-    work -. tap the lifter or the level bar .-> lifter[Lifter profile under the minimised workout: past sessions, lifter card]
+    work -. tap the lifter or the level bar .-> lifter[Lifter profile under the minimised workout: last-session tile, lifter editor]
     lifter -. tap the small workout .-> work
     lifter -. BODY, CLASS, DIFFICULTY, AREA .-> edit[The setup screen under the small workout, no BACK / NEXT, saves at once]
     edit -. tap the small workout .-> work
@@ -50,17 +50,17 @@ flowchart TD
 |---|---|---|---|
 | 0 | Upgrade | exists | Only with old-app data. SAVE BACKUP & UPGRADE, or NOT NOW. |
 | 1 | Character | exists | WoW-style: the character large in the centre on a pedestal. Sex toggle; sliders HEIGHT (1.50–2.00 m), WEIGHT (50–200 kg) and MUSCLE, with the current height and weight on the right. A lime box marks the head: tap it for skin, hair and facial hair (D45). Changes live. No ⋮ menu button on the first setup. The sprite comes from the 5×5 body atlas. |
-| 2 | Class select | exists | One big card (lifter, class name, equipment, loadout, 3 tags, description). Swipe to change the class, both ways, round and round; dots under the card (D46). Under them the DIFFICULTY slider, the mode name on the right (D47). No titles in the view. NEXT: STARTING AREA. |
+| 2 | Class select | exists | One big card (lifter, class name, equipment, loadout, 3 tags, description). Swipe to change the class, both ways, round and round; dots under the card (D46). Under them the DIFFICULTY slider (its 6 stops show as ticks), the mode name on the right (D47). No titles in the view. NEXT: STARTING AREA. |
 | 3 | Difficulty | removed | Now the slider on the class step (D47). |
 | 4 | Starting area | exists | A swipe card like the class card: the area scene with the lifter in it, the name, the line, what you hit, "YOUR PATH'S HOME" on the default; dots under it (D47). The class picks the default area. |
 | 5 | Summary | exists | Class, equipment, difficulty, area. Tap a row to change it. LET'S GO (or SAVE when editing). |
 | 6 | Hub | removed | No hub (D49): the app opens on the workout. The level and XP bar is in the PUMPLEX bar there; tap the lifter in the world for the body sliders. |
-| 7 | Workout | exists | The home screen (D49). It fills the screen, no card (D75; a card only when minimised): the world (area scene with the lifter) on top, filter tags (D51, D53), an exercise carousel under it over every exercise the filters show (D50; swipe both ways, round and round; a counter; a star button). No targets (D52). Tap the object = +1 set to the exercise shown, hold = −1. Area marks stay in the world. Bottom bar, HUB lit (D44). |
-| 8 | Reward | exists | XP on the active exercise line. CRITICAL SET message. Freeze-frame intro card for level-ups. No achievement burst (D35). Not a separate screen. |
+| 7 | Workout | exists | The home screen (D49). It fills the screen, no card (D75): the world (area scene with the lifter) on top, the Today carousel under it (D79, D82), with the weight strip and the dots row. No targets (D52), no filter tags (D82). Tap the object = +1 set to the exercise shown, hold = −1. Area marks stay in the world. No bottom bar. |
+| 8 | Reward | exists | A burst in the world shows the XP of each set (D95). CRITICAL! on a critical set. Freeze-frame intro card for level-ups (D96, D110). No achievement burst (D35). Not a separate screen. |
 | 9 | Past sessions | removed | Now the past-sessions card of the lifter profile (D59). |
 | 10 | Gear | removed | No gear (D38). |
-| 11 | Menu | removed | No ⋮ menu (D59): no menu screen and no save / restore backup buttons. |
-| 12 | Lifter profile | exists | Tap the lifter (or the level bar) on the workout: the workout shrinks to a square arena tile (D61); beside it the last-session tile; the lifter editor takes the rest, starting on BODY (D62). Swipe it up / down: BODY, CLASS (with difficulty), AREA, round and round; changes save at once (D60). Tap the session tile: the sessions carousel takes the space and the lifter is the tile. Tap the arena tile to go back. |
+| 11 | Menu | removed | No ⋮ menu (D59). SAVE BACKUP and LOAD BACKUP are in the lifter profile (D103). |
+| 12 | Lifter profile | exists | Tap the lifter (or the level bar) on the workout: the workout shrinks to a square arena tile (D61); beside it the last-session tile; the lifter editor takes the rest, starting on BODY (D62). A tab row BODY / CLASS / AREA sits above the editor (D102). Swipe it up / down or tap a tab; changes save at once (D60). Tap the session tile: the past-sessions list takes the space and the lifter is the tile. Tap the arena tile to go back. |
 
 Removed: the preloader, START TRAINING and its clock, I WORKED / I RESTED and UNDO,
 the 7-day pattern, rest days, rest-day stats and the preview pages.
@@ -74,7 +74,7 @@ the small workout (D60): BODY the character screen, CLASS and DIFFICULTY the cla
 screen. There they have no BACK / NEXT and every change saves at once. BACK / NEXT exist only in the first setup.
 
 1. **Character.**
-   - The body editor is a card (D63) as tall as its content (D64). Pick male or female. Sliders (D45):
+   - The body editor is a card (D63) as tall as its content (D64). Pick male or female (the buttons have screen-reader names). Sliders (D45):
      - HEIGHT, 1.50 M to 2.00 M. Only the current value shows, above the slider on the right.
      - WEIGHT, 50 KG to 200 KG. Only the current value shows, the same way. It picks the fat column of the atlas.
      - MUSCLE, with no value and no end labels.
@@ -82,7 +82,7 @@ screen. There they have no BACK / NEXT and every change saves at once. BACK / NE
      The user never types a weight or a height. The values are saved as 0–100 (`height`, `fat`, `muscle`).
    - No random button. No ⋮ menu button (D59).
    - **Tap the head** (inside the lime box): the camera zooms onto the head and the panel shows SKIN (light, deep),
-     HAIR (brown, blonde) and FACIAL HAIR (none, beard; both bodies). DONE (or a tap on the head,
+     HAIR (brown, blonde) and FACIAL HAIR (none, beard; both bodies). The DONE button (or a tap on the head,
      or Android back) zooms out. The looks come from `tools/moodboard/looks.mjs`
      (`assets/body/looks/`): skin and hair are recolours of the body atlas, the beard is an overlay.
    - Sprites: the design team's 5×5 body atlas (`assets/body/body_atlas.png`, a copy of
@@ -99,7 +99,7 @@ screen. There they have no BACK / NEXT and every change saves at once. BACK / NE
      card's hard shadow takes the class colour. The lifter gets the biggest whole-number scale that
      leaves room for the texts; the texts scroll on a short phone.
    - Swipe the card left for the next class, right for the one before, round and round. Dots under
-     the card show the class; tap a dot to jump. No class buttons and no freeze-frame card here.
+     the card show the class (each dot has a 48 dp tap box); tap a dot to jump. No class buttons and no freeze-frame card here.
      One class per equipment type.
      Proposed names, kept in `lib/game/content.dart`. The ids are the design ids (D31) and never change:
 
@@ -165,14 +165,16 @@ There is no hub screen (D49), no bottom bar and no menu (D59). The app opens on 
   shrink into a square tile at the top left that shows only the arena (D61).
   - Beside it: the **last-session tile** (date, sets, XP). Under them: the **lifter editor**, starting on BODY.
   - **The lifter editor** is the setup screen of one property, without BACK / NEXT (D60): BODY (the character
-    screen, in a card), CLASS (the class card with the difficulty slider) or AREA (the area card, with a row of 5 mark colour buttons, D110: NATURAL, and SKY, ORANGE, VIOLET and PINK from levels 5, 10, 15 and 20). It is a vertical
+    screen, in a card), CLASS (the class card with the difficulty slider) or AREA (the area card, with a row of 5 mark colour buttons, D110: NATURAL, and SKY, ORANGE, VIOLET and PINK from levels 5, 10, 15 and 20). A tab row
+    BODY / CLASS / AREA sits above it: the shown tab is lit, and a tap jumps to a property (D102). It is also a vertical
     carousel (D63): flick up for the next property, down for the one before, round and round (down from BODY is
-    AREA); like the sideways carousels it reacts to the flick and slides the next one in (D64); small bars at its
-    right edge show which. Every change
+    AREA); it reacts to the flick and slides the next one in (D64). The head panel has a DONE button. Every change
     saves at once; a slider saves when it is let go, so each body change is one entry in the history.
-  - **Tap the session tile:** the past-sessions card takes the space (one training day at a time, swipe both
-    ways, round and round, "n / m"), and the lifter becomes a tile (class, difficulty, area). Tap the lifter
-    tile to get the editor back.
+  - **SAVE BACKUP and LOAD BACKUP** sit in the free space beside the session tile. They have a quiet look
+    (D103). LOAD BACKUP asks first: it replaces the data.
+  - **Tap the session tile:** the past-sessions list takes the space (every training day, newest first). A
+    tap on a row opens that day in full. A BACK button sits in the free tile space. The lifter becomes a tile
+    (class, difficulty, area). Tap the lifter tile to get the editor back.
   - There is no lifter card and no GEAR row (D60, D62).
   - Tap the arena tile to make the workout full screen again.
 - **The phone's back button** goes one level up in the lifter profile (D105): the head panel → the editor,
@@ -183,44 +185,47 @@ There is no hub screen (D49), no bottom bar and no menu (D59). The app opens on 
 Design: `docs/moodboard/README.md` "Workout screen", with the
 owner's rules ([decisions.md](decisions.md)).
 
-- The exercises come from free-exercise-db (D50). The app keeps only the common ones (D67, D69):
-  479 exercises in 164 cards, in `assets/exercises/exercises.json`. There is no daily list and there are
-  no targets (D52).
-- **One card** (D48), like the starting-area card. No header.
-- **The world** on top of the card: see "World scene" below. It adds sets to the exercise shown
-  under it.
-- **Filter tags** between the world and the carousel (D49, D51): CLASS, DIFFICULTY, BODY PART
-  (or the muscle picked) and a star tag. Defaults: your class, your mode, ALL BODY PARTS, star off.
-  - A tap on CLASS, DIFFICULTY or BODY PART opens a **filter sheet** with only that tag's options
-    (D73). CLASS and DIFFICULTY used the class screen's cards (D76), replaced by D70 and D72: CLASS is a label, DIFFICULTY is gone (the lifter in
-    the outfit of the class picked, swipe or tap a dot), DIFFICULTY the difficulty card (description and
-    slider); they change the filter only, not the profile. BODY PART shows chips: the body parts and the
-    muscles of the part picked. The chips show no numbers (D74); a chip that gives no exercises (counted with the
-    earlier filters only) is greyed out. Changes apply at once. RESET TO MINE puts back only that tag (your
-    class, your mode, all body parts); SHOW n EXERCISES closes it.
-  - When an earlier filter leaves the body part or muscle with no exercises, it goes back to all.
-  - The star tag shows favorites only (D53), combined with the other filters.
-  - The last choice is kept on the phone (D76), also the next day and after closing the app, until
-    RESET TO MINE or a new class or mode. The exercise picked on each card is kept too.
-  - Rules in `lib/game/exercises.dart`: the class uses equipment, then category (D50); each mode
-    shows more cards than the one before, and every mode has every body part (D67) and every
-    movement pattern: push, pull, squat, hinge, single leg, calves, biceps, triceps, rear delts,
-    core (D69: 18-24 cards in Sofa, 74-82 in Nightmare, in steps of about 10-14); inside a card, the mode shows levels up to its own (Sofa,
-    Warm-up: beginner; Sweat, Pain: + intermediate; Brutal, Nightmare: + expert); body parts group
-    the muscles in 6 (D52).
-- **Moves** (D55): exercises that are one move with different equipment, angle, grip and so on share one
-  card. Under the name, the card shows the exercise picked (its database name) and one chip row per way
-  the move's exercises differ (EQUIPMENT, ANGLE, GRIP WIDTH, GRIP, STANCE, ARMS / LEGS, POSITION,
-  ATTACHMENT, BANDS, CHAINS, TYPE). The card has no muscle, level or equipment line, and the four filter tags sit on one row that shrinks to fit. A tap on a chip picks that exercise; chips the filters hide are greyed out. The
-  card starts on the exercise picked last on it (kept on the phone, D76), else the one used last today, else the simplest. Sets,
-  the set marks and the 10-set XP cap count per card.
-- **Exercise carousel** under them: one card at a time from the filtered list, sorted:
-  favorites, then the most common first (D67), then by name. So the first card is a favorite
-  (D53). The card shows the exercise picked as its title (the variant name, D75), a **star button** (favorite on / off) and the
-  modifier chips. No subtitle and no sets on the card (D74): the sets show in the world. Swipe left for the next exercise, right for the one before, round and round.
-  A counter (`12 / 44`) shows where you are.
-- If nothing passes the filters, the card says so and offers RESET TO MINE.
-- **No tools:** no swap, skip, remove or add. To skip an exercise, swipe past it.
+- The exercises come from free-exercise-db (D50). The app keeps only the common ones (D67, D69), in
+  `assets/exercises/exercises.json`. There are no targets (D52).
+- **The world** on top: see "World scene" below. It adds sets to the exercise shown under it. The workout
+  has no card around it (D75) and no filter tags (D82). The class shows in the lifter's outfit.
+- **Today** (D79, D82): one card per exercise variation, for one day. The lifter makes the list; the app
+  picks nothing, except the 3 starter moves on the first day (D98). Swipe left or right to change the card,
+  round and round. Dots under the card show the Today cards, with no total. Each dot has a 24 x 44 dp tap
+  box (D100). The "+ CHALK" button sits at the right end of the dots row. With sets on the card, its set
+  count sits at the left end.
+  - An empty Today shows the COPY A PAST DAY card (it copies the cards of a past day, with no sets) and the
+    OPEN CHALK card.
+  - **CHALK** (D87) is the only way to the whole catalog. A card picked there that is not in Today shows
+    after the Today cards, with a thin line on top, until you swipe away. Its first set adds it. FORGE makes
+    a move of your own. Both screens change soon: see their sections below.
+- **The exercise card:** the title is the exercise picked (D75). Right of it: a HARD badge when the move is
+  above your mode, a trash button and a star button (44 dp each, D100). The trash removes the card from Today
+  and asks first when the card has sets. A long-press on the title of a forged move opens FORGE in edit mode
+  (D78). Under the title: the modifier chips, then the weight strip, then the dots row. There is no
+  subtitle and no sets line (D74): the sets show in the world.
+- **Modifier chips** (D55, D57, D106): exercises that are one move with different equipment, angle, grip and
+  so on share one card. A tap on a chip picks that exercise. A chip with no exercise is greyed out.
+  - The chips flow in lines and wrap. They never scroll sideways, so a sideways swipe on the chips swipes
+    the carousel (D66).
+  - The first group's name has its own line, with the mastery bolts at its right end. The chips of all
+    groups follow, in order. A later group shows a small name label before its first chip. A group that
+    already names itself in its chips has no label.
+  - The chip area has a fixed height. It scrolls up and down only when the lines do not fit.
+- **Weight strip** (D84, D85, D100, D101, D107): on a weighted move (barbell, dumbbell, kettlebell, cable,
+  machine, Smith machine, EZ bar) a strip sits between the chips and the dots. It shows from the start.
+  Bodyweight, bands, balls and cardio have no strip.
+  - Before the first set it sets the coming set (SET 1). After a set it edits the set just done.
+  - The SET n line holds the label and, to its right, the trail of today's sets (`1 · 72×12`). The trail
+    shows from the first set and scrolls sideways. A tap on a pip edits that set. The trail has no row of
+    its own, so the strip has the same height with and without sets.
+  - The - and + steppers step 2.5 kg or 1 rep. A hold repeats by 5. Each stepper has a 48 x 44 dp tap box
+    around a 34 dp button.
+  - A tap on a number opens the arcade keypad (digits, and a point for kg). The unit (KG or REPS) shows.
+    The value is selected: the first key replaces it, DEL clears it. OK and DEL have dark, readable text.
+  - A new set carries the values of the set before, else of the last day with that exercise. Carried values
+    are muted. The hold that takes a set back takes its values too. Weight and reps never change XP.
+- **No tools:** no swap, skip or add. To skip an exercise, swipe past it.
 - **World scene:** the area's scene from the design PNG layers, with the lifter and the area's object.
   - TAP THE OBJECT: one working set of the exercise shown in the carousel.
   - HOLD THE OBJECT: take the last set back.
@@ -229,8 +234,8 @@ owner's rules ([decisions.md](decisions.md)).
     The first set of the day says "FIRST SET!". A critical set says "CRITICAL!" (D94).
     A set after the 10th of one exercise shows a grey burst with "+1 SET" and "0 XP".
     There is no CRUSHED (D52).
-  - The exercise card shows the mastery bolts at the right of the first chip-row name: 5 bolts and the lifetime set count (D99). They take no room from the chip rows.
-  - On the first day, Today starts with 3 starter moves of the class (D98).
+  - The exercise card shows the mastery bolts at the right end of the first group's name line: 5 bolts and the lifetime set count (D99). They take no room from the chips. A card with no chips shows them above its info line.
+  - On the first day, Today starts with 3 starter moves of the class, in 3 body parts (D98).
   - The marks stay in the world, in the area's mark style, in groups of five. Once every mark spot is
     used, the marks start again at the first spot in a new colour per lap (sky, orange, violet, pink;
     the first round is all one colour, D75; with a mark colour picked, the first round has that colour and the
@@ -238,7 +243,7 @@ owner's rules ([decisions.md](decisions.md)).
     and the number of sets shows in the top corner of the world (D74).
   - The carousel never moves on by itself.
 - **Recap card** (D97): on the first open after a training day, LAST TIME shows the sets and XP of that day. A tap closes it. It closes by itself after 4 seconds. It shows once per training day.
-- **Over the sky:** the area's tap hint.
+- **Over the sky:** a hint tag. It is the area's tap hint until the card has a set, then HOLD = UNDO (D100). The minimised workout has no hint.
 - **Tip:** on the first workout, until the first set, a tag says "Only working sets count".
 - No sound (D41).
 - Reduced motion: no scene animation.
@@ -295,7 +300,7 @@ There is no I WORKED button. The calendar day decides:
   and the sets with a tally per exercise. Today shows first, marked TODAY.
 - Days from before D50 show OLD EXERCISE LIST and no exercise lines (D54).
 - Old saves (legacy sessions from the old app): date and time, if the old clock was used.
-- Shown one day at a time in the past-sessions card of the lifter profile (D59).
+- Shown in the past-sessions list of the lifter profile (D59). A tap on a day opens it in full, with a line per logged set (SET 2 · 32 KG × 5 REPS). Equal sets in a row share one line (SET 1–5 · 32 KG × 5 REPS, D103).
 
 ## 6. Special cases
 
@@ -304,7 +309,7 @@ There is no I WORKED button. The calendar day decides:
 | First launch with old-app data | The upgrade scene. SAVE BACKUP & UPGRADE opens Android's "Save as". Only if the file is saved: old workout days become legacy sessions with XP, then the old keys are deleted. Cancel or NOT NOW: nothing changes, the scene comes back on the next launch. |
 | App closed during a workout | The marks are saved. Open the app the same day to continue. |
 | Wrong mark | Hold the area's object in the workout scene. |
-| Restore a backup | No button for it now (D59). The code stays: it replaces all game data. Version 4 is the current file. A version-3 file loses its achievements list, and the app works out its old streak XP again. Old version-2 backups go through the same migration (legacy sessions + XP, no profile, so the setup runs again). Old-app keys on the phone are only deleted by the upgrade. Old class and area ids in the file become the design ids. |
+| Restore a backup | LOAD BACKUP in the lifter profile (D103). It asks first, then it replaces all game data. Version 7 is the current file. A version-3 file loses its achievements list, and the app works out its old streak XP again. Old version-2 backups go through the same migration (legacy sessions + XP, no profile, so the setup runs again). Old-app keys on the phone are only deleted by the upgrade. Old class and area ids in the file become the design ids. |
 | Saved data with old class or area ids | On launch, `speedy`, `rogue`, `warrior` and `mage` become `scrapper`, `bruiser`, `paladin` and `cablemancer` (D31), and `beach`, `castle` and `summit` become `riptide`, `gainsgard` and `frostbite` (D36), one time. The old text is kept first ([data-schema.md](data-schema.md) §5.2, §5.3). |
 | First launch after the streak and achievements went (D34, D35) | One time: the old streak bonus of each session is saved as XP. The `achievements_v1` key is deleted. No one loses XP ([data-schema.md](data-schema.md) §5.4). |
 
@@ -319,6 +324,9 @@ The saved data follows [data-schema.md](data-schema.md). The code is in `lib/gam
 | `body_history_v1` | Every saved slider change, with its time. |
 | `sessions_v3` | Map date → session: class, difficulty, area, first and last mark, legacy, exercise list. |
 | `xp_events_v1` | Saved XP events (legacy, and the old streak and achievement XP). |
+| `favorites_v1`, `my_gear_v1` | Favorite exercises and my gear. In the backup. |
+| `today_v2`, `custom_exercises_v1` | The Today list and the forged moves. |
+| `workout_card_v1`, `workout_variants_v1`, `recap_seen_v1` | UI state on the phone (the card shown, the variations picked, the recap). Not in the backup. |
 | `gear_v1`, `chaos`, `cel`, `sound` | Removed (D38–D41). Deleted on start. |
 | `class_ids_v0_backup` | The profile and sessions text from before the class id migration (D31). |
 | `area_ids_v0_backup` | The profile and sessions text from before the area id migration (D36). |
