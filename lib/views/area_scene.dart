@@ -25,6 +25,26 @@ const markLaps = [
   Color(0xFFFF5FB0),
 ];
 
+/// The colour of each ink (D110); natural is the area's own look (null).
+const inkColors = <String, Color?>{
+  'natural': null,
+  'sky': Color(0xFF3FD2FF),
+  'orange': Color(0xFFFFA033),
+  'violet': Color(0xFFA77BFF),
+  'pink': Color(0xFFFF5FB0),
+};
+
+/// The colour of a mark in lap [lap]. With an [ink], lap 0 has the ink,
+/// lap 1 the first-round colour, and the later laps use [markLaps] without
+/// the ink colour. With no ink: as before (D74, D75).
+Color markColor(int lap, Color? ink) {
+  if (ink == null) return lap == 0 ? markFirst : markLaps[(lap - 1) % markLaps.length];
+  if (lap == 0) return ink;
+  if (lap == 1) return markFirst;
+  final rest = [for (final c in markLaps) if (c != ink) c];
+  return rest[(lap - 2) % rest.length];
+}
+
 /// The lap of the set shown at mark spot [i] with [count] sets and [spots]
 /// spots: 0 for the first round, 1 once the marks start again, and so on.
 int markLap(int i, int count, int spots) => count <= i ? 0 : (count - 1 - i) ~/ spots;
@@ -50,6 +70,7 @@ class AreaScene extends StatefulWidget {
     this.onHit,
     this.onUndo,
     this.hitLabel = '',
+    this.ink,
   });
 
   final AreaArt art;
@@ -70,6 +91,9 @@ class AreaScene extends StatefulWidget {
   /// Null = a still picture (setup cards).
   final VoidCallback? onHit, onUndo;
   final String hitLabel;
+
+  /// The mark colour of the first lap (D110); null: the area's own look.
+  final Color? ink;
 
   @override
   State<AreaScene> createState() => _AreaSceneState();
@@ -264,10 +288,10 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
     final isFifth = a.markFifth != null && i % 5 == 4;
     final sprite = isFifth ? a.markFifth! : a.mark;
     // The first round: one colour (D75); each later lap: a new colour (D74).
-    final color = lap == 0 ? markFirst : markLaps[(lap - 1) % markLaps.length];
+    final color = markColor(lap, widget.ink);
     Widget m = Stack(
       children: [
-        _img(sprite.file, Offset.zero, sprite.size, tint: a.tintMarks || lap > 0 ? color : null),
+        _img(sprite.file, Offset.zero, sprite.size, tint: a.tintMarks || lap > 0 || widget.ink != null ? color : null),
         if (a.markTint != null && !isFifth) _img(a.markTint!.file, Offset.zero, a.markTint!.size, tint: color),
       ],
     );

@@ -625,7 +625,7 @@ Color difficultyColor(Pal p, int i) =>
 const _areaDotsHeight = 30.0;
 
 /// Height of the texts at the bottom of the area card (name, home tag).
-const _areaTextHeight = 92.0;
+const _areaTextHeight = 124.0;
 
 /// The art-pixel span (left, right) that holds the lifter, the object and all
 /// marks of every area: it must stay visible in the area card.
@@ -686,8 +686,11 @@ class AreaView extends StatefulWidget {
     required this.onBack,
     required this.onNext,
     this.buttons = true,
+    this.inkRow,
   });
 
+  /// The mark colour picker (D110): only in the lifter editor.
+  final Widget? inkRow;
   final Rect stage;
   final String areaId, classId;
   final bool editing;
@@ -773,7 +776,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                       // The title and the subtext at the bottom.
                       SizedBox(
                         height: _areaTextHeight - 3,
-                        child: _AreaText(area: a, isDefault: a.defaultFor == widget.classId),
+                        child: _AreaText(area: a, isDefault: a.defaultFor == widget.classId, extra: widget.inkRow),
                       ),
                     ],
                   ),
@@ -811,10 +814,11 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
 /// The texts of one area in the card: the name and, on the class's own
 /// area, the default-path tag.
 class _AreaText extends StatelessWidget {
-  const _AreaText({required this.area, required this.isDefault});
+  const _AreaText({required this.area, required this.isDefault, this.extra});
 
   final Area area;
   final bool isDefault;
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -826,10 +830,19 @@ class _AreaText extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          if (extra != null) ...[
+            Row(children: [
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent))),
+              if (isDefault) ...[const SizedBox(width: 8), Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0)],
+            ]),
+            const SizedBox(height: 4),
+            extra!,
+          ] else ...[
           ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent),
           if (isDefault) ...[
             const SizedBox(height: 8),
             Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0),
+          ],
           ],
         ],
       ),

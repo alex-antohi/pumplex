@@ -128,14 +128,18 @@ class Profile {
     required this.areaId,
     this.schemaVersion = 1,
     this.createdAt = '',
+    this.ink = 'natural',
   });
 
   final Character character;
   final String classId, difficultyId, areaId;
+
+  /// The mark colour id the lifter picked (D110).
+  final String ink;
   final int schemaVersion;
   final String createdAt;
 
-  Profile copyWith({Character? character, String? classId, String? difficultyId, String? areaId, String? createdAt}) =>
+  Profile copyWith({Character? character, String? classId, String? difficultyId, String? areaId, String? createdAt, String? ink}) =>
       Profile(
         character: character ?? this.character,
         classId: classId ?? this.classId,
@@ -143,6 +147,7 @@ class Profile {
         areaId: areaId ?? this.areaId,
         schemaVersion: schemaVersion,
         createdAt: createdAt ?? this.createdAt,
+        ink: ink ?? this.ink,
       );
 
   Map<String, dynamic> toJson() => {
@@ -151,6 +156,7 @@ class Profile {
         'difficultyId': difficultyId,
         'areaId': areaId,
         'createdAt': createdAt,
+        'ink': ink,
         'character': character.toJson(),
       };
 
@@ -161,8 +167,11 @@ class Profile {
         areaId: newAreaId(j['areaId'] as String? ?? ''),
         schemaVersion: (j['schemaVersion'] as num?)?.toInt() ?? 1,
         createdAt: j['createdAt'] as String? ?? '',
+        ink: _knownInk(j['ink'] as String?),
       );
 }
+
+String _knownInk(String? id) => id != null && inkLevels.any((e) => e.$1 == id) ? id : 'natural';
 
 /// SESSION_EXERCISE: one exercise with sets on a day (no targets, D52).
 /// The weight and reps of one set (D84, docs/moodboard/today-logging/

@@ -174,3 +174,34 @@ const masterySets = [10, 50, 100, 250, 500];
 
 /// The mastery level (0 to 5) of a move with [sets] lifetime sets.
 int masteryLevel(int sets) => masterySets.where((m) => sets >= m).length;
+
+// ------------------------------------------------------- mark colours (D110)
+
+/// The mark colours the level opens: id and the level that opens it. The
+/// colour is the one of the first lap of marks, in every area.
+const inkLevels = <(String, int)>[
+  ('natural', 1),
+  ('sky', 5),
+  ('orange', 10),
+  ('violet', 15),
+  ('pink', 20),
+];
+
+/// True when the ink [id] is open at [level] (an unknown id is not).
+bool inkOpen(String id, int level) => inkLevels.any((e) => e.$1 == id && level >= e.$2);
+
+/// The level of the next ink that is still locked, null when all are open.
+int? nextInkLevel(int level) {
+  for (final e in inkLevels) {
+    if (e.$2 > level) return e.$2;
+  }
+  return null;
+}
+
+/// The ink that opens exactly at [level] (not the natural one), else null.
+String? inkAtLevel(int level) {
+  for (final e in inkLevels) {
+    if (e.$2 == level && e.$2 > 1) return e.$1;
+  }
+  return null;
+}

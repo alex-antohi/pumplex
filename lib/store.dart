@@ -383,7 +383,10 @@ class LogStore extends ChangeNotifier {
   /// made again with the new choices only while it has no sets.
   void setProfile(Profile p) {
     final first = _profile;
-    final saved = p.copyWith(createdAt: first?.createdAt.isNotEmpty == true ? first!.createdAt : _now);
+    // The editor's draft does not know the ink: keep the saved one.
+    final saved = p.copyWith(
+        createdAt: first?.createdAt.isNotEmpty == true ? first!.createdAt : _now,
+        ink: first != null && p.ink == 'natural' ? first.ink : p.ink);
     _profile = saved;
     _prefs.setString(_profileKey, jsonEncode(saved.toJson()));
     if (_body.isEmpty || !_body.last.character.sameBody(p.character)) {
@@ -403,6 +406,16 @@ class LogStore extends ChangeNotifier {
       _sessions[_today] = t.copyWith(areaId: p.areaId);
       _saveSessions();
     }
+    notifyListeners();
+  }
+
+  /// The mark colour (D110): only an open one. A saved ink stays if the
+  /// level later drops.
+  void setInk(String id) {
+    final p = _profile;
+    if (p == null || p.ink == id || !inkOpen(id, levelFor(totalXp).level)) return;
+    _profile = p.copyWith(ink: id);
+    _prefs.setString(_profileKey, jsonEncode(_profile!.toJson()));
     notifyListeners();
   }
 

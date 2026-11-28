@@ -39,7 +39,11 @@ class LifterEditor extends StatelessWidget {
     required this.onClass,
     required this.onDifficulty,
     required this.onArea,
+    this.inkRow,
   });
+
+  /// The mark colour picker on the AREA card (D110).
+  final Widget? inkRow;
 
   final int prop;
 
@@ -98,6 +102,7 @@ class LifterEditor extends StatelessWidget {
           editing: true,
           buttons: false,
           onPick: onArea,
+          inkRow: inkRow,
           onBack: () {},
           onNext: () {},
         ),
