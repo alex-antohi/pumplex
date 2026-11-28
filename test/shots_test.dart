@@ -342,6 +342,7 @@ Future<void> _app(WidgetTester t) async {
     await shot(t, 'chalk-barbell');
     await words(['body.arms', 'tool.barbell']);
     await shot(t, 'chalk-arms-barbell');
+    store.removeFromToday(_bench); // so the Bench Press card offers ADD TO TODAY
     await words(['move.bench']);
     await shot(t, 'chalk-bench');
     // ADD TO TODAY on the first result card: it shows IN TODAY ✓ · REMOVE.
