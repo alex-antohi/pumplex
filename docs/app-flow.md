@@ -364,7 +364,7 @@ The saved data follows [data-schema.md](data-schema.md). The code is in `lib/gam
 | `sessions_v3` | Map date → session: class, difficulty, area, first and last mark, legacy, exercise list. |
 | `xp_events_v1` | Saved XP events (legacy, and the old streak and achievement XP). |
 | `favorites_v1`, `my_gear_v1` | Favorite exercises and my gear. In the backup. |
-| `today_v2`, `custom_exercises_v1` | The Today list and the forged moves. |
+| `today_v2`, `custom_exercises_v1` | The Today list and the forged moves. The forged moves are in the backup (D78); a backup file with no forged moves keeps the ones on the phone. |
 | `workout_card_v1`, `workout_variants_v1`, `recap_seen_v1` | UI state on the phone (the card shown, the variations picked, the recap). Not in the backup. |
 | `gear_v1`, `chaos`, `cel`, `sound` | Removed (D38–D41). Deleted on start. |
 | `class_ids_v0_backup` | The profile and sessions text from before the class id migration (D31). |
