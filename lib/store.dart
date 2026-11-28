@@ -1259,6 +1259,8 @@ class LogStore extends ChangeNotifier {
         _xpKey: [for (final e in _events) e.toJson()],
         _favoritesKey: _favorites.toList(),
         myGearKey: _gear.toJson(),
+        // The forged moves (D78): sessions point to them by id.
+        forgedKey: [for (final f in _forged) f.toJson()],
       });
 
   /// Replaces everything with a backup file. Version 7 is [backupJson];
@@ -1315,11 +1317,15 @@ class LogStore extends ChangeNotifier {
         _xpKey: jsonEncode(data[_xpKey] ?? const []),
         if (data[_favoritesKey] is List) _favoritesKey: jsonEncode(data[_favoritesKey]),
         if (data[myGearKey] is Map) myGearKey: jsonEncode(MyGear.fromJson(data[myGearKey]).toJson()),
+        if (data[forgedKey] is List) forgedKey: jsonEncode(data[forgedKey]),
       };
     }
     for (final k in keep ? [_sessionsKey, _xpKey] : [_profileKey, _bodyKey, _sessionsKey, _xpKey, _favoritesKey, myGearKey]) {
       out.containsKey(k) ? await _prefs.setString(k, out[k]!) : await _prefs.remove(k);
     }
+    // A file with forged moves (D78) puts them back; an older file has none,
+    // and the forged moves on the phone stay.
+    if (out.containsKey(forgedKey)) await _prefs.setString(forgedKey, out[forgedKey]!);
     await _prefs.setBool(streakFrozenKey, (data['version'] as int) >= 4);
     // Old-app keys on this phone are left alone: only the migration deletes
     // them, after its own backup file.

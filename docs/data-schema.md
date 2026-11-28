@@ -227,7 +227,7 @@ D34 removes the streak and D35 removes the achievements. No one loses XP. On sta
 SAVE BACKUP and LOAD BACKUP sit in the free tile space right of the last-session tile on the lifter profile
 (placeholder look; design may restyle). LOAD asks first: the file replaces the data on the phone.
 
-The backup file (version 7) holds the keys `profile_v1`, `body_history_v1`, `sessions_v3`, `xp_events_v1`, `favorites_v1` and `my_gear_v1` (D89; version 6 has no `my_gear_v1`).
+The backup file (version 7) holds the keys `profile_v1`, `body_history_v1`, `sessions_v3`, `xp_events_v1`, `favorites_v1`, `my_gear_v1` and `custom_exercises_v1` (the forged moves, D78; a file with none keeps the ones on the phone) (D89; version 6 has no `my_gear_v1`).
 The one-time flag and backup keys are not in it. Forged moves (`forgedKey`) are not in it yet (D78, D83: open).
 
 A file of version 3-7 with **no** `profile_v1` replaces only `sessions_v3` and `xp_events_v1`; the profile, body,
