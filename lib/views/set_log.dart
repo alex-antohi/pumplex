@@ -59,8 +59,9 @@ class _LogStripState extends State<LogStrip> {
     }
     final at = coming ? 0 : (_editing ?? logs.length - 1).clamp(0, logs.length - 1);
     final l = coming ? store.nextSetLog(widget.id) : logs[at];
-    void save({double? kg, int? reps}) =>
-        coming ? store.setNextSetLog(widget.id, kg: kg, reps: reps) : store.setSetLog(widget.id, at, kg: kg, reps: reps);
+    void save({double? kg, int? reps}) => coming
+        ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
+        : store.setSetLog(widget.id, at, kg: kg, reps: reps);
     void setKg(double v) => save(kg: (v.clamp(0, 999) * 2).round() / 2);
     void setReps(int v) => save(reps: v.clamp(0, 999));
     // The value now (a held stepper repeats from the newest value).
@@ -69,6 +70,7 @@ class _LogStripState extends State<LogStrip> {
       final all = store.setLogs(widget.id);
       return at < all.length ? all[at] : const SetLog();
     }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 4, 18, 6),
       child: Container(
@@ -77,7 +79,7 @@ class _LogStripState extends State<LogStrip> {
         // boxes take the place of the old padding and gaps, so the strip is
         // exactly as high as with 34 dp boxes: a higher strip cuts the chip
         // rows above it on a 360 x 790 dp phone.
-        padding: EdgeInsets.fromLTRB(3, 0, 3, logs.length > 1 ? 6 : 0),
+        padding: const EdgeInsets.fromLTRB(3, 0, 3, 0),
         decoration: BoxDecoration(
           color: p.panel,
           border: Border.all(color: p.ink, width: 3),
@@ -87,9 +89,49 @@ class _LogStripState extends State<LogStrip> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // SET n, then the trail of the sets done (D107): in one line, so the
+            // strip has one height with and without sets and the chips above
+            // it keep their room.
             Padding(
-              padding: const EdgeInsets.only(top: 6, left: 7),
-              child: Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
+              padding: const EdgeInsets.only(top: 6, left: 7, right: 7),
+              child: Row(
+                children: [
+                  Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
+                  const SizedBox(width: 10),
+                  if (logs.length > 1)
+                    Expanded(
+                      child: SingleChildScrollView(
+                        key: const ValueKey('log-trail'),
+                        scrollDirection: Axis.horizontal,
+                        reverse: true,
+                        child: Row(
+                          spacing: 5,
+                          children: [
+                            for (final (i, s) in logs.indexed)
+                              GestureDetector(
+                                key: ValueKey('log-pip-$i'),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _editing = i == logs.length - 1 ? null : i);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: i == at ? p.lime : p.panel,
+                                    border: Border.all(color: p.ink, width: 2),
+                                  ),
+                                  child: Text(
+                                    '${i + 1} · ${pipText(s)}',
+                                    style: mono(10, s.kgTyped || s.repsTyped ? p.ink : p.inkSoft),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
             Row(
               children: [
@@ -121,42 +163,19 @@ class _LogStripState extends State<LogStrip> {
                 ),
               ],
             ),
-            if (logs.length > 1) ...[
-              SingleChildScrollView(
-                key: const ValueKey('log-trail'),
-                scrollDirection: Axis.horizontal,
-                reverse: true,
-                child: Row(
-                  spacing: 5,
-                  children: [
-                    for (final (i, s) in logs.indexed)
-                      GestureDetector(
-                        key: ValueKey('log-pip-$i'),
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          setState(() => _editing = i == logs.length - 1 ? null : i);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: i == at ? p.lime : p.panel,
-                            border: Border.all(color: p.ink, width: 2),
-                          ),
-                          child: Text('${i + 1} · ${pipText(s)}', style: mono(10, s.kgTyped || s.repsTyped ? p.ink : p.inkSoft)),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
           ],
         ),
       ),
     );
   }
 
-  Future<void> _type(BuildContext context, String start, ValueChanged<String> done,
-      {required bool decimal, required String unit}) async {
+  Future<void> _type(
+    BuildContext context,
+    String start,
+    ValueChanged<String> done, {
+    required bool decimal,
+    required String unit,
+  }) async {
     final s = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: kNight,
@@ -181,6 +200,7 @@ class _Stepper extends StatelessWidget {
 
   final String id, value, unit;
   final bool typed;
+
   /// A step of [sign] (−1 or +1); [hold]: the repeat of a hold.
   final void Function(int sign, bool hold) onStep;
   final VoidCallback onType;
@@ -304,53 +324,56 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
   late bool _selected = widget.start.isNotEmpty;
 
   void _key(String k) => setState(() {
-        final sel = _selected;
-        _selected = false;
-        if (k == '.') {
-          if (_s.contains('.') || _s.isEmpty || _s.length >= 6) return;
-          _s += k;
-          return;
-        }
-        if (sel) {
-          _s = k;
-          return;
-        }
-        if (_s.length >= 6) return;
-        _s += k;
-      });
+    final sel = _selected;
+    _selected = false;
+    if (k == '.') {
+      if (_s.contains('.') || _s.isEmpty || _s.length >= 6) return;
+      _s += k;
+      return;
+    }
+    if (sel) {
+      _s = k;
+      return;
+    }
+    if (_s.length >= 6) return;
+    _s += k;
+  });
 
   void _del() => setState(() {
-        _s = _selected || _s.isEmpty ? '' : _s.substring(0, _s.length - 1);
-        _selected = false;
-      });
+    _s = _selected || _s.isEmpty ? '' : _s.substring(0, _s.length - 1);
+    _selected = false;
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     Widget key(String id, String label, VoidCallback? onTap, {Color? color}) => Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(3),
-            child: GestureDetector(
-              key: ValueKey('pad-$id'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap == null
-                  ? null
-                  : () {
-                      HapticFeedback.selectionClick();
-                      onTap();
-                    },
-              child: Opacity(
-                opacity: onTap == null ? 0.3 : 1,
-                child: Container(
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: color ?? p.panel, border: Border.all(color: p.ink, width: 2)),
-                  child: Text(label, style: display(20, color == null ? p.ink : p.on)),
-                ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: GestureDetector(
+          key: ValueKey('pad-$id'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  onTap();
+                },
+          child: Opacity(
+            opacity: onTap == null ? 0.3 : 1,
+            child: Container(
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: color ?? p.panel,
+                border: Border.all(color: p.ink, width: 2),
               ),
+              child: Text(label, style: display(20, color == null ? p.ink : p.on)),
             ),
           ),
-        );
+        ),
+      ),
+    );
     return SafeArea(
       top: false,
       child: Padding(
@@ -363,7 +386,10 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
               height: 48,
               alignment: Alignment.center,
               margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(color: _selected ? p.lime : null, border: Border.all(color: p.lime, width: 2)),
+              decoration: BoxDecoration(
+                color: _selected ? p.lime : null,
+                border: Border.all(color: p.lime, width: 2),
+              ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -383,11 +409,13 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
             ),
             for (final row in ['123', '456', '789'])
               Row(children: [for (final c in row.split('')) key(c, c, () => _key(c))]),
-            Row(children: [
-              key('point', '.', widget.decimal ? () => _key('.') : null),
-              key('0', '0', () => _key('0')),
-              key('del', t('kb.del'), _del, color: p.orange),
-            ]),
+            Row(
+              children: [
+                key('point', '.', widget.decimal ? () => _key('.') : null),
+                key('0', '0', () => _key('0')),
+                key('del', t('kb.del'), _del, color: p.orange),
+              ],
+            ),
             Row(children: [key('ok', t('kb.ok'), () => Navigator.of(context).pop(_s), color: p.lime)]),
           ],
         ),
