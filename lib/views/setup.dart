@@ -1066,7 +1066,8 @@ class _SummaryRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Pressable(
+    shift: 2,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),

@@ -826,7 +826,8 @@ class _TodayDots extends StatelessWidget {
                 label: i < names.length ? names[i] : null,
                 button: true,
                 selected: i == current,
-                child: GestureDetector(
+                child: Pressable(
+                  shift: 2,
                   key: ValueKey('today-dot-$i'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onDot(i),
@@ -887,7 +888,8 @@ class _CopyDayState extends State<_CopyDay> {
         button: true,
         enabled: on,
         label: label,
-        child: GestureDetector(
+        child: Pressable(
+          shift: 2,
           key: ValueKey(key),
           behavior: HitTestBehavior.opaque,
           onTap: on ? () => setState(() => _i = to) : null,

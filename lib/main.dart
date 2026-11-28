@@ -954,7 +954,8 @@ class _TopLevel extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final l = levelFor(xp);
-    return GestureDetector(
+    return Pressable(
+      shift: 2,
       key: const ValueKey('top-level'),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

@@ -78,7 +78,8 @@ class _SessionRow extends StatelessWidget {
     final p = Pal.of(context);
     final s = session;
     final moves = s.exercises.where((e) => e.sets > 0).length;
-    return GestureDetector(
+    return Pressable(
+      shift: 3,
       key: ValueKey('session-row-${s.date}'),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -159,7 +160,8 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return GestureDetector(
+    return Pressable(
+      shift: 3,
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Brutal(

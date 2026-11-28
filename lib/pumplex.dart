@@ -867,7 +867,8 @@ class PickChip extends StatelessWidget {
       button: true,
       selected: selected,
       enabled: enabled,
-      child: GestureDetector(
+      child: Pressable(
+        shift: 2,
         key: ValueKey(id),
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -1030,7 +1031,8 @@ class IconTapButton extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      child: GestureDetector(
+      child: Pressable(
+        shift: 2,
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(

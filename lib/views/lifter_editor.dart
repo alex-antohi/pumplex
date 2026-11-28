@@ -211,7 +211,8 @@ class EditorTabs extends StatelessWidget {
                 selected: i == prop,
                 button: true,
                 excludeSemantics: true,
-                child: GestureDetector(
+                child: Pressable(
+                  shift: 2,
                   key: ValueKey('editor-tab-$i'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onProp(i),
@@ -256,7 +257,8 @@ class MiniWorkoutFrame extends StatelessWidget {
         // The tile is the way back to the workout: say so (D100).
         label: onTap == null ? null : tOr('nav.toWorkout', 'Back to the workout'),
         button: onTap != null,
-        child: GestureDetector(
+        child: Pressable(
+          shift: 2,
           key: const ValueKey('mini-workout'),
           behavior: HitTestBehavior.opaque,
           onTap: onTap,

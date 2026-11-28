@@ -112,7 +112,8 @@ class _LogStripState extends State<LogStrip> {
                           spacing: 5,
                           children: [
                             for (final (i, s) in logs.indexed)
-                              GestureDetector(
+                              Pressable(
+                                shift: 2, haptic: false,
                                 key: ValueKey('log-pip-$i'),
                                 onTap: () {
                                   HapticFeedback.selectionClick();
@@ -225,7 +226,8 @@ class _Stepper extends StatelessWidget {
       children: [
         _RepeatButton(id: 'log-$id-minus', label: '−', onStep: (hold) => onStep(-1, hold)),
         Expanded(
-          child: GestureDetector(
+          child: Pressable(
+            shift: 2, haptic: false,
             key: ValueKey('log-$id-value'),
             behavior: HitTestBehavior.opaque,
             onTap: onType,
@@ -366,7 +368,8 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
     Widget key(String id, String label, VoidCallback? onTap, {Color? color}) => Expanded(
       child: Padding(
         padding: const EdgeInsets.all(3),
-        child: GestureDetector(
+        child: Pressable(
+          shift: 2, haptic: false,
           key: ValueKey('pad-$id'),
           behavior: HitTestBehavior.opaque,
           onTap: onTap == null

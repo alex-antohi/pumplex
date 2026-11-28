@@ -172,7 +172,8 @@ class CarouselDots extends StatelessWidget {
       final shown = names == null ? box : Semantics(label: names![i], selected: on, button: onTap != null, child: box);
       return onTap == null
           ? KeyedSubtree(key: ValueKey('$prefix-dot-$id'), child: shown)
-          : GestureDetector(
+          : Pressable(
+            shift: 2,
               key: ValueKey('$prefix-dot-$id'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onTap!(i),
