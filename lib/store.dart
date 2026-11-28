@@ -765,7 +765,51 @@ class LogStore extends ChangeNotifier {
 
   /// The CHALK "+" (D81): exercise [id] joins Today and is shown (D79).
   void addToToday(String id) {
-    _addToToday([id]);
+    final target = _swapTarget;
+    _swapTarget = null;
+    if (target != null && target != id && todayIds.contains(target) && exerciseCatalog.byId.containsKey(id)) {
+      _swapIn(target, id);
+    } else {
+      _addToToday([id]);
+    }
+    setPickedCard(id);
+    notifyListeners();
+  }
+
+  /// The exercise whose card the EDIT sheet's SWAP EXERCISE is replacing.
+  /// The next CHALK "+" takes its place. In memory only.
+  String? _swapTarget;
+  String? get swapTarget => _swapTarget;
+
+  /// SWAP EXERCISE: the next exercise CHALK adds takes the place of [id].
+  void startSwap(String id) => _swapTarget = id;
+
+  /// CHALK closed with no pick: no swap waits.
+  void clearSwap() => _swapTarget = null;
+
+  /// [id] takes the place of [target] in Today; the sets of [target] today go.
+  void _swapIn(String target, String id) {
+    final list = todayIds..remove(id);
+    final i = list.indexOf(target);
+    list[i] = id;
+    _saveToday(list);
+    if (_preview == id || _preview == target) _preview = null;
+    if (setsToday(target) > 0) _edit((l) => l..removeWhere((e) => e.exerciseId == target));
+  }
+
+  /// MOVE EARLIER / MOVE LATER: exercise [id] moves [delta] places in the
+  /// saved Today list (an exercise in Today only by its sets is saved into
+  /// it). The carousel stays on it.
+  void moveInToday(String id, int delta) {
+    final list = todayIds;
+    final i = list.indexOf(id);
+    if (i < 0) return;
+    final j = (i + delta).clamp(0, list.length - 1);
+    if (j == i) return;
+    list
+      ..removeAt(i)
+      ..insert(j, id);
+    _saveToday(list);
     setPickedCard(id);
     notifyListeners();
   }
@@ -963,7 +1007,7 @@ class LogStore extends ChangeNotifier {
     // the set before (today, else the last day with this exercise).
     // The first set takes what the strip set before it (D85).
     final first = setsToday(id) == 0 ? _next.remove(id) : null;
-    final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? lastSetLog(id)?.carried ?? const SetLog()] : null;
+    final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? _defaultLog(id, setsToday(id))] : null;
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return i < 0
@@ -1027,7 +1071,35 @@ class LogStore extends ChangeNotifier {
 
   /// The values the first set of [id] today will get: the strip's, else
   /// the last day's last set (carried), else empty.
-  SetLog nextSetLog(String id) => _next[id] ?? lastSetLog(id)?.carried ?? const SetLog();
+  SetLog nextSetLog(String id) => _next[id] ?? _defaultLog(id, setsToday(id));
+
+  /// The newest day before today with sets of exercise [id]: its date, the
+  /// log of every set (empty logs for sets with no values) and its set count.
+  /// Null with none.
+  ({String date, List<SetLog> log, int sets})? lastDaySets(String id) {
+    final days = _sessions.keys.where((d) => d.compareTo(_today) < 0).toList()..sort();
+    for (final d in days.reversed) {
+      final e = _sessions[d]!.exercises.where((e) => e.exerciseId == id && e.sets > 0).firstOrNull;
+      if (e == null) continue;
+      return (
+        date: d,
+        log: [for (var k = 0; k < e.sets; k++) k < e.log.length ? e.log[k] : const SetLog()],
+        sets: e.sets,
+      );
+    }
+    return null;
+  }
+
+  /// The values set [k] (0 = the first) of [id] starts with today: set k of
+  /// the last day when it has values (weighted moves), else the set before,
+  /// carried.
+  SetLog _defaultLog(String id, int k) {
+    if (isWeighted(id)) {
+      final last = lastDaySets(id);
+      if (last != null && k < last.log.length && !last.log[k].isEmpty) return last.log[k].carried;
+    }
+    return lastSetLog(id)?.carried ?? const SetLog();
+  }
 
   /// The lifter sets the coming first set of [id]: a value given is typed.
   void setNextSetLog(String id, {double? kg, int? reps}) {

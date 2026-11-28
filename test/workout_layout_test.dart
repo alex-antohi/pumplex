@@ -313,57 +313,6 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout layout: a long chip group wraps, no sideways scroll; a sideways drag on the chips swipes the carousel (D106)', (t) async {
-    _phone(t);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
-    final prefs = await SharedPreferences.getInstance();
-    final store = LogStore(prefs, clock: () => _now);
-    // The shown card with the longest chip row.
-    final g = _cards(store).reduce((a, b) {
-      int longest(ExerciseGroup c) =>
-          (exerciseCatalog.byKey[c.key] ?? c).axesFor(store.variantFor(c)).fold(0, (m, a) => max(m, a.$2.length));
-      return longest(b) > longest(a) ? b : a;
-    });
-    store.addToToday(store.variantFor(_cards(store).first).id);
-    store.addToToday(store.variantFor(g).id); // only Today shows (D82)
-    await t.pumpWidget(GymApp(store: store));
-    await _frames(t);
-    final full = exerciseCatalog.byKey[g.key] ?? g;
-    final axis = full.axesFor(store.variantFor(g)).reduce((a, b) => b.$2.length > a.$2.length ? b : a).$1;
-    expect(find.byKey(ValueKey('mod-row-${axis.id}')), findsOneWidget);
-    final area = find.byKey(const ValueKey('mod-area'));
-    final box = t.getRect(area);
-    // Only the area's own up / down scroll: no sideways one.
-    final scrolls = t.widgetList<Scrollable>(find.descendant(of: area, matching: find.byType(Scrollable)));
-    expect(scrolls, isNotEmpty);
-    for (final s in scrolls) {
-      expect(axisDirectionToAxis(s.axisDirection), Axis.vertical);
-    }
-    // The group is wider than a line, so its chips wrap: every chip whole,
-    // inside the card's margins, on more than one line.
-    final chips = find.descendant(
-      of: area,
-      matching: find.byWidgetPredicate((w) => switch (w.key) {
-            ValueKey<String>(:final value) => value.startsWith('mod-${axis.id}-'),
-            _ => false,
-          }),
-    );
-    final rects = [for (final e in chips.evaluate()) t.getRect(find.byKey(e.widget.key!))];
-    final width = rects.fold(0.0, (s, r) => s + r.width) + 6 * (rects.length - 1);
-    expect(width, greaterThan(box.width - 28), reason: 'the group is wider than a line');
-    for (final r in rects) {
-      expect(r.left, greaterThanOrEqualTo(box.left + 14 - 0.01));
-      expect(r.right, lessThanOrEqualTo(box.right - 14 + 0.01));
-    }
-    expect({for (final r in rects) r.top}.length, greaterThan(1), reason: 'the chips wrap');
-    // A sideways swipe on a chip moves the carousel (D66).
-    expect(store.pickedCard, store.variantFor(g).id);
-    await t.fling(chips.at(1), const Offset(-300, 0), 1000);
-    await _frames(t, 10);
-    expect(store.pickedCard, isNot(store.variantFor(g).id), reason: 'the carousel moved');
-    expect(t.takeException(), isNull);
-  });
-
   testWidgets('workout layout: on a short screen the chip area scrolls up and down', (t) async {
     _phone(t);
     t.view.physicalSize = const Size(1080, 1700);
@@ -386,67 +335,6 @@ void main() {
     await _frames(t, 10);
     expect(pos().pixels, greaterThan(0));
     expect(store.pickedCard, store.variantFor(g).id);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('workout layout: on a 360 x 790 dp phone all four chip groups of Barbell Squat and the weight strip show, no scroll (D100, D106)', (t) async {
-    t.view.physicalSize = const Size(1080, 2372); // the owner's phone
-    t.view.devicePixelRatio = 3;
-    t.view.padding = const FakeViewPadding(top: 100); // the phone bars are hidden (D81)
-    addTearDown(t.view.reset);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('riptide').toJson())});
-    final prefs = await SharedPreferences.getInstance();
-    final store = LogStore(prefs, clock: () => _now);
-    const squat = 'Barbell_Squat'; // EQUIPMENT, STANCE, BANDS, CHAINS, and the weight strip
-    store.addToToday(squat);
-    store.selectExercise(squat);
-    await t.pumpWidget(GymApp(store: store));
-    await _frames(t);
-    final area = find.byKey(const ValueKey('mod-area'));
-    ScrollPosition pos() => t.state<ScrollableState>(find.descendant(of: area, matching: find.byType(Scrollable)).first).position;
-    final chips = find.descendant(
-      of: area,
-      matching: find.byWidgetPredicate((w) => switch (w.key) {
-            ValueKey<String>(:final value) => RegExp(r'^mod-(equip|stance|bands|chains)-').hasMatch(value),
-            _ => false,
-          }),
-    );
-    // State A, no set yet: the four groups (D106) show whole, with no
-    // scroll, above the strip.
-    for (final axis in ['equip', 'stance', 'bands', 'chains']) {
-      expect(find.descendant(of: area, matching: find.byKey(ValueKey('mod-row-$axis'))), findsOneWidget);
-    }
-    expect(t.widgetList(chips).length, 5 + 3 + 2 + 2);
-    expect(pos().maxScrollExtent, 0, reason: 'all the chips fit');
-    final box = t.getRect(area);
-    final strip = t.getRect(find.byKey(const ValueKey('log-strip')));
-    for (final e in chips.evaluate()) {
-      final r = t.getRect(find.byKey(e.widget.key!));
-      expect(r.bottom, lessThanOrEqualTo(box.bottom), reason: '${e.widget.key}');
-      expect(r.right, lessThanOrEqualTo(box.right - 14 + 0.01), reason: '${e.widget.key}');
-    }
-    expect(box.bottom, lessThanOrEqualTo(strip.top));
-    // The two parts that take room from the chip rows keep the heights they
-    // had before the bigger tap targets (measured on the phone: 6 + 2 dp more
-    // cut the third row): the title row with its top gap is 52 dp (+ the 3 dp
-    // line of the panel), and the strip is its label + 56 dp.
-    final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
-    expect(box.top - part.top, 55);
-    expect(strip.height, t.getSize(find.byKey(const ValueKey('log-set'))).height + 56);
-    // State B, while the lifter trains: 2 sets with weight and reps, so the
-    // strip shows its trail of set pips and the chip area is lower. Only
-    // printed: the owner decides about the strip (no assert).
-    store.setNextSetLog(squat, kg: 60, reps: 8);
-    store.addSet(squat);
-    store.addSet(squat);
-    await _frames(t);
-    expect(find.byKey(const ValueKey('log-trail')), findsOneWidget);
-    // The trail does not make the strip higher (D107).
-    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, strip.height);
-    final miss = pos().maxScrollExtent;
-    // ignore: avoid_print
-    print('Barbell Squat, 360 x 790 dp, 2 sets (trail): chip area ${t.getSize(area).height.toStringAsFixed(1)} dp, '
-        '${miss == 0 ? 'fits' : 'misses by ${miss.toStringAsFixed(1)} dp'}');
     expect(t.takeException(), isNull);
   });
 

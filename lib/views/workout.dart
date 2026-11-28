@@ -28,6 +28,7 @@ import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/model.dart' show SetLog;
 import '../game/rules.dart' show masteryLevel, masterySets, xpSetsPerExercise;
 import '../i18n.dart';
 import '../labels.dart';
@@ -36,6 +37,7 @@ import '../store.dart';
 import 'area_scene.dart';
 import 'carousel.dart';
 import 'chalk.dart';
+import 'exercise_edit.dart';
 import 'forge.dart' show showForgeEdit;
 import 'set_log.dart';
 import 'workout_layout.dart';
@@ -187,12 +189,37 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The delete button (D82): exercise [e] leaves Today. With sets today, a
   /// dialog asks first: its sets and their XP go too.
   Future<void> _remove(TodayEntry e) async {
-    final sets = _store.setsToday(e.id);
-    if (sets > 0 && await _confirmRemove(context, sets) != true) return;
+    if (await _confirmRemove(context, _store.setsToday(e.id)) != true) return;
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     setState(() => _burst = null);
     _store.removeFromToday(e.id);
+  }
+
+  /// Opens CHALK. A swap that waits (SWAP EXERCISE) ends when CHALK closes
+  /// with no pick: the "+" clears it by using it.
+  Future<void> _openChalk(BuildContext context) async {
+    await showChalkSheet(context, _store);
+    _store.clearSwap();
+  }
+
+  /// The EDIT button: the sheet with the variations, the order and SWAP.
+  Future<void> _editCard(TodayEntry e) async {
+    HapticFeedback.selectionClick();
+    final act = await showExerciseEdit(context, _store, e, onPick: (id) => _pick(e, id));
+    if (!mounted || act == null) return;
+    switch (act) {
+      case ExerciseEditAct.earlier || ExerciseEditAct.later:
+        break; // done in the sheet
+      case ExerciseEditAct.remove:
+        await _remove(e);
+      case ExerciseEditAct.swap:
+        final sets = _store.setsToday(e.id);
+        if (sets > 0 && await _confirmRemove(context, sets) != true) return;
+        if (!mounted) return;
+        _store.startSwap(e.id);
+        await _openChalk(context);
+    }
   }
 
   /// The slide key of carousel item [i]: the move's key, and its number when
@@ -247,7 +274,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
-            dots: _dotsRow(context, onCopy, sets),
+            dots: _dotsRow(context, onCopy, sets, e == null ? null : store.lastDaySets(e.id)),
           ),
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
           Positioned.fromRect(
@@ -290,7 +317,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       {required bool onCopy, required List<String> past, required bool preview}) {
     final store = _store;
     if (onCopy) return slide('copy-day', _CopyDay(store: store, days: past));
-    if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => showChalkSheet(context, store)));
+    if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
     return slide(
       _slideId(index),
       _TopLine(
@@ -305,6 +332,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
+          last: store.lastDaySets(e.id),
+          onEditCard: preview ? null : () => _editCard(e),
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
                 HapticFeedback.mediumImpact();
@@ -321,12 +350,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// and "+ CHALK" at the right end, in thumb reach (D82). With [sets] on
   /// the card shown, its set count ("2 SETS") at the left end: the world's
   /// count badge shows only past the mark spots.
-  Widget _dotsRow(BuildContext context, bool onCopy, int sets) => Padding(
+  Widget _dotsRow(BuildContext context, bool onCopy, int sets, ({String date, List<SetLog> log, int sets})? last) => Padding(
         padding: const EdgeInsets.only(left: 14, right: 10),
         child: Row(
           children: [
-            if (sets > 0) ...[
-              Tag(tn('sets', sets), key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
+            if (sets > 0 || last != null) ...[
+              Tag(last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}), key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
               const SizedBox(width: 8),
             ],
             Expanded(
@@ -343,7 +372,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               ),
             ),
             const SizedBox(width: 8),
-            _ChalkButton(chalk: _store.chalk.length, onTap: () => showChalkSheet(context, _store)),
+            _ChalkButton(chalk: _store.chalk.length, onTap: () => _openChalk(context)),
           ],
         ),
       );
@@ -622,9 +651,11 @@ Future<bool?> _confirmRemove(BuildContext context, int sets) => showDialog<bool>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Shout(t('today.removeTitle'), size: 18, color: p.ink),
-                const SizedBox(height: 4),
-                Text(tn('today.removeSets', sets), style: mono(12, p.ink)),
+                Shout(t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'), size: 18, color: p.ink),
+                if (sets > 0) ...[
+                  const SizedBox(height: 4),
+                  Text(tn('today.removeSets', sets), style: mono(12, p.ink)),
+                ],
                 const SizedBox(height: 14),
                 Row(
                   spacing: 10,
@@ -659,11 +690,6 @@ Future<bool?> _confirmRemove(BuildContext context, int sets) => showDialog<bool>
 /// The chip rows the fixed chip area holds (D79): the most any card of the
 /// catalog has (Bench Press, Pull-Up, Lat Pulldown). A test checks it.
 const chipAreaRows = 5;
-
-/// One old chip row: the gap, the row name and the chips. The fixed area
-/// height stays [chipAreaRows] of them (D79), though the chips now flow in
-/// lines (D106).
-const _chipRowHeight = 57.0;
 
 /// The chip's side padding and border (as [PickChip] draws it; the thin
 /// border of a chip that also changes another modifier is measured as the
@@ -932,7 +958,15 @@ class _ExerciseText extends StatelessWidget {
     required this.onPick,
     this.onRemove,
     this.onEdit,
+    this.last,
+    this.onEditCard,
   });
+
+  /// The last day with this exercise (null: none).
+  final ({String date, List<SetLog> log, int sets})? last;
+
+  /// The EDIT button: opens the edit sheet. Null: no button.
+  final VoidCallback? onEditCard;
 
   /// The long-press on the title of a forged move (D78); null otherwise.
   final VoidCallback? onEdit;
@@ -1000,6 +1034,16 @@ class _ExerciseText extends StatelessWidget {
                 ),
               // A tap, so it does not take the carousel's swipes (D66); it
               // sits on the card, away from the world (D48).
+              if (onEditCard != null)
+                IconTapButton(
+                  key: const ValueKey('today-edit'),
+                  label: t('today.edit'),
+                  size: 44,
+                  padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
+                  decoration: const BoxDecoration(),
+                  onTap: onEditCard!,
+                  icon: PxIcon('edit', size: 24, color: p.ink.withValues(alpha: 0.6)),
+                ),
               if (onRemove != null)
                 IconTapButton(
                   key: const ValueKey('today-remove'),
@@ -1025,32 +1069,43 @@ class _ExerciseText extends StatelessWidget {
           ),
           ),
           // No subtitle and no sets here (D74): the sets show in the world.
-          // Modifiers: equipment first, then one row per way the exercises
-          // with this equipment differ (D57). The area has a fixed height for
-          // the most rows a card has (D79), so the card does not move with
-          // its number of rows; on a short screen it shrinks and scrolls up
-          // and down. The chips flow in lines (D106): no sideways scroll, so
-          // a sideways drag anywhere here swipes the carousel (D66).
+          // LAST TIME (the variation chips moved to the EDIT sheet): the
+          // sets of the last day with this exercise, wrapping, never cut.
+          // The area has a fixed height, so the card does not move after a
+          // set; on a short screen it shrinks and scrolls up and down.
           Flexible(
             child: SizedBox(
               key: const ValueKey('mod-area'),
-              height: chipAreaRows * _chipRowHeight,
+              height: cardBodyHeight,
               child: SingleChildScrollView(
-                child: full.axesFor(v).isEmpty
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          // A card with no chips (a forged move, a
-                          // one-variation move): its tool and body · muscle,
-                          // read only, so the card is not empty.
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                            child: Align(alignment: Alignment.centerRight, child: _mastery()),
-                          ),
-                          _info(p),
+                          if (last != null)
+                            Expanded(
+                              child: Text(
+                                t('today.lastLabel', {'date': lastDateText(last!.date)}),
+                                key: const ValueKey('last-time-label'),
+                                style: _axisNameStyle(p.inkSoft),
+                              ),
+                            )
+                          else
+                            const Spacer(),
+                          _mastery(),
                         ],
-                      )
-                    : LayoutBuilder(builder: (context, c) => _chips(context, p, full.axesFor(v), c.maxWidth)),
+                      ),
+                      if (last != null) ...[
+                        const SizedBox(height: 4),
+                        Text(lastSetsText(last!), key: const ValueKey('last-time-sets'), style: mono(15, p.ink)),
+                      ],
+                      _info(p),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -1062,67 +1117,6 @@ class _ExerciseText extends StatelessWidget {
   /// The mastery bolts of the move (D99). Keyed by the move: a swipe to
   /// another card must not pop the bolt.
   Widget _mastery() => _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}'));
-
-  /// The modifier chips (D106): the first group's name on its own line with
-  /// the mastery bolts (D99), then the chips of all the groups in lines, in
-  /// order, packed by [ChipFlow]. A later group's name is a small label
-  /// before its first chip (none for a self-describing group). The part of a
-  /// group that holds its first chip has the key `mod-row-<axis>`.
-  Widget _chips(BuildContext context, Pal p, List<(ModifierAxis, List<String?>)> axes, double width) {
-    final flow = ChipFlow.of(context, axes, width);
-    Widget segment(ChipSegment s) {
-      final (axis, values) = axes[s.group];
-      return Wrap(
-        // A Wrap, not a Row: if a chip is ever wider than the line, it is
-        // squeezed, with no overflow.
-        key: s.from == 0 ? ValueKey('mod-row-${axis.id}') : null,
-        spacing: chipGap,
-        runSpacing: chipLineGap,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (s.label && flow.labels[s.group] != null)
-            Text(flow.labels[s.group]!, key: ValueKey('mod-label-${axis.id}'), style: _axisNameStyle(p.inkSoft)),
-          for (final value in values.sublist(s.from, s.to))
-            _modChip(
-              p,
-              'mod-${axis.id}-${value ?? 'none'}',
-              ChipFlow.chipText(axis, value),
-              selected: v.mods[axis.id] == value,
-              target: v.mods[axis.id] == value ? null : chipTarget(g, v, axis.id, value),
-            ),
-        ],
-      );
-    }
-
-    return Padding(
-      // The bottom gap: room for the selected chip's shadow.
-      padding: const EdgeInsets.fromLTRB(14, chipTopGap, 14, chipBottomGap),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The mastery bolts (D99) share the line of the first group's
-          // name, so they take no room from the chips.
-          Row(
-            children: [
-              Text(axisLabel(axes.first.$1).toUpperCase(), style: _axisNameStyle(p.inkSoft)),
-              const SizedBox(width: 8),
-              Expanded(child: Align(alignment: Alignment.centerRight, child: _mastery())),
-            ],
-          ),
-          const SizedBox(height: chipHeaderGap),
-          for (final (i, line) in flow.lines.indexed) ...[
-            if (i > 0) const SizedBox(height: chipLineGap),
-            Wrap(
-              spacing: chipGroupGap,
-              runSpacing: chipLineGap,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [for (final s in line) segment(s)],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 
   /// The tool and body · muscle of [v] as read-only chips (no tap, no
   /// lime: nothing to pick).
@@ -1136,7 +1130,7 @@ class _ExerciseText extends StatelessWidget {
         );
     return Padding(
       key: const ValueKey('card-info'),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+      padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -1145,24 +1139,6 @@ class _ExerciseText extends StatelessWidget {
           if (tags.part case final part?) chip('card-info-body', '${bodyPartLabel(part.id)} · ${muscleLabel(v.muscle)}'),
         ],
       ),
-    );
-  }
-
-  /// One modifier value on the card (key [id]). Greyed out when no exercise
-  /// of the move has it ([target] null and not [selected]). A thin border
-  /// means a tap also changes another modifier (D57).
-  Widget _modChip(Pal p, String id, String label, {required bool selected, required ({CatalogExercise v, bool exact})? target}) {
-    final off = !selected && target == null;
-    final jump = target != null && !target.exact;
-    return PickChip(
-      id: id,
-      label: label,
-      selected: selected,
-      color: p.lime,
-      line: jump ? 1 : 2,
-      opacity: off ? 0.3 : jump ? 0.7 : 1,
-      enabled: !off,
-      onTap: target == null ? null : () => onPick(target.v.id),
     );
   }
 }
@@ -1203,7 +1179,7 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
     // No row of its own: it sits on the line of the first chip-row name, as
     // high as that text, so the chip area keeps all its rows (D79).
     return Semantics(
-      label: '${t('mastery.label')} $level / 5',
+      label: '${t('mastery.label')} $level / 5 · ${level >= 5 ? t('mastery.max', {'sets': sets}) : t('mastery.count', {'sets': sets, 'next': masterySets[level]})}',
       child: Row(
         key: const ValueKey('mastery-row'),
         mainAxisSize: MainAxisSize.min,
@@ -1217,20 +1193,24 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
               ),
               child: PxIcon('bolt', size: 12, color: i < level ? p.lime : p.ink.withValues(alpha: 0.2)),
             ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              level >= 5
-                  ? t('mastery.max', {'sets': sets})
-                  : t('mastery.count', {'sets': sets, 'next': masterySets[level]}),
-              key: const ValueKey('mastery-count'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: mono(10.5, p.inkSoft),
-            ),
-          ),
         ],
       ),
     );
   }
 }
+
+/// The fixed height of the card's body under the title (D79): LAST TIME and
+/// the info line. It stays the same after a set, so the card never jumps; a
+/// long last day scrolls up and down inside it.
+const cardBodyHeight = 150.0;
+
+/// "19 NOV": the day of a last-time date (yyyy-MM-dd).
+String lastDateText(String date) {
+  final d = parseDateKey(date);
+  return '${d.day} ${t('date.month.${d.month}')}'.toUpperCase();
+}
+
+/// The sets of a last day as "102×4 · 72×12"; with no values at all (a
+/// bodyweight move) "3 SETS".
+String lastSetsText(({String date, List<SetLog> log, int sets}) last) =>
+    last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map(pipText).join(' · ');
