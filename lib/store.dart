@@ -835,19 +835,6 @@ class LogStore extends ChangeNotifier {
     _addToToday(pick);
   }
 
-  /// All the sets of every exercise of the same move as [id], on every day
-  /// (D99). A forged move counts by its own id.
-  int lifetimeSets(String id) {
-    final key = exerciseCatalog.groupKeyOf(id);
-    var n = 0;
-    for (final s in _sessions.values) {
-      for (final e in s.exercises) {
-        if (e.sets > 0 && exerciseCatalog.groupKeyOf(e.exerciseId) == key) n += e.sets;
-      }
-    }
-    return n;
-  }
-
   /// A modifier chip on the card of exercise [from] picked exercise [to]
   /// (D55). On a Today card the chip changes that card's variation: [to]
   /// takes the place of [from] in Today. When [to] is in Today already, the

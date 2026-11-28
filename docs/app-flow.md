@@ -209,9 +209,8 @@ owner's rules ([decisions.md](decisions.md)).
     of another variation of the same move shows that variation's name after the sets, only when room is
     left. The card shows as many past days as fit, at most 5, and at least 1. A line scrolls sideways only
     when its sets are longer than the line. With no past day there is no line;
-  - under them the tool and the body part · muscle of the exercise, as read-only tags. The mastery bolts
-    sit at the right end of the tags (D99, D116). The bolts show no count text; the count is in the
-    screen-reader label;
+  - under them the tool and the body part · muscle of the exercise, as read-only tags. There are
+    no mastery bolts (D121);
   - then the weight strip and the dots row. The card does not move after a set. It scrolls up and down
     only on a short screen.
   - There is no subtitle and no sets line (D74): the sets show in the world. The variation chips are not
@@ -287,7 +286,6 @@ owner's rules ([decisions.md](decisions.md)).
     The first set of the day says "FIRST SET!". A critical set says "CRITICAL!" (D94).
     A set after the 10th of one exercise shows a grey burst with "+1 SET" and "0 XP".
     There is no CRUSHED (D52).
-  - The exercise card shows the mastery bolts at the right end of the LAST row (D99, D111): 5 bolts that light at 10, 50, 100, 250 and 500 lifetime sets of the move.
   - On the first day, Today starts with 3 starter moves of the class, in 3 body parts (D98).
   - The marks stay in the world, in the area's mark style, in groups of five. Once every mark spot is
     used, the marks start again at the first spot in a new colour per lap (sky, orange, violet, pink;
@@ -324,7 +322,7 @@ The numbers come from [rules.md](rules.md) (draft v1). They are all in `lib/game
   round((0.25 L² + 10 L + 139.75) / 10) × 10. Level 30 needs 660 (D19: the formula wins).
 - A level-up shows the freeze-frame intro card with "LEVEL n". It adds the new title on a title level, or a joke line on the other levels (D96).
 - A level gives a level title (D96) and, at levels 5, 10, 15 and 20, a mark colour (D110). There is no gear (D38) and there are no achievements (D35).
-- Mastery is built (D99): 5 bolts per move, from its lifetime sets. It gives no XP.
+- Mastery is removed (D121): there are no bolts on the exercise card.
 - Not built yet (later in rules.md): the difficulty climb, character stats,
   bounties, new game+. Embers are part of the streak, so they are gone (D34).
 - Each session stores the class, difficulty and area it used, and the exercises with sets, so its XP

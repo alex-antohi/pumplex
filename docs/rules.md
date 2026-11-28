@@ -5,7 +5,8 @@ Read with [data-schema.md](data-schema.md) and [decisions.md](decisions.md) (D19
 Every number below is in one constants file, `lib/game/rules.dart`, so it is easy to tune.
 The numbers per difficulty mode are in [app-flow.md](app-flow.md) §3.
 
-In the app now: §1 (except bounties), §2 (except loot drops and new game+), §4.1 mastery (D99).
+In the app now: §1 (except bounties), §2 (except loot drops and new game+).
+Removed on 28 Nov 2026: mastery, §4.1 (D121).
 Removed on 22 Nov 2026: the streak and embers of §3 (D34) and achievements (D35).
 Removed on 22 Nov 2026: gear and loot, §6 (D38).
 Not built yet: §4 and §5.
@@ -82,11 +83,10 @@ There are no kilos or reps, so progress comes from sets and consistency.
 
 **Since D52 there are no set targets.** The ideas below used targets, so they need a new rule before anyone builds them. Ask the owner.
 
-### 4.1 Exercise mastery (built, D99)
+### 4.1 Exercise mastery (removed, D121)
 
-- A move has 5 mastery marks. It earns them at 10, 50, 100, 250 and 500 lifetime sets of the move, over all its variations.
-- Mastery gives no XP and never goes down.
-- The marks show as bolts on the exercise card, with the set count.
+- Mastery was built (D99) and then removed on 28 Nov 2026 (D121). The app shows no mastery marks.
+- The old rule: a move had 5 marks, at 10, 50, 100, 250 and 500 lifetime sets of the move.
 
 ### 4.2 No progress → swap
 

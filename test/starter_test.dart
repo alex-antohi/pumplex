@@ -1,4 +1,4 @@
-// Starter Today (D98) and mastery (D99).
+// Starter Today (D98).
 
 import 'dart:convert';
 import 'dart:io';
@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
-import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/store.dart';
 
 Profile _profile(String classId) => Profile(
@@ -48,19 +47,5 @@ void main() {
     final before = s.todayIds;
     s.seedStarterToday();
     expect(s.todayIds, before);
-  });
-
-  test('masteryLevel', () {
-    expect([for (final n in [0, 9, 10, 49, 50, 500]) masteryLevel(n)], [0, 0, 1, 1, 2, 5]);
-  });
-
-  test('lifetimeSets adds the variations of one move', () async {
-    final s = await store('paladin');
-    final g = exerciseCatalog.groups.firstWhere((g) => g.variants.length > 1);
-    s.addSet(g.variants[0].id);
-    s.addSet(g.variants[0].id);
-    s.addSet(g.variants[1].id);
-    expect(s.lifetimeSets(g.variants[0].id), 3);
-    expect(s.lifetimeSets(g.variants[1].id), 3);
   });
 }

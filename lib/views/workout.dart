@@ -29,7 +29,7 @@ import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
 import '../game/model.dart' show SetLog;
-import '../game/rules.dart' show masteryLevel, masterySets, xpSetsPerExercise;
+import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
@@ -328,7 +328,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           full: exerciseCatalog.byKey[e.card.key] ?? e.card,
           v: e.exercise,
           favorite: store.isFavorite(e.id),
-          lifetime: store.lifetimeSets(e.id),
           hard: store.isHard(e.exercise),
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
@@ -967,7 +966,6 @@ class _ExerciseText extends StatelessWidget {
     required this.full,
     required this.v,
     required this.favorite,
-    this.lifetime = 0,
     this.hard = false,
     required this.onStar,
     required this.onPick,
@@ -996,8 +994,6 @@ class _ExerciseText extends StatelessWidget {
   final CatalogExercise v;
   final bool favorite;
 
-  /// Lifetime sets of the move (D99).
-  final int lifetime;
 
   /// Above your mode (D89): a HARD badge by the title.
   final bool hard;
@@ -1093,7 +1089,7 @@ class _ExerciseText extends StatelessWidget {
           // set; on a short screen it shrinks and scrolls up and down.
           // The body takes all the room the card has (the same for every
           // card on a phone, so nothing jumps): as many past days as fit
-          // (1 to 5), then the tags with the mastery bolts. Spare room is
+          // (1 to 5), then the tags. Spare room is
           // at the bottom.
           Expanded(
             child: LayoutBuilder(
@@ -1173,10 +1169,6 @@ class _ExerciseText extends StatelessWidget {
     );
   }
 
-  /// The mastery bolts of the move (D99). Keyed by the move: a swipe to
-  /// another card must not pop the bolt.
-  Widget _mastery() => _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}'));
-
   /// "BODY · MUSCLE", or the name once when both are equal in this language.
   String _bodyMuscle(String partId) {
     final b = bodyPartLabel(partId), m = muscleLabel(v.muscle);
@@ -1196,77 +1188,12 @@ class _ExerciseText extends StatelessWidget {
     return Padding(
       key: const ValueKey('card-info'),
       padding: EdgeInsets.only(top: top),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
         children: [
-          Expanded(
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
           if (tags.tool case final tool?) chip('card-info-tool', chalkLabel(tool)),
           if (tags.part case final part?) chip('card-info-body', _bodyMuscle(part.id)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Padding(padding: const EdgeInsets.only(bottom: 4), child: _mastery()),
-        ],
-      ),
-    );
-  }
-}
-
-/// The mastery row (D99): 5 bolts that light at 10, 50, 100, 250 and 500
-/// lifetime sets of the move. The newest bolt pops when the level goes up.
-class _MasteryRow extends StatefulWidget {
-  const _MasteryRow(this.sets, {super.key});
-
-  final int sets;
-
-  @override
-  State<_MasteryRow> createState() => _MasteryRowState();
-}
-
-class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderStateMixin {
-  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
-
-  @override
-  void didUpdateWidget(_MasteryRow old) {
-    super.didUpdateWidget(old);
-    if (masteryLevel(widget.sets) > masteryLevel(old.sets)) {
-      HapticFeedback.heavyImpact();
-      if (!MediaQuery.disableAnimationsOf(context)) _pop.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pop.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final sets = widget.sets, level = masteryLevel(sets);
-    // No row of its own: it sits on the line of the first chip-row name, as
-    // high as that text, so the chip area keeps all its rows (D79).
-    return Semantics(
-      label: '${t('mastery.label')} $level / 5 · ${level >= 5 ? t('mastery.max', {'sets': sets}) : t('mastery.count', {'sets': sets, 'next': masterySets[level]})}',
-      child: Row(
-        key: const ValueKey('mastery-row'),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < 5; i++)
-            AnimatedBuilder(
-              animation: _pop,
-              builder: (_, child) => Transform.scale(
-                scale: i == level - 1 ? 1 + 0.5 * sin(_pop.value * pi) : 1,
-                child: child,
-              ),
-              child: PxIcon('bolt', size: 12, color: i < level ? p.lime : cardIconInk(context, p, 0.2, 0.5)),
-            ),
         ],
       ),
     );
@@ -1297,7 +1224,7 @@ String lastDateText(String date) {
 String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) =>
     last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(' · ');
 
-/// The ink of a quiet card icon (edit, trash, star, an unlit bolt): [dark]
+/// The ink of a quiet card icon (edit, trash, star): [dark]
 /// alpha in the dark theme, a stronger [light] alpha in the light theme,
 /// where the pale background hides a thin ink.
 Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>

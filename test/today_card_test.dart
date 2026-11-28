@@ -201,7 +201,6 @@ void main() {
     await openApp(t, store);
     expect(find.text('19 NOV'), findsOneWidget);
     expect(find.text('102×4 · 72×12'), findsOneWidget);
-    expect(find.byKey(const ValueKey('mastery-row')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('0 / 2 SETS')), findsOneWidget);
     expect(find.textContaining('/ 10'), findsNothing);
     expect(

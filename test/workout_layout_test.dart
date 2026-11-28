@@ -371,7 +371,7 @@ void main() {
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
         final info = rect('card-info');
-        // The tags follow the past-day lines (or the bolts line) at once; the
+        // The tags follow the past-day lines at once; the
         // spare room of the fixed body stays under them.
         final lines = withLast ? rect("last-time-label").bottom : rect("mod-area").top;
         expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
@@ -562,15 +562,12 @@ void _pastDaysTests() {
     expect(find.text('18 NOV'), findsOneWidget);
     final lines = [for (var i = 1; i < 5; i++) find.byKey(ValueKey('past-day-$i')).evaluate().length].fold(1, (a, b) => a + b);
     expect(lines, inInclusiveRange(2, 5));
-    // The sets start at one x on every line; the bolts end the tag row.
+    // The sets start at one x on every line.
     final xs = {for (final e in find.textContaining('102×4').evaluate()) t.getTopLeft(find.byWidget(e.widget)).dx};
     expect(xs.length, 1);
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
     final info = t.getRect(find.byKey(const ValueKey('card-info')));
     expect(info.bottom, lessThanOrEqualTo(body.bottom));
-    final bolts = t.getRect(find.byKey(const ValueKey('mastery-row')));
-    expect(bolts.bottom, lessThanOrEqualTo(info.bottom));
-    expect(bolts.top, greaterThanOrEqualTo(info.top));
     final last = t.getRect(find.byKey(ValueKey('past-day-${lines - 1}')));
     expect(info.top, greaterThanOrEqualTo(last.bottom));
   });

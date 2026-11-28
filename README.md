@@ -56,7 +56,6 @@ The plan is in [docs/app-brief.md](docs/app-brief.md) and
   Levels 5, 10, 15 and 20 open mark colours (D110).
   A recap card shows LAST TIME on the first open after a training day (D97).
   The first day starts with 3 starter moves in Today (D98).
-  Each move has 5 mastery bolts, from its lifetime sets (D99).
   No gear (D38), no streak bonus and no achievements (D34, D35). The XP
   that the streak and achievements gave before stays.
 - **Old-app data:** a one-time upgrade saves a backup file first, then
