@@ -347,13 +347,7 @@ void main() {
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
       testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: tags under the lines, one panel height', (t) async {
-        t.view.physicalSize = const Size(1080, 2370);
-        t.view.devicePixelRatio = 3;
-        t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
-        t.view.displayFeatures = [
-          const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
-        ];
-        addTearDown(t.view.reset);
+        _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
         var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
@@ -376,14 +370,14 @@ void main() {
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
-        final info = rect('card-info'), mastery = rect('mastery-row');
+        final info = rect('card-info');
         // The tags follow the past-day lines (or the bolts line) at once; the
         // spare room of the fixed body stays under them.
-        final lines = withLast ? rect('last-time-label').bottom : mastery.bottom;
+        final lines = withLast ? rect("last-time-label").bottom : rect("mod-area").top;
         expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
         expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards).
-        expect(rect('exercise-part').top, moreOrLessEquals(382, epsilon: 4));
+        expect(rect('exercise-part').top, moreOrLessEquals(371, epsilon: 4));
         expect(t.takeException(), isNull);
       });
     }
@@ -509,32 +503,36 @@ Future<LogStore> _openAppKeepView(WidgetTester t) async {
   return store;
 }
 
-/// The 360 x 790 dp phone (dpr 3, camera hole in the middle of the top).
+/// The real 360 x 790.67 dp phone: dpr 3, immersive (no bottom inset), a top
+/// cut-out inset of 40 dp with a centre camera hole (the top bar is 57 dp).
 void _phone360(WidgetTester t) {
-  t.view.physicalSize = const Size(1080, 2370);
+  t.view.physicalSize = const Size(1080, 2372);
   t.view.devicePixelRatio = 3;
-  t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
+  t.view.padding = const FakeViewPadding(top: 120);
   t.view.displayFeatures = [
     const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
   ];
   addTearDown(t.view.reset);
 }
 
-/// Opens a weighted card with [days] past days (14, 16, 18 Nov..) on the 360 phone.
+/// Opens a weighted card with [days] past days on the 360 phone; [otherSets]
+/// puts the past days on another variation of the move, with that many sets.
 /// Returns the body height and the floor band between the scene and the card.
-Future<(double, double)> _pastDaysCard(WidgetTester t, int days) async {
+Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets}) async {
   _phone360(t);
   final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
   SharedPreferences.setMockInitialValues(prefs0);
   var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-  final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id));
+  final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id) && g.variants.length > 1);
   final id = store.variantFor(g).id;
+  final past = otherSets == null ? id : g.variants.firstWhere((v) => v.id != id).id;
+  final n = otherSets ?? 3;
   prefs0['sessions_v3'] = jsonEncode({
     for (var i = 0; i < days; i++)
-      '2026-11-${18 - 2 * i}': {
+      '2026-11-${18 - i}': {
         'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
         'exercises': [
-          {'exerciseId': id, 'sets': 3, 'log': [for (var k = 0; k < 3; k++) {'kg': 102.5 - k, 'reps': 4 + k}]},
+          {'exerciseId': past, 'sets': n, 'log': [for (var k = 0; k < n; k++) {'kg': 102 - k, 'reps': 4 + k}]},
         ],
       },
   });
@@ -553,22 +551,36 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days) async {
 }
 
 void _pastDaysTests() {
-  testWidgets('card with 3 past days on a 360 x 790 dp phone: 3 date lines, one body height, floor band under 16 dp', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no floor band, one body height for 0, 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
-    final (h3, band3) = await _pastDaysCard(t, 3);
-    expect(h3, h0, reason: 'one body height for 0 and 3 days');
-    expect(band3, lessThan(16));
+    final (h1, band1) = await _pastDaysCard(t, 1);
+    final (h5, band5) = await _pastDaysCard(t, 5);
+    expect([band0, band1, band5], [0, 0, 0]);
+    expect(h1, h0);
+    expect(h5, h0, reason: 'one body height whatever the number of days');
     expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
-    expect(find.byKey(const ValueKey('past-day-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('past-day-2')), findsOneWidget);
-    expect(find.text('LAST · 18 NOV'), findsOneWidget);
-    expect(find.text('16 NOV'), findsOneWidget);
-    expect(find.text('14 NOV'), findsOneWidget);
-    expect(find.byKey(const ValueKey('mastery-row')), findsOneWidget);
-    // The tags sit under the last line, whole in the body.
+    expect(find.text('18 NOV'), findsOneWidget);
+    final lines = [for (var i = 1; i < 5; i++) find.byKey(ValueKey('past-day-$i')).evaluate().length].fold(1, (a, b) => a + b);
+    expect(lines, inInclusiveRange(2, 5));
+    // The sets start at one x on every line; the bolts end the tag row.
+    final xs = {for (final e in find.textContaining('102×4').evaluate()) t.getTopLeft(find.byWidget(e.widget)).dx};
+    expect(xs.length, 1);
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
     final info = t.getRect(find.byKey(const ValueKey('card-info')));
     expect(info.bottom, lessThanOrEqualTo(body.bottom));
-    expect(info.top, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('past-day-2'))).bottom));
+    final bolts = t.getRect(find.byKey(const ValueKey('mastery-row')));
+    expect(bolts.bottom, lessThanOrEqualTo(info.bottom));
+    expect(bolts.top, greaterThanOrEqualTo(info.top));
+    final last = t.getRect(find.byKey(ValueKey('past-day-${lines - 1}')));
+    expect(info.top, greaterThanOrEqualTo(last.bottom));
+  });
+
+  testWidgets('a past day of another variation with 4 sets shows all its sets whole on 360 dp', (t) async {
+    await _pastDaysCard(t, 2, otherSets: 4);
+    final sets = find.byKey(const ValueKey('last-time-sets'));
+    expect(find.text('102×4 · 101×5 · 100×6 · 99×7'), findsWidgets);
+    final line = t.getRect(find.byKey(const ValueKey('mod-area')));
+    expect(t.getRect(sets).right, lessThanOrEqualTo(line.right));
+    expect(t.getSize(sets).height, lessThan(26));
   });
 }
