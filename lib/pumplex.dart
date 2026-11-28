@@ -350,6 +350,64 @@ class _BrutalButtonState extends State<BrutalButton> {
   }
 }
 
+/// The press animation of [BrutalButton] for any other tap target: the child
+/// moves [shift] dp down-right (into its hard shadow) while a finger is on it.
+/// Use it in place of a bare GestureDetector on every button-like control.
+class Pressable extends StatefulWidget {
+  const Pressable({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.onLongPress,
+    this.shift = 3,
+    this.haptic = true,
+    this.behavior = HitTestBehavior.opaque,
+  });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final double shift;
+  final bool haptic;
+  final HitTestBehavior behavior;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (mounted && _down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null || widget.onLongPress != null;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final d = _down ? widget.shift : 0.0;
+    return GestureDetector(
+      behavior: widget.behavior,
+      onTapDown: enabled ? (_) => _set(true) : null,
+      onTapUp: enabled ? (_) => _set(false) : null,
+      onTapCancel: enabled ? () => _set(false) : null,
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              if (widget.haptic) HapticFeedback.selectionClick();
+              widget.onTap!();
+            },
+      onLongPress: widget.onLongPress,
+      child: AnimatedContainer(
+        duration: still ? Duration.zero : const Duration(milliseconds: 90),
+        transform: Matrix4.translationValues(d, d, 0),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _SlideGradient extends GradientTransform {
   const _SlideGradient(this.t);
 
