@@ -1156,7 +1156,7 @@ class _EmptySlot extends StatelessWidget {
                         border: Border.all(color: p.ink, width: 3),
                         boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
                       ),
-                      child: Text('?', style: display(40, p.pink)),
+                      child: Text('?', style: display(40, p.accentText(p.pink))),
                     ),
                     Positioned(
                       left: -8,

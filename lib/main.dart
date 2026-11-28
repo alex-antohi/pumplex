@@ -962,7 +962,7 @@ class _TopLevel extends StatelessWidget {
       // bar's tight box says so.
       child: SizedBox(height: 44, child: Row(
         children: [
-          Text(t('level.short', {'n': l.level}), style: display(16, p.pink)),
+          Text(t('level.short', {'n': l.level}), style: display(16, p.accentText(p.pink))),
           const SizedBox(width: 8),
           Expanded(
             child: Container(
