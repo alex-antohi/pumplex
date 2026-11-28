@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,7 +13,7 @@ import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
-import 'package:gym_app/pumplex.dart' show PickChip;
+import 'package:gym_app/pumplex.dart' show MegaText, PickChip;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
@@ -228,19 +229,58 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('top bar: no dead band above the logo; content starts 2 dp under the inset', (t) async {
+  /// The owner's phone, 360 x 790 dp, 40 dp inset, with [cuts] as cut-outs (dp).
+  Future<double> cutPhone(WidgetTester t, List<Rect> cuts) async {
     await _openApp(t);
-    final inset = 110 / 2.75; // 40 dp in this test phone
-    final logo = t.getRect(find.text('PUMPLEX').first);
-    final title = t.getRect(find.byKey(const ValueKey('top-title')));
+    t.view.physicalSize = const Size(1080, 2370);
+    t.view.devicePixelRatio = 3;
+    t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
+    t.view.displayFeatures = [
+      for (final c in cuts)
+        DisplayFeature(
+          bounds: Rect.fromLTRB(c.left * 3, c.top * 3, c.right * 3, c.bottom * 3),
+          type: DisplayFeatureType.cutout,
+          state: DisplayFeatureState.unknown,
+        ),
+    ];
+    await _frames(t, 6);
+    return t.getRect(find.byType(WorkoutView)).top - 6; // the bar's height
+  }
+
+  testWidgets('top bar: a centre camera hole: the content sits in the inset, clear of the hole', (t) async {
+    final bar = await cutPhone(t, [const Rect.fromLTRB(168, 0, 192, 40)]);
+    const gap = Rect.fromLTRB(160, -100, 200, 200);
+    final logo = t.getRect(find.byType(MegaText).first);
     final level = t.getRect(find.byKey(const ValueKey('top-level')));
-    // Never above the inset; the logo text sits within a few dp of it.
-    expect(logo.top, greaterThanOrEqualTo(inset));
-    expect(logo.top, lessThan(inset + 12));
-    expect(title.top, greaterThanOrEqualTo(inset));
-    expect(level.top, greaterThan(logo.top));
+    final title = find.byKey(const ValueKey('top-title'));
+    for (final r in [logo, level, if (title.evaluate().isNotEmpty) t.getRect(title)]) {
+      expect(r.overlaps(gap), isFalse, reason: '$r');
+      expect(r.left, greaterThanOrEqualTo(0));
+      expect(r.right, lessThanOrEqualTo(360));
+    }
+    expect(logo.top, lessThan(40)); // in the inset height
+    expect(level.top, lessThan(40));
+    expect(level.height, greaterThanOrEqualTo(44));
+    expect(bar, greaterThanOrEqualTo(42));
+    // ignore: avoid_print
+    print('hole bar height: $bar dp');
     expect(t.takeException(), isNull);
   });
+
+  for (final (name, cuts) in [
+    ('a wide notch', [const Rect.fromLTRB(110, 0, 250, 40)]),
+    ('no cut-out', <Rect>[]),
+    ('a corner hole', [const Rect.fromLTRB(10, 0, 40, 40)]),
+  ]) {
+    testWidgets('top bar: $name: the content stays below the inset', (t) async {
+      final bar = await cutPhone(t, cuts);
+      expect(t.getRect(find.byType(MegaText).first).top, greaterThanOrEqualTo(40));
+      expect(t.getRect(find.byKey(const ValueKey('top-title'))).top, greaterThanOrEqualTo(40));
+      // ignore: avoid_print
+      print('$name bar height: $bar dp');
+      expect(t.takeException(), isNull);
+    });
+  }
 
   test('workout layout: the fixed chip area fits the card with the most chip rows (D79)', () {
     var most = 0;

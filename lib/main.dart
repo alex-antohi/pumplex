@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show DisplayFeatureType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -788,8 +789,88 @@ class _TopBar extends StatelessWidget {
   /// Shown in place of [info] (the workout's level and XP bar).
   final Widget? level;
 
+  /// The one centre camera hole at the top, if the phone has exactly that:
+  /// narrow, and with room for the content on both sides. Null otherwise.
+  static Rect? _hole(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final cuts = MediaQuery.displayFeaturesOf(context).where((f) => f.type == DisplayFeatureType.cutout).toList();
+    if (cuts.length != 1) return null;
+    // The docs say logical pixels, but some engines report physical ones. A
+    // hole cannot reach past the right edge in dp, so scale those down.
+    var r = cuts.single.bounds;
+    if (r.right > w) {
+      final k = MediaQuery.devicePixelRatioOf(context);
+      r = Rect.fromLTRB(r.left / k, r.top / k, r.right / k, r.bottom / k);
+    }
+    if (r.top > 0 || r.width >= w / 3 || r.left < 120 || w - r.right < 120) return null;
+    return r;
+  }
+
+  /// With a centre hole the content sits in the inset height: the logo and
+  /// the title left of the hole, the level (or info) right of it.
+  Widget _holeBar(BuildContext context, Rect hole) {
+    final p = Pal.of(context);
+    final w = MediaQuery.sizeOf(context).width;
+    final left = hole.left - 8 - 14; // the left part, inside the 14 dp padding
+    final gap = hole.width + 16;
+    return Container(
+      constraints: BoxConstraints(minHeight: hole.bottom + 2),
+      decoration: BoxDecoration(
+        color: p.panel,
+        border: Border(bottom: BorderSide(color: p.ink, width: 5)),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 2, 2, 6),
+      child: SizedBox(
+        height: 44,
+        width: w - 16,
+        child: Row(
+          children: [
+            SizedBox(
+              width: left,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const MegaText('PUMPLEX', size: 30),
+                  if (title != null)
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) => box.maxWidth < 40
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Text(
+                                  title!.toUpperCase(),
+                                  key: const ValueKey('top-title'),
+                                  textAlign: TextAlign.right,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: mono(11, p.ink),
+                                ),
+                              ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(width: gap),
+            Expanded(
+              child: level ??
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hole = _hole(context);
+    if (hole != null) return _holeBar(context, hole);
     final p = Pal.of(context);
     return Container(
       decoration: BoxDecoration(
@@ -873,7 +954,9 @@ class _TopLevel extends StatelessWidget {
       key: const ValueKey('top-level'),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Row(
+      // 44 dp tall when the bar gives room (centre-hole bar); 18 dp when the
+      // bar's tight box says so.
+      child: SizedBox(height: 44, child: Row(
         children: [
           Text(t('level.short', {'n': l.level}), style: display(16, p.pink)),
           const SizedBox(width: 8),
@@ -894,7 +977,7 @@ class _TopLevel extends StatelessWidget {
           PxIcon('next', size: 12, color: p.ink),
           const SizedBox(width: 4),
         ],
-      ),
+      )),
     );
   }
 }
