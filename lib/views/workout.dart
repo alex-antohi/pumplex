@@ -28,6 +28,7 @@ import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/rules.dart' show masteryLevel, masterySets;
 import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
@@ -262,6 +263,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           full: exerciseCatalog.byKey[e.card.key] ?? e.card,
           v: e.exercise,
           favorite: store.isFavorite(e.id),
+          lifetime: store.lifetimeSets(e.id),
           hard: store.isHard(e.exercise),
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
@@ -792,6 +794,7 @@ class _ExerciseText extends StatelessWidget {
     required this.full,
     required this.v,
     required this.favorite,
+    this.lifetime = 0,
     this.hard = false,
     required this.onStar,
     required this.onPick,
@@ -811,6 +814,9 @@ class _ExerciseText extends StatelessWidget {
   /// The exercise picked.
   final CatalogExercise v;
   final bool favorite;
+
+  /// Lifetime sets of the move (D99).
+  final int lifetime;
 
   /// Above your mode (D89): a HARD badge by the title.
   final bool hard;
@@ -933,6 +939,7 @@ class _ExerciseText extends StatelessWidget {
               ),
             ),
           ),
+          _MasteryRow(lifetime),
         ],
       ),
     );
@@ -977,6 +984,73 @@ class _ExerciseText extends StatelessWidget {
       opacity: off ? 0.3 : jump ? 0.7 : 1,
       enabled: !off,
       onTap: target == null ? null : () => onPick(target.v.id),
+    );
+  }
+}
+
+/// The mastery row (D99): 5 bolts that light at 10, 50, 100, 250 and 500
+/// lifetime sets of the move. The newest bolt pops when the level goes up.
+class _MasteryRow extends StatefulWidget {
+  const _MasteryRow(this.sets);
+
+  final int sets;
+
+  @override
+  State<_MasteryRow> createState() => _MasteryRowState();
+}
+
+class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderStateMixin {
+  late final AnimationController _pop = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+
+  @override
+  void didUpdateWidget(_MasteryRow old) {
+    super.didUpdateWidget(old);
+    if (masteryLevel(widget.sets) > masteryLevel(old.sets)) {
+      HapticFeedback.heavyImpact();
+      if (!MediaQuery.disableAnimationsOf(context)) _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final sets = widget.sets, level = masteryLevel(sets);
+    return Padding(
+      key: const ValueKey('mastery-row'),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+      child: Row(
+        children: [
+          Text(t('mastery.label'), style: mono(10.5, p.inkSoft)),
+          const SizedBox(width: 8),
+          for (var i = 0; i < 5; i++)
+            AnimatedBuilder(
+              animation: _pop,
+              builder: (_, child) => Transform.scale(
+                scale: i == level - 1 ? 1 + 0.5 * sin(_pop.value * pi) : 1,
+                child: child,
+              ),
+              child: PxIcon('bolt', size: 18, color: i < level ? p.lime : p.ink.withValues(alpha: 0.2)),
+            ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              level >= 5
+                  ? t('mastery.max', {'sets': sets})
+                  : t('mastery.count', {'sets': sets, 'next': masterySets[level]}),
+              key: const ValueKey('mastery-count'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: mono(10.5, p.inkSoft),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

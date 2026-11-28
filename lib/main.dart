@@ -349,6 +349,7 @@ class _GameShellState extends State<GameShell> {
     _saveDraft();
     final first = !_editing;
     _editing = false;
+    if (first) _store.seedStarterToday();
     _go(Scene.workout);
     if (first) {
       celebratePr(

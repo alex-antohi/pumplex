@@ -757,6 +757,40 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The starter Today (D98): the first setup gives an empty Today 3
+  /// exercises. Moves go best first (rank); a move counts when its body
+  /// part is not taken; the variation fits the lit gear, with the lowest
+  /// score and not HARD for the mode when one exists. Only when no session
+  /// has sets and Today is empty. No notify: the caller does it.
+  void seedStarterToday() {
+    if (todayIds.isNotEmpty || _sessions.values.any((s) => s.exercises.any((e) => e.sets > 0))) return;
+    final moves = [...exerciseCatalog.groups]..sort((a, b) => a.rank - b.rank);
+    final parts = <String>{}, pick = <String>[];
+    for (final g in moves) {
+      final part = bodyPartOf(g.variants.first.muscle)?.id;
+      if (part == null || parts.contains(part)) continue;
+      final fit = [for (final v in g.variants) if (fitsMyGear(v)) v]..sort((a, b) => (a.score ?? 3) - (b.score ?? 3));
+      if (fit.isEmpty) continue;
+      parts.add(part);
+      pick.add((fit.where((v) => !isHard(v)).firstOrNull ?? fit.first).id);
+      if (pick.length == 3) break;
+    }
+    _addToToday(pick);
+  }
+
+  /// All the sets of every exercise of the same move as [id], on every day
+  /// (D99). A forged move counts by its own id.
+  int lifetimeSets(String id) {
+    final key = exerciseCatalog.groupKeyOf(id);
+    var n = 0;
+    for (final s in _sessions.values) {
+      for (final e in s.exercises) {
+        if (e.sets > 0 && exerciseCatalog.groupKeyOf(e.exerciseId) == key) n += e.sets;
+      }
+    }
+    return n;
+  }
+
   /// A modifier chip on the card of exercise [from] picked exercise [to]
   /// (D55). On a Today card the chip changes that card's variation: [to]
   /// takes the place of [from] in Today. When [to] is in Today already, the

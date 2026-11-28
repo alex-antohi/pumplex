@@ -165,3 +165,11 @@ const maxHeightScale = (64 + 4) / 64;
 /// Native sprite size in pixels (docs/moodboard/README.md).
 const spriteWidth = 52;
 const spriteHeight = 64;
+
+// ------------------------------------------------------------- mastery (D99)
+
+/// The lifetime sets of a move that light each of the 5 bolts.
+const masterySets = [10, 50, 100, 250, 500];
+
+/// The mastery level (0 to 5) of a move with [sets] lifetime sets.
+int masteryLevel(int sets) => masterySets.where((m) => sets >= m).length;
