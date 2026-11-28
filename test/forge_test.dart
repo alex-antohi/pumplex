@@ -85,6 +85,23 @@ void main() {
     expect((kept.single as Map).containsKey('name'), isFalse);
   });
 
+  test('the backup holds the forged moves; an older file with none keeps the ones on the phone (D78)', () async {
+    final store = await _store();
+    final move = store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', null);
+    final file = store.backupJson();
+    expect((jsonDecode(file) as Map)[LogStore.forgedKey], hasLength(1));
+    // An older file (no forged moves) leaves the phone's forged moves.
+    final old = (jsonDecode(file) as Map)..remove(LogStore.forgedKey);
+    await store.importBackup(jsonEncode(old));
+    expect(store.forgedById(move.id), isNotNull);
+    // The file brings a melted move back.
+    store.meltForged(move.id);
+    expect(store.forged, isEmpty);
+    await store.importBackup(file);
+    expect(store.forgedById(move.id), isNotNull);
+    expect(exerciseCatalog.byId[move.id], isNotNull);
+  });
+
   test('migration: an older forged move with an English name gets its words back and loses the name', () async {
     final old = ForgedMove.fromJson({'id': 'custom_1', 'name': 'Kettlebell Wrist curl', 'muscle': 'forearms'});
     expect(old.words, {'tool.kettlebell', 'move.wristcurl'});
