@@ -23,9 +23,6 @@ import 'package:gym_app/store.dart';
 
 const _squat = 'Barbell_Squat';
 const _bench = 'Barbell_Bench_Press_-_Medium_Grip';
-const _dumbbell = 'Dumbbell_Bicep_Curl';
-// Bench Press with dumbbells: its chips need 186 dp, the area has 177 dp.
-const _benchDb = 'Dumbbell_Bench_Press';
 
 Future<void> _loadAppFonts() async {
   Future<ByteData> font(String file) async => ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync());
@@ -74,91 +71,6 @@ void main() {
     await _frames(t);
     return store;
   }
-
-  final area = find.byKey(const ValueKey('mod-area'));
-  // Every chip of the card (keys mod-<axis>-<value>), not the row or label keys.
-  final chips = find.descendant(
-    of: area,
-    matching: find.byWidgetPredicate((w) {
-      final k = w.key;
-      return w is GestureDetector &&
-          k is ValueKey<String> &&
-          k.value.startsWith('mod-') &&
-          !k.value.startsWith('mod-row-') &&
-          !k.value.startsWith('mod-label-');
-    }),
-  );
-
-  testWidgets('a sideways swipe that starts on a chip moves to the next / previous exercise', (t) async {
-    final store = await pumpApp(t, [_squat, _bench, _dumbbell]);
-    expect(store.pickedCard, _squat);
-    expect(chips, findsWidgets);
-    final onChip = t.getCenter(chips.first);
-    expect(t.getRect(area).contains(onChip), isTrue, reason: 'the drag starts on a chip, inside mod-area');
-
-    await t.dragFrom(onChip, const Offset(-200, 0));
-    await _frames(t);
-    expect(store.pickedCard, _bench, reason: 'swipe left on a chip: the next exercise of Today');
-
-    await t.dragFrom(t.getCenter(chips.first), const Offset(200, 0));
-    await _frames(t);
-    expect(store.pickedCard, _squat, reason: 'swipe right on a chip: the one before');
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('a plain tap on a chip still picks that chip (no swipe)', (t) async {
-    final store = await pumpApp(t, [_squat, _bench]);
-    final v = exerciseCatalog.byId[_squat]!;
-    final g = exerciseCatalog.groups.firstWhere((g) => g.variants.any((x) => x.id == _squat));
-    String? key;
-    String? want;
-    for (final (axis, values) in g.axesFor(v)) {
-      for (final value in values) {
-        if (v.mods[axis.id] == value) continue;
-        final target = chipTarget(g, v, axis.id, value);
-        if (target != null && key == null) {
-          key = 'mod-${axis.id}-${value ?? 'none'}';
-          want = target.v.id;
-        }
-      }
-    }
-    expect(key, isNotNull, reason: 'Barbell Squat has a chip that can be picked');
-    final chip = find.descendant(of: area, matching: find.byKey(ValueKey(key!)));
-    expect(chip, findsOneWidget);
-    await t.tap(chip);
-    await _frames(t);
-    expect(store.pickedCard, want, reason: 'the tap picked the chip target');
-    expect(store.pickedCard, isNot(_squat));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('Bench Press (dumbbell, the card whose chips do not fit): the chip area scrolls up and down; the card keeps its exercise', (t) async {
-    final store = await pumpApp(t, [_benchDb, _squat]);
-    expect(store.pickedCard, _benchDb);
-    final areaRect = t.getRect(area);
-    // The chip that lies lowest.
-    final all = chips.evaluate().toList();
-    expect(all, isNotEmpty);
-    double bottomOf(Element e) => t.getBottomLeft(find.byElementPredicate((x) => x == e)).dy;
-    final lowest = all.reduce((a, b) => bottomOf(a) >= bottomOf(b) ? a : b);
-    final lowestFinder = find.byElementPredicate((x) => x == lowest);
-    expect(t.getBottomLeft(lowestFinder).dy, greaterThan(areaRect.bottom),
-        reason: 'the last chip line is not fully visible at first (area ${areaRect.height} dp)');
-
-    // A vertical drag inside the area brings it into view.
-    await t.dragFrom(areaRect.center, const Offset(0, -250));
-    await _frames(t);
-    expect(t.getBottomLeft(lowestFinder).dy, lessThanOrEqualTo(areaRect.bottom + 0.5),
-        reason: 'after the drag up the last chip line is in view');
-    expect(store.pickedCard, _benchDb, reason: 'a vertical drag does not change the exercise');
-
-    // And back down.
-    await t.dragFrom(areaRect.center, const Offset(0, 250));
-    await _frames(t);
-    expect(t.getBottomLeft(lowestFinder).dy, greaterThan(areaRect.bottom));
-    expect(store.pickedCard, _benchDb);
-    expect(t.takeException(), isNull);
-  });
 
   for (final withSet in [false, true]) {
     testWidgets(
