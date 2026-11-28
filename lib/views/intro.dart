@@ -35,10 +35,22 @@ const freezeFilter = ColorFilter.matrix([
 ]);
 
 class IntroCard extends StatefulWidget {
-  const IntroCard({super.key, required this.spec, required this.onDone, this.hold = introHold});
+  const IntroCard({
+    super.key,
+    required this.spec,
+    required this.onDone,
+    this.hold = introHold,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final IntroSpec spec;
   final VoidCallback onDone;
+
+  /// An optional button under the card (D110): a tap runs [onAction]. A tap
+  /// anywhere else still closes the card.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   /// How long the card shows before it closes by itself.
   final Duration hold;
@@ -82,7 +94,7 @@ class _IntroCardState extends State<IntroCard> with SingleTickerProviderStateMix
     // An opaque tap target over the whole view: a tap only closes the card.
     // It is in the tree from the first frame (the slam) to the last, so no
     // pointer that goes down while it shows reaches the world under it.
-    return GestureDetector(
+    final card = GestureDetector(
       key: const ValueKey('intro-card'),
       behavior: HitTestBehavior.opaque,
       onTap: widget.onDone,
@@ -148,8 +160,9 @@ class _IntroCardState extends State<IntroCard> with SingleTickerProviderStateMix
                                   fit: BoxFit.scaleDown,
                                   child: Text(
                                     s.subtitle.toUpperCase(),
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     softWrap: false,
+                                    textAlign: TextAlign.center,
                                     style: display(17, s.color).copyWith(letterSpacing: 1.2),
                                   ),
                                 ),
@@ -167,6 +180,27 @@ class _IntroCardState extends State<IntroCard> with SingleTickerProviderStateMix
         ),
       ),
       ),
+    );
+    final label = widget.actionLabel;
+    if (label == null) return card;
+    // The one button (D110): outside the tap-to-close layer, so it gets its own tap.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        card,
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 120),
+            child: BrutalButton(
+              key: const ValueKey('intro-action'),
+              color: s.color,
+              onTap: widget.onAction,
+              child: Text(label, style: display(20, kNight)),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

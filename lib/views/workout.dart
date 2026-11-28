@@ -247,6 +247,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               hitLabel: '${area.hint}: one working set. Hold to take one back.',
               onHit: e == null ? null : _hit,
               onUndo: e == null ? null : _undo,
+              ink: inkColors[store.profile?.ink],
             ),
           ),
           // More sets than mark spots (the arcade has its own counter).

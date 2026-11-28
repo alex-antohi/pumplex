@@ -13,6 +13,7 @@ import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
+import 'views/ink_row.dart';
 import 'views/intro.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
@@ -239,11 +240,11 @@ class _GameShellState extends State<GameShell> {
   int _sessionIndex = 0;
 
   /// Opens the lifter profile: the workout shrinks (D59).
-  void _openLifter() => setState(() {
+  void _openLifter({int prop = 0}) => setState(() {
         _resetDraft();
         _lifter = true;
         _focus = _Focus.lifter;
-        _prop = 0;
+        _prop = prop;
         _sessionIndex = 0;
         _head = false;
       });
@@ -295,6 +296,12 @@ class _GameShellState extends State<GameShell> {
           setState(() => _areaId = id);
           _saveDraft();
         },
+        inkRow: InkRow(
+          level: levelFor(_store.totalXp).level,
+          ink: _store.profile?.ink ?? 'natural',
+          areaId: _areaId,
+          onPick: _store.setInk,
+        ),
       );
 
   /// The day open in full in the past sessions (D59), else null.
@@ -388,13 +395,16 @@ class _GameShellState extends State<GameShell> {
     final after = levelFor(_store.totalXp).level;
     if (after > before) {
       HapticFeedback.heavyImpact();
+      final newInk = inkAtLevel(after);
+      final inkLine = newInk == null ? null : t('level.newInk', {'ink': t('ink.$newInk')});
+      final titleLine = isTitleLevel(after) ? t('level.newTitle', {'title': levelTitle(after).toUpperCase()}) : null;
       _showIntro((
         title: t('level.up', {'n': after}),
-        subtitle: isTitleLevel(after)
-            ? t('level.newTitle', {'title': levelTitle(after).toUpperCase()})
+        subtitle: [titleLine, inkLine].whereType<String>().isNotEmpty
+            ? [titleLine, inkLine].whereType<String>().join('\n')
             : levelUpLines[after % 5],
         color: Pal.of(context).pink,
-      ));
+      ), hold: inkLine == null ? null : const Duration(seconds: 4), seeInk: inkLine != null);
     }
     setState(() {});
   }
@@ -408,8 +418,12 @@ class _GameShellState extends State<GameShell> {
 
   Duration _introHold = introHold;
 
-  void _showIntro(IntroSpec spec, {Duration? hold}) => setState(() {
+  /// The card has the SEE IT button (D110): it opens the AREA property.
+  bool _introSeeInk = false;
+
+  void _showIntro(IntroSpec spec, {Duration? hold, bool seeInk = false}) => setState(() {
         _intro = spec;
+        _introSeeInk = seeInk;
         _introHold = hold ?? (spec.subtitle.isEmpty ? introHold : const Duration(milliseconds: 2600));
         _introRun++;
       });
@@ -440,6 +454,13 @@ class _GameShellState extends State<GameShell> {
         spec: _intro!,
         hold: _introHold,
         onDone: () => setState(() => _intro = null),
+        actionLabel: _introSeeInk ? t('level.see') : null,
+        onAction: _introSeeInk
+            ? () {
+                setState(() => _intro = null);
+                _openLifter(prop: lifterProps.indexOf(Scene.area));
+              }
+            : null,
       );
 
   // ------------------------------------------------------------------ build
