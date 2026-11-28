@@ -1,9 +1,9 @@
 // The burst text in the world (D95): how long it shows and its outline.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pumplex/game/area_art.dart';
-import 'package:pumplex/pumplex.dart';
-import 'package:pumplex/views/area_scene.dart';
+import 'package:gym_app/game/area_art.dart';
+import 'package:gym_app/pumplex.dart';
+import 'package:gym_app/views/area_scene.dart';
 
 void main() {
   test('the burst text outlives the burst picture and ends before the hit animation', () {
