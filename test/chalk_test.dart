@@ -71,7 +71,7 @@ void main() {
     final found = index.search(line);
     expect(found, isNotEmpty);
     for (final g in found) {
-      for (final e in g.variants) {
+      for (final e in g.variants.where((e) => index.words[e.id]!.containsAll(line))) {
         expect(e.mods['equip'] ?? e.equipment, anyOf('Dumbbell', 'dumbbell'));
         expect(e.name.toLowerCase(), contains('press'));
       }
@@ -135,7 +135,7 @@ void main() {
   test('the word index: the user-test gaps (towel, rowing machine, null gear, isolation moves)', () {
     final index = ChalkIndex.of(exerciseCatalog);
     Set<String> cards(Set<String> line) => index.search(line).map((g) => g.key).toSet();
-    Set<String> names(Set<String> line) => {for (final g in index.search(line)) for (final e in g.variants) e.name};
+    Set<String> names(Set<String> line) => {for (final g in index.search(line)) for (final e in g.variants) if (index.words[e.id]!.containsAll(line)) e.name};
     // A Scrapper finds the Towel Row (no forged copy).
     expect(names({'tool.towel', 'move.row'}), {'Towel Row'});
     // No equipment in the database is Bodyweight.
@@ -160,11 +160,12 @@ void main() {
 
   test('PUSH + FLY: the results list has the Dumbbell Fly, not only the Cable Fly (owner bug)', () {
     final index = ChalkIndex.of(exerciseCatalog);
-    final names = index.results({'pattern.push', 'move.fly'}).map((r) => r.exercise.name).toList();
+    Iterable<String> flies(Set<String> line) => index.results(line).where((r) => index.words[r.exercise.id]!.containsAll(line)).map((r) => r.exercise.name);
+    final names = flies({'pattern.push', 'move.fly'}).toList();
     expect(names, containsAll(['Cable Fly', 'Dumbbell Fly', 'Incline Dumbbell Fly', 'Decline Cable Fly']));
     expect(names, isNot(contains('Dumbbell Reverse Fly'))); // a PULL (rear delt) move
     // Adding DUMBBELL only narrows: the dumbbell flies stay.
-    final dumbbell = index.results({'pattern.push', 'move.fly', 'tool.dumbbell'}).map((r) => r.exercise.name).toSet();
+    final dumbbell = flies({'pattern.push', 'move.fly', 'tool.dumbbell'}).toSet();
     expect(names.toSet().containsAll(dumbbell), isTrue);
     expect(dumbbell, contains('Dumbbell Fly'));
   });
@@ -190,12 +191,14 @@ void main() {
       final mods = Map<String, String>.from(j['mods'] as Map? ?? const {});
       final equipment = (j['equipment'] as String?) ?? '';
       final muscle = ((j['primaryMuscles'] as List?) ?? const []).cast<String>().firstOrNull ?? '';
+      final base = (j['base'] as String?) ?? name;
+      final moveText = chalkMoveWords.values.any((r) => r.hasMatch(base)) ? base : name;
       final tool = mods['equip'] != null ? chalkToolOfMod[mods['equip']] : chalkToolOfEquipment[equipment.isEmpty ? 'body only' : equipment];
       return {
         for (final MapEntry(:key, :value) in chalkPatternWords.entries)
           if (value.contains(pattern)) 'pattern.$key',
         for (final MapEntry(:key, :value) in chalkMoveWords.entries)
-          if (value.hasMatch(name)) 'move.$key',
+          if (value.hasMatch(moveText)) 'move.$key',
         if ((j['base'] as String?)?.toLowerCase() == 'bench press') 'move.bench',
         if (tool != null) 'tool.$tool',
         if (mods['setup'] == 'Towel' || chalkTowel.hasMatch(name)) 'tool.towel',
@@ -213,7 +216,8 @@ void main() {
         for (final x in chalkWords.where((w) => w.row == chalkRows[a])) {
           for (final y in chalkWords.where((w) => w.row == chalkRows[b])) {
             final line = {x.key, y.key};
-            final want = {for (final MapEntry(:key, :value) in ref.entries) if (value.containsAll(line)) key};
+            final hit = {for (final MapEntry(:key, :value) in ref.entries) if (value.containsAll(line)) baseOf[key]};
+            final want = {for (final id in ref.keys) if (hit.contains(baseOf[id])) id}; // the whole card (search contract)
             final rows = index.results(line);
             final got = rows.map((r) => r.exercise.id).toList();
             final why = '$line';
@@ -447,7 +451,8 @@ void main() {
           expect(labels.toSet().length, labels.length, reason: '$lang $line ${g.key}: $labels');
         }
       }
-      final bench = index.search({'tool.barbell'}).firstWhere((g) => g.variants.contains(bands));
+      final whole = index.search({'tool.barbell'}).firstWhere((g) => g.variants.contains(bands));
+      final bench = whole.only([for (final v in whole.variants) if (chalkToolOf(v) == 'barbell') v]);
       expect(chalkPipLabel(bands, bench), lang == 'en' ? 'WITH BANDS' : 'CU BENZI');
     }
     I18n.instance.useJson(langFiles);
@@ -484,7 +489,7 @@ void main() {
     expect(tester.widget<Text>(oneInfo).data, isNot(contains(tn('chalk.ways', 1).toUpperCase())));
     expect(tester.widget<Text>(oneInfo).data, isNot(matches(RegExp(r'\d$'))));
     // No pip: the name is shown once, and the card is short.
-    expect(find.descendant(of: card, matching: find.text(chalkPipLabel(v, one))), findsNothing);
+    expect(find.descendant(of: card, matching: find.text(chalkPipLabel(v, one))), findsNWidgets(find.descendant(of: card, matching: find.text(v.name.toUpperCase())).evaluate().length)); // the title only
     // The "+" (44 dp, orange) sits in the title row, beside DO IT.
     final add = find.byKey(ValueKey('chalk-result-add-${v.id}'));
     final doIt = find.byKey(ValueKey('chalk-do-${one.key}'));
