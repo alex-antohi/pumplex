@@ -347,12 +347,12 @@ class _ForgeScreenState extends State<ForgeScreen> {
                   back: Row(
                     spacing: 10,
                     children: [
-                      BrutalButton(
+                      if (_editing) BrutalButton(
                         key: const ValueKey('forge-back'),
                         small: true,
                         color: p.sky,
-                        onTap: _editing ? _close : _toToday,
-                        child: Text(t(_editing ? 'nav.back' : 'forge.toToday')),
+                        onTap: _close,
+                        child: Text(t('nav.back')),
                       ),
                       if (_editing)
                         BrutalButton(
