@@ -1789,12 +1789,44 @@ void main() {
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)
   });
 
-  testWidgets('the phone back button leaves the app, even from the lifter profile (D60)', (t) async {
+  testWidgets('the phone back button goes one level up in the lifter profile; on the workout it leaves the app (D105)',
+      (t) async {
+    // What the app asks the phone: SystemNavigator.pop = leave the app.
+    final calls = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    bool left() => calls.contains('SystemNavigator.pop');
+
     await _openApp(t);
     await t.tap(find.byKey(const ValueKey('top-level'))); // the level bar opens the lifter profile too
     await _frames(t);
     expect(find.byKey(const ValueKey('tile-session')), findsOneWidget);
-    expect(find.byType(PopScope), findsNothing); // nothing holds the back button
+    expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
+
+    // The head panel is one level under the editor: back closes it first.
+    await t.tap(find.byKey(const ValueKey('creator-head')));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('head-done')), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await _frames(t);
+    expect(find.byKey(const ValueKey('head-done')), findsNothing);
+    expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
+    expect(left(), isFalse);
+
+    // The editor -> the workout, still in the app.
+    await t.binding.handlePopRoute();
+    await _frames(t, 30);
+    expect(find.byKey(const ValueKey('lifter-editor')), findsNothing);
+    expect(find.byKey(const ValueKey('tile-session')), findsNothing);
+    expect(left(), isFalse);
+
+    // The workout is home: back leaves the app (D60).
+    await t.binding.handlePopRoute();
+    await _frames(t);
+    expect(left(), isTrue);
   });
 
   testWidgets('the phone bars are hidden (D81): immersive sticky at start and again on resume', (t) async {

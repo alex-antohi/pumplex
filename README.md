@@ -65,7 +65,7 @@ The plan is in [docs/app-brief.md](docs/app-brief.md) and
   beside it the last-session tile; the lifter editor (the setup screens,
   without BACK / NEXT) takes the rest: swipe it up / down for BODY, CLASS,
   AREA. Changes save at once. Tap the session tile for the sessions carousel.
-  The phone's back button leaves the app.
+  The phone's back button goes one level up in the profile, and leaves the app from the workout (D105).
 - **Design art:** Anton and Space Mono fonts (`assets/fonts`, OFL), pixel
   icons (`assets/icons`), class outfits and area scenes.
 

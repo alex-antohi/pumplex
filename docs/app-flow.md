@@ -175,7 +175,8 @@ There is no hub screen (D49), no bottom bar and no menu (D59). The app opens on 
     tile to get the editor back.
   - There is no lifter card and no GEAR row (D60, D62).
   - Tap the arena tile to make the workout full screen again.
-- **The phone's back button** leaves the app, on every screen (D60).
+- **The phone's back button** goes one level up in the lifter profile (D105): the head panel → the editor,
+  a past day → the list → the editor, the editor → the workout. On the workout and in the first setup it leaves the app (D60).
 
 ### 4.2 Workout
 

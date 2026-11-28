@@ -314,10 +314,17 @@ class _GameShellState extends State<GameShell> {
   /// The past sessions (the list or a day) have the space.
   bool get _inSessions => _lifter && (_focus == _Focus.sessions || _focus == _Focus.session);
 
-  /// One level up in the past sessions: the day → the list → the editor.
+  /// One level up in the lifter profile (D105): the day → the list → the
+  /// editor; the head panel → the editor; the editor → the workout.
   void _profileBack() {
-    if (!_inSessions) return;
-    setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
+    if (!_lifter) return;
+    if (_inSessions) {
+      setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
+    } else if (_head) {
+      setState(() => _head = false);
+    } else {
+      _closeLifter();
+    }
   }
 
   /// Under the minimised workout (D62).
@@ -613,11 +620,12 @@ class _GameShellState extends State<GameShell> {
         ],
       );
 
-  // The phone's back button leaves the app (D60), but in the past sessions
-  // it goes one level up first: the day → the list → the editor.
+  // The phone's back button goes one level up in the lifter profile (D105,
+  // [_profileBack]). On the workout and in the first setup it leaves the
+  // app (D60).
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: !_inSessions,
+        canPop: !_lifter,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) _profileBack();
         },
