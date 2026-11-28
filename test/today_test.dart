@@ -386,7 +386,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 1900)); // a tap would go through it: wait
+      await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
       await _frames(t, 4);
     }
     expect(find.byKey(const ValueKey('copy-day-card')), findsOneWidget);
@@ -418,7 +418,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 1900)); // a tap would go through it: wait
+      await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
       await _frames(t, 4);
     }
     return store;
@@ -523,7 +523,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('world-object')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 1900)); // a tap would go through it: wait
+      await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
       await _frames(t, 4);
     }
     expect(store.todayIds, [a, g]);

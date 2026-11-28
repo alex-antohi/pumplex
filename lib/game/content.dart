@@ -195,8 +195,17 @@ String get pathsKicker => t('class.kicker');
 /// Joke lines for the level-up intro card (one per level, in turn).
 List<String> get levelUpLines => [for (var i = 1; i <= 5; i++) t('levelup.$i')];
 
-/// Level titles (from the design demo, since removed).
-/// Design proposals; one title per level, the last one stays.
-const levelTitleCount = 7;
+/// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.
+const levelTitleLevels = [1, 3, 6, 10, 15, 20, 25, 30, 40, 50];
 
-String levelTitle(int level) => t('title.${level.clamp(1, levelTitleCount)}');
+/// The title of the highest entry at or under [level].
+String levelTitle(int level) {
+  var i = 1;
+  for (var k = 0; k < levelTitleLevels.length; k++) {
+    if (levelTitleLevels[k] <= level) i = k + 1;
+  }
+  return t('title.$i');
+}
+
+/// A level where a new title starts.
+bool isTitleLevel(int level) => levelTitleLevels.contains(level);
