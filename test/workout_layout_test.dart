@@ -441,6 +441,8 @@ void main() {
     store.addSet(squat);
     await _frames(t);
     expect(find.byKey(const ValueKey('log-trail')), findsOneWidget);
+    // The trail does not make the strip higher (D107).
+    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, strip.height);
     final miss = pos().maxScrollExtent;
     // ignore: avoid_print
     print('Barbell Squat, 360 x 790 dp, 2 sets (trail): chip area ${t.getSize(area).height.toStringAsFixed(1)} dp, '

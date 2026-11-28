@@ -112,6 +112,9 @@ void main() {
     await _frames(t, 4);
     expect(store.setLogs(db).single, const SetLog(kg: 2.5, kgTyped: true)); // the set took it
     expect(find.text('SET 1'), findsOneWidget);
+    // The trail shows the set from the first set on (D107).
+    expect(find.byKey(const ValueKey('log-pip-0')), findsOneWidget);
+    expect(find.text('1 · ${pipText(store.setLogs(db).single)}'), findsOneWidget);
     // Steppers: 2.5 kg and 1 rep, saved as typed.
     for (var i = 0; i < 3; i++) {
       await t.tap(find.byKey(const ValueKey('log-kg-plus')));
@@ -230,6 +233,8 @@ void main() {
     // strip takes room from the chip rows above it (seen on a 360 x 790 dp
     // phone: the third chip row was cut).
     final label = t.getSize(find.byKey(const ValueKey('log-set'))).height;
+    // The pip of set 1 shows, and it is not higher than the label (D107).
+    expect(t.getSize(find.byKey(const ValueKey('log-pip-0'))).height, lessThanOrEqualTo(label));
     expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, label + 56);
     expect(t.takeException(), isNull);
   });
