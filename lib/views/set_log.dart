@@ -98,7 +98,7 @@ class _LogStripState extends State<LogStrip> {
                 children: [
                   Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
                   const SizedBox(width: 10),
-                  if (logs.length > 1)
+                  if (logs.isNotEmpty)
                     Expanded(
                       child: SingleChildScrollView(
                         key: const ValueKey('log-trail'),
@@ -115,14 +115,16 @@ class _LogStripState extends State<LogStrip> {
                                   setState(() => _editing = i == logs.length - 1 ? null : i);
                                 },
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                  // As high as the SET n label (15 dp), so the pips do not make
+                                  // the strip higher: 10 dp text, 0.5 dp gaps, 2 dp borders.
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0.5),
                                   decoration: BoxDecoration(
                                     color: i == at ? p.lime : p.panel,
                                     border: Border.all(color: p.ink, width: 2),
                                   ),
                                   child: Text(
                                     '${i + 1} · ${pipText(s)}',
-                                    style: mono(10, s.kgTyped || s.repsTyped ? p.ink : p.inkSoft),
+                                    style: mono(10, s.kgTyped || s.repsTyped ? p.ink : p.inkSoft).copyWith(height: 1),
                                   ),
                                 ),
                               ),
