@@ -282,6 +282,117 @@ void main() {
     });
   }
 
+  for (final (name, cuts) in [
+    ('a centre hole', [const Rect.fromLTRB(168, 0, 192, 40)]),
+    ('no cut-out', <Rect>[]),
+  ]) {
+    testWidgets('top bar: $name: at text scale 1.6 nothing is clipped', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearAllTestValues);
+      final bar = await cutPhone(t, cuts);
+      final level = t.getRect(find.byKey(const ValueKey('top-level')));
+      expect(level.bottom, lessThanOrEqualTo(bar - 5 + 0.01), reason: 'inside the bar, above its 5 dp border');
+      expect(level.right, lessThanOrEqualTo(360));
+      final lvl = t.getRect(find.descendant(of: find.byKey(const ValueKey('top-level')), matching: find.textContaining('5').first));
+      expect(lvl.bottom, lessThanOrEqualTo(level.bottom + 0.01), reason: 'the level text is not cut at the bottom');
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('edit sheet: every chip group starts on a new line; the action texts are centred', (t) async {
+    final store = await _openApp(t);
+    final id = store.carousel.firstWhere((e) => (exerciseCatalog.byKey[e.card.key] ?? e.card).axesFor(e.exercise).length >= 3).id;
+    store.selectExercise(id);
+    await _frames(t, 10);
+    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _frames(t, 10);
+    final tops = [
+      for (final e in find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value.toString().startsWith('mod-row-')).evaluate())
+        t.getRect(find.byWidget(e.widget)).top,
+    ];
+    expect(tops.length, greaterThanOrEqualTo(3));
+    for (var i = 1; i < tops.length; i++) {
+      expect(tops[i], greaterThan(tops[i - 1] + 1), reason: 'group $i is on the line of the group before');
+    }
+    for (final k in ['edit-earlier', 'edit-later', 'edit-swap', 'edit-remove']) {
+      final button = find.byKey(ValueKey(k));
+      final text = find.descendant(of: button, matching: find.byType(Text));
+      expect((t.getCenter(text).dx - t.getCenter(button).dx).abs(), lessThan(6), reason: k);
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  test('chip lines: oneGroupPerLine puts every group on its own line', () {
+    final lines = packChipLines(const [
+      ChipGroupSize(0, [50]),
+      ChipGroupSize(0, [50]),
+      ChipGroupSize(40, [50]),
+    ], 400, oneGroupPerLine: true);
+    expect(lines, [
+      [const ChipSegment(0, 0, 1)],
+      [const ChipSegment(1, 0, 1)],
+      [const ChipSegment(2, 0, 1, label: true)],
+    ]);
+  });
+
+  test('last day: the decimal sign follows the language (62,5 in Romanian)', () {
+    const last = (date: '2026-11-18', log: [SetLog(kg: 62.5, reps: 6), SetLog(kg: 60, reps: 8)], sets: 2, other: null);
+    I18n.instance.useJson(langFiles, lang: 'ro');
+    expect(lastSetsText(last), '62,5×6 · 60×8');
+    I18n.instance.useJson(langFiles, lang: 'en');
+    expect(lastSetsText(last), '62.5×6 · 60×8');
+  });
+
+  for (final weighted in [true, false]) {
+    for (final withLast in [true, false]) {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: no empty band over 32 dp', (t) async {
+        t.view.physicalSize = const Size(1080, 2370);
+        t.view.devicePixelRatio = 3;
+        t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
+        t.view.displayFeatures = [
+          const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
+        ];
+        addTearDown(t.view.reset);
+        final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
+        SharedPreferences.setMockInitialValues(prefs0);
+        var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+        final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id) == weighted);
+        final id = store.variantFor(g).id;
+        if (withLast) {
+          prefs0['sessions_v3'] = jsonEncode({
+            '2026-11-18': {
+              'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
+              'exercises': [
+                {'exerciseId': id, 'sets': 5, 'log': [for (var i = 0; i < 5; i++) {'kg': 62.5, 'reps': 6}]},
+              ],
+            },
+          });
+          SharedPreferences.setMockInitialValues(prefs0);
+          store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+        }
+        store.addToToday(id);
+        store.selectExercise(id);
+        await t.pumpWidget(GymApp(store: store));
+        await _frames(t);
+        Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
+        final info = rect('card-info'), mastery = rect('mastery-row');
+        // The tags end the body; the strip (or, with none, the dots) follows.
+        final next = weighted ? rect('log-strip').top : rect('exercise-counter').top;
+        final under = next - info.bottom, over = info.top - mastery.bottom - (withLast ? 6 : 0);
+        if (weighted) {
+          expect(under, lessThanOrEqualTo(32), reason: 'band under the tags');
+          if (!withLast) expect(over, lessThanOrEqualTo(32), reason: 'band over the tags');
+        } else if (!withLast) {
+          // No strip: the content sits in the middle of the room.
+          expect((under - over).abs(), lessThan(24));
+        }
+        // One panel height for every card (no jump between cards).
+        expect(rect('exercise-part').top, moreOrLessEquals(454, epsilon: 4));
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
+
   test('workout layout: the fixed chip area fits the card with the most chip rows (D79)', () {
     var most = 0;
     for (final g in exerciseCatalog.groups) {
@@ -315,7 +426,9 @@ void main() {
 
   testWidgets('workout layout: on a short screen the chip area scrolls up and down', (t) async {
     _phone(t);
-    t.view.physicalSize = const Size(1080, 1700);
+    t.platformDispatcher.textScaleFactorTestValue = 1.6; // the body is higher than the room
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    t.view.physicalSize = const Size(1080, 1400);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);

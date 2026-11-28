@@ -870,9 +870,13 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hole = _hole(context);
-    if (hole != null) return _holeBar(context, hole);
+    final mq = MediaQuery.of(context);
+    // The bar has fixed heights: its text grows to 1.3 times at most.
+    Widget capped(Widget w) =>
+        MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)), child: w);
+    if (hole != null) return capped(Builder(builder: (context) => _holeBar(context, hole)));
     final p = Pal.of(context);
-    return Container(
+    return capped(Container(
       decoration: BoxDecoration(
         color: p.panel,
         border: Border(bottom: BorderSide(color: p.ink, width: 5)),
@@ -934,7 +938,7 @@ class _TopBar extends StatelessWidget {
           const SizedBox(width: 12, height: 48),
         ],
       ),
-    );
+    ));
   }
 }
 

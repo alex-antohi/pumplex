@@ -159,12 +159,13 @@ class ChipSegment {
   String toString() => 'ChipSegment($group, $from, $to${label ? ', label' : ''})';
 }
 
+/// With [oneGroupPerLine] every group starts a new line.
 /// Packs [groups] in lines [width] wide (D106), in their order. A group goes
 /// on the current line when all of it fits in the room left (after a
 /// [chipGroupGap]); else it starts a new line. A group wider than a full
 /// line starts a new line and wraps chip by chip; its label stays with its
 /// first chip. A chip wider than the line gets a line of its own.
-List<List<ChipSegment>> packChipLines(List<ChipGroupSize> groups, double width) {
+List<List<ChipSegment>> packChipLines(List<ChipGroupSize> groups, double width, {bool oneGroupPerLine = false}) {
   final lines = <List<ChipSegment>>[];
   var line = <ChipSegment>[];
   var used = 0.0;
@@ -178,7 +179,7 @@ List<List<ChipSegment>> packChipLines(List<ChipGroupSize> groups, double width) 
     if (g.chips.isEmpty) continue;
     final whole = g.width;
     final hasLabel = g.label > 0;
-    if (line.isNotEmpty && used + chipGroupGap + whole <= width) {
+    if (!oneGroupPerLine && line.isNotEmpty && used + chipGroupGap + whole <= width) {
       line.add(ChipSegment(gi, 0, g.chips.length, label: hasLabel));
       used += chipGroupGap + whole;
       continue;

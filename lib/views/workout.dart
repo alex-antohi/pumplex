@@ -273,7 +273,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             card: _card(context, e, onCopy: onCopy, past: past, preview: preview),
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
-            strip: e == null || onCopy ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
+            strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
+            stripGap: e == null || onCopy ? stripRoom : 0,
             dots: _dotsRow(context, onCopy, sets, e == null ? null : store.lastDaySets(e.id, sameMove: true)),
           ),
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
@@ -334,6 +335,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onRemove: preview ? null : () => _remove(e),
           last: store.lastDaySets(e.id, sameMove: true),
           onEditCard: preview ? null : () => _editCard(e),
+          bodyExtra: store.isWeighted(e.id) ? 0 : stripRoom,
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
                 HapticFeedback.mediumImpact();
@@ -411,6 +413,7 @@ class _ExercisePanel extends StatelessWidget {
     required this.swipe,
     required this.card,
     this.strip,
+    required this.stripGap,
     required this.dots,
   });
 
@@ -421,6 +424,9 @@ class _ExercisePanel extends StatelessWidget {
   /// The weight and reps strip (D84), between the card and the dots.
   final Widget? strip;
 
+  /// The room kept where the strip is not (the strip is null).
+  final double stripGap;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -428,31 +434,32 @@ class _ExercisePanel extends StatelessWidget {
       left: 0,
       right: 0,
       bottom: 0,
-      // All the room under the world, whatever the card: a short card (an
-      // empty Today) leaves no floor band between the world and the panel.
-      child: SizedBox(
-        height: maxHeight,
+      // As tall as its content (the card body has one fixed height, the
+      // strip's room is kept on a move with no strip), at most all the room
+      // under the world. The room left stays floor: the world's floor colour
+      // shows between the scene and this panel, so no band opens inside the
+      // card.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
         child: DecoratedBox(
           key: const ValueKey('exercise-part'),
           decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 3), // the border
-              Expanded(
+              Flexible(
                 child: swipe(
                   key: const ValueKey('exercise-card'),
                   // The card at the top, the dots at the bottom.
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // Bounded, so a tall card is cut off, not overflowing.
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: card,
-                        ),
-                      ),
-                      ?strip,
+                      Flexible(child: card),
+                      strip ?? SizedBox(height: stripGap),
                       dots,
                       const SizedBox(height: 2),
                     ],
@@ -716,7 +723,8 @@ class ChipFlow {
   /// Measures the chips of [axes] for a chip area [areaWidth] wide (its 14
   /// dp side margins included) with the text styles and the text scale of
   /// [context].
-  factory ChipFlow.of(BuildContext context, List<(ModifierAxis, List<String?>)> axes, double areaWidth) {
+  factory ChipFlow.of(BuildContext context, List<(ModifierAxis, List<String?>)> axes, double areaWidth,
+      {bool oneGroupPerLine = false}) {
     final scaler = MediaQuery.textScalerOf(context);
     final bold = MediaQuery.boldTextOf(context);
     final base = DefaultTextStyle.of(context).style;
@@ -744,7 +752,7 @@ class ChipFlow {
       ));
     }
     // A little slack, so a sum of widths never wraps a line by rounding.
-    final lines = packChipLines(groups, areaWidth - 28 - 0.1);
+    final lines = packChipLines(groups, areaWidth - 28 - 0.1, oneGroupPerLine: oneGroupPerLine);
     final chip = measure('X', chipStyle).height + 2 * (_chipPadY + _chipBorder);
     return ChipFlow(labels, groups, lines, chipFlowHeight(lines.length, header: measure('X', nameStyle).height, chip: chip));
   }
@@ -960,6 +968,7 @@ class _ExerciseText extends StatelessWidget {
     this.onEdit,
     this.last,
     this.onEditCard,
+    this.bodyExtra = 0,
   });
 
   /// The last day with this exercise (null: none).
@@ -967,6 +976,9 @@ class _ExerciseText extends StatelessWidget {
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
+
+  /// More height for the card body: a move with no weight strip has its room.
+  final double bodyExtra;
 
   /// The long-press on the title of a forged move (D78); null otherwise.
   final VoidCallback? onEdit;
@@ -1042,7 +1054,7 @@ class _ExerciseText extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
                   decoration: const BoxDecoration(),
                   onTap: onEditCard!,
-                  icon: PxIcon('edit', size: 24, color: p.ink.withValues(alpha: 0.6)),
+                  icon: PxIcon('edit', size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
                 ),
               if (onRemove != null)
                 IconTapButton(
@@ -1052,7 +1064,7 @@ class _ExerciseText extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
                   decoration: const BoxDecoration(),
                   onTap: onRemove!,
-                  icon: PxIcon('trash', size: 24, color: p.ink.withValues(alpha: 0.6)),
+                  icon: PxIcon('trash', size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
                 ),
               IconTapButton(
                 key: const ValueKey('favorite-star'),
@@ -1063,7 +1075,7 @@ class _ExerciseText extends StatelessWidget {
                 decoration: const BoxDecoration(),
                 onTap: onStar,
                 // Off: still readable (4.8:1 on the floor), not a disabled look.
-                icon: PxIcon('star', size: 30, color: favorite ? p.orange : p.ink.withValues(alpha: 0.5)),
+                icon: PxIcon('star', size: 30, color: favorite ? p.orange : cardIconInk(context, p, 0.5, 0.8)),
               ),
             ],
           ),
@@ -1076,41 +1088,59 @@ class _ExerciseText extends StatelessWidget {
           Flexible(
             child: SizedBox(
               key: const ValueKey('mod-area'),
-              height: cardBodyHeight,
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (last != null)
-                            Expanded(
-                              child: Text(
-                                // Another variation of the move (no day of this one): its name follows.
-                                [
-                                  t('today.lastLabel', {'date': lastDateText(last!.date)}),
-                                  if (exerciseCatalog.byId[last!.other] case final o?) displayName(o).toUpperCase(),
-                                ].join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                key: const ValueKey('last-time-label'),
-                                style: _axisNameStyle(p.inkSoft),
-                              ),
-                            )
-                          else
-                            const Spacer(),
-                          _mastery(),
-                        ],
-                      ),
-                      if (last != null) ...[
-                        const SizedBox(height: 4),
-                        Text(lastSetsText(last!), key: const ValueKey('last-time-sets'), style: mono(15, p.ink)),
+              height: cardBodyHeight + bodyExtra,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (last != null)
+                          Expanded(
+                            child: Text(
+                              // Another variation of the move (no day of this one): its name follows.
+                              [
+                                t('today.lastLabel', {'date': lastDateText(last!.date)}),
+                                if (exerciseCatalog.byId[last!.other] case final o?) displayName(o).toUpperCase(),
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              key: const ValueKey('last-time-label'),
+                              style: _axisNameStyle(p.inkSoft),
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        _mastery(),
                       ],
-                      _info(p),
-                    ],
-                  ),
+                    ),
+                    // The sets and the tags: with no LAST row they sit in the
+                    // middle of the room left, so no band opens under them.
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, box) => SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: box.maxHeight),
+                            child: Align(
+                              alignment: const Alignment(-1, 0.2),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (last != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(lastSetsText(last!), key: const ValueKey('last-time-sets'), style: mono(15, p.ink)),
+                                  ],
+                                  _info(p, top: last != null ? 6 : 0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1126,7 +1156,7 @@ class _ExerciseText extends StatelessWidget {
 
   /// The tool and body · muscle of [v] as read-only chips (no tap, no
   /// lime: nothing to pick).
-  Widget _info(Pal p) {
+  Widget _info(Pal p, {double top = 10}) {
     final tags = ChalkIndex.of(exerciseCatalog).tagsOf(v);
     Widget chip(String id, String label) => Container(
           key: ValueKey(id),
@@ -1136,7 +1166,7 @@ class _ExerciseText extends StatelessWidget {
         );
     return Padding(
       key: const ValueKey('card-info'),
-      padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
+      padding: EdgeInsets.only(top: top),
       child: Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -1197,7 +1227,7 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
                 scale: i == level - 1 ? 1 + 0.5 * sin(_pop.value * pi) : 1,
                 child: child,
               ),
-              child: PxIcon('bolt', size: 12, color: i < level ? p.lime : p.ink.withValues(alpha: 0.2)),
+              child: PxIcon('bolt', size: 12, color: i < level ? p.lime : cardIconInk(context, p, 0.2, 0.5)),
             ),
         ],
       ),
@@ -1208,7 +1238,11 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
 /// The fixed height of the card's body under the title (D79): LAST TIME and
 /// the info line. It stays the same after a set, so the card never jumps; a
 /// long last day scrolls up and down inside it.
-const cardBodyHeight = 150.0;
+const cardBodyHeight = 98.0;
+
+/// The room of the weight strip (D84) when a card has none (a bodyweight
+/// move, COPY A PAST DAY, OPEN CHALK): the panel keeps one height.
+const stripRoom = 81.0;
 
 /// "19 NOV": the day of a last-time date (yyyy-MM-dd).
 String lastDateText(String date) {
@@ -1219,4 +1253,10 @@ String lastDateText(String date) {
 /// The sets of a last day as "102×4 · 72×12"; with no values at all (a
 /// bodyweight move) "3 SETS".
 String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) =>
-    last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map(pipText).join(' · ');
+    last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(' · ');
+
+/// The ink of a quiet card icon (edit, trash, star, an unlit bolt): [dark]
+/// alpha in the dark theme, a stronger [light] alpha in the light theme,
+/// where the pale background hides a thin ink.
+Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>
+    p.ink.withValues(alpha: Theme.of(context).brightness == Brightness.light ? light : dark);

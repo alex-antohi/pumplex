@@ -60,7 +60,7 @@ class ExerciseEditSheet extends StatelessWidget {
           key: ValueKey(key),
           color: color ?? p.sky,
           onTap: onTap,
-          child: Text(label),
+          child: Text(label, textAlign: TextAlign.center),
         );
     return SafeArea(
       child: SingleChildScrollView(
@@ -120,7 +120,7 @@ class ModChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final flow = ChipFlow.of(context, axes, width);
+    final flow = ChipFlow.of(context, axes, width, oneGroupPerLine: true);
     Widget segment(ChipSegment s) {
       final (axis, values) = axes[s.group];
       return Wrap(
