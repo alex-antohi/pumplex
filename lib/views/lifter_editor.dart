@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/model.dart';
+import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'carousel.dart';
@@ -57,7 +58,6 @@ class LifterEditor extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _page(context, box.biggest));
 
   Widget _page(BuildContext context, Size size) {
-    final p = Pal.of(context);
     final scene = lifterProps[prop];
     final stage = stageRect(scene, size, bottomInset: inset, buttons: false);
     final view = switch (scene) {
@@ -106,20 +106,6 @@ class LifterEditor extends StatelessWidget {
       key: ValueKey('lifter-edit-$prop'),
       children: [
         Positioned.fill(child: view),
-        // Which property: body, class, area (swipe up / down).
-        Positioned(
-          right: 4,
-          top: 4,
-          child: IgnorePointer(
-            child: CarouselDots(
-              axis: Axis.vertical,
-              prefix: 'prop',
-              ids: [for (var i = 0; i < lifterProps.length; i++) '$i'],
-              current: '$prop',
-              colorOf: (_) => p.lime,
-            ),
-          ),
-        ),
         // The screen's own lifter (the small workout window has its own).
         Positioned.fromRect(
           rect: stage,
@@ -179,12 +165,74 @@ class LifterPanel extends StatelessWidget {
         child: day == null ? SessionsCard(store: store, onOpen: onOpenSession) : SessionDetail(store: store, session: day),
       );
     }
-    return VerticalCarousel(
-      key: const ValueKey('lifter-editor'),
-      index: prop,
-      count: lifterProps.length,
-      onIndex: onProp,
-      builder: (context, i) => editor(i),
+    return Column(
+      children: [
+        EditorTabs(prop: prop, onProp: onProp),
+        Expanded(
+          child: VerticalCarousel(
+            key: const ValueKey('lifter-editor'),
+            index: prop,
+            count: lifterProps.length,
+            onIndex: onProp,
+            builder: (context, i) => editor(i),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The tab row above the lifter editor: BODY, CLASS, AREA. The shown one is
+/// lit; a tap jumps to a property. Each tab is 48 dp high to tap.
+class EditorTabs extends StatelessWidget {
+  const EditorTabs({super.key, required this.prop, required this.onProp});
+
+  final int prop;
+  final ValueChanged<int> onProp;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final names = [t('editor.body'), t('editor.class'), t('editor.area')];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+      child: Row(
+        children: [
+          for (var i = 0; i < names.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                label: names[i],
+                selected: i == prop,
+                button: true,
+                excludeSemantics: true,
+                child: GestureDetector(
+                  key: ValueKey('editor-tab-$i'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onProp(i),
+                  child: SizedBox(
+                    height: 48,
+                    child: Center(
+                      child: Container(
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: i == prop ? p.lime : null,
+                          border: Border.all(color: i == prop ? p.on : p.ink, width: 2),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(names[i].toUpperCase(), maxLines: 1, style: display(16, i == prop ? p.on : p.ink)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
