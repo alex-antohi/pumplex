@@ -391,7 +391,7 @@ class _GameShellState extends State<GameShell> {
       _showIntro((
         title: t('level.up', {'n': after}),
         subtitle: isTitleLevel(after)
-            ? t('level.newTitle', {'title': levelTitle(after)})
+            ? t('level.newTitle', {'title': levelTitle(after).toUpperCase()})
             : levelUpLines[after % 5],
         color: Pal.of(context).pink,
       ));
@@ -621,6 +621,7 @@ class _GameShellState extends State<GameShell> {
                 level: _scene == Scene.workout
                     ? _TopLevel(xp: _store.totalXp, onTap: _openLifter)
                     : null,
+                title: _scene == Scene.workout ? levelTitle(levelFor(_store.totalXp).level) : null,
               ),
               Container(height: 6, color: p.violet),
               Expanded(
@@ -747,7 +748,10 @@ class _GameShellState extends State<GameShell> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.info, this.level});
+  const _TopBar({required this.info, this.level, this.title});
+
+  /// The level title (D96), right of the logo. Null = none (setup scenes).
+  final String? title;
 
   final String info;
 
@@ -769,7 +773,28 @@ class _TopBar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const MegaText('PUMPLEX', size: 30), // no ™ (D75)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const MegaText('PUMPLEX', size: 30), // no ™ (D75)
+                    // The level title (D96) sits right of the logo, so the
+                    // XP bar under it keeps its whole width.
+                    if (title != null)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 10, bottom: 2),
+                          child: Text(
+                            title!.toUpperCase(),
+                            key: const ValueKey('top-title'),
+                            textAlign: TextAlign.right,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mono(11, p.ink),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 5),
                 // Always one line (shrinks instead of wrapping), cross-fades
                 // when the scene changes.
@@ -819,15 +844,7 @@ class _TopLevel extends StatelessWidget {
       child: Row(
         children: [
           Text(t('level.short', {'n': l.level}), style: display(16, p.pink)),
-          const SizedBox(width: 6),
-          Flexible(
-            flex: 0,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 96),
-              child: Text(levelTitle(l.level), style: mono(10, p.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Container(
               height: 12,
