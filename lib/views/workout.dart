@@ -962,12 +962,28 @@ class _ExerciseText extends StatelessWidget {
                     // A card with no chips (a forged move, a one-variation
                     // move): its tool and body · muscle, read only, so the
                     // card is not empty.
-                    if (full.axesFor(v).isEmpty) _info(p),
-                    for (final (axis, values) in full.axesFor(v)) ...[
+                    if (full.axesFor(v).isEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                        child: Align(alignment: Alignment.centerRight, child: _mastery()),
+                      ),
+                      _info(p),
+                    ],
+                    for (final (i, (axis, values)) in full.axesFor(v).indexed) ...[
                       const SizedBox(height: 10),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Text(axisLabel(axis).toUpperCase(), style: mono(10.5, p.inkSoft)),
+                        // The mastery bolts (D99) share the line of the first
+                        // row name, so they take no room from the chip rows.
+                        child: i == 0
+                            ? Row(
+                                children: [
+                                  Text(axisLabel(axis).toUpperCase(), style: mono(10.5, p.inkSoft)),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Align(alignment: Alignment.centerRight, child: _mastery())),
+                                ],
+                              )
+                            : Text(axisLabel(axis).toUpperCase(), style: mono(10.5, p.inkSoft)),
                       ),
                       const SizedBox(height: 4),
                       SingleChildScrollView(
@@ -995,12 +1011,14 @@ class _ExerciseText extends StatelessWidget {
               ),
             ),
           ),
-          // Keyed by the move: a swipe to another card must not pop the bolt.
-          _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}')),
         ],
       ),
     );
   }
+
+  /// The mastery bolts of the move (D99). Keyed by the move: a swipe to
+  /// another card must not pop the bolt.
+  Widget _mastery() => _MasteryRow(lifetime, key: ValueKey('mastery-${full.key}'));
 
   /// The tool and body · muscle of [v] as read-only chips (no tap, no
   /// lime: nothing to pick).
@@ -1078,13 +1096,14 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final sets = widget.sets, level = masteryLevel(sets);
-    return Padding(
-      key: const ValueKey('mastery-row'),
-      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+    // No row of its own: it sits on the line of the first chip-row name, as
+    // high as that text, so the chip area keeps all its rows (D79).
+    return Semantics(
+      label: '${t('mastery.label')} $level / 5',
       child: Row(
+        key: const ValueKey('mastery-row'),
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(t('mastery.label'), style: mono(10.5, p.inkSoft)),
-          const SizedBox(width: 8),
           for (var i = 0; i < 5; i++)
             AnimatedBuilder(
               animation: _pop,
@@ -1092,10 +1111,10 @@ class _MasteryRowState extends State<_MasteryRow> with SingleTickerProviderState
                 scale: i == level - 1 ? 1 + 0.5 * sin(_pop.value * pi) : 1,
                 child: child,
               ),
-              child: PxIcon('bolt', size: 18, color: i < level ? p.lime : p.ink.withValues(alpha: 0.2)),
+              child: PxIcon('bolt', size: 12, color: i < level ? p.lime : p.ink.withValues(alpha: 0.2)),
             ),
-          const SizedBox(width: 8),
-          Expanded(
+          const SizedBox(width: 6),
+          Flexible(
             child: Text(
               level >= 5
                   ? t('mastery.max', {'sets': sets})

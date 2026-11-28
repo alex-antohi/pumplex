@@ -229,7 +229,7 @@ owner's rules ([decisions.md](decisions.md)).
     The first set of the day says "FIRST SET!". A critical set says "CRITICAL!" (D94).
     A set after the 10th of one exercise shows a grey burst with "+1 SET" and "0 XP".
     There is no CRUSHED (D52).
-  - The exercise card shows the mastery row under the chips: 5 bolts and the lifetime set count (D99).
+  - The exercise card shows the mastery bolts at the right of the first chip-row name: 5 bolts and the lifetime set count (D99). They take no room from the chip rows.
   - On the first day, Today starts with 3 starter moves of the class (D98).
   - The marks stay in the world, in the area's mark style, in groups of five. Once every mark spot is
     used, the marks start again at the first spot in a new colour per lap (sky, orange, violet, pink;
