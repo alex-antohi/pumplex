@@ -4,11 +4,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/i18n.dart';
+import 'package:gym_app/pumplex.dart';
+import 'package:gym_app/store.dart';
+import 'package:gym_app/views/exercise_edit.dart';
 
 /// The words of a name that carry meaning (filler words out, the first five
 /// letters, so "înclinat" and "înclinate" are one word).
@@ -205,6 +210,56 @@ void main() {
         }
       }
       expect(seen.length, g.variants.length, reason: '${g.key}: ${g.variants.map((v) => v.id).where((id) => !seen.contains(id))}');
+    }
+  });
+
+  testWidgets('the EDIT sheet chips are stable: all axes, all values, whatever is selected (Overhead Triceps Extension)', (t) async {
+    I18n.instance.useJson(langFiles);
+    SharedPreferences.setMockInitialValues({});
+    final store = LogStore(await SharedPreferences.getInstance());
+    final g = exerciseCatalog.byKey['move:overhead triceps extension']!;
+    final cable = g.variants.firstWhere((v) => v.id == 'Cable_Rope_Overhead_Triceps_Extension');
+    final dumbbell = g.variants.firstWhere((v) => v.id == 'Seated_Triceps_Press');
+    Future<List<String>> chips(CatalogExercise v) async {
+      await t.pumpWidget(MaterialApp(
+        theme: pumplexTheme(Brightness.light),
+        home: Scaffold(body: ExerciseEditSheet(store: store, entry: TodayEntry(v, g), onPick: (_) {}, onAct: (_) {})),
+      ));
+      return [
+        for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-')).evaluate())
+          (e.widget.key! as ValueKey<String>).value,
+      ];
+    }
+
+    final all = [
+      for (final (axis, values) in g.axes) ...[
+        'mod-row-${axis.id}',
+        for (final v in values) 'mod-${axis.id}-${v ?? 'none'}',
+      ],
+    ];
+    final a = await chips(cable), b = await chips(dumbbell);
+    expect(a.where((k) => !k.startsWith('mod-label-')).toList(), all);
+    expect(b, a);
+  });
+
+  test('every chip of the group picks something from every variation; exact when that combination exists', () {
+    for (final g in exerciseCatalog.groups) {
+      for (final v in g.variants) {
+        for (final (axis, values) in g.axes) {
+          for (final value in values) {
+            if (v.mods[axis.id] == value) continue;
+            final tgt = chipTarget(g, v, axis.id, value);
+            expect(tgt, isNotNull, reason: '${g.key} ${v.id} ${axis.id}=${value}');
+            expect(tgt!.v.mods[axis.id], value);
+            // Exact: another variation has every other selected value and this one.
+            final want = [
+              for (final x in g.variants)
+                if (x.mods[axis.id] == value && modifierAxes.every((a) => a.id == axis.id || x.mods[a.id] == v.mods[a.id])) x,
+            ];
+            if (want.isNotEmpty && axis.id != 'equip') expect(tgt.exact, isTrue, reason: '${g.key} ${v.id} ${axis.id}=${value}');
+          }
+        }
+      }
     }
   });
 }
