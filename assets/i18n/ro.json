@@ -21,7 +21,7 @@
   "level.newInk": "CULOARE NOUĂ: {ink}",
   "level.see": "VEZI",
   "recap.title": "DATA TRECUTĂ",
-  "recap.line": "{sets} SETURI · +{xp} XP",
+  "recap.line": "{sets} SERII · +{xp} XP",
   "recap.crit": " · {n} CRITICE",
   "questDone.button": "GATA!",
   "questDone.tag": "MISIUNE GATA ✓",
