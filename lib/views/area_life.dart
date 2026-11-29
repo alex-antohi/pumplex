@@ -656,7 +656,8 @@ class AmbientLayer extends StatefulWidget {
 }
 
 class _AmbientLayerState extends State<AmbientLayer> with SingleTickerProviderStateMixin {
-  late final Ticker _ticker = createTicker(_onTick);
+  Ticker? _tickerMade; // made on the first critter: a dispose must not create it
+  Ticker get _ticker => _tickerMade ??= createTicker(_onTick);
   late final Random _rng = LifeFx.random();
   final _tick = ValueNotifier<int>(0);
   Timer? _timer;
@@ -682,7 +683,7 @@ class _AmbientLayerState extends State<AmbientLayer> with SingleTickerProviderSt
   @override
   void dispose() {
     _timer?.cancel();
-    _ticker.dispose();
+    _tickerMade?.dispose();
     _tick.dispose();
     super.dispose();
   }
@@ -690,7 +691,7 @@ class _AmbientLayerState extends State<AmbientLayer> with SingleTickerProviderSt
   void _stop() {
     _timer?.cancel();
     _timer = null;
-    if (_ticker.isActive) _ticker.stop();
+    if (_tickerMade?.isActive ?? false) _tickerMade!.stop();
     _cur = null;
   }
 
