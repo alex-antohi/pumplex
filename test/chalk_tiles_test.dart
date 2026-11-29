@@ -1,6 +1,7 @@
 // The CHALK move tiles: a grid of equal tiles (4 columns, 3 when narrow), the
 // EDIT mode that removes tiles (HIDDEN group, saved) and adds them back.
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -46,7 +47,7 @@ Future<LogStore> _open(WidgetTester t, {double width = 360, Map<String, Object> 
   final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
-  await t.tap(find.byKey(const ValueKey('filter-chalk')));
+  await openChalkSheet(t);
   await _frames(t, 10);
   return store;
 }

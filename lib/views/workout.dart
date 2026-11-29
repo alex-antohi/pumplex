@@ -227,6 +227,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Future<void> _openChalk(BuildContext context) async {
     await showChalkSheet(context, _store);
     _store.clearSwap();
+    // CHALK picked a card (or BACK TO TODAY): show it, even when it is the
+    // card picked before, so the store sees no change.
+    final pick = _store.pickedCard;
+    if (mounted && _currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
+      setState(() => _currentKey = pick);
+    }
   }
 
   /// The EDIT button: the sheet with the variations, the order and SWAP.
@@ -270,9 +276,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // CHALK preview is there. The carousel never shows the catalog.
     final past = todayIds.isEmpty ? store.pastDays : const <String>[];
     final cards = store.carousel;
-    _items = [if (past.isNotEmpty) _copyKey, if (cards.isEmpty) _emptyKey, ...cards];
+    _items = [if (past.isNotEmpty) _copyKey, ...cards, _emptyKey];
     _todayCount = todayIds.length;
-    _todayStart = _items.length - cards.length;
+    _todayStart = past.isNotEmpty ? 1 : 0;
     final e = _current;
     final onCopy = _keyOf(_items[index]) == _copyKey;
     // The CHALK preview (not in Today, D82) gets a thin line on top.
@@ -376,8 +382,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// the card shown, its set count ("2 SETS") at the left end: the world's
   /// count badge shows only past the mark spots.
   Widget _dotsRow(BuildContext context, bool onCopy, int sets) => Padding(
-        padding: const EdgeInsets.only(left: 14, right: 10),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        // A fixed height (48), so the card does not move when the set count shows.
+        child: SizedBox(
+          height: 48,
+          child: Row(
           children: [
             if (sets > 0) ...[
               // A cap, not a Flexible: a Flexible would keep half the free room
@@ -398,7 +407,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               child: _TodayDots(
                 key: const ValueKey('exercise-counter'),
                 today: _todayCount,
-                current: onCopy ? -1 : index - _todayStart,
+                current: onCopy || _current == null ? -1 : index - _todayStart,
                 onCopy: onCopy,
                 onDot: (i) => jump(_todayStart + i),
                 names: [
@@ -407,9 +416,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            _ChalkButton(chalk: _store.chalk.length, onTap: () => _openChalk(context)),
           ],
+          ),
         ),
       );
 }
@@ -747,37 +755,8 @@ class _CountLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_CountLayout old) => true;
 }
 
-/// The tap target of "+ CHALK": at least this high and wide (D82).
-const kChalkButtonSize = 48.0;
-
-/// "+ CHALK" at the right end of the dots row (D82): it opens the CHALK
-/// sheet, the only way to the catalog. Chalk white on night ink; "· n"
-/// with n words picked.
-class _ChalkButton extends StatelessWidget {
-  const _ChalkButton({required this.chalk, required this.onTap});
-
-  final int chalk;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => IconTapButton(
-        key: const ValueKey('filter-chalk'),
-        size: kChalkButtonSize,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: kNight,
-          border: Border(bottom: BorderSide(color: kChalk.withValues(alpha: 0.6), width: 3)),
-        ),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        icon: Text(chalk == 0 ? t('chalk.add') : '${t('chalk.add')} · $chalk', style: display(14, kChalk)),
-      );
-}
-
-/// An empty Today (D82): one card that sends the lifter to CHALK, the only
-/// way to the catalog.
+/// The ADD EXERCISE card: last in the carousel (the only one on an empty Today).
+/// One button that opens CHALK, the way to the catalog.
 class _OpenChalk extends StatelessWidget {
   const _OpenChalk({required this.onOpen});
 
@@ -793,10 +772,6 @@ class _OpenChalk extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Shout(t('today.empty'), size: 15, color: p.ink),
-          const SizedBox(height: 2),
-          Text(t('today.openChalkHint'), style: mono(11, p.inkHint)),
-          const SizedBox(height: 12),
           BrutalButton(
             key: const ValueKey('today-open-chalk'),
             small: true,

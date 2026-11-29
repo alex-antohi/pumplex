@@ -3,6 +3,7 @@
 // variant, kept only when it is used (Today or a set), in the backup, and
 // dropped when the list gets the id.
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -262,7 +263,7 @@ void main() {
     final (store, _) = await newStore();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final word = find.byKey(const ValueKey('chalk-move.extension'));
     await t.ensureVisible(word);
