@@ -484,10 +484,9 @@ class _GameShellState extends State<GameShell> {
     HapticFeedback.heavyImpact();
     final p = Pal.of(context);
     final line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
-    final joke = t(questDoneJokes[s.totalSets % questDoneJokes.length]);
     _showIntro((
       title: t('questDone.title'),
-      subtitle: '$line\n$joke',
+      subtitle: line,
       color: _store.allTodayCardsHaveSets ? p.lime : p.orange,
     ), hold: const Duration(seconds: 3));
     _questSheetNext = true;

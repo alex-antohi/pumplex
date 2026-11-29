@@ -54,9 +54,10 @@ void main() {
   test('both languages have the keys', () {
     for (final lang in I18n.languages) {
       final m = jsonDecode(langFiles[lang]!) as Map;
-      for (final k in ['button', 'tag', 'title', 'keepTitle', 'saveTitle', 'keep', 'save', 'nope', 'full', 'joke.1', 'joke.5']) {
+      for (final k in ['button', 'tag', 'title', 'keepTitle', 'saveTitle', 'keep', 'save', 'nope', 'full']) {
         expect(m.containsKey('questDone.$k'), isTrue, reason: '$lang $k');
       }
+      expect(m.containsKey('questDone.joke.1'), isFalse, reason: lang);
     }
   });
 

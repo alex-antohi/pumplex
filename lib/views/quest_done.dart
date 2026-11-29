@@ -10,9 +10,6 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 
-/// The joke lines of the QUEST COMPLETE card.
-const questDoneJokes = ['questDone.joke.1', 'questDone.joke.2', 'questDone.joke.3', 'questDone.joke.4', 'questDone.joke.5'];
-
 /// Quiet (ink outline) while some Today card has 0 sets; [loud] (lime, a
 /// slow pulse) when every card has a set. [done]: a tag, not a button.
 class QuestDoneButton extends StatefulWidget {

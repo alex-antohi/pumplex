@@ -1377,9 +1377,10 @@ class _CopyDayState extends State<_CopyDay> {
   }
 }
 
-/// A quest card before an empty Today: kicker, title, up to 5 moves, a
-/// and ACCEPT QUEST (and EDIT PLAN on plan days). It does not scroll
-/// (D65); the texts shrink to fit.
+/// A quest card before an empty Today: kicker, title, the moves that fit,
+/// a "+n MORE" line and START WORKOUT (and EDIT PLAN on plan days). All
+/// cards have the same text sizes. It does not scroll (D65); the texts
+/// shrink only on very large fonts.
 class _QuestCard extends StatelessWidget {
   const _QuestCard({
     required this.kicker,
@@ -1397,9 +1398,6 @@ class _QuestCard extends StatelessWidget {
 
   /// The text of the plan link; null: EDIT PLAN.
   final String? editLabel;
-
-  /// At least 5 names, up to 8 when the card has room.
-  static const _minNames = 5, _maxNames = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -1453,7 +1451,7 @@ class _QuestCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           for (final m in moves.take(names))
-            Text('▪ ${displayName(m).toUpperCase()}', maxLines: 2, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
+            Text('▪ ${displayName(m).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
           if (moves.length > names) Text(t('today.quest.more', {'n': moves.length - names}), style: mono(11, p.inkQuiet)),
         ],
       );
@@ -1466,12 +1464,14 @@ class _QuestCard extends StatelessWidget {
           Flexible(
             child: LayoutBuilder(
               builder: (context, box) {
-                // The empty room under the moves: more names when it fits
-                // (a name may use 2 lines); never fewer than 5.
+                // Every card has the same layout: the names that fit at full
+                // size (one line each, at least 1); the rest is in "+n MORE",
+                // which has its own row.
                 final ts = MediaQuery.textScalerOf(context).scale(1);
                 final line = 11.5 * ts * 1.4;
-                final fixed = 44 + (28 + 10.5) * ts * 1.4 + 16 + (11 + 10.5) * ts * 1.4;
-                final names = ((box.maxHeight - fixed) / (line * 1.5)).floor().clamp(_minNames, _maxNames);
+                final fixed = 44 + (28 + 10.5) * ts * 1.4 + 4;
+                final rows = ((box.maxHeight - fixed) / line).floor();
+                final names = moves.length <= rows ? moves.length : (rows - 1).clamp(1, moves.length);
                 return FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.topLeft,
