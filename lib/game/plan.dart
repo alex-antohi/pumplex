@@ -223,10 +223,12 @@ class Plan {
 
   PlanDay? dayById(String id) => days.where((d) => d.id == id).firstOrNull;
 
-  /// A day id not in the plan yet.
-  String newDayId() {
-    var n = days.length + 1;
-    while (dayById('d$n') != null) {
+  /// A day id not in the plan yet and not in [used] (for example the
+  /// plan day ids of the quest history).
+  String newDayId({Iterable<String> used = const []}) {
+    final taken = {...days.map((d) => d.id), ...used};
+    var n = 1;
+    while (taken.contains('d$n')) {
       n++;
     }
     return 'd$n';
@@ -240,7 +242,7 @@ class Plan {
   factory Plan.fromJson(Map<String, dynamic> j) {
     final seen = <String>{};
     return Plan([
-      for (final d in (j['days'] as List? ?? const []).map(PlanDay.tryParse))
+      for (final d in (j['days'] is List ? j['days'] as List : const []).map(PlanDay.tryParse))
         if (d != null && seen.add(d.id)) d,
     ]);
   }

@@ -59,13 +59,14 @@ class _PlanSheetState extends State<PlanSheet> {
   void initState() {
     super.initState();
     final d = widget.initial?.days ?? const <PlanDay>[];
-    _days = d.isEmpty ? [const PlanDay(id: 'd1', kind: 'full')] : List.of(d);
+    _days = d.isEmpty ? [PlanDay(id: widget.store.freshPlanDayId(), kind: 'full')] : List.of(d);
   }
 
   Plan get _plan => Plan(_days);
 
   void _preset(List<String> kinds) => setState(() {
-        _days = [for (final (i, k) in kinds.indexed) PlanDay(id: 'd${i + 1}', kind: k)];
+        final taken = <String>{..._days.map((d) => d.id)};
+        _days = [for (final k in kinds) PlanDay(id: _freshId(widget.store, taken), kind: k)];
         _openId = null;
       });
 
@@ -80,7 +81,7 @@ class _PlanSheetState extends State<PlanSheet> {
       });
 
   void _add() => setState(() {
-        if (_days.length < maxPlanDays) _days = [..._days, PlanDay(id: _plan.newDayId(), kind: 'full')];
+        if (_days.length < maxPlanDays) _days = [..._days, PlanDay(id: _freshId(widget.store, {..._days.map((d) => d.id)}), kind: 'full')];
       });
 
   Future<void> _paste() async {
@@ -308,11 +309,12 @@ class _PasteSheetState extends State<_PasteSheet> {
 
   List<PlanDay> _toDays(List<PastedDay> read) {
     final out = <PlanDay>[];
+    final taken = <String>{};
     for (final d in read) {
       if (d.ids.isEmpty || out.length >= maxPlanDays) continue;
       final moves = [for (final id in d.ids) if (exerciseCatalog.byId[id] != null) exerciseCatalog.byId[id]!];
       out.add(PlanDay(
-        id: 'd${out.length + 1}',
+        id: _freshId(widget.store, taken),
         kind: dayKindOf(moves),
         name: d.title?.toUpperCase(),
         exercises: d.ids,
@@ -426,4 +428,12 @@ class _PasteSheetState extends State<_PasteSheet> {
       ),
     );
   }
+}
+
+/// A new plan day id (never one of the plan or of the quest history), not
+/// in [taken]; it joins [taken].
+String _freshId(LogStore store, Set<String> taken) {
+  final id = store.freshPlanDayId(taken: taken);
+  taken.add(id);
+  return id;
 }

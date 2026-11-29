@@ -172,7 +172,12 @@ void main() {
     expect(s.todayDiffersFromQuest, isFalse);
     expect(s.questTemplate(s.plan!.dayById('d2')!), buildDay('legs', difficulty: s.difficulty, fits: s.fitsMyGear));
     final bench = exerciseCatalog.resolveId('Barbell_Bench_Press_-_Medium_Grip');
-    if (exerciseCatalog.byId.containsKey(bench)) expect(s.questTemplate(s.plan!.dayById('d3')!), [bench]);
+    if (exerciseCatalog.byId.containsKey(bench)) {
+      // The unknown id is padded back with a push move (2 saved, 2 now).
+      final got = s.questTemplate(s.plan!.dayById('d3')!);
+      expect(got.first, bench);
+      expect(got.length, 2);
+    }
   });
 
   test('keepTodayInQuest and saveTodayAsDay', () async {
@@ -315,5 +320,82 @@ void main() {
     expect(t.questDays, s.questDays);
     expect(t.planAsked, isTrue);
     expect(tp.getString('plan_v1'), prefs.getString('plan_v1'));
+  });
+
+  test('new plan day ids never reuse a plan or quest-history id', () async {
+    expect(Plan(const [PlanDay(id: 'd2', kind: 'full')]).newDayId(used: {'d1', 'd3'}), 'd4');
+    final (s, _) = await store();
+    s.setPlan(Plan(starterCycle('paladin', 4))); // d1 d2 d3
+    s.acceptQuest('d1');
+    s.addSet(s.todayIds.first);
+    nextDay();
+    // No plan, then SAVE AS DAY: not d1 (the history points at d1).
+    s.setPlan(null);
+    s.acceptSideQuest();
+    final d = s.saveTodayAsDay('full')!;
+    expect(d.id, isNot('d1'));
+    expect(s.freshPlanDayId(), isNot(anyOf('d1', d.id)));
+    // A preset again (d1 d2 d3): the new days get fresh ids, so the old
+    // history does not move the pointer.
+    nextDay();
+    s.setPlan(null);
+    s.setPlan(Plan(starterCycle('paladin', 4)));
+    expect(s.plan!.days.map((x) => x.id), isNot(contains('d1')));
+    expect(s.nextPlanDay?.id, s.plan!.days.first.id);
+    // A day only moved or with a new kind keeps its id.
+    final ids = s.plan!.days.map((x) => x.id).toList();
+    s.setPlan(Plan([...s.plan!.days.reversed.map((x) => x.copyWith(kind: 'full', clearExercises: true))]));
+    expect(s.plan!.days.map((x) => x.id), ids.reversed);
+  });
+
+  test('questTemplate pads a day with unknown ids back to its saved count', () async {
+    final (s, _) = await store();
+    final full = buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear);
+    expect(full.length, 6);
+    s.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: [...full.take(4), 'no_such_1', 'no_such_2'])]));
+    final got = s.questTemplate(s.plan!.days.single);
+    expect(got.length, 6);
+    expect(got.take(4), full.take(4));
+    expect(got.toSet().length, 6);
+  });
+
+  test('keep / save do nothing on an empty Today; an emptied Today clears the quest', () async {
+    final (s, _) = await store();
+    s.setPlan(Plan(starterCycle('paladin', 4)));
+    s.acceptQuest('d1');
+    for (final id in s.todayIds) {
+      s.removeFromToday(id);
+    }
+    expect(s.todayIds, isEmpty);
+    expect(s.questToday, isNull);
+    expect(s.questDays.containsKey('2026-11-21'), isFalse);
+    final before = jsonEncode(s.plan!.toJson());
+    s.keepTodayInQuest();
+    expect(s.saveTodayAsDay('full'), isNull);
+    expect(jsonEncode(s.plan!.toJson()), before);
+  });
+
+  test('backup: broken plan, quest days and done values keep the phone values', () async {
+    final (s, prefs) = await store();
+    s.setPlan(Plan(starterCycle('paladin', 4)));
+    s.acceptQuest('d1');
+    s.addSet(s.todayIds.first);
+    s.completeQuest();
+    final plan = prefs.getString('plan_v1');
+    final file = jsonDecode(s.backupJson()) as Map<String, dynamic>;
+    for (final bad in <Object?>[
+      {'days': 5},
+      {'days': [1, 'x', null]},
+      5,
+      'x',
+      [1],
+    ]) {
+      file[LogStore.planKey] = bad;
+      file[LogStore.questDaysKey] = bad is Map ? [bad] : {'2026-11-21': 5};
+      file[LogStore.questDoneKey] = bad is List ? {'a': bad} : bad;
+      await s.importBackup(jsonEncode(file));
+      expect(prefs.getString('plan_v1'), plan, reason: '$bad');
+      expect(s.questToday?.id, 'd1', reason: '$bad');
+    }
   });
 }

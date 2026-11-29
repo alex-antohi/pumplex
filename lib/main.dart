@@ -359,6 +359,7 @@ class _GameShellState extends State<GameShell> {
       _scene = to;
       _motion = motion;
       _intro = null;
+      _questSheetNext = false; // the card is gone: no sheet after it
     });
   }
 
@@ -472,6 +473,7 @@ class _GameShellState extends State<GameShell> {
   bool _questSheetNext = false;
 
   void _completeQuest() {
+    if (!mounted) return;
     final s = _store.todaySession;
     if (s == null || s.totalSets == 0 || _store.questDoneToday) return;
     _store.completeQuest();
@@ -488,12 +490,15 @@ class _GameShellState extends State<GameShell> {
     setState(() => _shakeRun++);
   }
 
+  /// Closes the card. The KEEP / SAVE sheet waits for the last card: when
+  /// a level-up card took the place of the quest card, it shows after that
+  /// one. Not with an empty Today.
   void _introClosed() {
+    if (!mounted) return;
+    final sheet = _questSheetNext;
+    _questSheetNext = false;
     setState(() => _intro = null);
-    if (_questSheetNext) {
-      _questSheetNext = false;
-      showQuestDoneSheet(context, _store);
-    }
+    if (sheet && _store.todayIds.isNotEmpty) showQuestDoneSheet(context, _store);
   }
 
   Widget _introCard() => IntroCard(
@@ -504,6 +509,8 @@ class _GameShellState extends State<GameShell> {
         actionLabel: _introSeeInk ? t('level.see') : null,
         onAction: _introSeeInk
             ? () {
+                // SEE IT leaves the workout: the KEEP / SAVE sheet is dropped.
+                _questSheetNext = false;
                 setState(() => _intro = null);
                 _openLifter(prop: lifterProps.indexOf(Scene.area));
               }

@@ -846,6 +846,10 @@ class LogStore extends ChangeNotifier {
     if (setsToday(id) > 0) {
       _edit((l) => l..removeWhere((e) => e.exerciseId == id)); // notifies
     }
+    if (rest.isEmpty) {
+      _clearQuestDone();
+      if ((todaySession?.totalSets ?? 0) == 0 && _questDays.remove(_today) != null) _saveQuestDays();
+    }
     _pruneMade();
     notifyListeners();
   }
@@ -1006,6 +1010,7 @@ class LogStore extends ChangeNotifier {
     final ids = [for (final e in dayMoves(date)) e.id];
     if (ids.isEmpty) return;
     _addToToday(ids);
+    _clearQuestDone();
     setPickedCard(ids.first);
     notifyListeners();
   }
@@ -1057,6 +1062,23 @@ class LogStore extends ChangeNotifier {
 
   /// A new plan (null or no days: no plan).
   void setPlan(Plan? p) {
+    if (p != null) {
+      // A new day must not take an id of the quest history (the history
+      // would then point at it). A day of the current plan keeps its id.
+      final keep = {...?_plan?.days.map((d) => d.id)};
+      final taken = <String>{...p.days.map((d) => d.id)};
+      final days = <PlanDay>[];
+      for (final d in p.days) {
+        if (!keep.contains(d.id) && _questDays.containsValue(d.id)) {
+          final id = freshPlanDayId(taken: taken);
+          taken.add(id);
+          days.add(PlanDay(id: id, kind: d.kind, name: d.name, exercises: d.exercises));
+        } else {
+          days.add(d);
+        }
+      }
+      p = Plan(days);
+    }
     _plan = p == null || p.days.isEmpty ? null : p;
     _savePlan();
     notifyListeners();
@@ -1068,6 +1090,11 @@ class LogStore extends ChangeNotifier {
     _prefs.setBool(planAskedKey, true);
     notifyListeners();
   }
+
+  /// A plan day id used by no day of the plan, no date of the quest
+  /// history and nothing in [taken]. Every new plan day gets one.
+  String freshPlanDayId({Iterable<String> taken = const []}) =>
+      (_plan ?? Plan(const [])).newDayId(used: {..._questDays.values, ...taken});
 
   /// The quest history: date -> plan day id.
   Map<String, String> get questDays => Map.unmodifiable(_questDays);
@@ -1112,7 +1139,14 @@ class LogStore extends ChangeNotifier {
       final id = exerciseCatalog.resolveId(raw);
       if (exerciseCatalog.byId.containsKey(id) && !ids.contains(id)) ids.add(id);
     }
-    return ids.isNotEmpty ? ids : buildDay(d.kind, difficulty: difficulty, fits: fitsMyGear);
+    if (ids.isEmpty) return buildDay(d.kind, difficulty: difficulty, fits: fitsMyGear);
+    // Some saved moves are gone: pad back up to the saved count.
+    final want = d.exercises!.toSet().length;
+    if (ids.length < want) {
+      ids.addAll(buildFromPatterns(dayPatterns[d.kind] ?? dayPatterns['full']!,
+          size: want - ids.length, difficulty: difficulty, fits: fitsMyGear, avoid: ids.toSet()));
+    }
+    return ids;
   }
 
   /// ACCEPT QUEST: plan day [planDayId]'s exercises join Today, and today
@@ -1122,6 +1156,7 @@ class LogStore extends ChangeNotifier {
     if (d == null) return;
     final ids = questTemplate(d);
     _addToToday(ids);
+    _clearQuestDone();
     _questDays[_today] = d.id;
     _saveQuestDays();
     if (ids.isNotEmpty) setPickedCard(ids.first);
@@ -1151,6 +1186,7 @@ class LogStore extends ChangeNotifier {
   void acceptSideQuest() {
     final ids = sideQuest;
     _addToToday(ids);
+    _clearQuestDone();
     if (ids.isNotEmpty) setPickedCard(ids.first);
     notifyListeners();
   }
@@ -1176,7 +1212,7 @@ class LogStore extends ChangeNotifier {
   /// KEEP: today's quest day gets today's list as its template.
   void keepTodayInQuest() {
     final q = questToday;
-    if (q == null) return;
+    if (q == null || todayIds.isEmpty) return;
     _plan = _plan!.withDay(q.copyWith(exercises: todayIds));
     _savePlan();
     notifyListeners();
@@ -1187,8 +1223,8 @@ class LogStore extends ChangeNotifier {
   /// [maxPlanDays] days already.
   PlanDay? saveTodayAsDay(String kind, {String? name}) {
     final p = _plan ?? Plan(const []);
-    if (p.days.length >= maxPlanDays) return null;
-    final d = PlanDay(id: p.newDayId(), kind: kind, name: name, exercises: todayIds);
+    if (p.days.length >= maxPlanDays || todayIds.isEmpty) return null;
+    final d = PlanDay(id: freshPlanDayId(), kind: kind, name: name, exercises: todayIds);
     _plan = Plan([...p.days, d]);
     _savePlan();
     _questDays[_today] = d.id;
@@ -1211,6 +1247,12 @@ class LogStore extends ChangeNotifier {
 
   /// Today's workout was marked done (COMPLETE QUEST).
   bool get questDoneToday => _questDone.contains(_today);
+
+  /// Today is no longer marked done (a new quest, an empty Today, no sets).
+  void _clearQuestDone() {
+    final l = _questDone;
+    if (l.remove(_today)) _prefs.setString(questDoneKey, jsonEncode(l));
+  }
 
   /// Every Today card has at least one set today.
   bool get allTodayCardsHaveSets {
@@ -1329,6 +1371,7 @@ class LogStore extends ChangeNotifier {
         );
     _sessions[_today] = s.copyWith(lastMarkAt: _now, exercises: edit([...s.exercises]));
     _saveSessions();
+    if (_sessions[_today]!.totalSets == 0) _clearQuestDone();
     notifyListeners();
   }
 
@@ -1690,14 +1733,12 @@ class LogStore extends ChangeNotifier {
         if (data[myGearKey] is Map) myGearKey: jsonEncode(MyGear.fromJson(data[myGearKey]).toJson()),
         if (data[forgedKey] is List) forgedKey: jsonEncode(data[forgedKey]),
         if (data[madeKey] is List) madeKey: jsonEncode([for (final j in data[madeKey] as List) ?MadeVariant.tryParse(j)].map((m) => m.toJson()).toList()),
-        if (data[planKey] is Map) planKey: jsonEncode(Plan.fromJson(Map<String, dynamic>.from(data[planKey] as Map)).toJson()),
-        if (data[questDaysKey] is Map)
-          questDaysKey: jsonEncode({
-            for (final e in (data[questDaysKey] as Map).entries)
-              if (e.key is String && e.value is String) e.key: e.value,
-          }),
-        if (data[questDoneKey] is List)
-          questDoneKey: jsonEncode([for (final d in data[questDoneKey] as List) if (d is String) d]),
+        if (data[planKey] is Map && Plan.fromJson(Map<String, dynamic>.from(data[planKey] as Map)).days.isNotEmpty)
+          planKey: jsonEncode(Plan.fromJson(Map<String, dynamic>.from(data[planKey] as Map)).toJson()),
+        // A broken value (wrong types) counts as missing: the phone's stays.
+        if (data[questDaysKey] case final Map m when m.entries.every((e) => e.key is String && e.value is String))
+          questDaysKey: jsonEncode(m),
+        if (data[questDoneKey] case final List l when l.every((d) => d is String)) questDoneKey: jsonEncode(l),
       };
     }
     for (final k in keep ? [_sessionsKey, _xpKey] : [_profileKey, _bodyKey, _sessionsKey, _xpKey, _favoritesKey, myGearKey]) {

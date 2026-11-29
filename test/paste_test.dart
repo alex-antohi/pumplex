@@ -105,4 +105,37 @@ void main() {
     expect(days.single.title, isNull);
     expect(days.single.ids.length, 2);
   });
+
+  test('common names with hyphens and plurals match a sensible move', () {
+    const want = {
+      'Pull-ups': 'pull',
+      'Pull ups': 'pull',
+      'Pullups': 'pull',
+      'Chin-ups': 'chin',
+      'Push-ups': 'push',
+      'Sit-ups': 'sit',
+      'Dips': 'dip',
+      'Lunges': 'lunge',
+      'Hip thrusts': 'thrust',
+      'Face pulls': 'face pull',
+      'Lateral raises': 'lateral raise',
+      'Leg extensions': 'leg extension',
+      'Calf raises': 'calf raise',
+      'Bulgarian split squats': 'split squat',
+      'Romanian deadlifts': 'romanian deadlift',
+      'Hammer curls': 'hammer curl',
+      'Tricep pushdowns': 'pushdown',
+      'Skull crushers': 'skull',
+      'Planks': 'plank',
+      'Burpees': 'burpee',
+    };
+    for (final e in want.entries) {
+      final id = matchExerciseLine('${e.key} 3x10', fits: _all);
+      expect(id, isNotNull, reason: e.key);
+      final n = name(id!).toLowerCase().replaceAll('-', ' ');
+      final w = e.value;
+      expect(n.contains(w) || n.replaceAll(' ', '').contains(w.replaceAll(' ', '')), isTrue,
+          reason: '${e.key} -> ${name(id)}');
+    }
+  });
 }
