@@ -631,6 +631,7 @@
   "today.quest.again": "{label} AGAIN?",
   "today.quest.accept": "START WORKOUT",
   "today.quest.accepted": "WORKOUT STARTED!",
+  "today.pick.title": "WHAT'S TODAY?",
   "today.quest.editPlan": "EDIT PLAN",
   "today.quest.makePlan": "MAKE A PLAN",
   "today.quest.more": "+{n} MORE",
