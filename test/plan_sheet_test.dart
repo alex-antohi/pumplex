@@ -359,7 +359,7 @@ void main() {
       expect(store.todayIds, isNotEmpty);
     });
 
-testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today still gets a day', (t) async {      final store = await toSummary(t);      await _tap(t, 'plan-own');      await _frames(t, 12);      await _trash(t, 'plan-remove-0');      await _done(t);      expect(find.text('NO DAYS'), findsOneWidget);      expect(t.takeException(), isNull);      await t.tap(find.text("LET'S GO!!!"));      await _frames(t, 40);      expect(store.plan, isNull);      expect(store.planAsked, isTrue);      expect(store.todayIds, isNotEmpty);    });
+testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D138)', (t) async {      final store = await toSummary(t);      await _tap(t, 'plan-own');      await _frames(t, 12);      await _trash(t, 'plan-remove-0');      await _done(t);      expect(find.text('NO DAYS'), findsOneWidget);      expect(t.takeException(), isNull);      await t.tap(find.text("LET'S GO!!!"));      await _frames(t, 40);      expect(store.plan, isNull);      expect(store.planAsked, isTrue);      expect(store.todayIds, isEmpty);    });
     testWidgets('I HAVE MY OWN: the sheet plan is saved; cancel goes back to BUILD ME ONE', (t) async {
       final store = await toSummary(t);
       await _tap(t, 'plan-own');
@@ -381,7 +381,8 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today still gets a day
       await _frames(t, 40);
       expect(store.plan!.days.map((d) => d.kind), ['push', 'pull', 'legs']);
       expect(store.planAsked, isTrue);
-      expect(store.todayIds, isNotEmpty);
+      // The days have no moves: Today starts empty (D138).
+      expect(store.todayIds, isEmpty);
     });
   });
 

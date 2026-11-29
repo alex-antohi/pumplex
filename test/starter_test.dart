@@ -56,4 +56,10 @@ void main() {
     s.seedStarterToday();
     expect(s.todayIds, before);
   });
+
+  test('an own plan with no moves: no full-body starter, Today stays empty (D138)', () async {
+    final s = await store('paladin');
+    s.seedStarterToday(fallback: false);
+    expect(s.todayIds, isEmpty);
+  });
 }

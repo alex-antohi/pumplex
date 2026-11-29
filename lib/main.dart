@@ -381,7 +381,8 @@ class _GameShellState extends State<GameShell> {
               ? null
               : own);
       _store.setPlanAsked();
-      _store.seedStarterToday();
+      // An own plan with no moves starts with an empty Today (D138).
+      _store.seedStarterToday(fallback: own == null);
     }
     _go(Scene.workout);
     if (first) {

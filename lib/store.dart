@@ -911,7 +911,9 @@ class LogStore extends ChangeNotifier {
   /// an empty Today the plan's first day ([acceptQuest]), else a full-body
   /// day ([buildDay]) for the mode and the lit gear. Only when no session
   /// has sets and Today is empty. No notify without a plan: the caller does it.
-  void seedStarterToday() {
+  /// [fallback] false (the lifter's own plan): no full-body day when no plan
+  /// day has moves, so Today starts empty (D138).
+  void seedStarterToday({bool fallback = true}) {
     if (todayIds.isNotEmpty || _sessions.values.any((s) => s.exercises.any((e) => e.sets > 0))) return;
     // TODAY IS NEVER EMPTY: the plan's first day, else a full-body day
     // sized by the mode (lib/game/plan.dart).
@@ -920,7 +922,7 @@ class LogStore extends ChangeNotifier {
       acceptQuest(first.id);
       return;
     }
-    _addToToday(buildDay('full', difficulty: difficulty, fits: fitsMyGear));
+    if (fallback) _addToToday(buildDay('full', difficulty: difficulty, fits: fitsMyGear));
   }
 
   /// A modifier chip on the card of exercise [from] picked exercise [to]
