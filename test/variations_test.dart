@@ -249,14 +249,14 @@ void main() {
           for (final value in values) {
             if (v.mods[axis.id] == value) continue;
             final tgt = chipTarget(g, v, axis.id, value);
-            expect(tgt, isNotNull, reason: '${g.key} ${v.id} ${axis.id}=${value}');
+            expect(tgt, isNotNull, reason: '${g.key} ${v.id} ${axis.id}=$value');
             expect(tgt!.v.mods[axis.id], value);
             // Exact: another variation has every other selected value and this one.
             final want = [
               for (final x in g.variants)
                 if (x.mods[axis.id] == value && modifierAxes.every((a) => a.id == axis.id || x.mods[a.id] == v.mods[a.id])) x,
             ];
-            if (want.isNotEmpty && axis.id != 'equip') expect(tgt.exact, isTrue, reason: '${g.key} ${v.id} ${axis.id}=${value}');
+            if (want.isNotEmpty && axis.id != 'equip') expect(tgt.exact, isTrue, reason: '${g.key} ${v.id} ${axis.id}=$value');
           }
         }
       }

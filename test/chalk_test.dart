@@ -331,7 +331,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('CHALK visual map (D87): lifter + body tags + gear rack; a tool folds into LOADOUT and loot cards; 0 = empty slot',
+  testWidgets('CHALK visual map (D87): lifter + body tags + gear rack; a tool folds into LOADOUT and loot cards; 0 = FORGE, no results',
       (t) async {
     final store = await _openApp(t);
     await t.tap(find.byKey(const ValueKey('filter-chalk')));
@@ -355,22 +355,14 @@ void main() {
       expect(File(chalkToolIcon(w.id)).existsSync(), isTrue, reason: chalkToolIcon(w.id)); // an icon per tool
     }
     expect(find.byKey(const ValueKey('chalk-tool.towel')), findsNothing);
-    // A body tag only toggles the word: the picker stays. SHOW n MOVES opens the results.
+    // A body tag only toggles the word: the picker stays. There is no SHOW n MOVES.
     await t.tap(find.byKey(const ValueKey('chalk-body.chest')));
     await _frames(t, 20);
     expect(store.chalk, {'body.chest'});
     expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
     expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
-    await t.ensureVisible(find.byKey(const ValueKey('chalk-show')));
-    await _tapIn(t, find.byKey(const ValueKey('chalk-show')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
-    // FILTERS goes back to the picker and keeps the words.
-    await t.tap(find.byKey(const ValueKey('chalk-filters')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
-    expect(store.chalk, {'body.chest'});
+    expect(find.byKey(const ValueKey('chalk-show')), findsNothing);
+    await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
     await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
     await _frames(t, 20);
     expect(store.chalk, {'body.chest', 'tool.dumbbell'});
@@ -386,6 +378,19 @@ void main() {
     expect(find.byKey(ValueKey('chalk-card-${shown.first.key}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-add-${shown.first.key}')), findsOneWidget);
     expect(find.text('DO IT'), findsNothing);
+    // FILTERS goes back to the picker and keeps the words.
+    await t.tap(find.byKey(const ValueKey('chalk-filters')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
+    expect(store.chalk, {'body.chest', 'tool.dumbbell'});
+    await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
+    await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell'))); // unpick: the picker stays
+    await _frames(t, 20);
+    expect(store.chalk, {'body.chest'});
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
     // x on a loadout word drops it; with a word left the results stay.
     await t.tap(find.byKey(const ValueKey('chalk-word-tool.dumbbell')));
     await _frames(t, 20);
@@ -395,25 +400,30 @@ void main() {
     await _frames(t, 20);
     expect(store.chalk, isEmpty);
     expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget); // no word: the picker
-    // A dimmed tool that clashes is still tappable: it leads to 0 matches.
+    // A dimmed tool that clashes is still tappable: it is picked, the picker
+    // stays and FORGE shows (no results view, no 0 matches).
     store.setChalk({'body.core'});
     await t.pump();
+    expect(find.byKey(const ValueKey('chalk-forge')), findsNothing); // with matches: no FORGE button
     await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.ezbar')));
     await t.tap(find.byKey(const ValueKey('chalk-tool.ezbar')));
     await _frames(t, 20);
     expect(store.chalk, {'body.core', 'tool.ezbar'});
-    expect(find.byKey(const ValueKey('chalk-empty-slot')), findsOneWidget);
-    // 0 matches: the empty slot, FORGE IT, and a drop row per word.
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-forge')), findsOneWidget);
+    expect(find.textContaining('0 MATCHES'), findsNothing);
+    // 0 matches by words: still the picker and the FORGE button, nothing else.
     store.setChalk(_noMove);
     await _frames(t, 4);
-    expect(find.byKey(const ValueKey('chalk-empty-slot')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
     expect(find.byKey(const ValueKey('chalk-forge')), findsOneWidget);
-    for (final k in _noMove) {
-      expect(find.byKey(ValueKey('chalk-drop-$k')), findsOneWidget, reason: k);
-    }
-    await t.tap(find.byKey(ValueKey('chalk-drop-${_noMove.first}')));
+    expect(find.byKey(const ValueKey('chalk-forge-it')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-empty-slot')), findsNothing);
+    // A word that brings matches back: the button goes.
+    store.setChalk({'tool.kettlebell'});
     await _frames(t, 4);
-    expect(store.chalk, _noMove.skip(1).toSet());
+    expect(find.byKey(const ValueKey('chalk-forge')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -432,8 +442,6 @@ void main() {
     await _frames(t, 20);
     await _tapIn(t, find.byKey(const ValueKey('chalk-fold-move')));
     await _frames(t, 20);
-    await _tapIn(t, find.byKey(const ValueKey('chalk-more-moves')));
-    await _frames(t, 4);
     await t.ensureVisible(find.byKey(const ValueKey('chalk-move.press')));
     await _tapIn(t, find.byKey(const ValueKey('chalk-move.press')));
     await _frames(t, 20);
@@ -665,40 +673,220 @@ void main() {
     return store;
   }
 
+  final vibeHeader = find.byKey(const ValueKey('chalk-fold-vibe')), moveHeader = find.byKey(const ValueKey('chalk-fold-move'));
+  final sheetFinder = find.byKey(const ValueKey('chalk-sheet'));
+
+  /// Both headers are on the screen, inside the sheet, under the title.
+  void headersVisible(WidgetTester t) {
+    final sheet = t.getRect(sheetFinder);
+    for (final h in [vibeHeader, moveHeader]) {
+      expect(h, findsOneWidget);
+      final r = t.getRect(h);
+      expect(r.top, greaterThanOrEqualTo(sheet.top), reason: 'header in the sheet');
+      expect(r.bottom, lessThanOrEqualTo(sheet.bottom), reason: 'header in the sheet');
+    }
+  }
+
   for (final (diff, vibeFirst) in [('sofa', true), ('warmup', true), ('sweat', true), ('pain', false), ('brutal', false), ('nightmare', false)]) {
     testWidgets('accordion at $diff: ${vibeFirst ? 'VIBE first and open, MOVE closed' : 'MOVE first and open, VIBE closed'}', (t) async {
       await openWith(t, diff);
-      final vibe = find.byKey(const ValueKey('chalk-fold-vibe')), move = find.byKey(const ValueKey('chalk-fold-move'));
-      expect(vibe, findsOneWidget);
-      expect(move, findsOneWidget);
+      final first = vibeFirst ? vibeHeader : moveHeader, second = vibeFirst ? moveHeader : vibeHeader;
       expect(find.text('VIBE SELECTION'), findsOneWidget);
       expect(find.text('MOVE SELECTION'), findsOneWidget);
       expect(find.text('OR SAY THE MOVE'), findsNothing);
-      expect(t.getRect(vibe).top < t.getRect(move).top, vibeFirst);
+      expect(t.getRect(first).top < t.getRect(second).top, isTrue);
+      headersVisible(t);
       // The open section has its content, the closed one has none.
       expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsOneWidget : findsNothing);
       expect(find.byKey(const ValueKey('chalk-gear-rack')), vibeFirst ? findsOneWidget : findsNothing);
-      expect(find.byKey(const ValueKey('chalk-more-moves')), vibeFirst ? findsNothing : findsOneWidget);
-      // A tap opens the closed one, a second tap closes it again.
-      await _tapIn(t, vibeFirst ? move : vibe);
-      await _frames(t, 20);
-      expect(find.byKey(const ValueKey('chalk-more-moves')), findsOneWidget);
-      expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
-      await _tapIn(t, vibeFirst ? move : vibe);
+      expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsNothing : findsOneWidget);
+      // A tap on the only open header does nothing: one section stays open.
+      await t.tap(first);
       await _frames(t, 20);
       expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsOneWidget : findsNothing);
-      expect(find.byKey(const ValueKey('chalk-more-moves')), vibeFirst ? findsNothing : findsOneWidget);
+      expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsNothing : findsOneWidget);
+      // A tap opens the closed one: both are open, both headers stay on the screen.
+      await t.tap(second);
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('chalk-moves')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
+      headersVisible(t);
+      expect(t.getRect(first).top < t.getRect(second).top, isTrue);
+      // A second tap closes it again.
+      await t.tap(second);
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsOneWidget : findsNothing);
+      expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsNothing : findsOneWidget);
+      // The other way: open the second, close the first: the second stays alone.
+      await t.tap(second);
+      await _frames(t, 20);
+      await t.tap(first);
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsNothing : findsOneWidget);
+      expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsOneWidget : findsNothing);
+      headersVisible(t);
+      await t.tap(second); // the last open one: no effect
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsOneWidget : findsNothing);
       expect(t.takeException(), isNull);
     });
   }
 
+  testWidgets('the fold headers are fixed: the content scrolls, the headers do not move; with either section open both show', (t) async {
+    await openWith(t, 'sofa');
+    await t.tap(moveHeader);
+    await _frames(t, 20);
+    // Both open: both scroll areas exist.
+    final vibeScroll = find.descendant(of: find.byKey(const ValueKey('chalk-scroll-vibe')), matching: find.byType(Scrollable));
+    final moveScroll = find.descendant(of: find.byKey(const ValueKey('chalk-scroll-move')), matching: find.byType(Scrollable));
+    expect(vibeScroll, findsOneWidget);
+    expect(moveScroll, findsOneWidget);
+    final vTop = t.getRect(vibeHeader).top, mTop = t.getRect(moveHeader).top;
+    await t.drag(vibeScroll, const Offset(0, -150));
+    await _frames(t, 10);
+    expect(t.state<ScrollableState>(vibeScroll).position.pixels, greaterThan(0));
+    expect(t.getRect(vibeHeader).top, vTop);
+    expect(t.getRect(moveHeader).top, mTop);
+    await t.drag(moveScroll, const Offset(0, -150));
+    await _frames(t, 10);
+    expect(t.getRect(vibeHeader).top, vTop);
+    expect(t.getRect(moveHeader).top, mTop);
+    // Only VIBE open: the MOVE header sits lower, still on the screen.
+    await t.tap(moveHeader);
+    await _frames(t, 20);
+    headersVisible(t);
+    expect(t.getRect(moveHeader).top, greaterThan(mTop));
+    // Only MOVE open: both headers stay together at the top.
+    await t.tap(moveHeader);
+    await _frames(t, 20);
+    await t.tap(vibeHeader);
+    await _frames(t, 20);
+    headersVisible(t);
+    expect(t.getRect(vibeHeader).top, vTop);
+    expect(t.getRect(moveHeader).top, lessThan(mTop));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('MOVE SELECTION shows ALL the moves as chips as wide as their text, several per row, 44 dp tall', (t) async {
+    final store = await openWith(t, 'pain');
+    final moves = chalkWords.where((w) => w.row == 'move').toList();
+    expect(moves.length, greaterThan(10));
+    expect(find.byKey(const ValueKey('chalk-more-moves')), findsNothing);
+    expect(find.textContaining('SHOW '), findsNothing);
+    final full = t.getSize(find.byKey(const ValueKey('chalk-moves'))).width;
+    final perRow = <double, int>{};
+    for (final w in moves) {
+      final chip = find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false);
+      expect(chip, findsOneWidget, reason: w.key);
+      await t.ensureVisible(chip);
+      await t.pump();
+      expect(t.getSize(chip).height, greaterThanOrEqualTo(kChalkTap), reason: w.key);
+      // As wide as the text: not a full row.
+      expect(t.getSize(chip).width, lessThan(full * 0.6), reason: w.key);
+    }
+    // Several chips on a row (read from the Wrap: the rows after the last scroll).
+    final wrap = find.byKey(const ValueKey('chalk-moves'));
+    final wrapTop = t.getTopLeft(wrap).dy;
+    for (final w in moves) {
+      final chip = find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false);
+      final y = t.getTopLeft(chip).dy - wrapTop;
+      perRow[y] = (perRow[y] ?? 0) + 1;
+    }
+    expect(store.chalk, isEmpty);
+    expect(perRow.length, lessThan(moves.length / 2), reason: '$perRow');
+    expect(perRow.values.any((n) => n >= 3), isTrue, reason: '$perRow');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('VIBE words hide the moves that give 0 exercises; a picked move always stays', (t) async {
+    final store = await openWith(t, 'pain');
+    final index = ChalkIndex.of(exerciseCatalog);
+    final moves = chalkWords.where((w) => w.row == 'move').toList();
+    store.setChalk({'tool.ezbar'});
+    await _frames(t, 10);
+    final gives = [for (final w in moves) if (index.count({'tool.ezbar', w.key}) > 0) w];
+    final gone = [for (final w in moves) if (index.count({'tool.ezbar', w.key}) == 0) w];
+    expect(gone, isNotEmpty);
+    expect(gives, isNotEmpty);
+    for (final w in gone) {
+      expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsNothing, reason: w.key);
+    }
+    for (final w in gives) {
+      expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsOneWidget, reason: w.key);
+    }
+    // Without words every move is there again.
+    store.setChalk({});
+    await _frames(t, 10);
+    for (final w in moves) {
+      expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsOneWidget, reason: w.key);
+    }
+    // A picked move stays visible.
+    final w = gone.first;
+    store.setChalk({w.key});
+    await _frames(t, 10);
+    expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('words with 0 exercises: the picker stays with a FORGE button above DONE that opens FORGE; never a results view', (t) async {
+    final store = await openWith(t, 'sofa');
+    expect(find.byKey(const ValueKey('chalk-forge')), findsNothing);
+    store.setChalk(_noMove);
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-subtitle')), findsNothing);
+    final forge = find.byKey(const ValueKey('chalk-forge')), done = find.byKey(const ValueKey('chalk-back-today'));
+    expect(forge, findsOneWidget);
+    expect(t.getRect(forge).bottom, lessThanOrEqualTo(t.getRect(done).top));
+    expect(t.getRect(forge).top, greaterThan(t.getRect(vibeHeader).bottom));
+    expect(find.descendant(of: forge, matching: find.text(I18n.instance.lookup('forge.go')!)), findsOneWidget);
+    headersVisible(t);
+    await t.tap(forge);
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('forge-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a tool tap that gives 0 matches selects the tool, stays in the picker and shows FORGE; saved words with 0 matches open the picker', (t) async {
+    final store = await openWith(t, 'sofa');
+    store.setChalk({'body.core'});
+    await _frames(t, 10);
+    final index = ChalkIndex.of(exerciseCatalog);
+    final clash = chalkRackTools.firstWhere((w) => index.count({'body.core', w.key}) == 0);
+    await t.ensureVisible(find.byKey(ValueKey('chalk-${clash.key}')));
+    await t.tap(find.byKey(ValueKey('chalk-${clash.key}')));
+    await _frames(t, 20);
+    expect(store.chalk, {'body.core', clash.key});
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-forge')), findsOneWidget);
+    // Back to a word that gives matches: the button is gone.
+    await t.tap(find.byKey(ValueKey('chalk-${clash.key}')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('chalk-forge')), findsNothing);
+    // The sheet opens with kept words that give 0 matches: the picker.
+    store.setChalk(_noMove);
+    await _frames(t, 4);
+    Navigator.of(t.element(find.byKey(const ValueKey('chalk-sheet')))).pop();
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await _frames(t, 10);
+    expect(store.chalk, _noMove);
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-forge')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a header tap saves both fold states; a saved state wins, the order still follows the difficulty', (t) async {
     final store = await openWith(t, 'sofa');
     expect(store.chalkFolds, isNull);
-    await _tapIn(t, find.byKey(const ValueKey('chalk-fold-vibe')));
+    await _tapIn(t, vibeHeader); // the only open one: no change, nothing saved
     await _frames(t, 20);
-    expect(store.chalkFolds, (vibe: false, move: false));
-    await _tapIn(t, find.byKey(const ValueKey('chalk-fold-move')));
+    expect(store.chalkFolds, isNull);
+    await _tapIn(t, moveHeader);
+    await _frames(t, 20);
+    expect(store.chalkFolds, (vibe: true, move: true));
+    await _tapIn(t, vibeHeader);
     await _frames(t, 20);
     expect(store.chalkFolds, (vibe: false, move: true));
     expect((await SharedPreferences.getInstance()).getString(LogStore.chalkFoldsKey), jsonEncode({'vibe': false, 'move': true}));
@@ -708,14 +896,27 @@ void main() {
     final again = await openWith(t, 'sweat', saved);
     expect(again.chalkFolds, (vibe: false, move: true));
     expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-more-moves')), findsOneWidget);
-    final vibe = find.byKey(const ValueKey('chalk-fold-vibe')), move = find.byKey(const ValueKey('chalk-fold-move'));
-    expect(t.getRect(vibe).top, lessThan(t.getRect(move).top)); // sweat: VIBE first
+    expect(find.byKey(const ValueKey('chalk-moves')), findsOneWidget);
+    expect(t.getRect(vibeHeader).top, lessThan(t.getRect(moveHeader).top)); // sweat: VIBE first
+    // Both open is a state of its own.
+    await t.pumpWidget(const SizedBox());
+    await openWith(t, 'sofa', {LogStore.chalkFoldsKey: jsonEncode({'vibe': true, 'move': true})});
+    expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-moves')), findsOneWidget);
+    // Saved as both closed: the difficulty default opens (VIBE at sofa, MOVE at pain).
+    await t.pumpWidget(const SizedBox());
+    await openWith(t, 'sofa', {LogStore.chalkFoldsKey: jsonEncode({'vibe': false, 'move': false})});
+    expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-moves')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await openWith(t, 'pain', {LogStore.chalkFoldsKey: jsonEncode({'vibe': false, 'move': false})});
+    expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-moves')), findsOneWidget);
     // A broken value is ignored: the difficulty default.
     await t.pumpWidget(const SizedBox());
     final broken = await openWith(t, 'pain', {LogStore.chalkFoldsKey: 'nope'});
     expect(broken.chalkFolds, isNull);
-    expect(find.byKey(const ValueKey('chalk-more-moves')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-moves')), findsOneWidget);
     expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
   });
 
@@ -756,31 +957,75 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a CHALK card shows every chip of the group; the ones the selection cannot reach are greyed, not hidden', (t) async {
+  testWidgets('a CHALK card shows every chip of the group, all reachable (a far value jumps to a near variant)', (t) async {
     final store = await openWith(t, 'sweat');
-    store.setChalk({'move.bench'});
-    await _frames(t, 10);
-    await _tapIn(t, find.byKey(const ValueKey('chalk-show')));
+    await _tapIn(t, moveHeader);
+    await _frames(t, 20);
+    await _tapIn(t, find.byKey(const ValueKey('chalk-move.bench')));
     await _frames(t, 20);
     final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.variants.length > 20);
     final first = card.variants.first;
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
-    var greyed = 0, shown = 0;
+    var shown = 0;
     for (final (axis, values) in card.axes) {
       for (final value in values) {
         final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
         expect(chip, findsOneWidget, reason: '${axis.id} $value');
         shown++;
         final opacity = t.widget<Opacity>(find.descendant(of: chip, matching: find.byType(Opacity)).first).opacity;
-        final off = first.mods[axis.id] != value && chipTarget(card, first, axis.id, value) == null;
-        expect(opacity == 0.3, off, reason: '${axis.id} $value');
-        if (off) greyed++;
+        // Every chip of the group picks something, so none is greyed.
+        expect(first.mods[axis.id] == value || chipTarget(card, first, axis.id, value) != null, isTrue, reason: '${axis.id} $value');
+        expect(opacity, isNot(0.3), reason: '${axis.id} $value');
       }
     }
-    expect(greyed, greaterThan(0)); // some chip is out of reach with the first variation
     expect(shown, greaterThan(card.axesFor(first).fold<int>(0, (n, a) => n + a.$2.length))); // more than the old chips
+    expect(store.chalk, {'move.bench'});
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('CHALK card chips are stable: a tap on any value keeps the same rows and chips, only the selected marks move (Overhead Triceps Extension)',
+      (t) async {
+    final store = await openWith(t, 'pain');
+    await _tapIn(t, find.byKey(const ValueKey('chalk-move.extension')));
+    await _frames(t, 20);
+    final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.key == 'move:overhead triceps extension');
+    final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
+    await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
+    await t.pump();
+    List<String> chips() => [
+          for (final e in find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-')), skipOffstage: false).evaluate())
+            (e.widget.key! as ValueKey<String>).value,
+        ];
+    final all = [
+      for (final (axis, values) in card.axes) ...[
+        'mod-row-${axis.id}',
+        for (final v in values) 'mod-${axis.id}-${v ?? 'none'}',
+      ],
+    ];
+    final before = chips().where((k) => !k.startsWith('mod-label-')).toList();
+    expect(before, all);
+    // Cable, then dumbbell and every other value in turn: the layout never changes.
+    final order = ['Cable', 'Dumbbell', 'Barbell', 'EZ Bar', 'Kettlebell'];
+    for (final equip in order) {
+      final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-equip-$equip')), skipOffstage: false);
+      await t.ensureVisible(chip);
+      await t.pump();
+      await t.tap(chip, warnIfMissed: false);
+      await _frames(t, 4);
+      expect(chips().where((k) => !k.startsWith('mod-label-')).toList(), all, reason: equip);
+    }
+    for (final (axis, values) in card.axes) {
+      for (final value in values) {
+        final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
+        await t.ensureVisible(chip);
+        await t.pump();
+        await t.tap(chip, warnIfMissed: false);
+        await _frames(t, 4);
+        expect(chips().where((k) => !k.startsWith('mod-label-')).toList(), all, reason: '${axis.id} $value');
+      }
+    }
     expect(t.takeException(), isNull);
   });
 
