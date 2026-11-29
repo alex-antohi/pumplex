@@ -1,8 +1,7 @@
 // QUEST cards on an empty Today: with a plan, one card per plan day (NEXT UP
 // first, then the others in cycle order), then SIDE QUEST, COPY A PAST DAY
 // and OPEN CHALK. No plan: LAST TIME (a past day), then SIDE QUEST. ACCEPT
-// QUEST fills Today and shows its first card. REROLL (the dice) on a Today
-// card with no sets today.
+// QUEST fills Today and shows its first card.
 
 import 'dart:convert';
 import 'dart:io';
@@ -122,23 +121,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('REROLL: shown at 0 sets, changes the card, hidden after a set', (t) async {
-    final store = await open(t);
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
-    await _frames(t, 20);
-    final before = store.todayIds.first;
-    expect(find.byKey(const ValueKey('today-reroll')), findsOneWidget);
-    expect(find.bySemanticsLabel('REROLL'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('today-reroll')));
-    await _frames(t, 10);
-    expect(store.todayIds.first, isNot(before));
-    store.addSet(store.todayIds.first);
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('today-reroll')), findsNothing);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('360 dp, text scale 1.6, Romanian: the quest card and the reroll title row fit', (t) async {
+  testWidgets('360 dp, text scale 1.6, Romanian: the quest card fits', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
@@ -154,7 +137,6 @@ void main() {
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
     expect(store.todayIds, isNotEmpty);
-    expect(find.byKey(const ValueKey('today-reroll')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

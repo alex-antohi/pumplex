@@ -209,57 +209,6 @@ void main() {
     expect(t.plan!.days.length, maxPlanDays);
   });
 
-  test('rerollCard: the same pattern, in place, cycles; refused with sets', () async {
-    final (s, _) = await store('paladin', 'nightmare');
-    s.acceptQuest('none'); // no plan: nothing happens
-    expect(s.todayIds, isEmpty);
-    s.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'push')]));
-    s.acceptQuest('d1');
-    final start = s.todayIds;
-    final first = start.first;
-    final pattern = exerciseCatalog.byId[first]!.pattern;
-    final seen = <String>[exerciseCatalog.groupKeyOf(first)];
-    var id = first;
-    for (var i = 0; i < 12; i++) {
-      if (!s.rerollCard(id)) break;
-      final now = s.todayIds;
-      expect(now.length, start.length);
-      final next = now.first; // in place
-      expect(exerciseCatalog.byId[next]!.pattern, pattern);
-      expect(s.fitsMyGear(exerciseCatalog.byId[next]!), isTrue);
-      expect(s.pickedCard, next);
-      expect({for (final x in now) exerciseCatalog.groupKeyOf(x)}.length, now.length); // no move twice
-      seen.add(exerciseCatalog.groupKeyOf(next));
-      id = next;
-    }
-    // Repeated taps go through the options before one comes again.
-    final options = {
-      for (final g in exerciseCatalog.groups)
-        if (g.pattern == pattern &&
-            !start.skip(1).any((x) => exerciseCatalog.groupKeyOf(x) == g.key) &&
-            dayVariant(g, difficulty: 5, fits: s.fitsMyGear) != null)
-          g.key,
-    };
-    expect(options.length, greaterThan(1));
-    expect(seen.take(options.length).toSet(), options);
-    expect(seen[options.length], seen[0]); // and around again
-
-    s.addSet(id);
-    expect(s.rerollCard(id), isFalse);
-    expect(s.rerollCard('not_in_today'), isFalse);
-  });
-
-  test('rerollCard: false when no other move of the pattern fits', () async {
-    final (s, _) = await store('scrapper', 'sofa');
-    final carry = [
-      for (final g in exerciseCatalog.groups)
-        if (g.pattern == 'carry') ?dayVariant(g, difficulty: 0, fits: (_) => true),
-    ];
-    if (carry.length != 1) return; // the list has more carries now
-    s.addToToday(carry.single.id);
-    expect(s.rerollCard(carry.single.id), isFalse);
-  });
-
   test('sideQuest: never-trained core patterns first, size by mode', () async {
     final (s, _) = await store('paladin', 'sweat');
     String pat(String id) => exerciseCatalog.byId[id]!.pattern!;

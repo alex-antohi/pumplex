@@ -303,15 +303,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// REROLL on Today card [e] (0 sets): another move of its pattern.
-  void _reroll(TodayEntry e) {
-    if (_store.rerollCard(e.id)) {
-      HapticFeedback.selectionClick();
-    } else {
-      HapticFeedback.heavyImpact();
-    }
-  }
-
   /// The quest card for lead key [key], or null when the key is no quest.
   Widget? _questCard(String key) {
     final store = _store;
@@ -478,7 +469,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
           onEditCard: preview ? null : () => _editCard(e),
-          onReroll: preview || store.setsToday(e.id) > 0 ? null : () => _reroll(e),
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
                 HapticFeedback.mediumImpact();
@@ -1362,12 +1352,7 @@ class _ExerciseText extends StatelessWidget {
     this.onRemove,
     this.onEdit,
     this.onEditCard,
-    this.onReroll,
   });
-
-  /// The dice: REROLL this card. Null: no button.
-  final VoidCallback? onReroll;
-
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
@@ -1436,18 +1421,6 @@ class _ExerciseText extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 6, top: 6),
                   child: Tag(t('workout.hard'), key: const ValueKey('hard-badge'), bg: p.pink, fg: p.on, size: 11, angle: -3),
-                ),
-              // A tap, so it does not take the carousel's swipes (D66); it
-              // sits on the card, away from the world (D48).
-              if (onReroll != null)
-                IconTapButton(
-                  key: const ValueKey('today-reroll'),
-                  label: t('today.quest.reroll'),
-                  size: 44,
-                  padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
-                  decoration: const BoxDecoration(),
-                  onTap: onReroll!,
-                  icon: PxIcon('dice', size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
                 ),
               if (onEditCard != null)
                 IconTapButton(

@@ -1,4 +1,4 @@
-// Simulated users over 21 days: plan cycle, quests, paste, reroll, backup.
+// Simulated users over 21 days: plan cycle, quests, paste, backup.
 
 import 'dart:convert';
 import 'dart:io';
@@ -217,7 +217,7 @@ Hanging Leg Raise 3x12
     expect(f16.questToday?.id, 'd1');
   });
 
-  test('Mihai: no plan, LAST TIME, SIDE QUEST, reroll, saveTodayAsDay', () async {
+  test('Mihai: no plan, LAST TIME, SIDE QUEST, saveTodayAsDay', () async {
     final sim = await Sim.create('cablemancer', 'sweat');
     var s = sim.s;
     s.setPlanAsked();
@@ -233,23 +233,6 @@ Hanging Leg Raise 3x12
     expect(last, isNotNull);
     s.copyDay(last!.date);
     expect(s.todayIds.length, last.moves.length);
-    // Reroll the first card many times.
-    var cur = s.todayIds.first;
-    final pat = exerciseCatalog.byId[cur]!.pattern;
-    final seen = <String>{cur};
-    for (var i = 0; i < 12; i++) {
-      expect(s.rerollCard(cur), isTrue, reason: 'reroll $i');
-      cur = s.todayIds.first;
-      expect(s.fitsMyGear(exerciseCatalog.byId[cur]!), isTrue, reason: cur);
-      expect(exerciseCatalog.byId[cur]!.pattern, pat);
-      expect(s.todayIds.length, last.moves.length);
-      expect({for (final x in s.todayIds) exerciseCatalog.groupKeyOf(x)}.length, s.todayIds.length, reason: 'duplicate after reroll $i');
-      seen.add(cur);
-    }
-    expect(seen.length, greaterThan(2));
-    s.addSet(cur);
-    expect(s.rerollCard(cur), isFalse);
-    expect(s.todayIds.contains(cur), isTrue);
     // Save as a day: creates a plan.
     sim.sets(s.todayIds, 1);
     final d = s.saveTodayAsDay('full');

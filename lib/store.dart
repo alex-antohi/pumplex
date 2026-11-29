@@ -1268,56 +1268,6 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The moves already offered by REROLL, per Today exercise id (in memory
-  /// only), so repeated taps go through the options.
-  final Map<String, Set<String>> _offered = {};
-
-  /// REROLL on a Today card with no sets today: exercise [id] is replaced
-  /// in place by the next move of its pattern (by rank, wrapping), not in
-  /// Today yet, that fits the gear; the variant as [buildDay] picks it. The
-  /// carousel follows. False when nothing else fits (or [id] has sets).
-  bool rerollCard(String id) {
-    final list = todayIds;
-    final i = list.indexOf(id);
-    final e = exerciseCatalog.byId[id];
-    if (i < 0 || e == null || e.pattern == null || setsToday(id) > 0) return false;
-    final pool = [
-      for (final g in exerciseCatalog.groups)
-        if (g.pattern == e.pattern && g.variants.any((v) => !v.made && !v.id.startsWith('custom_'))) g,
-    ]..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.key.compareTo(b.key));
-    final own = exerciseCatalog.groupKeyOf(id);
-    final inToday = {for (final x in list) exerciseCatalog.groupKeyOf(x)};
-    final seen = {...?_offered[id], own};
-    final start = pool.indexWhere((g) => g.key == own);
-    CatalogExercise? pickFrom(Set<String> skip) {
-      for (var k = 1; k <= pool.length; k++) {
-        final g = pool[(start + k) % pool.length];
-        if (skip.contains(g.key) || inToday.contains(g.key)) continue;
-        final v = dayVariant(g, difficulty: difficulty, fits: fitsMyGear);
-        if (v != null) return v;
-      }
-      return null;
-    }
-
-    var next = pickFrom(seen);
-    var offered = seen;
-    if (next == null) {
-      // Every option was offered: start the round again.
-      offered = {own};
-      next = pickFrom(offered);
-    }
-    if (next == null) return false;
-    _offered.remove(id);
-    _offered[next.id] = {...offered, exerciseCatalog.groupKeyOf(next.id)};
-    list[i] = next.id;
-    _saveToday(list);
-    if (_preview == next.id) _preview = null;
-    setPickedCard(next.id);
-    _pruneMade();
-    notifyListeners();
-    return true;
-  }
-
   /// The workout carousel (D82): one card per Today exercise, then the
   /// CHALK preview when there is one. No catalog after them: CHALK is the
   /// way to the other cards. A card keeps all the exercises of its move: no

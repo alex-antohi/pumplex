@@ -432,15 +432,13 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-lasttime');
   await t.pumpWidget(const SizedBox());
 
-  // Accept a quest, reroll, complete.
+  // Accept a quest, complete.
   final q = await _questStore(plan: true);
   await _pumpApp(t, q);
   await _intro(t);
   await _tap(t, _k('quest-accept'), 40);
   await _frames(t, 60);
   await shot(t, 'today-accepted-0sets');
-  await _tap(t, _k('today-reroll'), 20);
-  await shot(t, 'after-reroll');
   q.addSet(q.todayIds.first);
   await _frames(t, 30);
   await shot(t, 'complete-quiet');
