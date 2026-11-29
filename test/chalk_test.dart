@@ -40,8 +40,8 @@ const _profile = Profile(
   for (final (axis, values) in g.axesFor(from)) {
     for (final value in values) {
       if (from.mods[axis.id] == value) continue;
-      final tgt = chipTarget(g, from, axis.id, value);
-      if (tgt != null && tgt.v.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.v.id);
+      final tgt = chipVariant(g, from, axis.id, value);
+      if (!tgt.made && tgt.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.id);
     }
   }
   throw StateError('no chip on ${g.key}');
@@ -930,7 +930,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a CHALK card shows every chip of the group, all reachable (a far value jumps to a near variant)', (t) async {
+  testWidgets('a CHALK card shows every chip of the group, all open (a missing combination is made up, R3)', (t) async {
     final store = await openWith(t, 'sweat');
     await _tapIn(t, moveHeader);
     await _frames(t, 20);
@@ -947,10 +947,8 @@ void main() {
         final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
         expect(chip, findsOneWidget, reason: '${axis.id} $value');
         shown++;
-        final opacity = t.widget<Opacity>(find.descendant(of: chip, matching: find.byType(Opacity)).first).opacity;
-        // Every chip of the group picks something, so none is greyed.
-        expect(first.mods[axis.id] == value || chipTarget(card, first, axis.id, value) != null, isTrue, reason: '${axis.id} $value');
-        expect(opacity, isNot(0.3), reason: '${axis.id} $value');
+        // Every chip is open: none is greyed or dimmed.
+        expect(find.descendant(of: chip, matching: find.byType(Opacity), skipOffstage: false), findsNothing, reason: '${axis.id} $value');
       }
     }
     expect(shown, greaterThan(card.axesFor(first).fold<int>(0, (n, a) => n + a.$2.length))); // more than the old chips

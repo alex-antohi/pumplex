@@ -1,5 +1,6 @@
-// The EDIT sheet of a Today card: the variation chips (they left the card),
-// MOVE EARLIER / MOVE LATER, SWAP EXERCISE and REMOVE.
+// The EDIT sheet of a Today card: the exercise name and the SWAP icon, the
+// variation chips (they left the card), MOVE EARLIER / MOVE LATER, REMOVE and
+// DONE. Every chip is open (R3): a combination the list lacks is made up.
 
 import 'package:flutter/material.dart';
 
@@ -16,7 +17,9 @@ enum ExerciseEditAct { earlier, later, swap, remove }
 
 /// Opens the EDIT sheet of Today card [e]. A chip calls [onPick] with the
 /// exercise id and stays open; a move changes the order at once and stays
-/// open; SWAP EXERCISE and REMOVE close it and return what was chosen.
+/// open; the SWAP icon and REMOVE close it and return what was chosen; DONE
+/// closes it with nothing chosen. A chip that makes up a variant saves it
+/// first ([LogStore.useVariant]), so [onPick] always gets an id of the list.
 Future<ExerciseEditAct?> showExerciseEdit(BuildContext context, LogStore store, TodayEntry e,
     {required ValueChanged<String> onPick}) async {
   ExerciseEditAct? act;
@@ -69,10 +72,33 @@ class ExerciseEditSheet extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Shout(t('today.editTitle'), size: 18, color: p.ink),
-            const SizedBox(height: 4),
-            Text(displayName(entry.exercise).toUpperCase(), style: mono(12, p.inkSoft)),
-            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: _FitName(displayName(entry.exercise).toUpperCase())),
+                const SizedBox(width: 8),
+                Semantics(
+                  button: true,
+                  label: t('today.swap'),
+                  child: Pressable(
+                    key: const ValueKey('edit-swap'),
+                    onTap: () => onAct(ExerciseEditAct.swap),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: p.sky,
+                        border: Border.all(color: p.ink, width: 3),
+                        boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
+                      ),
+                      child: PxIcon('swap', size: 24, color: p.on),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
             // All axes and values of the group, whatever is selected: the
             // rows never change (not axesFor, which hides rows by equipment).
             if (full.axes.isNotEmpty)
@@ -82,7 +108,7 @@ class ExerciseEditSheet extends StatelessWidget {
                   v: entry.exercise,
                   axes: full.axes,
                   width: c.maxWidth,
-                  onPick: onPick,
+                  onPick: (x) => onPick(store.useVariant(x).id),
                 ),
               ),
             const SizedBox(height: 12),
@@ -96,12 +122,43 @@ class ExerciseEditSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            action('edit-swap', t('today.swap'), () => onAct(ExerciseEditAct.swap)),
-            const SizedBox(height: 10),
             action('edit-remove', t('today.removeYes'), () => onAct(ExerciseEditAct.remove), color: p.pink),
+            const SizedBox(height: 10),
+            action('edit-done', t('chalk.done'), () => Navigator.of(context).maybePop()),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The exercise name, big (display 22, up to 2 lines): the size goes down
+/// until the name fits.
+class _FitName extends StatelessWidget {
+  const _FitName(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, c) {
+        var size = 22.0;
+        for (; size > 12; size -= 1) {
+          final tp = TextPainter(
+            text: TextSpan(text: text, style: display(size, p.ink)),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 2,
+          )..layout(maxWidth: c.maxWidth);
+          final fits = !tp.didExceedMaxLines;
+          tp.dispose();
+          if (fits) break;
+        }
+        return Text(text, key: const ValueKey('edit-name'), maxLines: 2, overflow: TextOverflow.ellipsis, style: display(size, p.ink));
+      },
     );
   }
 }
@@ -117,7 +174,9 @@ class ModChips extends StatelessWidget {
   final CatalogExercise v;
   final List<(ModifierAxis, List<String?>)> axes;
   final double width;
-  final ValueChanged<String> onPick;
+  /// Gets the exercise the chip picks: one of [g], or a made-up variant
+  /// ([chipVariant]) the caller keeps when it uses it.
+  final ValueChanged<CatalogExercise> onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +198,7 @@ class ModChips extends StatelessWidget {
               'mod-${axis.id}-${value ?? 'none'}',
               ChipFlow.chipText(axis, value),
               selected: v.mods[axis.id] == value,
-              target: v.mods[axis.id] == value ? null : chipTarget(g, v, axis.id, value),
+              onTap: () => onPick(chipVariant(g, v, axis.id, value, look: I18n.instance.lookup)),
             ),
         ],
       );
@@ -166,31 +225,24 @@ class ModChips extends StatelessWidget {
     );
   }
 
-  /// One modifier value (key [id]). Greyed out when no exercise of the move
-  /// has it ([target] null and not [selected]). A thin border means a tap
-  /// also changes another modifier (D57).
-  Widget _chip(Pal p, String id, String label, {required bool selected, required ({CatalogExercise v, bool exact})? target}) {
-    final off = !selected && target == null;
-    final jump = target != null && !target.exact;
+  /// One modifier value (key [id]). Always open: a tap sets this axis and
+  /// keeps every other value.
+  Widget _chip(Pal p, String id, String label, {required bool selected, required VoidCallback onTap}) {
     return Semantics(
       button: true,
       selected: selected,
-      enabled: !off,
       child: Pressable(
         key: ValueKey(id),
-        onTap: target == null ? null : () => onPick(target.v.id),
-        shift: jump ? 1 : 2,
-        child: Opacity(
-          opacity: off ? 0.3 : jump ? 0.7 : 1,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-            decoration: BoxDecoration(
-              color: selected ? p.lime : p.panel,
-              border: Border.all(color: p.ink, width: jump ? 1 : 2),
-              boxShadow: selected ? [BoxShadow(color: p.ink, offset: Offset(2, 2))] : null,
-            ),
-            child: Text(label.toUpperCase(), style: display(13, selected ? p.on : p.ink)),
+        onTap: onTap,
+        shift: 2,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected ? p.lime : p.panel,
+            border: Border.all(color: p.ink, width: 2),
+            boxShadow: selected ? [BoxShadow(color: p.ink, offset: Offset(2, 2))] : null,
           ),
+          child: Text(label.toUpperCase(), style: display(13, selected ? p.on : p.ink)),
         ),
       ),
     );

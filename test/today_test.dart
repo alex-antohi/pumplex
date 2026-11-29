@@ -38,8 +38,8 @@ const _profile = Profile(
   for (final (axis, values) in g.axesFor(from)) {
     for (final value in values) {
       if (from.mods[axis.id] == value) continue;
-      final tgt = chipTarget(g, from, axis.id, value);
-      if (tgt != null && tgt.v.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.v.id);
+      final tgt = chipVariant(g, from, axis.id, value);
+      if (!tgt.made && tgt.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.id);
     }
   }
   throw StateError('no chip on ${g.key}');

@@ -196,20 +196,17 @@ void main() {
     }
   });
 
-  test('every variation is reachable with the chips from the first one (D57)', () {
+  test('every variation has a chip for each of its values, and setting a value it has changes nothing (D57, R3)', () {
     for (final g in exerciseCatalog.groups) {
-      final seen = {g.variants.first.id};
-      final todo = [g.variants.first];
-      while (todo.isNotEmpty) {
-        final v = todo.removeLast();
-        for (final (axis, values) in g.axesFor(v)) {
-          for (final value in values) {
-            final t = chipTarget(g, v, axis.id, value);
-            if (t != null && seen.add(t.v.id)) todo.add(t.v);
-          }
+      final axes = {for (final (a, values) in g.axes) a.id: values};
+      for (final v in g.variants) {
+        for (final a in modifierAxes) {
+          if (axes[a.id] != null) expect(axes[a.id], contains(v.mods[a.id]), reason: '${v.id} ${a.id}');
+        }
+        for (final (axis, _) in g.axes) {
+          expect(chipVariant(g, v, axis.id, v.mods[axis.id]).id, v.id, reason: '${v.id} ${axis.id}');
         }
       }
-      expect(seen.length, g.variants.length, reason: '${g.key}: ${g.variants.map((v) => v.id).where((id) => !seen.contains(id))}');
     }
   });
 
@@ -242,21 +239,18 @@ void main() {
     expect(b, a);
   });
 
-  test('every chip of the group picks something from every variation; exact when that combination exists', () {
+  test('every chip of every group is open: it sets its value and keeps every other one (R3)', () {
     for (final g in exerciseCatalog.groups) {
       for (final v in g.variants) {
         for (final (axis, values) in g.axes) {
           for (final value in values) {
-            if (v.mods[axis.id] == value) continue;
-            final tgt = chipTarget(g, v, axis.id, value);
-            expect(tgt, isNotNull, reason: '${g.key} ${v.id} ${axis.id}=$value');
-            expect(tgt!.v.mods[axis.id], value);
-            // Exact: another variation has every other selected value and this one.
-            final want = [
-              for (final x in g.variants)
-                if (x.mods[axis.id] == value && modifierAxes.every((a) => a.id == axis.id || x.mods[a.id] == v.mods[a.id])) x,
-            ];
-            if (want.isNotEmpty && axis.id != 'equip') expect(tgt.exact, isTrue, reason: '${g.key} ${v.id} ${axis.id}=$value');
+            final tgt = chipVariant(g, v, axis.id, value);
+            final want = {...v.mods}..remove(axis.id);
+            if (value != null) want[axis.id] = value;
+            expect(tgt.mods, want, reason: '${g.key} ${v.id} ${axis.id}=$value');
+            // Real when the combination exists, else made up from a real variant of the group.
+            expect(tgt.made || g.variants.contains(tgt), isTrue);
+            if (tgt.made) expect(g.variants.any((x) => x.id == tgt.madeFrom), isTrue);
           }
         }
       }

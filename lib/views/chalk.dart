@@ -1314,7 +1314,9 @@ class _LootCard extends StatefulWidget {
 const kChalkTap = 44.0;
 
 class _LootCardState extends State<_LootCard> {
-  String? _sel;
+  /// The variation the chips picked: a real one, or a made-up one that the
+  /// list does not hold until it is used (R3).
+  CatalogExercise? _sel;
 
   @override
   void initState() {
@@ -1322,7 +1324,7 @@ class _LootCardState extends State<_LootCard> {
     // A variation already in Today is the one the card shows first.
     for (final v in widget.card.variants) {
       if (widget.store.todayIds.contains(v.id)) {
-        _sel = v.id;
+        _sel = v;
         break;
       }
     }
@@ -1331,15 +1333,19 @@ class _LootCardState extends State<_LootCard> {
   LogStore get store => widget.store;
   ExerciseGroup get card => widget.card;
 
-  CatalogExercise get _v => card.variants.firstWhere((v) => v.id == _sel, orElse: () => card.variants.first);
+  CatalogExercise get _v {
+    final s = _sel;
+    if (s == null) return card.variants.first;
+    return card.variants.where((v) => v.id == s.id).firstOrNull ?? (s.made ? s : card.variants.first);
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final v = _v;
     final single = card.variants.length == 1;
-    // Every chip of the group, always: one that the selection cannot reach is
-    // greyed by [ModChips], not hidden.
+    // Every chip of the group, always, and every one open: a combination the
+    // list lacks is made up (R3).
     final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axes;
     final picked = card.variants.any((x) => store.pickedCard == x.id);
     final inToday = store.inToday(v.id);
@@ -1359,7 +1365,23 @@ class _LootCardState extends State<_LootCard> {
           Semantics(
             // The class mark (D89): a hint only.
             value: store.fitsMyGear(v) ? 'my gear' : null,
-            child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink)),
+            child: Row(
+              children: [
+                Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
+                // A made-up variant (not in the list): the forge hammer.
+                if (v.made) ...[
+                  const SizedBox(width: 6),
+                  Image.asset(
+                    chalkToolIcon('hammer'),
+                    key: const ValueKey('chalk-made-icon'),
+                    width: 14,
+                    height: 14,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.none,
+                  ),
+                ],
+              ],
+            ),
           ),
           if (axes.isNotEmpty)
             LayoutBuilder(
@@ -1368,7 +1390,7 @@ class _LootCardState extends State<_LootCard> {
                 v: v,
                 axes: axes,
                 width: c.maxWidth,
-                onPick: (id) => setState(() => _sel = id),
+                onPick: (x) => setState(() => _sel = x),
               ),
             ),
           const SizedBox(height: 12),
@@ -1377,7 +1399,7 @@ class _LootCardState extends State<_LootCard> {
               button: true,
               child: Pressable(
                 key: ValueKey('chalk-result-add-${v.id}'),
-                onTap: () => store.addToToday(v.id),
+                onTap: () => store.addToToday(store.useVariant(v).id),
                 child: Container(
                   key: ValueKey('chalk-add-${card.key}'),
                   constraints: const BoxConstraints(minHeight: kChalkTap),

@@ -496,10 +496,10 @@ void main() {
     expect(push.axes.firstWhere((a) => a.$1.id == 'angle').$2, [null, 'Decline', 'Incline']);
     final bench = exerciseCatalog.byKey['move:bench press']!;
     expect(bench.axes.firstWhere((a) => a.$1.id == 'equip').$2, containsAll(['Barbell', 'Dumbbell', 'Smith Machine']));
-    // A chip keeps the other modifiers when it can.
+    // A chip keeps every other modifier (R3): the real variant when it exists, else a made-up one.
     final barbell = exerciseCatalog.byId['Barbell_Bench_Press_-_Medium_Grip']!;
-    expect(pickVariant(bench, barbell, 'angle', 'Incline')!.id, 'Barbell_Incline_Bench_Press_-_Medium_Grip');
-    expect(pickVariant(bench, barbell, 'equip', 'Dumbbell')!.mods['equip'], 'Dumbbell');
+    expect(chipVariant(bench, barbell, 'angle', 'Incline').id, 'Barbell_Incline_Bench_Press_-_Medium_Grip');
+    expect(chipVariant(bench, barbell, 'equip', 'Dumbbell').mods['equip'], 'Dumbbell');
     expect(exerciseCatalog.groupOf('Pushups')!.variants.length, greaterThan(5));
     expect(exerciseCatalog.byKey['Leg_Press'], isNull); // Leg Press is a move with variations
     // Bands and chains are their own rows.
@@ -512,12 +512,13 @@ void main() {
     // Bench press (D57): from any barbell press, Flat, bands and chains are
     // reachable; dumbbells have no grip width row; a barbell has no one-arm row.
     final incline = exerciseCatalog.byId['Barbell_Incline_Bench_Press_-_Medium_Grip']!;
-    final flat = chipTarget(bench, incline, 'angle', null)!;
-    expect((flat.v.id, flat.exact), ('Barbell_Bench_Press_-_Medium_Grip', true));
-    final flatBar = flat.v;
-    expect(chipTarget(bench, flatBar, 'bands', 'Bands')!.v.id, 'Bench_Press_-_With_Bands');
-    expect(chipTarget(bench, flatBar, 'chains', 'Chains')!.v.id, 'Bench_Press_with_Chains');
-    expect(chipTarget(bench, incline, 'width', 'Wide Grip')!.v.id, 'Incline_Wide-Grip_Barbell_Bench_Press');
+    final flatBar = chipVariant(bench, incline, 'angle', null);
+    expect(flatBar.id, 'Barbell_Bench_Press_-_Medium_Grip');
+    final bands = chipVariant(bench, flatBar, 'bands', 'Bands');
+    expect((bands.mods['bands'], bands.mods['equip'], bands.mods['width']), ('Bands', 'Barbell', 'Medium Grip'));
+    final chains = chipVariant(bench, flatBar, 'chains', 'Chains');
+    expect((chains.mods['chains'], chains.mods['equip'], chains.mods['width']), ('Chains', 'Barbell', 'Medium Grip'));
+    expect(chipVariant(bench, incline, 'width', 'Wide Grip').mods, {...incline.mods, 'width': 'Wide Grip'});
     final rowsBar = bench.axesFor(flatBar).map((a) => a.$1.id).toList();
     expect(rowsBar, containsAll(['equip', 'angle', 'width', 'bands', 'chains']));
     expect(rowsBar, isNot(contains('side')));
@@ -526,11 +527,11 @@ void main() {
     expect(rowsDb, containsAll(['equip', 'angle', 'side']));
     expect(rowsDb, isNot(contains('width')));
     expect(exerciseCatalog.all.where((e) => e.mods['equip'] == 'Dumbbell' && e.mods.containsKey('width')), isEmpty);
-    // The equipment row may change other modifiers; other rows stay in the equipment.
-    expect(chipTarget(bench, flatBar, 'equip', 'Dumbbell')!.v.mods['equip'], 'Dumbbell');
-    // The chips never change: a one-arm value that only dumbbells have jumps to a near variant.
-    final one = chipTarget(bench, flatBar, 'side', 'One Arm')!;
-    expect((one.v.mods['side'], one.exact), ('One Arm', false));
+    // The equipment row keeps the other modifiers too; so does every other row.
+    expect(chipVariant(bench, flatBar, 'equip', 'Dumbbell').mods, {...flatBar.mods, 'equip': 'Dumbbell'});
+    // A one-arm value that only dumbbells have stays in the barbell's equipment (made up).
+    final one = chipVariant(bench, flatBar, 'side', 'One Arm');
+    expect(one.mods, {...flatBar.mods, 'side': 'One Arm'});
     // All dips are one move, with a Type, a Load and a Setup row (D90).
     final dip = exerciseCatalog.byKey['move:dip']!;
     expect(dip.variants.length, 9); // D80 adds weighted and band-assisted; D90 step 3 the weighted chest dip

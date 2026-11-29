@@ -11,6 +11,7 @@ import 'game/exercises.dart';
 import 'game/forge.dart';
 import 'game/model.dart';
 import 'game/rules.dart';
+import 'i18n.dart' show I18n;
 
 /// Everything the app remembers, on the phone only (shared_preferences).
 /// The keys and formats are in lib/game/model.dart (docs/data-schema.md).
@@ -264,6 +265,10 @@ class LogStore extends ChangeNotifier {
       _prefs.setString(forgedKey, jsonEncode([for (final f in _forged) f.toJson()]));
     }
     exerciseCatalog = catalogWithForged(exerciseCatalog, _forged);
+    _made
+      ..clear()
+      ..addAll([for (final j in _uiList(madeKey)) ?MadeVariant.tryParse(j)]);
+    _applyMade();
     try {
       final raw = _json(pickedVariantsKey, const {});
       if (raw is Map) {
@@ -279,6 +284,7 @@ class LogStore extends ChangeNotifier {
       // A broken value is only UI state: start without picks.
     }
     _loadToday(); // after the picks: the old Today needs them (D82)
+    _pruneMade(); // a record with no Today place and no sets is not kept
   }
 
   String get _now => isoNow(_clock());
@@ -665,6 +671,52 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------ made-up variants (R3)
+
+  /// The made-up variants in use (lib/game/exercises.dart [MadeVariant]),
+  /// kept on the phone and in the backup file. A chip picks any combination
+  /// of a move's modifiers; one the list lacks is made up from the nearest
+  /// real variant, and is only kept here once it is used: it joins Today
+  /// ([useVariant]). It leaves with its Today place when it has no sets.
+  static const madeKey = 'made_variants_v1';
+  final List<MadeVariant> _made = [];
+  List<MadeVariant> get madeVariants => List.unmodifiable(_made);
+
+  /// Rebuilds the made-up variants in the exercise list. A record whose id
+  /// the real list has now is dropped (the list's exercise wins).
+  void _applyMade() {
+    final real = ExerciseCatalog([for (final e in exerciseCatalog.all) if (!e.made) e]);
+    final before = _made.length;
+    _made.removeWhere((m) => real.byId.containsKey(m.id) || real.aliasOf.containsKey(m.id));
+    if (_made.length != before) _prefs.setString(madeKey, jsonEncode([for (final m in _made) m.toJson()]));
+    exerciseCatalog = catalogWithMade(exerciseCatalog, _made, look: I18n.instance.lookup);
+  }
+
+  /// Exercise [e] (real, or made up by a chip) is used: a made-up one is
+  /// kept and joins the exercise list. Returns the exercise of the list. No
+  /// notify: the caller does it.
+  CatalogExercise useVariant(CatalogExercise e) {
+    if (e.made && !exerciseCatalog.byId.containsKey(e.id)) {
+      _made.add(MadeVariant.of(e));
+      _prefs.setString(madeKey, jsonEncode([for (final m in _made) m.toJson()]));
+      _applyMade();
+    }
+    return exerciseCatalog.byId[e.id] ?? e;
+  }
+
+  /// Drops the records that are not in Today and have no sets on any day.
+  /// True when one went.
+  bool _pruneMade() {
+    if (_made.isEmpty) return false;
+    final live = todayIds.toSet();
+    final before = _made.length;
+    _made.removeWhere((m) => !live.contains(m.id) && allSets(m.id) == 0);
+    if (_made.length == before) return false;
+    _prefs.setString(madeKey, jsonEncode([for (final m in _made) m.toJson()]));
+    _applyMade();
+    return true;
+  }
+
   /// The HARD badge (D89) for exercise [e]: above your mode. For every
   /// lift, of any gear; nothing is hidden or locked.
   bool isHard(CatalogExercise e) => isHardFor(e, difficulty);
@@ -790,9 +842,9 @@ class LogStore extends ChangeNotifier {
     }
     if (setsToday(id) > 0) {
       _edit((l) => l..removeWhere((e) => e.exerciseId == id)); // notifies
-    } else {
-      notifyListeners();
     }
+    _pruneMade();
+    notifyListeners();
   }
 
   /// The CHALK "+" (D81): exercise [id] joins Today and is shown (D79).
@@ -804,6 +856,7 @@ class LogStore extends ChangeNotifier {
     } else {
       _addToToday([id]);
     }
+    _pruneMade();
     setPickedCard(id);
     notifyListeners();
   }
@@ -892,6 +945,7 @@ class LogStore extends ChangeNotifier {
       setPickedCard(to);
       if (preview && !list.contains(to)) _preview = to;
     }
+    _pruneMade();
     notifyListeners();
   }
 
@@ -1307,6 +1361,8 @@ class LogStore extends ChangeNotifier {
         myGearKey: _gear.toJson(),
         // The forged moves (D78): sessions point to them by id.
         forgedKey: [for (final f in _forged) f.toJson()],
+        // The made-up variants (R3): sessions point to them by id.
+        madeKey: [for (final m in _made) m.toJson()],
       });
 
   /// Replaces everything with a backup file. Version 7 is [backupJson];
@@ -1364,6 +1420,7 @@ class LogStore extends ChangeNotifier {
         if (data[_favoritesKey] is List) _favoritesKey: jsonEncode(data[_favoritesKey]),
         if (data[myGearKey] is Map) myGearKey: jsonEncode(MyGear.fromJson(data[myGearKey]).toJson()),
         if (data[forgedKey] is List) forgedKey: jsonEncode(data[forgedKey]),
+        if (data[madeKey] is List) madeKey: jsonEncode([for (final j in data[madeKey] as List) ?MadeVariant.tryParse(j)].map((m) => m.toJson()).toList()),
       };
     }
     for (final k in keep ? [_sessionsKey, _xpKey] : [_profileKey, _bodyKey, _sessionsKey, _xpKey, _favoritesKey, myGearKey]) {
@@ -1372,6 +1429,8 @@ class LogStore extends ChangeNotifier {
     // A file with forged moves (D78) puts them back; an older file has none,
     // and the forged moves on the phone stay.
     if (out.containsKey(forgedKey)) await _prefs.setString(forgedKey, out[forgedKey]!);
+    // The same for the made-up variants (R3).
+    if (out.containsKey(madeKey)) await _prefs.setString(madeKey, out[madeKey]!);
     await _prefs.setBool(streakFrozenKey, (data['version'] as int) >= 4);
     // Old-app keys on this phone are left alone: only the migration deletes
     // them, after its own backup file.
