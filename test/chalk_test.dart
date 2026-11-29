@@ -1160,7 +1160,7 @@ void main() {
     expect(find.text('NEW ITEM!'), findsOneWidget);
     final loot = find.byKey(const ValueKey('forge-loot'));
     expect(find.descendant(of: loot, matching: find.text('KETTLEBELL PULLDOWN')), findsOneWidget);
-    expect(find.descendant(of: loot, matching: find.text('COMMON · CHALK MIX')), findsOneWidget);
+    expect(find.descendant(of: loot, matching: find.text('COMMON · MIX')), findsOneWidget);
     expect(find.descendant(of: loot, matching: find.text('FORGED BY YOU')), findsOneWidget);
     expect(find.text('FORGE ANOTHER'), findsOneWidget);
     // A tap on the loot card closes it on the new Today card.
@@ -1307,7 +1307,7 @@ void main() {
         ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. O FORJEZI?', '+ SCRIE MIȘCAREA', '+ SCRIE UNEALTA']);
     // The ANVIL reveal (D83).
     expect([t('forge.loot'), t('forge.another'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
-        ['OBIECT NOU!', 'ÎNCĂ UNA', 'COMUN · DIN CRETĂ', 'CA ORICE MIȘCARE']);
+        ['OBIECT NOU!', 'ÎNCĂ UNA', 'COMUN · MIX', 'CA ORICE MIȘCARE']);
     I18n.instance.useJson(langFiles);
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove')],
         ['FORGE', 'FORGE IT', 'NO SUCH MOVE. FORGE IT?', '+ TYPE THE MOVE']);
