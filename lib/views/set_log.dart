@@ -29,7 +29,7 @@ String kgText(double? kg) => kg == null ? '—' : (kg == kg.roundToDouble() ? '$
 double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 
 /// One set in the trail: 22×10, —×8.
-String pipText(SetLog l) => '${kgText(l.kg)}×${l.reps ?? '—'}';
+String pipText(SetLog l) => l.kg == 0 ? '×${l.reps ?? '—'}' : '${kgText(l.kg)}×${l.reps ?? '—'}';
 
 /// The strip for exercise [id]. Hidden (empty) before its first set today
 /// and on moves that are not weighted.

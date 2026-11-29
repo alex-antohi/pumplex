@@ -16,6 +16,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show MegaText, PickChip;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
+import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
@@ -336,22 +337,24 @@ void main() {
     ]);
   });
 
-  test('last day: the decimal sign follows the language (62,5 in Romanian)', () {
-    const last = (date: '2026-11-18', log: [SetLog(kg: 62.5, reps: 6), SetLog(kg: 60, reps: 8)], sets: 2, other: null);
+  test('set summary: the decimal sign follows the language; a 0 kg set shows the reps only', () {
+    const a = SetLog(kg: 62.5, reps: 6), b = SetLog(kg: 0, reps: 12);
     I18n.instance.useJson(langFiles, lang: 'ro');
-    expect(lastSetsText(last), '62,5×6 · 60×8');
+    expect(pipText(a), '62,5×6');
     I18n.instance.useJson(langFiles, lang: 'en');
-    expect(lastSetsText(last), '62.5×6 · 60×8');
+    expect(pipText(a), '62.5×6');
+    expect(pipText(b), '×12');
+    expect(pipText(const SetLog(kg: 0)), '×—');
   });
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'weighted' : 'bodyweight'}, ${withLast ? 'with' : 'no'} LAST row: tags under the lines, one panel height', (t) async {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: no past line, tags at the top, one panel height', (t) async {
         _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
         var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-        final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id) == weighted);
+        final g = _cards(store).firstWhere((g) => store.isLoadedMove(store.variantFor(g).id) == weighted);
         final id = store.variantFor(g).id;
         if (withLast) {
           prefs0['sessions_v3'] = jsonEncode({
@@ -371,9 +374,10 @@ void main() {
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
         final info = rect('card-info');
-        // The tags follow the past-day lines at once; the
+        // No past-day line: the tags start at the top of the body; the
         // spare room of the fixed body stays under them.
-        final lines = withLast ? rect("last-time-label").bottom : rect("mod-area").top;
+        expect(find.byKey(const ValueKey("last-time-label")), findsNothing);
+        final lines = rect("mod-area").top;
         expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
         expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards).
@@ -551,33 +555,20 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no floor band, one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no floor band, no past line, one body height for 0, 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
     expect(h1, h0);
     expect(h5, h0, reason: 'one body height whatever the number of days');
-    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
-    expect(find.text('18 NOV'), findsOneWidget);
-    final lines = [for (var i = 1; i < 5; i++) find.byKey(ValueKey('past-day-$i')).evaluate().length].fold(1, (a, b) => a + b);
-    expect(lines, inInclusiveRange(2, 5));
-    // The sets start at one x on every line.
-    final xs = {for (final e in find.textContaining('102×4').evaluate()) t.getTopLeft(find.byWidget(e.widget)).dx};
-    expect(xs.length, 1);
+    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+    expect(find.text('18 NOV'), findsNothing);
+    expect(find.textContaining('102×4'), findsNothing);
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
     final info = t.getRect(find.byKey(const ValueKey('card-info')));
     expect(info.bottom, lessThanOrEqualTo(body.bottom));
-    final last = t.getRect(find.byKey(ValueKey('past-day-${lines - 1}')));
-    expect(info.top, greaterThanOrEqualTo(last.bottom));
-  });
-
-  testWidgets('a past day of another variation with 4 sets shows all its sets whole on 360 dp', (t) async {
-    await _pastDaysCard(t, 2, otherSets: 4);
-    final sets = find.byKey(const ValueKey('last-time-sets'));
-    expect(find.text('102×4 · 101×5 · 100×6 · 99×7'), findsWidgets);
-    final line = t.getRect(find.byKey(const ValueKey('mod-area')));
-    expect(t.getRect(sets).right, lessThanOrEqualTo(line.right));
-    expect(t.getSize(sets).height, lessThan(26));
+    expect(info.top - body.top, lessThanOrEqualTo(8), reason: 'tags at the top of the body');
   });
 }
