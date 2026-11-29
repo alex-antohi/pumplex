@@ -96,6 +96,8 @@
   "summary.planMineOne": "MY PLAN · 1 DAY ✓",
   "summary.planRow": "PLAN",
   "summary.planNone": "NONE",
+  "summary.planNoDays": "NO DAYS",
+  "plan.noDays": "NO DAYS. ADD A DAY OR PASTE YOUR LIST, OR TAP DONE FOR NO PLAN.",
   "summary.planTitle": "YOUR PLAN",
   "summary.planPresets": "PRESETS",
   "summary.planPreset.ppl": "PUSH / PULL / LEGS",

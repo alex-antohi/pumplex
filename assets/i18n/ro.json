@@ -96,6 +96,8 @@
   "summary.planMineOne": "PLANUL MEU · 1 ZI ✓",
   "summary.planRow": "PLAN",
   "summary.planNone": "NICIUNUL",
+  "summary.planNoDays": "FĂRĂ ZILE",
+  "plan.noDays": "NICIO ZI. ADAUGĂ O ZI SAU LIPEȘTE LISTA, SAU APASĂ GATA PENTRU FĂRĂ PLAN.",
   "summary.planTitle": "PLANUL TĂU",
   "summary.planPresets": "MODELE",
   "summary.planPreset.ppl": "ÎMPINS / TRAS / PICIOARE",

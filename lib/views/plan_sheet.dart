@@ -76,7 +76,7 @@ class _PlanSheetState extends State<PlanSheet> {
       });
 
   void _remove(PlanDay d) => setState(() {
-        if (_days.length > 1) _days = [for (final x in _days) if (x.id != d.id) x];
+        _days = [for (final x in _days) if (x.id != d.id) x];
         _openId = null;
       });
 
@@ -130,6 +130,10 @@ class _PlanSheetState extends State<PlanSheet> {
             const SizedBox(height: 14),
             for (final (i, d) in _days.indexed) ...[
               _dayRow(p, i, d),
+              const SizedBox(height: 8),
+            ],
+            if (_days.isEmpty) ...[
+              Text(t('plan.noDays'), key: const ValueKey('plan-no-days'), style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w800, fontSize: 13, height: 1.3)),
               const SizedBox(height: 8),
             ],
             if (_days.length < maxPlanDays)
@@ -200,12 +204,12 @@ class _PlanSheetState extends State<PlanSheet> {
                 label: t('summary.planRemove'),
                 child: Pressable(
                   key: ValueKey('plan-remove-$i'),
-                  onTap: _days.length > 1 ? () => _remove(d) : null,
+                  onTap: () => _remove(d),
                   child: SizedBox(
                     width: 48,
                     height: 48,
                     child: Center(
-                      child: Icon(Icons.close, size: 24, color: _days.length > 1 ? p.ink : p.inkHint.withValues(alpha: 0.45)),
+                      child: Icon(Icons.close, size: 24, color: p.ink),
                     ),
                   ),
                 ),

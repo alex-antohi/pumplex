@@ -1038,7 +1038,7 @@ class _SummaryViewState extends State<SummaryView> {
   Future<void> _pickOwn() async {
     final plan = await showPlanSheet(context, widget.store, initial: _own);
     if (!mounted) return;
-    setState(() => _own = plan == null || plan.days.isEmpty ? null : plan);
+    if (plan != null) setState(() => _own = plan);
   }
 
   @override
@@ -1083,7 +1083,9 @@ class _SummaryViewState extends State<SummaryView> {
                           key: const ValueKey('plan-own'),
                           label: _own == null
                               ? t('summary.planOwn')
-                              : _own!.days.length == 1
+                              : _own!.days.isEmpty
+                                  ? t('summary.planNoDays')
+                                  : _own!.days.length == 1
                                   ? t('summary.planMineOne')
                                   : t('summary.planMine', {'n': _own!.days.length}),
                           selected: _own != null,

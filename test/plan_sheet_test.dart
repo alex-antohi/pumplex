@@ -129,16 +129,40 @@ void main() {
     expect(find.byKey(const ValueKey('plan-day-6')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan-day-7')), findsNothing);
     expect(find.byKey(const ValueKey('plan-add')), findsNothing); // 7 days: no add
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 6; i++) {
       await _tap(t, 'plan-remove-0');
     }
     expect(find.byKey(const ValueKey('plan-day-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('plan-day-1')), findsNothing); // one day stays
+    expect(find.byKey(const ValueKey('plan-day-1')), findsNothing);
     await _done(t);
     expect(got!.days, hasLength(1));
     // NO PLAN.
     await _open(t, store, initial: got, result: (p) => got = p);
     await _tap(t, 'plan-none');
+    expect(got!.days, isEmpty);
+  });
+
+  testWidgets('every day can go: hint shows, DONE gives 0 days, ADD DAY and PASTE work from 0', (t) async {
+    _phone(t);
+    final store = await _store();
+    Plan? got;
+    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'full')]), result: (p) => got = p);
+    expect(find.byKey(const ValueKey('plan-no-days')), findsNothing);
+    await _tap(t, 'plan-remove-0');
+    expect(find.byKey(const ValueKey('plan-day-0')), findsNothing);
+    expect(find.byKey(const ValueKey('plan-no-days')), findsOneWidget);
+    await _tap(t, 'plan-add');
+    expect(find.byKey(const ValueKey('plan-day-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-no-days')), findsNothing);
+    await _tap(t, 'plan-remove-0');
+    await _tap(t, 'plan-paste');
+    await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
+    await _tap(t, 'paste-read');
+    await _tap(t, 'paste-use');
+    expect(find.byKey(const ValueKey('plan-day-0')), findsOneWidget);
+    await _tap(t, 'plan-remove-0');
+    await _done(t);
+    expect(got, isNotNull);
     expect(got!.days, isEmpty);
   });
 
@@ -175,6 +199,13 @@ void main() {
       final store = await _store();
       await _open(t, store, scale: 1.6, initial: Plan(starterCycle('paladin', 5)));
       await _tap(t, 'plan-kind-0');
+      while (find.byKey(const ValueKey('plan-remove-0')).evaluate().isNotEmpty) {
+        await _tap(t, 'plan-remove-0');
+      }
+      expect(find.byKey(const ValueKey('plan-no-days')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _tap(t, 'plan-add');
+      await _tap(t, 'plan-kind-0');
       expect(t.takeException(), isNull);
       await t.scrollUntilVisible(find.byKey(const ValueKey('plan-done')), 200, scrollable: find.byType(Scrollable).last);
       expect(t.takeException(), isNull);
@@ -209,6 +240,7 @@ void main() {
       expect(store.todayIds, isNotEmpty);
     });
 
+testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today still gets a day', (t) async {      final store = await toSummary(t);      await _tap(t, 'plan-own');      await _frames(t, 12);      await _tap(t, 'plan-remove-0');      await _done(t);      expect(find.text('NO DAYS'), findsOneWidget);      expect(t.takeException(), isNull);      await t.tap(find.text("LET'S GO!!!"));      await _frames(t, 40);      expect(store.plan, isNull);      expect(store.planAsked, isTrue);      expect(store.todayIds, isNotEmpty);    });
     testWidgets('I HAVE MY OWN: the sheet plan is saved; cancel goes back to BUILD ME ONE', (t) async {
       final store = await toSummary(t);
       await _tap(t, 'plan-own');
