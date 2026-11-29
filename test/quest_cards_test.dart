@@ -91,6 +91,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('CATCH-UP and a plan day: the title has the same size on screen', (t) async {
+    await open(t, past: true);
+    Offset titleSize() {
+      final f = find.byKey(const ValueKey('quest-title'));
+      return t.getBottomRight(f) - t.getTopLeft(f);
+    }
+
+    final day = titleSize();
+    await _next(t);
+    await _next(t);
+    await _next(t);
+    expect(_kicker(t), 'CATCH-UP');
+    final catchUp = titleSize();
+    expect(catchUp.dy, day.dy);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('START WORKOUT fills Today and shows card 1', (t) async {
     final store = await open(t);
     final ids = store.questTemplate(store.plan!.days.first);
