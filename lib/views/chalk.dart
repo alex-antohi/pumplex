@@ -182,12 +182,14 @@ class _ChalkSheetState extends State<ChalkSheet> {
             onToggle: () => _fold(vibe: vibe),
           );
           if (!isOpen) return header;
-          return Expanded(
+          return Flexible(
+            flex: vibe ? 2 : 1,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 header,
-                Expanded(
+                Flexible(
                   child: ChalkScroll(
                     key: ValueKey('chalk-scroll-$id'),
                     builder: (controller) => SingleChildScrollView(
