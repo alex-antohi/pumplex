@@ -20,22 +20,27 @@ import 'exercise_edit.dart';
 import 'workout.dart' show cardIconInk;
 
 /// Opens the PLAN sheet. [initial] (default: the store's plan) is the start.
-/// Returns the new plan on DONE; an EMPTY plan (no days) when the lifter
-/// removes every day (the caller turns it into `setPlan(null)`, D129); null when the
-/// sheet is dismissed. It never saves: the caller does.
-Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial}) {
+/// Returns the new plan on DONE, and on a close without DONE (back, a swipe
+/// down, a tap outside) when the lifter changed it; an EMPTY plan (no days)
+/// when the lifter removes every day (the caller turns it into
+/// `setPlan(null)`, D129); null when nothing changed. It never saves: the
+/// caller does.
+Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial}) async {
   final p = Pal.of(context);
-  return showModalBottomSheet<Plan>(
+  Plan? changed; // the last change, kept for a close without DONE
+  final done = await showModalBottomSheet<Plan>(
     context: context,
     isScrollControlled: true,
     backgroundColor: p.bg,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
-    builder: (_) => PlanSheet(store: store, initial: initial ?? store.plan),
+    builder: (_) => PlanSheet(store: store, initial: initial ?? store.plan, onChanged: (plan) => changed = plan),
   );
+  return done ?? changed;
 }
 
-/// Opens the PLAN sheet and saves the result: DONE sets the plan (no days:
-/// no plan), dismiss changes nothing.
+/// Opens the PLAN sheet and saves the result: DONE or a close after a
+/// change sets the plan (no days: no plan); a close with no change changes
+/// nothing.
 Future<void> editPlan(BuildContext context, LogStore store) async {
   final plan = await showPlanSheet(context, store);
   if (plan == null) return;
@@ -45,11 +50,22 @@ Future<void> editPlan(BuildContext context, LogStore store) async {
 /// The most moves a plan day holds.
 const maxDayMoves = 12;
 
+/// The day that was open when the sheet last closed, for the next open in
+/// this app run (in memory only, not saved).
+String? _lastOpenDay;
+
+/// Forgets [_lastOpenDay] (tests: each test starts fresh).
+@visibleForTesting
+void forgetPlanOpenDay() => _lastOpenDay = null;
+
 class PlanSheet extends StatefulWidget {
-  const PlanSheet({super.key, required this.store, this.initial});
+  const PlanSheet({super.key, required this.store, this.initial, this.onChanged});
 
   final LogStore store;
   final Plan? initial;
+
+  /// Gets the plan after each change.
+  final ValueChanged<Plan>? onChanged;
 
   @override
   State<PlanSheet> createState() => _PlanSheetState();
@@ -69,29 +85,48 @@ class _PlanSheetState extends State<PlanSheet> {
       _openId = first.id;
     } else {
       _days = List.of(d);
+      if (d.any((x) => x.id == _lastOpenDay)) _openId = _lastOpenDay;
     }
   }
 
+  @override
+  void dispose() {
+    _lastOpenDay = _openId;
+    super.dispose();
+  }
+
   Plan get _plan => Plan(_days);
+
+  /// A change to the days: redraws and tells [PlanSheet.onChanged].
+  void _edit(VoidCallback fn) {
+    setState(fn);
+    widget.onChanged?.call(_plan);
+  }
 
   PlanDay? _day(String id) => _days.where((x) => x.id == id).firstOrNull;
 
   /// A kind chip: picks the kind; the picked kind again clears it. The day
   /// stays open.
-  void _setKind(PlanDay d, String kind) => setState(() {
+  void _setKind(PlanDay d, String kind) => _edit(() {
         _days = [
           for (final x in _days)
             x.id != d.id ? x : (x.kind == kind ? x.copyWith(clearKind: true) : x.copyWith(kind: kind))
         ];
       });
 
-  void _remove(PlanDay d) => setState(() {
-        _days = [for (final x in _days) if (x.id != d.id) x];
-        if (_openId == d.id) _openId = null;
-      });
+  /// The day trash: a dialog asks first.
+  Future<void> _remove(PlanDay d) async {
+    final ok = await confirmRemove(context,
+        title: t('plan.removeDay'), yes: t('today.removeYes'), keep: t('today.removeKeep'), keyPrefix: 'plan-confirm');
+    if (!ok || !mounted) return;
+    _edit(() {
+      _days = [for (final x in _days) if (x.id != d.id) x];
+      if (_openId == d.id) _openId = null;
+    });
+  }
 
   /// ADD DAY: an empty day with no kind, open.
-  void _add() => setState(() {
+  void _add() => _edit(() {
         if (_days.length >= maxPlanDays) return;
         final d = PlanDay(id: _freshId(widget.store, {..._days.map((d) => d.id)}), exercises: const []);
         _days = [..._days, d];
@@ -108,7 +143,7 @@ class _PlanSheetState extends State<PlanSheet> {
       builder: (_) => _PasteSheet(store: widget.store),
     );
     if (days == null || days.isEmpty || !mounted) return;
-    setState(() {
+    _edit(() {
       _days = days.take(maxPlanDays).toList();
       _openId = null;
     });
@@ -172,7 +207,7 @@ class _PlanSheetState extends State<PlanSheet> {
   /// The moves of the day with id [dayId] now.
   List<String> _idsOf(String dayId) => switch (_day(dayId)) { final d? => _ids(d), null => const [] };
 
-  void _setIds(String dayId, List<String> ids) => setState(() {
+  void _setIds(String dayId, List<String> ids) => _edit(() {
         _days = [for (final x in _days) x.id == dayId ? x.copyWith(exercises: ids) : x];
       });
 
@@ -185,7 +220,11 @@ class _PlanSheetState extends State<PlanSheet> {
     _setIds(dayId, ids);
   }
 
-  void _removeMove(String dayId, int j) {
+  /// The move trash (and REMOVE in its EDIT sheet): a dialog asks first.
+  Future<void> _removeMove(String dayId, int j) async {
+    final ok = await confirmRemove(context,
+        title: t('plan.removeMove'), yes: t('today.removeYes'), keep: t('today.removeKeep'), keyPrefix: 'plan-confirm');
+    if (!ok || !mounted) return;
     final ids = List.of(_idsOf(dayId));
     if (j < 0 || j >= ids.length) return;
     _setIds(dayId, ids..removeAt(j));
@@ -248,7 +287,7 @@ class _PlanSheetState extends State<PlanSheet> {
       case ExerciseEditAct.earlier || ExerciseEditAct.later:
         break; // done in the sheet
       case ExerciseEditAct.remove:
-        _removeMove(dayId, at);
+        await _removeMove(dayId, at);
       case ExerciseEditAct.swap:
         await _openChalk(dayId, swapAt: at);
     }
@@ -277,7 +316,7 @@ class _PlanSheetState extends State<PlanSheet> {
       );
 
   /// Day [i] one place up ([by] -1) or down (1).
-  void _shiftDay(int i, int by) => setState(() {
+  void _shiftDay(int i, int by) => _edit(() {
         final k = i + by;
         if (i < 0 || k < 0 || i >= _days.length || k >= _days.length) return;
         final x = _days[i];
