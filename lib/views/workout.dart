@@ -517,6 +517,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final screen = MediaQuery.sizeOf(context).width;
     final showFinish = widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0;
     final showCount = sets > 0;
+    // No Today cards: a dot for every page, ADD EXERCISE too.
+    final picking = _todayCount == 0;
     // The dots sit in the exact centre of the screen: they get the room left
     // by the wider side slot on both sides, so they never touch a side item.
     final reserve = max(showCount ? screen * 0.26 : 0.0, showFinish ? screen * 0.34 : 0.0);
@@ -533,11 +535,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 width: max(0.0, box.maxWidth - 2 * (reserve > 0 ? reserve + 8 : 0)),
                 child: _TodayDots(
                   key: const ValueKey('exercise-counter'),
-                  count: onCopy ? _todayStart : _todayCount,
-                  current: onCopy ? index : (_current == null ? -1 : index - _todayStart),
-                  onDot: (i) => jump(onCopy ? i : _todayStart + i),
+                  count: picking ? _items.length : (onCopy ? _todayStart : _todayCount),
+                  current: picking || onCopy ? index : (_current == null ? -1 : index - _todayStart),
+                  onDot: (i) => jump(picking || onCopy ? i : _todayStart + i),
                   names: [
-                    if (!onCopy)
+                    if (!onCopy && !picking)
                       for (final o in _items.skip(_todayStart).take(_todayCount))
                         if (o is TodayEntry) displayName(o.exercise),
                   ],

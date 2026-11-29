@@ -145,7 +145,7 @@ void main() {
 
   testWidgets('lead pages: one dot per page, no swipe text, tap jumps, no remark lines', (t) async {
     final store = await open(t, past: true);
-    final pages = store.questOptions.length + 1 /* SIDE */ + 1 /* COPY */;
+    final pages = store.questOptions.length + 1 /* SIDE */ + 1 /* COPY */ + 1 /* ADD EXERCISE */;
     expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
     for (var i = 0; i < pages; i++) {
       expect(find.byKey(ValueKey('today-dot-$i')), findsOneWidget);
