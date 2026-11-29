@@ -73,12 +73,14 @@ class ExerciseEditSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(displayName(entry.exercise).toUpperCase(), style: mono(12, p.inkSoft)),
             const SizedBox(height: 10),
-            if (full.axesFor(entry.exercise).isNotEmpty)
+            // All axes and values of the group, whatever is selected: the
+            // rows never change (not axesFor, which hides rows by equipment).
+            if (full.axes.isNotEmpty)
               LayoutBuilder(
                 builder: (context, c) => ModChips(
                   g: entry.card,
                   v: entry.exercise,
-                  axes: full.axesFor(entry.exercise),
+                  axes: full.axes,
                   width: c.maxWidth,
                   onPick: onPick,
                 ),

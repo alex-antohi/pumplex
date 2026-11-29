@@ -528,7 +528,9 @@ void main() {
     expect(exerciseCatalog.all.where((e) => e.mods['equip'] == 'Dumbbell' && e.mods.containsKey('width')), isEmpty);
     // The equipment row may change other modifiers; other rows stay in the equipment.
     expect(chipTarget(bench, flatBar, 'equip', 'Dumbbell')!.v.mods['equip'], 'Dumbbell');
-    expect(chipTarget(bench, flatBar, 'side', 'One Arm'), isNull);
+    // The chips never change: a one-arm value that only dumbbells have jumps to a near variant.
+    final one = chipTarget(bench, flatBar, 'side', 'One Arm')!;
+    expect((one.v.mods['side'], one.exact), ('One Arm', false));
     // All dips are one move, with a Type, a Load and a Setup row (D90).
     final dip = exerciseCatalog.byKey['move:dip']!;
     expect(dip.variants.length, 9); // D80 adds weighted and band-assisted; D90 step 3 the weighted chest dip

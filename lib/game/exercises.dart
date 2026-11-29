@@ -386,10 +386,13 @@ int nameForm(String? form) => switch (form) {
 
 /// What a modifier chip picks (D57): the exercise, and whether it keeps
 /// all of [current]'s other modifiers (`exact`). The equipment row may
-/// change the others; every other row stays within [current]'s equipment.
-/// Null: no exercise of [g] has that value there.
+/// change the others; every other row stays within [current]'s equipment
+/// when it can, else it goes to the near variant of another equipment.
+/// Null: no exercise of [g] has that value.
 ({CatalogExercise v, bool exact})? chipTarget(ExerciseGroup g, CatalogExercise current, String axis, String? value) {
-  final v = pickVariant(g, current, axis, value, sameEquip: axis != 'equip');
+  // The chips of a card never change (all axes, all values), so a value that
+  // only another equipment has still picks a near variant (it is "not exact").
+  final v = pickVariant(g, current, axis, value, sameEquip: axis != 'equip') ?? pickVariant(g, current, axis, value);
   if (v == null) return null;
   final exact = axis == 'equip' || modifierAxes.every((a) => a.id == axis || v.mods[a.id] == current.mods[a.id]);
   return (v: v, exact: exact);
