@@ -55,6 +55,7 @@ export const NAME_MAP = {
   'bulgarian split squats': 'Dumbbell_Bulgarian_Split_Squat',
   'leg raise': 'Flat_Bench_Lying_Leg_Raise',
   'over head press': 'Standing_Military_Press',
+  'deadlift': 'Barbell_Deadlift',
 };
 
 const SESSIONS = 'sessions_v3';

@@ -39,3 +39,4 @@ favorites and gear, and replaces only sessions and XP.
 | Bulgarian Split Squats | `Dumbbell_Bulgarian_Split_Squat` | Dumbbell Bulgarian Split Squat | 10 kg suggests dumbbells. |
 | Leg Raise | `Flat_Bench_Lying_Leg_Raise` | Lying Leg Raise | 15 kg in a "Moderate Posterior Chain" slot: maybe a reverse hyperextension (`Reverse_Hyperextension`); the name says leg raise. |
 | over head press | `Standing_Military_Press` | Standing Military Press | A standing barbell press (32 kg, 5×5 in the bench slot). |
+| deadlift | `Barbell_Deadlift` | Barbell Deadlift | A conventional barbell deadlift. |
