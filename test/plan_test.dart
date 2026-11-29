@@ -1,0 +1,319 @@
+// TODAY IS NEVER EMPTY: the plan, the day builder and the quests.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/chalk.dart';
+import 'package:gym_app/game/content.dart';
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/labels.dart';
+import 'package:gym_app/store.dart';
+
+Profile _profile(String classId, String mode) => Profile(
+      character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+      classId: classId,
+      difficultyId: mode,
+      areaId: 'gainsgard',
+    );
+
+var _now = DateTime(2026, 11, 21, 10);
+
+void main() {
+  setUpAll(() {
+    exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
+    I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()});
+  });
+  setUp(() => _now = DateTime(2026, 11, 21, 10));
+
+  Future<(LogStore, SharedPreferences)> store([String classId = 'paladin', String mode = 'brutal']) async {
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile(classId, mode).toJson())});
+    final prefs = await SharedPreferences.getInstance();
+    return (LogStore(prefs, clock: () => _now), prefs);
+  }
+
+  void nextDay([int days = 1]) => _now = _now.add(Duration(days: days));
+
+  bool Function(CatalogExercise) fitsClass(String c) {
+    final lit = MyGear.none.lit(c);
+    return (e) => fitsGear(e, lit);
+  }
+
+  test('buildDay: the mode size, one variant per move, the class gear, every class, mode and kind', () {
+    for (final c in classGear.keys) {
+      final fits = fitsClass(c);
+      for (var d = 0; d < difficulties.length; d++) {
+        for (final k in dayKinds) {
+          final ids = buildDay(k, difficulty: d, fits: fits);
+          final why = '$c $d $k';
+          expect(ids.length, daySize(d), reason: why);
+          expect({for (final id in ids) exerciseCatalog.groupKeyOf(id)}.length, ids.length, reason: why);
+          for (final id in ids) {
+            final e = exerciseCatalog.byId[id]!;
+            expect(fits(e), isTrue, reason: '$why $id');
+            expect(id.startsWith('custom_') || e.made, isFalse, reason: '$why $id');
+          }
+          expect(buildDay(k, difficulty: d, fits: fits), ids, reason: 'deterministic $why');
+        }
+      }
+    }
+    expect(daySizes, [3, 3, 4, 5, 6, 8]);
+  });
+
+  test('buildDay: the kind leads with its patterns; avoid skips a move', () {
+    final fits = fitsClass('paladin');
+    String pat(String id) => exerciseCatalog.byId[id]!.pattern!;
+    expect(buildDay('push', difficulty: 2, fits: fits).map(pat), ['hpush', 'vpush', 'triceps', 'raise']);
+    expect(buildDay('legs', difficulty: 2, fits: fits).map(pat), ['squat', 'hinge', 'single', 'calves']);
+    expect(buildDay('fullA', difficulty: 0, fits: fits).map(pat), ['squat', 'hpush', 'hpull']);
+    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'vpush', 'vpull']);
+    final first = buildDay('push', difficulty: 0, fits: fits).first;
+    final other = buildDay('push', difficulty: 0, fits: fits, avoid: {first}).first;
+    expect(exerciseCatalog.groupKeyOf(other), isNot(exerciseCatalog.groupKeyOf(first)));
+    expect(pat(other), 'hpush');
+  });
+
+  test('starterCycle by class and mode', () {
+    List<String> kinds(String c, int d) => [for (final x in starterCycle(c, d)) x.kind];
+    for (var d = 0; d < 6; d++) {
+      expect(kinds('scrapper', d), ['fullA', 'fullB']);
+    }
+    for (final c in ['bruiser', 'paladin', 'cablemancer']) {
+      expect([for (var d = 0; d < 6; d++) kinds(c, d)], [
+        ['fullA', 'fullB'],
+        ['fullA', 'fullB'],
+        ['upper', 'lower'],
+        ['upper', 'lower'],
+        ['push', 'pull', 'legs'],
+        ['push', 'pull', 'legs'],
+      ]);
+    }
+    final ids = [for (final x in starterCycle('paladin', 5)) x.id];
+    expect(ids.toSet().length, 3);
+    expect(starterCycle('paladin', 5).every((x) => x.exercises == null), isTrue);
+  });
+
+  test('dayKindOf', () {
+    final fits = fitsClass('paladin');
+    List<CatalogExercise> of(List<String> ids) => [for (final id in ids) exerciseCatalog.byId[id]!];
+    for (final k in ['push', 'pull', 'legs', 'upper']) {
+      expect(dayKindOf(of(buildDay(k, difficulty: 5, fits: fits))), k, reason: k);
+    }
+    // The 60% rule comes first: an upper day of 5 with 3 pulls reads as a pull day.
+    expect(dayKindOf(of(buildDay('upper', difficulty: 3, fits: fits))), 'pull');
+    expect(dayKindOf(of(buildDay('full', difficulty: 5, fits: fits))), 'full');
+    expect(dayKindOf(const []), 'full');
+    // Core does not count: one push and a crunch is a push day.
+    final push = buildDay('push', difficulty: 0, fits: fits).first;
+    final flex = buildFromPatterns(['flex'], size: 1, difficulty: 0, fits: fits).first;
+    expect(dayKindOf(of([push, flex])), 'push');
+  });
+
+  test('Plan JSON round-trip, at most 7 days, unique ids', () {
+    final p = Plan([
+      const PlanDay(id: 'd1', kind: 'push', name: 'Chest'),
+      const PlanDay(id: 'd2', kind: 'legs', exercises: ['a', 'b']),
+    ]);
+    final back = Plan.fromJson(jsonDecode(jsonEncode(p.toJson())) as Map<String, dynamic>);
+    expect([for (final d in back.days) d.toJson()], [for (final d in p.days) d.toJson()]);
+    expect(back.days.first.exercises, isNull);
+    expect(Plan([for (var i = 0; i < 9; i++) PlanDay(id: 'd$i', kind: 'full')]).days.length, maxPlanDays);
+    expect(p.newDayId(), 'd3');
+    expect(planDayLabel(p.days.first), 'Chest');
+    expect(planDayLabel(p.days.last), 'LEG DAY');
+  });
+
+  test('nextPlanDay: a trained quest day moves on; a missed week and an untrained quest do not', () async {
+    final (s, _) = await store();
+    expect(s.nextPlanDay, isNull);
+    expect(s.questOptions, isEmpty);
+    s.setPlan(Plan(starterCycle('paladin', 4))); // push, pull, legs
+    final days = s.plan!.days;
+    expect(s.nextPlanDay?.id, days[0].id);
+    expect([for (final d in s.questOptions) d.id], [for (final d in days) d.id]);
+
+    s.acceptQuest(days[0].id);
+    expect(s.questToday?.id, days[0].id);
+    expect(s.nextPlanDay?.id, days[0].id); // today does not count
+    s.addSet(s.todayIds.first);
+    nextDay();
+    expect(s.questToday, isNull);
+    expect(s.nextPlanDay?.id, days[1].id);
+    expect([for (final d in s.questOptions) d.id], [days[1].id, days[2].id, days[0].id]);
+
+    nextDay(8); // a missed week: the same day
+    expect(s.nextPlanDay?.id, days[1].id);
+
+    s.acceptQuest(days[1].id); // accepted, never trained
+    nextDay();
+    expect(s.nextPlanDay?.id, days[1].id);
+
+    s.acceptQuest(days[2].id);
+    s.addSet(s.todayIds.first);
+    nextDay();
+    expect(s.nextPlanDay?.id, days[0].id); // wraps
+  });
+
+  test('acceptQuest: a null template is built from the kind; ids resolve, unknown ones go', () async {
+    final (s, _) = await store('bruiser', 'sweat');
+    s.setPlan(Plan(const [
+      PlanDay(id: 'd1', kind: 'upper'),
+      PlanDay(id: 'd2', kind: 'legs', exercises: ['no_such_exercise']),
+      PlanDay(id: 'd3', kind: 'push', exercises: ['no_such_exercise', 'Barbell_Bench_Press_-_Medium_Grip']),
+    ]));
+    s.acceptQuest('d1');
+    expect(s.todayIds, buildDay('upper', difficulty: s.difficulty, fits: s.fitsMyGear));
+    expect(s.pickedCard, s.todayIds.first);
+    expect(s.todayDiffersFromQuest, isFalse);
+    expect(s.questTemplate(s.plan!.dayById('d2')!), buildDay('legs', difficulty: s.difficulty, fits: s.fitsMyGear));
+    final bench = exerciseCatalog.resolveId('Barbell_Bench_Press_-_Medium_Grip');
+    if (exerciseCatalog.byId.containsKey(bench)) expect(s.questTemplate(s.plan!.dayById('d3')!), [bench]);
+  });
+
+  test('keepTodayInQuest and saveTodayAsDay', () async {
+    final (s, _) = await store();
+    s.setPlan(Plan(starterCycle('paladin', 4)));
+    final d1 = s.plan!.days.first.id;
+    s.acceptQuest(d1);
+    final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, fits: s.fitsMyGear, avoid: s.todayIds.toSet()).first;
+    s.addToToday(extra);
+    expect(s.todayDiffersFromQuest, isTrue);
+    s.keepTodayInQuest();
+    expect(s.todayDiffersFromQuest, isFalse);
+    expect(s.plan!.dayById(d1)!.exercises, s.todayIds);
+    expect(s.plan!.days.length, 3);
+
+    // SAVE AS DAY with no plan makes one.
+    final (t, _) = await store();
+    t.acceptSideQuest();
+    expect(t.questToday, isNull);
+    final d = t.saveTodayAsDay('push', name: 'MY PUSH')!;
+    expect(t.plan!.days.single.id, d.id);
+    expect(d.exercises, t.todayIds);
+    expect(t.questToday?.id, d.id);
+    expect(planDayLabel(d), 'MY PUSH');
+    for (var i = 1; i < maxPlanDays; i++) {
+      expect(t.saveTodayAsDay('full'), isNotNull);
+    }
+    expect(t.saveTodayAsDay('full'), isNull);
+    expect(t.plan!.days.length, maxPlanDays);
+  });
+
+  test('rerollCard: the same pattern, in place, cycles; refused with sets', () async {
+    final (s, _) = await store('paladin', 'nightmare');
+    s.acceptQuest('none'); // no plan: nothing happens
+    expect(s.todayIds, isEmpty);
+    s.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'push')]));
+    s.acceptQuest('d1');
+    final start = s.todayIds;
+    final first = start.first;
+    final pattern = exerciseCatalog.byId[first]!.pattern;
+    final seen = <String>[exerciseCatalog.groupKeyOf(first)];
+    var id = first;
+    for (var i = 0; i < 12; i++) {
+      if (!s.rerollCard(id)) break;
+      final now = s.todayIds;
+      expect(now.length, start.length);
+      final next = now.first; // in place
+      expect(exerciseCatalog.byId[next]!.pattern, pattern);
+      expect(s.fitsMyGear(exerciseCatalog.byId[next]!), isTrue);
+      expect(s.pickedCard, next);
+      expect({for (final x in now) exerciseCatalog.groupKeyOf(x)}.length, now.length); // no move twice
+      seen.add(exerciseCatalog.groupKeyOf(next));
+      id = next;
+    }
+    // Repeated taps go through the options before one comes again.
+    final options = {
+      for (final g in exerciseCatalog.groups)
+        if (g.pattern == pattern &&
+            !start.skip(1).any((x) => exerciseCatalog.groupKeyOf(x) == g.key) &&
+            dayVariant(g, difficulty: 5, fits: s.fitsMyGear) != null)
+          g.key,
+    };
+    expect(options.length, greaterThan(1));
+    expect(seen.take(options.length).toSet(), options);
+    expect(seen[options.length], seen[0]); // and around again
+
+    s.addSet(id);
+    expect(s.rerollCard(id), isFalse);
+    expect(s.rerollCard('not_in_today'), isFalse);
+  });
+
+  test('rerollCard: false when no other move of the pattern fits', () async {
+    final (s, _) = await store('scrapper', 'sofa');
+    final carry = [
+      for (final g in exerciseCatalog.groups)
+        if (g.pattern == 'carry') ?dayVariant(g, difficulty: 0, fits: (_) => true),
+    ];
+    if (carry.length != 1) return; // the list has more carries now
+    s.addToToday(carry.single.id);
+    expect(s.rerollCard(carry.single.id), isFalse);
+  });
+
+  test('sideQuest: never-trained core patterns first, size by mode', () async {
+    final (s, _) = await store('paladin', 'sweat');
+    String pat(String id) => exerciseCatalog.byId[id]!.pattern!;
+    expect(s.sideQuest.map(pat), corePatterns.take(4));
+    // Train hpush and vpush: they go last, oldest of them first.
+    for (final p in ['vpush', 'hpush']) {
+      final id = buildFromPatterns([p], size: 1, difficulty: 2, fits: s.fitsMyGear).first;
+      s.addSet(id);
+      nextDay();
+    }
+    final q = s.sideQuest.map(pat).toList();
+    expect(q.length, 4);
+    expect(q, corePatterns.where((p) => p != 'hpush' && p != 'vpush').take(4));
+    s.acceptSideQuest();
+    expect(s.todayIds, s.sideQuest);
+    expect(s.questToday, isNull);
+  });
+
+  test('lastDayQuest: the plan day label when it had a quest, else the kind of its moves', () async {
+    final (s, _) = await store();
+    expect(s.lastDayQuest, isNull);
+    s.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'legs', name: 'HEAVY LEGS')]));
+    s.acceptQuest('d1');
+    s.addSet(s.todayIds.first);
+    nextDay();
+    var last = s.lastDayQuest!;
+    expect((last.date, last.label, last.kind), ('2026-11-21', 'HEAVY LEGS', 'legs'));
+    expect(last.moves.length, 1);
+    for (final id in buildDay('push', difficulty: 0, fits: s.fitsMyGear)) {
+      s.addSet(id);
+    }
+    nextDay();
+    last = s.lastDayQuest!;
+    expect((last.date, last.label, last.kind), ('2026-11-22', 'PUSH DAY', 'push'));
+  });
+
+  test('backup: the plan, the quest days and the question go in and come back; an older file keeps them', () async {
+    final (s, prefs) = await store();
+    s.setPlan(Plan(starterCycle('paladin', 4)));
+    s.setPlanAsked();
+    s.acceptQuest(s.plan!.days.first.id);
+    s.addSet(s.todayIds.first);
+    final file = s.backupJson();
+    final data = jsonDecode(file) as Map;
+    expect(data['version'], 7);
+    expect(data.keys, containsAll(['plan_v1', 'quest_days_v1', 'plan_asked_v1']));
+
+    final (t, tp) = await store();
+    await t.importBackup(file);
+    expect(t.plan!.toJson(), s.plan!.toJson());
+    expect(t.questDays, s.questDays);
+    expect(t.planAsked, isTrue);
+
+    // A file with no plan keys keeps the phone's (D118).
+    final older = Map.of(data)..removeWhere((k, _) => k == 'plan_v1' || k == 'quest_days_v1' || k == 'plan_asked_v1');
+    await t.importBackup(jsonEncode(older));
+    expect(t.plan!.toJson(), s.plan!.toJson());
+    expect(t.questDays, s.questDays);
+    expect(t.planAsked, isTrue);
+    expect(tp.getString('plan_v1'), prefs.getString('plan_v1'));
+  });
+}

@@ -10,8 +10,10 @@ import 'game/chalk.dart';
 import 'game/exercises.dart';
 import 'game/forge.dart';
 import 'game/model.dart';
+import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart' show I18n;
+import 'labels.dart' show planDayLabel, planKindLabel;
 
 /// Everything the app remembers, on the phone only (shared_preferences).
 /// The keys and formats are in lib/game/model.dart (docs/data-schema.md).
@@ -283,6 +285,7 @@ class LogStore extends ChangeNotifier {
     } on FormatException {
       // A broken value is only UI state: start without picks.
     }
+    _loadPlan();
     _loadToday(); // after the picks: the old Today needs them (D82)
     _pruneMade(); // a record with no Today place and no sets is not kept
   }
@@ -899,25 +902,20 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The starter Today (D98): the first setup gives an empty Today 3
-  /// exercises. Moves go best first (rank); a move counts when its body
-  /// part is not taken; the variation fits the lit gear, with the lowest
-  /// score and not HARD for the mode when one exists. Only when no session
-  /// has sets and Today is empty. No notify: the caller does it.
+  /// The starter Today (D98, TODAY IS NEVER EMPTY): the first setup gives
+  /// an empty Today the plan's first day ([acceptQuest]), else a full-body
+  /// day ([buildDay]) for the mode and the lit gear. Only when no session
+  /// has sets and Today is empty. No notify without a plan: the caller does it.
   void seedStarterToday() {
     if (todayIds.isNotEmpty || _sessions.values.any((s) => s.exercises.any((e) => e.sets > 0))) return;
-    final moves = [...exerciseCatalog.groups]..sort((a, b) => a.rank - b.rank);
-    final parts = <String>{}, pick = <String>[];
-    for (final g in moves) {
-      final part = bodyPartOf(g.variants.first.muscle)?.id;
-      if (part == null || parts.contains(part)) continue;
-      final fit = [for (final v in g.variants) if (fitsMyGear(v)) v]..sort((a, b) => (a.score ?? 3) - (b.score ?? 3));
-      if (fit.isEmpty) continue;
-      parts.add(part);
-      pick.add((fit.where((v) => !isHard(v)).firstOrNull ?? fit.first).id);
-      if (pick.length == 3) break;
+    // TODAY IS NEVER EMPTY: the plan's first day, else a full-body day
+    // sized by the mode (lib/game/plan.dart).
+    final p = _plan;
+    if (p != null) {
+      acceptQuest(p.days.first.id);
+      return;
     }
-    _addToToday(pick);
+    _addToToday(buildDay('full', difficulty: difficulty, fits: fitsMyGear));
   }
 
   /// A modifier chip on the card of exercise [from] picked exercise [to]
@@ -1010,6 +1008,243 @@ class LogStore extends ChangeNotifier {
     _addToToday(ids);
     setPickedCard(ids.first);
     notifyListeners();
+  }
+
+  // ------------------------------------------- plan and quests (never empty)
+
+  /// The training plan (lib/game/plan.dart), kept on the phone and in the
+  /// backup. Null: no plan.
+  static const planKey = 'plan_v1';
+
+  /// Set once the plan setup question was answered (yes or no).
+  static const planAskedKey = 'plan_asked_v1';
+
+  /// Which plan day was accepted as the quest of each date: date -> plan day id.
+  static const questDaysKey = 'quest_days_v1';
+
+  Plan? _plan;
+  final Map<String, String> _questDays = {};
+
+  void _loadPlan() {
+    _plan = null;
+    _questDays.clear();
+    try {
+      final j = _json(planKey, const {});
+      if (j is Map && j['days'] is List) {
+        final p = Plan.fromJson(Map<String, dynamic>.from(j));
+        _plan = p.days.isEmpty ? null : p;
+      }
+    } on FormatException {
+      // A broken value: no plan.
+    }
+    try {
+      final j = _json(questDaysKey, const {});
+      if (j is Map) {
+        for (final e in j.entries) {
+          if (e.key is String && e.value is String) _questDays[e.key as String] = e.value as String;
+        }
+      }
+    } on FormatException {
+      // A broken value: no quest history.
+    }
+  }
+
+  void _savePlan() =>
+      _plan == null ? _prefs.remove(planKey) : _prefs.setString(planKey, jsonEncode(_plan!.toJson()));
+  void _saveQuestDays() => _prefs.setString(questDaysKey, jsonEncode(_questDays));
+
+  Plan? get plan => _plan;
+
+  /// A new plan (null or no days: no plan).
+  void setPlan(Plan? p) {
+    _plan = p == null || p.days.isEmpty ? null : p;
+    _savePlan();
+    notifyListeners();
+  }
+
+  bool get planAsked => _prefs.getBool(planAskedKey) ?? false;
+
+  void setPlanAsked() {
+    _prefs.setBool(planAskedKey, true);
+    notifyListeners();
+  }
+
+  /// The quest history: date -> plan day id.
+  Map<String, String> get questDays => Map.unmodifiable(_questDays);
+
+  /// The next plan day: the one after the newest trained day (a session
+  /// with sets) that had a quest, today left out; wrapping. It never moves
+  /// by the calendar: a missed week is the same day. No history: the first
+  /// day. Null when there is no plan.
+  PlanDay? get nextPlanDay {
+    final p = _plan;
+    if (p == null) return null;
+    final dates = _questDays.keys.where((d) => d != _today).toList()..sort((a, b) => b.compareTo(a));
+    for (final d in dates) {
+      final s = _sessions[d];
+      if (s == null || s.legacy || s.totalSets == 0) continue;
+      final i = p.days.indexWhere((x) => x.id == _questDays[d]);
+      if (i >= 0) return p.days[(i + 1) % p.days.length];
+    }
+    return p.days.first;
+  }
+
+  /// The quests to offer: [nextPlanDay] first, then the other plan days in
+  /// cycle order.
+  List<PlanDay> get questOptions {
+    final p = _plan, next = nextPlanDay;
+    if (p == null || next == null) return const [];
+    final i = p.days.indexOf(next);
+    return [for (var k = 0; k < p.days.length; k++) p.days[(i + k) % p.days.length]];
+  }
+
+  /// The plan day accepted today, or null.
+  PlanDay? get questToday {
+    final id = _questDays[_today];
+    return id == null ? null : _plan?.dayById(id);
+  }
+
+  /// The exercises of plan day [d] now: its template (ids resolved, unknown
+  /// ones dropped), else a day built from its kind for the mode and gear.
+  List<String> questTemplate(PlanDay d) {
+    final ids = <String>[];
+    for (final raw in d.exercises ?? const <String>[]) {
+      final id = exerciseCatalog.resolveId(raw);
+      if (exerciseCatalog.byId.containsKey(id) && !ids.contains(id)) ids.add(id);
+    }
+    return ids.isNotEmpty ? ids : buildDay(d.kind, difficulty: difficulty, fits: fitsMyGear);
+  }
+
+  /// ACCEPT QUEST: plan day [planDayId]'s exercises join Today, and today
+  /// is that day's quest. The carousel goes to the first card.
+  void acceptQuest(String planDayId) {
+    final d = _plan?.dayById(planDayId);
+    if (d == null) return;
+    final ids = questTemplate(d);
+    _addToToday(ids);
+    _questDays[_today] = d.id;
+    _saveQuestDays();
+    if (ids.isNotEmpty) setPickedCard(ids.first);
+    notifyListeners();
+  }
+
+  /// The SIDE QUEST: a day from the core patterns trained least recently
+  /// (patterns never trained first), sized by the mode.
+  List<String> get sideQuest {
+    final last = <String, String>{};
+    for (final s in _sessions.values) {
+      if (s.legacy) continue;
+      for (final e in s.exercises) {
+        final p = e.sets > 0 ? exerciseCatalog.byId[e.exerciseId]?.pattern : null;
+        if (p != null && (last[p] ?? '').compareTo(s.date) < 0) last[p] = s.date;
+      }
+    }
+    final order = {for (final (i, p) in corePatterns.indexed) p: i};
+    final patterns = [...corePatterns]..sort((a, b) {
+        final c = (last[a] ?? '').compareTo(last[b] ?? '');
+        return c != 0 ? c : order[a]! - order[b]!;
+      });
+    return buildFromPatterns(patterns, size: daySize(difficulty), difficulty: difficulty, fits: fitsMyGear);
+  }
+
+  /// ACCEPT the side quest: its exercises join Today (no plan day).
+  void acceptSideQuest() {
+    final ids = sideQuest;
+    _addToToday(ids);
+    if (ids.isNotEmpty) setPickedCard(ids.first);
+    notifyListeners();
+  }
+
+  /// LAST TIME: the newest past day with moves ([pastDays]), its label
+  /// (its plan day's name or kind text when it had a quest, else the kind
+  /// text of [dayKindOf]) and kind. Accepting it is [copyDay].
+  ({String date, String label, String kind, List<CatalogExercise> moves})? get lastDayQuest {
+    final date = pastDays.firstOrNull;
+    if (date == null) return null;
+    final moves = dayMoves(date);
+    final q = _questDays[date] == null ? null : _plan?.dayById(_questDays[date]!);
+    final kind = q?.kind ?? dayKindOf(moves);
+    return (date: date, label: q != null ? planDayLabel(q) : planKindLabel(kind), kind: kind, moves: moves);
+  }
+
+  /// Today's list is not the quest day's template (KEEP / SAVE AS DAY).
+  bool get todayDiffersFromQuest {
+    final q = questToday;
+    return q != null && !listEquals(todayIds, questTemplate(q));
+  }
+
+  /// KEEP: today's quest day gets today's list as its template.
+  void keepTodayInQuest() {
+    final q = questToday;
+    if (q == null) return;
+    _plan = _plan!.withDay(q.copyWith(exercises: todayIds));
+    _savePlan();
+    notifyListeners();
+  }
+
+  /// SAVE AS DAY: a new plan day of [kind] with today's list (a plan is
+  /// made when there is none); today is its quest. Null when the plan has
+  /// [maxPlanDays] days already.
+  PlanDay? saveTodayAsDay(String kind, {String? name}) {
+    final p = _plan ?? Plan(const []);
+    if (p.days.length >= maxPlanDays) return null;
+    final d = PlanDay(id: p.newDayId(), kind: kind, name: name, exercises: todayIds);
+    _plan = Plan([...p.days, d]);
+    _savePlan();
+    _questDays[_today] = d.id;
+    _saveQuestDays();
+    notifyListeners();
+    return d;
+  }
+
+  /// The moves already offered by REROLL, per Today exercise id (in memory
+  /// only), so repeated taps go through the options.
+  final Map<String, Set<String>> _offered = {};
+
+  /// REROLL on a Today card with no sets today: exercise [id] is replaced
+  /// in place by the next move of its pattern (by rank, wrapping), not in
+  /// Today yet, that fits the gear; the variant as [buildDay] picks it. The
+  /// carousel follows. False when nothing else fits (or [id] has sets).
+  bool rerollCard(String id) {
+    final list = todayIds;
+    final i = list.indexOf(id);
+    final e = exerciseCatalog.byId[id];
+    if (i < 0 || e == null || e.pattern == null || setsToday(id) > 0) return false;
+    final pool = [
+      for (final g in exerciseCatalog.groups)
+        if (g.pattern == e.pattern && g.variants.any((v) => !v.made && !v.id.startsWith('custom_'))) g,
+    ]..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.key.compareTo(b.key));
+    final own = exerciseCatalog.groupKeyOf(id);
+    final inToday = {for (final x in list) exerciseCatalog.groupKeyOf(x)};
+    final seen = {...?_offered[id], own};
+    final start = pool.indexWhere((g) => g.key == own);
+    CatalogExercise? pickFrom(Set<String> skip) {
+      for (var k = 1; k <= pool.length; k++) {
+        final g = pool[(start + k) % pool.length];
+        if (skip.contains(g.key) || inToday.contains(g.key)) continue;
+        final v = dayVariant(g, difficulty: difficulty, fits: fitsMyGear);
+        if (v != null) return v;
+      }
+      return null;
+    }
+
+    var next = pickFrom(seen);
+    var offered = seen;
+    if (next == null) {
+      // Every option was offered: start the round again.
+      offered = {own};
+      next = pickFrom(offered);
+    }
+    if (next == null) return false;
+    _offered.remove(id);
+    _offered[next.id] = {...offered, exerciseCatalog.groupKeyOf(next.id)};
+    list[i] = next.id;
+    _saveToday(list);
+    if (_preview == next.id) _preview = null;
+    setPickedCard(next.id);
+    _pruneMade();
+    notifyListeners();
+    return true;
   }
 
   /// The workout carousel (D82): one card per Today exercise, then the
@@ -1363,6 +1598,10 @@ class LogStore extends ChangeNotifier {
         forgedKey: [for (final f in _forged) f.toJson()],
         // The made-up variants (R3): sessions point to them by id.
         madeKey: [for (final m in _made) m.toJson()],
+        // The plan and the quest history (TODAY IS NEVER EMPTY).
+        if (_plan != null) planKey: _plan!.toJson(),
+        questDaysKey: _questDays,
+        if (planAsked) planAskedKey: true,
       });
 
   /// Replaces everything with a backup file. Version 7 is [backupJson];
@@ -1421,6 +1660,12 @@ class LogStore extends ChangeNotifier {
         if (data[myGearKey] is Map) myGearKey: jsonEncode(MyGear.fromJson(data[myGearKey]).toJson()),
         if (data[forgedKey] is List) forgedKey: jsonEncode(data[forgedKey]),
         if (data[madeKey] is List) madeKey: jsonEncode([for (final j in data[madeKey] as List) ?MadeVariant.tryParse(j)].map((m) => m.toJson()).toList()),
+        if (data[planKey] is Map) planKey: jsonEncode(Plan.fromJson(Map<String, dynamic>.from(data[planKey] as Map)).toJson()),
+        if (data[questDaysKey] is Map)
+          questDaysKey: jsonEncode({
+            for (final e in (data[questDaysKey] as Map).entries)
+              if (e.key is String && e.value is String) e.key: e.value,
+          }),
       };
     }
     for (final k in keep ? [_sessionsKey, _xpKey] : [_profileKey, _bodyKey, _sessionsKey, _xpKey, _favoritesKey, myGearKey]) {
@@ -1431,6 +1676,12 @@ class LogStore extends ChangeNotifier {
     if (out.containsKey(forgedKey)) await _prefs.setString(forgedKey, out[forgedKey]!);
     // The same for the made-up variants (R3).
     if (out.containsKey(madeKey)) await _prefs.setString(madeKey, out[madeKey]!);
+    // The plan, the quest history and the plan question (D118 rule): a file
+    // without them keeps the phone's.
+    for (final k in [planKey, questDaysKey]) {
+      if (out.containsKey(k)) await _prefs.setString(k, out[k]!);
+    }
+    if (data[planAskedKey] == true) await _prefs.setBool(planAskedKey, true);
     await _prefs.setBool(streakFrozenKey, (data['version'] as int) >= 4);
     // Old-app keys on this phone are left alone: only the migration deletes
     // them, after its own backup file.

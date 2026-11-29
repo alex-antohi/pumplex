@@ -2,6 +2,7 @@
 // lib/game/exercises.dart and the exercise list are the fallback.
 
 import 'game/exercises.dart';
+import 'game/plan.dart';
 import 'i18n.dart';
 
 /// A body part's name: `part.<id>`.
@@ -18,3 +19,9 @@ String axisNone(ModifierAxis a) => tOr('axis.${a.id}.none', a.none);
 
 /// A modifier value from the exercise list ("Close Grip"): `mod.<value>`.
 String modLabel(String value) => tOr('mod.$value', value);
+
+/// A plan day kind's text (FULL BODY, PUSH DAY ...): `plan.kind.<kind>`.
+String planKindLabel(String kind) => tOr('plan.kind.$kind', kind.toUpperCase());
+
+/// A plan day's text: the lifter's name for it, else its kind's text.
+String planDayLabel(PlanDay d) => (d.name?.trim().isNotEmpty ?? false) ? d.name! : planKindLabel(d.kind);
