@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
@@ -360,6 +361,119 @@ Future<void> _app(WidgetTester t) async {
   }
 }
 
+
+const _questConfigs = ['quest-dark-en', 'quest-light-en', 'quest-dark-ro-x1.6', 'quest-light-ro-x1.6'];
+
+Future<LogStore> _questStore({bool plan = false, bool seedPast = true}) async {
+  final store = await _store({
+    'profile_v1': jsonEncode(_profile.toJson()),
+    if (seedPast)
+      'sessions_v3': jsonEncode({
+        _pastDay: {
+          'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
+          'exercises': [
+            {'exerciseId': _squat, 'sets': 1, 'log': [{'kg': 60.0, 'reps': 8}]},
+            {'exerciseId': _bench, 'sets': 1, 'log': [{'kg': 40.0, 'reps': 8}]},
+          ],
+        },
+      }),
+  });
+  if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push'), PlanDay(id: 'd2', kind: 'pull'), PlanDay(id: 'd3', kind: 'legs')]));
+  for (final id in [...store.todayIds]) {
+    store.removeFromToday(id);
+  }
+  return store;
+}
+
+Future<void> _intro(WidgetTester t) async {
+  if (_k('intro-card').evaluate().isNotEmpty) await _tap(t, _k('intro-card'), 30);
+  await _frames(t, 30);
+}
+
+Future<void> _quest(WidgetTester t) async {
+  // Setup summary: GOT A PLAN?, the plan sheet, PASTE MY LIST.
+  final s0 = await _store({});
+  await _pumpApp(t, s0);
+  await _tap(t, _text('nav.nextClass'), 30);
+  await _tap(t, _text('nav.nextArea'), 30);
+  await _tap(t, _text('nav.nextReady'), 30);
+  await shot(t, 'summary-gotplan');
+  if (await _tap(t, _k('plan-own'), 30)) {
+    await shot(t, 'plan-sheet');
+    await _tap(t, _k('plan-kind-0'), 20);
+    await shot(t, 'plan-kinds-open');
+    await _tap(t, _k('plan-preset-ppl'), 20);
+    await _tap(t, _k('plan-add'), 20);
+    await shot(t, 'plan-4days');
+    if (await _tap(t, _k('plan-paste'), 30)) {
+      await t.enterText(_k('paste-field'), 'PUSH\nBench press 3x8\nOHP 3x10\nTriceps pushdown\nflibbertigibbet machine\nPULL\nBarbell row\nPull-ups\nDB curl\nLEGS\nSquat\nRDL\nZzzz nonsense');
+      await _frames(t, 6);
+      await _tap(t, _k('paste-read'), 20);
+      await shot(t, 'paste-preview');
+    }
+  }
+
+  // Empty Today with a plan: NEXT UP, other days, SIDE QUEST.
+  final withPlan = await _questStore(plan: true);
+  await _pumpApp(t, withPlan);
+  await _intro(t);
+  await shot(t, 'quest-nextup');
+  for (var i = 0; i < 4; i++) {
+    await t.drag(_k('quest-card'), const Offset(-300, 0));
+    await _frames(t, 25);
+    await shot(t, 'quest-card${i + 2}');
+  }
+  await t.pumpWidget(const SizedBox());
+
+  // No plan: LAST TIME ... AGAIN? with MAKE A PLAN.
+  final noPlan = await _questStore();
+  await _pumpApp(t, noPlan);
+  await _intro(t);
+  await shot(t, 'quest-lasttime');
+  await t.pumpWidget(const SizedBox());
+
+  // Accept a quest, reroll, complete.
+  final q = await _questStore(plan: true);
+  await _pumpApp(t, q);
+  await _intro(t);
+  await _tap(t, _k('quest-accept'), 40);
+  await _frames(t, 60);
+  await shot(t, 'today-accepted-0sets');
+  await _tap(t, _k('today-reroll'), 20);
+  await shot(t, 'after-reroll');
+  q.addSet(q.todayIds.first);
+  await _frames(t, 30);
+  await shot(t, 'complete-quiet');
+  for (final id in [...q.todayIds]) {
+    q.addSet(id);
+  }
+  await _frames(t, 40);
+  await shot(t, 'complete-loud');
+  await _tap(t, _k('complete-quest'), 8);
+  await shot(t, 'quest-complete-card-early');
+  await _frames(t, 60);
+  await shot(t, 'quest-complete-card');
+  await _frames(t, 80);
+  await shot(t, 'after-card');
+  q.addToToday(_squat);
+  q.addSet(_squat);
+  await _frames(t, 30);
+  await shot(t, 'quest-done-tag');
+  await t.pumpWidget(const SizedBox());
+
+  // No plan: SAVE AS A PLAN DAY.
+  final n = await _questStore();
+  n.addToToday(_squat);
+  n.selectExercise(_squat);
+  n.addSet(_squat);
+  await _pumpApp(t, n);
+  await _intro(t);
+  await shot(t, 'noplan-complete');
+  await _tap(t, _k('complete-quest'), 80);
+  await _frames(t, 100);
+  await shot(t, 'save-sheet');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -379,5 +493,8 @@ void main() {
   }
   for (final c in _appConfigs) {
     testWidgets('shots $c', (t) => _withConfig(t, c, langFiles, () => _app(t)), skip: skip != null);
+  }
+  for (final c in _questConfigs) {
+    testWidgets('shots $c', (t) => _withConfig(t, c, langFiles, () => _quest(t)), skip: skip != null);
   }
 }
