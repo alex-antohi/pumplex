@@ -53,6 +53,18 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
     await t.pump(const Duration(milliseconds: 50));
   }
 }
+
+/// Swipes the carousel back (it wraps) until the card [key] shows: the
+/// quest cards (D-quest) come first on an empty Today.
+Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
+  for (var i = 0; i < 12 && find.byKey(ValueKey(key)).evaluate().isEmpty; i++) {
+    await t.fling(find.byKey(const ValueKey('exercise-card')), Offset(back ? 300 : -300, 0), 1000);
+    await t.pump(const Duration(milliseconds: 50));
+    for (var k = 0; k < 10; k++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  }
+}
 /// Scrolls [f] into view, then taps it.
 Future<void> _tapIn(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
@@ -1065,6 +1077,8 @@ void main() {
     expect(store.chalk, isEmpty);
     expect(store.todayIds, isEmpty);
     expect(store.carousel, isEmpty); // the preview went too (D82)
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // the SIDE QUEST first
+    await _swipeTo(t, 'today-empty-card', back: true);
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -1366,6 +1380,7 @@ void main() {
     expect(store.allSets(move.id), 0);
     expect(exerciseCatalog.byId[move.id], isNull);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
+    await _swipeTo(t, 'today-empty-card', back: true);
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(t.takeException(), isNull);
   });

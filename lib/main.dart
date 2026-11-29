@@ -20,6 +20,7 @@ import 'views/ink_row.dart';
 import 'views/intro.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
+import 'views/plan_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
 import 'views/setup.dart';
@@ -605,6 +606,7 @@ class _GameShellState extends State<GameShell> {
               onBody: _openLifter,
               mini: _lifter,
               onCompleteQuest: _completeQuest,
+              onEditPlan: () => editPlan(context, _store),
             ),
           ),
       };

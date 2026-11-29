@@ -1059,6 +1059,43 @@ class _SummaryViewState extends State<SummaryView> {
             children: [
               Center(child: Tag(t('summary.tag'), bg: p.lime, fg: p.on, size: 18)),
               const SizedBox(height: 14),
+              // GOT A PLAN? first, side by side, so it is above the fold on
+              // every phone: it is the one choice left on this screen.
+              if (!widget.editing) ...[
+                Center(child: Shout(t('summary.planAsk'), color: p.ink, size: 15)),
+                const SizedBox(height: 8),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _PlanChoice(
+                          key: const ValueKey('plan-build'),
+                          label: t('summary.planBuild'),
+                          selected: _own == null,
+                          color: p.lime,
+                          onTap: () => setState(() => _own = null),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _PlanChoice(
+                          key: const ValueKey('plan-own'),
+                          label: _own == null
+                              ? t('summary.planOwn')
+                              : _own!.days.length == 1
+                                  ? t('summary.planMineOne')
+                                  : t('summary.planMine', {'n': _own!.days.length}),
+                          selected: _own != null,
+                          color: p.sky,
+                          onTap: _pickOwn,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
               Brutal(
                 color: kNight,
                 shadow: color,
@@ -1085,30 +1122,6 @@ class _SummaryViewState extends State<SummaryView> {
                   ),
                 ),
               ),
-              if (!widget.editing) ...[
-                const SizedBox(height: 16),
-                Center(child: Shout(t('summary.planAsk'), color: p.ink, size: 15)),
-                const SizedBox(height: 8),
-                _PlanChoice(
-                  key: const ValueKey('plan-build'),
-                  label: t('summary.planBuild'),
-                  selected: _own == null,
-                  color: p.lime,
-                  onTap: () => setState(() => _own = null),
-                ),
-                const SizedBox(height: 10),
-                _PlanChoice(
-                  key: const ValueKey('plan-own'),
-                  label: _own == null
-                      ? t('summary.planOwn')
-                      : _own!.days.length == 1
-                          ? t('summary.planMineOne')
-                          : t('summary.planMine', {'n': _own!.days.length}),
-                  selected: _own != null,
-                  color: p.sky,
-                  onTap: _pickOwn,
-                ),
-              ],
             ],
           ),
         ),

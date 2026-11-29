@@ -163,6 +163,8 @@ String dayKindOf(List<CatalogExercise> moves) {
   }
   final n = push + pull + legs;
   if (n == 0) return 'full';
+  // No legs, both push and pull: an upper day, before the 60% rule.
+  if (legs == 0 && push > 0 && pull > 0) return 'upper';
   if (push >= 0.6 * n) return 'push';
   if (pull >= 0.6 * n) return 'pull';
   if (legs >= 0.6 * n) return 'legs';

@@ -52,6 +52,18 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
+/// Swipes the carousel back (it wraps) until the card [key] shows: the
+/// quest cards (D-quest) come first on an empty Today.
+Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
+  for (var i = 0; i < 12 && find.byKey(ValueKey(key)).evaluate().isEmpty; i++) {
+    await t.fling(find.byKey(const ValueKey('exercise-card')), Offset(back ? 300 : -300, 0), 1000);
+    await t.pump(const Duration(milliseconds: 50));
+    for (var k = 0; k < 10; k++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
+  }
+}
+
 /// The first exercise of card [g] (what a fresh store shows on it).
 String _first(ExerciseGroup g) => g.variants.first.id;
 
@@ -395,6 +407,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
       await _frames(t, 4);
     }
+    // LAST TIME and SIDE QUEST come first (no plan).
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    await _swipeTo(t, 'copy-day-card');
     expect(find.byKey(const ValueKey('copy-day-card')), findsOneWidget);
     expect(find.text('SUN 22 NOV'), findsOneWidget); // the newest first
     expect(find.text('COPY 2 CARDS'), findsOneWidget);
@@ -432,6 +447,9 @@ void main() {
 
   testWidgets('an empty Today (D82): no catalog card, OPEN CHALK opens CHALK; no tag row', (t) async {
     final store = await openApp(t);
+    // The SIDE QUEST comes first; OPEN CHALK is the last card.
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    await _swipeTo(t, 'today-empty-card', back: true);
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${_cards(store).first.key}')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // nothing to add a set to
@@ -441,10 +459,11 @@ void main() {
     for (final k in ['filter-body', 'filter-favorites', 'class-label', 'workout-filters']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    // A swipe stays on it: it is the only card.
+    // A swipe on goes round to the SIDE QUEST.
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
     await _frames(t, 10);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    await _swipeTo(t, 'today-empty-card', back: true);
     await t.tap(find.byKey(const ValueKey('today-open-chalk')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-back-today')), findsOneWidget); // the CHALK sheet
@@ -611,6 +630,7 @@ void main() {
     expect(store.todayIds, isEmpty);
     expect(store.setsToday(a), 0);
     expect(store.totalXp, xp0);
+    await _swipeTo(t, 'today-empty-card', back: true);
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(t.takeException(), isNull);
   });

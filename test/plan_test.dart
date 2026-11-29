@@ -104,8 +104,8 @@ void main() {
     for (final k in ['push', 'pull', 'legs', 'upper']) {
       expect(dayKindOf(of(buildDay(k, difficulty: 5, fits: fits))), k, reason: k);
     }
-    // The 60% rule comes first: an upper day of 5 with 3 pulls reads as a pull day.
-    expect(dayKindOf(of(buildDay('upper', difficulty: 3, fits: fits))), 'pull');
+    // No legs with push and pull is upper, before the 60% rule.
+    expect(dayKindOf(of(buildDay('upper', difficulty: 3, fits: fits))), 'upper');
     expect(dayKindOf(of(buildDay('full', difficulty: 5, fits: fits))), 'full');
     expect(dayKindOf(const []), 'full');
     // Core does not count: one push and a crunch is a push day.
