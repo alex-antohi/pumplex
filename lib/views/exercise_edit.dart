@@ -92,7 +92,7 @@ class ExerciseEditSheet extends StatelessWidget {
                         border: Border.all(color: p.ink, width: 3),
                         boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
                       ),
-                      child: PxIcon('swap', size: 24, color: p.on),
+                      child: PxIcon('swap', size: 32, color: p.on),
                     ),
                   ),
                 ),
