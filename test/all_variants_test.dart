@@ -306,11 +306,9 @@ void main() {
     await _frames(t, 10);
     expect(store.madeVariants.map((m) => m.id), [madeId]);
     expect(store.inToday(madeId), isTrue);
-    expect(find.byKey(const ValueKey('chalk-result-today-$madeId')), findsOneWidget);
-    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsOneWidget);
-    // Back to a real one: no hammer.
-    await tapChip('mod-equip-Cable');
-    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
+    // Added: the filters are clear, CHALK is back at its start view.
+    expect(store.chalk, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

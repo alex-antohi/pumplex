@@ -76,8 +76,6 @@ class ChalkPick {
   final bool Function(String id) has;
 }
 
-/// The CHALK sheet's height, a fixed part of the screen (D81 follow-up).
-const kChalkSheetFraction = 0.82;
 
 /// The body tags beside the lifter: left, then right (D87).
 const _bodyLeft = ['shoulders', 'arms', 'legs'], _bodyRight = ['chest', 'core', 'back'];
@@ -213,6 +211,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
       builder: (context, _) {
         final index = ChalkIndex.of(exerciseCatalog);
         final line = store.chalk;
+        if (line.isEmpty) _open = true; // no words: the start view
         final cards = store.chalkCards(line); // my gear first (D89)
         final total = index.count(line);
         // The results view never opens with 0 matches.
@@ -1408,8 +1407,14 @@ class _LootCardState extends State<_LootCard> {
               child: Pressable(
                 key: ValueKey('chalk-result-add-${v.id}'),
                 onTap: () {
-                  if (pick == null) return store.addToToday(store.useVariant(v).id);
-                  pick.add(store.useVariant(v).id);
+                  final id = store.useVariant(v).id;
+                  if (pick == null) {
+                    store.addToToday(id);
+                  } else {
+                    pick.add(id);
+                  }
+                  // Added: the filters go, CHALK shows its start view.
+                  store.setChalk(const {});
                   setState(() {});
                 },
                 child: Container(

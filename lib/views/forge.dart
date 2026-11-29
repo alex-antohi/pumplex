@@ -237,6 +237,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
     final nick = _nick.trim();
     final typedAny = [for (final r in forgeSlots) _typedOf(r)].any((s) => s.isNotEmpty);
     return SizedBox(
+      key: const ValueKey('forge-sheet'),
       height: MediaQuery.sizeOf(context).height * kChalkSheetFraction,
       child: SafeArea(
         top: false,
@@ -245,9 +246,14 @@ class _ForgeScreenState extends State<ForgeScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: const ValueKey('forge-scroll'),
+                    padding: const EdgeInsets.fromLTRB(16, 12, 24, 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 // The title and BACK TO CHALK.
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 24, 4),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: Row(
                     children: [
                       Shout(t('forge.title'), size: 18, color: p.ink),
@@ -273,11 +279,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                     ],
                   ),
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    key: const ValueKey('forge-scroll'),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 24, 12),
-                    child: Brutal(
+                    Brutal(
                       key: const ValueKey('forge-card'),
                       shadow: p.orange,
                       child: Padding(
@@ -344,6 +346,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                         ),
                       ),
                     ),
+                    ]),
                   ),
                 ),
                 // BACK (and MELT when editing), then FORGE IT or SAVE, over the keyboard.
