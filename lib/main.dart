@@ -10,6 +10,7 @@ import 'files.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
+import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
@@ -366,11 +367,16 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
-  void _finishSetup() {
+  void _finishSetup(Plan? own) {
     _saveDraft();
     final first = !_editing;
     _editing = false;
-    if (first) _store.seedStarterToday();
+    if (first) {
+      // BUILD ME ONE: the starter cycle of the class and mode; else the lifter's own plan.
+      _store.setPlan(own ?? Plan(starterCycle(_classId, difficultyIndex(_difficultyId))));
+      _store.setPlanAsked();
+      _store.seedStarterToday();
+    }
     _go(Scene.workout);
     if (first) {
       celebratePr(
@@ -580,6 +586,7 @@ class _GameShellState extends State<GameShell> {
           ),
         Scene.summary => SummaryView(
             stage: stage,
+            store: _store,
             classId: _classId,
             difficultyId: _difficultyId,
             areaId: _areaId,
