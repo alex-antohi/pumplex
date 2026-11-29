@@ -198,4 +198,28 @@ void main() {
     expect(find.byKey(_button), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  test('QUEST DONE clears: new quest after an emptied Today, and no sets left', () async {
+    final (s, _) = await fresh();
+    s.acceptSideQuest();
+    s.addSet(s.todayIds.first);
+    s.completeQuest();
+    expect(s.questDoneToday, isTrue);
+    for (final id in s.todayIds) {
+      s.removeFromToday(id);
+    }
+    expect(s.questDoneToday, isFalse);
+    s.acceptSideQuest();
+    s.addSet(s.todayIds.first);
+    expect(s.questDoneToday, isFalse); // a quiet COMPLETE QUEST, not QUEST DONE
+    s.completeQuest();
+    expect(s.questDoneToday, isTrue);
+    s.removeSet(s.todayIds.first); // total sets drop to 0
+    expect(s.questDoneToday, isFalse);
+    s.addSet(s.todayIds.first);
+    s.completeQuest();
+    s.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'full')]));
+    s.acceptQuest('d1'); // a new quest
+    expect(s.questDoneToday, isFalse);
+  });
 }

@@ -186,6 +186,7 @@ List<String> _tokens(String s, {bool stem = true, bool digits = false}) {
 }
 
 String _stem(String w) {
+  if (w == 'ups') return 'up'; // pull-ups, push-ups, sit-ups
   if (w.length <= 3 || !w.endsWith('s')) return w;
   if (w.endsWith('ies')) return '${w.substring(0, w.length - 3)}y';
   if (RegExp(r'(?:ches|shes|sses|xes)$').hasMatch(w)) return w.substring(0, w.length - 2);
