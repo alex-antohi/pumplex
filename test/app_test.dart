@@ -592,8 +592,7 @@ void main() {
     }
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('HOLD = UNDO'), findsOneWidget); // with sets on the card, the hint is the hold (D100)
-    expect(find.text('SCRATCH THE WALL'), findsNothing);
+    expect(find.text('SCRATCH THE WALL'), findsOneWidget); // the hint stays the area hint
     await t.tap(find.byKey(const ValueKey('world-object'))); // 4th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining(RegExp(r'[+][0-9]+ XP')), findsWidgets); // the burst shows the XP (D95)
@@ -607,7 +606,7 @@ void main() {
     await _frames(t, 80);
   });
 
-  testWidgets('the sky hint: the area hint, then HOLD = UNDO; full tap targets on the card (D100)', (t) async {
+  testWidgets('the sky hint: the area hint always; full tap targets on the card (D100)', (t) async {
     final (store, _) = await _openApp(t); // 3 Today cards, no sets
     final hint = find.byKey(const ValueKey('sky-hint'));
     expect(t.widget<Tag>(hint).text, 'SCRATCH THE WALL');
@@ -620,7 +619,7 @@ void main() {
     // With a set on the card, the hint is the hold that takes it back.
     store.addSet(store.todayIds.first);
     await _frames(t);
-    expect(t.widget<Tag>(hint).text, 'HOLD = UNDO');
+    expect(t.widget<Tag>(hint).text, 'SCRATCH THE WALL');
     // The minimised arena tile has no hint: its square crop would cut it.
     await t.tap(find.byKey(const ValueKey('workout-character')));
     await _frames(t, 30);
