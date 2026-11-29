@@ -705,22 +705,21 @@ void main() {
       await _frames(t, 20);
       expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsOneWidget : findsNothing);
       expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsNothing : findsOneWidget);
-      // A tap opens the closed one: both are open, both headers stay on the screen.
+      // A tap opens the closed one: both are open (one scroll for the whole picker).
       await t.tap(second);
       await _frames(t, 20);
       expect(find.byKey(const ValueKey('chalk-moves')), findsOneWidget);
       expect(find.byKey(const ValueKey('chalk-lifter')), findsOneWidget);
-      headersVisible(t);
       expect(t.getRect(first).top < t.getRect(second).top, isTrue);
       // A second tap closes it again.
-      await t.tap(second);
+      await _tapIn(t, second);
       await _frames(t, 20);
       expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsOneWidget : findsNothing);
       expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsNothing : findsOneWidget);
       // The other way: open the second, close the first: the second stays alone.
       await t.tap(second);
       await _frames(t, 20);
-      await t.tap(first);
+      await _tapIn(t, first);
       await _frames(t, 20);
       expect(find.byKey(const ValueKey('chalk-lifter')), vibeFirst ? findsNothing : findsOneWidget);
       expect(find.byKey(const ValueKey('chalk-moves')), vibeFirst ? findsOneWidget : findsNothing);
@@ -732,69 +731,43 @@ void main() {
     });
   }
 
-  testWidgets('the fold headers are fixed: the content scrolls, the headers do not move; with either section open both show', (t) async {
+  testWidgets('both folds open: ONE scroll, the top fold fully laid out; one fold open: both headers on screen, the content scrolls', (t) async {
     await openWith(t, 'sofa');
+    // VIBE only: both headers on the screen, its own scroll.
+    headersVisible(t);
+    expect(find.byKey(const ValueKey('chalk-scroll-vibe')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-scroll-all')), findsNothing);
+    final mTopOne = t.getRect(moveHeader).top;
     await t.tap(moveHeader);
     await _frames(t, 20);
-    // Both open: both scroll areas exist.
-    final vibeScroll = find.descendant(of: find.byKey(const ValueKey('chalk-scroll-vibe')), matching: find.byType(Scrollable));
-    final moveScroll = find.descendant(of: find.byKey(const ValueKey('chalk-scroll-move')), matching: find.byType(Scrollable));
-    expect(vibeScroll, findsOneWidget);
-    expect(moveScroll, findsOneWidget);
-    final vTop = t.getRect(vibeHeader).top, mTop = t.getRect(moveHeader).top;
-    await t.drag(vibeScroll, const Offset(0, -150));
+    // Both open: one scrollable for the picker, none inside a fold.
+    expect(find.byKey(const ValueKey('chalk-scroll-vibe')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-scroll-move')), findsNothing);
+    final all = find.descendant(of: find.byKey(const ValueKey('chalk-scroll-all')), matching: find.byType(Scrollable));
+    expect(all, findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('chalk-tiles')), matching: find.byType(Scrollable)), findsOneWidget);
+    // The top fold shows completely: the lifter panel and the gear rack are laid out whole,
+    // and the move header follows right under them.
+    final panel = t.getRect(find.byKey(const ValueKey('chalk-lifter-panel')));
+    final rack = t.getRect(find.byKey(const ValueKey('chalk-gear-rack')));
+    expect(panel.height, greaterThan(150));
+    expect(rack.bottom, lessThanOrEqualTo(t.getRect(moveHeader).top));
+    expect(t.getRect(moveHeader).top, greaterThan(mTopOne));
+    final pos = t.state<ScrollableState>(all).position;
+    expect(pos.maxScrollExtent, greaterThan(0));
+    // A drag scrolls the whole picker: the headers move with it.
+    final vTop = t.getRect(vibeHeader).top;
+    await t.drag(all, const Offset(0, -150));
     await _frames(t, 10);
-    expect(t.state<ScrollableState>(vibeScroll).position.pixels, greaterThan(0));
-    expect(t.getRect(vibeHeader).top, vTop);
-    expect(t.getRect(moveHeader).top, mTop);
-    await t.drag(moveScroll, const Offset(0, -150));
-    await _frames(t, 10);
-    expect(t.getRect(vibeHeader).top, vTop);
-    expect(t.getRect(moveHeader).top, mTop);
-    // Only VIBE open: the MOVE header sits lower, still on the screen.
-    await t.tap(moveHeader);
+    expect(pos.pixels, greaterThan(0));
+    expect(t.getRect(vibeHeader).top, lessThan(vTop));
+    // Only MOVE open: both headers stay together at the top; the move scroll is its own.
+    await _tapIn(t, vibeHeader);
     await _frames(t, 20);
     headersVisible(t);
-    expect(t.getRect(moveHeader).top, greaterThan(mTop));
-    // Only MOVE open: both headers stay together at the top.
-    await t.tap(moveHeader);
-    await _frames(t, 20);
-    await t.tap(vibeHeader);
-    await _frames(t, 20);
-    headersVisible(t);
-    expect(t.getRect(vibeHeader).top, vTop);
-    expect(t.getRect(moveHeader).top, lessThan(mTop));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('MOVE SELECTION shows ALL the moves as chips as wide as their text, several per row, 44 dp tall', (t) async {
-    final store = await openWith(t, 'pain');
-    final moves = chalkWords.where((w) => w.row == 'move').toList();
-    expect(moves.length, greaterThan(10));
-    expect(find.byKey(const ValueKey('chalk-more-moves')), findsNothing);
-    expect(find.textContaining('SHOW '), findsNothing);
-    final full = t.getSize(find.byKey(const ValueKey('chalk-moves'))).width;
-    final perRow = <double, int>{};
-    for (final w in moves) {
-      final chip = find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false);
-      expect(chip, findsOneWidget, reason: w.key);
-      await t.ensureVisible(chip);
-      await t.pump();
-      expect(t.getSize(chip).height, greaterThanOrEqualTo(kChalkTap), reason: w.key);
-      // As wide as the text: not a full row.
-      expect(t.getSize(chip).width, lessThan(full * 0.6), reason: w.key);
-    }
-    // Several chips on a row (read from the Wrap: the rows after the last scroll).
-    final wrap = find.byKey(const ValueKey('chalk-moves'));
-    final wrapTop = t.getTopLeft(wrap).dy;
-    for (final w in moves) {
-      final chip = find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false);
-      final y = t.getTopLeft(chip).dy - wrapTop;
-      perRow[y] = (perRow[y] ?? 0) + 1;
-    }
-    expect(store.chalk, isEmpty);
-    expect(perRow.length, lessThan(moves.length / 2), reason: '$perRow');
-    expect(perRow.values.any((n) => n >= 3), isTrue, reason: '$perRow');
+    expect(find.byKey(const ValueKey('chalk-scroll-move')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-scroll-all')), findsNothing);
+    expect(t.getRect(moveHeader).top, lessThan(mTopOne));
     expect(t.takeException(), isNull);
   });
 

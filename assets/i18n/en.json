@@ -816,6 +816,8 @@
   "chalk.wholeBody": "WHOLE BODY:",
   "chalk.vibe": "VIBE SELECTION",
   "chalk.moveFold": "MOVE SELECTION",
+  "chalk.editTiles": "EDIT TILES",
+  "chalk.hiddenTiles": "HIDDEN",
   "chalk.gearRack": "GEAR RACK",
   "chalk.tapTool": "TAP A TOOL",
   "chalk.loadout": "LOADOUT",
