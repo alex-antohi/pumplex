@@ -52,7 +52,11 @@ class WorkoutView extends StatefulWidget {
     required this.onRemove,
     required this.onBody,
     this.mini = false,
+    this.onEditPlan,
   });
+
+  /// EDIT PLAN on a plan quest card. Null: no button.
+  final VoidCallback? onEditPlan;
 
   final Rect stage;
   final LogStore store;
@@ -74,6 +78,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The keys of the COPY A PAST DAY card and the OPEN CHALK card in the
   /// carousel (D79, D82).
   static const _copyKey = '__copy__', _emptyKey = '__empty__';
+
+  /// The quest cards before Today on an empty Today: a plan day
+  /// ([_questPrefix] + its id), the SIDE QUEST and LAST TIME.
+  static const _questPrefix = '__quest__:', _sideKey = '__side__', _lastKey = '__last__';
+
+  /// The cards before Today (quests, then COPY A PAST DAY).
+  List<String> _lead = const [];
 
   /// The card shown (its exercise id, [_copyKey] or [_emptyKey]). Null: the
   /// first one. Kept in the store, so it is still there after leaving (D75).
@@ -129,7 +140,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// Shows card [key] and remembers it (D75; not the COPY or OPEN CHALK card).
   void _keep(String key) {
     _currentKey = key;
-    if (key == _copyKey || key == _emptyKey) return;
+    if (key == _emptyKey || _lead.contains(key)) return;
     _store.setPickedCard(key);
     _seenPick = key;
   }
@@ -263,6 +274,80 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return n == 0 ? 'exercise-${e.card.key}' : 'exercise-${e.card.key}#${n + 1}';
   }
 
+  /// ACCEPT QUEST: the quest's cards join Today, a burst in the world, and
+  /// the carousel goes to the first Today card (the store picks it).
+  void _accept(String key) {
+    final store = _store;
+    if (key == _sideKey) {
+      store.acceptSideQuest();
+    } else if (key == _lastKey) {
+      final q = store.lastDayQuest;
+      if (q == null) return;
+      store.copyDay(q.date);
+    } else {
+      store.acceptQuest(key.substring(_questPrefix.length));
+    }
+    HapticFeedback.mediumImpact();
+    final ids = store.todayIds;
+    setState(() {
+      if (ids.isNotEmpty) _keep(ids.first);
+      _burst = t('today.quest.accepted');
+      _burstMuted = false;
+      _burstColor = Pal.of(context).lime;
+      _hitRun++;
+    });
+  }
+
+  /// REROLL on Today card [e] (0 sets): another move of its pattern.
+  void _reroll(TodayEntry e) {
+    if (_store.rerollCard(e.id)) {
+      HapticFeedback.selectionClick();
+    } else {
+      HapticFeedback.heavyImpact();
+    }
+  }
+
+  /// The quest card for lead key [key], or null when the key is no quest.
+  Widget? _questCard(String key) {
+    final store = _store;
+    List<CatalogExercise> of(List<String> ids) => [
+          for (final id in ids)
+            if (exerciseCatalog.byId[id] case final m?) m,
+        ];
+    if (key == _sideKey) {
+      return _QuestCard(
+        kicker: t('today.quest.side'),
+        title: t('today.quest.sideTitle'),
+        moves: of(store.sideQuest),
+        joke: t('today.quest.joke.side'),
+        onAccept: () => _accept(key),
+      );
+    }
+    if (key == _lastKey) {
+      final q = store.lastDayQuest!;
+      return _QuestCard(
+        kicker: t('today.quest.last'),
+        title: t('today.quest.again', {'label': q.label}),
+        moves: q.moves,
+        joke: _joke(q.kind),
+        onAccept: () => _accept(key),
+      );
+    }
+    if (!key.startsWith(_questPrefix)) return null;
+    final d = store.plan?.dayById(key.substring(_questPrefix.length));
+    if (d == null) return null;
+    return _QuestCard(
+      kicker: t(_lead.first == key ? 'today.quest.next' : 'today.quest.or'),
+      title: planDayLabel(d),
+      moves: of(store.questTemplate(d)),
+      joke: _joke(d.kind),
+      onAccept: () => _accept(key),
+      onEditPlan: widget.onEditPlan,
+    );
+  }
+
+  static String _joke(String kind) => t('today.quest.joke.${kind.startsWith('full') ? 'full' : kind}');
+
   @override
   Widget build(BuildContext context) {
     final store = _store;
@@ -276,11 +361,24 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // CHALK preview is there. The carousel never shows the catalog.
     final past = todayIds.isEmpty ? store.pastDays : const <String>[];
     final cards = store.carousel;
-    _items = [if (past.isNotEmpty) _copyKey, ...cards, _emptyKey];
+    // Quest cards first (with a plan: its days, else LAST TIME; then the
+    // SIDE QUEST).
+    final empty = todayIds.isEmpty;
+    final last = empty && store.plan == null ? store.lastDayQuest : null;
+    _lead = [
+      if (empty) ...[
+        for (final d in store.questOptions) '$_questPrefix${d.id}',
+        if (last != null) _lastKey,
+        if (store.sideQuest.isNotEmpty) _sideKey,
+      ],
+      if (past.isNotEmpty) _copyKey,
+    ];
+    _items = [..._lead, ...cards, _emptyKey];
     _todayCount = todayIds.length;
-    _todayStart = past.isNotEmpty ? 1 : 0;
+    _todayStart = _lead.length;
     final e = _current;
-    final onCopy = _keyOf(_items[index]) == _copyKey;
+    // A card before Today (a quest or COPY): no Today dot, no weight strip.
+    final onCopy = index < _todayStart;
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
     final area = areaById(store.todaySession?.areaId ?? store.profile?.areaId);
@@ -349,7 +447,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Widget _card(BuildContext context, TodayEntry? e,
       {required bool onCopy, required List<String> past, required bool preview}) {
     final store = _store;
-    if (onCopy) return slide('copy-day', _CopyDay(store: store, days: past));
+    final key = _keyOf(_items[index]);
+    if (key == _copyKey) return slide('copy-day', _CopyDay(store: store, days: past));
+    if (onCopy) return slide('quest-$key', _questCard(key) ?? const SizedBox());
     if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
     return slide(
       _slideId(index),
@@ -365,6 +465,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
           onEditCard: preview ? null : () => _editCard(e),
+          onReroll: preview || store.setsToday(e.id) > 0 ? null : () => _reroll(e),
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
                 HapticFeedback.mediumImpact();
@@ -1098,6 +1199,112 @@ class _CopyDayState extends State<_CopyDay> {
   }
 }
 
+/// A quest card before an empty Today: kicker, title, up to 5 moves, a
+/// joke and ACCEPT QUEST (and EDIT PLAN on plan days). It does not scroll
+/// (D65); the texts shrink to fit.
+class _QuestCard extends StatelessWidget {
+  const _QuestCard({
+    required this.kicker,
+    required this.title,
+    required this.moves,
+    required this.joke,
+    required this.onAccept,
+    this.onEditPlan,
+  });
+
+  final String kicker, title, joke;
+  final List<CatalogExercise> moves;
+  final VoidCallback onAccept;
+  final VoidCallback? onEditPlan;
+
+  static const _names = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    // No scroll (D65: only left / right): on a short card or with large
+    // fonts the texts shrink to fit; ACCEPT keeps its 44 dp under them.
+    final info = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Tag(kicker, key: const ValueKey('quest-kicker'), bg: p.orange, fg: p.on, size: 11, angle: -2),
+                  ),
+                ),
+              ),
+              if (onEditPlan != null)
+                Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    key: const ValueKey('quest-edit-plan'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onEditPlan,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44, minWidth: 44, maxWidth: 150),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        widthFactor: 1,
+                        child: Text(t('today.quest.editPlan'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mono(11, p.inkQuiet).copyWith(decoration: TextDecoration.underline)),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: ShadowTitle(title.toUpperCase(), textKey: const ValueKey('quest-title'), size: 28, shadowColor: p.orange, maxLines: 1),
+          ),
+          const SizedBox(height: 4),
+          for (final m in moves.take(_names))
+            Text('▪ ${displayName(m).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
+          if (moves.length > _names) Text(t('today.quest.more', {'n': moves.length - _names}), style: mono(11, p.inkQuiet)),
+          const SizedBox(height: 4),
+          Text(joke, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(10.5, p.inkHint)),
+        ],
+      );
+    return Padding(
+      key: const ValueKey('quest-card'),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: LayoutBuilder(
+              builder: (context, box) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: SizedBox(width: box.maxWidth, child: info),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: BrutalButton(
+              key: const ValueKey('quest-accept'),
+              color: p.lime,
+              onTap: onAccept,
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('today.quest.accept'))),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The card shown under the world: the exercise picked as the title, the
 /// HARD badge, the delete button and the star, then the modifier chips that
 /// pick the exercise (D55). The sets show in the world (D74).
@@ -1113,7 +1320,11 @@ class _ExerciseText extends StatelessWidget {
     this.onRemove,
     this.onEdit,
     this.onEditCard,
+    this.onReroll,
   });
+
+  /// The dice: REROLL this card. Null: no button.
+  final VoidCallback? onReroll;
 
 
   /// The EDIT button: opens the edit sheet. Null: no button.
@@ -1186,6 +1397,16 @@ class _ExerciseText extends StatelessWidget {
                 ),
               // A tap, so it does not take the carousel's swipes (D66); it
               // sits on the card, away from the world (D48).
+              if (onReroll != null)
+                IconTapButton(
+                  key: const ValueKey('today-reroll'),
+                  label: t('today.quest.reroll'),
+                  size: 44,
+                  padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
+                  decoration: const BoxDecoration(),
+                  onTap: onReroll!,
+                  icon: PxIcon('dice', size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
+                ),
               if (onEditCard != null)
                 IconTapButton(
                   key: const ValueKey('today-edit'),

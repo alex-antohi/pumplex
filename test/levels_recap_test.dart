@@ -94,7 +94,7 @@ void main() {
       await t.pumpWidget(GymApp(store: store));
       await _frames(t);
       expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-      expect(find.text('LAST TIME'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('intro-card')), matching: find.text('LAST TIME')), findsOneWidget);
       expect(find.textContaining('3 SETS'), findsOneWidget);
       expect(prefs.getString(LogStore.recapSeenKey), '2026-11-21');
       await t.tap(find.byKey(const ValueKey('intro-card')));
