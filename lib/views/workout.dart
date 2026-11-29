@@ -319,8 +319,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         ];
     // With no plan, the no-plan cards offer MAKE A PLAN: a lifter who set
     // up before plans existed never sees the setup question (D123).
-    final makePlan = store.plan == null ? widget.onEditPlan : null;
-    final makeLabel = t('today.quest.makePlan');
+    // A plan with only empty days: the same cards, the link stays EDIT PLAN.
+    final makePlan = store.questOptions.isEmpty ? widget.onEditPlan : null;
+    final makeLabel = store.plan == null ? t('today.quest.makePlan') : null;
     if (key == _sideKey) {
       return _QuestCard(
         kicker: t('today.quest.side'),
@@ -349,7 +350,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (d == null) return null;
     return _QuestCard(
       kicker: t(_lead.first == key ? 'today.quest.next' : 'today.quest.or'),
-      title: planDayLabel(d),
+      title: planDayLabel(d, store.plan),
       moves: of(store.questTemplate(d)),
       joke: _joke(d.kind),
       onAccept: () => _accept(key),
@@ -357,7 +358,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     );
   }
 
-  static String _joke(String kind) => t('today.quest.joke.${kind.startsWith('full') ? 'full' : kind}');
+  static String _joke(String? kind) => t('today.quest.joke.${kind == null || kind.startsWith('full') ? 'full' : kind}');
 
   @override
   Widget build(BuildContext context) {
@@ -375,7 +376,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // Quest cards first (with a plan: its days, else LAST TIME; then the
     // SIDE QUEST).
     final empty = todayIds.isEmpty;
-    final last = empty && store.plan == null ? store.lastDayQuest : null;
+    final last = empty && store.questOptions.isEmpty ? store.lastDayQuest : null;
     if (_wasEmpty == true && !empty) _flashRun++;
     _wasEmpty = empty;
     final still = MediaQuery.of(context).disableAnimations;
@@ -808,7 +809,7 @@ class _DayBar extends StatelessWidget {
     final done = ids.where((id) => store.setsToday(id) > 0).length;
     final all = done == ids.length;
     final label = switch (store.questToday) {
-      final d? => planDayLabel(d),
+      final d? => planDayLabel(d, store.plan),
       null => planKindLabel(dayKindOf([
           for (final id in ids)
             if (exerciseCatalog.byId[id] case final m?) m,

@@ -46,13 +46,58 @@ Future<ExerciseEditAct?> showExerciseEdit(BuildContext context, LogStore store, 
   return act;
 }
 
+/// Opens the same EDIT sheet for move [at] of a plan day (the PLAN sheet).
+/// [ids] gives the day's moves now. A chip calls [onPick] (place, id) and
+/// stays open; MOVE EARLIER / LATER call [onShift] (place, -1 or 1) and
+/// stay open; SWAP and REMOVE close it. Returns what was chosen and the
+/// move's place then. Nothing of Today (sets, the Today order) is used.
+Future<(ExerciseEditAct?, int)> showPlanMoveEdit(BuildContext context, LogStore store, List<String> Function() ids, int at,
+    {required void Function(int at, String id) onPick, required void Function(int at, int by) onShift}) async {
+  ExerciseEditAct? act;
+  var j = at;
+  await showBrutalSheet(
+    context,
+    (sheet) => StatefulBuilder(
+      builder: (context, setSheet) {
+        final list = ids();
+        if (j >= list.length) j = list.length - 1;
+        final id = list[j];
+        final v = exerciseCatalog.byId[id]!;
+        final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(id)] ?? ExerciseGroup(id, v.name, [v]);
+        void shift(int by) => setSheet(() {
+              onShift(j, by);
+              j += by;
+            });
+        return ExerciseEditSheet(
+          store: store,
+          entry: TodayEntry(v, g),
+          onPick: (x) => setSheet(() => onPick(j, x)),
+          order: (
+            earlier: j > 0 ? () => shift(-1) : null,
+            later: j < list.length - 1 ? () => shift(1) : null,
+          ),
+          onAct: (a) {
+            act = a;
+            Navigator.pop(sheet);
+          },
+        );
+      },
+    ),
+  );
+  return (act, j);
+}
+
 class ExerciseEditSheet extends StatelessWidget {
-  const ExerciseEditSheet({super.key, required this.store, required this.entry, required this.onPick, required this.onAct});
+  const ExerciseEditSheet({super.key, required this.store, required this.entry, required this.onPick, required this.onAct, this.order});
 
   final LogStore store;
   final TodayEntry entry;
   final ValueChanged<String> onPick;
   final ValueChanged<ExerciseEditAct> onAct;
+
+  /// MOVE EARLIER / MOVE LATER of a plan-day move (null: off). Null (a Today
+  /// card): they move the card in Today.
+  final ({VoidCallback? earlier, VoidCallback? later})? order;
 
   @override
   Widget build(BuildContext context) {
@@ -115,10 +160,16 @@ class ExerciseEditSheet extends StatelessWidget {
             Row(
               spacing: 10,
               children: [
-                Expanded(child: action('edit-earlier', t('today.moveEarlier'), i > 0 ? () => store.moveInToday(entry.id, -1) : null)),
+                Expanded(
+                    child: action('edit-earlier', t('today.moveEarlier'),
+                        order != null ? order!.earlier : i > 0 ? () => store.moveInToday(entry.id, -1) : null)),
                 Expanded(
                     child: action('edit-later', t('today.moveLater'),
-                        i >= 0 && i < ids.length - 1 ? () => store.moveInToday(entry.id, 1) : null)),
+                        order != null
+                            ? order!.later
+                            : i >= 0 && i < ids.length - 1
+                                ? () => store.moveInToday(entry.id, 1)
+                                : null)),
               ],
             ),
             const SizedBox(height: 10),

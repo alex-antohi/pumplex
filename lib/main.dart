@@ -375,7 +375,11 @@ class _GameShellState extends State<GameShell> {
     _editing = false;
     if (first) {
       // BUILD ME ONE: the starter cycle of the class and mode; else the lifter's own plan.
-      _store.setPlan(own == null ? Plan(starterCycle(_classId, difficultyIndex(_difficultyId))) : own.days.isEmpty ? null : own);
+      _store.setPlan(own == null
+          ? Plan(starterCycle(_classId, difficultyIndex(_difficultyId), fits: _store.fitsMyGear))
+          : own.days.isEmpty
+              ? null
+              : own);
       _store.setPlanAsked();
       _store.seedStarterToday();
     }

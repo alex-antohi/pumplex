@@ -136,14 +136,18 @@ List<String> buildDay(String kind,
 
 /// The first plan of a class and mode: Scrapper trains full body A/B; the
 /// others by mode: Sofa and Warm-up full body A/B, Sweat and Pain upper /
-/// lower, Brutal and Nightmare push / pull / legs. Days not built yet.
-List<PlanDay> starterCycle(String classId, int difficulty) {
+/// lower, Brutal and Nightmare push / pull / legs. Each day holds its moves
+/// ([buildDay] for [difficulty] and the gear [fits]).
+List<PlanDay> starterCycle(String classId, int difficulty, {bool Function(CatalogExercise)? fits}) {
   final kinds = classId == 'scrapper' || difficulty <= 1
       ? ['fullA', 'fullB']
       : difficulty <= 3
           ? ['upper', 'lower']
           : ['push', 'pull', 'legs'];
-  return [for (final (i, k) in kinds.indexed) PlanDay(id: 'd${i + 1}', kind: k)];
+  return [
+    for (final (i, k) in kinds.indexed)
+      PlanDay(id: 'd${i + 1}', kind: k, exercises: buildDay(k, difficulty: difficulty, fits: fits ?? (_) => true)),
+  ];
 }
 
 const _pushBucket = {'hpush', 'vpush', 'triceps', 'fly', 'raise'};
@@ -174,41 +178,43 @@ String dayKindOf(List<CatalogExercise> moves) {
 
 /// One day of the plan.
 class PlanDay {
-  const PlanDay({required this.id, required this.kind, this.name, this.exercises});
+  const PlanDay({required this.id, this.kind, this.name, this.exercises});
 
   /// Unique in the plan (`d1`, `d2` ...). quest_days_v1 points to it.
   final String id;
 
-  /// One of [dayKinds].
-  final String kind;
+  /// One of [dayKinds], or null: no kind (a label only).
+  final String? kind;
 
   /// The lifter's own name for the day; null: the kind's text.
   final String? name;
 
-  /// The day's exercise ids (its template), in order. Null: not built yet:
-  /// [buildDay] makes it from [kind].
+  /// The day's exercise ids (its template), in order. Null or empty: an
+  /// empty day (an old saved day with null is filled once on load).
   final List<String>? exercises;
 
-  PlanDay copyWith({String? kind, String? name, List<String>? exercises, bool clearExercises = false}) => PlanDay(
+  PlanDay copyWith({String? kind, String? name, List<String>? exercises, bool clearExercises = false, bool clearKind = false}) => PlanDay(
         id: id,
-        kind: kind ?? this.kind,
+        kind: clearKind ? null : kind ?? this.kind,
         name: name ?? this.name,
         exercises: clearExercises ? null : exercises ?? this.exercises,
       );
 
   Map<String, Object?> toJson() => {
         'id': id,
-        'kind': kind,
+        if (kind != null) 'kind': kind,
         if (name != null) 'name': name,
-        if (exercises != null) 'exercises': exercises,
+        // Always written ([] for an empty day): a missing list is an old
+        // saved day, filled once on load (LogStore).
+        'exercises': exercises ?? const <String>[],
       };
 
   static PlanDay? tryParse(Object? j) {
-    if (j is! Map || j['id'] is! String || j['kind'] is! String) return null;
+    if (j is! Map || j['id'] is! String) return null;
     final ex = j['exercises'];
     return PlanDay(
       id: j['id'] as String,
-      kind: dayKinds.contains(j['kind']) ? j['kind'] as String : 'full',
+      kind: j['kind'] is! String ? null : dayKinds.contains(j['kind']) ? j['kind'] as String : 'full',
       name: j['name'] is String ? j['name'] as String : null,
       exercises: ex is List ? [for (final e in ex) if (e is String) e] : null,
     );

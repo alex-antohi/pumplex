@@ -45,8 +45,10 @@ import 'workout_layout.dart' show chipGap, chipHeaderGap, chipLineGap;
 
 /// Opens the FORGE sheet over the app, starting from the chalk [words].
 /// [onBackToChalk] reopens CHALK (the BACK TO CHALK button).
-Future<void> showForge(NavigatorState nav, LogStore store, Set<String> words, {VoidCallback? onBackToChalk}) =>
-    showBrutalSheet(nav.context, (_) => ForgeScreen(store: store, words: words, onBackToChalk: onBackToChalk));
+/// [onPick] set (CHALK for a plan day): the forged move goes to it, not to Today.
+Future<void> showForge(NavigatorState nav, LogStore store, Set<String> words,
+        {VoidCallback? onBackToChalk, ValueChanged<String>? onPick}) =>
+    showBrutalSheet(nav.context, (_) => ForgeScreen(store: store, words: words, onBackToChalk: onBackToChalk, onPick: onPick));
 
 /// Opens the FORGE sheet in edit mode for forged move [move] (D78).
 Future<void> showForgeEdit(NavigatorState nav, LogStore store, ForgedMove move) =>
@@ -63,7 +65,7 @@ const kRevealPlay = Duration(milliseconds: 1400);
 String _partOf(String muscle) => (bodyParts.where((b) => b.muscles.contains(muscle)).firstOrNull ?? bodyParts.first).id;
 
 class ForgeScreen extends StatefulWidget {
-  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onBackToChalk});
+  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onBackToChalk, this.onPick});
 
   final LogStore store;
   final Set<String> words;
@@ -71,6 +73,9 @@ class ForgeScreen extends StatefulWidget {
   /// The forged move edited (D78); null: a new forge.
   final ForgedMove? edit;
   final VoidCallback? onBackToChalk;
+
+  /// Gets the new move's id in place of Today (CHALK for a plan day).
+  final ValueChanged<String>? onPick;
 
   @override
   State<ForgeScreen> createState() => _ForgeScreenState();
@@ -177,7 +182,8 @@ class _ForgeScreenState extends State<ForgeScreen> {
     }
     // Saved before the hammer falls, so a skip or a locked phone loses
     // nothing. Every new forge gets the ANVIL reveal (D83).
-    final move = widget.store.forge(_wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move']);
+    final move = widget.store.forge(_wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move'], toToday: widget.onPick == null);
+    widget.onPick?.call(move.id);
     setState(() {
       _typing = null;
       _open = null;

@@ -55,7 +55,7 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     var store = LogStore(prefs, clock: () => now);
     if (plan) {
-      store.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'push'), PlanDay(id: 'd2', kind: 'pull'), PlanDay(id: 'd3', kind: 'legs')]));
+      store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd2', kind: 'pull', exercises: buildDay('pull', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd3', kind: 'legs', exercises: buildDay('legs', difficulty: store.difficulty, fits: store.fitsMyGear))]));
     }
     if (past) {
       store.addSet(store.sideQuest.first);

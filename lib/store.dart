@@ -593,7 +593,8 @@ class LogStore extends ChangeNotifier {
   /// Forge a move from the chalk [words]: it joins the exercise list, and
   /// the workout shows it (the chalk line becomes its words).
   /// A [typed] move word (D83) takes the place of the MOVE word.
-  ForgedMove forge(Set<String> words, String muscle, String? nickname, {String? typed}) {
+  /// [toToday] false (CHALK for a plan day): the move does not join Today.
+  ForgedMove forge(Set<String> words, String muscle, String? nickname, {String? typed, bool toToday = true}) {
     var n = _forged.length + 1;
     while (exerciseCatalog.byId.containsKey('custom_$n')) {
       n++;
@@ -611,8 +612,8 @@ class LogStore extends ChangeNotifier {
     _chalk
       ..clear()
       ..addAll(ChalkIndex.of(exerciseCatalog).words[move.id] ?? const {});
-    setPickedCard(move.id);
-    _addToToday([move.id]); // FORGE IT adds the move to Today (D79)
+    if (toToday) setPickedCard(move.id);
+    if (toToday) _addToToday([move.id]); // FORGE IT adds the move to Today (D79); a plan day picks it itself
     notifyListeners();
     return move;
   }
@@ -914,9 +915,9 @@ class LogStore extends ChangeNotifier {
     if (todayIds.isNotEmpty || _sessions.values.any((s) => s.exercises.any((e) => e.sets > 0))) return;
     // TODAY IS NEVER EMPTY: the plan's first day, else a full-body day
     // sized by the mode (lib/game/plan.dart).
-    final p = _plan;
-    if (p != null) {
-      acceptQuest(p.days.first.id);
+    final first = _plan?.days.where(planDayHasMoves).firstOrNull;
+    if (first != null) {
+      acceptQuest(first.id);
       return;
     }
     _addToToday(buildDay('full', difficulty: difficulty, fits: fitsMyGear));
@@ -1037,7 +1038,7 @@ class LogStore extends ChangeNotifier {
       final j = _json(planKey, const {});
       if (j is Map && j['days'] is List) {
         final p = Plan.fromJson(Map<String, dynamic>.from(j));
-        _plan = p.days.isEmpty ? null : p;
+        _plan = p.days.isEmpty ? null : _fillOldDays(p);
       }
     } on FormatException {
       // A broken value: no plan.
@@ -1053,6 +1054,22 @@ class LogStore extends ChangeNotifier {
       // A broken value: no quest history.
     }
   }
+
+  /// An old saved plan: a day with no move list (made from its kind) gets
+  /// its moves once ([buildDay]) and the plan is saved, so nothing changes
+  /// for the lifter. After that, an empty list is an empty day.
+  Plan _fillOldDays(Plan p) {
+    if (p.days.every((d) => d.exercises != null)) return p;
+    final filled = Plan([
+      for (final d in p.days)
+        d.exercises != null ? d : d.copyWith(exercises: buildDay(d.kind ?? 'full', difficulty: difficulty, fits: fitsMyGear)),
+    ]);
+    _prefs.setString(planKey, jsonEncode(filled.toJson()));
+    return filled;
+  }
+
+  /// Plan day [d] has moves (an empty day is never offered).
+  bool planDayHasMoves(PlanDay d) => questTemplate(d).isNotEmpty;
 
   void _savePlan() =>
       _plan == null ? _prefs.remove(planKey) : _prefs.setString(planKey, jsonEncode(_plan!.toJson()));
@@ -1102,27 +1119,39 @@ class LogStore extends ChangeNotifier {
   /// The next plan day: the one after the newest trained day (a session
   /// with sets) that had a quest, today left out; wrapping. It never moves
   /// by the calendar: a missed week is the same day. No history: the first
-  /// day. Null when there is no plan.
+  /// day. An empty day (no moves) is skipped. Null when there is no plan
+  /// or every day is empty.
   PlanDay? get nextPlanDay {
     final p = _plan;
     if (p == null) return null;
+    PlanDay? from(int i) {
+      for (var k = 0; k < p.days.length; k++) {
+        final d = p.days[(i + k) % p.days.length];
+        if (planDayHasMoves(d)) return d;
+      }
+      return null;
+    }
+
     final dates = _questDays.keys.where((d) => d != _today).toList()..sort((a, b) => b.compareTo(a));
     for (final d in dates) {
       final s = _sessions[d];
       if (s == null || s.legacy || s.totalSets == 0) continue;
       final i = p.days.indexWhere((x) => x.id == _questDays[d]);
-      if (i >= 0) return p.days[(i + 1) % p.days.length];
+      if (i >= 0) return from(i + 1);
     }
-    return p.days.first;
+    return from(0);
   }
 
-  /// The quests to offer: [nextPlanDay] first, then the other plan days in
-  /// cycle order.
+  /// The quests to offer: [nextPlanDay] first, then the other plan days
+  /// with moves in cycle order.
   List<PlanDay> get questOptions {
     final p = _plan, next = nextPlanDay;
     if (p == null || next == null) return const [];
     final i = p.days.indexOf(next);
-    return [for (var k = 0; k < p.days.length; k++) p.days[(i + k) % p.days.length]];
+    return [
+      for (var k = 0; k < p.days.length; k++)
+        if (planDayHasMoves(p.days[(i + k) % p.days.length])) p.days[(i + k) % p.days.length],
+    ];
   }
 
   /// The plan day accepted today, or null.
@@ -1132,18 +1161,18 @@ class LogStore extends ChangeNotifier {
   }
 
   /// The exercises of plan day [d] now: its template (ids resolved, unknown
-  /// ones dropped), else a day built from its kind for the mode and gear.
+  /// ones dropped). Empty for an empty day.
   List<String> questTemplate(PlanDay d) {
     final ids = <String>[];
     for (final raw in d.exercises ?? const <String>[]) {
       final id = exerciseCatalog.resolveId(raw);
       if (exerciseCatalog.byId.containsKey(id) && !ids.contains(id)) ids.add(id);
     }
-    if (ids.isEmpty) return buildDay(d.kind, difficulty: difficulty, fits: fitsMyGear);
+    if (ids.isEmpty) return ids; // an empty day: no moves from the kind
     // Some saved moves are gone: pad back up to the saved count.
     final want = d.exercises!.toSet().length;
     if (ids.length < want) {
-      ids.addAll(buildFromPatterns(dayPatterns[d.kind] ?? dayPatterns['full']!,
+      ids.addAll(buildFromPatterns(dayPatterns[d.kind ?? 'full'] ?? dayPatterns['full']!,
           size: want - ids.length, difficulty: difficulty, fits: fitsMyGear, avoid: ids.toSet()));
     }
     return ids;
@@ -1200,7 +1229,7 @@ class LogStore extends ChangeNotifier {
     final moves = dayMoves(date);
     final q = _questDays[date] == null ? null : _plan?.dayById(_questDays[date]!);
     final kind = q?.kind ?? dayKindOf(moves);
-    return (date: date, label: q != null ? planDayLabel(q) : planKindLabel(kind), kind: kind, moves: moves);
+    return (date: date, label: q != null ? planDayLabel(q, _plan) : planKindLabel(kind), kind: kind, moves: moves);
   }
 
   /// Today's list is not the quest day's template (KEEP / SAVE AS DAY).

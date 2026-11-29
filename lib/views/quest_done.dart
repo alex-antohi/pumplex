@@ -128,7 +128,7 @@ Future<void> showQuestDoneSheet(BuildContext context, LogStore store) async {
               children: [
                 Text(q != null ? t('questDone.keepTitle') : t('questDone.saveTitle'), style: display(22, p.ink)),
                 const SizedBox(height: 6),
-                Text(q != null ? planDayLabel(q) : planKindLabel(kind), style: display(16, p.accentText(p.lime))),
+                Text(q != null ? planDayLabel(q, store.plan) : planKindLabel(kind), style: display(16, p.accentText(p.lime))),
                 const SizedBox(height: 14),
                 if (full)
                   Text(t('questDone.full'), key: const ValueKey('quest-plan-full'), style: display(16, p.accentText(p.orange)))

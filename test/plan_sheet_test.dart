@@ -1,4 +1,4 @@
-// The PLAN sheet (presets, kinds, add / remove, PASTE MY LIST) and the setup
+// The PLAN sheet (kinds, add / remove, moves by CHALK and the EDIT sheet, PASTE MY LIST) and the setup
 // summary's GOT A PLAN? choice.
 
 import 'dart:convert';
@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/plan_sheet.dart';
+import 'package:gym_app/views/exercise_edit.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -82,39 +83,38 @@ void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
 
-  testWidgets('presets replace the days', (t) async {
+  testWidgets('ADD DAY: an open day, no kind, DAY n; a kind keeps it open; the kind again clears it', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
-    await _open(t, store, result: (p) => got = p);
-    await _tap(t, 'plan-preset-ppl');
-    expect(find.byKey(const ValueKey('plan-day-2')), findsOneWidget);
-    await _tap(t, 'plan-preset-ul');
-    expect(find.byKey(const ValueKey('plan-day-2')), findsNothing);
-    await _tap(t, 'plan-preset-fb');
+    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'push', exercises: ['Barbell_Squat'])]), result: (p) => got = p);
+    expect(find.byKey(const ValueKey('plan-pick-0-push')), findsNothing); // a saved day starts closed
+    await _tap(t, 'plan-add');
+    expect(find.text('DAY 2'), findsOneWidget);
+    expect(find.text('0 MOVES'), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-pick-1-legs')), findsOneWidget); // open
+    expect(find.byKey(const ValueKey('plan-add-move-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-move-1-0')), findsNothing); // no moves from a kind
+    await _tap(t, 'plan-pick-1-legs');
+    expect(find.text('LEG DAY'), findsWidgets);
+    expect(find.byKey(const ValueKey('plan-pick-1-legs')), findsOneWidget); // still open
+    expect(find.byKey(const ValueKey('plan-move-1-0')), findsNothing);
+    await _tap(t, 'plan-pick-1-pull');
+    await _tap(t, 'plan-pick-1-pull'); // again: no kind
+    expect(find.text('DAY 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-preset-ppl')), findsNothing); // no presets
     await _done(t);
-    expect(got!.days.map((d) => d.kind), ['fullA', 'fullB']);
-    expect(got!.days.every((d) => d.exercises == null), isTrue);
+    expect(got!.days.map((d) => d.kind), ['push', null]);
+    expect(got!.days[1].exercises, isEmpty);
+    expect(got!.days[0].exercises, ['Barbell_Squat']);
   });
 
-  testWidgets('a kind change clears the template', (t) async {
+  testWidgets('a new plan starts with one open empty day', (t) async {
     _phone(t);
     final store = await _store();
-    Plan? got;
-    final initial = Plan([
-      const PlanDay(id: 'd1', kind: 'push', exercises: ['Barbell_Squat']),
-      const PlanDay(id: 'd2', kind: 'pull', exercises: ['Barbell_Squat']),
-    ]);
-    await _open(t, store, initial: initial, result: (p) => got = p);
-    expect(find.text('1 MOVE'), findsNWidgets(2));
-    await _tap(t, 'plan-kind-0');
-    await _tap(t, 'plan-pick-0-legs');
-    await _done(t);
-    expect(got!.days[0].kind, 'legs');
-    expect(got!.days[0].exercises, isNull);
-    expect(got!.days[0].id, 'd1');
-    expect(got!.days[1].kind, 'pull');
-    expect(got!.days[1].exercises, ['Barbell_Squat']); // untouched
+    await _open(t, store);
+    expect(find.text('DAY 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
   });
 
   testWidgets('add and remove keep 1..7 days; NO PLAN returns an empty plan', (t) async {
@@ -177,8 +177,8 @@ void main() {
       'Push day\nBench press 3x8\nOverhead press 3x10\nxyzzy nonsense move\n\nPull day\nLat pulldown 3x10\nBicep curl 3x12\n',
     );
     await _tap(t, 'paste-read');
-    expect(find.text('PUSH DAY'), findsOneWidget);
-    expect(find.text('PULL DAY'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('paste-day-0')), matching: find.text('PUSH DAY')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('paste-day-1')), matching: find.text('PULL DAY')), findsOneWidget);
     expect(find.text('2 MOVES FOUND'), findsNWidgets(2));
     expect(find.text('NOT FOUND:'), findsOneWidget);
     expect(find.text('xyzzy nonsense move'), findsOneWidget);
@@ -192,57 +192,106 @@ void main() {
     expect(got!.days.map((d) => d.id).toSet(), hasLength(2));
   });
 
-  testWidgets('day moves: list, variation, remove, add', (t) async {
+  /// The first CHALK "+" on the screen (CHALK opened with words, so it
+  /// shows results): taps it, returns the exercise id it added.
+  Future<String> chalkPlus(WidgetTester t) async {
+    final add = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('chalk-result-add-'));
+    final id = (t.widget(add.first).key as ValueKey<String>).value.substring('chalk-result-add-'.length);
+    await t.ensureVisible(add.first);
+    await t.pump();
+    await t.tap(add.first);
+    await _frames(t, 6);
+    return id;
+  }
+
+  testWidgets('ADD EXERCISE opens CHALK; its "+" adds to this day, not to Today; DONE closes', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
-    final initial = Plan([const PlanDay(id: 'd1', kind: 'legs', exercises: ['Barbell_Squat', 'Barbell_Deadlift'])]);
-    await _open(t, store, initial: initial, result: (p) => got = p);
+    store.setChalk({'pattern.pull', 'move.fly'});
+    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', exercises: [])]), result: (p) => got = p);
     await _tap(t, 'plan-kind-0');
-    expect(find.byKey(const ValueKey('plan-move-0-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('plan-move-0-1')), findsOneWidget);
-    // Variation: another squat.
-    final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf('Barbell_Squat')]!;
-    final other = g.variants.firstWhere((v) => v.id != 'Barbell_Squat' && store.fitsMyGear(v));
-    await _tap(t, 'plan-var-0-0');
-    await _tap(t, 'plan-vpick-0-0-${other.id}');
-    // Remove the second move.
-    await _tap(t, 'plan-rm-move-0-1');
-    expect(find.byKey(const ValueKey('plan-move-0-1')), findsNothing);
-    // Add a move.
+    expect(find.text('ADD EXERCISE'), findsOneWidget);
     await _tap(t, 'plan-add-move-0');
-    final pick = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('move-pick-'));
-    final pickId = (t.widget(pick.first).key as ValueKey<String>).value.substring('move-pick-'.length);
-    await t.tap(pick.first);
-    await _frames(t, 12);
+    expect(find.byKey(const ValueKey('chalk-back-today')), findsOneWidget); // the CHALK sheet
+    final id = await chalkPlus(t);
+    expect(find.byKey(ValueKey('chalk-result-today-$id')), findsOneWidget);
+    expect(find.text('IN THE DAY'), findsWidgets);
+    await _tap(t, 'chalk-back-today');
+    expect(store.todayIds, isEmpty);
+    expect(find.byKey(const ValueKey('plan-move-0-0')), findsOneWidget);
     await _done(t);
-    expect(got!.days[0].exercises, [other.id, pickId]);
-    expect(exerciseCatalog.groupKeyOf(got!.days[0].exercises!.first), g.key);
+    expect(got!.days[0].exercises, [id]);
   });
 
-  testWidgets('removing every move goes back to the kind default', (t) async {
+  testWidgets('a move row: the edit icon opens the EDIT sheet (a chip switches the move in the day); trash removes', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
-    await _open(t, store, initial: Plan([const PlanDay(id: 'd1', kind: 'legs', exercises: ['Barbell_Squat'])]), result: (p) => got = p);
+    final squat = exerciseCatalog.byId[exerciseCatalog.resolveId('Barbell_Squat')]!;
+    final initial = Plan([PlanDay(id: 'd1', kind: 'legs', exercises: [squat.id, 'Barbell_Deadlift'])]);
+    await _open(t, store, initial: initial, result: (p) => got = p);
     await _tap(t, 'plan-kind-0');
-    await _tap(t, 'plan-rm-move-0-0');
-    expect(find.byKey(const ValueKey('plan-move-0-0')), findsOneWidget); // the default moves show
+    expect(find.byKey(const ValueKey('plan-move-0-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-var-0-0')), findsNothing); // no tune icon any more
+    // The same icons as a Today card.
+    PxIcon icon(String key) => t.widget<PxIcon>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(PxIcon)));
+    expect(icon('plan-edit-0-0').id, 'edit');
+    expect(icon('plan-rm-move-0-1').id, 'trash');
+    await _tap(t, 'plan-edit-0-0');
+    expect(find.byType(ExerciseEditSheet), findsOneWidget);
+    final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(squat.id)]!;
+    final (axis, values) = g.axes.first;
+    final value = values.firstWhere((v) => v != squat.mods[axis.id]);
+    await _tap(t, 'mod-${axis.id}-${value ?? 'none'}');
+    expect(find.byType(ExerciseEditSheet), findsOneWidget); // stays open
+    await _tap(t, 'edit-later'); // the move goes to place 2
+    await _tap(t, 'edit-done');
+    expect(find.byType(ExerciseEditSheet), findsNothing);
+    expect(store.todayIds, isEmpty);
+    await _tap(t, 'plan-rm-move-0-0'); // trash: the deadlift goes
+    expect(find.byKey(const ValueKey('plan-move-0-1')), findsNothing);
     await _done(t);
-    expect(got!.days[0].exercises, isNull);
+    final ids = got!.days[0].exercises!;
+    expect(ids, hasLength(1));
+    expect(ids.first, isNot(squat.id));
+    expect(exerciseCatalog.groupKeyOf(ids.first), g.key);
+    expect(exerciseCatalog.byId[ids.first]!.mods[axis.id], value);
+  });
+
+  testWidgets('the EDIT sheet REMOVE and SWAP work on the day', (t) async {
+    _phone(t);
+    final store = await _store();
+    Plan? got;
+    store.setChalk({'pattern.pull', 'move.fly'});
+    final initial = Plan([const PlanDay(id: 'd1', exercises: ['Barbell_Squat', 'Barbell_Deadlift'])]);
+    await _open(t, store, initial: initial, result: (p) => got = p);
+    await _tap(t, 'plan-kind-0');
+    await _tap(t, 'plan-edit-0-1');
+    await _tap(t, 'edit-remove');
+    expect(find.byKey(const ValueKey('plan-move-0-1')), findsNothing);
+    await _tap(t, 'plan-edit-0-0');
+    await _tap(t, 'edit-swap');
+    final id = await chalkPlus(t);
+    await _tap(t, 'chalk-back-today');
+    await _done(t);
+    expect(got!.days[0].exercises, [id]);
+    expect(store.todayIds, isEmpty);
   });
 
   for (final lang in ['en', 'ro']) {
-    testWidgets('360 dp, font 1.6, $lang: day moves and picker, no overflow', (t) async {
+    testWidgets('360 dp, font 1.6, $lang: the open day with moves, no overflow', (t) async {
       _phone(t, w: 720, h: 1500, dpr: 2);
       I18n.instance.useJson(langFiles, lang: lang);
       final store = await _store();
-      await _open(t, store, scale: 1.6, initial: Plan([const PlanDay(id: 'd1', kind: 'legs', exercises: ['Barbell_Squat'])]));
+      await _open(t, store, scale: 1.6, initial: Plan([const PlanDay(id: 'd1', kind: 'legs', exercises: ['Barbell_Squat', 'Barbell_Deadlift'])]));
       await _tap(t, 'plan-kind-0');
-      await _tap(t, 'plan-var-0-0');
       expect(t.takeException(), isNull);
-      await _tap(t, 'plan-add-move-0');
-      expect(find.byKey(const ValueKey('move-search')), findsOneWidget);
+      await _tap(t, 'plan-add');
+      expect(find.text(lang == 'ro' ? 'ZIUA 2' : 'DAY 2'), findsOneWidget);
+      await _tap(t, 'plan-kind-0'); // day 1 open again
+      expect(t.takeException(), isNull);
+      await _tap(t, 'plan-edit-0-0');
       expect(t.takeException(), isNull);
     });
   }
@@ -305,7 +354,12 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today still gets a day
       expect(find.text('I HAVE MY OWN'), findsOneWidget);
       await _tap(t, 'plan-own');
       await _frames(t, 12);
-      await _tap(t, 'plan-preset-ppl');
+      // Three days: the first is open; ADD DAY gives two more, open, no kind.
+      await _tap(t, 'plan-pick-0-push');
+      await _tap(t, 'plan-add');
+      await _tap(t, 'plan-pick-1-pull');
+      await _tap(t, 'plan-add');
+      await _tap(t, 'plan-pick-2-legs');
       await _done(t);
       expect(find.text('MY PLAN · 3 DAYS ✓'), findsOneWidget);
       await t.tap(find.text("LET'S GO!!!"));

@@ -1113,7 +1113,7 @@ class _SummaryViewState extends State<SummaryView> {
                         _SummaryRow(
                           key: const ValueKey('summary-plan'),
                           label: t('summary.planRow'),
-                          value: plan == null ? t('summary.planNone') : plan.days.map(planDayLabel).join(' / '),
+                          value: plan == null ? t('summary.planNone') : plan.days.map((d) => planDayLabel(d, plan)).join(' / '),
                           color: p.lime,
                           onTap: () async {
                             await editPlan(context, widget.store);

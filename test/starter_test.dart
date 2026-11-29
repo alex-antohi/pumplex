@@ -43,10 +43,10 @@ void main() {
 
   test('with a plan, the starter Today is the plan\'s first day', () async {
     final s = await store('paladin');
-    s.setPlan(Plan(starterCycle('paladin', s.difficulty)));
+    s.setPlan(Plan(starterCycle('paladin', s.difficulty, fits: s.fitsMyGear)));
     s.seedStarterToday();
     expect(s.questToday?.id, s.plan!.days.first.id);
-    expect(s.todayIds, buildDay(s.plan!.days.first.kind, difficulty: s.difficulty, fits: s.fitsMyGear));
+    expect(s.todayIds, buildDay(s.plan!.days.first.kind!, difficulty: s.difficulty, fits: s.fitsMyGear));
   });
 
   test('no starter when a session has sets', () async {

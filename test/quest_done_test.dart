@@ -218,7 +218,7 @@ void main() {
     expect(s.questDoneToday, isFalse);
     s.addSet(s.todayIds.first);
     s.completeQuest();
-    s.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'full')]));
+    s.setPlan(Plan([PlanDay(id: 'd1', kind: 'full', exercises: buildDay('full', difficulty: s.difficulty, fits: s.fitsMyGear))]));
     s.acceptQuest('d1'); // a new quest
     expect(s.questDoneToday, isFalse);
   });

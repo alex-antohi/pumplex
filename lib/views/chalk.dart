@@ -62,7 +62,19 @@ String chalkLabel(ChalkWord w) => tOr('chalk.${w.key}', w.label);
 /// A row's title: `chalk.row.<row>`.
 String chalkRowLabel(String row) => tOr('chalk.row.$row', row);
 
-Future<void> showChalkSheet(BuildContext context, LogStore store) => showBrutalSheet(context, (_) => _ChalkScope(store: store, child: ChalkSheet(store: store)));
+/// Opens CHALK. With [pick] it adds to a plan day, not to Today: the "+"
+/// and FORGE IT call [ChalkPick.add], DONE only closes.
+Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick}) =>
+    showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)));
+
+/// CHALK for a plan day: [add] gets each picked exercise id; [has] says
+/// whether an id is in the day already (the card then shows IN THE DAY).
+class ChalkPick {
+  const ChalkPick({required this.add, required this.has});
+
+  final ValueChanged<String> add;
+  final bool Function(String id) has;
+}
 
 /// The CHALK sheet's height, a fixed part of the screen (D81 follow-up).
 const kChalkSheetFraction = 0.82;
@@ -207,8 +219,9 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final open = _open || line.isEmpty || total == 0;
         // The FORGE card, from the picked words (CHALK closes first).
         void forge() {
+          final pick = _ChalkScope.pickOf(context);
           final nav = Navigator.of(context)..pop();
-          showForge(nav, store, line, onBackToChalk: () => showChalkSheet(nav.context, store));
+          showForge(nav, store, line, onPick: pick?.add, onBackToChalk: () => showChalkSheet(nav.context, store, pick: pick));
         }
 
         // The folds never filter each other: a vibe word is greyed by the
@@ -393,7 +406,8 @@ class _ChalkSheetState extends State<ChalkSheet> {
                     key: const ValueKey('chalk-back-today'),
                     color: p.sky,
                     onTap: () {
-                      store.backToToday();
+                      // For a plan day DONE only closes: Today stays as it is.
+                      if (_ChalkScope.pickOf(context) == null) store.backToToday();
                       Navigator.of(context).pop();
                     },
                     child: Center(child: Text(t('chalk.done'), textAlign: TextAlign.center)),
@@ -1002,11 +1016,16 @@ class _FoldHeader extends StatelessWidget {
 
 /// The store for the small pictures in the sheet (the lifter thumbnails).
 class _ChalkScope extends InheritedWidget {
-  const _ChalkScope({required this.store, required super.child});
+  const _ChalkScope({required this.store, this.pick, required super.child});
 
   final LogStore store;
 
   static LogStore? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_ChalkScope>()?.store;
+
+  /// Set when CHALK adds to a plan day ([showChalkSheet]).
+  final ChalkPick? pick;
+
+  static ChalkPick? pickOf(BuildContext context) => context.getInheritedWidgetOfExactType<_ChalkScope>()?.pick;
 
   @override
   bool updateShouldNotify(_ChalkScope old) => old.store != store;
@@ -1335,9 +1354,11 @@ class _LootCardState extends State<_LootCard> {
     // list lacks is made up (R3).
     final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axes;
     final picked = card.variants.any((x) => store.pickedCard == x.id);
-    final inToday = store.inToday(v.id);
-    final sets = store.setsToday(v.id);
-    final locked = inToday && sets > 0;
+    // For a plan day ([ChalkPick]) "in" is in that day, and no REMOVE here.
+    final pick = _ChalkScope.pickOf(context);
+    final inToday = pick != null ? pick.has(v.id) : store.inToday(v.id);
+    final sets = pick != null ? 0 : store.setsToday(v.id);
+    final locked = pick != null || (inToday && sets > 0);
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -1386,7 +1407,11 @@ class _LootCardState extends State<_LootCard> {
               button: true,
               child: Pressable(
                 key: ValueKey('chalk-result-add-${v.id}'),
-                onTap: () => store.addToToday(store.useVariant(v).id),
+                onTap: () {
+                  if (pick == null) return store.addToToday(store.useVariant(v).id);
+                  pick.add(store.useVariant(v).id);
+                  setState(() {});
+                },
                 child: Container(
                   key: ValueKey('chalk-add-${card.key}'),
                   constraints: const BoxConstraints(minHeight: kChalkTap),
@@ -1397,7 +1422,7 @@ class _LootCardState extends State<_LootCard> {
                     border: Border.all(color: p.ink, width: 3),
                     boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
                   ),
-                  child: Text(t('chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
+                  child: Text(t(pick != null ? 'chalk.addDay' : 'chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
                 ),
               ),
             )
@@ -1413,7 +1438,7 @@ class _LootCardState extends State<_LootCard> {
                       children: [
                         PxIcon('check', size: 18, color: p.ink),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(t('chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                        Flexible(child: Text(t(pick != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ),

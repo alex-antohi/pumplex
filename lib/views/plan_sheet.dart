@@ -1,6 +1,8 @@
-// The PLAN sheet: the lifter's training cycle. Presets, the days with their
-// kind, ADD DAY, and PASTE MY LIST (lib/game/paste.dart). Used by the setup
-// summary (GOT A PLAN?) and, later, by Today ([editPlan]).
+// The PLAN sheet: the lifter's training cycle. The days (an optional kind,
+// a label only, and the moves the lifter adds), ADD DAY, and PASTE MY LIST
+// (lib/game/paste.dart). A day's ADD EXERCISE is CHALK (lib/views/chalk.dart)
+// and a move's edit icon is the Today EDIT sheet (lib/views/exercise_edit.dart).
+// Used by the setup summary (GOT A PLAN?) and by Today ([editPlan]).
 
 import 'package:flutter/material.dart';
 
@@ -11,12 +13,9 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
-
-const _presets = <String, List<String>>{
-  'ppl': ['push', 'pull', 'legs'],
-  'ul': ['upper', 'lower'],
-  'fb': ['fullA', 'fullB'],
-};
+import 'chalk.dart' show ChalkPick, showChalkSheet;
+import 'exercise_edit.dart';
+import 'workout.dart' show cardIconInk;
 
 /// Opens the PLAN sheet. [initial] (default: the store's plan) is the start.
 /// Returns the new plan on DONE; an EMPTY plan (no days) when the lifter
@@ -41,6 +40,9 @@ Future<void> editPlan(BuildContext context, LogStore store) async {
   store.setPlan(plan.days.isEmpty ? null : plan);
 }
 
+/// The most moves a plan day holds.
+const maxDayMoves = 12;
+
 class PlanSheet extends StatefulWidget {
   const PlanSheet({super.key, required this.store, this.initial});
 
@@ -53,37 +55,45 @@ class PlanSheet extends StatefulWidget {
 
 class _PlanSheetState extends State<PlanSheet> {
   late List<PlanDay> _days;
-  String? _openId; // the day whose kind chips are open
-  String? _varOpen; // '<day id>/<move index>' whose variation chips are open
-  static const _maxMoves = 12;
+  String? _openId; // the open day: its kinds, its moves, ADD EXERCISE
 
   @override
   void initState() {
     super.initState();
     final d = widget.initial?.days ?? const <PlanDay>[];
-    _days = d.isEmpty ? [PlanDay(id: widget.store.freshPlanDayId(), kind: 'full')] : List.of(d);
+    if (d.isEmpty) {
+      final first = PlanDay(id: widget.store.freshPlanDayId(), exercises: const []);
+      _days = [first];
+      _openId = first.id;
+    } else {
+      _days = List.of(d);
+    }
   }
 
   Plan get _plan => Plan(_days);
 
-  void _preset(List<String> kinds) => setState(() {
-        final taken = <String>{..._days.map((d) => d.id)};
-        _days = [for (final k in kinds) PlanDay(id: _freshId(widget.store, taken), kind: k)];
-        _openId = null;
-      });
+  PlanDay? _day(String id) => _days.where((x) => x.id == id).firstOrNull;
 
+  /// A kind chip: picks the kind; the picked kind again clears it. The day
+  /// stays open.
   void _setKind(PlanDay d, String kind) => setState(() {
-        if (kind != d.kind) _days = [for (final x in _days) x.id == d.id ? x.copyWith(kind: kind, clearExercises: true) : x];
-        _openId = null;
+        _days = [
+          for (final x in _days)
+            x.id != d.id ? x : (x.kind == kind ? x.copyWith(clearKind: true) : x.copyWith(kind: kind))
+        ];
       });
 
   void _remove(PlanDay d) => setState(() {
         _days = [for (final x in _days) if (x.id != d.id) x];
-        _openId = null;
+        if (_openId == d.id) _openId = null;
       });
 
+  /// ADD DAY: an empty day with no kind, open.
   void _add() => setState(() {
-        if (_days.length < maxPlanDays) _days = [..._days, PlanDay(id: _freshId(widget.store, {..._days.map((d) => d.id)}), kind: 'full')];
+        if (_days.length >= maxPlanDays) return;
+        final d = PlanDay(id: _freshId(widget.store, {..._days.map((d) => d.id)}), exercises: const []);
+        _days = [..._days, d];
+        _openId = d.id;
       });
 
   Future<void> _paste() async {
@@ -113,22 +123,6 @@ class _PlanSheetState extends State<PlanSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Align(alignment: Alignment.centerLeft, child: Tag(t('summary.planTitle'), bg: p.lime, fg: p.on, size: 18)),
-            const SizedBox(height: 12),
-            Shout(t('summary.planPresets'), color: p.inkSoft, size: 12),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final e in _presets.entries)
-                  _Chip(
-                    key: ValueKey('plan-preset-${e.key}'),
-                    label: t('summary.planPreset.${e.key}'),
-                    color: p.sky,
-                    onTap: () => _preset(e.value),
-                  ),
-              ],
-            ),
             const SizedBox(height: 14),
             for (final (i, d) in _days.indexed) ...[
               _dayRow(p, i, d),
@@ -163,60 +157,98 @@ class _PlanSheetState extends State<PlanSheet> {
     );
   }
 
-  /// The day's moves now (its template, or the kind's default).
+  /// The day's moves now (known ids only, no doubles). Empty: an empty day.
   List<String> _ids(PlanDay d) => widget.store.questTemplate(d);
 
-  /// Stores [ids] as [d]'s moves; 0 moves is back to the kind's default.
-  void _setIds(PlanDay d, List<String> ids) => setState(() {
-        _days = [
-          for (final x in _days)
-            x.id == d.id ? (ids.isEmpty ? x.copyWith(clearExercises: true) : x.copyWith(exercises: ids)) : x
-        ];
+  /// The moves of the day with id [dayId] now.
+  List<String> _idsOf(String dayId) => switch (_day(dayId)) { final d? => _ids(d), null => const [] };
+
+  void _setIds(String dayId, List<String> ids) => setState(() {
+        _days = [for (final x in _days) x.id == dayId ? x.copyWith(exercises: ids) : x];
       });
 
-  void _swapMove(PlanDay d, int j, String id) {
-    final ids = List.of(_ids(d));
-    if (ids.contains(id)) return;
+  /// Exercise [id] in place [j] of the day (a chip or SWAP). An id the day
+  /// has already is not put twice.
+  void _swapMove(String dayId, int j, String id) {
+    final ids = List.of(_idsOf(dayId));
+    if (j < 0 || j >= ids.length || ids.contains(id)) return;
     ids[j] = id;
-    _setIds(d, ids);
+    _setIds(dayId, ids);
   }
 
-  void _removeMove(PlanDay d, int j) {
-    _varOpen = null;
-    _setIds(d, List.of(_ids(d))..removeAt(j));
+  void _removeMove(String dayId, int j) {
+    final ids = List.of(_idsOf(dayId));
+    if (j < 0 || j >= ids.length) return;
+    _setIds(dayId, ids..removeAt(j));
   }
 
-  void _shiftMove(PlanDay d, int j, int by) {
-    final ids = List.of(_ids(d));
+  void _shiftMove(String dayId, int j, int by) {
+    final ids = List.of(_idsOf(dayId));
     final k = j + by;
-    if (k < 0 || k >= ids.length) return;
+    if (j < 0 || k < 0 || j >= ids.length || k >= ids.length) return;
     final x = ids[j];
     ids[j] = ids[k];
     ids[k] = x;
-    _varOpen = null;
-    _setIds(d, ids);
+    _setIds(dayId, ids);
   }
 
-  Future<void> _addMove(PlanDay d) async {
-    final p = Pal.of(context);
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: p.bg,
-      shape: Border(top: BorderSide(color: p.ink, width: 4)),
-      builder: (_) => _MovePicker(store: widget.store, avoid: _ids(d).toSet()),
+  /// CHALK "+" for the day: the move joins the day's end (not Today). A
+  /// full day or a move the day has already: nothing.
+  void _addMove(String dayId, String id) {
+    final ids = _idsOf(dayId);
+    if (ids.length >= maxDayMoves || ids.contains(id)) return;
+    _setIds(dayId, [...ids, id]);
+  }
+
+  /// ADD EXERCISE: CHALK, adding to this day. [swapAt] (SWAP in the EDIT
+  /// sheet): the first pick takes that place, the next ones join the end,
+  /// as SWAP does on Today.
+  Future<void> _openChalk(String dayId, {int? swapAt}) async {
+    var swap = swapAt;
+    await showChalkSheet(
+      context,
+      widget.store,
+      pick: ChalkPick(
+        has: (id) => _idsOf(dayId).contains(id),
+        add: (id) {
+          if (!mounted) return;
+          final at = swap;
+          swap = null;
+          if (at != null && !_idsOf(dayId).contains(id)) {
+            _swapMove(dayId, at, id);
+          } else {
+            _addMove(dayId, id);
+          }
+        },
+      ),
     );
-    if (id == null || !mounted) return;
-    final cur = _days.where((x) => x.id == d.id).firstOrNull;
-    if (cur == null) return;
-    final ids = List.of(_ids(cur));
-    if (ids.length >= _maxMoves || ids.contains(id)) return;
-    _setIds(cur, [...ids, id]);
+  }
+
+  /// The edit icon: the Today EDIT sheet for move [j] of the day.
+  Future<void> _editMove(String dayId, int j) async {
+    final (act, at) = await showPlanMoveEdit(
+      context,
+      widget.store,
+      () => _idsOf(dayId),
+      j,
+      onPick: (at, id) => _swapMove(dayId, at, id),
+      onShift: (at, by) => _shiftMove(dayId, at, by),
+    );
+    if (!mounted || act == null) return;
+    switch (act) {
+      case ExerciseEditAct.earlier || ExerciseEditAct.later:
+        break; // done in the sheet
+      case ExerciseEditAct.remove:
+        _removeMove(dayId, at);
+      case ExerciseEditAct.swap:
+        await _openChalk(dayId, swapAt: at);
+    }
   }
 
   List<Widget> _moveRows(Pal p, int i, PlanDay d) {
     final ids = _ids(d);
-    Widget icon(String key, IconData ic, String label, VoidCallback? onTap) => Semantics(
+    final ink = cardIconInk(context, p, 0.6, 0.85);
+    Widget arrow(String key, IconData ic, String label, VoidCallback? onTap) => Semantics(
           button: true,
           label: label,
           child: Pressable(
@@ -225,67 +257,44 @@ class _PlanSheetState extends State<PlanSheet> {
             child: SizedBox(width: 44, height: 44, child: Center(child: Icon(ic, size: 22, color: onTap == null ? p.inkQuiet : p.ink))),
           ),
         );
-    final out = <Widget>[];
-    for (final (j, id) in ids.indexed) {
-      final e = exerciseCatalog.byId[id];
-      final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(id)];
-      final vars = [
-        for (final v in g?.variants ?? const <CatalogExercise>[])
-          if (v.id == id || widget.store.fitsMyGear(v)) v
-      ];
-      final key = '${d.id}/$j';
-      final vOpen = _varOpen == key;
-      out.add(Container(
-        key: ValueKey('plan-move-$i-$j'),
-        margin: const EdgeInsets.only(bottom: 4, right: 6),
-        padding: const EdgeInsets.only(left: 8),
-        decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 3)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text((e == null ? id : displayName(e)).toUpperCase(), style: display(13, p.ink).copyWith(height: 1.3)),
-                ),
-                if (vars.length > 1)
-                  icon('plan-var-$i-$j', Icons.tune, t('plan.variation'), () => setState(() => _varOpen = vOpen ? null : key)),
-                icon('plan-up-$i-$j', Icons.arrow_upward, t('today.moveEarlier'), j > 0 ? () => _shiftMove(d, j, -1) : null),
-                icon('plan-down-$i-$j', Icons.arrow_downward, t('today.moveLater'), j < ids.length - 1 ? () => _shiftMove(d, j, 1) : null),
-                icon('plan-rm-move-$i-$j', Icons.close, t('today.removeYes'), () => _removeMove(d, j)),
-              ],
-            ),
-            if (vOpen) ...[
-              Shout(t('plan.variation'), color: p.inkSoft, size: 11),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: 8, bottom: 8),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final v in vars)
-                      _Chip(
-                        key: ValueKey('plan-vpick-$i-$j-${v.id}'),
-                        label: displayName(v),
-                        compact: true,
-                        color: v.id == id ? p.pink : p.sky,
-                        onTap: () => _swapMove(d, j, v.id),
-                      ),
-                  ],
+    // The Today card icons (edit, trash), the same look.
+    Widget cardIcon(String key, String icon, String label, VoidCallback onTap) => IconTapButton(
+          key: ValueKey(key),
+          label: label,
+          size: 44,
+          padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
+          decoration: const BoxDecoration(),
+          onTap: onTap,
+          icon: PxIcon(icon, size: 24, color: ink),
+        );
+    return [
+      for (final (j, id) in ids.indexed)
+        Container(
+          key: ValueKey('plan-move-$i-$j'),
+          margin: const EdgeInsets.only(bottom: 4, right: 6),
+          padding: const EdgeInsets.only(left: 8),
+          decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 3)),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  switch (exerciseCatalog.byId[id]) { final e? => displayName(e), null => id }.toUpperCase(),
+                  style: display(13, p.ink).copyWith(height: 1.3),
                 ),
               ),
+              arrow('plan-up-$i-$j', Icons.arrow_upward, t('today.moveEarlier'), j > 0 ? () => _shiftMove(d.id, j, -1) : null),
+              arrow('plan-down-$i-$j', Icons.arrow_downward, t('today.moveLater'), j < ids.length - 1 ? () => _shiftMove(d.id, j, 1) : null),
+              cardIcon('plan-edit-$i-$j', 'edit', t('today.edit'), () => _editMove(d.id, j)),
+              cardIcon('plan-rm-move-$i-$j', 'trash', t('today.remove'), () => _removeMove(d.id, j)),
             ],
-          ],
+          ),
         ),
-      ));
-    }
-    return out;
+    ];
   }
 
   Widget _dayRow(Pal p, int i, PlanDay d) {
     final open = _openId == d.id;
-    final n = d.exercises?.length;
+    final n = _ids(d).length;
     return Container(
       key: ValueKey('plan-day-$i'),
       padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
@@ -295,30 +304,28 @@ class _PlanSheetState extends State<PlanSheet> {
         children: [
           Row(
             children: [
+              // The day's label and its move count; a tap opens or closes it.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Shout(t('summary.planDay', {'n': i + 1}), color: p.ink, size: 13),
-                    Text(
-                      n == null
-                          ? t('summary.planAuto')
-                          : n == 1
-                              ? t('summary.planMove1')
-                              : t('summary.planMoves', {'n': n}),
-                      style: mono(12, p.inkSoft),
+                child: Semantics(
+                  button: true,
+                  expanded: open,
+                  child: Pressable(
+                    key: ValueKey('plan-kind-$i'),
+                    onTap: () => setState(() => _openId = open ? null : d.id),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(planDayLabel(d, _plan).toUpperCase(),
+                              key: ValueKey('plan-label-$i'), style: display(15, p.ink).copyWith(height: 1.3)),
+                          Text(n == 1 ? t('summary.planMove1') : t('summary.planMoves', {'n': n}), style: mono(12, p.inkSoft)),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: _Chip(
-                  key: ValueKey('plan-kind-$i'),
-                  label: planDayLabel(d),
-                  color: p.lime,
-                  fit: true,
-                  onTap: () => setState(() => _openId = open ? null : d.id),
+                  ),
                 ),
               ),
               Semantics(
@@ -327,13 +334,7 @@ class _PlanSheetState extends State<PlanSheet> {
                 child: Pressable(
                   key: ValueKey('plan-remove-$i'),
                   onTap: () => _remove(d),
-                  child: SizedBox(
-                    width: 48,
-                    height: 48,
-                    child: Center(
-                      child: Icon(Icons.close, size: 24, color: p.ink),
-                    ),
-                  ),
+                  child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close, size: 24, color: p.ink))),
                 ),
               ),
             ],
@@ -350,18 +351,27 @@ class _PlanSheetState extends State<PlanSheet> {
                     label: planKindLabel(k),
                     compact: true,
                     color: k == d.kind ? p.pink : p.sky,
+                    selected: k == d.kind,
                     onTap: () => _setKind(d, k),
                   ),
               ],
             ),
             const SizedBox(height: 8),
-            Shout(t('plan.moves'), color: p.inkSoft, size: 12),
-            const SizedBox(height: 4),
-            ..._moveRows(p, i, d),
-            if (_ids(d).length < _maxMoves)
+            if (n > 0) ...[
+              Shout(t('plan.moves'), color: p.inkSoft, size: 12),
+              const SizedBox(height: 4),
+              ..._moveRows(p, i, d),
+            ],
+            if (n < maxDayMoves)
               Padding(
                 padding: const EdgeInsets.only(top: 4, right: 6, bottom: 4),
-                child: _Chip(key: ValueKey('plan-add-move-$i'), label: t('plan.addMove'), color: p.orange, wide: true, onTap: () => _addMove(d)),
+                child: _Chip(
+                  key: ValueKey('plan-add-move-$i'),
+                  label: t('today.openChalk'),
+                  color: p.orange,
+                  wide: true,
+                  onTap: () => _openChalk(d.id),
+                ),
               ),
           ],
         ],
@@ -372,7 +382,7 @@ class _PlanSheetState extends State<PlanSheet> {
 
 /// A chip button with a tap target of at least 44 dp.
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.fit = false});
+  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.selected});
 
   final String label;
   final Color color;
@@ -382,120 +392,32 @@ class _Chip extends StatelessWidget {
   /// Smaller text and padding (the kind picker): the chips share a line.
   final bool compact;
 
-  /// One line that shrinks to fit, not a wrap.
-  final bool fit;
+  /// For screen readers: a kind chip that is picked.
+  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     return Semantics(
       button: true,
+      selected: selected,
       child: Pressable(
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
           width: wide ? double.infinity : null,
           padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 6),
-          alignment: wide || fit ? Alignment.center : null,
+          alignment: wide ? Alignment.center : null,
           decoration: BoxDecoration(
             color: color,
             border: Border.all(color: p.ink, width: 3),
             boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
           ),
-          child: () {
-            final text = Text(
-              label.toUpperCase(),
-              textAlign: TextAlign.center,
-              maxLines: fit ? 1 : null,
-              // Line height room: an accent (Â, Î) must not touch the line above.
-              style: display(compact ? 12 : 14, buttonText(p, color)).copyWith(letterSpacing: compact ? 0.5 : 1, height: 1.3),
-            );
-            return fit ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
-          }(),
-        ),
-      ),
-    );
-  }
-}
-
-/// ADD MOVE: a search field and the catalog moves that fit the gear. Pops
-/// the picked exercise id.
-class _MovePicker extends StatefulWidget {
-  const _MovePicker({required this.store, required this.avoid});
-
-  final LogStore store;
-  final Set<String> avoid;
-
-  @override
-  State<_MovePicker> createState() => _MovePickerState();
-}
-
-class _MovePickerState extends State<_MovePicker> {
-  String _q = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final q = _q.trim().toLowerCase();
-    final list = <CatalogExercise>[];
-    for (final g in exerciseCatalog.groups) {
-      for (final v in g.variants) {
-        if (widget.avoid.contains(v.id) || !widget.store.fitsMyGear(v)) continue;
-        if (q.isNotEmpty && !displayName(v).toLowerCase().contains(q) && !v.name.toLowerCase().contains(q)) continue;
-        list.add(v);
-        if (q.isEmpty) break; // no search: one per move
-      }
-      if (list.length >= 60) break;
-    }
-    OutlineInputBorder border(double w) =>
-        OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: p.ink, width: w));
-    final mq = MediaQuery.of(context);
-    final h = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 40;
-    return Padding(
-      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
-      child: SafeArea(
-        child: SizedBox(
-          height: h < 200 ? 200 : h,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(alignment: Alignment.centerLeft, child: Tag(t('plan.addMove'), bg: p.lime, fg: p.on, size: 18)),
-                const SizedBox(height: 10),
-                TextField(
-                  key: const ValueKey('move-search'),
-                  style: mono(14, p.ink),
-                  onChanged: (s) => setState(() => _q = s),
-                  decoration: InputDecoration(
-                    prefixIcon: Icon(Icons.search, color: p.ink),
-                    filled: true,
-                    fillColor: p.panel,
-                    border: border(3),
-                    enabledBorder: border(3),
-                    focusedBorder: border(4),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: ListView(
-                    children: [
-                      for (final v in list)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6, right: 4),
-                          child: _Chip(
-                            key: ValueKey('move-pick-${v.id}'),
-                            label: displayName(v),
-                            color: p.sky,
-                            wide: true,
-                            onTap: () => Navigator.pop(context, v.id),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          child: Text(
+            label.toUpperCase(),
+            textAlign: TextAlign.center,
+            // Line height room: an accent (Â, Î) must not touch the line above.
+            style: display(compact ? 12 : 14, buttonText(p, color)).copyWith(letterSpacing: compact ? 0.5 : 1, height: 1.3),
           ),
         ),
       ),

@@ -319,7 +319,7 @@ Hanging Leg Raise 3x12
       expect(s.nextPlanDay!.id, 'd1');
     });
 
-    test('plan day with fake ids is built from its kind', () async {
+    test('plan days with only fake ids or no moves are empty: never offered, no-plan offers stay', () async {
       final sim = await Sim.create('paladin', 'sweat');
       var s = sim.s;
       s.setPlan(Plan(const [
@@ -328,14 +328,14 @@ Hanging Leg Raise 3x12
       ]));
       s = sim.day(2);
       for (final d in s.plan!.days) {
-        expect(s.questTemplate(d).length, daySize(2));
+        expect(s.questTemplate(d), isEmpty);
       }
-      s.acceptQuest('d1');
+      expect(s.nextPlanDay, isNull);
+      expect(s.questOptions, isEmpty);
+      // TODAY IS NEVER EMPTY: the full-body starter, no quest.
+      s.seedStarterToday();
       expect(s.todayIds.length, daySize(2));
-      expect(s.todayDiffersFromQuest, isFalse);
-      sim.sets(s.todayIds, 1);
-      s.keepTodayInQuest();
-      expect(s.plan!.days.first.exercises, s.todayIds);
+      expect(s.questToday, isNull);
     });
 
     test('setPlan(null) after quests', () async {

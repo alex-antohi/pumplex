@@ -378,7 +378,7 @@ Future<LogStore> _questStore({bool plan = false, bool seedPast = true}) async {
         },
       }),
   });
-  if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push'), PlanDay(id: 'd2', kind: 'pull'), PlanDay(id: 'd3', kind: 'legs')]));
+  if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd2', kind: 'pull', exercises: buildDay('pull', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd3', kind: 'legs', exercises: buildDay('legs', difficulty: store.difficulty, fits: store.fitsMyGear))]));
   for (final id in [...store.todayIds]) {
     store.removeFromToday(id);
   }
