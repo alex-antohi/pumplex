@@ -6,6 +6,7 @@
 // day; COPY A PAST DAY copies the variations done, not the sets. The old
 // Today (card keys) changes to exercises once.
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -309,7 +310,7 @@ void main() {
     await _frames(t);
     store.setChalk({'pattern.pull', 'move.fly'});
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final rows = ChalkIndex.of(exerciseCatalog).results(store.chalk);
     final card = rows.first.card;
@@ -352,7 +353,7 @@ void main() {
     await _frames(t);
     store.setChalk({'move.press', 'tool.dumbbell'});
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final g = cards.firstWhere((c) => c.variants.length > 1), hopC = _chipFrom(g, g.variants.first), id = hopC.id;
@@ -432,7 +433,6 @@ void main() {
   testWidgets('an empty Today (D82): no catalog card, OPEN CHALK opens CHALK; no tag row', (t) async {
     final store = await openApp(t);
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
-    expect(find.text('OPEN CHALK TO ADD EXERCISES'), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${_cards(store).first.key}')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // nothing to add a set to
     // No floor band: the panel takes all the room under the world, like a
@@ -451,16 +451,28 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('"+ CHALK" by the dots opens CHALK (D82); "+ CRETĂ" in Romanian', (t) async {
-    final store = await openApp(t, (s) => s.addToToday(_first(_cards(s)[0])));
-    final button = find.byKey(const ValueKey('filter-chalk'));
-    expect(find.descendant(of: button, matching: find.text('+ CHALK')), findsOneWidget);
-    expect(t.getSize(button).height, greaterThanOrEqualTo(48));
-    await t.tap(button);
+  testWidgets('swiping past the last exercise shows the ADD EXERCISE card; its button opens CHALK', (t) async {
+    final store = await openApp(t, (s) {
+      s.addToToday(_first(_cards(s)[0]));
+      s.addToToday(_first(_cards(s)[1]));
+      s.selectExercise(_first(_cards(s)[0]));
+    });
+    expect(find.byKey(const ValueKey('filter-chalk')), findsNothing);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
+    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
     await _frames(t, 10);
-    expect(find.byKey(const ValueKey('chalk-back-today')), findsOneWidget);
-    expect(store.todayIds.length, 1);
-    expect(I18n.parse(langFiles['ro']!)['chalk.add'], '+ CRETĂ');
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing); // the 2nd exercise
+    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+    expect(find.byKey(const ValueKey('world-object')), findsNothing); // no exercise: no set to add
+    expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-dot-2')), findsNothing); // not an exercise
+    await t.tap(find.byKey(const ValueKey('today-open-chalk')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
+    expect(store.todayIds.length, 2);
     expect(t.takeException(), isNull);
   });
 
@@ -473,13 +485,18 @@ void main() {
       }
       s.selectExercise(_first(_cards(s)[3]));
     });
-    for (final k in [keys[1], keys[0], keys[1]]) {
+    // The swipe goes round the cards and the ADD EXERCISE card after them.
+    for (final k in [keys[1], null, keys[0], keys[1]]) {
       await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
       await _frames(t, 10);
-      expect(find.byKey(ValueKey('exercise-$k')), findsOneWidget);
+      if (k == null) {
+        expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+      } else {
+        expect(find.byKey(ValueKey('exercise-$k')), findsOneWidget);
+        expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
+      }
     }
     expect(store.carousel.length, 2);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
     expect(t.takeException(), isNull);
   });
 

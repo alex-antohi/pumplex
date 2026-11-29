@@ -1221,12 +1221,8 @@ void main() {
     for (final k in ['filter-difficulty', 'filter-class', 'filter-body', 'filter-favorites']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    // "+ CHALK" sits at the right end of the dots row, at the bottom.
-    final chalk = t.getRect(find.byKey(const ValueKey('filter-chalk')));
-    final dots = t.getRect(find.byKey(const ValueKey('today-dot-2')));
-    expect(find.descendant(of: find.byKey(const ValueKey('filter-chalk')), matching: find.text('+ CHALK')), findsOneWidget);
-    expect((chalk.center.dy - dots.center.dy).abs(), lessThan(1));
-    expect(chalk.left, greaterThan(dots.right));
+    // No "+ CHALK" button by the dots any more: the ADD EXERCISE card is the way.
+    expect(find.byKey(const ValueKey('filter-chalk')), findsNothing);
     // The card has no muscle / level / equipment line.
     expect(find.byKey(const ValueKey('exercise-info')), findsNothing);
     // The level and XP bar sits in the PUMPLEX bar.
@@ -1247,11 +1243,17 @@ void main() {
     await t.fling(carousel, const Offset(-300, 0), 1000); // next: the last Today card
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[2]}')), findsOneWidget);
-    await t.fling(carousel, const Offset(-300, 0), 1000); // round to the first: no catalog after Today
+    await t.fling(carousel, const Offset(-300, 0), 1000); // the ADD EXERCISE card
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000); // round to the first
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
     expect(find.byKey(const ValueKey('suggested-line')), findsNothing);
-    await t.fling(carousel, const Offset(300, 0), 1000); // back, round to the last one
+    await t.fling(carousel, const Offset(300, 0), 1000); // back, round to the ADD EXERCISE card
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000); // and the last one
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list.last}')), findsOneWidget);
     expect(t.takeException(), isNull);

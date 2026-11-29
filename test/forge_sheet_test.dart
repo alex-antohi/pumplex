@@ -1,6 +1,7 @@
 // FORGE as a pop-up sheet: the typed TOOL and PATTERN, old saved data, the
 // removed texts, and the reveal without a TO TODAY button.
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -45,7 +46,7 @@ Future<LogStore> _openForge(WidgetTester t, Set<String> words) async {
   await _frames(t);
   store.setChalk(words);
   await t.pump();
-  await t.tap(find.byKey(const ValueKey('filter-chalk')));
+  await openChalkSheet(t);
   await _frames(t, 10);
   await t.ensureVisible(find.byKey(const ValueKey('chalk-forge')));
   await t.tap(find.byKey(const ValueKey('chalk-forge')));

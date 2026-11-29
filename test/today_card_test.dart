@@ -266,8 +266,6 @@ void main() {
       final para = t.renderObject<RenderParagraph>(
           find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.byType(RichText)).first);
       expect(para.didExceedMaxLines, isFalse);
-      // + CHALK stays at the right end of the dots row (10 dp padding).
-      expect(t.getRect(find.byKey(const ValueKey('filter-chalk'))).right, closeTo(350, 3));
       final ex = t.takeException();
       if (ex != null) debugPrint(ex.toString());
       expect(ex, isNull);

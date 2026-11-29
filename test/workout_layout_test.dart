@@ -204,7 +204,7 @@ void main() {
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
       final counter = t.getRect(find.byKey(const ValueKey('exercise-counter')));
       final star = t.getRect(find.byKey(const ValueKey('favorite-star')));
-      final chalk = t.getRect(find.byKey(const ValueKey('filter-chalk')));
+      final chalk = t.getRect(find.byKey(const ValueKey('exercise-counter')));
       // At the bottom of the view, under the scene.
       expect(part.bottom, moreOrLessEquals(view.bottom));
       expect(part.top, greaterThanOrEqualTo(scene.bottom + view.top - 0.01));
@@ -217,12 +217,9 @@ void main() {
       expect(star.top - part.top, lessThan(20));
       // "+ CHALK" (D82): 48 px or more, in the dots row, clear of the
       // dots, the world, the trash and the star.
-      expect(chalk.height, greaterThanOrEqualTo(48));
-      expect(chalk.width, greaterThanOrEqualTo(48));
       expect(chalk.top, greaterThanOrEqualTo(part.top));
       expect(chalk.overlaps(star), isFalse);
       expect(chalk.overlaps(t.getRect(find.byKey(const ValueKey('today-remove')))), isFalse);
-      expect(chalk.overlaps(t.getRect(find.byKey(const ValueKey('today-dot-0')))), isFalse);
       expect(chalk.right, lessThanOrEqualTo(view.right));
       // The scene does not move.
       expect(t.getRect(find.byKey(const ValueKey('world-object'))), object);

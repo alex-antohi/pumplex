@@ -7,6 +7,7 @@
 // <config>__<nn>_<screen>.png; errors.txt lists the Flutter errors
 // (overflows etc.) per config and screen. Errors do not fail the test.
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -334,7 +335,7 @@ Future<void> _app(WidgetTester t) async {
 
   store.setChalk(const {});
   await _frames(t, 4);
-  if (await _tap(t, _k('filter-chalk'), 20)) {
+  if (await openChalkSheet(t).then((_) => true)) {
     await shot(t, 'chalk');
     await words(['body.legs']);
     await shot(t, 'chalk-legs');
@@ -353,7 +354,7 @@ Future<void> _app(WidgetTester t) async {
   // No such move: NO SUCH MOVE. FORGE IT?, then the FORGE card.
   store.setChalk(const {'tool.kettlebell', 'move.pulldown'});
   await _frames(t, 4);
-  if (await _tap(t, _k('filter-chalk'), 20)) {
+  if (await openChalkSheet(t).then((_) => true)) {
     await shot(t, 'chalk-nomatch');
     if (await _tap(t, _k('chalk-forge'), 30)) await shot(t, 'forge');
   }

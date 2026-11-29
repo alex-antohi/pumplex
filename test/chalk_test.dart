@@ -3,6 +3,7 @@
 // results sit at the bottom; a tap selects a card; BACK TO TODAY; 0
 // matches offers FORGE. No ANGLE or GRIP (chips on the card).
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data' show ByteData;
@@ -266,7 +267,7 @@ void main() {
     final store = await _openApp(t);
     store.setChalk({'pattern.push', 'move.fly'});
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     // The Dumbbell Fly is a variation of the FLY card (D87): the card keeps it.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
@@ -292,7 +293,7 @@ void main() {
     final store = await _openApp(t);
     store.setChalk({'pattern.push', 'move.fly'});
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final forgeIt = find.byKey(const ValueKey('chalk-forge-it'), skipOffstage: false);
     expect(find.byKey(const ValueKey('chalk-forge')), findsNothing);
@@ -323,7 +324,7 @@ void main() {
     await _frames(t, 20);
     store.setChalk(_noMove);
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-forge')), findsOneWidget);
     expect(find.byKey(const ValueKey('chalk-forge-it')), findsNothing);
@@ -333,7 +334,7 @@ void main() {
   testWidgets('CHALK visual map (D87): lifter + body tags + gear rack; a tool folds into LOADOUT and loot cards; 0 = FORGE, no results',
       (t) async {
     final store = await _openApp(t);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final sheet = t.getRect(find.byKey(const ValueKey('chalk-sheet')));
     expect(sheet.height, closeTo(t.view.physicalSize.height / t.view.devicePixelRatio * kChalkSheetFraction, 0.5));
@@ -427,7 +428,7 @@ void main() {
 
   testWidgets('a tool and a MOVE word open the results; there is no WHICH MOVE? in them', (t) async {
     final store = await _openApp(t);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('chalk-tool.barbell')));
     await _frames(t, 20);
@@ -465,7 +466,7 @@ void main() {
     final store = await _openApp(t);
     store.setChalk({'move.bench'});
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.variants.length > 20);
     final first = card.variants.first;
@@ -495,7 +496,7 @@ void main() {
     final later = card.variants.last;
     store.addToToday(later.id);
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     await t.scrollUntilVisible(find.byKey(ValueKey('chalk-card-${card.key}')), 80, scrollable: _resultsList);
     await t.pump();
@@ -508,7 +509,7 @@ void main() {
     final store = await _openApp(t);
     store.setChalk({'tool.barbell', 'move.press'});
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = cards.firstWhere((g) => g.variants.length > 1);
@@ -629,7 +630,7 @@ void main() {
     final many = cards.firstWhere((g) => g.variants.length > 1);
     store.setChalk(line);
     await _frames(tester, 4);
-    await tester.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(tester);
     await _frames(tester, 10);
     expect(find.byKey(ValueKey('chalk-info-${many.key}')), findsNothing);
     expect(find.byKey(ValueKey('chalk-selected-${many.key}')), findsNothing);
@@ -646,7 +647,7 @@ void main() {
     final store = await _openApp(tester);
     store.setChalk({'tool.barbell'});
     await _frames(tester, 4);
-    await tester.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(tester);
     await _frames(tester, 10);
     final results = tester.state<ScrollableState>(_resultsList);
     final before = results.position.pixels;
@@ -666,7 +667,7 @@ void main() {
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     return store;
   }
@@ -837,7 +838,7 @@ void main() {
     await _frames(t, 4);
     Navigator.of(t.element(find.byKey(const ValueKey('chalk-sheet')))).pop();
     await _frames(t, 20);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     expect(store.chalk, _noMove);
     expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
@@ -1008,7 +1009,7 @@ void main() {
       addTearDown(() => I18n.instance.useJson(langFiles));
       await tester.pumpWidget(GymApp(store: store));
       await _frames(tester);
-      await tester.tap(find.byKey(const ValueKey('filter-chalk')));
+      await openChalkSheet(tester);
       await _frames(tester, 10);
       final sizes = <double>{}, heights = <double>{}, labels = <double>{};
       for (final w in chalkRackTools) {
@@ -1041,7 +1042,7 @@ void main() {
     store.addToToday(store.variantFor(b).id);
     store.setChalk({'tool.barbell', 'move.press'});
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
@@ -1049,7 +1050,6 @@ void main() {
     expect(store.chalk, isEmpty);
     expect(store.pickedCard, store.variantFor(a).id);
     expect(find.byKey(ValueKey('exercise-${a.key}')), findsOneWidget);
-    expect(find.text('+ CHALK'), findsOneWidget); // no words: no count
     expect(t.takeException(), isNull);
   });
 
@@ -1058,7 +1058,7 @@ void main() {
     store.setChalk({'tool.barbell', 'move.press'});
     store.selectExercise(ChalkIndex.of(exerciseCatalog).results(store.chalk)[1].exercise.id);
     await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
@@ -1124,7 +1124,7 @@ void main() {
   Future<void> openForge(WidgetTester t, LogStore store) async {
     store.setChalk(_noMove);
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     await t.ensureVisible(find.byKey(const ValueKey('chalk-forge')));
     await t.tap(find.byKey(const ValueKey('chalk-forge')));

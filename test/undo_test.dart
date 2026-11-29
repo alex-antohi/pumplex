@@ -123,13 +123,13 @@ void main() {
     await _wait(t, 0);
     expect(_chip, findsNothing);
     final dots = [for (var i = 0; i < 3; i++) t.getRect(find.byKey(ValueKey('today-dot-$i')))];
-    final chalk = t.getRect(find.byKey(const ValueKey('filter-chalk')));
+    final chalk = t.getRect(find.byKey(const ValueKey('exercise-counter')));
     await _hit(t);
     expect(_chip, findsOneWidget);
     for (var i = 0; i < 3; i++) {
       expect(t.getRect(find.byKey(ValueKey('today-dot-$i'))), dots[i]);
     }
-    expect(t.getRect(find.byKey(const ValueKey('filter-chalk'))), chalk);
+    expect(t.getRect(find.byKey(const ValueKey('exercise-counter'))), chalk);
     final c = t.getRect(_chip);
     for (final d in dots) {
       expect(c.overlaps(d), isFalse);

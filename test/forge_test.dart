@@ -2,6 +2,7 @@
 // language, the PICK A MOVE hint, the body guess for every chalk word, the
 // info on a chip-less Today card, and "+ CHALK" with no count after TO TODAY.
 
+import 'open_chalk_helper.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -195,7 +196,7 @@ void main() {
     I18n.instance.useJson(langFiles, lang: 'ro');
     store.setChalk({'pattern.carry'});
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final forgeIt = find.byKey(const ValueKey('chalk-forge-it'), skipOffstage: false);
     await t.scrollUntilVisible(
@@ -269,8 +270,7 @@ void main() {
       I18n.instance.useJson(langFiles, lang: 'ro');
       store.setChalk({'tool.kettlebell', 'move.pulldown'});
       await t.pump();
-      expect(find.text('+ CRETĂ · 2'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('filter-chalk')));
+      await openChalkSheet(t);
       await _frames(t, 10);
       await t.ensureVisible(find.byKey(const ValueKey('chalk-forge')));
       await t.tap(find.byKey(const ValueKey('chalk-forge')));
@@ -283,8 +283,6 @@ void main() {
       await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
       await _frames(t, 20);
       expect(store.chalk, isEmpty);
-      expect(find.text('+ CRETĂ'), findsOneWidget);
-      expect(find.textContaining('+ CRETĂ ·'), findsNothing);
       // The Today card: the Romanian name, and its info under the title.
       expect(t.widget<Text>(find.byKey(const ValueKey('exercise-title'))).data, 'HELCOMETRU CU KETTLEBELL');
       expect(find.byKey(const ValueKey('card-info')), findsOneWidget);
@@ -306,7 +304,7 @@ void main() {
     await _pumpApp(t, store);
     store.setChalk({'pattern.push', 'move.fly'});
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('filter-chalk')));
+    await openChalkSheet(t);
     await _frames(t, 10);
     final forgeIt = find.byKey(const ValueKey('chalk-forge-it'), skipOffstage: false);
     await t.scrollUntilVisible(
