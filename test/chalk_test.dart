@@ -21,7 +21,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/chalk.dart' show chalkConnectors, chalkPipLabel, chalkToolIcon, kChalkTap, kChalkSheetFraction;
+import 'package:gym_app/views/chalk.dart' show chalkConnectors, chalkPipLabel, chalkToolIcon, kChalkTap;
 import 'package:gym_app/views/play.dart' show SessionPage;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
@@ -553,6 +553,18 @@ void main() {
     await _frames(t, 4);
     expect(store.todayIds, [second.id]);
     expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
+    // Added: the filters are clear, CHALK is back at its start view.
+    expect(store.chalk, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    // The same words again (DONE, then CHALK): the card shows IN TODAY.
+    await t.tap(find.byKey(const ValueKey('chalk-back-today')));
+    await _frames(t, 10);
+    store.setChalk({'tool.barbell', 'move.press'});
+    await _frames(t, 4);
+    await openChalkSheet(t);
+    await _frames(t, 10);
+    await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
+    await t.pump();
     // A status line with an icon (no check glyph) and a quiet REMOVE button.
     expect(find.byKey(ValueKey('chalk-result-today-${second.id}')), findsOneWidget);
     expect(find.text('IN TODAY'), findsOneWidget);

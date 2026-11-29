@@ -978,6 +978,10 @@ class ActionBar extends StatelessWidget {
       );
 }
 
+/// The height of the big sheets (CHALK, FORGE, PLAN, PASTE MY LIST), a
+/// fixed part of the screen (D81 follow-up).
+const kChalkSheetFraction = 0.82;
+
 /// A bottom sheet in the PUMPLEX look: the page colour, a thick ink line
 /// on top, as tall as it needs.
 Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {

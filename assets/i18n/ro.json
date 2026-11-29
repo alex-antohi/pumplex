@@ -114,7 +114,6 @@
   "summary.planNotFound": "NEGĂSITE:",
   "summary.planNothing": "N-AM GĂSIT NIMIC. VERIFICĂ TEXTUL.",
   "summary.planUse": "FOLOSEȘTE PLANUL",
-  "summary.planNoPlan": "FĂRĂ PLAN",
   "difficulty.rank": "{n} DIN {total}",
   "workout.plusOne": "+1 SERIE",
   "workout.hitLabel": "{hint}: o serie de lucru. Ține apăsat ca s-o anulezi.",

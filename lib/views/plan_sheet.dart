@@ -4,6 +4,8 @@
 // and a move's edit icon is the Today EDIT sheet (lib/views/exercise_edit.dart).
 // Used by the setup summary (GOT A PLAN?) and by Today ([editPlan]).
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../game/exercises.dart';
@@ -19,7 +21,7 @@ import 'workout.dart' show cardIconInk;
 
 /// Opens the PLAN sheet. [initial] (default: the store's plan) is the start.
 /// Returns the new plan on DONE; an EMPTY plan (no days) when the lifter
-/// taps NO PLAN (the caller turns it into `setPlan(null)`); null when the
+/// removes every day (the caller turns it into `setPlan(null)`, D129); null when the
 /// sheet is dismissed. It never saves: the caller does.
 Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial}) {
   final p = Pal.of(context);
@@ -32,8 +34,8 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial
   );
 }
 
-/// Opens the PLAN sheet and saves the result: DONE sets the plan, NO PLAN
-/// clears it, dismiss changes nothing.
+/// Opens the PLAN sheet and saves the result: DONE sets the plan (no days:
+/// no plan), dismiss changes nothing.
 Future<void> editPlan(BuildContext context, LogStore store) async {
   final plan = await showPlanSheet(context, store);
   if (plan == null) return;
@@ -115,43 +117,50 @@ class _PlanSheetState extends State<PlanSheet> {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(14, 14, 14, 14 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(alignment: Alignment.centerLeft, child: Tag(t('summary.planTitle'), bg: p.lime, fg: p.on, size: 18)),
-            const SizedBox(height: 14),
-            for (final (i, d) in _days.indexed) ...[
-              _dayRow(p, i, d),
-              const SizedBox(height: 8),
-            ],
-            if (_days.isEmpty) ...[
-              Text(t('plan.noDays'), key: const ValueKey('plan-no-days'), style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w800, fontSize: 13, height: 1.3)),
-              const SizedBox(height: 8),
-            ],
-            if (_days.length < maxPlanDays)
-              _Chip(key: const ValueKey('plan-add'), label: t('summary.planAdd'), color: p.orange, onTap: _add, wide: true),
-            const SizedBox(height: 10),
-            _Chip(key: const ValueKey('plan-paste'), label: t('summary.planPaste'), color: p.violet, onTap: _paste, wide: true),
-            const SizedBox(height: 16),
-            BrutalButton(
-              key: const ValueKey('plan-done'),
-              onTap: () => Navigator.pop(context, _plan),
-              child: Text(t('chalk.done'), textAlign: TextAlign.center),
-            ),
-            if (widget.initial != null && widget.initial!.days.isNotEmpty) ...[
-              const SizedBox(height: 12),
+    // The big-sheet height; the whole sheet scrolls as one.
+    return SizedBox(
+      key: const ValueKey('plan-sheet'),
+      height: MediaQuery.sizeOf(context).height * kChalkSheetFraction,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          key: const ValueKey('plan-scroll'),
+          padding: EdgeInsets.fromLTRB(14, 14, 14, 14 + MediaQuery.viewInsetsOf(context).bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // YOUR PLAN, and PASTE MY LIST on its right.
+              Row(
+                children: [
+                  Tag(t('summary.planTitle'), bg: p.lime, fg: p.on, size: 18),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _Chip(key: const ValueKey('plan-paste'), label: t('summary.planPaste'), color: p.violet, onTap: _paste, compact: true, fit: true),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              for (final (i, d) in _days.indexed) ...[
+                _dayRow(p, i, d),
+                const SizedBox(height: 8),
+              ],
+              if (_days.isEmpty) ...[
+                Text(t('plan.noDays'), key: const ValueKey('plan-no-days'), style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w800, fontSize: 13, height: 1.3)),
+                const SizedBox(height: 8),
+              ],
+              if (_days.length < maxPlanDays)
+                _Chip(key: const ValueKey('plan-add'), label: t('summary.planAdd'), color: p.orange, onTap: _add, wide: true),
+              const SizedBox(height: 16),
               BrutalButton(
-                key: const ValueKey('plan-none'),
-                color: p.pink,
-                onTap: () => Navigator.pop(context, Plan(const [])),
-                child: Text(t('summary.planNoPlan'), textAlign: TextAlign.center),
+                key: const ValueKey('plan-done'),
+                onTap: () => Navigator.pop(context, _plan),
+                child: Text(t('chalk.done'), textAlign: TextAlign.center),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -245,28 +254,39 @@ class _PlanSheetState extends State<PlanSheet> {
     }
   }
 
+  /// An up or down arrow (a move or a day); null [onTap]: off, grey.
+  Widget _arrow(Pal p, String key, IconData ic, String label, VoidCallback? onTap) => Semantics(
+        button: true,
+        label: label,
+        child: Pressable(
+          key: ValueKey(key),
+          onTap: onTap,
+          child: SizedBox(width: 44, height: 44, child: Center(child: Icon(ic, size: 22, color: onTap == null ? p.inkQuiet : p.ink))),
+        ),
+      );
+
+  /// The Today card icons (edit, trash, check), the same look.
+  Widget _cardIcon(Pal p, String key, String icon, String label, VoidCallback onTap) => IconTapButton(
+        key: ValueKey(key),
+        label: label,
+        size: 44,
+        padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
+        decoration: const BoxDecoration(),
+        onTap: onTap,
+        icon: PxIcon(icon, size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
+      );
+
+  /// Day [i] one place up ([by] -1) or down (1).
+  void _shiftDay(int i, int by) => setState(() {
+        final k = i + by;
+        if (i < 0 || k < 0 || i >= _days.length || k >= _days.length) return;
+        final x = _days[i];
+        _days[i] = _days[k];
+        _days[k] = x;
+      });
+
   List<Widget> _moveRows(Pal p, int i, PlanDay d) {
     final ids = _ids(d);
-    final ink = cardIconInk(context, p, 0.6, 0.85);
-    Widget arrow(String key, IconData ic, String label, VoidCallback? onTap) => Semantics(
-          button: true,
-          label: label,
-          child: Pressable(
-            key: ValueKey(key),
-            onTap: onTap,
-            child: SizedBox(width: 44, height: 44, child: Center(child: Icon(ic, size: 22, color: onTap == null ? p.inkQuiet : p.ink))),
-          ),
-        );
-    // The Today card icons (edit, trash), the same look.
-    Widget cardIcon(String key, String icon, String label, VoidCallback onTap) => IconTapButton(
-          key: ValueKey(key),
-          label: label,
-          size: 44,
-          padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
-          decoration: const BoxDecoration(),
-          onTap: onTap,
-          icon: PxIcon(icon, size: 24, color: ink),
-        );
     return [
       for (final (j, id) in ids.indexed)
         Container(
@@ -282,10 +302,10 @@ class _PlanSheetState extends State<PlanSheet> {
                   style: display(13, p.ink).copyWith(height: 1.3),
                 ),
               ),
-              arrow('plan-up-$i-$j', Icons.arrow_upward, t('today.moveEarlier'), j > 0 ? () => _shiftMove(d.id, j, -1) : null),
-              arrow('plan-down-$i-$j', Icons.arrow_downward, t('today.moveLater'), j < ids.length - 1 ? () => _shiftMove(d.id, j, 1) : null),
-              cardIcon('plan-edit-$i-$j', 'edit', t('today.edit'), () => _editMove(d.id, j)),
-              cardIcon('plan-rm-move-$i-$j', 'trash', t('today.remove'), () => _removeMove(d.id, j)),
+              _arrow(p, 'plan-up-$i-$j', Icons.arrow_upward, t('today.moveEarlier'), j > 0 ? () => _shiftMove(d.id, j, -1) : null),
+              _arrow(p, 'plan-down-$i-$j', Icons.arrow_downward, t('today.moveLater'), j < ids.length - 1 ? () => _shiftMove(d.id, j, 1) : null),
+              _cardIcon(p, 'plan-edit-$i-$j', 'edit', t('today.edit'), () => _editMove(d.id, j)),
+              _cardIcon(p, 'plan-rm-move-$i-$j', 'trash', t('today.remove'), () => _removeMove(d.id, j)),
             ],
           ),
         ),
@@ -295,6 +315,7 @@ class _PlanSheetState extends State<PlanSheet> {
   Widget _dayRow(Pal p, int i, PlanDay d) {
     final open = _openId == d.id;
     final n = _ids(d).length;
+    void toggle() => setState(() => _openId = open ? null : d.id);
     return Container(
       key: ValueKey('plan-day-$i'),
       padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
@@ -304,39 +325,39 @@ class _PlanSheetState extends State<PlanSheet> {
         children: [
           Row(
             children: [
-              // The day's label and its move count; a tap opens or closes it.
+              // The day's label, then its move count; a tap opens or closes it.
               Expanded(
                 child: Semantics(
                   button: true,
                   expanded: open,
                   child: Pressable(
                     key: ValueKey('plan-kind-$i'),
-                    onTap: () => setState(() => _openId = open ? null : d.id),
+                    onTap: toggle,
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 44),
                       alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
+                      child: Row(
                         children: [
-                          Text(planDayLabel(d, _plan).toUpperCase(),
-                              key: ValueKey('plan-label-$i'), style: display(15, p.ink).copyWith(height: 1.3)),
-                          Text(n == 1 ? t('summary.planMove1') : t('summary.planMoves', {'n': n}), style: mono(12, p.inkSoft)),
+                          Flexible(
+                            child: Text(planDayLabel(d, _plan).toUpperCase(),
+                                key: ValueKey('plan-label-$i'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: display(15, p.ink).copyWith(height: 1.3)),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(child: Text(n == 1 ? t('summary.planMove1') : t('summary.planMoves', {'n': n}),
+                              key: ValueKey('plan-count-$i'), maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(12, p.inkSoft))),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-              Semantics(
-                button: true,
-                label: t('summary.planRemove'),
-                child: Pressable(
-                  key: ValueKey('plan-remove-$i'),
-                  onTap: () => _remove(d),
-                  child: SizedBox(width: 48, height: 48, child: Center(child: Icon(Icons.close, size: 24, color: p.ink))),
-                ),
-              ),
+              _arrow(p, 'plan-day-up-$i', Icons.arrow_upward, t('today.moveEarlier'), i > 0 ? () => _shiftDay(i, -1) : null),
+              _arrow(p, 'plan-day-down-$i', Icons.arrow_downward, t('today.moveLater'), i < _days.length - 1 ? () => _shiftDay(i, 1) : null),
+              _cardIcon(p, 'plan-day-edit-$i', open ? 'check' : 'edit', open ? t('chalk.done') : t('today.edit'), toggle),
+              _cardIcon(p, 'plan-remove-$i', 'trash', t('summary.planRemove'), () => _remove(d)),
             ],
           ),
           if (open) ...[
@@ -382,7 +403,7 @@ class _PlanSheetState extends State<PlanSheet> {
 
 /// A chip button with a tap target of at least 44 dp.
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.selected});
+  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.fit = false, this.selected});
 
   final String label;
   final Color color;
@@ -394,6 +415,9 @@ class _Chip extends StatelessWidget {
 
   /// For screen readers: a kind chip that is picked.
   final bool? selected;
+
+  /// The label shrinks to fit a narrow place (PASTE MY LIST in the title row).
+  final bool fit;
 
   @override
   Widget build(BuildContext context) {
@@ -413,12 +437,15 @@ class _Chip extends StatelessWidget {
             border: Border.all(color: p.ink, width: 3),
             boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
           ),
-          child: Text(
+          child: _fitted(
+            fit,
+            Text(
             label.toUpperCase(),
             textAlign: TextAlign.center,
             // Line height room: an accent (Â, Î) must not touch the line above.
             style: display(compact ? 12 : 14, buttonText(p, color)).copyWith(letterSpacing: compact ? 0.5 : 1, height: 1.3),
           ),
+        ),
         ),
       ),
     );
@@ -473,21 +500,22 @@ class _PasteSheetState extends State<_PasteSheet> {
         OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: p.ink, width: w));
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom;
-    // The sheet never grows past the screen: the text and the preview scroll,
-    // READ IT and USE THIS PLAN stay pinned at the bottom, above the keyboard.
+    // The big-sheet height (never past the screen above the keyboard); the
+    // whole sheet scrolls as one, above the keyboard.
     return Padding(
       padding: EdgeInsets.only(bottom: keyboard),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: mq.size.height - keyboard - mq.padding.top - 40),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                  child: Column(
+      child: SizedBox(
+        key: const ValueKey('paste-sheet'),
+        height: math.min(mq.size.height * kChalkSheetFraction, mq.size.height - keyboard - mq.padding.top),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const ValueKey('paste-scroll'),
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                  Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -538,11 +566,8 @@ class _PasteSheetState extends State<_PasteSheet> {
             ],
           ],
         ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
-                child: Column(
+                const SizedBox(height: 6),
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -562,8 +587,8 @@ class _PasteSheetState extends State<_PasteSheet> {
                     ],
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -578,3 +603,6 @@ String _freshId(LogStore store, Set<String> taken) {
   taken.add(id);
   return id;
 }
+
+/// [child], shrunk to fit when [fit].
+Widget _fitted(bool fit, Widget child) => fit ? FittedBox(fit: BoxFit.scaleDown, child: child) : child;
