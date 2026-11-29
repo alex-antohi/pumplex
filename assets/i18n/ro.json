@@ -548,8 +548,6 @@
   "today.removeKeep": "PĂSTREAZĂ",
   "today.removeYes": "SCOATE",
   "today.removeEmpty": "SCOȚI DIN LISTA DE AZI?",
-  "today.lastLabel": "ULTIMA DATĂ · {date}",
-  "today.setsOf": "{n} / {m} SERII",
   "today.edit": "Editează exercițiul",
   "today.editTitle": "EDITEAZĂ EXERCIȚIUL",
   "today.editVariant": "VARIANTĂ",

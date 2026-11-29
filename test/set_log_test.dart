@@ -16,6 +16,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/play.dart' show SessionPage;
 import 'package:gym_app/views/set_log.dart';
 
 const _profile = Profile(
@@ -47,13 +48,17 @@ void main() {
   String firstWith(String equipment) =>
       exerciseCatalog.all.firstWhere((e) => e.equipment == equipment && e.category != 'cardio').id;
 
-  test('weighted moves only; values carry (carried), typed when set; undo; XP unchanged; kept', () async {
+  test('every move but cardio logs; values carry (carried), typed when set; undo; XP unchanged; kept', () async {
     final (store, prefs) = await newStore();
     final db = firstWith('dumbbell'), body = firstWith('body only');
+    final cardio = exerciseCatalog.all.firstWhere((e) => e.category == 'cardio').id;
     expect(store.isWeighted(db), isTrue);
     expect(store.isWeighted(firstWith('barbell')), isTrue);
-    expect(store.isWeighted(body), isFalse);
-    expect(store.isWeighted(firstWith('bands')), isFalse);
+    expect(store.isWeighted(body), isTrue);
+    expect(store.isLoadedMove(body), isFalse);
+    expect(store.isLoadedMove(db), isTrue);
+    expect(store.isWeighted(firstWith('bands')), isTrue);
+    expect(store.isWeighted(cardio), isFalse);
     // No history: empty values.
     store.addSet(db);
     expect(store.setLogs(db), [const SetLog()]);
@@ -78,9 +83,11 @@ void main() {
     expect(store.setLogs(db).length, 2);
     store.addSet(db);
     expect(store.setLogs(db)[2], const SetLog(kg: 24, reps: 10)); // carried from set 2, not the undone one
-    // A bodyweight move has no log.
+    // A bodyweight move logs from 0 kg (D122); cardio has no log.
     store.addSet(body);
-    expect(store.todaySession!.exercises.firstWhere((e) => e.exerciseId == body).log, isEmpty);
+    expect(store.setLogs(body).single, const SetLog(kg: 0));
+    store.addSet(cardio);
+    expect(store.todaySession!.exercises.firstWhere((e) => e.exerciseId == cardio).log, isEmpty);
     // The next day starts from the last day's last set.
     now = now.add(const Duration(days: 1));
     store.addSet(db);
@@ -237,5 +244,68 @@ void main() {
     expect(t.getSize(find.byKey(const ValueKey('log-pip-0'))).height, lessThanOrEqualTo(label));
     expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, label + 56);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a bodyweight squat: the strip shows 0 kg and reps; a set saves them', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.75;
+    t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
+    addTearDown(t.view.reset);
+    final (store, _) = await newStore();
+    final id = firstWith('body only');
+    store.addToToday(id);
+    store.selectExercise(id);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
+    expect(store.nextSetLog(id), const SetLog(kg: 0));
+    expect(find.descendant(of: find.byKey(const ValueKey('log-kg-value')), matching: find.text('0')), findsOneWidget);
+    // Reps work as on a weighted move.
+    await t.tap(find.byKey(const ValueKey('log-reps-plus')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('log-reps-plus')));
+    await t.pump();
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 2, repsTyped: true));
+    store.addSet(id);
+    await _frames(t, 4);
+    expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 2, repsTyped: true));
+    // The trail shows the reps only.
+    expect(find.text('1 · ×2'), findsOneWidget);
+    // Added weight is possible.
+    await t.tap(find.byKey(const ValueKey('log-kg-plus')));
+    await t.pump();
+    expect(store.setLogs(id).single.kg, 2.5);
+    // The next set carries the weight and reps; the XP rule is the same as before (not loaded).
+    store.addSet(id);
+    expect(store.setLogs(id)[1], const SetLog(kg: 2.5, reps: 2));
+    expect(store.todaySession!.exercises.single.loaded, isFalse);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('cardio has no strip', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.75;
+    t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
+    addTearDown(t.view.reset);
+    final (store, _) = await newStore();
+    final id = exerciseCatalog.all.firstWhere((e) => e.category == 'cardio').id;
+    store.addToToday(id);
+    store.selectExercise(id);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('log-strip')), findsNothing);
+    expect(store.isWeighted(id), isFalse);
+    expect(t.takeException(), isNull);
+  });
+
+  test('a 0 kg set shows the reps only in summaries', () async {
+    expect(pipText(const SetLog(kg: 0, reps: 12)), '×12');
+    expect(pipText(const SetLog(kg: 22.5, reps: 10)), '22.5×10');
+    expect(SessionPage.setValues(const SetLog(kg: 0, reps: 12)), '12 REPS');
+    expect(SessionPage.setValues(const SetLog(kg: 0)), '—');
+    expect(SessionPage.setValues(const SetLog(kg: 22.5, reps: 10)), '22.5 KG × 10 REPS');
+    // Saved and read back, the 0 stays.
+    final j = jsonDecode(jsonEncode(const SetLog(kg: 0, reps: 12).toJson())) as Map<String, dynamic>;
+    expect(SetLog.fromJson(j), const SetLog(kg: 0, reps: 12));
   });
 }

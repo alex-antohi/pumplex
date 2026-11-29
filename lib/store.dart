@@ -1016,7 +1016,7 @@ class LogStore extends ChangeNotifier {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return i < 0
           // The score now sets the XP tier of the day's sets (D91).
-          ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score, loaded: isWeighted(id) && !forgedMoves.containsKey(id))))
+          ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score, loaded: isLoadedMove(id) && !forgedMoves.containsKey(id))))
           : (l..[i] = l[i].copyWith(sets: l[i].sets + 1, log: log));
     });
   }
@@ -1036,16 +1036,23 @@ class LogStore extends ChangeNotifier {
 
   // -------------------------------------------------- weight and reps (D84)
 
-  /// The tools that log weight and reps (D84): barbell, dumbbell,
-  /// kettlebell, cable, machine (and Smith machine), EZ bar. Not bodyweight,
-  /// bands, balls or cardio.
+  /// The tools that load a weight (D84, D93): barbell, dumbbell, kettlebell,
+  /// cable, machine (and Smith machine), EZ bar. They pay the loaded XP rate.
   static const weightedEquipment = {'barbell', 'dumbbell', 'kettlebells', 'cable', 'machine', 'e-z curl bar'};
 
-  /// Whether exercise [id] logs weight and reps.
-  bool isWeighted(String id) {
+  /// Whether exercise [id] is a loaded move (D93). XP only, not the log.
+  bool isLoadedMove(String id) {
     final e = exerciseCatalog.byId[id];
     if (forgedById(id)?.typedTool != null) return true; // a typed tool (gear other) loads a weight
     return e != null && e.category != 'cardio' && weightedEquipment.contains(e.equipment);
+  }
+
+  /// Whether exercise [id] logs weight and reps: every move but cardio. A
+  /// move with no load starts at 0 kg (added weight is optional).
+  bool isWeighted(String id) {
+    final e = exerciseCatalog.byId[id];
+    if (forgedById(id)?.typedTool != null) return true;
+    return e != null && e.category != 'cardio';
   }
 
   /// Today's set logs of exercise [id], one per set (empty for sets with none).
@@ -1120,7 +1127,9 @@ class LogStore extends ChangeNotifier {
       final last = lastDaySets(id);
       if (last != null && k < last.log.length && !last.log[k].isEmpty) return last.log[k].carried;
     }
-    return lastSetLog(id)?.carried ?? const SetLog();
+    final carried = lastSetLog(id)?.carried ?? const SetLog();
+    // A move with no load: the weight starts at 0 kg.
+    return carried.kg == null && !isLoadedMove(id) ? SetLog(kg: 0, reps: carried.reps) : carried;
   }
 
   /// The lifter sets the coming first set of [id]: a value given is typed.

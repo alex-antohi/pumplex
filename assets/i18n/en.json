@@ -549,8 +549,6 @@
   "today.removeKeep": "KEEP",
   "today.removeYes": "REMOVE",
   "today.removeEmpty": "REMOVE FROM TODAY?",
-  "today.lastLabel": "LAST · {date}",
-  "today.setsOf": "{n} / {m} SETS",
   "today.edit": "Edit this exercise",
   "today.editTitle": "EDIT EXERCISE",
   "today.editVariant": "VARIATION",

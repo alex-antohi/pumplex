@@ -49,10 +49,10 @@ class SessionPage extends StatelessWidget {
 
   /// The weight and reps of one set: 22.5 KG × 10 REPS, 10 REPS (no
   /// weight), — (nothing logged).
-  static String setValues(SetLog l) => l.isEmpty
+  static String setValues(SetLog l) => l.isEmpty || (l.kg == 0 && l.reps == null)
       ? '—'
       : [
-          if (l.kg != null) '${kgText(l.kg)} ${t('log.kg')}',
+          if (l.kg != null && l.kg != 0) '${kgText(l.kg)} ${t('log.kg')}',
           if (l.reps != null) '${l.reps} ${t('log.reps')}',
         ].join(' × ');
 

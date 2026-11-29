@@ -174,11 +174,13 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  test('a forged move with a typed tool is weighted; bodyweight and no tool are not', () async {
+  test('a forged move with a typed tool is loaded; no tool still logs weight and reps', () async {
     final store = await _store();
     final typed = store.forge({'move.curl', typedWordKey('tool', 'sandbag')}, 'biceps', null);
     final plain = store.forge({'move.curl'}, 'biceps', null);
     expect(store.isWeighted(typed.id), isTrue);
-    expect(store.isWeighted(plain.id), isFalse);
+    expect(store.isLoadedMove(typed.id), isTrue);
+    expect(store.isLoadedMove(plain.id), isFalse);
+    expect(store.isWeighted(plain.id), isTrue);
   });
 }

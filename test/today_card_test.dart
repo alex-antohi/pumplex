@@ -1,5 +1,5 @@
-// The Today card (D108): LAST TIME, the "n / m SETS" count with no imposed
-// number, the next-set default per set number, MOVE EARLIER / LATER, SWAP
+// The Today card (D108): no past days on the card, the "n SETS" count with no
+// target, the next-set default per set number, MOVE EARLIER / LATER, SWAP
 // EXERCISE keeping the place, and the delete confirm at 0 sets.
 
 import 'dart:convert';
@@ -110,7 +110,7 @@ void main() {
     expect(store.lastDaySets(id), isNull);
   });
 
-  test('a bodyweight move keeps its set count as the last time', () async {
+  test('a bodyweight move logs from 0 kg and keeps its sets as the last time', () async {
     final (store, _) = await newStore();
     final body = firstWith('body only');
     for (var i = 0; i < 3; i++) {
@@ -118,7 +118,7 @@ void main() {
     }
     now = DateTime(2026, 11, 21, 10);
     final last = store.lastDaySets(body)!;
-    expect((last.sets, last.log.every((l) => l.isEmpty)), (3, true));
+    expect((last.sets, last.log.every((l) => l.kg == 0)), (3, true));
   });
 
   test('next-set default: set k starts with set k of the last day, then the set before', () async {
@@ -193,16 +193,19 @@ void main() {
     }
   }
 
-  testWidgets('the card: LAST row, "n / m SETS" (never 10), no chips, EDIT sheet', (t) async {
+  testWidgets('the card: no past days, "n SETS" with no target, no chips, EDIT sheet', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
     store.addToToday(id);
     store.selectExercise(id);
     await openApp(t, store);
-    expect(find.text('19 NOV'), findsOneWidget);
-    expect(find.text('102×4 · 72×12'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('0 / 2 SETS')), findsOneWidget);
-    expect(find.textContaining('/ 10'), findsNothing);
+    // The exercise has a past day, but the card shows no date and no old sets.
+    expect(find.text('19 NOV'), findsNothing);
+    expect(find.text('102×4 · 72×12'), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+    expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
+    expect(find.textContaining('/ 2'), findsNothing);
     expect(
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
@@ -210,7 +213,16 @@ void main() {
     await t.tap(find.byKey(const ValueKey('world-object')));
     await _frames(t, 70);
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 / 2 SETS')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
+    expect(find.byKey(const ValueKey('undo-chip')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('world-object')));
+    await _frames(t, 70);
+    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
+    // A tap on the count takes the newest set back.
+    await t.tap(find.byKey(const ValueKey('undo-dot')));
+    await _frames(t, 20);
+    expect(store.setsToday(id), 1);
+    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
     // EDIT: a 44 dp button; the sheet has the buttons.
     expect(t.getSize(find.byKey(const ValueKey('today-edit'))).height, greaterThanOrEqualTo(44));
     await t.tap(find.byKey(const ValueKey('today-edit')));
@@ -236,7 +248,7 @@ void main() {
   }
 
   for (final scale in [1.0, 1.3, 1.6]) {
-    testWidgets('past-day date is whole and the line does not overflow at text scale $scale', (t) async {
+    testWidgets('the card has no past day; count and + CHALK fit at text scale $scale', (t) async {
       final id = firstWith('barbell');
       final (store, _) = await newStore();
       for (final (kg, reps) in [(60.0, 8), (62.5, 6), (62.5, 5), (65.0, 4)]) {
@@ -247,10 +259,12 @@ void main() {
       store.addToToday(id);
       store.selectExercise(id);
       await openPhone(t, store, scale);
-      final label = find.byKey(const ValueKey('last-time-label'));
-      expect(label, findsOneWidget);
-      final para = t.renderObject<RenderParagraph>(find.descendant(of: label, matching: find.byType(RichText)));
-      expect(para.size.width, greaterThanOrEqualTo(para.getMaxIntrinsicWidth(double.infinity)));
+      expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
+      expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('world-object')));
+      await _frames(t, 70);
+      final para = t.renderObject<RenderParagraph>(
+          find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.byType(RichText)).first);
       expect(para.didExceedMaxLines, isFalse);
       // + CHALK stays at the right end of the dots row (10 dp padding).
       expect(t.getRect(find.byKey(const ValueKey('filter-chalk'))).right, closeTo(350, 3));
