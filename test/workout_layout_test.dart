@@ -315,7 +315,7 @@ void main() {
     for (var i = 1; i < tops.length; i++) {
       expect(tops[i], greaterThan(tops[i - 1] + 1), reason: 'group $i is on the line of the group before');
     }
-    for (final k in ['edit-earlier', 'edit-later', 'edit-swap', 'edit-remove']) {
+    for (final k in ['edit-earlier', 'edit-later', 'edit-done', 'edit-remove']) {
       final button = find.byKey(ValueKey(k));
       final text = find.descendant(of: button, matching: find.byType(Text));
       expect((t.getCenter(text).dx - t.getCenter(button).dx).abs(), lessThan(6), reason: k);
