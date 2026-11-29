@@ -83,7 +83,7 @@ void main() {
     await _next(t);
     expect(_kicker(t), 'OR');
     await _next(t);
-    expect(_kicker(t), 'SIDE QUEST');
+    expect(_kicker(t), 'CATCH-UP');
     await _next(t);
     expect(find.byKey(const ValueKey('copy-day-card')), findsOneWidget);
     await _next(t);
@@ -91,7 +91,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('ACCEPT QUEST fills Today and shows card 1', (t) async {
+  testWidgets('START WORKOUT fills Today and shows card 1', (t) async {
     final store = await open(t);
     final ids = store.questTemplate(store.plan!.days.first);
     await t.tap(find.byKey(const ValueKey('quest-accept')));
@@ -112,7 +112,7 @@ void main() {
     // No plan: the link is MAKE A PLAN (a lifter from before plans, D123).
     expect(find.text('MAKE A PLAN'), findsOneWidget);
     await _next(t);
-    expect(_kicker(t), 'SIDE QUEST');
+    expect(_kicker(t), 'CATCH-UP');
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('quest-accept')));

@@ -117,7 +117,7 @@ void main() {
     s.addSet(ids.first);
     await _frames(t);
     expect(find.byKey(_button), findsOneWidget);
-    expect(find.text('COMPLETE QUEST'), findsOneWidget);
+    expect(find.text('FINISH'), findsOneWidget);
     expect(s.allTodayCardsHaveSets, ids.length == 1);
     for (final id in ids.skip(1)) {
       s.addSet(id);
@@ -129,7 +129,7 @@ void main() {
     await t.tap(find.byKey(_button));
     await _frames(t, 4);
     expect(find.byKey(_card), findsOneWidget);
-    expect(find.text('QUEST COMPLETE!'), findsOneWidget);
+    expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
     expect(s.questDoneToday, isTrue);
     await t.tap(find.byKey(_card));
     await _frames(t);
