@@ -18,9 +18,11 @@
 //   you swipe away; its first set adds it. An empty Today shows COPY A PAST
 //   DAY and OPEN CHALK.
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/services.dart';
 
 import '../dates.dart';
@@ -85,6 +87,23 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   bool _burstMuted = false;
   Color? _burstColor;
   int _hitRun = 0;
+
+  /// The UNDO chip shows [undoSeconds] s after a set, for the card [_chipId].
+  static const undoSeconds = 5;
+  Timer? _chipTimer;
+  String? _chipId;
+
+  @override
+  void dispose() {
+    _chipTimer?.cancel();
+    super.dispose();
+  }
+
+  void _hideChip() {
+    _chipTimer?.cancel();
+    _chipTimer = null;
+    if (_chipId != null) _chipId = null;
+  }
 
   /// The carousel (D82), refreshed on every build: on an empty Today the
   /// COPY A PAST DAY card (if a past day has cards) and the OPEN CHALK card
@@ -154,7 +173,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 ? p.lime
                 : null;
     HapticFeedback.lightImpact();
+    _chipTimer?.cancel();
+    _chipTimer = Timer(const Duration(seconds: undoSeconds), () {
+      if (mounted) setState(_hideChip);
+    });
     setState(() {
+      _chipId = e.id;
       _keep(e.id);
       _burst = text;
       _burstMuted = muted;
@@ -169,7 +193,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return;
     HapticFeedback.mediumImpact();
     widget.onRemove(e.id);
-    setState(() => _burst = null); // undo has no effect animation
+    setState(() {
+      _burst = null; // undo has no effect animation
+      _hideChip();
+    });
   }
 
   /// The star saves the exercise shown (D72), not the card.
@@ -307,7 +334,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             ),
           ),
           // Not in the minimised tile: the square crop cuts the tag (D100).
-          if (e != null && !widget.mini) _SkyHint(world: world, area: area, tip: tip, sets: sets),
+          if (e != null && !widget.mini) _SkyHint(world: world, area: area, tip: tip),
         ],
       );
     });
@@ -359,9 +386,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               // and push + CHALK away from the right edge.
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.28),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Tag(last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}), key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
+                child: _CountSlot(
+                  label: last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}),
+                  sets: sets,
+                  pulse: _hitRun,
+                  chip: sets > 0 && _chipId != null && _chipId == _current?.id,
+                  onUndo: _undo,
                 ),
               ),
               const SizedBox(width: 8),
@@ -384,6 +414,144 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           ],
         ),
       );
+}
+
+/// Widens the tap area of [child] by [slop] up and down, without a change in
+/// layout: a tap in the slop reaches the child as a tap at its edge.
+class _TapSlop extends SingleChildRenderObjectWidget {
+  const _TapSlop({required this.slop, super.child});
+
+  final double slop;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderTapSlop(slop);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderTapSlop renderObject) => renderObject.slop = slop;
+}
+
+class _RenderTapSlop extends RenderProxyBox {
+  _RenderTapSlop(this.slop);
+
+  double slop;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (position.dx < 0 || position.dx >= size.width || position.dy < -slop || position.dy >= size.height + slop) {
+      return false;
+    }
+    final edge = Offset(position.dx, position.dy.clamp(0.0, size.height - 0.01));
+    return super.hitTest(result, position: edge);
+  }
+}
+
+/// The set count at the left of the dots row (the "newest set dot", key
+/// `undo-dot`): a tap takes the newest set back, and it pulses once after a
+/// set ([pulse] counts the sets). Under it the UNDO chip (`undo-chip`) shows
+/// while [chip] is true: it takes the same set back. The chip is fitted to the
+/// width of the count, so the dots and + CHALK never move.
+class _CountSlot extends StatelessWidget {
+  const _CountSlot({required this.label, required this.sets, required this.pulse, required this.chip, required this.onUndo});
+
+  final String label;
+  final int sets, pulse;
+  final bool chip;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final ms = still ? Duration.zero : const Duration(milliseconds: 220);
+    final count = TweenAnimationBuilder<double>(
+      key: ValueKey('pulse-$pulse'),
+      tween: Tween(begin: 0, end: 1),
+      duration: sets > 0 && pulse > 0 ? ms * 2 : Duration.zero,
+      builder: (context, v, child) => Transform.scale(scale: 1 + 0.18 * sin(v * pi), child: child),
+      child: Tag(label, key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
+    );
+    final label0 = t('nav.undo');
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: IntrinsicWidth(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44), // the tap area of the count
+          child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _TapSlop(
+              slop: chip ? 0 : 11, // 44 dp high in all, the row is 48 high
+              child: Semantics(
+                button: sets > 0,
+                label: label,
+                excludeSemantics: true,
+                child: Pressable(
+                  key: const ValueKey('undo-dot'),
+                  shift: 0,
+                  haptic: false,
+                  onTap: sets > 0 ? onUndo : null,
+                  child: count,
+                ),
+              ),
+            ),
+            AnimatedSwitcher(
+              duration: ms,
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: SlideTransition(position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(a), child: child),
+              ),
+              child: !chip
+                  ? const SizedBox.shrink(key: ValueKey('no-chip'))
+                  : CustomSingleChildLayout(
+                      // No width of its own (the count sets the width), 20 dp high.
+                      key: const ValueKey('chip-slot'),
+                      delegate: const _ChipSlot(),
+                      child: Semantics(
+                        button: true,
+                        label: label0,
+                        excludeSemantics: true,
+                        child: _TapSlop(
+                          slop: 6,
+                          child: Pressable(
+                            key: const ValueKey('undo-chip'),
+                            shift: 1,
+                            haptic: false,
+                            onTap: onUndo,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(color: kNight, border: Border.all(color: kChalk.withValues(alpha: 0.7))),
+                                child: DefaultTextStyle(style: display(11, kChalk), child: IconText('undo', label0.toUpperCase())),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChipSlot extends SingleChildLayoutDelegate {
+  const _ChipSlot();
+
+  static const height = 22.0;
+
+  @override
+  Size getSize(BoxConstraints c) => Size(c.hasBoundedWidth ? c.maxWidth : 0, height);
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints.tight(Size(c.hasBoundedWidth ? c.maxWidth : 0, height));
+
+  @override
+  bool shouldRelayout(_ChipSlot old) => false;
 }
 
 /// The world behind the scene (D75): the area's sky fills the view, and its
@@ -527,16 +695,14 @@ class _SetCountBadge extends StatelessWidget {
   }
 }
 
-/// The hint over the sky, and the first-workout [tip] under it. With [sets]
-/// on the card shown, the hint is the hold that takes one back (D100): the
-/// lifter knows the tap by then, and the hold shows nowhere else.
+/// The hint over the sky, and the first-workout [tip] under it. The HOLD that
+/// takes a set back is a hidden shortcut (the UNDO chip shows the way).
 class _SkyHint extends StatelessWidget {
-  const _SkyHint({required this.world, required this.area, required this.tip, required this.sets});
+  const _SkyHint({required this.world, required this.area, required this.tip});
 
   final Rect world;
   final Area area;
   final bool tip;
-  final int sets;
 
   @override
   Widget build(BuildContext context) {
@@ -549,7 +715,7 @@ class _SkyHint extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Tag(
-              sets > 0 ? t('nav.holdUndo') : area.hint,
+              area.hint,
               key: const ValueKey('sky-hint'),
               bg: kNight,
               fg: Color(area.accent),
