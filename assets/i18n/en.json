@@ -627,6 +627,7 @@
   "today.quest.last": "LAST TIME",
   "today.quest.again": "{label} AGAIN?",
   "today.quest.accept": "ACCEPT QUEST",
+  "today.pick.title": "WHAT'S TODAY?",
   "today.quest.accepted": "QUEST ACCEPTED!",
   "today.quest.editPlan": "EDIT PLAN",
   "today.quest.makePlan": "MAKE A PLAN",

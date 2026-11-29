@@ -30,6 +30,7 @@ import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
 import '../labels.dart';
@@ -42,6 +43,7 @@ import 'exercise_edit.dart';
 import 'forge.dart' show showForgeEdit;
 import 'quest_done.dart';
 import 'set_log.dart';
+import 'sprite.dart' show classColor;
 import 'workout_layout.dart';
 
 class WorkoutView extends StatefulWidget {
@@ -98,6 +100,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The store's picked card at the last build: when the store picks another
   /// one (a CHALK row, COPY, FORGE IT, a delete), the carousel goes there.
   late String? _seenPick = widget.store.pickedCard;
+
+  /// Today was empty (PICKING) at the last build; [_flashRun] goes up when
+  /// a workout starts, for the short white flash.
+  bool? _wasEmpty;
+  int _flashRun = 0;
   String? _burst;
   bool _burstMuted = false;
   Color? _burstColor;
@@ -369,6 +376,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // SIDE QUEST).
     final empty = todayIds.isEmpty;
     final last = empty && store.plan == null ? store.lastDayQuest : null;
+    if (_wasEmpty == true && !empty) _flashRun++;
+    _wasEmpty = empty;
+    final still = MediaQuery.of(context).disableAnimations;
     _lead = [
       if (empty) ...[
         for (final d in store.questOptions) '$_questPrefix${d.id}',
@@ -399,7 +409,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final (scene, scale) = workoutLayout(box.biggest, inset);
       return Stack(
         children: [
-          _WorldBackdrop(area: area, floorTop: scene.top + art.floorPos.dy * scale),
+          _WorldBackdrop(area: area, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
           _ExercisePanel(
             maxHeight: max(0.0, box.maxHeight - world.bottom),
             inset: inset,
@@ -414,18 +424,23 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
           Positioned.fromRect(
             rect: scene,
-            child: AreaScene(
-              art: art,
-              scale: scale,
-              count: sets,
-              hitRun: _hitRun,
-              burstText: _burst,
-              burstMuted: _burstMuted,
-              burstColor: _burstColor,
-              hitLabel: t('workout.hitLabel', {'hint': area.hint}),
-              onHit: e == null ? null : _hit,
-              onUndo: e == null ? null : _undo,
-              ink: inkColors[store.profile?.ink],
+            child: _Lights(
+              key: const ValueKey('scene-lights'),
+              lit: !empty,
+              still: still,
+              child: AreaScene(
+                art: art,
+                scale: scale,
+                count: sets,
+                hitRun: _hitRun,
+                burstText: _burst,
+                burstMuted: _burstMuted,
+                burstColor: _burstColor,
+                hitLabel: t('workout.hitLabel', {'hint': area.hint}),
+                onHit: e == null ? null : _hit,
+                onUndo: e == null ? null : _undo,
+                ink: inkColors[store.profile?.ink],
+              ),
             ),
           ),
           // More sets than mark spots (the arcade has its own counter).
@@ -442,6 +457,23 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           ),
           // Not in the minimised tile: the square crop cuts the tag (D100).
           if (e != null && !widget.mini) _SkyHint(world: world, area: area, tip: tip),
+          // PICKING: WHAT'S TODAY? at the top of the dim world. WORKOUT ON:
+          // the day bar at the top right (the sky hint is at the left). Both
+          // let taps through to the world.
+          if (!widget.mini && empty) _PickTitle(world: world),
+          if (!widget.mini && !empty) _DayBar(world: world, store: store, still: still),
+          // The short white flash when a workout starts (none with reduced motion).
+          if (!still && _flashRun > 0)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('flash-$_flashRun'),
+                  tween: Tween(begin: 0.55, end: 0),
+                  duration: const Duration(milliseconds: 120),
+                  builder: (_, v, _) => v <= 0 ? const SizedBox.shrink() : ColoredBox(color: Colors.white.withValues(alpha: v)),
+                ),
+              ),
+            ),
         ],
       );
     });
@@ -681,20 +713,144 @@ class _ChipSlot extends SingleChildLayoutDelegate {
 /// floor goes from [floorTop] down to the exercise part (the shell draws the
 /// lifter in the scene).
 class _WorldBackdrop extends StatelessWidget {
-  const _WorldBackdrop({required this.area, required this.floorTop});
+  const _WorldBackdrop({required this.area, required this.floorTop, required this.lit, required this.still});
 
   final Area area;
   final double floorTop;
+  final bool lit, still;
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: Color(area.sky))),
-            Positioned(left: 0, right: 0, top: floorTop, bottom: 0, child: ColoredBox(color: Color(area.floor))),
-          ],
+        child: _Lights(
+          lit: lit,
+          still: still,
+          child: Stack(
+            children: [
+              Positioned.fill(child: ColoredBox(color: Color(area.sky))),
+              Positioned(left: 0, right: 0, top: floorTop, bottom: 0, child: ColoredBox(color: Color(area.floor))),
+            ],
+          ),
         ),
       );
+}
+
+/// The world's lights: grey and about 35 % darker while picking ([lit]
+/// false), full colour when a workout is on. The change takes 400 ms
+/// (none with reduced motion, [still]).
+class _Lights extends StatelessWidget {
+  const _Lights({super.key, required this.lit, required this.still, required this.child});
+
+  final bool lit, still;
+  final Widget child;
+
+  /// The colour matrix for [v] (0 = grey and dark, 1 = full colour).
+  static List<double> matrix(double v) {
+    const k = 0.65; // the brightness while picking
+    const r = 0.2126, g = 0.7152, b = 0.0722;
+    final d = 1 - v;
+    double m(double id, double grey) => v * id + d * grey * k;
+    return [
+      m(1, r), m(0, g), m(0, b), 0, 0,
+      m(0, r), m(1, g), m(0, b), 0, 0,
+      m(0, r), m(0, g), m(1, b), 0, 0,
+      0, 0, 0, 1, 0,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(end: lit ? 1 : 0),
+        duration: still ? Duration.zero : const Duration(milliseconds: 400),
+        child: child,
+        builder: (_, v, child) => v >= 1
+            ? child!
+            : ColorFiltered(key: const ValueKey('scene-dim'), colorFilter: ColorFilter.matrix(matrix(v)), child: child),
+      );
+}
+
+/// PICKING: WHAT'S TODAY? at the top of the world, over the dim scene.
+class _PickTitle extends StatelessWidget {
+  const _PickTitle({required this.world});
+
+  final Rect world;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+        left: world.left + 16,
+        right: world.left + 16,
+        top: world.top + 10,
+        child: IgnorePointer(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              t('today.pick.title'),
+              key: const ValueKey('today-pick-title'),
+              style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))]),
+            ),
+          ),
+        ),
+      );
+}
+
+/// WORKOUT ON: the day name and the Today cards with a set ("PUSH DAY 2/5"),
+/// at the top right of the world, on the class colour. It slides in.
+class _DayBar extends StatelessWidget {
+  const _DayBar({required this.world, required this.store, required this.still});
+
+  final Rect world;
+  final LogStore store;
+  final bool still;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final ids = store.todayIds;
+    final done = ids.where((id) => store.setsToday(id) > 0).length;
+    final all = done == ids.length;
+    final label = switch (store.questToday) {
+      final d? => planDayLabel(d),
+      null => planKindLabel(dayKindOf([
+          for (final id in ids)
+            if (exerciseCatalog.byId[id] case final m?) m,
+        ])),
+    };
+    final color = classColor(p, store.gameClass.id);
+    return Positioned(
+      right: 12,
+      top: world.top + 8,
+      child: IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: still ? 0 : -1, end: 0),
+          duration: still ? Duration.zero : const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, child) => FractionalTranslation(translation: Offset(0, v * 1.4), child: child),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: world.width * 0.5),
+            child: DecoratedBox(
+              key: const ValueKey('today-day-bar'),
+              decoration: BoxDecoration(
+                color: all ? p.lime : color,
+                border: Border.all(color: kNight, width: 2),
+                boxShadow: const [BoxShadow(color: kNight, offset: Offset(2, 2))],
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${label.toUpperCase()}  $done/${ids.length}${all ? ' ✓' : ''}',
+                    key: const ValueKey('today-day-bar-text'),
+                    maxLines: 1,
+                    style: display(14, p.on),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// The exercise part: at the bottom, [maxHeight] tall (all the room under
