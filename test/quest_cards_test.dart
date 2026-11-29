@@ -139,4 +139,57 @@ void main() {
     expect(store.todayIds, isNotEmpty);
     expect(t.takeException(), isNull);
   });
+
+  double dotsCentre(WidgetTester t) => t.getCenter(find.byKey(const ValueKey('exercise-counter'))).dx;
+  double screenCentre(WidgetTester t) => t.view.physicalSize.width / t.view.devicePixelRatio / 2;
+
+  testWidgets('lead pages: one dot per page, no swipe text, tap jumps, no remark lines', (t) async {
+    final store = await open(t, past: true);
+    final pages = store.questOptions.length + 1 /* SIDE */ + 1 /* COPY */;
+    expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
+    for (var i = 0; i < pages; i++) {
+      expect(find.byKey(ValueKey('today-dot-$i')), findsOneWidget);
+    }
+    expect(find.byKey(ValueKey('today-dot-$pages')), findsNothing);
+    expect(find.textContaining('SWIPE'), findsNothing);
+    expect(find.textContaining('EVERYTHING'), findsNothing);
+    expect(_kicker(t), 'NEXT UP');
+    await t.tap(find.byKey(const ValueKey('today-dot-1')));
+    await _frames(t, 20);
+    expect(_kicker(t), 'OR');
+    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+  });
+
+  testWidgets('dots are centred: picking, workout with 0 sets, set count and FINISH shown', (t) async {
+    final store = await open(t);
+    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await _frames(t, 20);
+    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    store.addSet(store.todayIds.first);
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('card-set-count')), findsOneWidget);
+    expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
+    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    final dots = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+    expect(dots.left, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('card-set-count'))).right));
+    expect(dots.right, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('complete-quest'))).left));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('360 dp, text scale 1.6, Romanian: centred dots, count and FINISH, no overflow', (t) async {
+    I18n.instance.useJson(langFiles, lang: 'ro');
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = await open(t, past: true);
+    t.view.physicalSize = const Size(990, 2172);
+    await _frames(t);
+    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await _frames(t, 20);
+    store.addSet(store.todayIds.first);
+    await _frames(t, 10);
+    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    expect(t.takeException(), isNull);
+  });
 }

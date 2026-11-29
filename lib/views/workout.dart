@@ -327,7 +327,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         kicker: t('today.quest.side'),
         title: t('today.quest.sideTitle'),
         moves: of(store.sideQuest),
-        joke: t('today.quest.joke.side'),
         onAccept: () => _accept(key),
         onEditPlan: makePlan,
         editLabel: makeLabel,
@@ -339,7 +338,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         kicker: t('today.quest.last'),
         title: t('today.quest.again', {'label': q.label}),
         moves: q.moves,
-        joke: _joke(q.kind),
         onAccept: () => _accept(key),
         onEditPlan: makePlan,
         editLabel: makeLabel,
@@ -352,13 +350,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       kicker: t(_lead.first == key ? 'today.quest.next' : 'today.quest.or'),
       title: planDayLabel(d, store.plan),
       moves: of(store.questTemplate(d)),
-      joke: _joke(d.kind),
       onAccept: () => _accept(key),
       onEditPlan: widget.onEditPlan,
     );
   }
-
-  static String _joke(String? kind) => t('today.quest.joke.${kind == null || kind.startsWith('full') ? 'full' : kind}');
 
   @override
   Widget build(BuildContext context) {
@@ -518,58 +513,69 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// and "+ CHALK" at the right end, in thumb reach (D82). With [sets] on
   /// the card shown, its set count ("2 SETS") at the left end: the world's
   /// count badge shows only past the mark spots.
-  Widget _dotsRow(BuildContext context, bool onCopy, int sets) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        // A fixed height (48), so the card does not move when the set count shows.
-        child: SizedBox(
-          height: 48,
-          child: Row(
-          children: [
-            if (sets > 0) ...[
-              // A cap, not a Flexible: a Flexible would keep half the free room
-              // and push + CHALK away from the right edge.
+  Widget _dotsRow(BuildContext context, bool onCopy, int sets) {
+    final screen = MediaQuery.sizeOf(context).width;
+    final showFinish = widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0;
+    final showCount = sets > 0;
+    // The dots sit in the exact centre of the screen: they get the room left
+    // by the wider side slot on both sides, so they never touch a side item.
+    final reserve = max(showCount ? screen * 0.26 : 0.0, showFinish ? screen * 0.34 : 0.0);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      // A fixed height (48), so the card does not move when the set count shows.
+      child: SizedBox(
+        height: 48,
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            alignment: Alignment.center,
+            children: [
               SizedBox(
-                // A fixed slot: the dots do not move when the tag changes width.
-                width: MediaQuery.sizeOf(context).width * 0.26,
-                child: Align(alignment: Alignment.centerLeft, child: _CountSlot(
-                  label: tn('sets', sets),
-                  sets: sets,
-                  pulse: _hitRun,
-                  chip: sets > 0 && _chipId != null && _chipId == _current?.id,
-                  onUndo: _undo,
-                )),
+                width: max(0.0, box.maxWidth - 2 * (reserve > 0 ? reserve + 8 : 0)),
+                child: _TodayDots(
+                  key: const ValueKey('exercise-counter'),
+                  count: onCopy ? _todayStart : _todayCount,
+                  current: onCopy ? index : (_current == null ? -1 : index - _todayStart),
+                  onDot: (i) => jump(onCopy ? i : _todayStart + i),
+                  names: [
+                    if (!onCopy)
+                      for (final o in _items.skip(_todayStart).take(_todayCount))
+                        if (o is TodayEntry) displayName(o.exercise),
+                  ],
+                ),
               ),
-              const SizedBox(width: 8),
+              if (showCount)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: screen * 0.26,
+                    child: Align(alignment: Alignment.centerLeft, child: _CountSlot(
+                      label: tn('sets', sets),
+                      sets: sets,
+                      pulse: _hitRun,
+                      chip: _chipId != null && _chipId == _current?.id,
+                      onUndo: _undo,
+                    )),
+                  ),
+                ),
+              // COMPLETE QUEST: after the first set today, at the right end.
+              if (showFinish)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(
+                    width: screen * 0.34,
+                    child: Align(alignment: Alignment.centerRight, child: QuestDoneButton(
+                      done: _store.questDoneToday,
+                      loud: _store.allTodayCardsHaveSets,
+                      onTap: widget.onCompleteQuest!,
+                    )),
+                  ),
+                ),
             ],
-            Expanded(
-              child: _TodayDots(
-                key: const ValueKey('exercise-counter'),
-                today: _todayCount,
-                current: onCopy || _current == null ? -1 : index - _todayStart,
-                onCopy: onCopy,
-                onDot: (i) => jump(_todayStart + i),
-                names: [
-                  for (final o in _items.skip(_todayStart).take(_todayCount))
-                    if (o is TodayEntry) displayName(o.exercise),
-                ],
-              ),
-            ),
-            // COMPLETE QUEST: after the first set today, at the right end.
-            if (widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0) ...[
-              const SizedBox(width: 8),
-              SizedBox(
-                width: MediaQuery.sizeOf(context).width * 0.34,
-                child: Align(alignment: Alignment.centerRight, child: QuestDoneButton(
-                  done: _store.questDoneToday,
-                  loud: _store.allTodayCardsHaveSets,
-                  onTap: widget.onCompleteQuest!,
-                )),
-              ),
-            ],
-          ],
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Widens the tap area of [child] by [slop] up and down, without a change in
@@ -1198,22 +1204,20 @@ class _TopLine extends StatelessWidget {
 }
 
 /// Under the carousel (D79): one dot per Today card (the one shown filled),
-/// no total, and no label after them (D81). On the COPY card: SWIPE FOR
-/// SUGGESTED.
+/// no total, and no label after them (D81). On the offer cards before Today:
+/// one dot per page.
 class _TodayDots extends StatelessWidget {
   const _TodayDots({
     super.key,
-    required this.today,
+    required this.count,
     required this.current,
-    required this.onCopy,
     required this.onDot,
     this.names = const [],
   });
 
-  /// How many Today cards, and the one shown (0-based; >= [today]: a card
-  /// after Today; -1: the COPY card).
-  final int today, current;
-  final bool onCopy;
+  /// How many dots, and the one shown (0-based; >= [count]: a card
+  /// after Today; -1: none).
+  final int count, current;
   final ValueChanged<int> onDot;
 
   /// The exercise of each Today card, for screen readers.
@@ -1226,7 +1230,6 @@ class _TodayDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    if (onCopy) return Text(t('today.swipe'), style: mono(11, p.inkQuiet));
     return SizedBox(
       height: dotHeight,
       child: FittedBox(
@@ -1234,7 +1237,7 @@ class _TodayDots extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (var i = 0; i < today; i++)
+            for (var i = 0; i < count; i++)
               Semantics(
                 label: i < names.length ? names[i] : null,
                 button: true,
@@ -1373,20 +1376,19 @@ class _CopyDayState extends State<_CopyDay> {
 }
 
 /// A quest card before an empty Today: kicker, title, up to 5 moves, a
-/// joke and ACCEPT QUEST (and EDIT PLAN on plan days). It does not scroll
+/// and ACCEPT QUEST (and EDIT PLAN on plan days). It does not scroll
 /// (D65); the texts shrink to fit.
 class _QuestCard extends StatelessWidget {
   const _QuestCard({
     required this.kicker,
     required this.title,
     required this.moves,
-    required this.joke,
     required this.onAccept,
     this.onEditPlan,
     this.editLabel,
   });
 
-  final String kicker, title, joke;
+  final String kicker, title;
   final List<CatalogExercise> moves;
   final VoidCallback onAccept;
   final VoidCallback? onEditPlan;
@@ -1451,8 +1453,6 @@ class _QuestCard extends StatelessWidget {
           for (final m in moves.take(names))
             Text('▪ ${displayName(m).toUpperCase()}', maxLines: 2, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
           if (moves.length > names) Text(t('today.quest.more', {'n': moves.length - names}), style: mono(11, p.inkQuiet)),
-          const SizedBox(height: 4),
-          Text(joke, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(10.5, p.inkHint)),
         ],
       );
     return Padding(
