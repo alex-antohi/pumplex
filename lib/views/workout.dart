@@ -30,7 +30,6 @@ import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
-import '../game/model.dart' show SetLog;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
 import '../labels.dart';
@@ -302,7 +301,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
             stripGap: e == null || onCopy ? stripRoom : 0,
-            dots: _dotsRow(context, onCopy, sets, e == null ? null : store.lastDaySets(e.id, sameMove: true)),
+            dots: _dotsRow(context, onCopy, sets),
           ),
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
           Positioned.fromRect(
@@ -359,7 +358,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
-          lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
           onEditCard: preview ? null : () => _editCard(e),
           onEdit: switch (store.forgedById(e.id)) {
             final f? => () {
@@ -377,17 +375,17 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// and "+ CHALK" at the right end, in thumb reach (D82). With [sets] on
   /// the card shown, its set count ("2 SETS") at the left end: the world's
   /// count badge shows only past the mark spots.
-  Widget _dotsRow(BuildContext context, bool onCopy, int sets, ({String date, List<SetLog> log, int sets, String? other})? last) => Padding(
+  Widget _dotsRow(BuildContext context, bool onCopy, int sets) => Padding(
         padding: const EdgeInsets.only(left: 14, right: 10),
         child: Row(
           children: [
-            if (sets > 0 || last != null) ...[
+            if (sets > 0) ...[
               // A cap, not a Flexible: a Flexible would keep half the free room
               // and push + CHALK away from the right edge.
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.28),
                 child: _CountSlot(
-                  label: last == null ? tn('sets', sets) : t('today.setsOf', {'n': sets, 'm': last.sets}),
+                  label: tn('sets', sets),
                   sets: sets,
                   pulse: _hitRun,
                   chip: sets > 0 && _chipId != null && _chipId == _current?.id,
@@ -1139,12 +1137,9 @@ class _ExerciseText extends StatelessWidget {
     required this.onPick,
     this.onRemove,
     this.onEdit,
-    this.lasts = const [],
     this.onEditCard,
   });
 
-  /// The last days with this exercise, newest first (at most 3).
-  final List<({String date, List<SetLog> log, int sets, String? other})> lasts;
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
@@ -1251,88 +1246,19 @@ class _ExerciseText extends StatelessWidget {
           ),
           ),
           // No subtitle and no sets here (D74): the sets show in the world.
-          // LAST TIME (the variation chips moved to the EDIT sheet): the
-          // sets of the last day with this exercise, wrapping, never cut.
-          // The area has a fixed height, so the card does not move after a
-          // set; on a short screen it shrinks and scrolls up and down.
-          // The body takes all the room the card has (the same for every
-          // card on a phone, so nothing jumps): as many past days as fit
-          // (1 to 5), then the tags. Spare room is
-          // at the bottom.
+          // No past days on the card. The body shows the tags (the variation
+          // chips moved to the EDIT sheet). The area takes all the room the
+          // card has, so the card does not move after a set; on a short
+          // screen it scrolls up and down.
           Expanded(
-            child: LayoutBuilder(
+            child: Padding(
               key: const ValueKey('mod-area'),
-              builder: (context, box) {
-                final fit = ((box.maxHeight - 6 - tagsReserve) / pastLineHeight).floor().clamp(1, maxPastDays);
-                final shown = lasts.take(fit).toList();
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < shown.length; i++) _pastLine(context, p, shown[i], i),
-                        _info(p, top: shown.isEmpty ? 0 : 6),
-                      ],
-                    ),
-                  ),
-                );
-              },
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+              child: SingleChildScrollView(child: _info(p, top: 0)),
             ),
           ),
         ],
       ),
-      ),
-    );
-  }
-
-  /// One past day on one line: the date in a fixed column (the sets of every
-  /// line start at the same x), then the sets in full (they scroll sideways
-  /// only when longer than the line), then, only if room is left, the short
-  /// name of the other variation in the soft style.
-  Widget _pastLine(BuildContext context, Pal p, ({String date, List<SetLog> log, int sets, String? other}) day, int i) {
-    final other = exerciseCatalog.byId[day.other];
-    final setsText = lastSetsText(day), setsStyle = mono(15, p.ink), softStyle = _axisNameStyle(p.inkSoft);
-    final scaler = MediaQuery.textScalerOf(context);
-    double width(String s, TextStyle st) =>
-        (TextPainter(text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout()).width;
-    return SizedBox(
-      height: pastLineHeight,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final sets = Text(setsText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-sets') : null, style: setsStyle);
-          final dateText = lastDateText(day.date);
-          final dateW = max(max(pastDateWidth, width('88 MMM', softStyle)), width(dateText, softStyle)).ceilToDouble() + 2;
-          final setsW = width(setsText, setsStyle);
-          final left = box.maxWidth - dateW - 8 - setsW - 8;
-          return Row(
-            children: [
-              SizedBox(
-                width: dateW,
-                child: Text(dateText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'), style: softStyle),
-              ),
-              const SizedBox(width: 8),
-              if (other != null && left >= 36) ...[
-                sets,
-                const SizedBox(width: 8),
-                Expanded(child: Text(displayName(other).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: softStyle)),
-              ] else
-                Expanded(
-                  child: LayoutBuilder(builder: (context, room) {
-                    final scroll = SingleChildScrollView(scrollDirection: Axis.horizontal, child: sets);
-                    if (setsW <= room.maxWidth) return scroll;
-                    // Longer than the line: fade the right edge so the cut shows.
-                    return ShaderMask(
-                      key: const ValueKey('past-sets-fade'),
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (r) => const LinearGradient(colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, 0.85, 1]).createShader(r),
-                      child: scroll,
-                    );
-                  }),
-                ),
-            ],
-          );
-        },
       ),
     );
   }
@@ -1368,29 +1294,9 @@ class _ExerciseText extends StatelessWidget {
   }
 }
 
-/// The fixed height of the card's body under the title (D79): LAST TIME and
-/// the info line. It stays the same after a set, so the card never jumps; a
-/// long last day scrolls up and down inside it.
-const pastLineHeight = 26.0;
-const pastDateWidth = 46.0;
-const maxPastDays = 5;
-/// The room kept for the tag row (two chip lines) when the past days are counted.
-const tagsReserve = 80.0;
-
 /// The room of the weight strip (D84) when a card has none (a bodyweight
 /// move, COPY A PAST DAY, OPEN CHALK): the panel keeps one height.
 const stripRoom = 81.0;
-
-/// "19 NOV": the day of a last-time date (yyyy-MM-dd).
-String lastDateText(String date) {
-  final d = parseDateKey(date);
-  return '${d.day} ${t('date.month.${d.month}')}'.toUpperCase();
-}
-
-/// The sets of a last day as "102×4 · 72×12"; with no values at all (a
-/// bodyweight move) "3 SETS".
-String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) =>
-    last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(' · ');
 
 /// The ink of a quiet card icon (edit, trash, star): [dark]
 /// alpha in the dark theme, a stronger [light] alpha in the light theme,
