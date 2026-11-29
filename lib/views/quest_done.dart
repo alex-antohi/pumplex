@@ -75,7 +75,10 @@ class _QuestDoneButtonState extends State<QuestDoneButton> with SingleTickerProv
         onTap: widget.onTap,
         child: SizedBox(
           height: 48, // the tap target (>= 44 dp) is the whole row height
-          child: Center(
+          child: Padding(
+            // A few dp above the bottom edge; the tap area stays the row.
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Center(
             child: AnimatedBuilder(
               animation: _pulse,
               builder: (context, child) => Transform.scale(scale: 1 + 0.06 * _pulse.value, child: child),
@@ -89,6 +92,7 @@ class _QuestDoneButtonState extends State<QuestDoneButton> with SingleTickerProv
                   child: Text(t('questDone.button'), maxLines: 1, style: display(14, fg).copyWith(letterSpacing: 1)),
                 ),
               ),
+            ),
             ),
           ),
         ),
@@ -124,10 +128,10 @@ Future<void> showQuestDoneSheet(BuildContext context, LogStore store) async {
               children: [
                 Text(q != null ? t('questDone.keepTitle') : t('questDone.saveTitle'), style: display(22, p.ink)),
                 const SizedBox(height: 6),
-                Text(q != null ? planDayLabel(q) : planKindLabel(kind), style: display(16, p.lime)),
+                Text(q != null ? planDayLabel(q) : planKindLabel(kind), style: display(16, p.accentText(p.lime))),
                 const SizedBox(height: 14),
                 if (full)
-                  Text(t('questDone.full'), key: const ValueKey('quest-plan-full'), style: display(16, p.orange))
+                  Text(t('questDone.full'), key: const ValueKey('quest-plan-full'), style: display(16, p.accentText(p.orange)))
                 else if (q != null)
                   action('quest-keep', t('questDone.keep'), () {
                     store.keepTodayInQuest();

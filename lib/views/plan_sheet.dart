@@ -190,6 +190,7 @@ class _PlanSheetState extends State<PlanSheet> {
                   key: ValueKey('plan-kind-$i'),
                   label: planDayLabel(d),
                   color: p.lime,
+                  fit: true,
                   onTap: () => setState(() => _openId = open ? null : d.id),
                 ),
               ),
@@ -199,24 +200,28 @@ class _PlanSheetState extends State<PlanSheet> {
                 child: Pressable(
                   key: ValueKey('plan-remove-$i'),
                   onTap: _days.length > 1 ? () => _remove(d) : null,
-                  child: Opacity(
-                    opacity: _days.length > 1 ? 1 : 0.35,
-                    child: SizedBox(width: 48, height: 48, child: Center(child: Text('✕', style: display(20, p.ink)))),
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Center(
+                      child: Icon(Icons.close, size: 24, color: _days.length > 1 ? p.ink : p.inkHint.withValues(alpha: 0.45)),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
           if (open) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 for (final k in dayKinds)
                   _Chip(
                     key: ValueKey('plan-pick-$i-$k'),
                     label: planKindLabel(k),
+                    compact: true,
                     color: k == d.kind ? p.pink : p.sky,
                     onTap: () => _setKind(d, k),
                   ),
@@ -232,12 +237,18 @@ class _PlanSheetState extends State<PlanSheet> {
 
 /// A chip button with a tap target of at least 44 dp.
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false});
+  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.fit = false});
 
   final String label;
   final Color color;
   final VoidCallback onTap;
   final bool wide;
+
+  /// Smaller text and padding (the kind picker): the chips share a line.
+  final bool compact;
+
+  /// One line that shrinks to fit, not a wrap.
+  final bool fit;
 
   @override
   Widget build(BuildContext context) {
@@ -249,14 +260,23 @@ class _Chip extends StatelessWidget {
         child: Container(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
           width: wide ? double.infinity : null,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 6),
+          alignment: wide || fit ? Alignment.center : null,
           decoration: BoxDecoration(
             color: color,
             border: Border.all(color: p.ink, width: 3),
             boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
           ),
-          child: Text(label.toUpperCase(), textAlign: TextAlign.center, style: display(14, buttonText(p, color)).copyWith(letterSpacing: 1)),
+          child: () {
+            final text = Text(
+              label.toUpperCase(),
+              textAlign: TextAlign.center,
+              maxLines: fit ? 1 : null,
+              // Line height room: an accent (Â, Î) must not touch the line above.
+              style: display(compact ? 12 : 14, buttonText(p, color)).copyWith(letterSpacing: compact ? 0.5 : 1, height: 1.3),
+            );
+            return fit ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
+          }(),
         ),
       ),
     );
@@ -308,10 +328,23 @@ class _PasteSheetState extends State<_PasteSheet> {
     final days = read == null ? const <PlanDay>[] : _toDays(read);
     OutlineInputBorder border(double w) =>
         OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: p.ink, width: w));
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(14, 14, 14, 14 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(
+    final mq = MediaQuery.of(context);
+    final keyboard = mq.viewInsets.bottom;
+    // The sheet never grows past the screen: the text and the preview scroll,
+    // READ IT and USE THIS PLAN stay pinned at the bottom, above the keyboard.
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: mq.size.height - keyboard - mq.padding.top - 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+                  child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -337,13 +370,6 @@ class _PasteSheetState extends State<_PasteSheet> {
                 focusedBorder: border(4),
               ),
             ),
-            const SizedBox(height: 12),
-            BrutalButton(
-              key: const ValueKey('paste-read'),
-              color: p.sky,
-              onTap: _readIt,
-              child: Text(t('summary.planRead'), textAlign: TextAlign.center),
-            ),
             if (read != null) ...[
               const SizedBox(height: 14),
               if (days.isEmpty) Text(t('summary.planNothing'), key: const ValueKey('paste-nothing'), style: display(15, p.pink)),
@@ -366,14 +392,36 @@ class _PasteSheetState extends State<_PasteSheet> {
                     ],
                   ),
                 ),
-              if (days.isNotEmpty)
-                BrutalButton(
-                  key: const ValueKey('paste-use'),
-                  onTap: () => Navigator.pop(context, days),
-                  child: Text(t('summary.planUse'), textAlign: TextAlign.center),
-                ),
             ],
           ],
+        ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BrutalButton(
+                      key: const ValueKey('paste-read'),
+                      color: p.sky,
+                      onTap: _readIt,
+                      child: Text(t('summary.planRead'), textAlign: TextAlign.center),
+                    ),
+                    if (days.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      BrutalButton(
+                        key: const ValueKey('paste-use'),
+                        onTap: () => Navigator.pop(context, days),
+                        child: Text(t('summary.planUse'), textAlign: TextAlign.center),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

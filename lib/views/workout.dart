@@ -505,15 +505,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             if (sets > 0) ...[
               // A cap, not a Flexible: a Flexible would keep half the free room
               // and push + CHALK away from the right edge.
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.28),
-                child: _CountSlot(
+              SizedBox(
+                // A fixed slot: the dots do not move when the tag changes width.
+                width: MediaQuery.sizeOf(context).width * 0.26,
+                child: Align(alignment: Alignment.centerLeft, child: _CountSlot(
                   label: tn('sets', sets),
                   sets: sets,
                   pulse: _hitRun,
                   chip: sets > 0 && _chipId != null && _chipId == _current?.id,
                   onUndo: _undo,
-                ),
+                )),
               ),
               const SizedBox(width: 8),
             ],
@@ -533,13 +534,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             // COMPLETE QUEST: after the first set today, at the right end.
             if (widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0) ...[
               const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.36),
-                child: QuestDoneButton(
+              SizedBox(
+                width: MediaQuery.sizeOf(context).width * 0.34,
+                child: Align(alignment: Alignment.centerRight, child: QuestDoneButton(
                   done: _store.questDoneToday,
                   loud: _store.allTodayCardsHaveSets,
                   onTap: widget.onCompleteQuest!,
-                ),
+                )),
               ),
             ],
           ],
@@ -1246,20 +1247,21 @@ class _QuestCard extends StatelessWidget {
   /// The text of the plan link; null: EDIT PLAN.
   final String? editLabel;
 
-  static const _names = 5;
+  /// At least 5 names, up to 8 when the card has room.
+  static const _minNames = 5, _maxNames = 8;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     // No scroll (D65: only left / right): on a short card or with large
     // fonts the texts shrink to fit; ACCEPT keeps its 44 dp under them.
-    final info = Column(
+    Widget infoFor(int names) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Expanded(
+              Flexible(
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: FittedBox(
@@ -1276,14 +1278,17 @@ class _QuestCard extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: onEditPlan,
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44, minWidth: 44, maxWidth: 150),
+                      constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
                       child: Align(
                         alignment: Alignment.centerRight,
                         widthFactor: 1,
-                        child: Text(editLabel ?? t('today.quest.editPlan'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: mono(11, p.inkQuiet).copyWith(decoration: TextDecoration.underline)),
+                        // Never cut: it shrinks, it does not get an ellipsis.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(editLabel ?? t('today.quest.editPlan'),
+                              maxLines: 1,
+                              style: mono(11, p.inkQuiet).copyWith(decoration: TextDecoration.underline)),
+                        ),
                       ),
                     ),
                   ),
@@ -1296,9 +1301,9 @@ class _QuestCard extends StatelessWidget {
             child: ShadowTitle(title.toUpperCase(), textKey: const ValueKey('quest-title'), size: 28, shadowColor: p.orange, maxLines: 1),
           ),
           const SizedBox(height: 4),
-          for (final m in moves.take(_names))
-            Text('▪ ${displayName(m).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
-          if (moves.length > _names) Text(t('today.quest.more', {'n': moves.length - _names}), style: mono(11, p.inkQuiet)),
+          for (final m in moves.take(names))
+            Text('▪ ${displayName(m).toUpperCase()}', maxLines: 2, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
+          if (moves.length > names) Text(t('today.quest.more', {'n': moves.length - names}), style: mono(11, p.inkQuiet)),
           const SizedBox(height: 4),
           Text(joke, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(10.5, p.inkHint)),
         ],
@@ -1311,11 +1316,19 @@ class _QuestCard extends StatelessWidget {
         children: [
           Flexible(
             child: LayoutBuilder(
-              builder: (context, box) => FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.topLeft,
-                child: SizedBox(width: box.maxWidth, child: info),
-              ),
+              builder: (context, box) {
+                // The empty room under the moves: more names when it fits
+                // (a name may use 2 lines); never fewer than 5.
+                final ts = MediaQuery.textScalerOf(context).scale(1);
+                final line = 11.5 * ts * 1.4;
+                final fixed = 44 + (28 + 10.5) * ts * 1.4 + 16 + (11 + 10.5) * ts * 1.4;
+                final names = ((box.maxHeight - fixed) / (line * 1.5)).floor().clamp(_minNames, _maxNames);
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(width: box.maxWidth, child: infoFor(names)),
+                );
+              },
             ),
           ),
           const SizedBox(height: 8),
