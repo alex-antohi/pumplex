@@ -854,7 +854,7 @@ class LifterFxPainter extends CustomPainter {
 ///  - [bounce] 0..1: the old bounce on a look change.
 ///  - [breath] 0..3: steps 2 and 3 add one art pixel of height ([rows] tall).
 ///  - [flex] 0..1 (350 ms): squash, pump, settle.
-///  - [jump] 0..1 (760 ms): squat, leap out of view ([drop] dp up), fall in,
+///  - [jump] 0..1 (500 ms): squat, short hop ([drop] dp up), fall back,
 ///    landing squash. [px] is one art pixel in dp.
 ({double sx, double sy, double dy}) lifterPose({
   required double bounce,
@@ -895,14 +895,13 @@ class LifterFxPainter extends CustomPainter {
 
 (double, double, double) _jumpPose(double v, double drop) {
   if (v < 0.17) return (1.1, 0.86, 0); // anticipation squat
-  if (v < 0.40) {
-    final u = (v - 0.17) / 0.23; // leap: speeds up, out of view
-    return (0.92, 1.12, -drop * u * u);
+  if (v < 0.45) {
+    final u = (v - 0.17) / 0.28; // hop up, slows at the top
+    return (0.94, 1.1, -drop * (1 - (1 - u) * (1 - u)));
   }
-  if (v < 0.46) return (1, 1, -drop); // out of view
   if (v < 0.78) {
-    final u = (v - 0.46) / 0.32; // fall into the new scene
-    return (0.94, 1.1, -drop * (1 - u * u));
+    final u = (v - 0.45) / 0.33; // fall back, speeds up
+    return (0.96, 1.06, -drop * (1 - u * u));
   }
   if (v < 0.86) return (1.14, 0.86, 0); // landing squash
   if (v < 0.93) return (1.05, 0.96, 0);

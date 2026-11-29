@@ -899,7 +899,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                                         excludeFromSemantics: true,
                                         errorBuilder: (_, _, _) => SizedBox(height: 160 * l.scale),
                                       ),
-                                      AreaScene(art: areaArt[a.id]!, scale: l.scale),
+                                      AreaScene(art: areaArt[a.id]!, scale: l.scale, loops: true),
                                     ],
                                   ),
                                 ),

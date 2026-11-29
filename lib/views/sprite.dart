@@ -234,9 +234,9 @@ class _CharacterSpriteState extends State<CharacterSprite>
     duration: const Duration(milliseconds: 260),
   );
 
-  /// The flex on a new set (350 ms) and the area-swap jump (760 ms).
+  /// The flex on a new set (350 ms) and the area-swap jump (500 ms).
   late final _flex = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
-  late final _jump = AnimationController(vsync: this, duration: const Duration(milliseconds: 760));
+  late final _jump = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
 
   /// The breath: step 0..3 of a 3 s loop (rest, rest, up, up). A Timer, not a
   /// ticker: no frames are scheduled between the steps.
@@ -366,7 +366,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
                     breath: _breath.value,
                     rows: rows,
                     px: s,
-                    drop: MediaQuery.sizeOf(context).height,
+                    drop: rows * s * 0.35,
                   );
                   return Transform(
                     key: const ValueKey('lifter-body'),

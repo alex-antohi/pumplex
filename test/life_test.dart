@@ -100,7 +100,7 @@ void main() {
     expect(_body(t).entry(0, 0), 1.0);
   });
 
-  testWidgets('area swap: the lifter jumps out of view and lands in the new area', (t) async {
+  testWidgets('area swap: the lifter makes a short hop and lands in the new area', (t) async {
     var area = 'riptide';
     late StateSetter set;
     await t.pumpWidget(StatefulBuilder(builder: (c, s) {
@@ -109,17 +109,17 @@ void main() {
     }));
     await t.pump(const Duration(milliseconds: 10));
     final rest = _top(t);
+    final bodyH = t.getSize(find.byKey(const ValueKey('lifter-body'))).height;
     set(() => area = 'arcade');
     LifterFx.jump.value++;
     await t.pump();
-    await t.pump(const Duration(milliseconds: 100)); // squat
-    expect(_top(t), closeTo(rest, 20)); // the squat stays on the ground
-    await t.pump(const Duration(milliseconds: 230)); // flying up
-    expect(_top(t), lessThan(rest - 200));
-    await t.pump(const Duration(milliseconds: 100)); // out of view
-    expect(_top(t), lessThan(rest - 700));
-    await t.pump(const Duration(milliseconds: 330)); // landed, squash
-    await t.pump(const Duration(milliseconds: 400));
+    var maxUp = 0.0;
+    for (var i = 0; i < 12; i++) {
+      await t.pump(const Duration(milliseconds: 50)); // 600 ms in all
+      maxUp = max(maxUp, rest - _top(t));
+    }
+    expect(maxUp, greaterThan(bodyH * 0.2));
+    expect(maxUp, lessThanOrEqualTo(bodyH * 0.4), reason: 'a short hop, inside the scene');
     expect(_top(t), closeTo(rest, 1));
     expect(_body(t).entry(1, 1), 1.0);
     expect(t.widget<AreaScene>(find.byType(AreaScene)).art.id, 'arcade');

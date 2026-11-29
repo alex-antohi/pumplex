@@ -21,11 +21,11 @@ import 'package:gym_app/views/area_life.dart';
 import 'package:gym_app/views/area_loops.dart';
 import 'package:gym_app/views/area_scene.dart';
 
-Widget _scene(String area, {VoidCallback? onHit, bool still = false}) => MaterialApp(
+Widget _scene(String area, {VoidCallback? onHit, bool still = false, bool loops = false}) => MaterialApp(
       theme: pumplexTheme(Brightness.dark),
       home: MediaQuery(
         data: MediaQueryData(size: const Size(400, 800), disableAnimations: still),
-        child: AreaScene(art: areaArt[area]!, scale: 2, onHit: onHit),
+        child: AreaScene(art: areaArt[area]!, scale: 2, onHit: onHit, loops: loops),
       ),
     );
 
@@ -100,6 +100,26 @@ void main() {
     });
   }
 
+  testWidgets('area selection card (loops: true) paints loops with LifeFx on, none off, stays unhittable', (t) async {
+    await t.pumpWidget(_scene('riptide', loops: true));
+    final f = find.byKey(const ValueKey('scene-loops-riptide'));
+    expect(f, findsOneWidget);
+    final p = t.widget<CustomPaint>(f).painter! as SceneLoopPainter;
+    final f0 = p.frame.value;
+    await t.pump(const Duration(milliseconds: 1000));
+    expect(p.frame.value, f0 + loopFps);
+    expect(find.byKey(const ValueKey('life-layer-riptide')), findsNothing, reason: 'no critters');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1)); // timer stopped on dispose
+    await t.pumpWidget(_scene('riptide', loops: true, still: true));
+    expect(f, findsNothing);
+    await t.pumpWidget(const SizedBox());
+    LifeFx.enabled = false;
+    await t.pumpWidget(_scene('riptide', loops: true));
+    expect(f, findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a still card (no onHit) has no loops, and LifeFx off has none', (t) async {
     await t.pumpWidget(_scene('riptide'));
     expect(find.byKey(const ValueKey('scene-loops-riptide')), findsNothing);
@@ -152,3 +172,4 @@ void main() {
     expect(t.takeException(), isNull);
   });
 }
+

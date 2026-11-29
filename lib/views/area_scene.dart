@@ -91,6 +91,7 @@ class AreaScene extends StatefulWidget {
     this.onUndo,
     this.hitLabel = '',
     this.ink,
+    this.loops = false,
   });
 
   final AreaArt art;
@@ -118,6 +119,9 @@ class AreaScene extends StatefulWidget {
 
   /// The mark colour of the first lap (D110); null: the area's own look.
   final Color? ink;
+
+  /// Draw the always-running loops on a still card (no critters, no taps).
+  final bool loops;
 
   @override
   State<AreaScene> createState() => _AreaSceneState();
@@ -267,7 +271,7 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
                   _img(a.floor, a.floorPos, Size(sceneSize.width, sceneSize.height - a.floorPos.dy)),
                   _img(a.shadow, a.shadowPos, Size(46, 5)),
                   // Loops and critters: only on a live scene, never on a still picture.
-                  if (widget.onHit != null) SceneLoopsLayer(key: ValueKey('loops-layer-${a.id}'), areaId: a.id, scale: s),
+                  if (widget.onHit != null || widget.loops) SceneLoopsLayer(key: ValueKey('loops-layer-${a.id}'), areaId: a.id, scale: s),
                   if (widget.onHit != null) AmbientLayer(key: ValueKey('life-layer-${a.id}'), areaId: a.id, scale: s),
                   if (!a.marksOverObject) ...marks,
                   Positioned(left: a.objectPos.dx * s, top: a.objectPos.dy * s, child: object),
