@@ -54,6 +54,8 @@ class PlanSheet extends StatefulWidget {
 class _PlanSheetState extends State<PlanSheet> {
   late List<PlanDay> _days;
   String? _openId; // the day whose kind chips are open
+  String? _varOpen; // '<day id>/<move index>' whose variation chips are open
+  static const _maxMoves = 12;
 
   @override
   void initState() {
@@ -161,6 +163,126 @@ class _PlanSheetState extends State<PlanSheet> {
     );
   }
 
+  /// The day's moves now (its template, or the kind's default).
+  List<String> _ids(PlanDay d) => widget.store.questTemplate(d);
+
+  /// Stores [ids] as [d]'s moves; 0 moves is back to the kind's default.
+  void _setIds(PlanDay d, List<String> ids) => setState(() {
+        _days = [
+          for (final x in _days)
+            x.id == d.id ? (ids.isEmpty ? x.copyWith(clearExercises: true) : x.copyWith(exercises: ids)) : x
+        ];
+      });
+
+  void _swapMove(PlanDay d, int j, String id) {
+    final ids = List.of(_ids(d));
+    if (ids.contains(id)) return;
+    ids[j] = id;
+    _setIds(d, ids);
+  }
+
+  void _removeMove(PlanDay d, int j) {
+    _varOpen = null;
+    _setIds(d, List.of(_ids(d))..removeAt(j));
+  }
+
+  void _shiftMove(PlanDay d, int j, int by) {
+    final ids = List.of(_ids(d));
+    final k = j + by;
+    if (k < 0 || k >= ids.length) return;
+    final x = ids[j];
+    ids[j] = ids[k];
+    ids[k] = x;
+    _varOpen = null;
+    _setIds(d, ids);
+  }
+
+  Future<void> _addMove(PlanDay d) async {
+    final p = Pal.of(context);
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: p.bg,
+      shape: Border(top: BorderSide(color: p.ink, width: 4)),
+      builder: (_) => _MovePicker(store: widget.store, avoid: _ids(d).toSet()),
+    );
+    if (id == null || !mounted) return;
+    final cur = _days.where((x) => x.id == d.id).firstOrNull;
+    if (cur == null) return;
+    final ids = List.of(_ids(cur));
+    if (ids.length >= _maxMoves || ids.contains(id)) return;
+    _setIds(cur, [...ids, id]);
+  }
+
+  List<Widget> _moveRows(Pal p, int i, PlanDay d) {
+    final ids = _ids(d);
+    Widget icon(String key, IconData ic, String label, VoidCallback? onTap) => Semantics(
+          button: true,
+          label: label,
+          child: Pressable(
+            key: ValueKey(key),
+            onTap: onTap,
+            child: SizedBox(width: 44, height: 44, child: Center(child: Icon(ic, size: 22, color: onTap == null ? p.inkQuiet : p.ink))),
+          ),
+        );
+    final out = <Widget>[];
+    for (final (j, id) in ids.indexed) {
+      final e = exerciseCatalog.byId[id];
+      final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(id)];
+      final vars = [
+        for (final v in g?.variants ?? const <CatalogExercise>[])
+          if (v.id == id || widget.store.fitsMyGear(v)) v
+      ];
+      final key = '${d.id}/$j';
+      final vOpen = _varOpen == key;
+      out.add(Container(
+        key: ValueKey('plan-move-$i-$j'),
+        margin: const EdgeInsets.only(bottom: 4, right: 6),
+        padding: const EdgeInsets.only(left: 8),
+        decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 3)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text((e == null ? id : displayName(e)).toUpperCase(), style: display(13, p.ink).copyWith(height: 1.3)),
+                ),
+                if (vars.length > 1)
+                  icon('plan-var-$i-$j', Icons.tune, t('plan.variation'), () => setState(() => _varOpen = vOpen ? null : key)),
+                icon('plan-up-$i-$j', Icons.arrow_upward, t('today.moveEarlier'), j > 0 ? () => _shiftMove(d, j, -1) : null),
+                icon('plan-down-$i-$j', Icons.arrow_downward, t('today.moveLater'), j < ids.length - 1 ? () => _shiftMove(d, j, 1) : null),
+                icon('plan-rm-move-$i-$j', Icons.close, t('today.removeYes'), () => _removeMove(d, j)),
+              ],
+            ),
+            if (vOpen) ...[
+              Shout(t('plan.variation'), color: p.inkSoft, size: 11),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 8),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final v in vars)
+                      _Chip(
+                        key: ValueKey('plan-vpick-$i-$j-${v.id}'),
+                        label: displayName(v),
+                        compact: true,
+                        color: v.id == id ? p.pink : p.sky,
+                        onTap: () => _swapMove(d, j, v.id),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ));
+    }
+    return out;
+  }
+
   Widget _dayRow(Pal p, int i, PlanDay d) {
     final open = _openId == d.id;
     final n = d.exercises?.length;
@@ -232,7 +354,15 @@ class _PlanSheetState extends State<PlanSheet> {
                   ),
               ],
             ),
+            const SizedBox(height: 8),
+            Shout(t('plan.moves'), color: p.inkSoft, size: 12),
             const SizedBox(height: 4),
+            ..._moveRows(p, i, d),
+            if (_ids(d).length < _maxMoves)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, right: 6, bottom: 4),
+                child: _Chip(key: ValueKey('plan-add-move-$i'), label: t('plan.addMove'), color: p.orange, wide: true, onTap: () => _addMove(d)),
+              ),
           ],
         ],
       ),
@@ -282,6 +412,91 @@ class _Chip extends StatelessWidget {
             );
             return fit ? FittedBox(fit: BoxFit.scaleDown, child: text) : text;
           }(),
+        ),
+      ),
+    );
+  }
+}
+
+/// ADD MOVE: a search field and the catalog moves that fit the gear. Pops
+/// the picked exercise id.
+class _MovePicker extends StatefulWidget {
+  const _MovePicker({required this.store, required this.avoid});
+
+  final LogStore store;
+  final Set<String> avoid;
+
+  @override
+  State<_MovePicker> createState() => _MovePickerState();
+}
+
+class _MovePickerState extends State<_MovePicker> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final q = _q.trim().toLowerCase();
+    final list = <CatalogExercise>[];
+    for (final g in exerciseCatalog.groups) {
+      for (final v in g.variants) {
+        if (widget.avoid.contains(v.id) || !widget.store.fitsMyGear(v)) continue;
+        if (q.isNotEmpty && !displayName(v).toLowerCase().contains(q) && !v.name.toLowerCase().contains(q)) continue;
+        list.add(v);
+        if (q.isEmpty) break; // no search: one per move
+      }
+      if (list.length >= 60) break;
+    }
+    OutlineInputBorder border(double w) =>
+        OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: p.ink, width: w));
+    final mq = MediaQuery.of(context);
+    final h = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 40;
+    return Padding(
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: SafeArea(
+        child: SizedBox(
+          height: h < 200 ? 200 : h,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(alignment: Alignment.centerLeft, child: Tag(t('plan.addMove'), bg: p.lime, fg: p.on, size: 18)),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const ValueKey('move-search'),
+                  style: mono(14, p.ink),
+                  onChanged: (s) => setState(() => _q = s),
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(Icons.search, color: p.ink),
+                    filled: true,
+                    fillColor: p.panel,
+                    border: border(3),
+                    enabledBorder: border(3),
+                    focusedBorder: border(4),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (final v in list)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6, right: 4),
+                          child: _Chip(
+                            key: ValueKey('move-pick-${v.id}'),
+                            label: displayName(v),
+                            color: p.sky,
+                            wide: true,
+                            onTap: () => Navigator.pop(context, v.id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
