@@ -9,6 +9,7 @@ import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'area_life.dart';
 import 'carousel.dart';
 import 'profile.dart';
 import 'setup.dart';
@@ -101,7 +102,12 @@ class LifterEditor extends StatelessWidget {
           classId: classId,
           editing: true,
           buttons: false,
-          onPick: onArea,
+          onPick: (id) {
+            // The lifter jumps out of the old area and lands in the new one
+            // (the same jump as in the setup flow, main.dart).
+            if (id != areaId) LifterFx.jump.value++;
+            onArea(id);
+          },
           inkRow: inkRow,
           onBack: () {},
           onNext: () {},
