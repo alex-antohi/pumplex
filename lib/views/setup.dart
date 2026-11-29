@@ -9,9 +9,13 @@ import 'package:flutter/material.dart';
 import '../game/area_art.dart';
 import '../game/content.dart';
 import '../game/model.dart';
+import '../game/plan.dart';
 import '../game/rules.dart';
 import '../i18n.dart';
+import '../labels.dart' show planDayLabel;
 import '../pumplex.dart';
+import '../store.dart';
+import 'plan_sheet.dart';
 import 'area_scene.dart';
 import 'carousel.dart';
 import 'sprite.dart';
@@ -994,10 +998,11 @@ class _AreaText extends StatelessWidget {
 
 // ----------------------------------------------------------------- summary
 
-class SummaryView extends StatelessWidget {
+class SummaryView extends StatefulWidget {
   const SummaryView({
     super.key,
     required this.stage,
+    required this.store,
     required this.classId,
     required this.difficultyId,
     required this.areaId,
@@ -1008,6 +1013,7 @@ class SummaryView extends StatelessWidget {
   });
 
   final Rect stage;
+  final LogStore store;
   final String classId, difficultyId, areaId;
 
   /// Changing an existing profile from the menu (not the first launch).
@@ -1015,18 +1021,38 @@ class SummaryView extends StatelessWidget {
 
   /// Jump back to a step: 0 character, 1 class and difficulty, 2 area.
   final ValueChanged<int> onEdit;
-  final VoidCallback onBack, onGo;
+  final VoidCallback onBack;
+
+  /// GO. On the first setup it gets the lifter's own plan, or null for
+  /// BUILD ME ONE (the caller builds the starter cycle).
+  final ValueChanged<Plan?> onGo;
+
+  @override
+  State<SummaryView> createState() => _SummaryViewState();
+}
+
+class _SummaryViewState extends State<SummaryView> {
+  /// The plan from I HAVE MY OWN; null: BUILD ME ONE.
+  Plan? _own;
+
+  Future<void> _pickOwn() async {
+    final plan = await showPlanSheet(context, widget.store, initial: _own);
+    if (!mounted) return;
+    setState(() => _own = plan == null || plan.days.isEmpty ? null : plan);
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final cls = classById(classId);
-    final d = difficulties[difficultyIndex(difficultyId)];
-    final a = areaById(areaId);
+    final cls = classById(widget.classId);
+    final d = difficulties[difficultyIndex(widget.difficultyId)];
+    final a = areaById(widget.areaId);
     final color = classColor(p, cls.id);
+    final onEdit = widget.onEdit;
+    final plan = widget.store.plan;
     return Column(
       children: [
-        SizedBox(height: stage.bottom + 10),
+        SizedBox(height: widget.stage.bottom + 10),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 24, 8),
@@ -1044,22 +1070,98 @@ class SummaryView extends StatelessWidget {
                       _SummaryRow(label: t('label.gear'), value: cls.equipment, color: p.sky, onTap: () => onEdit(1)),
                       _SummaryRow(label: t('label.difficulty'), value: d.name, color: p.pink, onTap: () => onEdit(1)),
                       _SummaryRow(label: t('label.area'), value: a.name, color: p.orange, onTap: () => onEdit(2)),
+                      if (widget.editing)
+                        _SummaryRow(
+                          key: const ValueKey('summary-plan'),
+                          label: t('summary.planRow'),
+                          value: plan == null ? t('summary.planNone') : plan.days.map(planDayLabel).join(' / '),
+                          color: p.lime,
+                          onTap: () async {
+                            await editPlan(context, widget.store);
+                            if (mounted) setState(() {});
+                          },
+                        ),
                     ],
                   ),
                 ),
               ),
+              if (!widget.editing) ...[
+                const SizedBox(height: 16),
+                Center(child: Shout(t('summary.planAsk'), color: p.ink, size: 15)),
+                const SizedBox(height: 8),
+                _PlanChoice(
+                  key: const ValueKey('plan-build'),
+                  label: t('summary.planBuild'),
+                  selected: _own == null,
+                  color: p.lime,
+                  onTap: () => setState(() => _own = null),
+                ),
+                const SizedBox(height: 10),
+                _PlanChoice(
+                  key: const ValueKey('plan-own'),
+                  label: _own == null
+                      ? t('summary.planOwn')
+                      : _own!.days.length == 1
+                          ? t('summary.planMineOne')
+                          : t('summary.planMine', {'n': _own!.days.length}),
+                  selected: _own != null,
+                  color: p.sky,
+                  onTap: _pickOwn,
+                ),
+              ],
             ],
           ),
         ),
-        _Nav(onBack: onBack, next: editing ? t('nav.save') : t('nav.go'), onNext: onGo),
+        _Nav(
+          onBack: widget.onBack,
+          next: widget.editing ? t('nav.save') : t('nav.go'),
+          onNext: () => widget.onGo(_own),
+        ),
       ],
+    );
+  }
+}
+
+/// One of the two big plan choices of the setup summary (at least 56 dp).
+class _PlanChoice extends StatelessWidget {
+  const _PlanChoice({super.key, required this.label, required this.selected, required this.color, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? color : p.panel,
+            border: Border.all(color: p.ink, width: selected ? 4 : 3),
+            boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(5, 5))] : null,
+          ),
+          child: Text(
+            label.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: display(18, selected ? buttonText(p, color) : p.ink).copyWith(letterSpacing: 1),
+          ),
+        ),
+      ),
     );
   }
 }
 
 /// One summary line: the label, the value, the edit icon. Tap: that step.
 class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.label, required this.value, required this.color, required this.onTap});
+  const _SummaryRow({super.key, required this.label, required this.value, required this.color, required this.onTap});
 
   final String label, value;
   final Color color;
