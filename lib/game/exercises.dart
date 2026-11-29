@@ -47,6 +47,7 @@ class CatalogExercise {
     this.pattern,
     this.nick,
     this.aliases = const [],
+    this.madeFrom,
   })  : isMove = base != null,
         base = base ?? name;
 
@@ -93,6 +94,12 @@ class CatalogExercise {
 
   /// Old ids that now mean this exercise (merged or removed, D90).
   final List<String> aliases;
+
+  /// A made-up variant (a combination the list lacks, see [madeUpVariant]):
+  /// the id of the nearest real variant it was copied from. Null: a real one.
+  final String? madeFrom;
+
+  bool get made => madeFrom != null;
 
   factory CatalogExercise.fromJson(Map<String, dynamic> j) => CatalogExercise(
         id: j['id'] as String,
@@ -207,7 +214,12 @@ class ExerciseCatalog {
       // Rings/TRX counts as one modifier more (D90 step 2): a ring lift is
       // the bodyweight lift made harder, never the card's first.
       int plain(CatalogExercise e) => e.mods.length + (e.mods['equip'] == 'Rings' ? 1 : 0);
-      list.sort((a, b) => plain(a) != plain(b) ? plain(a) - plain(b) : a.name.length - b.name.length);
+      // A made-up variant never comes first: the card's default is a real one.
+      list.sort((a, b) => a.made != b.made
+          ? (a.made ? 1 : -1)
+          : plain(a) != plain(b)
+              ? plain(a) - plain(b)
+              : a.name.length - b.name.length);
       final g = list.length == 1 && !list.single.isMove
           ?ExerciseGroup(list.single.id, list.single.name, list)
           : ExerciseGroup('move:${list.first.base.toLowerCase()}', list.first.base, list);
@@ -384,39 +396,126 @@ int nameForm(String? form) => switch (form) {
       _ => 0,
     };
 
-/// What a modifier chip picks (D57): the exercise, and whether it keeps
-/// all of [current]'s other modifiers (`exact`). The equipment row may
-/// change the others; every other row stays within [current]'s equipment
-/// when it can, else it goes to the near variant of another equipment.
-/// Null: no exercise of [g] has that value.
-({CatalogExercise v, bool exact})? chipTarget(ExerciseGroup g, CatalogExercise current, String axis, String? value) {
-  // The chips of a card never change (all axes, all values), so a value that
-  // only another equipment has still picks a near variant (it is "not exact").
-  final v = pickVariant(g, current, axis, value, sameEquip: axis != 'equip') ?? pickVariant(g, current, axis, value);
-  if (v == null) return null;
-  final exact = axis == 'equip' || modifierAxes.every((a) => a.id == axis || v.mods[a.id] == current.mods[a.id]);
-  return (v: v, exact: exact);
+/// The exercise a modifier chip picks (R3: every combination is open).
+/// [axis] gets [value] (null: no value) and every other modifier of
+/// [current] stays as it is. When [g] has that combination, it is that
+/// exercise; when not, it is a made-up variant ([madeUpVariant]). The name
+/// is composed with [look] (key -> text, as [composeName]).
+CatalogExercise chipVariant(ExerciseGroup g, CatalogExercise current, String axis, String? value,
+    {String? Function(String key)? look}) {
+  final want = <String, String>{
+    for (final a in modifierAxes)
+      if ((a.id == axis ? value : current.mods[a.id]) case final v?) a.id: v,
+  };
+  for (final v in g.variants) {
+    if (_sameMods(v.mods, want)) return v;
+  }
+  return madeUpVariant(g, want, look: look);
 }
 
-/// The exercise of [g] to show for the chosen [value] on [axis], keeping as
-/// many of [current]'s other modifiers as it can (and its equipment, with
-/// [sameEquip]). Null: no such variant.
-CatalogExercise? pickVariant(ExerciseGroup g, CatalogExercise current, String axis, String? value, {bool sameEquip = false}) {
-  CatalogExercise? best;
-  var bestScore = -1;
-  for (final v in g.variants) {
-    if (v.mods[axis] != value) continue;
-    if (sameEquip && v.mods['equip'] != current.mods['equip']) continue;
-    var score = 0;
-    for (final a in modifierAxes) {
-      if (a.id != axis && v.mods[a.id] == current.mods[a.id]) score++;
-    }
-    if (score > bestScore) {
-      best = v;
-      bestScore = score;
+bool _sameMods(Map<String, String> a, Map<String, String> b) => modifierAxes.every((x) => a[x.id] == b[x.id]);
+
+/// The id of a made-up variant: the move's base and the modifier values in
+/// the catalog's axis order, lower case, joined by `|` (variationId in
+/// tools/exercise_names.mjs).
+String madeUpId(String base, Map<String, String> mods) =>
+    [base, for (final a in modifierAxes) if (mods[a.id] != null) mods[a.id]!].join('|').toLowerCase();
+
+/// A variant of [g] that the list lacks, with modifiers [want]: the fields
+/// (muscle, category, pattern, score, rank ...) of the nearest real variant
+/// (the most modifiers in common; the simplest first), the equipment of the
+/// value of `equip`. The name is composed from the move and the modifier
+/// labels like a real variant's ([composeName], with [look]). [nearest]
+/// fixes the variant to copy (when a saved record is rebuilt).
+CatalogExercise madeUpVariant(ExerciseGroup g, Map<String, String> want,
+    {String? Function(String key)? look, CatalogExercise? nearest, ExerciseCatalog? catalog}) {
+  final real = [for (final v in g.variants) if (!v.made && !v.id.startsWith('custom_')) v];
+  final pool = real.isEmpty ? g.variants : real;
+  var from = nearest ?? pool.first;
+  if (nearest == null) {
+    var best = -1;
+    for (final v in pool) {
+      final score = modifierAxes.where((a) => v.mods[a.id] == want[a.id]).length;
+      if (score > best) {
+        best = score;
+        from = v;
+      }
     }
   }
-  return best;
+  final equip = want['equip'];
+  final equipment = [...g.variants, ...(catalog ?? exerciseCatalog).all]
+          .where((v) => !v.made && v.mods['equip'] == equip && (equip != null || v.isMove))
+          .map((v) => v.equipment)
+          .firstOrNull ??
+      (equip == null ? 'body only' : equip.toLowerCase());
+  CatalogExercise build(String name) => CatalogExercise(
+        id: madeUpId(from.base, want),
+        name: name,
+        category: from.category,
+        equipment: equipment,
+        score: from.score,
+        force: from.force,
+        mechanic: from.mechanic,
+        muscle: from.muscle,
+        base: from.base,
+        mods: Map.unmodifiable(want),
+        rank: from.rank,
+        pattern: from.pattern,
+        madeFrom: from.id,
+      );
+  return build(composeName(build(from.base), g, look ?? (_) => null));
+}
+
+/// A made-up variant as kept on the phone (`made_variants_v1`): its id, the
+/// id of the nearest real variant, and its modifiers.
+class MadeVariant {
+  const MadeVariant(this.id, this.from, this.mods);
+
+  factory MadeVariant.of(CatalogExercise e) => MadeVariant(e.id, e.madeFrom!, Map.of(e.mods));
+
+  final String id, from;
+  final Map<String, String> mods;
+
+  Map<String, Object?> toJson() => {'id': id, 'from': from, 'mods': mods};
+
+  static MadeVariant? tryParse(Object? j) {
+    if (j is! Map || j['id'] is! String || j['from'] is! String || j['mods'] is! Map) return null;
+    return MadeVariant(j['id'] as String, j['from'] as String, {
+      for (final e in (j['mods'] as Map).entries)
+        if (e.key is String && e.value is String) e.key as String: e.value as String,
+    });
+  }
+}
+
+/// [base] with the made-up variants of [records] rebuilt (older ones taken
+/// out first). A record whose id the real list has, or whose nearest
+/// variant is gone, adds nothing.
+ExerciseCatalog catalogWithMade(ExerciseCatalog base, List<MadeVariant> records, {String? Function(String key)? look}) {
+  final real = [for (final e in base.all) if (!e.made) e];
+  final cat = ExerciseCatalog(real);
+  final out = <CatalogExercise>[];
+  for (final r in records) {
+    final from = cat.byId[cat.resolveId(r.from)];
+    final g = from == null ? null : cat.groupOf(from.id);
+    if (g == null || cat.byId.containsKey(r.id) || cat.aliasOf.containsKey(r.id) || out.any((o) => o.id == r.id)) continue;
+    final m = madeUpVariant(g, r.mods, look: look, nearest: from, catalog: cat);
+    out.add(CatalogExercise(
+      id: r.id,
+      name: m.name,
+      category: m.category,
+      equipment: m.equipment,
+      score: m.score,
+      force: m.force,
+      mechanic: m.mechanic,
+      muscle: m.muscle,
+      base: m.base,
+      mods: m.mods,
+      rank: m.rank,
+      pattern: m.pattern,
+      madeFrom: from!.id,
+    ));
+  }
+  return out.isEmpty ? cat : ExerciseCatalog([...real, ...out]);
 }
 
 // ---------------------------------------------------------------- class
