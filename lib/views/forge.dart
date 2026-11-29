@@ -499,11 +499,10 @@ class _ForgeScreenState extends State<ForgeScreen> {
     );
   }
 
-  /// BODY (one chip; a tap opens all parts) and its muscles. The chips look
+  /// BODY (a row of all parts) and its muscles. The chips look
   /// like the variation chips of the exercise cards.
   Widget _bodyAndMuscles(Pal p) {
     final part = bodyPartById(_body.$1)!;
-    final openBody = _open == 'body';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -514,25 +513,19 @@ class _ForgeScreenState extends State<ForgeScreen> {
           runSpacing: chipLineGap,
           children: [
             for (final b in bodyParts)
-              if (openBody || b.id == _body.$1)
-                PickChip(
-                  id: 'forge-body-${b.id}',
-                  label: openBody ? bodyPartLabel(b.id) : '${bodyPartLabel(b.id)} ▾',
-                  selected: _body.$1 == b.id,
-                  color: p.lime,
-                  line: 2,
-                  onTap: () => setState(() {
-                    if (!openBody) {
-                      _open = 'body';
-                      return;
-                    }
-                    _open = null;
-                    if (b.id != _body.$1) {
-                      _bodyPicked = true;
-                      _body = (b.id, b.muscles.first);
-                    }
-                  }),
-                ),
+              PickChip(
+                id: 'forge-body-${b.id}',
+                label: bodyPartLabel(b.id),
+                selected: _body.$1 == b.id,
+                color: p.lime,
+                line: 2,
+                onTap: () => setState(() {
+                  if (b.id != _body.$1) {
+                    _bodyPicked = true;
+                    _body = (b.id, b.muscles.first);
+                  }
+                }),
+              ),
           ],
         ),
         const SizedBox(height: 8),

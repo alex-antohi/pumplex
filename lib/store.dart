@@ -1044,6 +1044,7 @@ class LogStore extends ChangeNotifier {
   /// Whether exercise [id] logs weight and reps.
   bool isWeighted(String id) {
     final e = exerciseCatalog.byId[id];
+    if (forgedById(id)?.typedTool != null) return true; // a typed tool (gear other) loads a weight
     return e != null && e.category != 'cardio' && weightedEquipment.contains(e.equipment);
   }
 

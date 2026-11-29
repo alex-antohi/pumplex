@@ -173,4 +173,12 @@ void main() {
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
     expect(t.takeException(), isNull);
   });
+
+  test('a forged move with a typed tool is weighted; bodyweight and no tool are not', () async {
+    final store = await _store();
+    final typed = store.forge({'move.curl', typedWordKey('tool', 'sandbag')}, 'biceps', null);
+    final plain = store.forge({'move.curl'}, 'biceps', null);
+    expect(store.isWeighted(typed.id), isTrue);
+    expect(store.isWeighted(plain.id), isFalse);
+  });
 }

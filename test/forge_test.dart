@@ -214,6 +214,16 @@ void main() {
     // The name is Romanian, and the guess is the grip, not the chest.
     expect(t.widget<Text>(find.byKey(const ValueKey('forge-name'))).data, 'CĂRAT');
     expect(find.byKey(const ValueKey('forge-body-arms')), findsOneWidget);
+    // All body parts show at once as chips; a tap picks one and the MUSCLE row follows.
+    for (final b in bodyParts) {
+      expect(find.byKey(ValueKey('forge-body-${b.id}')), findsOneWidget);
+    }
+    await t.ensureVisible(find.byKey(const ValueKey('forge-body-legs')));
+    await t.tap(find.byKey(const ValueKey('forge-body-legs')));
+    await t.pump();
+    expect(find.byKey(const ValueKey('forge-muscle-forearms')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('forge-body-arms')));
+    await t.pump();
     expect(find.byKey(const ValueKey('forge-muscle-forearms')), findsOneWidget);
     // The hint shows at once, under the button; the MOVE slot is pink.
     final hint = find.byKey(const ValueKey('forge-need-move'));
