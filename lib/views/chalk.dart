@@ -205,14 +205,18 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final total = index.count(line);
         // The results view never opens with 0 matches.
         final open = _open || line.isEmpty || total == 0;
-        final count = cards.length;
         // The FORGE card, from the picked words (CHALK closes first).
         void forge() {
           final nav = Navigator.of(context)..pop();
           showForge(nav, store, line, onBackToChalk: () => showChalkSheet(nav.context, store));
         }
 
-        bool off(ChalkWord w) => !line.contains(w.key) && index.count(chalkToggle(line, w)) == 0;
+        // The folds never filter each other: a vibe word is greyed by the
+        // other vibe words only (the line without its move); a move tile is
+        // never hidden or greyed by a picked word.
+        final vibeLine = {for (final k in line) if (!k.startsWith('move.')) k};
+        bool off(ChalkWord w) => !line.contains(w.key) && index.count(chalkToggle(vibeLine, w)) == 0;
+        bool never(ChalkWord w) => false;
         // The two headers always show. The difficulty sets the order. One
         // open fold: its content has its own scroll under its header. Both
         // open: one scroll for the whole picker, so the top fold shows
@@ -235,7 +239,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
               )
             : _SayMove(
                 line: line,
-                hidden: off,
+                hidden: never,
                 removed: _removed,
                 addedBack: _addedBack,
                 editing: _edit,
@@ -257,7 +261,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
                     key: ValueKey('chalk-scroll-${vibe ? 'vibe' : 'move'}'),
                     builder: (controller) => SingleChildScrollView(
                       controller: controller,
-                      padding: const EdgeInsets.fromLTRB(0, 10, 4, 10),
+                      padding: const EdgeInsets.fromLTRB(0, 10, 14, 10),
                       child: content(vibe: vibe),
                     ),
                   ),
@@ -280,13 +284,13 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final Widget body = open
             ? Padding(
                 key: const ValueKey('chalk-tiles'),
-                padding: const EdgeInsets.fromLTRB(16, 4, 20, 8),
+                padding: const EdgeInsets.fromLTRB(16, 4, 6, 8),
                 child: _vibeOpen && _moveOpen
                     ? ChalkScroll(
                         key: const ValueKey('chalk-scroll-all'),
                         builder: (controller) => SingleChildScrollView(
                           controller: controller,
-                          padding: const EdgeInsets.only(right: 4),
+                          padding: const EdgeInsets.only(right: 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [section(vibe: _vibeFirst), const SizedBox(height: 8), section(vibe: !_vibeFirst)],
@@ -306,52 +310,17 @@ class _ChalkSheetState extends State<ChalkSheet> {
                 key: const ValueKey('chalk-results-view'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // The results header: back to the filters, the picked
-                  // words with x, the count.
+                  // The picked words with x (the back button is in the title row).
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 20, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Pressable(
-                              key: const ValueKey('chalk-filters'),
-                              shift: 2,
-                              onTap: () => setState(() => _open = true),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(minHeight: kChalkTap),
-                                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                  PxIcon('back', size: 16, color: p.ink),
-                                  const SizedBox(width: 6),
-                                  Shout(t('chalk.filters'), size: 14, color: p.ink),
-                                ]),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                tn('chalk.count', count),
-                                key: const ValueKey('chalk-subtitle'),
-                                textAlign: TextAlign.right,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: mono(11, p.inkSoft),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        _Loadout(line: line, onDrop: _drop),
-                      ],
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 20, 4),
+                    child: _Loadout(line: line, onDrop: _drop),
                   ),
                   Expanded(
                     child: ChalkScroll(
                       key: const ValueKey('chalk-results-scroll'),
                       builder: (controller) => SingleChildScrollView(
                         controller: controller,
-                        padding: const EdgeInsets.fromLTRB(16, 4, 20, 8),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 14, 8),
                         child: _LootCards(store: store, cards: cards, index: index, onForge: forge),
                       ),
                     ),
@@ -369,7 +338,25 @@ class _ChalkSheetState extends State<ChalkSheet> {
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 20, 6),
-                  child: Shout(t('chalk.title'), size: 22, color: p.ink),
+                  child: Row(
+                    children: [
+                      Expanded(child: Shout(t('chalk.title'), size: 22, color: p.ink)),
+                      if (!open)
+                        Pressable(
+                          key: const ValueKey('chalk-filters'),
+                          shift: 2,
+                          onTap: () => setState(() => _open = true),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: kChalkTap),
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                              PxIcon('back', size: 16, color: p.ink),
+                              const SizedBox(width: 6),
+                              Shout(t('chalk.filters'), size: 14, color: p.ink),
+                            ]),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 Expanded(
                   child: AnimatedSwitcher(
@@ -1172,7 +1159,7 @@ class _ChalkScrollState extends State<ChalkScroll> {
               Positioned(
                 key: const ValueKey('chalk-fade'),
                 left: 0,
-                right: 10,
+                right: 8,
                 bottom: 0,
                 height: 28,
                 child: IgnorePointer(

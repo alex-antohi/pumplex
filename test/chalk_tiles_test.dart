@@ -135,7 +135,7 @@ void main() {
     store.setChalk({'tool.kettlebell'});
     await _frames(t, 10);
     final filtered = tilesOf(_shown).length;
-    expect(filtered, lessThan(moves));
+    expect(filtered, moves); // the vibe words never hide a tile
     await t.tap(_edit);
     await _frames(t, 20);
     expect(tilesOf(_shown).length, moves);
