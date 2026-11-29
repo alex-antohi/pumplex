@@ -110,7 +110,8 @@ void main() {
     final store = await open(t, plan: false, past: true);
     expect(_kicker(t), 'LAST TIME');
     expect(find.textContaining('AGAIN?'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-edit-plan')), findsNothing);
+    // No plan: the link is MAKE A PLAN (a lifter from before plans, D123).
+    expect(find.text('MAKE A PLAN'), findsOneWidget);
     await _next(t);
     expect(_kicker(t), 'SIDE QUEST');
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000);

@@ -319,6 +319,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           for (final id in ids)
             if (exerciseCatalog.byId[id] case final m?) m,
         ];
+    // With no plan, the no-plan cards offer MAKE A PLAN: a lifter who set
+    // up before plans existed never sees the setup question (D123).
+    final makePlan = store.plan == null ? widget.onEditPlan : null;
+    final makeLabel = t('today.quest.makePlan');
     if (key == _sideKey) {
       return _QuestCard(
         kicker: t('today.quest.side'),
@@ -326,6 +330,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         moves: of(store.sideQuest),
         joke: t('today.quest.joke.side'),
         onAccept: () => _accept(key),
+        onEditPlan: makePlan,
+        editLabel: makeLabel,
       );
     }
     if (key == _lastKey) {
@@ -336,6 +342,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         moves: q.moves,
         joke: _joke(q.kind),
         onAccept: () => _accept(key),
+        onEditPlan: makePlan,
+        editLabel: makeLabel,
       );
     }
     if (!key.startsWith(_questPrefix)) return null;
@@ -1227,12 +1235,16 @@ class _QuestCard extends StatelessWidget {
     required this.joke,
     required this.onAccept,
     this.onEditPlan,
+    this.editLabel,
   });
 
   final String kicker, title, joke;
   final List<CatalogExercise> moves;
   final VoidCallback onAccept;
   final VoidCallback? onEditPlan;
+
+  /// The text of the plan link; null: EDIT PLAN.
+  final String? editLabel;
 
   static const _names = 5;
 
@@ -1268,7 +1280,7 @@ class _QuestCard extends StatelessWidget {
                       child: Align(
                         alignment: Alignment.centerRight,
                         widthFactor: 1,
-                        child: Text(t('today.quest.editPlan'),
+                        child: Text(editLabel ?? t('today.quest.editPlan'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: mono(11, p.inkQuiet).copyWith(decoration: TextDecoration.underline)),
