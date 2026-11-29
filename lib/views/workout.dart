@@ -40,6 +40,7 @@ import 'carousel.dart';
 import 'chalk.dart';
 import 'exercise_edit.dart';
 import 'forge.dart' show showForgeEdit;
+import 'quest_done.dart';
 import 'set_log.dart';
 import 'workout_layout.dart';
 
@@ -52,7 +53,11 @@ class WorkoutView extends StatefulWidget {
     required this.onRemove,
     required this.onBody,
     this.mini = false,
+    this.onCompleteQuest,
   });
+
+  /// COMPLETE QUEST tap in the dots row (null: no button).
+  final VoidCallback? onCompleteQuest;
 
   final Rect stage;
   final LogStore store;
@@ -416,6 +421,18 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 ],
               ),
             ),
+            // COMPLETE QUEST: after the first set today, at the right end.
+            if (widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.36),
+                child: QuestDoneButton(
+                  done: _store.questDoneToday,
+                  loud: _store.allTodayCardsHaveSets,
+                  onTap: widget.onCompleteQuest!,
+                ),
+              ),
+            ],
           ],
           ),
         ),

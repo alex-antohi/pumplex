@@ -1197,6 +1197,35 @@ class LogStore extends ChangeNotifier {
     return d;
   }
 
+  /// COMPLETE QUEST: the dates whose workout was marked done.
+  static const questDoneKey = 'quest_done_v1';
+
+  List<String> get _questDone {
+    try {
+      final j = _json(questDoneKey, const []);
+      return j is List ? [for (final d in j) if (d is String) d] : [];
+    } on FormatException {
+      return [];
+    }
+  }
+
+  /// Today's workout was marked done (COMPLETE QUEST).
+  bool get questDoneToday => _questDone.contains(_today);
+
+  /// Every Today card has at least one set today.
+  bool get allTodayCardsHaveSets {
+    final ids = todayIds;
+    return ids.isNotEmpty && ids.every((id) => setsToday(id) > 0);
+  }
+
+  /// COMPLETE QUEST: marks today done, only when today has a set. No XP;
+  /// the day stays open (D6).
+  void completeQuest() {
+    if ((todaySession?.totalSets ?? 0) == 0 || questDoneToday) return;
+    _prefs.setString(questDoneKey, jsonEncode([..._questDone, _today]));
+    notifyListeners();
+  }
+
   /// The moves already offered by REROLL, per Today exercise id (in memory
   /// only), so repeated taps go through the options.
   final Map<String, Set<String>> _offered = {};
@@ -1601,6 +1630,7 @@ class LogStore extends ChangeNotifier {
         // The plan and the quest history (TODAY IS NEVER EMPTY).
         if (_plan != null) planKey: _plan!.toJson(),
         questDaysKey: _questDays,
+        questDoneKey: _questDone,
         if (planAsked) planAskedKey: true,
       });
 
@@ -1666,6 +1696,8 @@ class LogStore extends ChangeNotifier {
             for (final e in (data[questDaysKey] as Map).entries)
               if (e.key is String && e.value is String) e.key: e.value,
           }),
+        if (data[questDoneKey] is List)
+          questDoneKey: jsonEncode([for (final d in data[questDoneKey] as List) if (d is String) d]),
       };
     }
     for (final k in keep ? [_sessionsKey, _xpKey] : [_profileKey, _bodyKey, _sessionsKey, _xpKey, _favoritesKey, myGearKey]) {
@@ -1678,7 +1710,7 @@ class LogStore extends ChangeNotifier {
     if (out.containsKey(madeKey)) await _prefs.setString(madeKey, out[madeKey]!);
     // The plan, the quest history and the plan question (D118 rule): a file
     // without them keeps the phone's.
-    for (final k in [planKey, questDaysKey]) {
+    for (final k in [planKey, questDaysKey, questDoneKey]) {
       if (out.containsKey(k)) await _prefs.setString(k, out[k]!);
     }
     if (data[planAskedKey] == true) await _prefs.setBool(planAskedKey, true);

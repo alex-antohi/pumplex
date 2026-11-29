@@ -19,6 +19,7 @@ import 'views/ink_row.dart';
 import 'views/intro.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
+import 'views/quest_done.dart';
 import 'views/scene.dart';
 import 'views/setup.dart';
 import 'views/sprite.dart';
@@ -458,11 +459,41 @@ class _GameShellState extends State<GameShell> {
         hold: const Duration(seconds: 4));
   }
 
+  /// COMPLETE QUEST: the card, a heavy haptic and a short shake; after the
+  /// card, the KEEP / SAVE AS sheet. No XP (D4); the day stays open (D6).
+  int _shakeRun = 0;
+  bool _questSheetNext = false;
+
+  void _completeQuest() {
+    final s = _store.todaySession;
+    if (s == null || s.totalSets == 0 || _store.questDoneToday) return;
+    _store.completeQuest();
+    HapticFeedback.heavyImpact();
+    final p = Pal.of(context);
+    final line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
+    final joke = t(questDoneJokes[s.totalSets % questDoneJokes.length]);
+    _showIntro((
+      title: t('questDone.title'),
+      subtitle: '$line\n$joke',
+      color: _store.allTodayCardsHaveSets ? p.lime : p.orange,
+    ), hold: const Duration(seconds: 3));
+    _questSheetNext = true;
+    setState(() => _shakeRun++);
+  }
+
+  void _introClosed() {
+    setState(() => _intro = null);
+    if (_questSheetNext) {
+      _questSheetNext = false;
+      showQuestDoneSheet(context, _store);
+    }
+  }
+
   Widget _introCard() => IntroCard(
         key: ValueKey(_introRun),
         spec: _intro!,
         hold: _introHold,
-        onDone: () => setState(() => _intro = null),
+        onDone: _introClosed,
         actionLabel: _introSeeInk ? t('level.see') : null,
         onAction: _introSeeInk
             ? () {
@@ -557,13 +588,17 @@ class _GameShellState extends State<GameShell> {
             onBack: _back,
             onGo: _finishSetup,
           ),
-        Scene.workout => WorkoutView(
-            stage: stage,
-            store: _store,
-            onAdd: _addSet,
-            onRemove: _removeSet,
-            onBody: _openLifter,
-            mini: _lifter,
+        Scene.workout => QuestShake(
+            run: _shakeRun,
+            child: WorkoutView(
+              stage: stage,
+              store: _store,
+              onAdd: _addSet,
+              onRemove: _removeSet,
+              onBody: _openLifter,
+              mini: _lifter,
+              onCompleteQuest: _completeQuest,
+            ),
           ),
       };
 
