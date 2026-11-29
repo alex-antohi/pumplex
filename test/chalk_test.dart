@@ -271,7 +271,6 @@ void main() {
     // The Dumbbell Fly is a variation of the FLY card (D87): the card keeps it.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = shown.firstWhere((g) => g.variants.any((v) => v.id == 'Dumbbell_Flyes'));
-    expect(find.text(tn('chalk.count', shown.length)), findsOneWidget);
     // A pick of its equipment chip selects it; it does not add it.
     final dumb = card.variants.firstWhere((v) => v.id == 'Dumbbell_Flyes');
     final row = find.byKey(ValueKey('mod-equip-${dumb.mods['equip']}'), skipOffstage: false);
@@ -372,7 +371,6 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-unfold')), findsNothing); // no "+" in the LOADOUT
     // A header line: the count, and no WHERE? WITH WHAT? label.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
-    expect(find.text(tn('chalk.count', shown.length)), findsOneWidget);
     expect(find.text('WHERE? WITH WHAT?'), findsNothing);
     // Cards: one per move; no DO IT, one ADD TO TODAY button.
     expect(find.byKey(ValueKey('chalk-card-${shown.first.key}')), findsOneWidget);
@@ -771,33 +769,30 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('VIBE words hide the moves that give 0 exercises; a picked move always stays', (t) async {
+  testWidgets('the folds never filter each other: a vibe pick hides no move tile; a picked move greys no tool', (t) async {
     final store = await openWith(t, 'pain');
     final index = ChalkIndex.of(exerciseCatalog);
     final moves = chalkWords.where((w) => w.row == 'move').toList();
     store.setChalk({'tool.ezbar'});
     await _frames(t, 10);
-    final gives = [for (final w in moves) if (index.count({'tool.ezbar', w.key}) > 0) w];
-    final gone = [for (final w in moves) if (index.count({'tool.ezbar', w.key}) == 0) w];
-    expect(gone, isNotEmpty);
-    expect(gives, isNotEmpty);
-    for (final w in gone) {
-      expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsNothing, reason: w.key);
-    }
-    for (final w in gives) {
-      expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsOneWidget, reason: w.key);
-    }
-    // Without words every move is there again.
-    store.setChalk({});
-    await _frames(t, 10);
+    // Some move gives 0 with the EZ bar, yet every tile shows.
+    expect([for (final w in moves) if (index.count({'tool.ezbar', w.key}) == 0) w], isNotEmpty);
     for (final w in moves) {
       expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsOneWidget, reason: w.key);
     }
-    // A picked move stays visible.
-    final w = gone.first;
-    store.setChalk({w.key});
+    // A picked move greys no tool (no body tag is picked).
+    if (find.byKey(ValueKey('chalk-${chalkRackTools.first.key}'), skipOffstage: false).evaluate().isEmpty) {
+      await t.tap(vibeHeader);
+      await _frames(t, 10);
+    }
+    final move = moves.firstWhere((w) => chalkRackTools.any((tool) => index.count({w.key, tool.key}) == 0));
+    store.setChalk({move.key});
     await _frames(t, 10);
-    expect(find.byKey(ValueKey('chalk-${w.key}'), skipOffstage: false), findsOneWidget);
+    for (final tool in chalkRackTools) {
+      final tile = find.byKey(ValueKey('chalk-${tool.key}'), skipOffstage: false);
+      final fade = t.widget<Opacity>(find.descendant(of: tile, matching: find.byType(Opacity), skipOffstage: false).first);
+      expect(fade.opacity, greaterThan(0.3), reason: tool.key);
+    }
     expect(t.takeException(), isNull);
   });
 

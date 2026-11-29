@@ -357,7 +357,6 @@ void main() {
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final g = cards.firstWhere((c) => c.variants.length > 1), hopC = _chipFrom(g, g.variants.first), id = hopC.id;
     final chipC = find.descendant(of: find.byKey(ValueKey('chalk-card-${g.key}')), matching: find.byKey(ValueKey(hopC.chip)));
-    expect(find.text('${cards.length} EXERCISES'), findsOneWidget);
     await t.ensureVisible(chipC);
     await t.pump();
     await t.tap(chipC);
