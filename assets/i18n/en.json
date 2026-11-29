@@ -98,6 +98,8 @@
   "summary.planNone": "NONE",
   "summary.planNoDays": "NO DAYS",
   "plan.noDays": "NO DAYS. ADD A DAY OR PASTE YOUR LIST, OR TAP DONE FOR NO PLAN.",
+  "plan.removeDay": "REMOVE THIS DAY?",
+  "plan.removeMove": "REMOVE FROM THE DAY?",
   "plan.moves": "MOVES",
   "plan.dayN": "DAY {n}",
   "summary.planTitle": "YOUR PLAN",

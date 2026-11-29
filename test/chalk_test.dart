@@ -573,11 +573,20 @@ void main() {
     final remove = find.byKey(ValueKey('chalk-result-remove-${second.id}'));
     expect(remove, findsOneWidget);
     expect(t.getSize(remove).height, greaterThanOrEqualTo(kChalkTap));
-    // REMOVE takes it out (the undo).
+    // REMOVE asks first: KEEP keeps it, REMOVE takes it out (the undo).
     await t.ensureVisible(remove);
     await t.pump();
     await t.tap(remove);
-    await _frames(t, 4);
+    await _frames(t, 6);
+    expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
+    expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('today-remove-cancel')));
+    await _frames(t, 6);
+    expect(store.todayIds, contains(second.id));
+    await t.tap(remove);
+    await _frames(t, 6);
+    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
+    await _frames(t, 6);
     expect(store.todayIds, isEmpty);
     expect(find.byKey(ValueKey('chalk-result-add-${second.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-remove-${second.id}')), findsNothing);
@@ -1395,6 +1404,32 @@ void main() {
     await _swipeTo(t, 'today-empty-card', back: true);
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('MELT with no sets asks too, with no sets line', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 2.75;
+    t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    store.forge({'tool.kettlebell'}, 'biceps', null, typed: 'snatch');
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    await t.longPress(find.byKey(const ValueKey('exercise-title-area')));
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('forge-melt')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('forge-melt-dialog')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('forge-melt-dialog')), matching: find.textContaining('XP')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('forge-melt-cancel')));
+    await _frames(t, 10);
+    expect(store.forged, hasLength(1));
+    await t.tap(find.byKey(const ValueKey('forge-melt')));
+    await _frames(t, 10);
+    await t.tap(find.byKey(const ValueKey('forge-melt-confirm')));
+    await _frames(t, 20);
+    expect(store.forged, isEmpty);
   });
 
   testWidgets('a long-press on a catalog card title opens nothing', (t) async {

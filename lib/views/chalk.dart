@@ -1450,7 +1450,19 @@ class _LootCardState extends State<_LootCard> {
                   if (!locked)
                     _QuietButton(
                       key: ValueKey('chalk-result-remove-${v.id}'),
-                      onTap: () => store.removeFromToday(v.id),
+                      onTap: () async {
+                        // Asks first, as the Today trash does.
+                        final sets = store.setsToday(v.id);
+                        final ok = await confirmRemove(
+                          context,
+                          title: t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
+                          detail: sets > 0 ? tn('today.removeSets', sets) : null,
+                          yes: t('today.removeYes'),
+                          keep: t('today.removeKeep'),
+                          keyPrefix: 'today-remove',
+                        );
+                        if (ok) store.removeFromToday(v.id);
+                      },
                       child: Text(t('chalk.remove'), style: display(12, p.ink)),
                     ),
                 ],

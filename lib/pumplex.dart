@@ -995,6 +995,63 @@ Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {
   );
 }
 
+
+/// The one dialog that asks before a delete: [title], an optional [detail]
+/// line, KEEP ([keep]) on sky and the delete ([yes]) on pink. The keys are
+/// '[keyPrefix]-dialog', '-cancel' and '-confirm'. True: delete.
+Future<bool> confirmRemove(BuildContext context,
+    {required String title, String? detail, required String yes, required String keep, String keyPrefix = 'confirm'}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) {
+      final p = Pal.of(context);
+      return Dialog(
+        key: ValueKey('$keyPrefix-dialog'),
+        backgroundColor: p.bg,
+        shape: Border.all(color: p.ink, width: 3),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Shout(title, size: 18, color: p.ink),
+              if (detail != null) ...[
+                const SizedBox(height: 4),
+                Text(detail, style: mono(12, p.ink)),
+              ],
+              const SizedBox(height: 14),
+              Row(
+                spacing: 10,
+                children: [
+                  Expanded(
+                    child: BrutalButton(
+                      key: ValueKey('$keyPrefix-cancel'),
+                      small: true,
+                      color: p.sky, // the secondary button: night ink on sky
+                      onTap: () => Navigator.pop(context, false),
+                      child: Text(keep),
+                    ),
+                  ),
+                  Expanded(
+                    child: BrutalButton(
+                      key: ValueKey('$keyPrefix-confirm'),
+                      small: true,
+                      color: p.pink,
+                      onTap: () => Navigator.pop(context, true),
+                      child: Text(yes),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return ok == true;
+}
 /// A square button with only an icon (or a glyph), [size] wide and high
 /// (48 by default, a full tap target), with [label] for screen readers.
 /// With [padding], it is the icon plus [padding], at least [size] wide and

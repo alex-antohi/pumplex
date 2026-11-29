@@ -235,10 +235,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _keep(id));
   }
 
-  /// The delete button (D82): exercise [e] leaves Today. With sets today, a
-  /// dialog asks first: its sets and their XP go too.
+  /// The delete button (D82): exercise [e] leaves Today. A dialog asks first;
+  /// with sets today, it says their sets and XP go too.
   Future<void> _remove(TodayEntry e) async {
-    if (await _confirmRemove(context, _store.setsToday(e.id)) != true) return;
+    if (!await _confirmRemove(context, _store.setsToday(e.id))) return;
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     setState(() => _burst = null);
@@ -270,7 +270,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         await _remove(e);
       case ExerciseEditAct.swap:
         final sets = _store.setsToday(e.id);
-        if (sets > 0 && await _confirmRemove(context, sets) != true) return;
+        if (sets > 0 && !await _confirmRemove(context, sets)) return;
         if (!mounted) return;
         _store.startSwap(e.id);
         await _openChalk(context);
@@ -1071,54 +1071,13 @@ class _OpenChalk extends StatelessWidget {
 }
 
 /// Asks before a Today card with [sets] sets today goes (D82). True: remove.
-Future<bool?> _confirmRemove(BuildContext context, int sets) => showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final p = Pal.of(context);
-        return Dialog(
-          key: const ValueKey('today-remove-dialog'),
-          backgroundColor: p.bg,
-          shape: Border.all(color: p.ink, width: 3),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Shout(t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'), size: 18, color: p.ink),
-                if (sets > 0) ...[
-                  const SizedBox(height: 4),
-                  Text(tn('today.removeSets', sets), style: mono(12, p.ink)),
-                ],
-                const SizedBox(height: 14),
-                Row(
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('today-remove-cancel'),
-                        small: true,
-                        color: p.sky, // the secondary button: night ink on sky
-                        onTap: () => Navigator.pop(context, false),
-                        child: Text(t('today.removeKeep')),
-                      ),
-                    ),
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('today-remove-confirm'),
-                        small: true,
-                        color: p.pink,
-                        onTap: () => Navigator.pop(context, true),
-                        child: Text(t('today.removeYes')),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+Future<bool> _confirmRemove(BuildContext context, int sets) => confirmRemove(
+      context,
+      title: t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
+      detail: sets > 0 ? tn('today.removeSets', sets) : null,
+      yes: t('today.removeYes'),
+      keep: t('today.removeKeep'),
+      keyPrefix: 'today-remove',
     );
 
 /// The chip rows the fixed chip area holds (D79): the most any card of the

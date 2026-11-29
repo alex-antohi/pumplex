@@ -219,7 +219,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
   Future<void> _melt() async {
     final id = widget.edit!.id;
     final sets = widget.store.allSets(id);
-    if (sets > 0 && await _confirmMelt(context, sets) != true) return;
+    if (!await _confirmMelt(context, sets)) return;
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     widget.store.meltForged(id);
@@ -590,52 +590,13 @@ class _Dashed extends CustomPainter {
 }
 
 /// Asks before a forged move with [sets] sets melts (D78). True: melt.
-Future<bool?> _confirmMelt(BuildContext context, int sets) => showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final p = Pal.of(context);
-        return Dialog(
-          key: const ValueKey('forge-melt-dialog'),
-          backgroundColor: p.bg,
-          shape: Border.all(color: p.ink, width: 3),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Shout(t('forge.meltTitle'), size: 18, color: p.ink),
-                const SizedBox(height: 4),
-                Text(tn('forge.meltSets', sets), style: mono(12, p.ink)),
-                const SizedBox(height: 14),
-                Row(
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('forge-melt-cancel'),
-                        small: true,
-                        color: p.sky,
-                        onTap: () => Navigator.pop(context, false),
-                        child: Text(t('forge.meltKeep')),
-                      ),
-                    ),
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('forge-melt-confirm'),
-                        small: true,
-                        color: p.pink,
-                        onTap: () => Navigator.pop(context, true),
-                        child: Text(t('forge.melt')),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+Future<bool> _confirmMelt(BuildContext context, int sets) => confirmRemove(
+      context,
+      title: t('forge.meltTitle'),
+      detail: sets > 0 ? tn('forge.meltSets', sets) : null,
+      yes: t('forge.melt'),
+      keep: t('forge.meltKeep'),
+      keyPrefix: 'forge-melt',
     );
 
 // The pixel colours of the anvil stage (drawn boxes, no art), from the
