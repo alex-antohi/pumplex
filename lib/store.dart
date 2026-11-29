@@ -545,6 +545,21 @@ class LogStore extends ChangeNotifier {
   void setChalkFolds({required bool vibe, required bool move}) =>
       _prefs.setString(chalkFoldsKey, jsonEncode({'vibe': vibe, 'move': move}));
 
+  /// The move ids the lifter removed from the CHALK move tiles (a JSON list).
+  /// Empty until a tile is removed. UI state only: not in the backup.
+  static const chalkHiddenMovesKey = 'chalk_hidden_moves_v1';
+  Set<String> get chalkHiddenMoves {
+    final raw = _prefs.getString(chalkHiddenMovesKey);
+    if (raw == null) return const {};
+    try {
+      final j = jsonDecode(raw);
+      if (j is List) return {for (final e in j) if (e is String) e};
+    } catch (_) {}
+    return const {};
+  }
+
+  void setChalkHiddenMoves(Set<String> ids) => _prefs.setString(chalkHiddenMovesKey, jsonEncode(ids.toList()..sort()));
+
 
   /// The CHALK line (D72): the words picked in the search, one per row
   /// (`<row>.<id>`, lib/game/chalk.dart). While it has words, the cards are
