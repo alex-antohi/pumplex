@@ -42,7 +42,11 @@ class LifterEditor extends StatelessWidget {
     required this.onDifficulty,
     required this.onArea,
     this.inkRow,
+    this.onDelete,
   });
+
+  /// DELETE CHARACTER under the body sliders (D139).
+  final VoidCallback? onDelete;
 
   /// The mark colour picker on the AREA card (D110).
   final Widget? inkRow;
@@ -81,6 +85,7 @@ class LifterEditor extends StatelessWidget {
             if (tapped) onSave();
           },
           onSlideEnd: onSave,
+          onDelete: onDelete,
           onNext: () {},
           headOpen: headOpen,
           onHead: onHead,

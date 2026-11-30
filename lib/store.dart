@@ -1746,6 +1746,16 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// DELETE CHARACTER (D139): wipes everything on the phone, like a new
+  /// install. Only the language pick stays. The app then opens the setup.
+  Future<void> deleteEverything() async {
+    final language = _prefs.getString(I18n.prefsKey);
+    await _prefs.clear();
+    if (language != null) await _prefs.setString(I18n.prefsKey, language);
+    _load();
+    notifyListeners();
+  }
+
   /// The day of the last recap card shown (phone-only UI state, not in the backup).
   static const recapSeenKey = 'recap_seen_v1';
   String? get recapSeen => _prefs.getString(recapSeenKey);

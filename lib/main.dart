@@ -225,6 +225,25 @@ class _GameShellState extends State<GameShell> {
     if (_store.profile == null) _go(_startScene);
   }
 
+  /// DELETE CHARACTER (D139): asks first, then wipes everything and opens
+  /// the setup, like a new install.
+  Future<void> _deleteCharacter() async {
+    final ok = await confirmRemove(context,
+        title: t('profile.deleteTitle'),
+        detail: t('profile.deleteDetail'),
+        yes: t('profile.deleteYes'),
+        keep: t('today.removeKeep'),
+        keyPrefix: 'delete-character');
+    if (!ok || !mounted) return;
+    await _store.deleteEverything();
+    if (!mounted) return;
+    setState(() {
+      _resetDraft();
+      _sessionIndex = 0;
+    });
+    _go(_startScene);
+  }
+
   /// The creator's head looks are open (the camera is on the head).
   bool _head = false;
 
@@ -288,6 +307,7 @@ class _GameShellState extends State<GameShell> {
         headOpen: _head,
         onCharacter: (c) => setState(() => _char = c),
         onSave: _saveDraft,
+        onDelete: _deleteCharacter,
         onHead: (open) => setState(() => _head = open),
         onClass: (id) {
           setState(() => _classId = id);

@@ -145,6 +145,7 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D136 | Every delete control asks first, with one shared dialog (KEEP / the delete word): the Today trash and EDIT REMOVE, CHALK REMOVE, FORGE MELT (now also with 0 sets), the PLAN day trash and move trash. The set UNDO and the keyboard DEL do not ask. | 29 Nov 2026 | Owner's request. |
 | D137 | Closing the EDIT PLAN sheet without DONE keeps the changes, the same as DONE. The open day stays open when the sheet opens again in the same app run. | 29 Nov 2026 | Owner's request. |
 | D138 | An own plan (I HAVE MY OWN) with no moves, or with no days, starts with an empty Today: no full-body starter day. BUILD ME ONE still starts with its first day (D98). | 29 Nov 2026 | Owner's request. |
+| D139 | DELETE CHARACTER: a pink button on the profile BODY card, under the body sliders. It asks first (DELETE EVERYTHING? KEEP / DELETE), then wipes all data on the phone like a new install (character, sets, XP, plan, favorites, forged moves; only the language stays) and opens the character setup. | 30 Nov 2026 | Owner's request. |
 
 ## 2. Where the current boards conflict
 

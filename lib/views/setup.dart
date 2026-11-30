@@ -100,6 +100,7 @@ class CreateView extends StatelessWidget {
     required this.onHead,
     this.buttons = true,
     this.onSlideEnd,
+    this.onDelete,
   });
 
   final Rect stage;
@@ -113,6 +114,9 @@ class CreateView extends StatelessWidget {
 
   /// A slider drag ended (the lifter editor saves then, D60).
   final VoidCallback? onSlideEnd;
+
+  /// DELETE CHARACTER under the sliders (D139): the lifter editor only.
+  final VoidCallback? onDelete;
 
   /// The head looks panel is open (the shell zooms the character in).
   final bool headOpen;
@@ -252,6 +256,19 @@ class CreateView extends StatelessWidget {
           onChanged: (v) => onCharacter(character.copyWith(muscle: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
+        if (onDelete != null) ...[
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: BrutalButton(
+              key: const ValueKey('delete-character'),
+              small: true,
+              color: p.pink,
+              onTap: onDelete,
+              child: Text(t('profile.deleteCharacter')),
+            ),
+          ),
+        ],
       ];
 
   List<Widget> _headPanel(Pal p) {
