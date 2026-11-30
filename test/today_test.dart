@@ -457,10 +457,10 @@ void main() {
 
   testWidgets('an empty Today (D82): no catalog card, OPEN CHALK opens CHALK; no tag row', (t) async {
     final store = await openApp(t);
-    // The SIDE QUEST comes first; OPEN CHALK is the last card.
+    // A quest card comes first; NO PLAN holds ADD EXERCISE (D142).
     expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    await _swipeTo(t, 'today-empty-card', back: true);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    await _swipeTo(t, 'today-open-chalk', back: true);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${_cards(store).first.key}')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // nothing to add a set to
     // No floor band: the panel takes all the room under the world, like a
@@ -640,8 +640,8 @@ void main() {
     expect(store.todayIds, isEmpty);
     expect(store.setsToday(a), 0);
     expect(store.totalXp, xp0);
-    await _swipeTo(t, 'today-empty-card', back: true);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    await _swipeTo(t, 'today-open-chalk', back: true);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

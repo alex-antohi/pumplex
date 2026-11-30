@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../game/area_art.dart';
+import '../game/chalk.dart' show fitsGear;
 import '../game/content.dart';
 import '../game/model.dart';
 import '../game/plan.dart';
@@ -1041,8 +1042,10 @@ class SummaryView extends StatefulWidget {
   final VoidCallback onBack;
 
   /// GO. On the first setup it gets the lifter's own plan, or null for
-  /// BUILD ME ONE (the caller builds the starter cycle).
-  final ValueChanged<Plan?> onGo;
+  /// BUILD ME ONE; then the second value is the built plan as edited in the
+  /// plan sheet, or null when the sheet was not opened (the caller builds
+  /// the starter cycle).
+  final void Function(Plan? own, Plan? built) onGo;
 
   @override
   State<SummaryView> createState() => _SummaryViewState();
@@ -1051,6 +1054,21 @@ class SummaryView extends StatefulWidget {
 class _SummaryViewState extends State<SummaryView> {
   /// The plan from I HAVE MY OWN; null: BUILD ME ONE.
   Plan? _own;
+
+  /// BUILD ME ONE's plan after the plan sheet (D141); null: not opened yet.
+  Plan? _built;
+
+  /// BUILD ME ONE opens the plan sheet with the built plan (D141), the same
+  /// sheet as I HAVE MY OWN.
+  Future<void> _pickBuilt() async {
+    final start = _built ??
+        Plan(starterCycle(widget.classId, difficultyIndex(widget.difficultyId),
+            fits: (e) => fitsGear(e, widget.store.myGear.lit(widget.classId))));
+    setState(() => _own = null);
+    final plan = await showPlanSheet(context, widget.store, initial: start);
+    if (!mounted) return;
+    setState(() => _built = plan ?? start);
+  }
 
   Future<void> _pickOwn() async {
     final plan = await showPlanSheet(context, widget.store, initial: _own);
@@ -1091,7 +1109,7 @@ class _SummaryViewState extends State<SummaryView> {
                           label: t('summary.planBuild'),
                           selected: _own == null,
                           color: p.lime,
-                          onTap: () => setState(() => _own = null),
+                          onTap: _pickBuilt,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -1147,7 +1165,7 @@ class _SummaryViewState extends State<SummaryView> {
         _Nav(
           onBack: widget.onBack,
           next: widget.editing ? t('nav.save') : t('nav.go'),
-          onNext: () => widget.onGo(_own),
+          onNext: () => widget.onGo(_own, _own == null ? _built : null),
         ),
       ],
     );

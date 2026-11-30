@@ -180,7 +180,10 @@ void main() {
     expect(find.text('KEEP CHANGES FOR NEXT TIME?'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('quest-keep')));
     await _frames(t);
-    expect(s.todayDiffersFromQuest, isFalse);
+    expect(s.plan!.dayById(day.id)!.exercises, contains(other));
+    // Then the workout ends (D140): back to the selection.
+    expect(s.todayIds, isEmpty);
+    expect(s.allSets(other), 1);
   });
 
   testWidgets('fits at 360 dp, font scale 1.6, Romanian', (t) async {

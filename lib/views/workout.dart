@@ -88,7 +88,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 
   /// The quest cards before Today on an empty Today: a plan day
   /// ([_questPrefix] + its id), the SIDE QUEST and LAST TIME.
-  static const _questPrefix = '__quest__:', _sideKey = '__side__', _lastKey = '__last__';
+  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__';
 
   /// The cards before Today (quests, then COPY A PAST DAY).
   List<String> _lead = const [];
@@ -253,7 +253,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // CHALK picked a card (or BACK TO TODAY): show it, even when it is the
     // card picked before, so the store sees no change.
     final pick = _store.pickedCard;
-    if (mounted && _currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
+    if (mounted && (_currentKey == _emptyKey || _currentKey == _noPlanKey) && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
   }
@@ -290,9 +290,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// the carousel goes to the first Today card (the store picks it).
   void _accept(String key) {
     final store = _store;
-    if (key == _sideKey) {
-      store.acceptSideQuest();
-    } else if (key == _lastKey) {
+    if (key == _lastKey) {
       final q = store.lastDayQuest;
       if (q == null) return;
       store.copyDay(q.date);
@@ -322,12 +320,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // A plan with only empty days: the same cards, the link stays EDIT PLAN.
     final makePlan = store.questOptions.isEmpty ? widget.onEditPlan : null;
     final makeLabel = store.plan == null ? t('today.quest.makePlan') : null;
-    if (key == _sideKey) {
+    // NO PLAN (D142): no moves; its button opens ADD EXERCISE.
+    if (key == _noPlanKey) {
       return _QuestCard(
-        kicker: t('today.quest.side'),
-        title: t('today.quest.sideTitle'),
-        moves: of(store.sideQuest),
-        onAccept: () => _accept(key),
+        kicker: t('today.quest.noPlan'),
+        title: t('today.quest.noPlanTitle'),
+        note: t('today.quest.noPlanNote'),
+        moves: const [],
+        acceptLabel: t('today.openChalk'),
+        acceptKey: 'today-open-chalk',
+        onAccept: () => _openChalk(context),
         onEditPlan: makePlan,
         editLabel: makeLabel,
       );
@@ -379,11 +381,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       if (empty) ...[
         for (final d in store.questOptions) '$_questPrefix${d.id}',
         if (last != null) _lastKey,
-        if (store.sideQuest.isNotEmpty) _sideKey,
+        _noPlanKey,
       ],
       if (past.isNotEmpty) _copyKey,
     ];
-    _items = [..._lead, ...cards, _emptyKey];
+    // The ADD EXERCISE card is not a dot of the selection (D142): NO PLAN
+    // opens it there. In a workout it stays the last card.
+    _items = [..._lead, ...cards, if (!empty) _emptyKey];
     _todayCount = todayIds.length;
     _todayStart = _lead.length;
     final e = _current;
@@ -1348,9 +1352,21 @@ class _QuestCard extends StatelessWidget {
     required this.onAccept,
     this.onEditPlan,
     this.editLabel,
+    this.acceptLabel,
+    this.acceptKey = 'quest-accept',
+    this.note,
   });
 
+  /// The button's key (NO PLAN keeps the ADD EXERCISE button's key).
+  final String acceptKey;
+
   final String kicker, title;
+
+  /// The button text; null: START WORKOUT.
+  final String? acceptLabel;
+
+  /// A line under the title, for a card with no moves.
+  final String? note;
   final List<CatalogExercise> moves;
   final VoidCallback onAccept;
   final VoidCallback? onEditPlan;
@@ -1409,6 +1425,7 @@ class _QuestCard extends StatelessWidget {
             child: ShadowTitle(title.toUpperCase(), textKey: const ValueKey('quest-title'), size: 28, shadowColor: p.orange, maxLines: 1),
           ),
           const SizedBox(height: 4),
+          if (note != null) Text(note!, style: mono(11.5, p.ink)),
           for (final m in moves.take(names))
             Text('▪ ${displayName(m).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
           if (moves.length > names) Text(t('today.quest.more', {'n': moves.length - names}), style: mono(11, p.inkQuiet)),
@@ -1430,7 +1447,12 @@ class _QuestCard extends StatelessWidget {
                 final line = 11.5 * ts * 1.4;
                 final fixed = 44 + (28 + 10.5) * ts * 1.4 + 4;
                 final rows = ((box.maxHeight - fixed) / line).floor();
-                final names = moves.length <= rows ? moves.length : (rows - 1).clamp(1, moves.length);
+                // NO PLAN has no moves (D142): nothing to fit.
+                final names = moves.isEmpty
+                    ? 0
+                    : moves.length <= rows
+                        ? moves.length
+                        : (rows - 1).clamp(1, moves.length);
                 return FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.topLeft,
@@ -1443,10 +1465,10 @@ class _QuestCard extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: BrutalButton(
-              key: const ValueKey('quest-accept'),
+              key: ValueKey(acceptKey),
               color: p.lime,
               onTap: onAccept,
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('today.quest.accept'))),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(acceptLabel ?? t('today.quest.accept'))),
             ),
           ),
         ],

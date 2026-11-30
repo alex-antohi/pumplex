@@ -1098,9 +1098,9 @@ void main() {
     expect(store.chalk, isEmpty);
     expect(store.todayIds, isEmpty);
     expect(store.carousel, isEmpty); // the preview went too (D82)
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // the SIDE QUEST first
-    await _swipeTo(t, 'today-empty-card', back: true);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // a quest card first
+    await _swipeTo(t, 'today-open-chalk', back: true);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -1401,8 +1401,8 @@ void main() {
     expect(store.allSets(move.id), 0);
     expect(exerciseCatalog.byId[move.id], isNull);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    await _swipeTo(t, 'today-empty-card', back: true);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    await _swipeTo(t, 'today-open-chalk', back: true);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

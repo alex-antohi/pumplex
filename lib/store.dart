@@ -226,6 +226,7 @@ class LogStore extends ChangeNotifier {
   }
 
   void _load() {
+    _endedCache = null;
     final p = _json(_profileKey, const {}) as Map;
     _profile = p.isEmpty ? null : Profile.fromJson(Map<String, dynamic>.from(p));
     _body
@@ -799,10 +800,49 @@ class LogStore extends ChangeNotifier {
   /// exercises the list has.
   List<String> get todayIds {
     final out = <String>[if (_todayDate == _today) ..._todaySaved];
+    final ended = _ended;
     for (final e in todaySession?.exercises ?? const <SessionExercise>[]) {
-      if (e.sets > 0 && !out.contains(e.exerciseId)) out.add(e.exerciseId);
+      // A finished workout's exercises (D140) do not come back on their own.
+      if (e.sets > 0 && !out.contains(e.exerciseId) && !ended.contains(e.exerciseId)) out.add(e.exerciseId);
     }
     return [for (final id in out) if (exerciseCatalog.byId.containsKey(id)) id];
+  }
+
+  /// The exercises of today's finished workouts (FINISH, D140): phone-only
+  /// UI state, not in the backup. Another day: none.
+  static const endedKey = 'ended_today_v1';
+  ({String date, Set<String> ids})? _endedCache;
+
+  Set<String> get _ended {
+    final c = _endedCache ??= _readEnded();
+    return c.date == _today ? c.ids : const {};
+  }
+
+  ({String date, Set<String> ids}) _readEnded() {
+    try {
+      final j = _json(endedKey, const {});
+      if (j is Map && j['date'] is String && j['ids'] is List) {
+        return (date: j['date'] as String, ids: {for (final id in j['ids'] as List) if (id is String) id});
+      }
+    } on FormatException {
+      // A broken value is only UI state: nothing ended.
+    }
+    return (date: '', ids: const <String>{});
+  }
+
+  /// FINISH (D140): the workout ends and the workout selection shows again.
+  /// Today's cards leave Today; their sets stay in today's session (the
+  /// history and the XP keep them) and the day stays marked done.
+  void endWorkout() {
+    final ids = todayIds;
+    if (ids.isEmpty) return;
+    final ended = {..._ended, ...ids};
+    _endedCache = (date: _today, ids: ended);
+    _prefs.setString(endedKey, jsonEncode({'date': _today, 'ids': ended.toList()}));
+    _saveToday(const []);
+    _preview = null;
+    _prefs.remove(pickedCardKey);
+    notifyListeners();
   }
 
   /// Whether exercise (variation) [id] is in Today.
@@ -1134,7 +1174,9 @@ class LogStore extends ChangeNotifier {
       return null;
     }
 
-    final dates = _questDays.keys.where((d) => d != _today).toList()..sort((a, b) => b.compareTo(a));
+    // Today counts once its workout is finished (D140): NEXT UP moves on.
+    final done = questDoneToday;
+    final dates = _questDays.keys.where((d) => d != _today || done).toList()..sort((a, b) => b.compareTo(a));
     for (final d in dates) {
       final s = _sessions[d];
       if (s == null || s.legacy || s.totalSets == 0) continue;

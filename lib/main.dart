@@ -389,17 +389,15 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
-  void _finishSetup(Plan? own) {
+  void _finishSetup(Plan? own, [Plan? built]) {
     _saveDraft();
     final first = !_editing;
     _editing = false;
     if (first) {
       // BUILD ME ONE: the starter cycle of the class and mode; else the lifter's own plan.
-      _store.setPlan(own == null
-          ? Plan(starterCycle(_classId, difficultyIndex(_difficultyId), fits: _store.fitsMyGear))
-          : own.days.isEmpty
-              ? null
-              : own);
+      // BUILD ME ONE opened the plan sheet (D141): its plan, as edited there.
+      final plan = own ?? built ?? Plan(starterCycle(_classId, difficultyIndex(_difficultyId), fits: _store.fitsMyGear));
+      _store.setPlan(plan.days.isEmpty ? null : plan);
       _store.setPlanAsked();
       // An own plan with no moves starts with an empty Today (D138).
       _store.seedStarterToday(fallback: own == null);
@@ -517,12 +515,16 @@ class _GameShellState extends State<GameShell> {
   /// Closes the card. The KEEP / SAVE sheet waits for the last card: when
   /// a level-up card took the place of the quest card, it shows after that
   /// one. Not with an empty Today.
-  void _introClosed() {
+  /// After the KEEP / SAVE sheet the workout ends (D140): back to the
+  /// workout selection, like before START WORKOUT.
+  Future<void> _introClosed() async {
     if (!mounted) return;
     final sheet = _questSheetNext;
     _questSheetNext = false;
     setState(() => _intro = null);
-    if (sheet && _store.todayIds.isNotEmpty) showQuestDoneSheet(context, _store);
+    if (!sheet) return;
+    if (_store.todayIds.isNotEmpty) await showQuestDoneSheet(context, _store);
+    if (mounted) _store.endWorkout();
   }
 
   Widget _introCard() => IntroCard(

@@ -71,7 +71,7 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan: NEXT UP first, the other days, SIDE QUEST, COPY, CHALK', (t) async {
+  testWidgets('with a plan: NEXT UP first, the other days, NO PLAN, COPY (D142)', (t) async {
     final store = await open(t, past: true);
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
     expect(_kicker(t), 'NEXT UP');
@@ -83,15 +83,16 @@ void main() {
     await _next(t);
     expect(_kicker(t), 'OR');
     await _next(t);
-    expect(_kicker(t), 'CATCH-UP');
+    expect(_kicker(t), 'NO PLAN');
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     await _next(t);
     expect(find.byKey(const ValueKey('copy-day-card')), findsOneWidget);
-    await _next(t);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    // No ADD EXERCISE dot after COPY: the carousel goes round to NEXT UP.
+    expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('CATCH-UP and a plan day: the title has the same size on screen', (t) async {
+  testWidgets('NO PLAN and a plan day: the title has the same size on screen', (t) async {
     await open(t, past: true);
     Offset titleSize() {
       final f = find.byKey(const ValueKey('quest-title'));
@@ -102,9 +103,9 @@ void main() {
     await _next(t);
     await _next(t);
     await _next(t);
-    expect(_kicker(t), 'CATCH-UP');
-    final catchUp = titleSize();
-    expect(catchUp.dy, day.dy);
+    expect(_kicker(t), 'NO PLAN');
+    final noPlan = titleSize();
+    expect(noPlan.dy, day.dy);
     expect(t.takeException(), isNull);
   });
 
@@ -129,7 +130,7 @@ void main() {
     // No plan: the link is MAKE A PLAN (a lifter from before plans, D123).
     expect(find.text('MAKE A PLAN'), findsOneWidget);
     await _next(t);
-    expect(_kicker(t), 'CATCH-UP');
+    expect(_kicker(t), 'NO PLAN');
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('quest-accept')));
@@ -162,7 +163,7 @@ void main() {
 
   testWidgets('lead pages: one dot per page, no swipe text, tap jumps, no remark lines', (t) async {
     final store = await open(t, past: true);
-    final pages = store.questOptions.length + 1 /* SIDE */ + 1 /* COPY */ + 1 /* ADD EXERCISE */;
+    final pages = store.questOptions.length + 1 /* NO PLAN */ + 1 /* COPY */;
     expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
     for (var i = 0; i < pages; i++) {
       expect(find.byKey(ValueKey('today-dot-$i')), findsOneWidget);
