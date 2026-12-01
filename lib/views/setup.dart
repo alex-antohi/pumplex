@@ -1055,6 +1055,10 @@ class _SummaryViewState extends State<SummaryView> {
   /// The plan from I HAVE MY OWN; null: BUILD ME ONE.
   Plan? _own;
 
+  /// The plan sheet of I HAVE MY OWN returned a plan (DONE or a change); the
+  /// button then tells it. Opened and closed, it keeps its own label.
+  bool _ownSaid = false;
+
   /// BUILD ME ONE's plan after the plan sheet (D141); null: not opened yet.
   Plan? _built;
 
@@ -1073,6 +1077,7 @@ class _SummaryViewState extends State<SummaryView> {
             fits: (e) => fitsGear(e, widget.store.myGear.lit(widget.classId))));
     setState(() {
       _own = null;
+      _ownSaid = false;
       _chose = true;
       _needChoice = false;
     });
@@ -1082,13 +1087,19 @@ class _SummaryViewState extends State<SummaryView> {
   }
 
   Future<void> _pickOwn() async {
-    final plan = await showPlanSheet(context, widget.store, initial: _own);
+    // Opening the sheet is the choice (D147, owner Q49): closing it with
+    // no DONE keeps the plan as it was, an empty one at first (NO PLAN card).
+    setState(() {
+      _own ??= Plan(const []);
+      _chose = true;
+      _needChoice = false;
+    });
+    final plan = await showPlanSheet(context, widget.store, initial: _ownSaid ? _own : null);
     if (!mounted) return;
     if (plan != null) {
       setState(() {
         _own = plan;
-        _chose = true;
-        _needChoice = false;
+        _ownSaid = true;
       });
     }
   }
@@ -1132,7 +1143,7 @@ class _SummaryViewState extends State<SummaryView> {
                       Expanded(
                         child: _PlanChoice(
                           key: const ValueKey('plan-own'),
-                          label: _own == null
+                          label: _own == null || !_ownSaid
                               ? t('summary.planOwn')
                               : _own!.days.isEmpty
                                   ? t('summary.planNoDays')

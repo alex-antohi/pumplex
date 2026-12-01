@@ -525,6 +525,24 @@ void main() {
       expect(store.todayIds, isEmpty);
     });
 
+    testWidgets("I HAVE MY OWN opened and closed with no DONE is the plan choice: GO lands on HOME, no workout, NO PLAN card (D147, Q49)", (t) async {
+      final store = await toSummary(t);
+      await _tap(t, 'plan-own');
+      await _frames(t, 12);
+      await t.tapAt(const Offset(10, 10)); // the barrier: no DONE, no change
+      await _frames(t, 12);
+      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
+      await t.tap(find.text("LET'S GO!!!"));
+      await _frames(t, 40);
+      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
+      expect(store.profile, isNotNull);
+      expect(store.started, isFalse);
+      expect(store.todayIds, isEmpty);
+      expect(store.plan, isNull);
+      expect(find.text('NO PLAN'), findsWidgets);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('BUILD ME ONE: GO saves the starter cycle, no workout starts (D147)', (t) async {
       final store = await toSummary(t);
       expect(find.text('GOT A PLAN?'), findsOneWidget);
@@ -542,7 +560,7 @@ void main() {
     });
 
 testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D138)', (t) async {      final store = await toSummary(t);      await _tap(t, 'plan-own');      await _frames(t, 12);      await _trash(t, 'plan-remove-0');      await _done(t);      expect(find.text('NO DAYS'), findsOneWidget);      expect(t.takeException(), isNull);      await t.tap(find.text("LET'S GO!!!"));      await _frames(t, 40);      expect(store.plan, isNull);      expect(store.planAsked, isTrue);      expect(store.todayIds, isEmpty);    });
-    testWidgets('I HAVE MY OWN: the sheet plan is saved; cancel goes back to BUILD ME ONE', (t) async {
+    testWidgets('I HAVE MY OWN: the sheet plan is saved; closing the sheet with no DONE keeps the button label', (t) async {
       final store = await toSummary(t);
       await _tap(t, 'plan-own');
       await _frames(t, 12);
