@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
@@ -58,7 +59,8 @@ void main() {
       store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd2', kind: 'pull', exercises: buildDay('pull', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd3', kind: 'legs', exercises: buildDay('legs', difficulty: store.difficulty, fits: store.fitsMyGear))]));
     }
     if (past) {
-      store.addSet(store.sideQuest.first);
+      logSet(store, store.sideQuest.first);
+      store.finishWorkout();
       now = DateTime(2026, 11, 22, 10);
       store = LogStore(prefs, clock: () => now);
     }
@@ -71,7 +73,7 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan: NEXT UP first, the other days, NO PLAN, COPY (D142)', (t) async {
+  testWidgets('with a plan and past days: NEXT UP first, the other days, NO PLAN; no COPY A PAST DAY card (D148)', (t) async {
     final store = await open(t, past: true);
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
     expect(_kicker(t), 'NEXT UP');
@@ -85,9 +87,14 @@ void main() {
     await _next(t);
     expect(_kicker(t), 'NO PLAN');
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+    // After NO PLAN the carousel goes round to NEXT UP: no COPY card (D148).
     await _next(t);
-    expect(find.byKey(const ValueKey('copy-day-card')), findsOneWidget);
-    // No ADD EXERCISE dot after COPY: the carousel goes round to NEXT UP.
+    expect(_kicker(t), 'NEXT UP');
+    for (var i = 0; i < 5; i++) {
+      expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
+      expect(find.textContaining('COPY'), findsNothing);
+      await _next(t);
+    }
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -144,7 +151,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('no plan and a past day: LAST TIME first; ACCEPT copies the day', (t) async {
+  testWidgets('no plan and a past day: LAST TIME first; START WORKOUT opens its moves', (t) async {
     final store = await open(t, plan: false, past: true);
     expect(_kicker(t), 'LAST TIME');
     expect(find.textContaining('AGAIN?'), findsOneWidget);
@@ -184,7 +191,7 @@ void main() {
 
   testWidgets('lead pages: one dot per page, no swipe text, tap jumps, no remark lines', (t) async {
     final store = await open(t, past: true);
-    final pages = store.questOptions.length + 1 /* NO PLAN */ + 1 /* COPY */;
+    final pages = store.questOptions.length + 1 /* NO PLAN */;
     expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
     for (var i = 0; i < pages; i++) {
       expect(find.byKey(ValueKey('today-dot-$i')), findsOneWidget);
@@ -205,7 +212,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
-    store.addSet(store.todayIds.first);
+    logSet(store, store.todayIds.first);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('card-set-count')), findsOneWidget);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
@@ -226,7 +233,7 @@ void main() {
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
-    store.addSet(store.todayIds.first);
+    logSet(store, store.todayIds.first);
     await _frames(t, 10);
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
     expect(t.takeException(), isNull);

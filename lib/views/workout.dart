@@ -1,6 +1,6 @@
 // The workout (design demo screen 08), with the owner's
-// rules (docs/decisions.md): one session per calendar day, so there is NO
-// I WORKED button and NO clock (D6, D7).
+// rules (docs/decisions.md): a workout is a session from START WORKOUT to
+// FINISH or CANCEL (D150); there is NO I WORKED button and NO clock (D7).
 //
 // One card, like the starting-area card (D48):
 // - The world on top: the area scene (design PNG layers,
@@ -30,6 +30,7 @@ import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/model.dart' show SessionFrom, SetLog;
 import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
@@ -82,19 +83,19 @@ class WorkoutView extends StatefulWidget {
 }
 
 class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutView> {
-  /// The keys of the COPY A PAST DAY card and the OPEN CHALK card in the
-  /// carousel (D79, D82).
-  static const _copyKey = '__copy__', _emptyKey = '__empty__';
+  /// The key of the ADD EXERCISE card in the carousel (D82).
+  static const _emptyKey = '__empty__';
 
-  /// The quest cards before Today on an empty Today: a plan day
-  /// ([_questPrefix] + its id), the SIDE QUEST and LAST TIME.
-  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__';
+  /// The cards of HOME (NOT STARTED, D150): a plan day ([_questPrefix] +
+  /// its id), LAST TIME, NO PLAN, and the card with the picked moves that
+  /// takes the place of NO PLAN (D152).
+  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__', _pickedKey = '__picked__';
 
-  /// The cards before Today (quests, then COPY A PAST DAY).
+  /// The cards of HOME.
   List<String> _lead = const [];
 
-  /// The card shown (its exercise id, [_copyKey] or [_emptyKey]). Null: the
-  /// first one. Kept in the store, so it is still there after leaving (D75).
+  /// The card shown (its exercise id, a HOME card key or [_emptyKey]). Null:
+  /// the first one. Kept in the store, so it is still there after leaving (D75).
   late String? _currentKey = widget.store.pickedCard;
 
   /// The store's picked card at the last build: when the store picks another
@@ -110,22 +111,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Color? _burstColor;
   int _hitRun = 0;
 
-  /// The UNDO chip shows [undoSeconds] s after a set, for the card [_chipId].
-  static const undoSeconds = 5;
-  Timer? _chipTimer;
-  String? _chipId;
-
-  @override
-  void dispose() {
-    _chipTimer?.cancel();
-    super.dispose();
-  }
-
-  void _hideChip() {
-    _chipTimer?.cancel();
-    _chipTimer = null;
-    if (_chipId != null) _chipId = null;
-  }
+  /// The UNDO chip (D155): one chip, with no timer, on the card of the move
+  /// that has the newest set of the open session ([LogStore.newestSetId]).
+  /// It is saved state, so it stays after PROFILE and a restart.
+  bool _chipOn(TodayEntry? e) => e != null && _store.newestSetId == e.id;
 
   /// The carousel (D82), refreshed on every build: on an empty Today the
   /// COPY A PAST DAY card (if a past day has cards) and the OPEN CHALK card
@@ -149,7 +138,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   @override
   void select(int i) => setState(() => _keep(_keyOf(_items[i])));
 
-  /// Shows card [key] and remembers it (D75; not the COPY or OPEN CHALK card).
+  /// Shows card [key] and remembers it (D75; not a HOME card or ADD EXERCISE).
   void _keep(String key) {
     _currentKey = key;
     if (key == _emptyKey || _lead.contains(key)) return;
@@ -168,7 +157,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return;
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
     final sets = _store.setsToday(e.id);
-    final area = areaById(_store.todaySession?.areaId ?? _store.profile?.areaId);
+    final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
     final rw = _store.lastSetReward(e.id);
     final muted = rw.moveSet > xpSetsPerExercise;
     final String text;
@@ -177,7 +166,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     } else {
       final top = rw.critical
           ? t('workout.critShort')
-          : rw.firstOfDay
+          : rw.firstOfSession
               ? t('workout.firstSet')
               : sets % 5 == 0
                   ? area.stamp
@@ -191,16 +180,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         ? null
         : rw.critical
             ? p.orange
-            : rw.firstOfDay
+            : rw.firstOfSession
                 ? p.lime
                 : null;
     HapticFeedback.lightImpact();
-    _chipTimer?.cancel();
-    _chipTimer = Timer(const Duration(seconds: undoSeconds), () {
-      if (mounted) setState(_hideChip);
-    });
     setState(() {
-      _chipId = e.id;
       _keep(e.id);
       _burst = text;
       _burstMuted = muted;
@@ -209,16 +193,24 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// Takes back the last set of the exercise on the card.
+  /// Takes back the last set of the exercise on the card (the hold on the
+  /// world, the tap on the set count).
   void _undo() {
     final e = _current;
     if (e == null) return;
     HapticFeedback.mediumImpact();
     widget.onRemove(e.id);
-    setState(() {
-      _burst = null; // undo has no effect animation
-      _hideChip();
-    });
+    setState(() => _burst = null); // undo has no effect animation
+  }
+
+  /// The UNDO chip (D155): takes back the newest set of the open session,
+  /// of any move.
+  void _undoNewest() {
+    final id = _store.newestSetId;
+    if (id == null) return;
+    HapticFeedback.mediumImpact();
+    widget.onRemove(id);
+    setState(() => _burst = null);
   }
 
   /// The star saves the exercise shown (D72), not the card.
@@ -253,9 +245,51 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // CHALK picked a card (or BACK TO TODAY): show it, even when it is the
     // card picked before, so the store sees no change.
     final pick = _store.pickedCard;
-    if (mounted && (_currentKey == _emptyKey || _currentKey == _noPlanKey) && pick != null && _items.any((o) => _keyOf(o) == pick)) {
+    if (!mounted) return;
+    if (!_store.started) {
+      // From HOME (D152): the moves are picked, no workout starts. The card
+      // with the picked moves takes the place of NO PLAN.
+      if (_store.pickedMoves.isNotEmpty && (_currentKey == _noPlanKey || _currentKey == _pickedKey || !_lead.contains(_currentKey))) {
+        setState(() {
+          _currentKey = _pickedKey;
+          _seenPick = pick;
+        });
+      }
+      return;
+    }
+    if ((_currentKey == _emptyKey || _currentKey == _noPlanKey) && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
+  }
+
+  /// CANCEL (D151): the shared confirm dialog first. Yes: the session goes
+  /// with its sets and their XP, and HOME shows the card it was started
+  /// from (the plan day, LAST TIME or the picked moves).
+  Future<void> _cancel() async {
+    final open = _store.openSession;
+    if (open == null) return;
+    final ok = await confirmRemove(
+      context,
+      title: t('questDone.cancelTitle'),
+      detail: open.totalSets > 0 ? tn('questDone.cancelSets', open.totalSets) : null,
+      yes: t('questDone.cancelYes'),
+      keep: t('today.removeKeep'),
+      keyPrefix: 'cancel',
+    );
+    if (!ok || !mounted) return;
+    final from = _store.openSession?.from;
+    HapticFeedback.mediumImpact();
+    _store.cancelWorkout();
+    setState(() {
+      _burst = null;
+      _seenPick = null;
+      _currentKey = switch (from) {
+        SessionFrom(kind: 'plan', :final planDayId?) => '$_questPrefix$planDayId',
+        SessionFrom(kind: 'last') => _lastKey,
+        SessionFrom(kind: 'picked') => _pickedKey,
+        _ => null,
+      };
+    });
   }
 
   /// The EDIT button: the sheet with the variations, the order and SWAP.
@@ -286,17 +320,19 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return n == 0 ? 'exercise-${e.card.key}' : 'exercise-${e.card.key}#${n + 1}';
   }
 
-  /// ACCEPT QUEST: the quest's cards join Today, a burst in the world, and
-  /// the carousel goes to the first Today card (the store picks it).
+  /// START WORKOUT (D150): a new session opens with the card's moves and
+  /// no sets, a burst in the world, and the carousel goes to the first card
+  /// (the store picks it).
   void _accept(String key) {
     final store = _store;
     if (key == _lastKey) {
-      final q = store.lastDayQuest;
-      if (q == null) return;
-      store.copyDay(q.date);
+      store.startLast();
+    } else if (key == _pickedKey) {
+      store.startPicked();
     } else {
       store.acceptQuest(key.substring(_questPrefix.length));
     }
+    if (!store.started) return;
     HapticFeedback.mediumImpact();
     final ids = store.todayIds;
     setState(() {
@@ -334,6 +370,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         editLabel: makeLabel,
       );
     }
+    // The picked moves (D152): only START WORKOUT; more are added in CHALK
+    // before DONE.
+    if (key == _pickedKey) {
+      return _QuestCard(
+        kicker: t('today.quest.noPlan'),
+        title: t('today.quest.noPlanTitle'),
+        moves: of(store.pickedMoves),
+        onAccept: () => _accept(key),
+      );
+    }
     if (key == _lastKey) {
       final q = store.lastDayQuest!;
       return _QuestCard(
@@ -366,13 +412,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       _currentKey = pick;
     }
     final todayIds = store.todayIds;
-    // An empty Today (D82): COPY A PAST DAY (D79), then OPEN CHALK when no
-    // CHALK preview is there. The carousel never shows the catalog.
-    final past = todayIds.isEmpty ? store.pastDays : const <String>[];
     final cards = store.carousel;
-    // Quest cards first (with a plan: its days, else LAST TIME; then the
-    // SIDE QUEST).
-    final empty = todayIds.isEmpty;
+    // NOT STARTED (D150): HOME, the day cards (with a plan: its days, else
+    // LAST TIME; then NO PLAN, or the card with the picked moves, D152).
+    // STARTED: one card per move, then ADD EXERCISE.
+    final empty = !store.started;
     final last = empty && store.questOptions.isEmpty ? store.lastDayQuest : null;
     if (_wasEmpty == true && !empty) _flashRun++;
     _wasEmpty = empty;
@@ -381,21 +425,20 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       if (empty) ...[
         for (final d in store.questOptions) '$_questPrefix${d.id}',
         if (last != null) _lastKey,
-        _noPlanKey,
+        store.pickedMoves.isEmpty ? _noPlanKey : _pickedKey,
       ],
-      if (past.isNotEmpty) _copyKey,
     ];
     // The ADD EXERCISE card is not a dot of the selection (D142): NO PLAN
     // opens it there. In a workout it stays the last card.
-    _items = [..._lead, ...cards, if (!empty) _emptyKey];
+    _items = [..._lead, if (!empty) ...cards, if (!empty) _emptyKey];
     _todayCount = todayIds.length;
     _todayStart = _lead.length;
     final e = _current;
-    // A card before Today (a quest or COPY): no Today dot, no weight strip.
+    // A HOME card: no Today dot, no weight strip.
     final onCopy = index < _todayStart;
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
-    final area = areaById(store.todaySession?.areaId ?? store.profile?.areaId);
+    final area = areaById(store.openSession?.areaId ?? store.profile?.areaId);
     final art = areaArt[area.id]!;
     // The sets of this exercise (variation) today (D82).
     final sets = e == null ? 0 : store.setsToday(e.id);
@@ -414,7 +457,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             maxHeight: max(0.0, box.maxHeight - world.bottom),
             inset: inset,
             swipe: swipe,
-            card: _card(context, e, onCopy: onCopy, past: past, preview: preview),
+            card: _card(context, e, onCopy: onCopy, preview: preview),
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
@@ -479,12 +522,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// The card the carousel shows: COPY A PAST DAY, OPEN CHALK or exercise [e].
-  Widget _card(BuildContext context, TodayEntry? e,
-      {required bool onCopy, required List<String> past, required bool preview}) {
+  /// The card the carousel shows: a HOME card, ADD EXERCISE or exercise [e].
+  Widget _card(BuildContext context, TodayEntry? e, {required bool onCopy, required bool preview}) {
     final store = _store;
     final key = _keyOf(_items[index]);
-    if (key == _copyKey) return slide('copy-day', _CopyDay(store: store, days: past));
     if (onCopy) return slide('quest-$key', _questCard(key) ?? const SizedBox());
     if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
     return slide(
@@ -500,6 +541,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onStar: () => _star(e),
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
+          // The last sessions with this move (D159): finished ones only,
+          // a workout finished earlier today too (data-schema 7.4).
+          lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
           onEditCard: preview ? null : () => _editCard(e),
         ),
       ),
@@ -512,7 +556,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// count badge shows only past the mark spots.
   Widget _dotsRow(BuildContext context, bool onCopy, int sets) {
     final screen = MediaQuery.sizeOf(context).width;
-    final showFinish = widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0;
+    // FINISH and CANCEL: at all times in a started workout, also at 0 sets
+    // and on the ADD EXERCISE card (D151).
+    final showFinish = widget.onCompleteQuest != null && _store.started;
     final showCount = sets > 0;
     // No Today cards: a dot for every page, ADD EXERCISE too.
     final picking = _todayCount == 0;
@@ -551,22 +597,31 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                       label: tn('sets', sets),
                       sets: sets,
                       pulse: _hitRun,
-                      chip: _chipId != null && _chipId == _current?.id,
+                      chip: _chipOn(_current),
                       onUndo: _undo,
+                      onChip: _undoNewest,
                     )),
                   ),
                 ),
-              // COMPLETE QUEST: after the first set today, at the right end.
+              // CANCEL next to FINISH, at the right end.
               if (showFinish)
                 Align(
                   alignment: Alignment.centerRight,
                   child: SizedBox(
                     width: screen * 0.34,
-                    child: Align(alignment: Alignment.centerRight, child: QuestDoneButton(
-                      done: _store.questDoneToday,
-                      loud: _store.allTodayCardsHaveSets,
-                      onTap: widget.onCompleteQuest!,
-                    )),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Flexible(child: CancelWorkoutButton(onTap: _cancel)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: QuestDoneButton(
+                            loud: _store.allTodayCardsHaveSets,
+                            onTap: widget.onCompleteQuest!,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -612,12 +667,15 @@ class _RenderTapSlop extends RenderProxyBox {
 /// while [chip] is true: it takes the same set back. The chip is fitted to the
 /// width of the count, so the dots and + CHALK never move.
 class _CountSlot extends StatelessWidget {
-  const _CountSlot({required this.label, required this.sets, required this.pulse, required this.chip, required this.onUndo});
+  const _CountSlot({required this.label, required this.sets, required this.pulse, required this.chip, required this.onUndo, required this.onChip});
 
   final String label;
   final int sets, pulse;
   final bool chip;
   final VoidCallback onUndo;
+
+  /// The chip: the newest set of the session, of any move (D155).
+  final VoidCallback onChip;
 
   @override
   Widget build(BuildContext context) {
@@ -678,7 +736,7 @@ class _CountSlot extends StatelessWidget {
                             key: const ValueKey('undo-chip'),
                             shift: 1,
                             haptic: false,
-                            onTap: onUndo,
+                            onTap: onChip,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Container(
@@ -1228,111 +1286,6 @@ class _TodayDots extends StatelessWidget {
   }
 }
 
-/// COPY A PAST DAY (D79): the first card of an empty Today. ◀ ▶ step
-/// through the past days with sessions (newest first); the day's exercises;
-/// COPY puts their cards in Today (no sets).
-class _CopyDay extends StatefulWidget {
-  const _CopyDay({required this.store, required this.days});
-
-  final LogStore store;
-
-  /// Past days with cards, newest first.
-  final List<String> days;
-
-  @override
-  State<_CopyDay> createState() => _CopyDayState();
-}
-
-class _CopyDayState extends State<_CopyDay> {
-  int _i = 0;
-
-  /// The most names shown; the rest are "+ n MORE".
-  static const _names = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final days = widget.days;
-    final i = _i.clamp(0, days.length - 1);
-    final day = days[i];
-    final moves = widget.store.dayMoves(day);
-    Widget arrow(String key, String label, String glyph, int to) {
-      final on = to >= 0 && to < days.length;
-      return Semantics(
-        button: true,
-        enabled: on,
-        label: label,
-        child: Pressable(
-          shift: 2,
-          key: ValueKey(key),
-          behavior: HitTestBehavior.opaque,
-          onTap: on ? () => setState(() => _i = to) : null,
-          child: Opacity(
-            opacity: on ? 1 : 0.3,
-            child: Container(
-              width: 38,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.sky, border: Border.all(color: p.ink, width: 2)),
-              child: Text(glyph, style: display(16, p.on)),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      key: const ValueKey('copy-day-card'),
-      // Only left / right moves the carousel (D65).
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Shout(t('today.empty'), size: 15, color: p.ink),
-          const SizedBox(height: 2),
-          Text(t('today.emptyHint'), style: mono(11, p.inkHint)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              arrow('copy-older', t('today.olderDay'), '◀', i + 1),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  height: 34,
-                  alignment: Alignment.center,
-                  color: kNight,
-                  child: Text(shortDate(parseDateKey(day)).toUpperCase(), key: const ValueKey('copy-date'), style: display(17, p.onNight)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              arrow('copy-newer', t('today.newerDay'), '▶', i - 1),
-            ],
-          ),
-          const SizedBox(height: 6),
-          for (final m in moves.take(_names))
-            Text('▪ ${displayName(m).toUpperCase()}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
-          if (moves.length > _names) Text(t('today.more', {'n': moves.length - _names}), style: mono(11, p.inkQuiet)),
-          const SizedBox(height: 8),
-          BrutalButton(
-            key: const ValueKey('copy-day-button'),
-            small: true,
-            color: p.lime,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              widget.store.copyDay(day);
-            },
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(tn('today.copyCards', moves.length))),
-          ),
-          const SizedBox(height: 4),
-          Text(t('today.copyNote'), style: mono(9.5, p.ink.withValues(alpha: 0.55))),
-        ],
-      ),
-    );
-  }
-}
-
 /// A quest card before an empty Today: kicker, title, the moves that fit,
 /// a "+n MORE" line and START WORKOUT (and EDIT PLAN on plan days). All
 /// cards have the same text sizes. It does not scroll (D65); the texts
@@ -1483,8 +1436,13 @@ class _ExerciseText extends StatelessWidget {
     required this.onStar,
     required this.onPick,
     this.onRemove,
+    this.lasts = const [],
     this.onEditCard,
   });
+
+  /// The last sessions with this exercise, newest first (at most
+  /// [maxPastDays]): the history lines (D111, D116, D159).
+  final List<({String date, List<SetLog> log, int sets, String? other})> lasts;
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
@@ -1585,19 +1543,87 @@ class _ExerciseText extends StatelessWidget {
           ),
           ),
           // No subtitle and no sets here (D74): the sets show in the world.
-          // No past days on the card. The body shows the tags (the variation
-          // chips moved to the EDIT sheet). The area takes all the room the
-          // card has, so the card does not move after a set; on a short
-          // screen it scrolls up and down.
+          // The history lines (D159, put back after commit 0a275b3): the
+          // date of each last session with this move, then its weight, reps
+          // and sets, newest first; then the tags (the variation chips moved
+          // to the EDIT sheet). The area takes all the room the card has
+          // (the same for every card on a phone, so nothing jumps): as many
+          // past sessions as fit (1 to 5), then the tags; on a short screen
+          // it scrolls up and down.
           Expanded(
-            child: Padding(
+            child: LayoutBuilder(
               key: const ValueKey('mod-area'),
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-              child: SingleChildScrollView(child: _info(p, top: 0)),
+              builder: (context, box) {
+                final fit = ((box.maxHeight - 6 - tagsReserve) / pastLineHeight).floor().clamp(1, maxPastDays);
+                final shown = lasts.take(fit).toList();
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < shown.length; i++) _pastLine(context, p, shown[i], i),
+                        _info(p, top: shown.isEmpty ? 0 : 6),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
       ),
+      ),
+    );
+  }
+
+  /// One past session on one line: the date in a fixed column (the sets of
+  /// every line start at the same x), then the sets in full (they scroll
+  /// sideways only when longer than the line), then, only if room is left,
+  /// the short name of the other variation in the soft style.
+  Widget _pastLine(BuildContext context, Pal p, ({String date, List<SetLog> log, int sets, String? other}) day, int i) {
+    final other = exerciseCatalog.byId[day.other];
+    final setsText = lastSetsText(day), setsStyle = mono(15, p.ink), softStyle = _axisNameStyle(p.inkSoft);
+    final scaler = MediaQuery.textScalerOf(context);
+    double width(String s, TextStyle st) =>
+        (TextPainter(text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout()).width;
+    return SizedBox(
+      height: pastLineHeight,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final sets = Text(setsText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-sets') : null, style: setsStyle);
+          final dateText = lastDateText(day.date);
+          final dateW = max(max(pastDateWidth, width('88 MMM', softStyle)), width(dateText, softStyle)).ceilToDouble() + 2;
+          final setsW = width(setsText, setsStyle);
+          final left = box.maxWidth - dateW - 8 - setsW - 8;
+          return Row(
+            children: [
+              SizedBox(
+                width: dateW,
+                child: Text(dateText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'), style: softStyle),
+              ),
+              const SizedBox(width: 8),
+              if (other != null && left >= 36) ...[
+                sets,
+                const SizedBox(width: 8),
+                Expanded(child: Text(displayName(other).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: softStyle)),
+              ] else
+                Expanded(
+                  child: LayoutBuilder(builder: (context, room) {
+                    final scroll = SingleChildScrollView(scrollDirection: Axis.horizontal, child: sets);
+                    if (setsW <= room.maxWidth) return scroll;
+                    // Longer than the line: fade the right edge so the cut shows.
+                    return ShaderMask(
+                      key: const ValueKey('past-sets-fade'),
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (r) => const LinearGradient(colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, 0.85, 1]).createShader(r),
+                      child: scroll,
+                    );
+                  }),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1633,8 +1659,28 @@ class _ExerciseText extends StatelessWidget {
   }
 }
 
+/// The history lines of the card's body under the title (D159): one line per
+/// past session, a fixed height, so the card never jumps after a set.
+const pastLineHeight = 26.0;
+const pastDateWidth = 46.0;
+const maxPastDays = 5;
+
+/// The room kept for the tag row (two chip lines) when the past days are counted.
+const tagsReserve = 80.0;
+
+/// "19 NOV": the start day of a past session (yyyy-MM-dd).
+String lastDateText(String date) {
+  final d = parseDateKey(date);
+  return '${d.day} ${t('date.month.${d.month}')}'.toUpperCase();
+}
+
+/// The sets of a past session as "102×4 · 72×12"; with no values at all (a
+/// bodyweight move) "3 SETS".
+String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) =>
+    last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(' · ');
+
 /// The room of the weight strip (D84) when a card has none (a bodyweight
-/// move, COPY A PAST DAY, OPEN CHALK): the panel keeps one height.
+/// move, a HOME card, ADD EXERCISE): the panel keeps one height.
 const stripRoom = 81.0;
 
 /// The ink of a quiet card icon (edit, trash, star): [dark]

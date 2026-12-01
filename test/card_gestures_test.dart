@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -64,7 +65,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     for (final id in today) {
-      store.addToToday(id);
+      addCard(store, id);
     }
     store.selectExercise(today.first);
     await t.pumpWidget(GymApp(store: store));
@@ -79,7 +80,7 @@ void main() {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
         store.setNextSetLog(_squat, kg: 60, reps: 8);
-        store.addSet(_squat);
+        logSet(store, _squat);
         await _frames(t);
         expect(find.byKey(const ValueKey('log-pip-0')), findsOneWidget);
       }

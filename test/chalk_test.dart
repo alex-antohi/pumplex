@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/forge.dart';
@@ -291,13 +292,13 @@ void main() {
     await t.pump();
     await t.tap(row.first, warnIfMissed: false);
     await _frames(t, 4);
-    expect(store.todayIds, isEmpty);
+    expect(store.pickedMoves, isEmpty);
     expect(find.byKey(const ValueKey('chalk-result-add-Dumbbell_Flyes')), findsOneWidget);
     await t.ensureVisible(find.byKey(ValueKey('chalk-add-${card.key}')));
     await t.pump();
     await t.tap(find.byKey(ValueKey('chalk-add-${card.key}')));
     await _frames(t, 4);
-    expect(store.todayIds, ['Dumbbell_Flyes']);
+    expect(store.pickedMoves, ['Dumbbell_Flyes'] );
     expect(t.takeException(), isNull);
   });
 
@@ -590,7 +591,7 @@ void main() {
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = cards.firstWhere((g) => g.variants.length > 1);
     final later = card.variants.last;
-    store.addToToday(later.id);
+    addCard(store, later.id);
     await _frames(t, 4);
     await openChalkSheet(t);
     await _frames(t, 10);
@@ -603,6 +604,10 @@ void main() {
 
   testWidgets('result card: chips, ONE button; ADD TO TODAY / IN TODAY REMOVE / a set locks it; DONE closes', (t) async {
     final store = await _openApp(t);
+    // CHALK from a started workout (from HOME an add only picks, D152).
+    const x0 = 'Barbell_Squat';
+    startWorkout(store, [x0]);
+    await _frames(t, 4);
     store.setChalk({'tool.barbell', 'move.press'});
     await _frames(t, 4);
     await openChalkSheet(t);
@@ -630,12 +635,12 @@ void main() {
     await _frames(t, 4);
     expect(find.byKey(ValueKey('chalk-result-add-${second.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-add-${first.id}')), findsNothing);
-    expect(store.todayIds, isEmpty);
+    expect(store.todayIds, [x0]);
     await t.ensureVisible(find.byKey(ValueKey('chalk-add-${card.key}')));
     await t.pump();
     await t.tap(find.byKey(ValueKey('chalk-add-${card.key}')));
     await _frames(t, 4);
-    expect(store.todayIds, [second.id]);
+    expect(store.todayIds, [x0, second.id]);
     expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
     // Added (D144): CHALK stays on the list, the same card shows IN TODAY.
     expect(store.chalk, {'tool.barbell', 'move.press'});
@@ -666,12 +671,12 @@ void main() {
     await _frames(t, 6);
     await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
     await _frames(t, 6);
-    expect(store.todayIds, isEmpty);
+    expect(store.todayIds, [x0]);
     expect(find.byKey(ValueKey('chalk-result-add-${second.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-remove-${second.id}')), findsNothing);
     // A variation with a set is not removed: the state only.
-    store.addToToday(second.id);
-    store.addSet(second.id);
+    addCard(store, second.id);
+    logSet(store, second.id);
     await _frames(t, 4);
     expect(store.setsToday(second.id), greaterThan(0));
     expect(find.byKey(ValueKey('chalk-result-today-${second.id}')), findsOneWidget);
@@ -1150,8 +1155,8 @@ void main() {
   testWidgets('BACK TO TODAY (D81): wipes the words, closes CHALK, the carousel goes to the first Today card', (t) async {
     final store = await _openApp(t);
     final a = _cards(store)[2], b = _cards(store)[5];
-    store.addToToday(store.variantFor(a).id);
-    store.addToToday(store.variantFor(b).id);
+    addCard(store, store.variantFor(a).id);
+    addCard(store, store.variantFor(b).id);
     store.setChalk({'tool.barbell', 'move.press'});
     await _frames(t, 4);
     await openChalkSheet(t);
@@ -1201,9 +1206,9 @@ void main() {
     expect(e.mods, {'equip': 'Kettlebell'});
     // CHALK finds it with the words it came from; the workout shows it.
     expect(ChalkIndex.of(exerciseCatalog).search(line).map((g) => g.key), contains(move.id));
-    expect(store.carousel.map((e) => e.id), contains(move.id)); // FORGE IT adds it to Today (D79)
+    expect(store.pickedMoves, contains(move.id)); // FORGE IT from HOME picks it (D152)
     expect(store.pickedCard, move.id);
-    store.addSet(move.id);
+    logSet(store, move.id);
     expect(store.groupSetsToday(move.id), 1);
     // Kept on the phone: a new start has it again (once).
     final again = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 11));
@@ -1225,10 +1230,10 @@ void main() {
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
     final move = store.forge({'tool.kettlebell', 'move.curl'}, 'biceps', 'Benchy');
-    store.addSet(move.id);
+    logSet(store, move.id);
     await t.pumpWidget(MaterialApp(
       theme: pumplexTheme(Brightness.light),
-      home: Scaffold(body: SessionPage(session: store.todaySession!, xp: 0, live: true)),
+      home: Scaffold(body: SessionPage(session: store.openSession!, xp: 0, live: true)),
     ));
     expect(find.text('BENCHY  1'), findsOneWidget);
     expect(find.textContaining('KETTLEBELL CURL'), findsNothing);
@@ -1257,7 +1262,7 @@ void main() {
     // Saved before the hammer falls.
     final f = store.forged.single;
     expect(f.typed, isNull);
-    expect(store.todayIds, [f.id]);
+    expect(store.pickedMoves, [f.id]);
     expect(store.pickedCard, f.id);
     // The anvil stage: the chalk words drop onto it.
     await t.pump(const Duration(milliseconds: 300));
@@ -1288,7 +1293,8 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
     expect(store.chalk, isEmpty);
     expect(store.forged.length, 1);
-    expect(store.todayIds, [f.id]);
+    expect(store.pickedMoves, [f.id]); // FORGE from HOME picks the move (D152)
+    expect(store.started, isFalse);
     expect(t.takeException(), isNull);
   });
 
@@ -1309,7 +1315,8 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget); // the first CHALK screen
     expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
     expect(store.chalk, isEmpty);
-    expect(store.todayIds, [store.forged.single.id]); // the move is in Today already
+    expect(store.pickedMoves, [store.forged.single.id]); // the move is picked already (D152)
+    expect(store.started, isFalse);
     expect(t.takeException(), isNull);
   });
 
@@ -1326,7 +1333,7 @@ void main() {
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
-    expect(store.todayIds, [store.forged.single.id]);
+    expect(store.pickedMoves, [store.forged.single.id]);
     expect(t.takeException(), isNull);
   });
 
@@ -1385,7 +1392,7 @@ void main() {
     expect((f.nickname, f.muscle), ('BENCH', 'middle back'));
     expect(f.words, {'tool.cable', 'move.pulldown'});
     expect(exerciseCatalog.byId[f.id]!.mods.keys, ['equip']);
-    expect(store.todayIds, [f.id]);
+    expect(store.pickedMoves, [f.id]); // FORGE from HOME picks (D152)
     expect(store.forgedById(f.id)!.nickname, 'BENCH'); // the nickname is the card's title
     expect(t.takeException(), isNull);
   });
@@ -1411,7 +1418,7 @@ void main() {
     final f = store.forged.single;
     expect((f.typed, f.name), ('SNATCH', 'Kettlebell SNATCH'));
     expect(f.words, {'tool.kettlebell'}); // the typed word took the MOVE word's place
-    expect(store.todayIds, [f.id]);
+    expect(store.pickedMoves, [f.id]);
     // The reveal plays; a tap on FORGE IT's spot only skips it to the loot card.
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('forge-anvil')), findsOneWidget);
@@ -1421,7 +1428,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-loot')), findsOneWidget);
     expect(find.text('RARE · NEW WORD'), findsOneWidget); // a typed word is RARE
     expect(store.forged.length, 1);
-    expect(store.todayIds, [f.id]);
+    expect(store.pickedMoves, [f.id]);
     expect(store.setsToday(f.id), 0);
     // The card stays a while (3 s), with no button.
     await _frames(t, 40);
@@ -1473,7 +1480,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     final move = store.forge({'tool.kettlebell'}, 'biceps', null, typed: 'snatch');
-    store.addSet(move.id);
+    logSet(store, move.id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     // The long press on the title does nothing now.
@@ -1566,6 +1573,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     store.forge({'tool.kettlebell'}, 'biceps', null, typed: 'snatch');
+    store.startPicked(); // a started workout with the forged card
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await openForgeFromEdit(t);
@@ -1585,7 +1593,7 @@ void main() {
 
   testWidgets('a long-press on a catalog card title opens nothing', (t) async {
     final store = await _openApp(t);
-    store.addToToday(exerciseCatalog.all.first.id);
+    addCard(store, exerciseCatalog.all.first.id);
     await _frames(t, 10);
     await t.longPress(find.byKey(const ValueKey('exercise-title-area')));
     await _frames(t, 10);

@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -89,22 +90,22 @@ void main() {
     final (store, prefs) = await newStore();
     expect(store.todayIds, isEmpty);
     final a = _first(_cards(store)[3]), b = _first(_cards(store)[7]), c = _first(_cards(store)[9]);
-    store.addSet(a);
-    store.addSet(a);
+    logSet(store, a);
+    logSet(store, a);
     expect(store.todayIds, [a]);
     store.selectExercise(c); // a CHALK row: selected, not in Today (D81)
     expect(store.pickedCard, c);
     expect(store.todayIds, [a]);
-    store.addToToday(b);
-    store.addToToday(a); // already there
+    addCard(store, b);
+    addCard(store, a); // already there
     expect(store.todayIds, [a, b]);
     expect(store.pickedCard, a);
     // Taking the sets back does not drop it (no remove gesture).
     store.removeSet(a);
     store.removeSet(a);
     expect(store.todayIds, [a, b]);
-    // Saved with its day.
-    expect(jsonDecode(prefs.getString(LogStore.todayKey)!), {'date': '2026-11-21', 'exercises': [a, b]});
+    // Saved in the open session (D150).
+    expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], [a, b]);
     final again = LogStore(prefs, clock: () => now);
     expect(again.todayIds, [a, b]);
   });
@@ -112,8 +113,8 @@ void main() {
   test('two variations of one move are both in Today, each its own carousel card; sets, XP cap and critical stay per move', () async {
     final (store, _) = await newStore();
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
-    store.addToToday(x);
-    store.addToToday(y);
+    addCard(store, x);
+    addCard(store, y);
     expect(store.todayIds, [x, y]);
     expect(store.inToday(x) && store.inToday(y), isTrue);
     expect(store.inToday(g.variants[2].id), isFalse);
@@ -121,16 +122,16 @@ void main() {
     expect(store.carousel.map((e) => e.card.key), [g.key, g.key]);
     // Sets go to each variation; the card count of the move is the sum.
     for (var i = 0; i < 7; i++) {
-      store.addSet(x);
+      logSet(store, x);
     }
     for (var i = 0; i < 6; i++) {
-      store.addSet(y);
+      logSet(store, y);
     }
     expect((store.setsToday(x), store.setsToday(y), store.groupSetsToday(g.key)), (7, 6, 13));
     // The 10-set XP cap is per move (D52, D55): the two cards share it.
     expect(store.xpToday(x) + store.xpToday(y), store.groupXpToday(g.key));
     expect(store.xpToday(y), lessThan(store.xpToday(x)));
-    store.addSet(y);
+    logSet(store, y);
     expect(store.lastSetCritical(y), isFalse); // set 14 of the move: over the cap
   });
 
@@ -141,7 +142,7 @@ void main() {
     final card = rows.first.card;
     final same = rows.where((r) => r.card.key == card.key).toList();
     expect(same.length, greaterThan(1), reason: 'pull + fly gives several variations of one move');
-    store.addToToday(same[1].exercise.id);
+    addCard(store, same[1].exercise.id);
     expect([for (final r in rows) store.inToday(r.exercise.id)], [for (final r in rows) r.exercise.id == same[1].exercise.id]);
   });
 
@@ -149,23 +150,23 @@ void main() {
     final (store, _) = await newStore();
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id, z = g.variants[2].id;
     final other = others(store)[0];
-    store.addToToday(x);
-    store.addToToday(other);
+    addCard(store, x);
+    addCard(store, other);
     store.changeVariant(x, y); // in its place
     expect(store.todayIds, [y, other]);
     expect(store.pickedCard, y);
     expect(store.variantFor(g).id, y); // remembered on the move
-    store.addToToday(z);
+    addCard(store, z);
     store.changeVariant(y, z); // z is there already: no duplicate, go there
     expect(store.todayIds, [other, z]);
     expect(store.pickedCard, z);
     // With sets the old one stays (its sets are done); the new one comes after it.
-    store.addSet(z);
+    logSet(store, z);
     store.changeVariant(z, x);
     expect(store.todayIds, [other, z, x]);
     expect((store.setsToday(z), store.setsToday(x)), (1, 0));
     // The first set adds the variation shown.
-    store.addSet(x);
+    logSet(store, x);
     expect(store.setsToday(x), 1);
     // On the CHALK preview, the preview becomes the new variation.
     // (A move with no exercise in Today: the Squat is `other` since D90 made it rank 2.)
@@ -177,11 +178,15 @@ void main() {
     expect(store.todayIds, [other, z, x]);
   });
 
-  test('FORGE IT adds the forged move to Today', () async {
+  test('FORGE IT adds the forged move to the workout; from HOME it is picked (D152)', () async {
     final (store, _) = await newStore();
     final move = store.forge({'tool.kettlebell', 'move.pulldown'}, 'lats', null);
-    expect(store.todayIds, [move.id]);
-    expect(store.carousel.first.id, move.id);
+    expect(store.started, isFalse);
+    expect(store.pickedMoves, [move.id]);
+    startWorkout(store, [others(store)[0]]);
+    final again = store.forge({'tool.kettlebell', 'move.press'}, 'lats', null);
+    expect(store.todayIds.last, again.id);
+    expect(store.carousel.last.id, again.id);
   });
 
   test('the carousel (D82): only the Today exercises, with all their card\'s exercises; no catalog, filters or search after them', () async {
@@ -189,8 +194,8 @@ void main() {
     expect(store.carousel, isEmpty);
     final cards = _cards(store).map((g) => g.key).toList();
     final a = _first(_cards(store)[5]), b = _first(_cards(store)[2]);
-    store.addToToday(a);
-    store.addToToday(b);
+    addCard(store, a);
+    addCard(store, b);
     expect(store.carousel.map((e) => e.card.key), [cards[5], cards[2]]);
     // A CHALK search changes nothing.
     store.setChalk({'move.press', 'tool.barbell'});
@@ -203,8 +208,8 @@ void main() {
   test('a CHALK row on an exercise not in Today (D82): a preview at the end until the carousel leaves it; its first set adds it; per variation', () async {
     final (store, _) = await newStore();
     final ids = [for (final g in _cards(store).take(10)) _first(g)];
-    store.addToToday(ids[0]);
-    store.addToToday(ids[1]);
+    addCard(store, ids[0]);
+    addCard(store, ids[1]);
     store.selectExercise(ids[7]); // the CHALK row
     expect(store.todayIds, [ids[0], ids[1]]);
     expect(store.previewId, ids[7]);
@@ -215,14 +220,14 @@ void main() {
     expect(store.carousel.map((e) => e.id), [ids[0], ids[1]]);
     // Another row, then a set: it joins Today, at the end.
     store.selectExercise(ids[9]);
-    store.addSet(ids[9]);
+    logSet(store, ids[9]);
     expect(store.previewId, isNull);
     expect(store.todayIds, [ids[0], ids[1], ids[9]]);
     // A row on a Today exercise is no preview; another variation of its move is.
     store.selectExercise(ids[0]);
     expect(store.previewId, isNull);
     final g = bench();
-    store.addToToday(g.variants[0].id);
+    addCard(store, g.variants[0].id);
     store.selectExercise(g.variants[1].id);
     expect(store.previewId, g.variants[1].id);
     expect(store.carousel.last.id, g.variants[1].id);
@@ -235,21 +240,21 @@ void main() {
     final (store, prefs) = await newStore();
     final a = others(store)[0], b = others(store)[1];
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
-    store.addToToday(a);
-    store.addToToday(b);
-    store.addToToday(x);
-    store.addToToday(y);
+    addCard(store, a);
+    addCard(store, b);
+    addCard(store, x);
+    addCard(store, y);
     // No sets: straight out; the carousel goes to the card in its place.
     store.selectExercise(b);
     store.removeFromToday(b);
     expect(store.todayIds, [a, x, y]);
     expect(store.pickedCard, x);
     // With sets: only that variation's sets go, and their XP.
-    store.addSet(a);
-    store.addSet(x);
+    logSet(store, a);
+    logSet(store, x);
     final xp = store.totalXp;
-    store.addSet(y);
-    store.addSet(y);
+    logSet(store, y);
+    logSet(store, y);
     expect(store.totalXp, greaterThan(xp));
     store.selectExercise(y);
     store.removeFromToday(y);
@@ -263,30 +268,33 @@ void main() {
     store.removeFromToday(x);
     store.removeFromToday(a);
     expect(store.todayIds, isEmpty);
-    expect(store.todaySession?.totalSets ?? 0, 0);
+    expect(store.openSession?.totalSets ?? 0, 0);
     expect(store.xpEvents.where((e) => e.ref == '2026-11-21'), isEmpty);
     expect(store.pickedCard, isNull);
   });
 
-  test('the day ends: a new day starts empty, 0-set exercises do not stay, COPY copies the variations done and not sets', () async {
+  test('the date ends nothing: the next day the workout is still open; FINISH, then LAST TIME AGAIN opens the moves done, no sets', () async {
     final (store, prefs) = await newStore();
     final a = others(store)[0], b = others(store)[1];
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
-    store.addSet(a);
-    store.addToToday(b); // 0 sets
-    store.addSet(x);
-    store.addSet(y);
-    store.addSet(y);
+    logSet(store, a);
+    addCard(store, b); // 0 sets
+    logSet(store, x);
+    logSet(store, y);
+    logSet(store, y);
     expect(store.todayIds, [a, b, x, y]);
-    now = DateTime(2026, 11, 22, 7); // the next day
+    now = DateTime(2026, 11, 22, 7); // the next day (Q37)
+    expect(store.todayIds, [a, b, x, y]);
+    expect(LogStore(prefs, clock: () => now).todayIds, [a, b, x, y]);
+    store.finishWorkout();
     expect(store.todayIds, isEmpty);
-    expect(LogStore(prefs, clock: () => now).todayIds, isEmpty);
-    expect(store.pastDays, ['2026-11-21']);
-    expect(store.dayMoves('2026-11-21').map((e) => e.id), [a, x, y]); // b had no sets; both bench variations
-    store.copyDay('2026-11-21');
+    final s = store.history.single;
+    expect(s.date, '2026-11-21');
+    expect(store.sessionMoves(s).map((e) => e.id), [a, x, y]); // b had no sets; both bench variations
+    store.startLast();
     expect(store.todayIds, [a, x, y]);
-    expect(store.todaySession?.totalSets ?? 0, 0); // no sets copied
-    expect(store.sessions['2026-11-21']!.totalSets, 4); // the past day is untouched
+    expect(store.openSession?.totalSets ?? 0, 0); // no sets copied
+    expect(store.history.single.totalSets, 4); // the past session is untouched
     expect(store.carousel.map((e) => e.id), [a, x, y]);
     expect(store.pickedCard, a);
   });
@@ -294,21 +302,38 @@ void main() {
   test('the old Today (card keys) changes once to exercises: the ones with sets, else the picked one, else the first', () async {
     final g = bench(), sq = exerciseCatalog.byKey['move:squat']!, third = exerciseCatalog.groups[3];
     final picked = g.variants[2].id, done = sq.variants[1].id;
-    // Today's session has 2 sets of one squat; the old app saved card keys.
-    final (seed, prefs) = await newStore();
-    seed.addSet(done);
-    seed.addSet(done);
-    await prefs.remove(LogStore.todayKey);
-    await prefs.setString(LogStore.oldTodayKey, jsonEncode({'date': '2026-11-21', 'cards': [g.key, sq.key, 'move:gone', third.key]}));
-    await prefs.setString(LogStore.pickedVariantsKey, jsonEncode({g.key: [picked]}));
-    await prefs.setString(LogStore.pickedCardKey, sq.key);
+    now = DateTime(2026, 11, 21, 10);
+    // Saved before D150: today's session has 2 sets of one squat; the old
+    // app saved card keys.
+    SharedPreferences.setMockInitialValues({
+      'profile_v1': jsonEncode(_profile.toJson()),
+      'sessions_v3': jsonEncode({
+        '2026-11-21': {
+          'classId': 'paladin',
+          'difficultyId': 'sweat',
+          'areaId': 'gainsgard',
+          'legacy': false,
+          'exercises': [
+            {'exerciseId': done, 'sets': 2},
+          ],
+        },
+      }),
+      LogStore.oldTodayKey: jsonEncode({'date': '2026-11-21', 'cards': [g.key, sq.key, 'move:gone', third.key]}),
+      LogStore.pickedVariantsKey: jsonEncode({g.key: [picked]}),
+      LogStore.pickedCardKey: sq.key,
+    });
+    final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => now);
     final want = [picked, done, _first(third)];
+    // A workout with sets on the day of the update stays open (D150).
+    expect(store.started, isTrue);
     expect(store.todayIds.take(3), want);
+    expect(store.setsToday(done), 2);
     expect(prefs.containsKey(LogStore.oldTodayKey), isFalse); // once
-    expect(jsonDecode(prefs.getString(LogStore.todayKey)!)['exercises'], want);
+    expect(prefs.containsKey(LogStore.todayKey), isFalse);
+    expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], want);
     expect(prefs.getString(LogStore.pickedCardKey), done);
-    // A second start reads the new list.
+    // A second start reads the new keys.
     expect(LogStore(prefs, clock: () => now).todayIds.take(3), want);
   });
 
@@ -318,6 +343,9 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
     addTearDown(t.view.reset);
     final (store, _) = await newStore();
+    // CHALK from a started workout (from HOME an add only picks, D152).
+    final x0 = others(store)[0];
+    startWorkout(store, [x0]);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     store.setChalk({'pattern.pull', 'move.fly'});
@@ -341,7 +369,7 @@ void main() {
     await t.pump();
     await t.tap(add);
     await _frames(t, 6);
-    expect(store.todayIds, [pick]);
+    expect(store.todayIds, [x0, pick]);
     // Added (D144): CHALK stays on the list, the same card shows IN TODAY.
     expect(store.chalk, {'pattern.pull', 'move.fly'});
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
@@ -354,7 +382,7 @@ void main() {
     expect(find.byKey(ValueKey('chalk-result-add-$also')), findsOneWidget);
     await t.tap(add);
     await _frames(t, 6);
-    expect(store.todayIds, [pick, also]);
+    expect(store.todayIds, [x0, pick, also]);
     expect(t.takeException(), isNull);
   });
 
@@ -380,7 +408,7 @@ void main() {
     expect(store.todayIds, isEmpty); // selected, not added
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsNothing);
     // The first set puts it in Today (D79): the button shows the state.
-    store.addSet(id);
+    logSet(store, id);
     await _frames(t, 4);
     expect(store.todayIds, [id]);
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsOneWidget);
@@ -391,44 +419,47 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('COPY A PAST DAY: the first card of an empty Today; ◀ ▶ step days; COPY', (t) async {
+  testWidgets('moves added from HOME do not start a workout: the card with the picked moves, only START WORKOUT (D152)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
     addTearDown(t.view.reset);
-    final (seed, prefs) = await newStore();
-    final a = _first(_cards(seed)[0]), b = _first(_cards(seed)[4]), c = _first(_cards(seed)[6]);
-    seed.addSet(a); // 21 Nov: a
-    now = DateTime(2026, 11, 22, 9);
-    seed.addSet(b); // 22 Nov: b, c
-    seed.addSet(c);
-    now = DateTime(2026, 11, 23, 9); // today: empty
-    final store = LogStore(prefs, clock: () => now);
+    final (store, prefs) = await newStore();
+    final a = _first(_cards(store)[0]), b = _first(_cards(store)[4]);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
-      await _frames(t, 4);
-    }
-    // LAST TIME and SIDE QUEST come first (no plan).
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    await _swipeTo(t, 'copy-day-card');
-    expect(find.byKey(const ValueKey('copy-day-card')), findsOneWidget);
-    expect(find.text('SUN 22 NOV'), findsOneWidget); // the newest first
-    expect(find.text('COPY 2 CARDS'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('copy-older')));
-    await _frames(t, 4);
-    expect(find.text('SAT 21 NOV'), findsOneWidget);
-    expect(find.text('COPY 1 CARD'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('copy-newer')));
-    await _frames(t, 4);
-    await t.tap(find.byKey(const ValueKey('copy-day-button')));
+    // NO PLAN, ADD EXERCISE: CHALK; two moves are added there (the CHALK
+    // "+" is LogStore.addToToday), then DONE.
+    await _swipeTo(t, 'today-open-chalk', back: true);
+    await t.tap(find.byKey(const ValueKey('today-open-chalk')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('chalk-back-today')), findsOneWidget);
+    store.addToToday(a);
+    store.addToToday(b);
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
-    expect(store.todayIds, [b, c]);
-    expect(store.todaySession?.totalSets ?? 0, 0);
-    expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
-    expect(find.byKey(ValueKey('exercise-${_cards(seed)[4].key}')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
+    // HOME: not started; the NO PLAN card is the card with the picked moves.
+    expect(store.started, isFalse);
+    expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
+    expect(store.pickedMoves, [a, b]);
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    expect(find.text('▪ ${displayName(exerciseCatalog.byId[a]!).toUpperCase()}'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
+    expect(find.byKey(const ValueKey('quest-edit-plan')), findsNothing);
+    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+    expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
+    expect(find.byKey(const ValueKey('world-object')), findsNothing);
+    // START WORKOUT: the workout with the picked moves and 0 sets.
+    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await _frames(t, 20);
+    expect(store.started, isTrue);
+    expect(store.todayIds, [a, b]);
+    expect(store.openSession!.totalSets, 0);
+    expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cancel-workout')), findsOneWidget);
+    expect(find.byKey(ValueKey('exercise-${_cards(store)[0].key}')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -475,8 +506,8 @@ void main() {
 
   testWidgets('swiping past the last exercise shows the ADD EXERCISE card; its button opens CHALK', (t) async {
     final store = await openApp(t, (s) {
-      s.addToToday(_first(_cards(s)[0]));
-      s.addToToday(_first(_cards(s)[1]));
+      addCard(s, _first(_cards(s)[0]));
+      addCard(s, _first(_cards(s)[1]));
       s.selectExercise(_first(_cards(s)[0]));
     });
     expect(find.byKey(const ValueKey('filter-chalk')), findsNothing);
@@ -503,7 +534,7 @@ void main() {
     final store = await openApp(t, (s) {
       keys = [_cards(s)[3].key, _cards(s)[8].key];
       for (final g in [_cards(s)[3], _cards(s)[8]]) {
-        s.addToToday(_first(g));
+        addCard(s, _first(g));
       }
       s.selectExercise(_first(_cards(s)[3]));
     });
@@ -525,8 +556,8 @@ void main() {
   testWidgets('two variations of one move: two cards; a chip changes only the card shown', (t) async {
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
     final store = await openApp(t, (s) {
-      s.addToToday(x);
-      s.addToToday(y);
+      addCard(s, x);
+      addCard(s, y);
       s.selectExercise(x);
     });
     expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
@@ -562,7 +593,7 @@ void main() {
       a = _first(_cards(s)[0]);
       g = _first(_cards(s)[6]);
       gKey = _cards(s)[6].key;
-      s.addToToday(a);
+      addCard(s, a);
       s.selectExercise(g); // a CHALK row
     });
     expect(find.byKey(ValueKey('exercise-$gKey')), findsOneWidget);
@@ -588,8 +619,8 @@ void main() {
       a = _first(_cards(s)[0]);
       aKey = _cards(s)[0].key;
       b = _first(_cards(s)[1]);
-      s.addToToday(a);
-      s.addToToday(b);
+      addCard(s, a);
+      addCard(s, b);
       s.selectExercise(b);
     });
     // b has no sets: the dialog still asks, with the short text (D108).
@@ -605,8 +636,8 @@ void main() {
     expect(find.byKey(ValueKey('exercise-$aKey')), findsOneWidget);
     // a has 2 sets: the dialog asks.
     final xp0 = store.totalXp;
-    store.addSet(a);
-    store.addSet(a);
+    logSet(store, a);
+    logSet(store, a);
     await _frames(t, 4);
     // The card shows its set count (the world's badge only past the marks).
     expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
@@ -633,8 +664,10 @@ void main() {
     expect(store.todayIds, isEmpty);
     expect(store.setsToday(a), 0);
     expect(store.totalXp, xp0);
-    await _swipeTo(t, 'today-open-chalk', back: true);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+    // The last card gone: the session ended like CANCEL; HOME shows the card
+    // it was started from (here the picked moves, D151).
+    expect(store.started, isFalse);
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

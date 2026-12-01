@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/store.dart';
@@ -55,7 +56,7 @@ void main() {
       ]) {
         final (store, _) = await _store({'workout_filter_v1': saved});
         expect((store.gameClass.id, store.difficulty), ('paladin', 2));
-        store.addToToday('Decline_Barbell_Bench_Press');
+        addCard(store, 'Decline_Barbell_Bench_Press');
         expect(store.carousel.map((e) => e.id), ['Decline_Barbell_Bench_Press']);
       }
     });

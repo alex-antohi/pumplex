@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
@@ -71,7 +72,7 @@ void main() {
     expect(dim(), findsNothing);
     expect(_bar(t), 'PUSH DAY  0/$n');
 
-    store.addSet(store.todayIds.first);
+    logSet(store, store.todayIds.first);
     await _frames(t, 4);
     expect(_bar(t), 'PUSH DAY  1/$n');
 

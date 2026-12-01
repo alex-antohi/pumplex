@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/content.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -74,9 +75,10 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final store = LogStore(prefs, clock: () => now);
       final id = store.variantFor(store.chalkCards(const {}).first).id;
-      store.addSet(id);
-      store.addSet(id);
-      store.addSet(id);
+      logSet(store, id);
+      logSet(store, id);
+      logSet(store, id);
+      store.finishWorkout();
       now = DateTime(2026, 11, 23, 9); // two days later
       return (LogStore(prefs, clock: () => now), prefs);
     }
@@ -96,7 +98,7 @@ void main() {
       expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('intro-card')), matching: find.text('LAST TIME')), findsOneWidget);
       expect(find.textContaining('3 SETS'), findsOneWidget);
-      expect(prefs.getString(LogStore.recapSeenKey), '2026-11-21');
+      expect(prefs.getString(LogStore.recapSeenKey), store.history.first.id); // the session id (D150)
       await t.tap(find.byKey(const ValueKey('intro-card')));
       await _frames(t);
       expect(find.byKey(const ValueKey('intro-card')), findsNothing);
@@ -121,7 +123,7 @@ void main() {
 
     testWidgets('no recap when today already has sets', (t) async {
       final (store, _) = await pastDayStore();
-      store.addSet(store.variantFor(store.chalkCards(const {}).first).id);
+      logSet(store, store.variantFor(store.chalkCards(const {}).first).id);
       expect(store.recapSession, isNull);
     });
   });

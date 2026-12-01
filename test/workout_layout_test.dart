@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -62,7 +63,7 @@ Future<LogStore> _openApp(WidgetTester t, {String areaId = 'gainsgard'}) async {
 /// and shows the first one.
 void _seedToday(LogStore store) {
   final ids = _cards(store).take(40).map((g) => store.variantFor(g).id).toList();
-  ids.forEach(store.addToToday);
+  if (ids.isNotEmpty) startWorkout(store, ids);
   store.selectExercise(ids.first);
 }
 
@@ -152,7 +153,7 @@ void main() {
       final art = areaArt[id]!;
       final first = store.variantFor(_cards(store).first).id;
       for (var i = 0; i < art.markPositions.length + 3; i++) {
-        store.addSet(first);
+        logSet(store, first);
       }
       await _frames(t, 10);
       final badge = find.byKey(const ValueKey('scene-count'));
@@ -346,7 +347,7 @@ void main() {
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: no past line, tags at the top, one panel height', (t) async {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: the past line (D159), then the tags, one panel height', (t) async {
         _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
@@ -365,16 +366,16 @@ void main() {
           SharedPreferences.setMockInitialValues(prefs0);
           store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
         }
-        store.addToToday(id);
+        addCard(store, id);
         store.selectExercise(id);
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
         final info = rect('card-info');
-        // No past-day line: the tags start at the top of the body; the
-        // spare room of the fixed body stays under them.
-        expect(find.byKey(const ValueKey("last-time-label")), findsNothing);
-        final lines = rect("mod-area").top;
+        // The past-session line (D159) at the top of the body, then the
+        // tags; the spare room of the fixed body stays under them.
+        expect(find.byKey(const ValueKey('last-time-label')), withLast ? findsOneWidget : findsNothing);
+        final lines = rect('mod-area').top + (withLast ? pastLineHeight + 6 : 0);
         expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
         expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards).
@@ -427,8 +428,8 @@ void main() {
       int rows(ExerciseGroup c) => (exerciseCatalog.byKey[c.key] ?? c).axesFor(store.variantFor(c)).length;
       return rows(b) > rows(a) ? b : a;
     });
-    store.addToToday(store.variantFor(_cards(store).first).id);
-    store.addToToday(store.variantFor(g).id); // only Today shows (D82)
+    addCard(store, store.variantFor(_cards(store).first).id);
+    addCard(store, store.variantFor(g).id); // only Today shows (D82)
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     final area = find.byKey(const ValueKey('mod-area'));
@@ -452,7 +453,7 @@ void main() {
     int chips(ExerciseGroup g) => g.axesFor(g.variants.first).fold(0, (n, a) => n + a.$2.length);
     final most = [...exerciseCatalog.groups]..sort((a, b) => chips(b) - chips(a));
     for (final g in most.take(6)) {
-      store.addToToday(g.variants.first.id);
+      addCard(store, g.variants.first.id);
     }
     store.selectExercise(most.first.variants.first.id);
     await t.pumpWidget(GymApp(store: store));
@@ -539,7 +540,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   });
   SharedPreferences.setMockInitialValues(prefs0);
   store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-  store.addToToday(id);
+  addCard(store, id);
   store.selectExercise(id);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
@@ -552,20 +553,20 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no floor band, no past line, one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no floor band, the past lines (D159), one body height for 0, 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
     expect(h1, h0);
     expect(h5, h0, reason: 'one body height whatever the number of days');
-    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
-    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
-    expect(find.text('18 NOV'), findsNothing);
-    expect(find.textContaining('102×4'), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
+    expect(find.text('18 NOV'), findsOneWidget); // the newest first
+    expect(find.textContaining('102×4'), findsWidgets);
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
     final info = t.getRect(find.byKey(const ValueKey('card-info')));
     expect(info.bottom, lessThanOrEqualTo(body.bottom));
-    expect(info.top - body.top, lessThanOrEqualTo(8), reason: 'tags at the top of the body');
+    expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).top - body.top, lessThanOrEqualTo(pastLineHeight / 2 + 6), reason: 'the lines at the top of the body');
   });
 }

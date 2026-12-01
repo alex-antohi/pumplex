@@ -11,6 +11,7 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/started.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -57,27 +58,27 @@ void main() {
   test('D95: lastSetReward for the first set, a normal set, a bodyweight move and set 11', () async {
     final store = await newStore();
     final g = exerciseCatalog.groupKeyOf(_squat);
-    store.addSet(_squat);
-    expect(store.todaySession!.exercises.single.loaded, isTrue);
+    logSet(store, _squat);
+    expect(store.openSession!.exercises.single.loaded, isTrue);
     var r = store.lastSetReward(_squat);
-    expect(r.firstOfDay, isTrue);
+    expect(r.firstOfSession, isTrue);
     expect(r.critical, isCritical('2026-11-21', g, 1));
-    expect(r.xp, (r.critical ? 60 : 20) + xpFirstSetOfDay); // Nightmare, loaded, + the day bonus
+    expect(r.xp, (r.critical ? 60 : 20) + xpFirstSetOfSession); // Nightmare, loaded, + the day bonus
 
-    store.addSet(_squat);
+    logSet(store, _squat);
     r = store.lastSetReward(_squat);
-    expect(r.firstOfDay, isFalse);
+    expect(r.firstOfSession, isFalse);
     expect(r.critical, isCritical('2026-11-21', g, 2));
     expect(r.xp, r.critical ? 60 : 20);
 
-    store.addSet(_pushups); // bodyweight: not loaded, the score caps the rate
-    expect(store.todaySession!.exercises.last.loaded, isFalse);
+    logSet(store, _pushups); // bodyweight: not loaded, the score caps the rate
+    expect(store.openSession!.exercises.last.loaded, isFalse);
     final score = exerciseCatalog.byId[_pushups]!.score;
     final p = store.lastSetReward(_pushups);
     expect(p.xp, xpForSet(setNumber: 1, difficulty: 5, score: score, critical: p.critical));
 
     for (var i = 0; i < 9; i++) {
-      store.addSet(_squat);
+      logSet(store, _squat);
     }
     expect(store.setsToday(_squat), 11);
     r = store.lastSetReward(_squat);

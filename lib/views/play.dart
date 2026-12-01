@@ -41,7 +41,7 @@ class SessionPage extends StatelessWidget {
   final Session session;
   final int xp;
 
-  /// Today's session (still open).
+  /// A session started today: the date shows TODAY ·.
   final bool live;
 
   /// A line per set under each exercise with a log: SET n · kg × reps.

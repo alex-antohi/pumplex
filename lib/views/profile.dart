@@ -57,9 +57,9 @@ class SessionsCard extends StatelessWidget {
   }
 }
 
-/// The date of [s] as the past sessions show it: TODAY · for today's.
+/// The day of [s] as the past sessions show it: TODAY · for a session started today.
 String sessionDate(LogStore store, Session s) =>
-    (identical(s, store.todaySession) ? '${t('session.today')} · ' : '') + shortDate(parseDateKey(s.date)).toUpperCase();
+    (s.date == store.today ? '${t('session.today')} · ' : '') + shortDate(parseDateKey(s.date)).toUpperCase();
 
 /// The XP of a training day, as the session tile shows it.
 int sessionXp(LogStore store, Session s) => s.legacy && s.classId.isEmpty ? xpPerLegacySession : store.xpOfSession(s);
@@ -80,7 +80,7 @@ class _SessionRow extends StatelessWidget {
     final moves = s.exercises.where((e) => e.sets > 0).length;
     return Pressable(
       shift: 3,
-      key: ValueKey('session-row-${s.date}'),
+      key: ValueKey('session-row-${s.id}'),
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Brutal(
@@ -138,7 +138,7 @@ class SessionDetail extends StatelessWidget {
             SessionPage(
               session: session,
               xp: sessionXp(store, session),
-              live: identical(session, store.todaySession),
+              live: session.date == store.today,
               setLines: true,
             ),
           ],

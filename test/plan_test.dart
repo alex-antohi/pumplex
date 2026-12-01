@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/chalk.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -31,13 +32,25 @@ void main() {
   });
   setUp(() => _now = DateTime(2026, 11, 21, 10));
 
+  final made = <LogStore>[];
+  setUp(made.clear);
+
   Future<(LogStore, SharedPreferences)> store([String classId = 'paladin', String mode = 'brutal']) async {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile(classId, mode).toJson())});
     final prefs = await SharedPreferences.getInstance();
-    return (LogStore(prefs, clock: () => _now), prefs);
+    final s = LogStore(prefs, clock: () => _now);
+    made.add(s);
+    return (s, prefs);
   }
 
-  void nextDay([int days = 1]) => _now = _now.add(Duration(days: days));
+  // A new day: the workout of the day before ends (FINISH; with no set it
+  // saves nothing). The date alone ends no session (D150).
+  void nextDay([int days = 1]) {
+    for (final s in made) {
+      s.finishWorkout();
+    }
+    _now = _now.add(Duration(days: days));
+  }
 
   bool Function(CatalogExercise) fitsClass(String c) {
     final lit = MyGear.none.lit(c);
@@ -145,7 +158,7 @@ void main() {
     s.acceptQuest(days[0].id);
     expect(s.questToday?.id, days[0].id);
     expect(s.nextPlanDay?.id, days[0].id); // today does not count
-    s.addSet(s.todayIds.first);
+    logSet(s, s.todayIds.first);
     nextDay();
     expect(s.questToday, isNull);
     expect(s.nextPlanDay?.id, days[1].id);
@@ -159,7 +172,7 @@ void main() {
     expect(s.nextPlanDay?.id, days[1].id);
 
     s.acceptQuest(days[2].id);
-    s.addSet(s.todayIds.first);
+    logSet(s, s.todayIds.first);
     nextDay();
     expect(s.nextPlanDay?.id, days[0].id); // wraps
   });
@@ -196,7 +209,7 @@ void main() {
     expect(s.nextPlanDay?.id, 'd2');
     expect([for (final d in s.questOptions) d.id], ['d2']);
     s.acceptQuest('d2');
-    s.addSet(s.todayIds.first);
+    logSet(s, s.todayIds.first);
     nextDay();
     expect(s.nextPlanDay?.id, 'd2'); // wraps past the empty days
     s.setPlan(Plan(const [PlanDay(id: 'd1'), PlanDay(id: 'd2', kind: 'legs')]));
@@ -228,7 +241,7 @@ void main() {
     final d1 = s.plan!.days.first.id;
     s.acceptQuest(d1);
     final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, fits: s.fitsMyGear, avoid: s.todayIds.toSet()).first;
-    s.addToToday(extra);
+    addCard(s, extra);
     expect(s.todayDiffersFromQuest, isTrue);
     s.keepTodayInQuest();
     expect(s.todayDiffersFromQuest, isFalse);
@@ -258,7 +271,7 @@ void main() {
     // Train hpush and vpush: they go last, oldest of them first.
     for (final p in ['vpush', 'hpush']) {
       final id = buildFromPatterns([p], size: 1, difficulty: 2, fits: s.fitsMyGear).first;
-      s.addSet(id);
+      logSet(s, id);
       nextDay();
     }
     final q = s.sideQuest.map(pat).toList();
@@ -274,13 +287,13 @@ void main() {
     expect(s.lastDayQuest, isNull);
     s.setPlan(Plan([PlanDay(id: 'd1', kind: 'legs', name: 'HEAVY LEGS', exercises: buildDay('legs', difficulty: s.difficulty, fits: s.fitsMyGear))]));
     s.acceptQuest('d1');
-    s.addSet(s.todayIds.first);
+    logSet(s, s.todayIds.first);
     nextDay();
     var last = s.lastDayQuest!;
     expect((last.date, last.label, last.kind), ('2026-11-21', 'HEAVY LEGS', 'legs'));
     expect(last.moves.length, 1);
     for (final id in buildDay('push', difficulty: 0, fits: s.fitsMyGear)) {
-      s.addSet(id);
+      logSet(s, id);
     }
     nextDay();
     last = s.lastDayQuest!;
@@ -292,23 +305,23 @@ void main() {
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.setPlanAsked();
     s.acceptQuest(s.plan!.days.first.id);
-    s.addSet(s.todayIds.first);
+    logSet(s, s.todayIds.first);
     final file = s.backupJson();
     final data = jsonDecode(file) as Map;
-    expect(data['version'], 7);
-    expect(data.keys, containsAll(['plan_v1', 'quest_days_v1', 'plan_asked_v1']));
+    expect(data['version'], 8);
+    expect(data.keys, containsAll(['plan_v1', 'sessions_v4', 'open_session_v1', 'plan_asked_v1']));
 
     final (t, tp) = await store();
     await t.importBackup(file);
     expect(t.plan!.toJson(), s.plan!.toJson());
-    expect(t.questDays, s.questDays);
+    expect(t.openSession?.from?.planDayId, s.openSession!.from!.planDayId);
     expect(t.planAsked, isTrue);
 
     // A file with no plan keys keeps the phone's (D118).
-    final older = Map.of(data)..removeWhere((k, _) => k == 'plan_v1' || k == 'quest_days_v1' || k == 'plan_asked_v1');
+    final older = Map.of(data)..removeWhere((k, _) => k == 'plan_v1' || k == 'plan_asked_v1');
     await t.importBackup(jsonEncode(older));
     expect(t.plan!.toJson(), s.plan!.toJson());
-    expect(t.questDays, s.questDays);
+    expect(t.openSession?.from?.planDayId, s.openSession!.from!.planDayId);
     expect(t.planAsked, isTrue);
     expect(tp.getString('plan_v1'), prefs.getString('plan_v1'));
   });
@@ -318,7 +331,7 @@ void main() {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4))); // d1 d2 d3
     s.acceptQuest('d1');
-    s.addSet(s.todayIds.first);
+    logSet(s, s.todayIds.first);
     nextDay();
     // No plan, then SAVE AS DAY: not d1 (the history points at d1).
     s.setPlan(null);
@@ -359,7 +372,7 @@ void main() {
     }
     expect(s.todayIds, isEmpty);
     expect(s.questToday, isNull);
-    expect(s.questDays.containsKey('2026-11-21'), isFalse);
+    expect(s.started, isFalse); // the last card gone: the session ended like CANCEL
     final before = jsonEncode(s.plan!.toJson());
     s.keepTodayInQuest();
     expect(s.saveTodayAsDay('full'), isNull);
@@ -370,8 +383,7 @@ void main() {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.acceptQuest('d1');
-    s.addSet(s.todayIds.first);
-    s.completeQuest();
+    logSet(s, s.todayIds.first);
     final plan = prefs.getString('plan_v1');
     final file = jsonDecode(s.backupJson()) as Map<String, dynamic>;
     for (final bad in <Object?>[

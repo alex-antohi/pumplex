@@ -174,7 +174,7 @@ void main() {
     });
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => now);
-    final day = store.todaySession!;
+    final day = store.openSession!;
     expect(day.exercises.map((e) => e.exerciseId), ['EZ-Bar_Skullcrusher']);
     expect(day.totalSets, 3);
     expect(store.favorites, {'Barbell_Push_Press', 'Pushups'});

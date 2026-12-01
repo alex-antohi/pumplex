@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
@@ -91,7 +92,7 @@ void main() {
     store.selectExercise(cableRope);
     expect(store.madeVariants, isEmpty);
     // Add to Today: saved, and it is in the list.
-    store.addToToday(store.useVariant(v).id);
+    addCard(store, store.useVariant(v).id);
     expect(store.madeVariants.map((m) => m.id), [madeId]);
     expect(store.madeVariants.single.from, cableRope);
     expect(store.madeVariants.single.mods, {'equip': 'Dumbbell', 'attach': 'Rope'});
@@ -115,6 +116,7 @@ void main() {
 
   test('removed from Today: the record goes with no sets, stays with sets in history', () async {
     final (store, prefs) = await newStore();
+    startWorkout(store, ['Barbell_Squat']); // another card: the session stays open
     store.addToToday(store.useVariant(dumbbellRope()).id);
     store.removeFromToday(madeId);
     expect(store.madeVariants, isEmpty);
@@ -122,6 +124,7 @@ void main() {
     expect(prefs.getString(LogStore.madeKey), '[]');
     // With a set: a session of an earlier day keeps it.
     final (s2, p2) = await newStore();
+    startWorkout(s2, ['Barbell_Squat']);
     s2.addToToday(s2.useVariant(dumbbellRope()).id);
     s2.addSet(madeId);
     expect(s2.setsToday(madeId), 1);
@@ -162,8 +165,8 @@ void main() {
 
   test('backup: the records are in the file and come back; a file without them keeps the phone\'s', () async {
     final (store, _) = await newStore();
-    store.addToToday(store.useVariant(dumbbellRope()).id);
-    store.addSet(madeId);
+    addCard(store, store.useVariant(dumbbellRope()).id);
+    logSet(store, madeId);
     final file = store.backupJson();
     expect(jsonDecode(file)[LogStore.madeKey], [
       {'id': madeId, 'from': cableRope, 'mods': {'equip': 'Dumbbell', 'attach': 'Rope'}},
@@ -184,7 +187,7 @@ void main() {
     final (store, _) = await newStore();
     final g = exerciseCatalog.byKey[key]!;
     final cable = g.variants.firstWhere((v) => v.id == cableRope);
-    store.addToToday(cableRope);
+    addCard(store, cableRope);
     final picked = <String>[];
     await t.pumpWidget(MaterialApp(
       theme: pumplexTheme(Brightness.light),
@@ -233,7 +236,7 @@ void main() {
 
   testWidgets('the EDIT sheet: DONE closes it', (t) async {
     final (store, _) = await newStore();
-    store.addToToday(cableRope);
+    addCard(store, cableRope);
     await t.pumpWidget(MaterialApp(
       theme: pumplexTheme(Brightness.light),
       home: Builder(

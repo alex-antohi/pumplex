@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/forge.dart';
@@ -266,6 +267,7 @@ void main() {
     'TO TODAY clears the CHALK words ("+ CHALK", no count); the forged card shows its tool and body · muscle',
     (t) async {
       final store = await _store();
+      startWorkout(store, ['Barbell_Squat']); // FORGE from a started workout: the move joins it
       await _pumpApp(t, store);
       I18n.instance.useJson(langFiles, lang: 'ro');
       store.setChalk({'tool.kettlebell', 'move.pulldown'});

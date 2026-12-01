@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -60,16 +61,16 @@ void main() {
     expect(store.isWeighted(firstWith('bands')), isTrue);
     expect(store.isWeighted(cardio), isFalse);
     // No history: empty values.
-    store.addSet(db);
+    logSet(store, db);
     expect(store.setLogs(db), [const SetLog()]);
     store.setSetLog(db, 0, kg: 22, reps: 10);
     expect(store.setLogs(db).single, const SetLog(kg: 22, reps: 10, kgTyped: true, repsTyped: true));
     // A new set carries the values, marked carried.
-    store.addSet(db);
+    logSet(store, db);
     expect(store.setLogs(db)[1], const SetLog(kg: 22, reps: 10));
     store.setSetLog(db, 1, kg: 24);
     expect(store.setLogs(db)[1], const SetLog(kg: 24, reps: 10, kgTyped: true));
-    store.addSet(db);
+    logSet(store, db);
     expect(store.setLogs(db)[2], const SetLog(kg: 24, reps: 10));
     // An older set can be fixed.
     store.setSetLog(db, 0, reps: 12);
@@ -81,16 +82,17 @@ void main() {
     // The undo takes the last set and its values.
     store.removeSet(db);
     expect(store.setLogs(db).length, 2);
-    store.addSet(db);
+    logSet(store, db);
     expect(store.setLogs(db)[2], const SetLog(kg: 24, reps: 10)); // carried from set 2, not the undone one
     // A bodyweight move logs from 0 kg (D122); cardio has no log.
-    store.addSet(body);
+    logSet(store, body);
     expect(store.setLogs(body).single, const SetLog(kg: 0));
-    store.addSet(cardio);
-    expect(store.todaySession!.exercises.firstWhere((e) => e.exerciseId == cardio).log, isEmpty);
-    // The next day starts from the last day's last set.
+    logSet(store, cardio);
+    expect(store.openSession!.exercises.firstWhere((e) => e.exerciseId == cardio).log, isEmpty);
+    // The next workout starts from the last session's sets.
+    store.finishWorkout();
     now = now.add(const Duration(days: 1));
-    store.addSet(db);
+    logSet(store, db);
     expect(store.setLogs(db).single, const SetLog(kg: 22, reps: 12)); // set 1 of the last day (D107 follow-up)
     // Kept on the phone, and in the session JSON.
     final again = LogStore(prefs, clock: () => now);
@@ -105,7 +107,7 @@ void main() {
     addTearDown(t.view.reset);
     final (store, _) = await newStore();
     final db = firstWith('dumbbell');
-    store.addToToday(db);
+    addCard(store, db);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     // There before the first set (D85): it sets the coming set 1.
@@ -115,7 +117,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     await t.pump();
     expect(store.nextSetLog(db), const SetLog(kg: 2.5, kgTyped: true));
-    store.addSet(db);
+    logSet(store, db);
     await _frames(t, 4);
     expect(store.setLogs(db).single, const SetLog(kg: 2.5, kgTyped: true)); // the set took it
     expect(find.text('SET 1'), findsOneWidget);
@@ -154,7 +156,7 @@ void main() {
     store.setSetLog(db, 0, reps: 8);
     await t.pump();
     // The next set: carried.
-    store.addSet(db);
+    logSet(store, db);
     await _frames(t, 4);
     expect(find.text('SET 2'), findsOneWidget);
     expect(find.text('2 · 10×8'), findsOneWidget);
@@ -225,8 +227,8 @@ void main() {
     addTearDown(t.view.reset);
     final (store, _) = await newStore();
     final db = firstWith('dumbbell');
-    store.addToToday(db);
-    store.addSet(db);
+    addCard(store, db);
+    logSet(store, db);
     store.setSetLog(db, 0, kg: 102.5, reps: 100);
     await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
     await t.pump();
@@ -253,7 +255,7 @@ void main() {
     addTearDown(t.view.reset);
     final (store, _) = await newStore();
     final id = firstWith('body only');
-    store.addToToday(id);
+    addCard(store, id);
     store.selectExercise(id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
@@ -266,7 +268,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('log-reps-plus')));
     await t.pump();
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 2, repsTyped: true));
-    store.addSet(id);
+    logSet(store, id);
     await _frames(t, 4);
     expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 2, repsTyped: true));
     // The trail shows the reps only.
@@ -276,9 +278,9 @@ void main() {
     await t.pump();
     expect(store.setLogs(id).single.kg, 2.5);
     // The next set carries the weight and reps; the XP rule is the same as before (not loaded).
-    store.addSet(id);
+    logSet(store, id);
     expect(store.setLogs(id)[1], const SetLog(kg: 2.5, reps: 2));
-    expect(store.todaySession!.exercises.single.loaded, isFalse);
+    expect(store.openSession!.exercises.single.loaded, isFalse);
     expect(t.takeException(), isNull);
   });
 
@@ -289,7 +291,7 @@ void main() {
     addTearDown(t.view.reset);
     final (store, _) = await newStore();
     final id = exerciseCatalog.all.firstWhere((e) => e.category == 'cardio').id;
-    store.addToToday(id);
+    addCard(store, id);
     store.selectExercise(id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
