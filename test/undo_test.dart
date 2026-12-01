@@ -1,4 +1,4 @@
-// The UNDO chip (D155: one chip, no timer, the newest set of any move) and the newest-set dot.
+// The UNDO chip (D155, Q45: on every card with sets, no timer, takes that card's last set) and the set-count dot.
 import 'dart:convert';
 import 'dart:io';
 
@@ -67,9 +67,9 @@ void main() {
     await _wait(t, 0);
   }
 
-  testWidgets('the chip stays (no timer, D155) on the card of the newest set; a tap undoes the newest set', (t) async {
+  testWidgets('the chip stays (no timer, D155) on a card with sets; a tap undoes the last set of that card', (t) async {
     final (store, id) = await _open(t);
-    expect(_chip, findsOneWidget); // the 3 sets of _open: the newest is on this card
+    expect(_chip, findsOneWidget);
     await _hit(t);
     expect(store.setsToday(id), 4);
     await t.pump(const Duration(seconds: 30));
@@ -78,33 +78,36 @@ void main() {
     await t.tap(_chip);
     await _wait(t, 0);
     expect(store.setsToday(id), 3);
-    expect(_chip, findsOneWidget); // the next newest set is still on this card
+    expect(_chip, findsOneWidget);
   });
 
-  testWidgets('one chip: it undoes the newest set of any move (setOrder)', (t) async {
+  testWidgets('the chip shows on every card with sets, none on a card with 0 sets; each undoes its own card (Q45)', (t) async {
     final (store, id) = await _open(t);
     final other = store.todayIds[1];
+    final third = store.todayIds[2];
     store.addSet(other);
     store.addSet(other);
     await _wait(t, 0);
-    // The newest set is on the second card: the chip is there only.
-    expect(store.newestSetId, other);
-    expect(_chip, findsNothing);
+    final xp0 = store.totalXp;
+    // First card (3 sets, not the newest) has the chip, and so has the second.
+    expect(_chip, findsOneWidget);
     await toCard(t, 1);
     expect(_chip, findsOneWidget);
+    // The third card has 0 sets: no chip.
+    await toCard(t, 2);
+    expect(store.setsToday(third), 0);
+    expect(_chip, findsNothing);
+    await toCard(t, 1);
     await t.tap(_chip);
     await _wait(t, 0);
     expect((store.setsToday(other), store.setsToday(id)), (1, 3));
-    await t.tap(_chip);
-    await _wait(t, 0);
-    expect((store.setsToday(other), store.setsToday(id)), (0, 3));
-    // The newest set is the first card's now.
-    expect(store.newestSetId, id);
+    expect(store.totalXp, lessThan(xp0));
+    final xp1 = store.totalXp;
     await toCard(t, 0);
-    expect(_chip, findsOneWidget);
-    await t.tap(_chip);
+    await t.tap(_chip); // the first card's own last set, though the second has a newer one
     await _wait(t, 0);
-    expect(store.setsToday(id), 2);
+    expect((store.setsToday(other), store.setsToday(id)), (1, 2));
+    expect(store.totalXp, lessThan(xp1));
   });
 
   testWidgets('a tap on the set count takes a set of that card back; a 44 dp tap area', (t) async {
@@ -112,19 +115,12 @@ void main() {
     await _hit(t);
     await _hit(t);
     expect(store.setsToday(id), 5);
-    // A set on another card: this card has no chip, its count is 44 dp high in the row.
-    store.addSet(store.todayIds[1]);
-    await _wait(t, 0);
-    expect(_chip, findsNothing);
-    final r = t.getRect(_dot);
-    await t.tapAt(r.topCenter - const Offset(0, 10)); // in the slop above
+    // The chip shows on every card with sets, so the slop is 0 and the count with the chip is 44 dp high.
+    expect(_chip, findsOneWidget);
+    expect(t.getSize(find.byKey(const ValueKey('undo-dot'))).height, greaterThan(0));
+    await t.tap(_dot); // the count is a target too
     await _wait(t, 0);
     expect(store.setsToday(id), 4);
-    await t.tapAt(r.bottomCenter + const Offset(0, 10)); // in the slop below
-    await _wait(t, 0);
-    expect(store.setsToday(id), 3);
-    await _hit(t); // with the chip shown, the count is a target too
-    expect(_chip, findsOneWidget);
     await t.tap(_dot);
     await _wait(t, 0);
     expect(store.setsToday(id), 3);
@@ -143,9 +139,9 @@ void main() {
   testWidgets('320 dp: the chip moves neither the dots nor + CHALK', (t) async {
     final (store, _) = await _open(t, width: 320);
     t.takeException(); // an old 14 dp overflow at 320 dp (card, not the dots row) is there before the chip
-    store.addSet(store.todayIds[1]); // the chip goes to the second card
+    store.addSet(store.todayIds[1]);
     await _wait(t, 0);
-    expect(_chip, findsNothing);
+    expect(_chip, findsOneWidget);
     final dots = [for (var i = 0; i < 3; i++) t.getRect(find.byKey(ValueKey('today-dot-$i')))];
     final chalk = t.getRect(find.byKey(const ValueKey('exercise-counter')));
     await _hit(t);

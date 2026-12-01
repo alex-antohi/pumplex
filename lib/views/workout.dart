@@ -111,11 +111,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Color? _burstColor;
   int _hitRun = 0;
 
-  /// The UNDO chip (D155): one chip, with no timer, on the card of the move
-  /// that has the newest set of the open session ([LogStore.newestSetId]).
-  /// It is saved state, so it stays after PROFILE and a restart.
-  bool _chipOn(TodayEntry? e) => e != null && _store.newestSetId == e.id;
-
   /// The carousel (D82), refreshed on every build: on an empty Today the
   /// COPY A PAST DAY card (if a past day has cards) and the OPEN CHALK card
   /// (their [String] keys), else the Today cards; then the CHALK preview
@@ -201,16 +196,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     HapticFeedback.mediumImpact();
     widget.onRemove(e.id);
     setState(() => _burst = null); // undo has no effect animation
-  }
-
-  /// The UNDO chip (D155): takes back the newest set of the open session,
-  /// of any move.
-  void _undoNewest() {
-    final id = _store.newestSetId;
-    if (id == null) return;
-    HapticFeedback.mediumImpact();
-    widget.onRemove(id);
-    setState(() => _burst = null);
   }
 
   /// The star saves the exercise shown (D72), not the card.
@@ -597,9 +582,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                       label: tn('sets', sets),
                       sets: sets,
                       pulse: _hitRun,
-                      chip: _chipOn(_current),
+                      chip: true, // the count shows only with sets (D155, Q45)
                       onUndo: _undo,
-                      onChip: _undoNewest,
+                      onChip: _undo,
                     )),
                   ),
                 ),
@@ -674,7 +659,7 @@ class _CountSlot extends StatelessWidget {
   final bool chip;
   final VoidCallback onUndo;
 
-  /// The chip: the newest set of the session, of any move (D155).
+  /// The chip: the last set of the card shown (D155).
   final VoidCallback onChip;
 
   @override
