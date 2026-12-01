@@ -1114,6 +1114,18 @@ void main() {
     await t.tap(find.text('NEXT: READY?'));
     await _frames(t);
     expect(find.text('SWEAT MODE'), findsOneWidget);
+    // The rows have no pencil (D158): BACK changes a value and keeps the others.
+    await t.tap(find.text('BACK'));
+    await _frames(t, 10);
+    expect(find.text('STARTING AREA · STEP 3 OF 4'), findsOneWidget);
+    expect(find.text('GAINSGARD KEEP'), findsWidgets);
+    await t.tap(find.text('NEXT: READY?'));
+    await _frames(t);
+    // A plan choice first (D147): BUILD ME ONE, then DONE in its sheet.
+    await t.tap(find.byKey(const ValueKey('plan-build')));
+    await _frames(t, 12);
+    await t.tap(find.byKey(const ValueKey('plan-done')));
+    await _frames(t, 12);
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)
@@ -1128,7 +1140,7 @@ void main() {
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
-    expect(pushes.pushes, 1); // only the home route: views never push routes
+    expect(pushes.pushes, 2); // the home route and the BUILD ME ONE plan sheet (D147)
   });
 
   testWidgets('workout: tap adds a working set, long-press takes one away', (t) async {

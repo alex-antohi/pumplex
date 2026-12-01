@@ -1058,13 +1058,24 @@ class _SummaryViewState extends State<SummaryView> {
   /// BUILD ME ONE's plan after the plan sheet (D141); null: not opened yet.
   Plan? _built;
 
+  /// A plan choice was made (D147): BUILD ME ONE opened, or I HAVE MY OWN
+  /// answered (also with no exercise). LET'S GO!!! needs it.
+  bool _chose = false;
+
+  /// LET'S GO!!! was tapped with no choice: the message shows.
+  bool _needChoice = false;
+
   /// BUILD ME ONE opens the plan sheet with the built plan (D141), the same
   /// sheet as I HAVE MY OWN.
   Future<void> _pickBuilt() async {
     final start = _built ??
         Plan(starterCycle(widget.classId, difficultyIndex(widget.difficultyId),
             fits: (e) => fitsGear(e, widget.store.myGear.lit(widget.classId))));
-    setState(() => _own = null);
+    setState(() {
+      _own = null;
+      _chose = true;
+      _needChoice = false;
+    });
     final plan = await showPlanSheet(context, widget.store, initial: start);
     if (!mounted) return;
     setState(() => _built = plan ?? start);
@@ -1073,7 +1084,13 @@ class _SummaryViewState extends State<SummaryView> {
   Future<void> _pickOwn() async {
     final plan = await showPlanSheet(context, widget.store, initial: _own);
     if (!mounted) return;
-    if (plan != null) setState(() => _own = plan);
+    if (plan != null) {
+      setState(() {
+        _own = plan;
+        _chose = true;
+        _needChoice = false;
+      });
+    }
   }
 
   @override
@@ -1083,7 +1100,6 @@ class _SummaryViewState extends State<SummaryView> {
     final d = difficulties[difficultyIndex(widget.difficultyId)];
     final a = areaById(widget.areaId);
     final color = classColor(p, cls.id);
-    final onEdit = widget.onEdit;
     final plan = widget.store.plan;
     return Column(
       children: [
@@ -1107,7 +1123,7 @@ class _SummaryViewState extends State<SummaryView> {
                         child: _PlanChoice(
                           key: const ValueKey('plan-build'),
                           label: t('summary.planBuild'),
-                          selected: _own == null,
+                          selected: _chose && _own == null,
                           color: p.lime,
                           onTap: _pickBuilt,
                         ),
@@ -1131,6 +1147,13 @@ class _SummaryViewState extends State<SummaryView> {
                     ],
                   ),
                 ),
+                if (_needChoice) ...[
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Text(t('summary.planNeed'),
+                        key: const ValueKey('summary-need-choice'), textAlign: TextAlign.center, style: display(15, p.pink)),
+                  ),
+                ],
                 const SizedBox(height: 18),
               ],
               Brutal(
@@ -1140,10 +1163,11 @@ class _SummaryViewState extends State<SummaryView> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: Column(
                     children: [
-                      _SummaryRow(label: t('label.class'), value: cls.name, color: color, onTap: () => onEdit(1)),
-                      _SummaryRow(label: t('label.gear'), value: cls.equipment, color: p.sky, onTap: () => onEdit(1)),
-                      _SummaryRow(label: t('label.difficulty'), value: d.name, color: p.pink, onTap: () => onEdit(1)),
-                      _SummaryRow(label: t('label.area'), value: a.name, color: p.orange, onTap: () => onEdit(2)),
+                      // D158: no pencil, no tap; BACK changes a value.
+                      _SummaryRow(label: t('label.class'), value: cls.name, color: color),
+                      _SummaryRow(label: t('label.gear'), value: cls.equipment, color: p.sky),
+                      _SummaryRow(label: t('label.difficulty'), value: d.name, color: p.pink),
+                      _SummaryRow(label: t('label.area'), value: a.name, color: p.orange),
                       if (widget.editing)
                         _SummaryRow(
                           key: const ValueKey('summary-plan'),
@@ -1165,7 +1189,14 @@ class _SummaryViewState extends State<SummaryView> {
         _Nav(
           onBack: widget.onBack,
           next: widget.editing ? t('nav.save') : t('nav.go'),
-          onNext: () => widget.onGo(_own, _own == null ? _built : null),
+          onNext: () {
+            // D147: the first setup needs a plan choice.
+            if (!widget.editing && !_chose) {
+              setState(() => _needChoice = true);
+              return;
+            }
+            widget.onGo(_own, _own == null ? _built : null);
+          },
         ),
       ],
     );
@@ -1209,29 +1240,29 @@ class _PlanChoice extends StatelessWidget {
   }
 }
 
-/// One summary line: the label, the value, the edit icon. Tap: that step.
+/// One summary line: the label and the value. With [onTap] (the editing
+/// PLAN row) it shows the edit icon and a tap opens that.
 class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({super.key, required this.label, required this.value, required this.color, required this.onTap});
+  const _SummaryRow({super.key, required this.label, required this.value, required this.color, this.onTap});
 
   final String label, value;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Pressable(
-    shift: 2,
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Row(
-            children: [
-              SizedBox(width: 92, child: Shout(label, color: color, size: 12)),
-              Expanded(child: Text(value.toUpperCase(), style: display(19, Pal.of(context).onNight))),
-              PxIcon('edit', size: 18, color: color),
-            ],
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          SizedBox(width: 92, child: Shout(label, color: color, size: 12)),
+          Expanded(child: Text(value.toUpperCase(), style: display(19, Pal.of(context).onNight))),
+          if (onTap != null) PxIcon('edit', size: 18, color: color),
+        ],
+      ),
+    );
+    return onTap == null ? row : Pressable(shift: 2, onTap: onTap!, child: row);
+  }
 }
 
 // --------------------------------------------------------------- migration

@@ -231,6 +231,8 @@ Future<void> _setup(WidgetTester t) async {
   await _tap(t, _k('area-dot-gainsgard'), 12);
   await _tap(t, _text('nav.nextReady'), 30);
   await shot(t, 'summary');
+  await _tap(t, _k('plan-build'), 12);
+  await _tap(t, _k('plan-done'), 12);
   await _tap(t, _text('nav.go'), 10);
   await shot(t, 'go-burst');
   await _frames(t, 60);

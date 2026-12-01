@@ -123,6 +123,27 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('EDIT PLAN on NEXT UP and on an OR card opens with that card\'s day expanded (D149)', (t) async {
+    await open(t);
+    expect(_kicker(t), 'NEXT UP');
+    await t.tap(find.byKey(const ValueKey('quest-edit-plan')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-add-move-1')), findsNothing);
+    expect(find.byKey(const ValueKey('plan-add-move-2')), findsNothing);
+    Navigator.of(t.element(find.byKey(const ValueKey('plan-sheet')))).pop();
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('plan-sheet')), findsNothing);
+    await _next(t);
+    expect(_kicker(t), 'OR');
+    await t.tap(find.byKey(const ValueKey('quest-edit-plan')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('plan-add-move-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-add-move-0')), findsNothing);
+    expect(find.byKey(const ValueKey('plan-add-move-2')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('no plan and a past day: LAST TIME first; ACCEPT copies the day', (t) async {
     final store = await open(t, plan: false, past: true);
     expect(_kicker(t), 'LAST TIME');
