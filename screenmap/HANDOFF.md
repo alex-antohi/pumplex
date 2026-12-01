@@ -104,6 +104,16 @@ Phone walk of 1 Dec 2026, what went wrong: the agent tapped START WORKOUT on a d
 
 Second phone walk of 1 Dec 2026: the owner said the night app (`com.alex.pumplex.night`) is a test setup and that an agent may change anything in it. The main agent's fork did the walk: SAVE BACKUP first (`Download/pumplex_backup_2026-12-01 (1).json` on the phone), then FINISH, a level up, FORGE, DELETE CHARACTER, the whole setup, and LOAD BACKUP at the end. Most "from the code" rows of the flowchart are now "seen on the phone" (draft 8); the new facts are in `flowchart.md`, section "Seen on the phone in the second walk", and the status of each item is in `unlinked-screens.md`, sections 6 and 7. Not reached: the UPGRADE scene, SEE IT, SAVE AS A PLAN DAY?. U3 (the CHALK preview card) is dead code. Final phone state: HOME, NEXT UP PUSH DAY with 3 moves, LVL 11, 140/280 XP. Lesson: LOAD BACKUP leaves the cards that were in Today before the load; and the trash of a card can delete real sets, so read the dialog text before REMOVE.
 
+## 6d. The build and the phone test (1 Dec 2026)
+
+- The flowchart is built on branch `flow-build`: work items 1 to 9, 12 to 15 and 17 to 23 (20 items). Not built: items 10 and 11 (optional cleanups); item 16 is cancelled. Three build agents worked in their own worktrees and a fourth merged them; their notes are `screenmap/build-notes-A.md`, `-B.md`, `-C.md` and `-merge.md`.
+- Checks on `flow-build`: `flutter analyze` with no issues; `flutter test` 419 passed, 14 skipped, 0 failed (382 passed before the build).
+- After the build the owner answered Q44 to Q51 (check-results section 17). Two answers changed the build: the UNDO chip is on every card with sets and undoes the last set of that card; opening I HAVE MY OWN is a plan choice. Both are built.
+- Phone test: `screenmap/phone-test-results.md`. Three test agents, one after another, on an OPPO CPH2781. No step failed. The build was installed as a separate app, PUMPLEX TEST (`com.alex.pumplex.flowtest`), because the phone refused it over the night app (another signing key). To build it that way, change `applicationId` and `app_name` in the Android build file for the build only; do not commit that change.
+- The conversion of old data was tested by a load of a backup of the old night app: every number matched. An update of an existing install in place was NOT tested on a phone.
+- Known bugs and rough spots: `screenmap/known-bugs.md`. B1 is not to be fixed (the owner's decision).
+- All questions Q1 to Q51 are answered. `flow-check-plan.html` is still the old page with the owner's marks; `flow-check-plan.md` is version 3.
+
 ## 7. What to do next, in order
 
 1. **Wait for the owner.** He decides the next step. The likely ones are below.

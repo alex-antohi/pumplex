@@ -496,3 +496,30 @@ Read from the answer page without a change of the page. The four points came fro
   - Meaning: on the day of the update, with one workout finished and a second one running, the second workout stays open with all the sets of that day in it. This changes the first default of the design.
 
 All questions Q1 to Q43 are answered. No question is open.
+
+## 17. The owner's answers to Q44 to Q51 (1 Dec 2026, after the build)
+
+Read from the answer page without a change of the page. The eight questions were the choices the build agents made on their own.
+
+- Q44: "A"
+  - Meaning: The texts of the FINISH and CANCEL confirm dialogs stay as built.
+- Q45: "UNDO ON ALL CARDS, IT UNDOS THE LAST SET ON THAT CARD"
+  - Meaning: The UNDO chip shows on every exercise card that has a set. A tap undoes the last set of THAT card, not the newest set of the workout. This replaces the answer to Q33.
+- Q46: "a"
+  - Meaning: LAST TIME ... AGAIN? also offers a workout finished today. As built.
+- Q47: "A"
+  - Meaning: BACK TO ADD EXERCISE in FORGE returns to the same exercise list with the picked filters. As built.
+- Q48: "A"
+  - Meaning: After a swap that goes through FORGE, the first CHALK screen has nothing picked. As built.
+- Q49: "B"
+  - Meaning: Opening I HAVE MY OWN is enough to count as a plan choice, also when it is closed with no DONE and no change. This changes what was built.
+- Q50: "A"
+  - Meaning: The card with the picked exercises keeps the tag NO PLAN and the title FREE WORKOUT. As built.
+- Q51: "B"
+  - Meaning: MELT stays as it is: the empty place in the plan day is not cleaned. No fix.
+
+What this changes in the build (branch `flow-build`):
+
+- Item 22 (D155): one UNDO chip on each card with sets; it undoes the last set of that card. The first build had one chip for the newest set of the workout.
+- Item 17 (D147): opening I HAVE MY OWN counts as the plan choice. The first build counted it only after DONE or a change.
+- Bug B1 (MELT and the plan day): the owner does not want a fix.
