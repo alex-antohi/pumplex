@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/content.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
@@ -241,7 +242,7 @@ Future<void> _setup(WidgetTester t) async {
 Future<void> _app(WidgetTester t) async {
   // Level-up: a new lifter's first set on the world.
   final fresh = await _store({'profile_v1': jsonEncode(_profile.toJson())});
-  fresh.addToToday(_squat);
+  addCard(fresh, _squat);
   fresh.selectExercise(_squat);
   await _pumpApp(t, fresh);
   await t.tap(_k('world-object'));
@@ -282,13 +283,13 @@ Future<void> _app(WidgetTester t) async {
   await _frames(t, 40);
   await shot(t, 'workout-empty');
 
-  store.addToToday(_squat);
+  addCard(store, _squat);
   store.selectExercise(_squat);
   await _frames(t);
   await shot(t, 'workout-squat-0sets');
   store.setNextSetLog(_squat, kg: 60, reps: 8);
   for (var i = 0; i < 3; i++) {
-    store.addSet(_squat);
+    logSet(store, _squat);
   }
   await _frames(t, 40);
   await shot(t, 'workout-squat-3sets');
@@ -298,7 +299,7 @@ Future<void> _app(WidgetTester t) async {
     await _tap(t, _k('pad-ok'), 12);
   }
 
-  store.addToToday(_bench);
+  addCard(store, _bench);
   store.selectExercise(_bench);
   await _frames(t, 30);
   await shot(t, 'workout-bench');
@@ -439,11 +440,11 @@ Future<void> _quest(WidgetTester t) async {
   await _tap(t, _k('quest-accept'), 40);
   await _frames(t, 60);
   await shot(t, 'today-accepted-0sets');
-  q.addSet(q.todayIds.first);
+  logSet(q, q.todayIds.first);
   await _frames(t, 30);
   await shot(t, 'complete-quiet');
   for (final id in [...q.todayIds]) {
-    q.addSet(id);
+    logSet(q, id);
   }
   await _frames(t, 40);
   await shot(t, 'complete-loud');
@@ -453,17 +454,17 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-complete-card');
   await _frames(t, 80);
   await shot(t, 'after-card');
-  q.addToToday(_squat);
-  q.addSet(_squat);
+  addCard(q, _squat);
+  logSet(q, _squat);
   await _frames(t, 30);
   await shot(t, 'quest-done-tag');
   await t.pumpWidget(const SizedBox());
 
   // No plan: SAVE AS A PLAN DAY.
   final n = await _questStore();
-  n.addToToday(_squat);
+  addCard(n, _squat);
   n.selectExercise(_squat);
-  n.addSet(_squat);
+  logSet(n, _squat);
   await _pumpApp(t, n);
   await _intro(t);
   await shot(t, 'noplan-complete');

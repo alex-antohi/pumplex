@@ -101,7 +101,7 @@ class _GameShellState extends State<GameShell> {
     _resetDraft();
     _life = AppLifecycleListener(onResume: () {
       hideSystemBars(); // the phone may show its bars again while away (D81)
-      _onStore(); // one session per calendar day: a new day shows a new workout
+      _onStore(); // the open session stays open on a new day (D150); HOME texts may change
       _maybeRecap();
     });
     _store.addListener(_onStore);
@@ -198,7 +198,7 @@ class _GameShellState extends State<GameShell> {
     } on FormatException {
       data = null;
     }
-    if (data is! Map || data['app'] != 'pumplex' || ![2, 3, 4, 5, 6, 7].contains(data['version'])) {
+    if (data is! Map || data['app'] != 'pumplex' || !LogStore.backupVersions.contains(data['version'])) {
       _snack(t('backup.notBackup'));
       return;
     }
@@ -220,7 +220,7 @@ class _GameShellState extends State<GameShell> {
     _snack(t('backup.loaded'));
     setState(() {
       _resetDraft();
-      _sessionIndex = 0;
+      _sessionId = null;
     });
     if (_store.profile == null) _go(_startScene);
   }
@@ -239,7 +239,7 @@ class _GameShellState extends State<GameShell> {
     if (!mounted) return;
     setState(() {
       _resetDraft();
-      _sessionIndex = 0;
+      _sessionId = null;
     });
     _go(_startScene);
   }
@@ -260,8 +260,8 @@ class _GameShellState extends State<GameShell> {
   /// down for the one before, round and round (D62, D63).
   int _prop = 0;
 
-  /// The session the sessions card shows (0 = the newest).
-  int _sessionIndex = 0;
+  /// The id of the session SESSION DETAIL shows (D150; null: the newest).
+  String? _sessionId;
 
   /// Opens the lifter profile: the workout shrinks (D59).
   void _openLifter({int prop = 0}) => setState(() {
@@ -269,7 +269,7 @@ class _GameShellState extends State<GameShell> {
         _lifter = true;
         _focus = _Focus.lifter;
         _prop = prop;
-        _sessionIndex = 0;
+        _sessionId = null;
         _head = false;
       });
 
@@ -333,7 +333,7 @@ class _GameShellState extends State<GameShell> {
   Session? get _sessionDetail {
     if (_focus != _Focus.session) return null;
     final all = _store.history;
-    return all.isEmpty ? null : all[_sessionIndex.clamp(0, all.length - 1)];
+    return all.isEmpty ? null : _store.sessionById(_sessionId ?? '') ?? all.first;
   }
 
   /// The past sessions (the list or a day) have the space.
@@ -358,7 +358,7 @@ class _GameShellState extends State<GameShell> {
         sessions: _focus == _Focus.sessions || _focus == _Focus.session,
         detail: _sessionDetail,
         onOpenSession: (i) => setState(() {
-          _sessionIndex = i;
+          _sessionId = _store.history[i].id;
           _focus = _Focus.session;
         }),
         prop: _prop,
@@ -372,6 +372,7 @@ class _GameShellState extends State<GameShell> {
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
     if (to == _scene) return;
+    _dropQuestSheet(); // the card is gone: no sheet after it
     setState(() {
       _head = false;
       _lifter = false;
@@ -379,7 +380,6 @@ class _GameShellState extends State<GameShell> {
       _scene = to;
       _motion = motion;
       _intro = null;
-      _questSheetNext = false; // the card is gone: no sheet after it
     });
   }
 
@@ -399,8 +399,8 @@ class _GameShellState extends State<GameShell> {
       final plan = own ?? built ?? Plan(starterCycle(_classId, difficultyIndex(_difficultyId), fits: _store.fitsMyGear));
       _store.setPlan(plan.days.isEmpty ? null : plan);
       _store.setPlanAsked();
-      // An own plan with no moves starts with an empty Today (D138).
-      _store.seedStarterToday(fallback: own == null);
+      // No workout starts and nothing is picked (D147): HOME shows NEXT UP,
+      // or the NO PLAN card when the plan has no moves.
     }
     _go(Scene.workout);
     if (first) {
@@ -474,7 +474,7 @@ class _GameShellState extends State<GameShell> {
     if (!mounted || _scene != Scene.workout || _intro != null) return;
     final s = _store.recapSession;
     if (s == null) return;
-    _store.setRecapSeen(s.date);
+    _store.setRecapSeen(s.id);
     var line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
     var crit = 0;
     final seen = <String, int>{};
@@ -482,7 +482,7 @@ class _GameShellState extends State<GameShell> {
       final g = exerciseCatalog.groupKeyOf(e.exerciseId);
       for (var i = 0; i < e.sets; i++) {
         final n = seen[g] = (seen[g] ?? 0) + 1;
-        if (n <= xpSetsPerExercise && isCritical(s.date, g, n)) crit++;
+        if (n <= xpSetsPerExercise && isCritical(s.id, g, n)) crit++;
       }
     }
     if (crit > 0) line += t('recap.crit', {'n': crit});
@@ -490,16 +490,32 @@ class _GameShellState extends State<GameShell> {
         hold: const Duration(seconds: 4));
   }
 
-  /// COMPLETE QUEST: the card, a heavy haptic and a short shake; after the
-  /// card, the KEEP / SAVE AS sheet. No XP (D4); the day stays open (D6).
+  /// FINISH (D151): the shared confirm dialog first. Yes with a set: the
+  /// card, a heavy haptic and a short shake; after the card, the KEEP /
+  /// SAVE AS sheet, then the session becomes a past session. Yes with no
+  /// set: nothing is saved and HOME shows. No XP (D4).
   int _shakeRun = 0;
   bool _questSheetNext = false;
 
-  void _completeQuest() {
-    if (!mounted) return;
-    final s = _store.todaySession;
-    if (s == null || s.totalSets == 0 || _store.questDoneToday) return;
-    _store.completeQuest();
+  Future<void> _completeQuest() async {
+    if (!mounted || _questSheetNext) return;
+    final open = _store.openSession;
+    if (open == null) return;
+    final ok = await confirmRemove(
+      context,
+      title: t('questDone.finishTitle'),
+      detail: open.totalSets == 0 ? t('questDone.finishEmpty') : null,
+      yes: t('questDone.button'),
+      keep: t('nav.back'),
+      keyPrefix: 'finish',
+    );
+    if (!ok || !mounted) return;
+    final s = _store.openSession;
+    if (s == null) return;
+    if (s.totalSets == 0) {
+      _store.finishWorkout(); // nothing is saved (Q35)
+      return;
+    }
     HapticFeedback.heavyImpact();
     final p = Pal.of(context);
     final line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
@@ -515,16 +531,24 @@ class _GameShellState extends State<GameShell> {
   /// Closes the card. The KEEP / SAVE sheet waits for the last card: when
   /// a level-up card took the place of the quest card, it shows after that
   /// one. Not with an empty Today.
-  /// After the KEEP / SAVE sheet the workout ends (D140): back to the
-  /// workout selection, like before START WORKOUT.
+  /// After the KEEP / SAVE sheet the session becomes a past session (D150):
+  /// HOME, NOT STARTED, with no WORKOUT DONE tag (D156).
   Future<void> _introClosed() async {
     if (!mounted) return;
     final sheet = _questSheetNext;
-    _questSheetNext = false;
     setState(() => _intro = null);
     if (!sheet) return;
     if (_store.todayIds.isNotEmpty) await showQuestDoneSheet(context, _store);
-    if (mounted) _store.endWorkout();
+    _questSheetNext = false;
+    _store.finishWorkout();
+  }
+
+  /// The FINISH card is dropped before its sheet (SEE IT, another scene):
+  /// the session still becomes a past session.
+  void _dropQuestSheet() {
+    if (!_questSheetNext) return;
+    _questSheetNext = false;
+    _store.finishWorkout();
   }
 
   Widget _introCard() => IntroCard(
@@ -536,7 +560,7 @@ class _GameShellState extends State<GameShell> {
         onAction: _introSeeInk
             ? () {
                 // SEE IT leaves the workout: the KEEP / SAVE sheet is dropped.
-                _questSheetNext = false;
+                _dropQuestSheet();
                 setState(() => _intro = null);
                 _openLifter(prop: lifterProps.indexOf(Scene.area));
               }
@@ -553,7 +577,7 @@ class _GameShellState extends State<GameShell> {
       Scene.classSelect => t('bar.class'),
       Scene.area => t('bar.area'),
       Scene.summary => t('bar.summary'),
-      Scene.workout => t('bar.workout', {'sets': tn('sets', _store.todaySession?.totalSets ?? 0), 'level': l}),
+      Scene.workout => t('bar.workout', {'sets': tn('sets', _store.openSession?.totalSets ?? 0), 'level': l}),
     };
   }
 

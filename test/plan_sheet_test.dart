@@ -346,7 +346,7 @@ void main() {
       return store;
     }
 
-    testWidgets('BUILD ME ONE (default): GO saves the starter cycle, Today gets day 1', (t) async {
+    testWidgets('BUILD ME ONE (default): GO saves the starter cycle, no workout starts (D147)', (t) async {
       final store = await toSummary(t);
       expect(find.text('GOT A PLAN?'), findsOneWidget);
       expect(t.getSize(find.byKey(const ValueKey('plan-build'))).height, greaterThanOrEqualTo(44));
@@ -356,7 +356,8 @@ void main() {
       final want = starterCycle(prof.classId, difficultyIndex(prof.difficultyId));
       expect(store.plan!.days.map((d) => d.kind), want.map((d) => d.kind));
       expect(store.planAsked, isTrue);
-      expect(store.todayIds, isNotEmpty);
+      expect(store.todayIds, isEmpty);
+      expect(store.started, isFalse);
     });
 
 testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D138)', (t) async {      final store = await toSummary(t);      await _tap(t, 'plan-own');      await _frames(t, 12);      await _trash(t, 'plan-remove-0');      await _done(t);      expect(find.text('NO DAYS'), findsOneWidget);      expect(t.takeException(), isNull);      await t.tap(find.text("LET'S GO!!!"));      await _frames(t, 40);      expect(store.plan, isNull);      expect(store.planAsked, isTrue);      expect(store.todayIds, isEmpty);    });

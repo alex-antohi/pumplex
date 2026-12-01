@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/chalk.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -51,10 +52,11 @@ void main() {
   Future<(LogStore, SharedPreferences)> withLastDay(String id) async {
     final r = await newStore();
     final store = r.$1;
-    store.addSet(id);
+    logSet(store, id);
     store.setSetLog(id, 0, kg: 102, reps: 4);
-    store.addSet(id);
+    logSet(store, id);
     store.setSetLog(id, 1, kg: 72, reps: 12);
+    store.finishWorkout(); // the workout of 19 Nov is a past session
     now = DateTime(2026, 11, 21, 10);
     return r;
   }
@@ -79,11 +81,12 @@ void main() {
     final (store, _) = await newStore();
     for (final (day, id) in [(10, a), (12, b), (14, a), (16, a), (17, b)]) {
       now = DateTime(2026, 11, day, 10);
-      store.addSet(id);
+      logSet(store, id);
       store.setSetLog(id, 0, kg: day.toDouble(), reps: 5);
       if (day == 16) {
-        store.addSet(b); // both variations on 16 Nov: a wins
+        logSet(store, b); // both variations on 16 Nov: a wins
       }
+      store.finishWorkout();
     }
     now = DateTime(2026, 11, 21, 10);
     expect([for (final d in store.lastDaysSets(a)) d.date], ['2026-11-16', '2026-11-14', '2026-11-10']);
@@ -103,19 +106,20 @@ void main() {
     expect([for (final l in last.log) (l.kg, l.reps)], [(102.0, 4), (72.0, 12)]);
     expect(store.lastDaySets(firstWith('dumbbell')), isNull);
     // Today's own sets are not "last time".
-    store.addSet(id);
+    logSet(store, id);
     expect(store.lastDaySets(id)!.date, '2026-11-19');
-    // The same day: nothing before it.
+    // A workout finished earlier the same day counts (D159, data-schema 7.4).
     now = DateTime(2026, 11, 19, 12);
-    expect(store.lastDaySets(id), isNull);
+    expect(store.lastDaySets(id)!.date, '2026-11-19');
   });
 
   test('a bodyweight move logs from 0 kg and keeps its sets as the last time', () async {
     final (store, _) = await newStore();
     final body = firstWith('body only');
     for (var i = 0; i < 3; i++) {
-      store.addSet(body);
+      logSet(store, body);
     }
+    store.finishWorkout();
     now = DateTime(2026, 11, 21, 10);
     final last = store.lastDaySets(body)!;
     expect((last.sets, last.log.every((l) => l.kg == 0)), (3, true));
@@ -125,23 +129,23 @@ void main() {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
     expect(store.nextSetLog(id), const SetLog(kg: 102, reps: 4));
-    store.addSet(id);
+    logSet(store, id);
     expect(store.setLogs(id)[0], const SetLog(kg: 102, reps: 4));
     expect(store.nextSetLog(id), const SetLog(kg: 72, reps: 12));
-    store.addSet(id);
+    logSet(store, id);
     expect(store.setLogs(id)[1], const SetLog(kg: 72, reps: 12));
     // Past the last day's sets: the present carry rule.
     store.setSetLog(id, 1, kg: 80);
-    store.addSet(id);
+    logSet(store, id);
     expect(store.setLogs(id)[2], const SetLog(kg: 80, reps: 12));
   });
 
   test('moveInToday: one place, stops at the ends, saves the whole list, the carousel follows', () async {
     final (store, prefs) = await newStore();
     final [a, b, c] = cardIds(store, 3);
-    store.addToToday(a);
-    store.addToToday(b);
-    store.addToToday(c);
+    addCard(store, a);
+    addCard(store, b);
+    addCard(store, c);
     store.moveInToday(b, -1);
     expect(store.todayIds, [b, a, c]);
     expect(store.pickedCard, b);
@@ -152,31 +156,31 @@ void main() {
     expect(store.todayIds, [a, c, b]);
     // An exercise in Today only by its sets is saved into the list.
     final d = cardIds(store, 1, 5).single;
-    store.addSet(d);
+    logSet(store, d);
     store.moveInToday(d, -1);
     expect(store.todayIds, [a, c, d, b]);
-    expect(jsonDecode(prefs.getString(LogStore.todayKey)!)['exercises'], [a, c, d, b]);
+    expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], [a, c, d, b]);
   });
 
   test('SWAP: the next CHALK plus takes the place of the target; its sets go; the swap clears', () async {
     final (store, _) = await newStore();
     final [a, b, c, d, e] = cardIds(store, 5);
-    store.addToToday(a);
-    store.addToToday(b);
-    store.addToToday(c);
-    store.addSet(b);
+    addCard(store, a);
+    addCard(store, b);
+    addCard(store, c);
+    logSet(store, b);
     store.startSwap(b);
-    store.addToToday(d);
+    addCard(store, d);
     expect(store.todayIds, [a, d, c]);
     expect(store.setsToday(b), 0);
     expect(store.pickedCard, d);
     expect(store.swapTarget, isNull);
-    store.addToToday(e); // a plain plus again: the end
+    addCard(store, e); // a plain plus again: the end
     expect(store.todayIds, [a, d, c, e]);
     // The target clears with no pick.
     store.startSwap(a);
     store.clearSwap();
-    store.addToToday(b);
+    addCard(store, b);
     expect(store.todayIds, [a, d, c, e, b]);
   });
 
@@ -196,7 +200,7 @@ void main() {
   testWidgets('the card: no past days, "n SETS" with no target, no chips, EDIT sheet', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
-    store.addToToday(id);
+    addCard(store, id);
     store.selectExercise(id);
     await openApp(t, store);
     // The exercise has a past day, but the card shows no date and no old sets.
@@ -252,11 +256,11 @@ void main() {
       final id = firstWith('barbell');
       final (store, _) = await newStore();
       for (final (kg, reps) in [(60.0, 8), (62.5, 6), (62.5, 5), (65.0, 4)]) {
-        store.addSet(id);
+        logSet(store, id);
         store.setSetLog(id, store.setLogs(id).length - 1, kg: kg, reps: reps);
       }
       now = DateTime(2026, 11, 21, 10);
-      store.addToToday(id);
+      addCard(store, id);
       store.selectExercise(id);
       await openPhone(t, store, scale);
       expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
@@ -279,7 +283,7 @@ void main() {
           (e) => bodyPartLabel(ChalkIndex.of(exerciseCatalog).tagsOf(e).part!.id).toLowerCase() == muscleLabel(e.muscle).toLowerCase(),
           orElse: () => throw StateError('no matching move'));
       final (store, _) = await newStore();
-      store.addToToday(same.id);
+      addCard(store, same.id);
       store.selectExercise(same.id);
       await openApp(t, store);
       final label = bodyPartLabel(ChalkIndex.of(exerciseCatalog).tagsOf(same).part!.id).toUpperCase();
@@ -290,7 +294,7 @@ void main() {
   testWidgets('delete asks also at 0 sets', (t) async {
     final (store, _) = await newStore();
     final id = firstWith('dumbbell');
-    store.addToToday(id);
+    addCard(store, id);
     store.selectExercise(id);
     await openApp(t, store);
     await t.tap(find.byKey(const ValueKey('today-remove')));

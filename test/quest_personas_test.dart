@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/paste.dart';
 import 'package:gym_app/game/plan.dart';
@@ -36,8 +37,11 @@ class Sim {
 
   LogStore open() => s = LogStore(prefs, clock: () => now);
 
-  /// Day [n] (1 based, November) at [hour]:[min]; restarts the app.
+  /// Day [n] (1 based, November) at [hour]:[min]; restarts the app. The
+  /// workout of the day before ends with FINISH first (with no set it
+  /// saves nothing): the date alone ends no session (D150).
   LogStore day(int n, {int hour = 10, int min = 0}) {
+    s.finishWorkout();
     now = DateTime(2026, 11, n, hour, min);
     return open();
   }
@@ -45,7 +49,7 @@ class Sim {
   void sets(Iterable<String> ids, int n) {
     for (final id in ids.toList()) {
       for (var i = 0; i < n; i++) {
-        s.addSet(id);
+        logSet(s, id);
       }
     }
   }
@@ -81,15 +85,15 @@ void main() {
       var n = 2;
       for (final id in s.todayIds.toList()) {
         for (var i = 0; i < n; i++) {
-          s.addSet(id);
+          logSet(s, id);
         }
         n = n == 2 ? 3 : 2;
       }
       final xp = s.totalXp;
       expect(xp, greaterThan(lastXp));
-      s.completeQuest();
-      expect(s.questDoneToday, isTrue);
-      expect(s.totalXp, xp, reason: 'no quest-done bonus');
+      s.finishWorkout();
+      expect(s.started, isFalse);
+      expect(s.totalXp, xp, reason: 'no FINISH bonus');
       lastXp = xp;
       k++;
     }
@@ -158,8 +162,8 @@ Hanging Leg Raise 3x12
         s.acceptSideQuest();
         expect(s.todayIds, isNotEmpty);
         sim.sets(s.todayIds, 2);
-        s.completeQuest();
         expect(s.questToday, isNull);
+        s.finishWorkout();
         expect(s.nextPlanDay!.id, before);
         expect(sim.day(10).nextPlanDay!.id, 'd${k % 4 + 1}', reason: 'off-plan day did not move the pointer');
         continue;
@@ -174,17 +178,17 @@ Hanging Leg Raise 3x12
         s.removeFromToday(out);
         final inn = s.sideQuest.firstWhere((x) => !s.todayIds.contains(x) && x != out, orElse: () => '');
         expect(inn, isNotEmpty);
-        s.addToToday(inn);
+        addCard(s, inn);
         expect(s.todayDiffersFromQuest, isTrue);
         sim.sets(s.todayIds, 2);
         kept = s.todayIds;
-        s.completeQuest();
         s.keepTodayInQuest();
         expect(s.todayDiffersFromQuest, isFalse);
         expect(s.questToday!.exercises, kept);
+        s.finishWorkout();
       } else {
         sim.sets(s.todayIds, 2);
-        s.completeQuest();
+        s.finishWorkout();
       }
       k++;
     }
@@ -207,14 +211,10 @@ Hanging Leg Raise 3x12
     final fresh = LogStore(prefs2, clock: () => sim.now);
     await fresh.importBackup(raw);
     expect(jsonEncode(fresh.plan!.toJson()), jsonEncode(s.plan!.toJson()));
-    expect(fresh.questDays, s.questDays);
     expect(fresh.nextPlanDay!.id, s.nextPlanDay!.id);
     expect(fresh.totalXp, s.totalXp);
-    // Quest done survives for a day that was marked.
-    sim.now = DateTime(2026, 11, 16, 12);
-    final f16 = LogStore(prefs2, clock: () => sim.now);
-    expect(f16.questDoneToday, isTrue);
-    expect(f16.questToday?.id, 'd1');
+    expect(fresh.started, isTrue); // the open workout of day 23 is in the file (version 8)
+    expect(fresh.questToday?.id, 'd1');
   });
 
   test('Mihai: no plan, LAST TIME, SIDE QUEST, saveTodayAsDay', () async {
@@ -231,8 +231,9 @@ Hanging Leg Raise 3x12
     expect(s.todayIds, isEmpty);
     final last = s.lastDayQuest;
     expect(last, isNotNull);
-    s.copyDay(last!.date);
-    expect(s.todayIds.length, last.moves.length);
+    s.startLast();
+    expect(s.todayIds.length, last!.moves.length);
+    expect(s.openSession!.from?.kind, 'last');
     // Save as a day: creates a plan.
     sim.sets(s.todayIds, 1);
     final d = s.saveTodayAsDay('full');
@@ -260,7 +261,7 @@ Hanging Leg Raise 3x12
   });
 
   group('Edge', () {
-    test('user from before plans: no crash, LAST TIME works, seed does nothing', () async {
+    test('user from before plans: no crash, LAST TIME works', () async {
       final sim = await Sim.create('bruiser', 'warmup');
       var s = sim.s;
       sim.sets(s.sideQuest, 2);
@@ -276,46 +277,48 @@ Hanging Leg Raise 3x12
       expect(s.questToday, isNull);
       expect(s.todayDiffersFromQuest, isFalse);
       expect(s.lastDayQuest, isNotNull);
-      s.seedStarterToday();
       expect(s.todayIds, isEmpty);
-      s.copyDay(s.lastDayQuest!.date);
+      s.startLast();
       expect(s.todayIds, isNotEmpty);
       s.keepTodayInQuest();
-      s.completeQuest();
-      expect(s.questDoneToday, isFalse);
       expect(() => s.backupJson(), returnsNormally);
     });
 
-    test('seedStarterToday on a brand new user fills a full day', () async {
+    test('a brand new user: no workout started, nothing picked (D147)', () async {
       final sim = await Sim.create('paladin', 'pain');
-      sim.s.seedStarterToday();
-      expect(sim.s.todayIds.length, daySize(3));
+      expect(sim.s.started, isFalse);
+      expect(sim.s.todayIds, isEmpty);
+      expect(sim.s.pickedMoves, isEmpty);
     });
 
-    test('midnight: quest at 23:59 with sets, then the next day', () async {
+    test('midnight: a workout started at 23:59 stays open the next day; FINISH files it under its start day (D150)', () async {
       final sim = await Sim.create('scrapper', 'sweat');
       var s = sim.s;
       s.setPlan(Plan(starterCycle('scrapper', 2)));
       s = sim.day(3, hour: 23, min: 59);
       s.acceptQuest('d1');
       sim.sets(s.todayIds, 2);
-      s.completeQuest();
       final xp = s.totalXp;
-      s = sim.day(4, hour: 0, min: 1);
-      expect(s.todayIds, isEmpty);
-      expect(s.questToday, isNull);
-      expect(s.questDoneToday, isFalse);
-      expect(s.nextPlanDay!.id, 'd2');
-      expect(s.questOptions, isNotEmpty);
+      // A restart after midnight: the same workout, with its sets.
+      sim.now = DateTime(2026, 11, 4, 0, 1);
+      s = sim.open();
+      expect(s.started, isTrue);
+      expect(s.todayIds, isNotEmpty);
+      expect(s.questToday?.id, 'd1');
       expect(s.totalXp, xp);
+      expect(s.nextPlanDay!.id, 'd1'); // the open session does not count
+      s.finishWorkout();
+      expect(s.history.first.date, '2026-11-03');
+      expect(s.nextPlanDay!.id, 'd2');
       s.acceptQuest('d2');
       expect(s.todayIds, isNotEmpty);
-      expect(s.questDays.keys.toList()..sort(), ['2026-11-03', '2026-11-04']);
       // Clock passes midnight while the store stays open (no restart).
       sim.now = DateTime(2026, 11, 4, 23, 59);
       sim.sets(s.todayIds, 1);
       sim.now = DateTime(2026, 11, 5, 0, 0, 1);
-      expect(s.todayIds, isEmpty);
+      expect(s.todayIds, isNotEmpty);
+      s.finishWorkout();
+      expect([for (final x in s.history) x.date], ['2026-11-04', '2026-11-03']);
       expect(s.nextPlanDay!.id, 'd1');
     });
 
@@ -332,9 +335,9 @@ Hanging Leg Raise 3x12
       }
       expect(s.nextPlanDay, isNull);
       expect(s.questOptions, isEmpty);
-      // TODAY IS NEVER EMPTY: the full-body starter, no quest.
-      s.seedStarterToday();
-      expect(s.todayIds.length, daySize(2));
+      // No starter moves (D147): HOME shows the no-plan cards.
+      expect(s.started, isFalse);
+      expect(s.todayIds, isEmpty);
       expect(s.questToday, isNull);
     });
 
@@ -345,7 +348,6 @@ Hanging Leg Raise 3x12
       s = sim.day(2);
       s.acceptQuest('d1');
       sim.sets(s.todayIds, 2);
-      s.completeQuest();
       s.setPlan(null);
       expect(s.plan, isNull);
       expect(s.questToday, isNull);
@@ -353,7 +355,6 @@ Hanging Leg Raise 3x12
       expect(s.questOptions, isEmpty);
       expect(s.todayDiffersFromQuest, isFalse);
       expect(s.todayIds, isNotEmpty);
-      expect(s.questDoneToday, isTrue);
       s.keepTodayInQuest();
       s = sim.day(3);
       expect(s.plan, isNull);
@@ -364,7 +365,7 @@ Hanging Leg Raise 3x12
       expect(s.saveTodayAsDay('push'), isNotNull);
       // Old quest days point to d1, now reused by the new plan: the pointer must not crash.
       expect(s.nextPlanDay, isNotNull);
-      expect(s.backupJson(), contains('quest_days_v1'));
+      expect(s.backupJson(), contains('sessions_v4'));
     });
   });
 }

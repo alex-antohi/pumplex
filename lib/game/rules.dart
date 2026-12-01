@@ -35,26 +35,28 @@ DifficultyRules rulesFor(int difficulty) =>
 /// XP for one working set, before the difficulty multiplier.
 const xpPerSet = 10;
 
-/// Only the first this many sets of one exercise in a day give XP (no
-/// farming). There are no targets (D52), so this is the only cap.
+/// Only the first this many sets of one exercise (move, D55) in one session
+/// give XP (no farming, D160). There are no targets (D52), so this is the
+/// only cap.
 const xpSetsPerExercise = 10;
 
-/// XP for the first working set of the day.
-const xpFirstSetOfDay = 50;
+/// XP for the first working set of a session (D160: each session gets it).
+const xpFirstSetOfSession = 50;
 
 /// Critical set (D94): 8% chance, ×3 XP. The roll is repeatable (seed from the
-/// date, the exercise and the set number), so XP can be computed again.
+/// session id, the move and the set number), so XP can be computed again.
 const critChance = 0.08;
 const critMultiplier = 3;
 
 /// Beta: XP for each old-app workout day (legacy session).
 const xpPerLegacySession = 150;
 
-/// Repeatable 8% roll for set [setNumber] of [exerciseId] on [date].
-bool isCritical(String date, String exerciseId, int setNumber) {
+/// Repeatable 8% roll for set [setNumber] of [exerciseId] in the session
+/// [seed] (its id; a migrated session's id is its old date, so its rolls stay).
+bool isCritical(String seed, String exerciseId, int setNumber) {
   // FNV-1a, 32 bit: the same on every phone and every run.
   var h = 0x811c9dc5;
-  for (final c in '$date|$exerciseId|$setNumber'.codeUnits) {
+  for (final c in '$seed|$exerciseId|$setNumber'.codeUnits) {
     h = ((h ^ c) * 0x01000193) & 0xffffffff;
   }
   return h % 10000 < (critChance * 10000).round();
@@ -70,7 +72,7 @@ double xpRate({required int difficulty, int? score, bool loaded = false}) {
   return loaded || score == null ? mode : min(mode, rulesFor(score - 1).xpMultiplier);
 }
 
-/// XP of set number [setNumber] (from 1) of one exercise in a day, before
+/// XP of set number [setNumber] (from 1) of one exercise in a session, before
 /// rounding: base × [xpRate], ×3 on a critical, 0 past the cap.
 double setXp({required int setNumber, required int difficulty, int? score, bool loaded = false, bool critical = false}) {
   if (setNumber > xpSetsPerExercise) return 0;
@@ -115,14 +117,14 @@ int xpToNext(int level) {
 
 // -------------------------------------------------------------- sessions
 
-// THE SESSION RULE (docs/app-flow.md §4.4, docs/data-schema.md §1):
-// ONE SESSION PER CALENDAR DAY.
+// THE SESSION RULE (D150, docs/data-schema.md §7): A SESSION IS A WORKOUT.
 //
-// - Every set mark and workout change on the same calendar day belongs to
-//   that day's session. The session opens on the first one.
-// - A new day starts a new session (the old one simply stays as it is).
-// - A day with no working sets does not count (skipped day): no XP, not
-//   shown in history.
+// - A session starts with START WORKOUT. It ends only with FINISH or CANCEL
+//   (and the confirm), or when its last move is removed. The calendar date
+//   does not end it: it can run over midnight, and a day can have several.
+// - Every set belongs to the open session. FINISH with no set saves nothing;
+//   CANCEL deletes the session with its sets (and so their XP, D151).
+// - Each session has its own first-set bonus and its own set cap (D160).
 //
 // No streak (D34) and no achievements (D35). The XP they gave before is
 // kept as saved XP events (lib/store.dart).

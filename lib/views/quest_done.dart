@@ -1,5 +1,6 @@
-// COMPLETE QUEST: the button in the dots row, the "done" tag, and the
-// KEEP CHANGES / SAVE AS A PLAN DAY sheet after the card.
+// FINISH and CANCEL: the buttons in the dots row of a started workout
+// (D151), and the KEEP CHANGES / SAVE AS A PLAN DAY sheet after the card.
+// There is no WORKOUT DONE tag (D156): after FINISH, HOME shows.
 
 import 'package:flutter/material.dart';
 
@@ -10,12 +11,12 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 
-/// Quiet (ink outline) while some Today card has 0 sets; [loud] (lime, a
-/// slow pulse) when every card has a set. [done]: a tag, not a button.
+/// FINISH: quiet (ink outline) while some card has 0 sets; [loud] (lime, a
+/// slow pulse) when every card has a set.
 class QuestDoneButton extends StatefulWidget {
-  const QuestDoneButton({super.key, required this.done, required this.loud, required this.onTap});
+  const QuestDoneButton({super.key, required this.loud, required this.onTap});
 
-  final bool done, loud;
+  final bool loud;
   final VoidCallback onTap;
 
   @override
@@ -26,7 +27,7 @@ class _QuestDoneButtonState extends State<QuestDoneButton> with SingleTickerProv
   late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
 
   void _sync() {
-    final run = widget.loud && !widget.done && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    final run = widget.loud && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     if (run && !_pulse.isAnimating) {
       _pulse.repeat(reverse: true);
     } else if (!run && _pulse.isAnimating) {
@@ -56,46 +57,81 @@ class _QuestDoneButtonState extends State<QuestDoneButton> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    if (widget.done) {
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Tag(t('questDone.tag'), key: const ValueKey('quest-done-tag'), bg: kNight, fg: p.lime, size: 13, angle: 0),
-      );
-    }
     final fill = widget.loud ? p.lime : Colors.transparent;
     final fg = widget.loud ? buttonText(p, p.lime) : p.ink;
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        key: const ValueKey('complete-quest'),
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: SizedBox(
-          height: 48, // the tap target (>= 44 dp) is the whole row height
-          child: Padding(
-            // A few dp above the bottom edge; the tap area stays the row.
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Center(
-            child: AnimatedBuilder(
-              animation: _pulse,
-              builder: (context, child) => Transform.scale(scale: 1 + 0.06 * _pulse.value, child: child),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 34),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: fill, border: Border.all(color: widget.loud ? kNight : p.ink, width: 2)),
-                alignment: Alignment.center,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(t('questDone.button'), maxLines: 1, style: display(14, fg).copyWith(letterSpacing: 1)),
-                ),
-              ),
-            ),
-            ),
-          ),
-        ),
+    return _RowButton(
+      buttonKey: const ValueKey('complete-quest'),
+      onTap: widget.onTap,
+      child: AnimatedBuilder(
+        animation: _pulse,
+        builder: (context, child) => Transform.scale(scale: 1 + 0.06 * _pulse.value, child: child),
+        child: _RowButtonFace(label: t('questDone.button'), fill: fill, fg: fg, border: widget.loud ? kNight : p.ink),
       ),
     );
   }
+}
+
+/// CANCEL (D151), next to FINISH: the same quiet outline.
+class CancelWorkoutButton extends StatelessWidget {
+  const CancelWorkoutButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return _RowButton(
+      buttonKey: const ValueKey('cancel-workout'),
+      onTap: onTap,
+      child: _RowButtonFace(label: t('questDone.cancel'), fill: Colors.transparent, fg: p.ink, border: p.ink),
+    );
+  }
+}
+
+/// A button of the dots row: the whole row height (48) is the tap target.
+class _RowButton extends StatelessWidget {
+  const _RowButton({required this.buttonKey, required this.onTap, required this.child});
+
+  final Key buttonKey;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          key: buttonKey,
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            height: 48, // the tap target (>= 44 dp) is the whole row height
+            child: Padding(
+              // A few dp above the bottom edge; the tap area stays the row.
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Center(child: child),
+            ),
+          ),
+        ),
+      );
+}
+
+class _RowButtonFace extends StatelessWidget {
+  const _RowButtonFace({required this.label, required this.fill, required this.fg, required this.border});
+
+  final String label;
+  final Color fill, fg, border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minHeight: 34),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(color: fill, border: Border.all(color: border, width: 2)),
+        alignment: Alignment.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: display(14, fg).copyWith(letterSpacing: 1)),
+        ),
+      );
 }
 
 /// After the card: KEEP CHANGES (quest day changed), SAVE AS A PLAN DAY (no

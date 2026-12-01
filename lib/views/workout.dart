@@ -25,11 +25,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/services.dart';
 
-import '../dates.dart';
 import '../game/area_art.dart';
 import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/model.dart' show SessionFrom;
 import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
@@ -82,19 +82,19 @@ class WorkoutView extends StatefulWidget {
 }
 
 class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutView> {
-  /// The keys of the COPY A PAST DAY card and the OPEN CHALK card in the
-  /// carousel (D79, D82).
-  static const _copyKey = '__copy__', _emptyKey = '__empty__';
+  /// The key of the ADD EXERCISE card in the carousel (D82).
+  static const _emptyKey = '__empty__';
 
-  /// The quest cards before Today on an empty Today: a plan day
-  /// ([_questPrefix] + its id), the SIDE QUEST and LAST TIME.
-  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__';
+  /// The cards of HOME (NOT STARTED, D150): a plan day ([_questPrefix] +
+  /// its id), LAST TIME, NO PLAN, and the card with the picked moves that
+  /// takes the place of NO PLAN (D152).
+  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__', _pickedKey = '__picked__';
 
-  /// The cards before Today (quests, then COPY A PAST DAY).
+  /// The cards of HOME.
   List<String> _lead = const [];
 
-  /// The card shown (its exercise id, [_copyKey] or [_emptyKey]). Null: the
-  /// first one. Kept in the store, so it is still there after leaving (D75).
+  /// The card shown (its exercise id, a HOME card key or [_emptyKey]). Null:
+  /// the first one. Kept in the store, so it is still there after leaving (D75).
   late String? _currentKey = widget.store.pickedCard;
 
   /// The store's picked card at the last build: when the store picks another
@@ -149,7 +149,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   @override
   void select(int i) => setState(() => _keep(_keyOf(_items[i])));
 
-  /// Shows card [key] and remembers it (D75; not the COPY or OPEN CHALK card).
+  /// Shows card [key] and remembers it (D75; not a HOME card or ADD EXERCISE).
   void _keep(String key) {
     _currentKey = key;
     if (key == _emptyKey || _lead.contains(key)) return;
@@ -168,7 +168,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return;
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
     final sets = _store.setsToday(e.id);
-    final area = areaById(_store.todaySession?.areaId ?? _store.profile?.areaId);
+    final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
     final rw = _store.lastSetReward(e.id);
     final muted = rw.moveSet > xpSetsPerExercise;
     final String text;
@@ -177,7 +177,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     } else {
       final top = rw.critical
           ? t('workout.critShort')
-          : rw.firstOfDay
+          : rw.firstOfSession
               ? t('workout.firstSet')
               : sets % 5 == 0
                   ? area.stamp
@@ -191,7 +191,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         ? null
         : rw.critical
             ? p.orange
-            : rw.firstOfDay
+            : rw.firstOfSession
                 ? p.lime
                 : null;
     HapticFeedback.lightImpact();
@@ -253,9 +253,52 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // CHALK picked a card (or BACK TO TODAY): show it, even when it is the
     // card picked before, so the store sees no change.
     final pick = _store.pickedCard;
-    if (mounted && (_currentKey == _emptyKey || _currentKey == _noPlanKey) && pick != null && _items.any((o) => _keyOf(o) == pick)) {
+    if (!mounted) return;
+    if (!_store.started) {
+      // From HOME (D152): the moves are picked, no workout starts. The card
+      // with the picked moves takes the place of NO PLAN.
+      if (_store.pickedMoves.isNotEmpty && (_currentKey == _noPlanKey || _currentKey == _pickedKey || !_lead.contains(_currentKey))) {
+        setState(() {
+          _currentKey = _pickedKey;
+          _seenPick = pick;
+        });
+      }
+      return;
+    }
+    if ((_currentKey == _emptyKey || _currentKey == _noPlanKey) && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
+  }
+
+  /// CANCEL (D151): the shared confirm dialog first. Yes: the session goes
+  /// with its sets and their XP, and HOME shows the card it was started
+  /// from (the plan day, LAST TIME or the picked moves).
+  Future<void> _cancel() async {
+    final open = _store.openSession;
+    if (open == null) return;
+    final ok = await confirmRemove(
+      context,
+      title: t('questDone.cancelTitle'),
+      detail: open.totalSets > 0 ? tn('questDone.cancelSets', open.totalSets) : null,
+      yes: t('questDone.cancelYes'),
+      keep: t('today.removeKeep'),
+      keyPrefix: 'cancel',
+    );
+    if (!ok || !mounted) return;
+    final from = _store.openSession?.from;
+    HapticFeedback.mediumImpact();
+    _store.cancelWorkout();
+    setState(() {
+      _burst = null;
+      _hideChip();
+      _seenPick = null;
+      _currentKey = switch (from) {
+        SessionFrom(kind: 'plan', :final planDayId?) => '$_questPrefix$planDayId',
+        SessionFrom(kind: 'last') => _lastKey,
+        SessionFrom(kind: 'picked') => _pickedKey,
+        _ => null,
+      };
+    });
   }
 
   /// The EDIT button: the sheet with the variations, the order and SWAP.
@@ -286,17 +329,19 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return n == 0 ? 'exercise-${e.card.key}' : 'exercise-${e.card.key}#${n + 1}';
   }
 
-  /// ACCEPT QUEST: the quest's cards join Today, a burst in the world, and
-  /// the carousel goes to the first Today card (the store picks it).
+  /// START WORKOUT (D150): a new session opens with the card's moves and
+  /// no sets, a burst in the world, and the carousel goes to the first card
+  /// (the store picks it).
   void _accept(String key) {
     final store = _store;
     if (key == _lastKey) {
-      final q = store.lastDayQuest;
-      if (q == null) return;
-      store.copyDay(q.date);
+      store.startLast();
+    } else if (key == _pickedKey) {
+      store.startPicked();
     } else {
       store.acceptQuest(key.substring(_questPrefix.length));
     }
+    if (!store.started) return;
     HapticFeedback.mediumImpact();
     final ids = store.todayIds;
     setState(() {
@@ -334,6 +379,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         editLabel: makeLabel,
       );
     }
+    // The picked moves (D152): only START WORKOUT; more are added in CHALK
+    // before DONE.
+    if (key == _pickedKey) {
+      return _QuestCard(
+        kicker: t('today.quest.noPlan'),
+        title: t('today.quest.noPlanTitle'),
+        moves: of(store.pickedMoves),
+        onAccept: () => _accept(key),
+      );
+    }
     if (key == _lastKey) {
       final q = store.lastDayQuest!;
       return _QuestCard(
@@ -366,13 +421,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       _currentKey = pick;
     }
     final todayIds = store.todayIds;
-    // An empty Today (D82): COPY A PAST DAY (D79), then OPEN CHALK when no
-    // CHALK preview is there. The carousel never shows the catalog.
-    final past = todayIds.isEmpty ? store.pastDays : const <String>[];
     final cards = store.carousel;
-    // Quest cards first (with a plan: its days, else LAST TIME; then the
-    // SIDE QUEST).
-    final empty = todayIds.isEmpty;
+    // NOT STARTED (D150): HOME, the day cards (with a plan: its days, else
+    // LAST TIME; then NO PLAN, or the card with the picked moves, D152).
+    // STARTED: one card per move, then ADD EXERCISE.
+    final empty = !store.started;
     final last = empty && store.questOptions.isEmpty ? store.lastDayQuest : null;
     if (_wasEmpty == true && !empty) _flashRun++;
     _wasEmpty = empty;
@@ -381,21 +434,20 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       if (empty) ...[
         for (final d in store.questOptions) '$_questPrefix${d.id}',
         if (last != null) _lastKey,
-        _noPlanKey,
+        store.pickedMoves.isEmpty ? _noPlanKey : _pickedKey,
       ],
-      if (past.isNotEmpty) _copyKey,
     ];
     // The ADD EXERCISE card is not a dot of the selection (D142): NO PLAN
     // opens it there. In a workout it stays the last card.
-    _items = [..._lead, ...cards, if (!empty) _emptyKey];
+    _items = [..._lead, if (!empty) ...cards, if (!empty) _emptyKey];
     _todayCount = todayIds.length;
     _todayStart = _lead.length;
     final e = _current;
-    // A card before Today (a quest or COPY): no Today dot, no weight strip.
+    // A HOME card: no Today dot, no weight strip.
     final onCopy = index < _todayStart;
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
-    final area = areaById(store.todaySession?.areaId ?? store.profile?.areaId);
+    final area = areaById(store.openSession?.areaId ?? store.profile?.areaId);
     final art = areaArt[area.id]!;
     // The sets of this exercise (variation) today (D82).
     final sets = e == null ? 0 : store.setsToday(e.id);
@@ -414,7 +466,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             maxHeight: max(0.0, box.maxHeight - world.bottom),
             inset: inset,
             swipe: swipe,
-            card: _card(context, e, onCopy: onCopy, past: past, preview: preview),
+            card: _card(context, e, onCopy: onCopy, preview: preview),
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
@@ -479,12 +531,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// The card the carousel shows: COPY A PAST DAY, OPEN CHALK or exercise [e].
-  Widget _card(BuildContext context, TodayEntry? e,
-      {required bool onCopy, required List<String> past, required bool preview}) {
+  /// The card the carousel shows: a HOME card, ADD EXERCISE or exercise [e].
+  Widget _card(BuildContext context, TodayEntry? e, {required bool onCopy, required bool preview}) {
     final store = _store;
     final key = _keyOf(_items[index]);
-    if (key == _copyKey) return slide('copy-day', _CopyDay(store: store, days: past));
     if (onCopy) return slide('quest-$key', _questCard(key) ?? const SizedBox());
     if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
     return slide(
@@ -519,7 +569,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// count badge shows only past the mark spots.
   Widget _dotsRow(BuildContext context, bool onCopy, int sets) {
     final screen = MediaQuery.sizeOf(context).width;
-    final showFinish = widget.onCompleteQuest != null && (_store.todaySession?.totalSets ?? 0) > 0;
+    // FINISH and CANCEL: at all times in a started workout, also at 0 sets
+    // and on the ADD EXERCISE card (D151).
+    final showFinish = widget.onCompleteQuest != null && _store.started;
     final showCount = sets > 0;
     // No Today cards: a dot for every page, ADD EXERCISE too.
     final picking = _todayCount == 0;
@@ -563,17 +615,25 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     )),
                   ),
                 ),
-              // COMPLETE QUEST: after the first set today, at the right end.
+              // CANCEL next to FINISH, at the right end.
               if (showFinish)
                 Align(
                   alignment: Alignment.centerRight,
                   child: SizedBox(
                     width: screen * 0.34,
-                    child: Align(alignment: Alignment.centerRight, child: QuestDoneButton(
-                      done: _store.questDoneToday,
-                      loud: _store.allTodayCardsHaveSets,
-                      onTap: widget.onCompleteQuest!,
-                    )),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Flexible(child: CancelWorkoutButton(onTap: _cancel)),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: QuestDoneButton(
+                            loud: _store.allTodayCardsHaveSets,
+                            onTap: widget.onCompleteQuest!,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
@@ -1230,111 +1290,6 @@ class _TodayDots extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// COPY A PAST DAY (D79): the first card of an empty Today. ◀ ▶ step
-/// through the past days with sessions (newest first); the day's exercises;
-/// COPY puts their cards in Today (no sets).
-class _CopyDay extends StatefulWidget {
-  const _CopyDay({required this.store, required this.days});
-
-  final LogStore store;
-
-  /// Past days with cards, newest first.
-  final List<String> days;
-
-  @override
-  State<_CopyDay> createState() => _CopyDayState();
-}
-
-class _CopyDayState extends State<_CopyDay> {
-  int _i = 0;
-
-  /// The most names shown; the rest are "+ n MORE".
-  static const _names = 4;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final days = widget.days;
-    final i = _i.clamp(0, days.length - 1);
-    final day = days[i];
-    final moves = widget.store.dayMoves(day);
-    Widget arrow(String key, String label, String glyph, int to) {
-      final on = to >= 0 && to < days.length;
-      return Semantics(
-        button: true,
-        enabled: on,
-        label: label,
-        child: Pressable(
-          shift: 2,
-          key: ValueKey(key),
-          behavior: HitTestBehavior.opaque,
-          onTap: on ? () => setState(() => _i = to) : null,
-          child: Opacity(
-            opacity: on ? 1 : 0.3,
-            child: Container(
-              width: 38,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.sky, border: Border.all(color: p.ink, width: 2)),
-              child: Text(glyph, style: display(16, p.on)),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      key: const ValueKey('copy-day-card'),
-      // Only left / right moves the carousel (D65).
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Shout(t('today.empty'), size: 15, color: p.ink),
-          const SizedBox(height: 2),
-          Text(t('today.emptyHint'), style: mono(11, p.inkHint)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              arrow('copy-older', t('today.olderDay'), '◀', i + 1),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  height: 34,
-                  alignment: Alignment.center,
-                  color: kNight,
-                  child: Text(shortDate(parseDateKey(day)).toUpperCase(), key: const ValueKey('copy-date'), style: display(17, p.onNight)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              arrow('copy-newer', t('today.newerDay'), '▶', i - 1),
-            ],
-          ),
-          const SizedBox(height: 6),
-          for (final m in moves.take(_names))
-            Text('▪ ${displayName(m).toUpperCase()}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
-          if (moves.length > _names) Text(t('today.more', {'n': moves.length - _names}), style: mono(11, p.inkQuiet)),
-          const SizedBox(height: 8),
-          BrutalButton(
-            key: const ValueKey('copy-day-button'),
-            small: true,
-            color: p.lime,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              widget.store.copyDay(day);
-            },
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(tn('today.copyCards', moves.length))),
-          ),
-          const SizedBox(height: 4),
-          Text(t('today.copyNote'), style: mono(9.5, p.ink.withValues(alpha: 0.55))),
-        ],
       ),
     );
   }

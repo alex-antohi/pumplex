@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
@@ -26,9 +27,9 @@ Future<(LogStore, String)> _open(WidgetTester t, {double width = 392, bool still
   final prefs = await SharedPreferences.getInstance();
   final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
   final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
-  ids.forEach(store.addToToday);
+  if (ids.isNotEmpty) startWorkout(store, ids);
   for (var i = 0; i < 3; i++) {
-    store.addSet(ids.first); // the level-ups (and their intro cards) happen here
+    logSet(store, ids.first); // the level-ups (and their intro cards) happen here
   }
   store.selectExercise(ids.first);
   if (still) {

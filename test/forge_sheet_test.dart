@@ -167,7 +167,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-to-today')), findsNothing);
     expect(find.text('ADDED TO TODAY'), findsOneWidget);
     expect(find.byKey(const ValueKey('forge-another')), findsOneWidget);
-    expect(store.todayIds, [f.id]);
+    expect(store.pickedMoves, [f.id]); // FORGE from HOME picks the move (D152)
     // A tap on the reveal still leaves it: the sheet closes.
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10));
     await _frames(t, 20);

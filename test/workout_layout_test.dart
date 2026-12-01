@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -62,7 +63,7 @@ Future<LogStore> _openApp(WidgetTester t, {String areaId = 'gainsgard'}) async {
 /// and shows the first one.
 void _seedToday(LogStore store) {
   final ids = _cards(store).take(40).map((g) => store.variantFor(g).id).toList();
-  ids.forEach(store.addToToday);
+  if (ids.isNotEmpty) startWorkout(store, ids);
   store.selectExercise(ids.first);
 }
 
@@ -152,7 +153,7 @@ void main() {
       final art = areaArt[id]!;
       final first = store.variantFor(_cards(store).first).id;
       for (var i = 0; i < art.markPositions.length + 3; i++) {
-        store.addSet(first);
+        logSet(store, first);
       }
       await _frames(t, 10);
       final badge = find.byKey(const ValueKey('scene-count'));
@@ -365,7 +366,7 @@ void main() {
           SharedPreferences.setMockInitialValues(prefs0);
           store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
         }
-        store.addToToday(id);
+        addCard(store, id);
         store.selectExercise(id);
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
@@ -427,8 +428,8 @@ void main() {
       int rows(ExerciseGroup c) => (exerciseCatalog.byKey[c.key] ?? c).axesFor(store.variantFor(c)).length;
       return rows(b) > rows(a) ? b : a;
     });
-    store.addToToday(store.variantFor(_cards(store).first).id);
-    store.addToToday(store.variantFor(g).id); // only Today shows (D82)
+    addCard(store, store.variantFor(_cards(store).first).id);
+    addCard(store, store.variantFor(g).id); // only Today shows (D82)
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     final area = find.byKey(const ValueKey('mod-area'));
@@ -452,7 +453,7 @@ void main() {
     int chips(ExerciseGroup g) => g.axesFor(g.variants.first).fold(0, (n, a) => n + a.$2.length);
     final most = [...exerciseCatalog.groups]..sort((a, b) => chips(b) - chips(a));
     for (final g in most.take(6)) {
-      store.addToToday(g.variants.first.id);
+      addCard(store, g.variants.first.id);
     }
     store.selectExercise(most.first.variants.first.id);
     await t.pumpWidget(GymApp(store: store));
@@ -539,7 +540,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   });
   SharedPreferences.setMockInitialValues(prefs0);
   store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-  store.addToToday(id);
+  addCard(store, id);
   store.selectExercise(id);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);

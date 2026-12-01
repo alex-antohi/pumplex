@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/content.dart';
+import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -123,10 +124,10 @@ void main() {
   testWidgets('trail: the selected pip is night ink on lime (it was near-white in the dark theme)', (t) async {
     final store = await _store(setUp: true);
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
-    store.addToToday(id);
+    addCard(store, id);
     store.setNextSetLog(id, kg: 60, reps: 8);
     for (var i = 0; i < 3; i++) {
-      store.addSet(id);
+      logSet(store, id);
     }
     store.setSetLog(id, 1, kg: 62.5, reps: 6);
     for (final theme in [Brightness.dark, Brightness.light]) {
@@ -153,9 +154,9 @@ void main() {
     _phone(t, 1);
     final store = await _store(setUp: true);
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
-    store.addToToday(id);
+    addCard(store, id);
     store.setNextSetLog(id, kg: 62.5, reps: 6);
-    store.addSet(id);
+    logSet(store, id);
     await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: id))));
     await t.pump();
     expect(find.text('62,5'), findsOneWidget);

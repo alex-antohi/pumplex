@@ -270,9 +270,49 @@ class SessionExercise {
   }
 }
 
-/// SESSION: one calendar day.
+/// What a session was started from (D151, docs/data-schema.md §7.2): a plan
+/// day, the LAST TIME AGAIN card (a past session) or the picked moves.
+/// CANCEL shows the same card again; NEXT UP, KEEP and SAVE AS read
+/// [planDayId].
+class SessionFrom {
+  const SessionFrom.plan(String this.planDayId)
+      : kind = 'plan',
+        sessionId = null;
+  const SessionFrom.last(String this.sessionId)
+      : kind = 'last',
+        planDayId = null;
+  const SessionFrom.picked()
+      : kind = 'picked',
+        planDayId = null,
+        sessionId = null;
+  const SessionFrom._(this.kind, this.planDayId, this.sessionId);
+
+  /// plan | last | picked
+  final String kind;
+  final String? planDayId, sessionId;
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind,
+        if (planDayId != null) 'planDayId': planDayId,
+        if (sessionId != null) 'sessionId': sessionId,
+      };
+
+  /// Null for a value that is not a known kind.
+  static SessionFrom? tryParse(Object? j) {
+    if (j is! Map || j['kind'] is! String) return null;
+    final kind = j['kind'] as String;
+    if (!const {'plan', 'last', 'picked'}.contains(kind)) return null;
+    return SessionFrom._(kind, j['planDayId'] as String?, j['sessionId'] as String?);
+  }
+}
+
+/// SESSION: one workout (D150). It starts with START WORKOUT and ends with
+/// FINISH or CANCEL; the calendar date does not end it. A day can have
+/// several. The open session (not finished) also has its cards ([moves])
+/// and the order of its sets ([setOrder]).
 class Session {
   const Session({
+    String? id,
     required this.date,
     required this.classId,
     required this.difficultyId,
@@ -281,12 +321,34 @@ class Session {
     this.lastMarkAt,
     this.legacy = false,
     this.exercises = const [],
-  });
+    this.startedAt,
+    this.endedAt,
+    this.from,
+    this.moves = const [],
+    this.setOrder = const [],
+  }) : id = id ?? date;
 
-  /// yyyy-MM-dd. One session per day.
+  /// Names the session for ever: XP events, the recap and the backup point
+  /// to it. A new session: its start time (`2026-12-01T18:02:11`, `#2` when
+  /// taken). A session from before D150: its old date.
+  final String id;
+
+  /// yyyy-MM-dd: the day the session was started (PAST SESSIONS lists it
+  /// under it, also when it ran over midnight).
   final String date;
+  String get day => date;
   final String classId, difficultyId, areaId;
   final String? firstMarkAt, lastMarkAt;
+
+  /// START WORKOUT and FINISH (ISO times). [endedAt] is null only on the
+  /// open session.
+  final String? startedAt, endedAt;
+  final SessionFrom? from;
+
+  /// The open session only: its cards in order (also those with 0 sets),
+  /// and one exercise id per set in the order the sets were logged (UNDO
+  /// takes back the newest, D155).
+  final List<String> moves, setOrder;
 
   /// From the old app (no exercises, XP from a legacy XP event).
   final bool legacy;
@@ -301,15 +363,36 @@ class Session {
       ? null
       : DateTime.parse(lastMarkAt!).difference(DateTime.parse(firstMarkAt!));
 
-  Session copyWith({String? lastMarkAt, String? areaId, List<SessionExercise>? exercises}) => Session(
+  /// A copy. [lastMarkAt] also sets the first mark when there is none.
+  /// [open] false drops the open-only fields ([moves], [setOrder]).
+  Session copyWith({
+    String? id,
+    String? lastMarkAt,
+    String? classId,
+    String? difficultyId,
+    String? areaId,
+    List<SessionExercise>? exercises,
+    String? endedAt,
+    SessionFrom? from,
+    List<String>? moves,
+    List<String>? setOrder,
+    bool open = true,
+  }) =>
+      Session(
+        id: id ?? this.id,
         date: date,
-        classId: classId,
-        difficultyId: difficultyId,
+        classId: classId ?? this.classId,
+        difficultyId: difficultyId ?? this.difficultyId,
         areaId: areaId ?? this.areaId,
         firstMarkAt: firstMarkAt ?? lastMarkAt,
         lastMarkAt: lastMarkAt ?? this.lastMarkAt,
         legacy: legacy,
         exercises: exercises ?? this.exercises,
+        startedAt: startedAt,
+        endedAt: endedAt ?? this.endedAt,
+        from: from ?? this.from,
+        moves: open ? moves ?? this.moves : const [],
+        setOrder: open ? setOrder ?? this.setOrder : const [],
       );
 
   /// The session with each exercise id changed by [to] (an old id of a
@@ -334,7 +417,8 @@ class Session {
     return changed ? copyWith(exercises: out.values.toList()) : this;
   }
 
-  Map<String, dynamic> toJson() => {
+  /// The old saved shape (`sessions_v3`, a date map: no id, day or times).
+  Map<String, dynamic> toDayJson() => {
         'classId': classId,
         'difficultyId': difficultyId,
         'areaId': areaId,
@@ -344,6 +428,25 @@ class Session {
         'exercises': [for (final e in exercises) e.toJson()],
       };
 
+  /// The saved record (`sessions_v4`, `open_session_v1`, docs/data-schema.md
+  /// §7.2). The open session also keeps its cards and its set order.
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'day': date,
+        if (startedAt != null) 'startedAt': startedAt,
+        if (endedAt != null) 'endedAt': endedAt,
+        if (from != null) 'from': from!.toJson(),
+        ...toDayJson(),
+        if (endedAt == null) ...{'moves': moves, 'setOrder': setOrder},
+      };
+
+  /// A record of `sessions_v4` or `open_session_v1` ([toJson]).
+  factory Session.fromRecord(Map<String, dynamic> j) {
+    final day = j['day'] as String? ?? '';
+    return Session.fromJson(day, j).copyWith(id: j['id'] as String? ?? day);
+  }
+
+  /// A saved session of the date map ([toDayJson]), or a record.
   factory Session.fromJson(String date, Map<String, dynamic> j) => Session(
         date: date,
         classId: newClassId(j['classId'] as String? ?? ''),
@@ -356,6 +459,11 @@ class Session {
           for (final e in j['exercises'] as List? ?? const [])
             SessionExercise.fromJson(Map<String, dynamic>.from(e as Map)),
         ],
+        startedAt: j['startedAt'] as String?,
+        endedAt: j['endedAt'] as String?,
+        from: SessionFrom.tryParse(j['from']),
+        moves: [for (final id in j['moves'] as List? ?? const []) if (id is String) id],
+        setOrder: [for (final id in j['setOrder'] as List? ?? const []) if (id is String) id],
       );
 }
 
@@ -365,11 +473,14 @@ class XpEvent {
 
   final String at;
 
-  /// sets | day | streak | achievement | legacy | workout
+  /// sets | session | streak | achievement | legacy | workout. `sets` and
+  /// `session` (the first-set bonus, D160) are computed, never saved.
   final String source;
   final int amount;
 
-  /// Session date (or, for an old achievement event, its id).
+  /// Session id: a session from before D150 has its date as its id, so the
+  /// saved events keep pointing to it (or, for an old achievement event,
+  /// its id).
   final String ref;
 
   Map<String, dynamic> toJson() => {'at': at, 'source': source, 'amount': amount, 'ref': ref};
