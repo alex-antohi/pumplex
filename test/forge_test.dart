@@ -279,7 +279,7 @@ void main() {
       await _frames(t, 40);
       final loot = find.byKey(const ValueKey('forge-loot'));
       expect(find.descendant(of: loot, matching: find.text('HELCOMETRU CU KETTLEBELL')), findsOneWidget);
-      expect(store.chalk, isNotEmpty); // kept for FORGE ANOTHER (D83)
+      expect(store.chalk, isNotEmpty); // the words stay while the card shows
       await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
       await _frames(t, 20);
       expect(store.chalk, isEmpty);

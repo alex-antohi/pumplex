@@ -9,6 +9,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'forge.dart' show showForgeEdit;
 import 'workout.dart' show ChipFlow;
 import 'workout_layout.dart';
 
@@ -57,12 +58,16 @@ Future<(ExerciseEditAct?, int)> showPlanMoveEdit(BuildContext context, LogStore 
   var j = at;
   await showBrutalSheet(
     context,
-    (sheet) => StatefulBuilder(
+    (sheet) => ListenableBuilder(
+      listenable: store, // a forged move saved in FORGE shows its new name
+      builder: (context, _) => StatefulBuilder(
       builder: (context, setSheet) {
         final list = ids();
         if (j >= list.length) j = list.length - 1;
         final id = list[j];
-        final v = exerciseCatalog.byId[id]!;
+        // A forged move melted from this sheet is gone from the list.
+        final v = exerciseCatalog.byId[id];
+        if (v == null) return const SizedBox.shrink();
         final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(id)] ?? ExerciseGroup(id, v.name, [v]);
         void shift(int by) => setSheet(() {
               onShift(j, by);
@@ -83,6 +88,7 @@ Future<(ExerciseEditAct?, int)> showPlanMoveEdit(BuildContext context, LogStore 
         );
       },
     ),
+    ),
   );
   return (act, j);
 }
@@ -98,6 +104,34 @@ class ExerciseEditSheet extends StatelessWidget {
   /// MOVE EARLIER / MOVE LATER of a plan-day move (null: off). Null (a Today
   /// card): they move the card in Today.
   final ({VoidCallback? earlier, VoidCallback? later})? order;
+
+  /// The name. A forged move only (D153): an edit icon after it, and a tap
+  /// opens FORGE in edit mode; SAVE and BACK return here, and a MELT closes
+  /// this sheet too, the move being gone.
+  Widget _nameRow(BuildContext context, Pal p) {
+    final name = _FitName(displayName(entry.exercise).toUpperCase());
+    final forged = store.forgedById(entry.id);
+    if (forged == null) return name;
+    return Semantics(
+      button: true,
+      label: t('today.edit'),
+      child: Pressable(
+        key: const ValueKey('edit-name-forge'),
+        onTap: () async {
+          final nav = Navigator.of(context);
+          await showForgeEdit(nav, store, forged);
+          if (store.forgedById(forged.id) == null && nav.mounted) nav.pop();
+        },
+        child: Row(
+          children: [
+            Flexible(child: name),
+            const SizedBox(width: 8),
+            PxIcon('edit', key: const ValueKey('edit-name-icon'), size: 22, color: p.ink),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +154,7 @@ class ExerciseEditSheet extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Expanded(child: _FitName(displayName(entry.exercise).toUpperCase())),
+                Expanded(child: _nameRow(context, p)),
                 const SizedBox(width: 8),
                 Semantics(
                   button: true,

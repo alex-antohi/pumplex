@@ -15,7 +15,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'chalk.dart' show ChalkPick, showChalkSheet;
+import 'chalk.dart' show ChalkPick, chalkWordsOfExercise, showChalkSheet;
 import 'exercise_edit.dart';
 import 'workout.dart' show cardIconInk;
 
@@ -256,6 +256,8 @@ class _PlanSheetState extends State<PlanSheet> {
     await showChalkSheet(
       context,
       widget.store,
+      // The swap icon (D143): the words of the swapped move; else fresh.
+      words: swapAt == null ? const {} : chalkWordsOfExercise(_idsOf(dayId)[swapAt]),
       pick: ChalkPick(
         has: (id) => _idsOf(dayId).contains(id),
         add: (id) {

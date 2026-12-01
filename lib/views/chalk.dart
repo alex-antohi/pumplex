@@ -36,7 +36,8 @@
 // never hidden; one variation: no chips) and one button: ADD TO TODAY adds
 // the selected variation (IN TODAY when it is there, D82: per exercise). The
 // list ends with FORGE IT.
-// DONE sits at the bottom, in thumb reach (it wipes the words).
+// DONE sits at the bottom, in thumb reach. CHALK opens fresh each time (D143);
+// FILTERS drops the picked words (D145); an add keeps the list (D144).
 // CHALK searches ALL exercises: the class is a hint, never a filter (D89).
 // The lit gear (class gear and my gear) comes first in the rack and the
 // results; a long-press on a rack tool adds it to my gear or removes it.
@@ -64,8 +65,29 @@ String chalkRowLabel(String row) => tOr('chalk.row.$row', row);
 
 /// Opens CHALK. With [pick] it adds to a plan day, not to Today: the "+"
 /// and FORGE IT call [ChalkPick.add], DONE only closes.
-Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick}) =>
-    showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)));
+///
+/// CHALK opens fresh (D143): the picked words are set here, at each open, so
+/// it holds whatever closed the last one (DONE, back, swipe, a tap outside).
+/// [words] are the one exception, the swap icon of the EDIT sheet (D143):
+/// the words of the exercise that is swapped ([chalkWordsOfExercise]). A
+/// swap that waits on Today ([LogStore.swapTarget]) gives them too.
+Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick, Set<String>? words}) {
+  final swap = pick == null ? store.swapTarget : null;
+  store.setChalk(words ?? (swap != null ? chalkWordsOfExercise(swap) : const {}));
+  return showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)));
+}
+
+/// The words CHALK opens with for the swap of exercise [id] (D143): its body
+/// part, its tool and its move, one per row. A made-up variant has none.
+Set<String> chalkWordsOfExercise(String id) {
+  final all = ChalkIndex.of(exerciseCatalog).words[id] ?? const <String>{};
+  final line = <String>{};
+  for (final row in const ['body', 'tool', 'move']) {
+    final k = all.where((w) => w.startsWith('$row.')).toList()..sort();
+    if (k.isNotEmpty) line.add(k.first);
+  }
+  return line;
+}
 
 /// CHALK for a plan day: [add] gets each picked exercise id; [has] says
 /// whether an id is in the day already (the card then shows IN THE DAY).
@@ -220,7 +242,8 @@ class _ChalkSheetState extends State<ChalkSheet> {
         void forge() {
           final pick = _ChalkScope.pickOf(context);
           final nav = Navigator.of(context)..pop();
-          showForge(nav, store, line, onPick: pick?.add, onBackToChalk: () => showChalkSheet(nav.context, store, pick: pick));
+          showForge(nav, store, line, onPick: pick?.add, onBackToChalk: () => showChalkSheet(nav.context, store, pick: pick, words: line),
+              onFreshChalk: () => showChalkSheet(nav.context, store, pick: pick, words: const {}));
         }
 
         // The folds never filter each other: a vibe word is greyed by the
@@ -357,7 +380,11 @@ class _ChalkSheetState extends State<ChalkSheet> {
                         Pressable(
                           key: const ValueKey('chalk-filters'),
                           shift: 2,
-                          onTap: () => setState(() => _open = true),
+                          // FILTERS drops every picked word (D145).
+                          onTap: () {
+                            setState(() => _open = true);
+                            store.setChalk(const {});
+                          },
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: kChalkTap),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1413,8 +1440,8 @@ class _LootCardState extends State<_LootCard> {
                   } else {
                     pick.add(id);
                   }
-                  // Added: the filters go, CHALK shows its start view.
-                  store.setChalk(const {});
+                  // Added: CHALK stays on the list; the card shows IN TODAY /
+                  // IN THE DAY (D144).
                   setState(() {});
                 },
                 child: Container(

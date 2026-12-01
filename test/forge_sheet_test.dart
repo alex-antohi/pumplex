@@ -159,16 +159,16 @@ void main() {
     expect(f.words, {'move.pulldown'});
     final again = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 11));
     expect((again.forged.single.typedTool, again.forged.single.typedPattern), ('SANDBAG', 'YOKE'));
-    // The loot card shows them. No TO TODAY button; the ADDED TO TODAY hint; FORGE ANOTHER stays.
+    // The loot card shows them. No TO TODAY button, no FORGE ANOTHER; the ADDED TO TODAY hint.
     final loot = find.byKey(const ValueKey('forge-loot'));
     expect(find.descendant(of: loot, matching: find.text('SANDBAG')), findsOneWidget);
     expect(find.descendant(of: loot, matching: find.text('YOKE')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('forge-reveal')), matching: find.text('TO TODAY')), findsNothing);
     expect(find.byKey(const ValueKey('forge-to-today')), findsNothing);
     expect(find.text('ADDED TO TODAY'), findsOneWidget);
-    expect(find.byKey(const ValueKey('forge-another')), findsOneWidget);
+    expect(find.byKey(const ValueKey('forge-another')), findsNothing); // D154: no button
     expect(store.todayIds, [f.id]);
-    // A tap on the reveal still leaves it: the sheet closes.
+    // A tap on the reveal still leaves it: the sheet closes and the first CHALK screen shows.
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);

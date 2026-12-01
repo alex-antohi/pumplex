@@ -342,16 +342,9 @@ void main() {
     await t.tap(add);
     await _frames(t, 6);
     expect(store.todayIds, [pick]);
-    // Added: the filters are clear, CHALK is back at its start view.
-    expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
-    // The same words again (DONE, then CHALK): the card shows IN TODAY.
-    await t.tap(find.byKey(const ValueKey('chalk-back-today')));
-    await _frames(t, 10);
-    store.setChalk({'pattern.pull', 'move.fly'});
-    await t.pump();
-    await openChalkSheet(t);
-    await _frames(t, 10);
+    // Added (D144): CHALK stays on the list, the same card shows IN TODAY.
+    expect(store.chalk, {'pattern.pull', 'move.fly'});
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-today-$pick')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsNothing);
     // A second variation of the same move: both in Today.

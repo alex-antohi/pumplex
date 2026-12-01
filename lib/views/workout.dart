@@ -40,7 +40,6 @@ import 'area_scene.dart';
 import 'carousel.dart';
 import 'chalk.dart';
 import 'exercise_edit.dart';
-import 'forge.dart' show showForgeEdit;
 import 'quest_done.dart';
 import 'set_log.dart';
 import 'sprite.dart' show classColor;
@@ -501,13 +500,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           onPick: (id) => _pick(e, id),
           onRemove: preview ? null : () => _remove(e),
           onEditCard: preview ? null : () => _editCard(e),
-          onEdit: switch (store.forgedById(e.id)) {
-            final f? => () {
-                HapticFeedback.mediumImpact();
-                showForgeEdit(Navigator.of(context), store, f);
-              },
-            null => null,
-          },
         ),
       ),
     );
@@ -1490,15 +1482,11 @@ class _ExerciseText extends StatelessWidget {
     required this.onStar,
     required this.onPick,
     this.onRemove,
-    this.onEdit,
     this.onEditCard,
   });
 
   /// The EDIT button: opens the edit sheet. Null: no button.
   final VoidCallback? onEditCard;
-
-  /// The long-press on the title of a forged move (D78); null otherwise.
-  final VoidCallback? onEdit;
 
   /// The card (all its exercises, D82).
   final ExerciseGroup g;
@@ -1548,7 +1536,6 @@ class _ExerciseText extends StatelessWidget {
                 child: GestureDetector(
                   key: const ValueKey('exercise-title-area'),
                   behavior: HitTestBehavior.opaque,
-                  onLongPress: onEdit,
                   child: ShadowTitle(
                     displayName(v).toUpperCase(),
                     textKey: const ValueKey('exercise-title'),

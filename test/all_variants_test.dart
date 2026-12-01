@@ -306,9 +306,10 @@ void main() {
     await _frames(t, 10);
     expect(store.madeVariants.map((m) => m.id), [madeId]);
     expect(store.inToday(madeId), isTrue);
-    // Added: the filters are clear, CHALK is back at its start view.
-    expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    // Added (D144): CHALK stays on the list, the same card shows IN TODAY.
+    expect(store.chalk, isNotEmpty);
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-result-today-$madeId')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

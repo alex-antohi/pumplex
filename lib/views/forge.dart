@@ -44,11 +44,15 @@ import 'chalk.dart';
 import 'workout_layout.dart' show chipGap, chipHeaderGap, chipLineGap;
 
 /// Opens the FORGE sheet over the app, starting from the chalk [words].
-/// [onBackToChalk] reopens CHALK (the BACK TO CHALK button).
+/// [onBackToChalk] reopens CHALK (the BACK TO CHALK button); [onFreshChalk]
+/// opens it with nothing picked (after the NEW ITEM! card, D154).
 /// [onPick] set (CHALK for a plan day): the forged move goes to it, not to Today.
 Future<void> showForge(NavigatorState nav, LogStore store, Set<String> words,
-        {VoidCallback? onBackToChalk, ValueChanged<String>? onPick}) =>
-    showBrutalSheet(nav.context, (_) => ForgeScreen(store: store, words: words, onBackToChalk: onBackToChalk, onPick: onPick));
+        {VoidCallback? onBackToChalk, VoidCallback? onFreshChalk, ValueChanged<String>? onPick}) =>
+    showBrutalSheet(
+        nav.context,
+        (_) => ForgeScreen(
+            store: store, words: words, onBackToChalk: onBackToChalk, onFreshChalk: onFreshChalk, onPick: onPick));
 
 /// Opens the FORGE sheet in edit mode for forged move [move] (D78).
 Future<void> showForgeEdit(NavigatorState nav, LogStore store, ForgedMove move) =>
@@ -58,14 +62,17 @@ Future<void> showForgeEdit(NavigatorState nav, LogStore store, ForgedMove move) 
 const forgeSlots = ['move', 'tool', 'pattern'];
 
 /// How long the ANVIL reveal plays before its loot card is fully in. The
-/// loot card then stays until FORGE ANOTHER or a tap (no auto-close).
+/// loot card then closes by itself after [kRevealStay] (D154).
 const kRevealPlay = Duration(milliseconds: 1400);
+
+/// How long the NEW ITEM! card stays once it is fully in (a tap closes it early).
+const kRevealStay = Duration(seconds: 3);
 
 /// The body part a muscle belongs to.
 String _partOf(String muscle) => (bodyParts.where((b) => b.muscles.contains(muscle)).firstOrNull ?? bodyParts.first).id;
 
 class ForgeScreen extends StatefulWidget {
-  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onBackToChalk, this.onPick});
+  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onBackToChalk, this.onFreshChalk, this.onPick});
 
   final LogStore store;
   final Set<String> words;
@@ -73,6 +80,9 @@ class ForgeScreen extends StatefulWidget {
   /// The forged move edited (D78); null: a new forge.
   final ForgedMove? edit;
   final VoidCallback? onBackToChalk;
+
+  /// Opens CHALK with nothing picked (the NEW ITEM! card closed, D154).
+  final VoidCallback? onFreshChalk;
 
   /// Gets the new move's id in place of Today (CHALK for a plan day).
   final ValueChanged<String>? onPick;
@@ -191,23 +201,17 @@ class _ForgeScreenState extends State<ForgeScreen> {
     });
   }
 
-  /// FORGE ANOTHER on the loot card: back to CHALK, the words kept.
-  void _another() {
+  /// The NEW ITEM! card closed (3 s, or a tap): the first CHALK screen shows,
+  /// with nothing picked (D154). The move is in Today or in the day already.
+  void _afterReveal() {
+    if (_closing || !mounted) return;
     final nav = Navigator.of(context);
     _close();
-    if (widget.onBackToChalk != null) {
-      widget.onBackToChalk!();
+    if (widget.onFreshChalk != null) {
+      widget.onFreshChalk!();
     } else {
-      showChalkSheet(nav.context, widget.store);
+      showChalkSheet(nav.context, widget.store, words: const {});
     }
-  }
-
-  /// A tap on the loot card, or the bottom button: the CHALK words go (the
-  /// move is in Today), so "+ CHALK" has no count. FORGE ANOTHER keeps them
-  /// (D83).
-  void _toToday() {
-    widget.store.setChalk(const {});
-    _close();
   }
 
   void _close() {
@@ -369,7 +373,11 @@ class _ForgeScreenState extends State<ForgeScreen> {
                           small: true,
                           color: p.pink,
                           onTap: _melt,
-                          child: Text(t('forge.melt')),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            PxIcon('trash', key: const ValueKey('forge-melt-icon'), size: 18, color: p.on),
+                            const SizedBox(width: 6),
+                            Text(t('forge.melt')),
+                          ]),
                         ),
                     ],
                   ),
@@ -400,7 +408,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
             // The ANVIL reveal: over the sheet, on top of the card; it takes
             // every tap (D83).
             if (_reveal != null)
-              Positioned.fill(child: ForgeReveal(move: _reveal!, onAnother: _another, onClose: _toToday)),
+              Positioned.fill(child: ForgeReveal(move: _reveal!, toDay: widget.onPick != null, onClose: _afterReveal)),
           ],
         ),
       ),
@@ -608,16 +616,17 @@ const _hammerHead = Color(0xFFC9B8E8), _wood = Color(0xFFA6643C), _outline = Col
 /// new forge. The words drop onto an anvil, a hammer strikes twice with
 /// sparks, then rays and the NEW ITEM! loot card: the name (the nickname
 /// big), body and muscle, tool and pattern, in a rarity frame
-/// (RARE for a typed word, COMMON for a chalk mix). FORGE ANOTHER
-/// ([onAnother], the button) and a tap on the card ([onClose]) are the only
-/// ways out: no auto-close, so the lifter sees the loot. A tap while it
-/// plays skips to the loot card and does nothing else. With reduced motion,
+/// (RARE for a typed word, COMMON for a chalk mix). It has no button: the
+/// card closes by itself [kRevealStay] after it is fully in, or at a tap on
+/// it ([onClose], D154). A tap while it plays skips to the loot card and does
+/// nothing else. [toDay]: the move went to a plan day (the hint says so). With reduced motion,
 /// the loot card shows at once, with no rays.
 class ForgeReveal extends StatefulWidget {
-  const ForgeReveal({super.key, required this.move, required this.onAnother, required this.onClose});
+  const ForgeReveal({super.key, required this.move, required this.onClose, this.toDay = false});
 
   final ForgedMove move;
-  final VoidCallback onAnother, onClose;
+  final VoidCallback onClose;
+  final bool toDay;
 
   @override
   State<ForgeReveal> createState() => _ForgeRevealState();
@@ -626,6 +635,16 @@ class ForgeReveal extends StatefulWidget {
 class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: kRevealPlay);
   bool _still = false;
+  Timer? _stay;
+
+  @override
+  void initState() {
+    super.initState();
+    // The card is in: it stays 3 s, then closes by itself (D154).
+    _c.addStatusListener((s) {
+      if (s == AnimationStatus.completed) _stay ??= Timer(kRevealStay, () => mounted ? widget.onClose() : null);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -634,6 +653,7 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
     _still = MediaQuery.disableAnimationsOf(context);
     if (_still) {
       _c.value = 1;
+      _stay ??= Timer(kRevealStay, () => mounted ? widget.onClose() : null);
     } else {
       _c.forward();
     }
@@ -648,6 +668,7 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
 
   @override
   void dispose() {
+    _stay?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -708,26 +729,9 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
                       ],
                     ),
                   ),
-                  Text(t(done ? 'forge.revealHint' : 'forge.revealSkip'),
+                  Text(t(done ? (widget.toDay ? 'forge.revealHintDay' : 'forge.revealHint') : 'forge.revealSkip'),
                       textAlign: TextAlign.center, style: mono(11, Pal.chalkWhite.withValues(alpha: 0.7))),
-                  // FORGE ANOTHER, only on the loot card (a tap there while it
-                  // plays is a skip).
-                  IgnorePointer(
-                    ignoring: !done,
-                    child: Opacity(
-                      opacity: done ? 1 : 0,
-                      child: ActionBar(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 24, 12),
-                        gap: 12,
-                        main: BrutalButton(
-                          key: const ValueKey('forge-another'),
-                          color: p.lime,
-                          onTap: widget.onAnother,
-                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('forge.another'))),
-                        ),
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 16),
                 ],
               );
             },
