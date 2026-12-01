@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX open questions</title>
+<style>
+:root {
+  --bg: #120a1f;
+  --text: #f3eefc;
+  --panel: #1d1230;
+  --line: #3a2a57;
+  --lime: #c6ff3d;
+  --pink: #ff4fa3;
+  --grey: #6e6480;
+}
+:root { color-scheme: dark; }
+html, body { background: var(--bg); color: var(--text); margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; box-sizing: border-box; }
+h1 { color: var(--lime); font-size: 28px; margin: 24px 0 8px; }
+h2 { color: var(--lime); font-size: 22px; margin: 28px 0 8px; }
+p { margin: 8px 0; overflow-wrap: anywhere; }
+ul { padding-left: 22px; margin: 8px 0; }
+li { margin: 4px 0; overflow-wrap: anywhere; }
+code {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 14px;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+#counts { font-weight: 700; letter-spacing: 0.03em; }
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--lime);
+  background: transparent;
+  color: var(--lime);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.twrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  margin: 12px 0 20px;
+}
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 900px; }
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { color: var(--lime); font-size: 14px; font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+tr.done td:first-child { box-shadow: inset 4px 0 0 var(--lime); }
+td:first-child { font-weight: 700; white-space: nowrap; }
+textarea.ans {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 220px;
+  margin: 0;
+  padding: 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+}
+textarea.ans:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="bar">
+<span id="counts">ANSWERED 0 &middot; LEFT 40</span>
+<div class="btns">
+<button type="button" id="copy">COPY ANSWERS</button>
+</div>
+</div>
+<h1>PUMPLEX open questions</h1>
+<p>Date: 1 Dec 2026.</p>
+<p>Type your answer in the box next to each question. The letter of your choice is enough (A, B, ...). You can also write your own words. The questions were rewritten on 1 Dec 2026 to be clearer. The numbers did not change. Your answers were kept. Tap COPY ANSWERS and send the text back. Your answers stay saved in this browser.</p>
+<div class="twrap"><table><thead><tr><th>#</th><th>About</th><th>Question</th><th>Why it matters</th><th>Status</th><th>Your answer</th></tr></thead><tbody><tr><td>Q1</td><td>Step 2.20 to 2.24b, PASTE MY LIST</td><td>On the paste sheet you tap USE THIS PLAN. The app will first ask: &quot;This overwrites your existing plan. Continue?&quot; When should it ask?<br>A) Every time.<br>B) Only when your plan already has exercises.</td><td>It decides when the question shows.</td><td>OPEN</td><td><textarea class="ans" data-q="1" rows="3" aria-label="Your answer to Q1"></textarea></td></tr><tr><td>Q2</td><td>Step 2.20, PASTE MY LIST</td><td>The paste sheet gets a new button that closes it and changes nothing. What should the button say?<br>A) CANCEL<br>B) BACK</td><td>The button needs one name.</td><td>OPEN</td><td><textarea class="ans" data-q="2" rows="3" aria-label="Your answer to Q2"></textarea></td></tr><tr><td>Q4</td><td>Step 3.2, HOME</td><td>When you have no plan, HOME shows a card &quot;LAST TIME ... AGAIN?&quot; with START WORKOUT. It starts a copy of your last workout. You asked to remove the COPY A PAST DAY card. What about this card?<br>A) Keep it.<br>B) Remove it too.</td><td>Both cards copy an old workout.</td><td>OPEN</td><td><textarea class="ans" data-q="4" rows="3" aria-label="Your answer to Q4"></textarea></td></tr><tr><td>Q7</td><td>PROFILE, CLASS tab</td><td>In PROFILE you change your class or your difficulty. Your plan was built for the old class and its gear. After the change, the plan can have exercises for gear that the new class does not have. What should the app do?<br>A) Nothing. Keep the plan as it is.<br>B) Ask me: &quot;Build a new plan for this class?&quot;<br>C) Build a new plan by itself.</td><td>Today the app does A.</td><td>OPEN</td><td><textarea class="ans" data-q="7" rows="3" aria-label="Your answer to Q7"></textarea></td></tr><tr><td>Q8</td><td>Step 3.8, HOME</td><td>You were on HOME with the NO PLAN card. You tapped ADD EXERCISE, you added exercises in CHALK, you tapped DONE. The app went back to HOME. Which card did HOME show then?<br>A) Still the NO PLAN card, without my exercises.<br>B) A card with the exercises I picked.<br>C) Something else (write what).</td><td>You said the app did not do all you want. I need to know which part is missing.</td><td>OPEN</td><td><textarea class="ans" data-q="8" rows="3" aria-label="Your answer to Q8"></textarea></td></tr><tr><td>Q9</td><td>Step 3.8, HOME</td><td>The same moment as Q8, after DONE. Was the workout already started? (Started means: you see the exercise cards and you can log sets.)<br>A) Yes, it was started.<br>B) No, it was not started.</td><td>You want it not started.</td><td>OPEN</td><td><textarea class="ans" data-q="9" rows="3" aria-label="Your answer to Q9"></textarea></td></tr><tr><td>Q10</td><td>Step 3.8, HOME</td><td>What you want after that DONE: HOME shows a card with the exercises you picked, and the workout is not started. Which buttons should this card have?<br>A) Only START WORKOUT.<br>B) START WORKOUT and ADD EXERCISE (to add more exercises).<br>C) Other (write which).</td><td>START WORKOUT is only my guess.</td><td>OPEN</td><td><textarea class="ans" data-q="10" rows="3" aria-label="Your answer to Q10"></textarea></td></tr><tr><td>Q11</td><td>Step 4.3, exercise card in a workout</td><td>You opened the card of an exercise in a workout. You wrote: it should show the last date you did the exercise, and the weight, reps and sets. What did the card show?<br>A) Nothing about my past workouts.<br>B) My past sets, but no date.<br>C) My past sets with a date, but not how I want it (write what to change).<br>D) I never did this exercise before, so nothing could show.</td><td>The app has code for this already. I need to know what is wrong before I change it.</td><td>OPEN</td><td><textarea class="ans" data-q="11" rows="3" aria-label="Your answer to Q11"></textarea></td></tr><tr><td>Q12</td><td>Steps 4.4, 4.5, 4.8, CANCEL</td><td>You start a workout from a day card. Then you tap CANCEL and you confirm. The workout is not started any more and its sets are deleted. What should HOME show next?<br>A) The same day card as before I started, with its exercises and START WORKOUT. As if I never tapped START WORKOUT.<br>B) An empty day: the NO PLAN card.</td><td>It decides what you see after CANCEL.</td><td>OPEN</td><td><textarea class="ans" data-q="12" rows="3" aria-label="Your answer to Q12"></textarea></td></tr><tr><td>Q13</td><td>Steps 4.4, 4.5, 4.8, CANCEL</td><td>Each set you log gives XP. After CANCEL the sets are deleted. What happens to the XP from those sets?<br>A) Remove that XP too.<br>B) Keep the XP.</td><td>It decides if CANCEL changes your XP bar.</td><td>OPEN</td><td><textarea class="ans" data-q="13" rows="3" aria-label="Your answer to Q13"></textarea></td></tr><tr><td>Q14</td><td>Step 4.14, last card of a workout</td><td>The step said: swipe to the last card and tap + CHALK. You marked FAIL and wrote: the last card has the ADD EXERCISE button and it opens CHALK. What was wrong?<br>A) Nothing in the app. The step text was wrong. ADD EXERCISE on the last card is what I want.<br>B) I also want a small + CHALK button that I can always see in the workout.<br>C) Something else (write what).</td><td>I do not know if the app or the step was wrong.</td><td>OPEN</td><td><textarea class="ans" data-q="14" rows="3" aria-label="Your answer to Q14"></textarea></td></tr><tr><td>Q15</td><td>Step 4.18, after WORKOUT DONE</td><td>After WORKOUT DONE, when your workout was different from the plan day, the app should ask KEEP CHANGES FOR NEXT TIME?. You marked FAIL. What happened?<br>A) No question showed.<br>B) The question showed and I tapped KEEP, but the plan day did not get the exercise.<br>C) The question showed when it should not.<br>D) Something else (write what).</td><td>Your note says what you want, and the flowchart says the same. I need to know what the app did.</td><td>OPEN</td><td><textarea class="ans" data-q="15" rows="3" aria-label="Your answer to Q15"></textarea></td></tr><tr><td>Q16</td><td>Step 5.5, CHALK</td><td>In CHALK you pick filters (a body part, a tool or a move) and you see the exercise list. Then you tap FILTERS and you are back on the first CHALK screen. Should the filters you picked still be selected there?<br>A) No. Nothing is selected. I start again.<br>B) Yes. They stay selected so I can change one. They clear only when I close CHALK.</td><td>It decides when the filters clear.</td><td>OPEN</td><td><textarea class="ans" data-q="16" rows="3" aria-label="Your answer to Q16"></textarea></td></tr><tr><td>Q17</td><td>HOME, the middle card</td><td>You have a plan. You swipe HOME. The first card is NEXT UP with your day. The second card has the small tag NO PLAN, the title FREE WORKOUT, the text &quot;Pick each exercise yourself.&quot; and one button ADD EXERCISE. The tag says NO PLAN, but you have a plan. What should this card do when you have a plan?<br>A) Show it, but change the tag (write the word you want).<br>B) Show it as it is now.<br>C) Show it only when you have no plan.</td><td>The tag says NO PLAN while a plan exists. Seen on the phone, 1 Dec 2026.</td><td>OPEN</td><td><textarea class="ans" data-q="17" rows="3" aria-label="Your answer to Q17"></textarea></td></tr><tr><td>Q18</td><td>HOME, START WORKOUT after a finished workout</td><td>You finished a workout today. Later today you tap START WORKOUT on the same day card. The exercise cards open with the sets from the first workout already on them (for example &quot;3 SETS&quot;, SET 3). What should START WORKOUT do?<br>A) Start a new workout with no sets. The earlier sets stay in the past sessions.<br>B) Continue the same workout of today, as it is now.</td><td>It decides what &quot;workout not started&quot; and CANCEL mean on a day with an earlier workout. Fact from a second walk on the phone (1 Dec 2026): FINISH on such a reopened workout shows WORKOUT COMPLETE! with the same totals and gives no new XP.</td><td>OPEN</td><td><textarea class="ans" data-q="18" rows="3" aria-label="Your answer to Q18"></textarea></td></tr><tr><td>Q19</td><td>Active workout, CANCEL</td><td>In an active workout the sets of today are on the cards. You tap CANCEL and you confirm. Which sets are deleted?<br>A) Only the sets I logged after I tapped START WORKOUT.<br>B) All sets of today on these exercises, also the sets from before.</td><td>You said CANCEL deletes the sets of this workout. I need to know how far &quot;this workout&quot; goes. Fact from the phone (1 Dec 2026): today the trash of one exercise deletes all of its sets of today, also the sets from before START WORKOUT.</td><td>OPEN</td><td><textarea class="ans" data-q="19" rows="3" aria-label="Your answer to Q19"></textarea></td></tr><tr><td>Q20</td><td>Active workout, the end button</td><td>You said the button is WORKOUT DONE. The button on the phone says FINISH. The tag WORKOUT DONE with a check shows on HOME after a finished workout. What should the button say in the workout?<br>A) FINISH.<br>B) WORKOUT DONE.</td><td>The flowchart and the app use two names. Fact from the phone (1 Dec 2026): after FINISH the same corner shows the tag WORKOUT DONE with a check.</td><td>OPEN</td><td><textarea class="ans" data-q="20" rows="3" aria-label="Your answer to Q20"></textarea></td></tr><tr><td>Q21</td><td>CANCEL after a level up</td><td>You log sets in a workout. The sets give XP and your level goes up. You tap CANCEL and you confirm. The sets are deleted and their XP is removed. Should your level go back down too, if the removed XP takes you below the level you reached?<br>A) Yes. The level goes back down.<br>B) No. I keep the new level. Only the XP bar changes.</td><td>You did not say what happens to the level.</td><td>OPEN</td><td><textarea class="ans" data-q="21" rows="3" aria-label="Your answer to Q21"></textarea></td></tr><tr><td>Q22</td><td>CANCEL, workout started from the card with the exercises I picked</td><td>You tapped ADD EXERCISE on the NO PLAN card, you picked exercises in CHALK and you tapped DONE. HOME shows a card with your exercises and START WORKOUT. You tap START WORKOUT, log a set, tap CANCEL and confirm. Which card should HOME show?<br>A) The same card with the exercises I picked and START WORKOUT.<br>B) The NO PLAN card, with none of my exercises.</td><td>There is no plan day to go back to, so I need to know what you want.</td><td>OPEN</td><td><textarea class="ans" data-q="22" rows="3" aria-label="Your answer to Q22"></textarea></td></tr><tr><td>Q23</td><td>Step 2.26, LET&#39;S GO!!! with no plan choice</td><td>On READY you tap LET&#39;S GO!!!. You want HOME to show with no workout started. You made your plan by hand or with BUILD ME ONE, so HOME shows the NEXT UP card with START WORKOUT. If you made no plan choice, there is no plan day and no NEXT UP card. The app now puts a few starter exercises in the workout. What should HOME show in this case?<br>A) The NO PLAN card, with no starter exercises.<br>B) A card with the starter exercises and START WORKOUT. The workout is not started.<br>C) Something else (write what).</td><td>Without a plan the NEXT UP card cannot show.</td><td>OPEN</td><td><textarea class="ans" data-q="23" rows="3" aria-label="Your answer to Q23"></textarea></td></tr><tr><td>Q24</td><td>Step 5.12, NEW ITEM! card</td><td>After you save a new exercise in FORGE, the NEW ITEM! card shows. You said nothing about extra buttons on it. Does the card need one more button, for example to add the exercise to your workout?<br>A) No. The card stays as it is.<br>B) Yes (write which button and what it does).</td><td>I read your silence as &quot;no button&quot;. I want to be sure.</td><td>OPEN</td><td><textarea class="ans" data-q="24" rows="3" aria-label="Your answer to Q24"></textarea></td></tr><tr><td>Q25</td><td>CHALK opened from SWAP in the EDIT sheet</td><td>You tap the swap icon in the EDIT sheet of an exercise. CHALK opens to pick the new exercise. You said CHALK must open with nothing picked each time. Should this also hold when CHALK opens from SWAP?<br>A) Yes. Nothing is picked.<br>B) No. It opens with the body part, tool or move of the exercise I swap.</td><td>Your answer was about other ways to open CHALK. This one was not tested.</td><td>OPEN</td><td><textarea class="ans" data-q="25" rows="3" aria-label="Your answer to Q25"></textarea></td></tr><tr><td>Q26</td><td>Step 5.11, FORGE ANOTHER</td><td>On the NEW ITEM! card you tap FORGE ANOTHER. You wrote that it should open the first CHALK screen. On that screen nothing is picked, because CHALK opens with nothing picked. Is that what you want?<br>A) Yes. The first CHALK screen, nothing picked.<br>B) No. It should open the first FORGE screen to forge a new one.<br>C) Something else (write what).</td><td>Now it opens the exercise list with the words of the move you forged.</td><td>OPEN</td><td><textarea class="ans" data-q="26" rows="3" aria-label="Your answer to Q26"></textarea></td></tr><tr><td>Q27</td><td>NEW ITEM! card, FORGE opened from a plan day</td><td>You open EDIT PLAN, open a plan day and open CHALK. You tap FORGE and save a new exercise. The exercise goes into the plan day. The NEW ITEM! card says ADDED TO TODAY. What should the card say?<br>A) ADDED TO THE DAY (or the name of the day).<br>B) Leave it as it is.<br>C) Something else (write what).</td><td>The text is wrong in this case. Seen on the phone, 1 Dec 2026.</td><td>OPEN</td><td><textarea class="ans" data-q="27" rows="3" aria-label="Your answer to Q27"></textarea></td></tr><tr><td>Q28</td><td>PROFILE, LOAD BACKUP</td><td>You load a backup file. Your sets, XP, level and plan become the ones of the backup. The exercise cards that were in your workout before the load stay there, next to the cards of the backup. What should happen to those cards?<br>A) Remove them. The workout shows only what the backup has.<br>B) Leave it as it is.</td><td>It looks like a bug. Seen on the phone, 1 Dec 2026.</td><td>OPEN</td><td><textarea class="ans" data-q="28" rows="3" aria-label="Your answer to Q28"></textarea></td></tr><tr><td>Q29</td><td>Screens you did not mention</td><td>Some screens exist in the app and you never spoke about them. The UNDO chip that shows after you log a set. The LEVEL UP card with its SEE IT button. The WORKOUT DONE tag on HOME after a finished workout. The FORGE IT button on the first CHALK screen when no exercise matches. Should any of these change?<br>A) No. All stay as they are.<br>B) Yes (write which one and how).</td><td>I will not change them unless you say so.</td><td>OPEN</td><td><textarea class="ans" data-q="29" rows="3" aria-label="Your answer to Q29"></textarea></td></tr><tr><td>Q30</td><td>Number of taps</td><td>FINISH now asks a confirm first. That is one more tap in every workout. A free workout takes 5 taps to start. FILTERS clears all filters, so changing the tool takes 2 taps. Do you accept these taps?<br>A) Yes. Build it as you described.<br>B) No (write which one is too much).</td><td>These are your own decisions. I want to be sure you see the cost.</td><td>OPEN</td><td><textarea class="ans" data-q="30" rows="3" aria-label="Your answer to Q30"></textarea></td></tr><tr><td>Q31</td><td>NEW ITEM! card, after it closes</td><td>You forge a new exercise. The NEW ITEM! card shows and closes by itself after 3 seconds. You wrote that the app then returns to the previous screen. Which screen is that?<br>A) The screen where I started: the workout, or the plan day in EDIT PLAN. The new exercise is there.<br>B) The exercise list of CHALK, so I can add more exercises.<br>C) The first CHALK screen.</td><td>&quot;Previous screen&quot; can mean three screens.</td><td>OPEN</td><td><textarea class="ans" data-q="31" rows="3" aria-label="Your answer to Q31"></textarea></td></tr><tr><td>Q32</td><td>NEW ITEM! card, FORGE ANOTHER</td><td>The NEW ITEM! card has a button FORGE ANOTHER. The card will now close by itself after 3 seconds. What about the button?<br>A) Remove FORGE ANOTHER. The card has no button.<br>B) Keep FORGE ANOTHER. A tap opens FORGE again for a new exercise.<br>C) Keep FORGE ANOTHER. A tap opens the first CHALK screen.</td><td>Your note on step 5.11 and your answer to Q26 do not fit together yet.</td><td>OPEN</td><td><textarea class="ans" data-q="32" rows="3" aria-label="Your answer to Q32"></textarea></td></tr><tr><td>Q33</td><td>UNDO in a workout</td><td>You wrote that the UNDO chip stays visible next to the set. How many UNDO chips are there?<br>A) One. It undoes the newest set only.<br>B) One for each set. I can undo any set.</td><td>It decides how the set strip looks.</td><td>OPEN</td><td><textarea class="ans" data-q="33" rows="3" aria-label="Your answer to Q33"></textarea></td></tr><tr><td>Q34</td><td>Setup, I HAVE MY OWN with no exercise</td><td>On READY you tap I HAVE MY OWN. EDIT PLAN opens with one empty day. You tap DONE and add no exercise. Then you tap LET&#39;S GO!!!. Is that a plan choice?<br>A) Yes. The app goes to HOME. HOME shows the NO PLAN card.<br>B) No. The app tells me to add at least one exercise, or to tap BUILD ME ONE.</td><td>You said LET&#39;S GO!!! needs a plan choice. An empty own plan is in between.</td><td>OPEN</td><td><textarea class="ans" data-q="34" rows="3" aria-label="Your answer to Q34"></textarea></td></tr><tr><td>Q35</td><td>FINISH with no sets</td><td>You tap START WORKOUT. You log no set. You tap FINISH and you confirm. What should happen?<br>A) Nothing is saved. HOME shows, like after CANCEL. No WORKOUT COMPLETE! card.<br>B) It is saved as a past session with 0 sets.</td><td>FINISH will be visible also with 0 sets. If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="35" rows="3" aria-label="Your answer to Q35"></textarea></td></tr><tr><td>Q36</td><td>PAST SESSIONS, two workouts on one day</td><td>You finish two workouts on the same day. How should PAST SESSIONS show them?<br>A) Two rows, one for each workout.<br>B) One row for the day, with the sets of both.</td><td>Now the list has one row for each day. If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="36" rows="3" aria-label="Your answer to Q36"></textarea></td></tr><tr><td>Q37</td><td>A workout left open over night</td><td>You tap START WORKOUT in the evening. You do not tap FINISH or CANCEL. You open the app the next day. What should you see?<br>A) HOME, not started. The workout of yesterday was saved as a past session with its sets.<br>B) The same workout, still open, with its sets.<br>C) HOME, not started. The workout of yesterday was deleted.</td><td>If you do not answer, the build uses A, which is what the app does today.</td><td>OPEN</td><td><textarea class="ans" data-q="37" rows="3" aria-label="Your answer to Q37"></textarea></td></tr><tr><td>Q38</td><td>PAST SESSIONS, a workout over midnight</td><td>You tap START WORKOUT on Monday evening. You tap FINISH on Tuesday. Under which day should PAST SESSIONS show this workout?<br>A) Monday, the day I started it.<br>B) Tuesday, the day I finished it.</td><td>If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="38" rows="3" aria-label="Your answer to Q38"></textarea></td></tr><tr><td>Q39</td><td>XP bonuses, two workouts on one day</td><td>Today the app gives +50 XP for the first set of the day. It also gives 0 XP from set 11 of one exercise on one day. Both count by the day. Now you can do two workouts on one day. How should these two rules count?<br>A) By the day, as now. The second workout of the day gets no +50, and the sets of both workouts count toward the 11.<br>B) By the workout. Each workout gets its own +50 and its own count to 11.</td><td>The XP rules were written for one workout a day. If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="39" rows="3" aria-label="Your answer to Q39"></textarea></td></tr><tr><td>Q40</td><td>PAST SESSIONS, the workout you are doing now</td><td>You are in a started workout and you open PROFILE, then PAST SESSIONS. Today the list shows this workout at the top with TODAY, while you are still doing it. What do you want?<br>A) The list shows only finished workouts. The one I am doing shows after FINISH.<br>B) The list also shows the workout I am doing now.</td><td>If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="40" rows="3" aria-label="Your answer to Q40"></textarea></td></tr><tr><td>Q41</td><td>LEVEL UP after a CANCEL</td><td>You log sets and you reach a new level. The LEVEL UP card shows. You tap CANCEL, so the level goes back. In a later workout you reach that level again. Should the LEVEL UP card show a second time?<br>A) Yes. It shows each time I reach the level.<br>B) No. It shows only the first time.</td><td>If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="41" rows="3" aria-label="Your answer to Q41"></textarea></td></tr><tr><td>Q42</td><td>The LAST TIME card when the app opens</td><td>When you open the app on a new day, a small card shows what you did last time. Now you can do two workouts on one day. Which one should the card show?<br>A) The newest workout I finished before today. One card.<br>B) All workouts of my last training day, added together.</td><td>If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="42" rows="3" aria-label="Your answer to Q42"></textarea></td></tr><tr><td>Q43</td><td>The day you install the update</td><td>This is only about the day you install the new version. You finished a workout that day, and you are in the middle of a second one when the app updates. The app cannot tell which sets belong to which workout. What should it do?<br>A) Keep all the sets of that day as one finished workout. The exercises of the second one stay on HOME as picked exercises, and I tap START WORKOUT again.<br>B) Keep the second workout open, with all the sets of that day in it.</td><td>It can happen once per phone. No sets are lost in A or B. If you do not answer, the build uses A.</td><td>OPEN</td><td><textarea class="ans" data-q="43" rows="3" aria-label="Your answer to Q43"></textarea></td></tr></tbody></table></div>
+<h2>Answered</h2>
+<ul><li>Open point 1 (CHALK opens fresh on each open, or only from EDIT PLAN): on each open. Answer: steps 2.16a and 3.6, 1 Dec 2026. The open from SWAP was not checked.</li><li>Open point 2 (was the move added to Today or to the plan day in step 2.15): most likely only wording. Answer: step 3.7, 1 Dec 2026. Check the button label in a plan day at the build.</li><li>Open point 6 (CANCEL in the workout): CANCEL and WORKOUT DONE are always visible, and both open the confirm dialog first. Answer: steps 4.4, 4.5, 4.8, 1 Dec 2026.</li><li>Open point 8 (where the NO PLAN card flow ends): HOME, the card shows the picked moves, the workout is not started. Answer: step 3.8, 1 Dec 2026.</li><li>Open point 13, first part (CANCEL and yes: what happens to the logged sets): they are deleted. Answer: your reply &quot;Yes, delete them&quot;, 1 Dec 2026.</li><li>Q5 (the label of the button in the EDIT sheet for a forged move): no button and no label. The name of a forged move has an edit icon; a tap on the name opens FORGE (edit). Answer: steps 5.13 and 5.14, 1 Dec 2026.</li><li>Q6 (a button on the NEW ITEM! card): no button. The tap on the card is enough. Answer: step 5.12 passed with no note, 1 Dec 2026. This is the agent&#39;s reading, not the owner&#39;s words.</li><li>Q3 (is it OK to change decision D98, the starter moves after LET&#39;S GO!!!): yes. Answer: your note on step 2.26, &quot;the workout whould not be started&quot;. It gets a new decision number at the build. This is the agent&#39;s reading.</li></ul>
+<h2>Final answers (read from the page on 1 Dec 2026)</h2>
+<p>All 13 questions are answered. The owner&#39;s words are copied as written. &quot;Meaning&quot; is the agent&#39;s reading. Do not rebuild <code>open-questions.html</code> while the owner may still want to see his answers: the answer boxes exist only for rows with Status OPEN.</p>
+<ul><li>Q1. Owner&#39;s words: &quot;everytime&quot;. Meaning: The confirm on USE THIS PLAN shows every time.</li><li>Q2. Owner&#39;s words: &quot;back button&quot;. Meaning: The new button on the paste sheet is BACK.</li><li>Q4. Owner&#39;s words: &quot;keep it&quot;. Meaning: The LAST TIME ... AGAIN? card stays.</li><li>Q7. Owner&#39;s words: &quot;it shouldnt touch the existing plan, it only affects the filters when adding new exercises (check if that is the current behaviour,if so keep it)&quot;. Meaning: A class or difficulty change in PROFILE does not touch the plan. It only changes the filters in CHALK when the user adds exercises. Check that the app does this now; if yes, keep it.</li><li>Q8. Owner&#39;s words: &quot;doesnt not matter what it currently shown since i want to change the behaviour as stated in that note&quot;. Meaning: Not needed. The owner wants the behaviour of his note on step 3.8.</li><li>Q9. Owner&#39;s words: &quot;it was started and i want it not started if it wanst started before adding the exercise&quot;. Meaning: The app started the workout. Wanted: adding exercises from HOME does not start the workout, if it was not started before.</li><li>Q10. Owner&#39;s words: &quot;only start workout if the user wnated to add more exercises he could have done so when adding an exercise&quot;. Meaning: The HOME card with the picked exercises has only START WORKOUT. No ADD EXERCISE on it.</li><li>Q11. Owner&#39;s words: &quot;it showed nothing but i want it to show what i wrote in that note&quot;. Meaning: The card showed nothing about past workouts. Wanted: the last date of the exercise with weight, reps and sets.</li><li>Q12. Owner&#39;s words: &quot;option A&quot;. Meaning: A: after CANCEL, HOME shows the same day card as before the start, with its exercises and START WORKOUT.</li><li>Q13. Owner&#39;s words: &quot;option A&quot;. Meaning: A: the XP of the deleted sets is removed too.</li><li>Q14. Owner&#39;s words: &quot;option A&quot;. Meaning: A: nothing is wrong in the app. The step text was wrong. ADD EXERCISE on the last card is what the owner wants.</li><li>Q15. Owner&#39;s words: &quot;the question showed keep changes for next time on nope it didnt add them on keep it did&quot;. Meaning: The question showed. NOPE did not add the exercise, KEEP did. So the app does what the owner wants. No work.</li><li>Q16. Owner&#39;s words: &quot;option A&quot;. Meaning: A: FILTERS removes all picked filters. Nothing is selected on the first CHALK screen.</li><li>Q17. Owner&#39;s words: &quot;no plan card means starting an workout outside of the existing plan- it means i want to do a workout today whihc is not in the plan and i will chose the exercises&quot;. Meaning: the card is right as it is.</li><li>Q18. Owner&#39;s words: &quot;option a, it doesnt matter if i do multiple workouts in a day, when i finish a workout, then it becomes a past session&quot;. Meaning: START WORKOUT always starts a new, empty workout.</li><li>Q19. Owner&#39;s words: &quot;option a, start workout start a workout session, cancel deletes only the logged sets in that session&quot;. Meaning: CANCEL deletes only the sets of the open workout.</li><li>Q20. Owner&#39;s words: &quot;option a&quot;. Meaning: the button says FINISH.</li><li>Q21. Owner&#39;s words: &quot;option a&quot;. Meaning: After CANCEL the level goes back down too, when the removed XP takes the user below the level.</li><li>Q22. Owner&#39;s words: &quot;option a&quot;. Meaning: After CANCEL of a workout that was started from the card with the picked exercises, HOME shows that same card with the exercises and START WORKOUT.</li><li>Q23. Owner&#39;s words: &quot;after creating character you either build your won plan or tap build me one, can you reach the workout home screen without having a plan from character creation?clicking let&#39;s go without any of the 2 options selected should announce you that you need to pick build one or i have my own&quot;. Meaning: The setup must end with a plan choice. LET&#39;S GO!!! with no choice made does not go on: it tells the user to pick BUILD ME ONE or I HAVE MY OWN. Answer to his question: yes, today the app lets LET&#39;S GO!!! through with no choice and builds a starter plan by itself.</li><li>Q24. Owner&#39;s words: &quot;optioon a&quot;. Meaning: No extra button on the NEW ITEM! card.</li><li>Q25. Owner&#39;s words: &quot;option b&quot;. Meaning: CHALK opened from the swap icon opens with the body part, tool or move of the exercise that is swapped. This is the one exception to &quot;CHALK opens with nothing picked&quot;.</li><li>Q26. Owner&#39;s words: &quot;new item card should dissapear on its own after 3 seconds and then return on the previous screen&quot;. Meaning: The NEW ITEM! card closes by itself after 3 seconds and the app returns to the previous screen. Not sure: which screen is the previous one, and if FORGE ANOTHER stays (new questions Q31, Q32).</li><li>Q27. Owner&#39;s words: &quot;option a&quot;. Meaning: From a plan day the NEW ITEM! card says ADDED TO THE DAY (or the name of the day), not ADDED TO TODAY.</li><li>Q28. Owner&#39;s words: &quot;option a&quot;. Meaning: After LOAD BACKUP the workout shows only what the backup has. The cards from before the load are removed.</li><li>Q29. Owner&#39;s words: &quot;the undo chip remains should remain visible next to the set, when clicked it undoes the set; the level up card dissapears on itwn own (current behaviour and we keep it); after clicking finish and confirm the workout screen goes in the state of workout not started, so there is no workout done label; forge it button remains how it is&quot;. Meaning: UNDO: the chip stays visible next to the set (now it goes away after 5 seconds); a tap undoes the set. LEVEL UP: no change. After FINISH and the confirm, HOME is in the state &quot;workout not started&quot;; the WORKOUT DONE tag is removed. FORGE IT when nothing matches: no change. Not sure: one UNDO for the newest set, or one for each set (new question Q33).</li><li>Q30. Owner&#39;s words: &quot;yes&quot;. Meaning: The owner accepts the extra taps.</li><li>Q31. Owner&#39;s words: &quot;option c&quot;. Meaning: After the NEW ITEM! card closes, the app shows the first CHALK screen.</li><li>Q32. Owner&#39;s words: &quot;option a&quot;. Meaning: FORGE ANOTHER is removed. The NEW ITEM! card has no button.</li><li>Q33. Owner&#39;s words: &quot;option a&quot;. Meaning: One UNDO chip. It undoes the newest set only.</li><li>Q34. Owner&#39;s words: &quot;option a&quot;. Meaning: I HAVE MY OWN with no exercise counts as a plan choice. LET&#39;S GO!!! goes to HOME, and HOME shows the NO PLAN card.</li><li>Q35. Owner&#39;s words: &quot;option a&quot;. Meaning: FINISH with no sets saves nothing. HOME shows, like after CANCEL. No WORKOUT COMPLETE! card.</li><li>Q36. Owner&#39;s words: &quot;option a&quot;. Meaning: PAST SESSIONS shows two rows for two workouts on one day, one for each workout.</li><li>Q37. Owner&#39;s words: &quot;option b, the calendaristic date does not influence a workout session, the workout starts when the user tap start and the workout finishes when user taps cancel/finish and cofirms&quot;. Meaning: A workout left open stays open on the next day, with its sets. The calendar date has no effect on a workout session. A session starts with START WORKOUT and ends only with FINISH or CANCEL and the confirm. This changes what the app does today.</li><li>Q38. Owner&#39;s words: &quot;option a&quot;. Meaning: a workout that runs over midnight shows under the day it was started.</li><li>Q39. Owner&#39;s words: &quot;option b&quot;. Meaning: the XP bonuses count by the workout, not by the day.</li></ul>
+</div>
+<script>
+(function () {
+  var PREFIX = 'pumplex-question-';
+  var areas = Array.prototype.slice.call(document.querySelectorAll('textarea.ans'));
+  var counts = document.getElementById('counts');
+  var copyBtn = document.getElementById('copy');
+
+  function keyOf(area) {
+    return PREFIX + area.getAttribute('data-q');
+  }
+  function answered(area) {
+    return area.value.trim() !== '';
+  }
+  function refresh() {
+    var n = areas.filter(answered).length;
+    counts.textContent = 'ANSWERED ' + n + ' \u00B7 LEFT ' + (areas.length - n);
+    areas.forEach(function (a) {
+      var row = a.closest('tr');
+      if (row) row.classList.toggle('done', answered(a));
+    });
+  }
+
+  areas.forEach(function (area) {
+    try {
+      var saved = localStorage.getItem(keyOf(area));
+      if (saved !== null) area.value = saved;
+    } catch (e) {}
+    area.addEventListener('input', function () {
+      try {
+        localStorage.setItem(keyOf(area), area.value);
+      } catch (e) {}
+      refresh();
+    });
+  });
+  refresh();
+
+  function answerLines() {
+    var lines = [];
+    areas.forEach(function (area) {
+      if (!answered(area)) return;
+      var text = area.value.replace(/\r?\n|\r/g, ' ').trim();
+      lines.push('Q' + area.getAttribute('data-q') + ' - ' + text);
+    });
+    if (lines.length === 0) lines.push('No answers yet.');
+    return lines.join('\n');
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function showCopied() {
+    if (!copyBtn) return;
+    copyBtn.textContent = 'COPIED';
+    setTimeout(function () { copyBtn.textContent = 'COPY ANSWERS'; }, 2000);
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var text = answerLines();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopied, function () {
+          fallbackCopy(text);
+          showCopied();
+        });
+      } else {
+        fallbackCopy(text);
+        showCopied();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

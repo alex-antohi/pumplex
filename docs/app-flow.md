@@ -1,5 +1,20 @@
 # PUMPLEX app flow
 
+> **NOTE (1 Dec 2026): this document is version 11. It is from before 1 Dec 2026.**
+> Where it differs from [screenmap/flowchart.md](../screenmap/flowchart.md), the flowchart and [decisions.md](decisions.md) D143 to D162 win.
+> These places are now wrong:
+> - §4.4 and §4.2 (last bullet), "one session per calendar day": a workout is a session (D150).
+> - §3 step 4 (Summary) and §2 row 5: the rows have no pencils (D158); LET'S GO!!! needs a plan choice (D147).
+> - §1 diagram and §4.2 "Today" and "World scene": no starter moves after the setup; no workout is started by LET'S GO!!! (D147).
+> - §4.2 "An empty Today": the COPY A PAST DAY card is removed (D148); an added exercise from HOME does not start a workout (D152).
+> - §4.2 "The exercise card": the long press on a forged title is removed; edit from the EDIT sheet (D153). The card shows the last date (D159).
+> - §4.2 "CHALK" and "FORGE": CHALK opens with nothing picked and stays on the list after an add (D143, D144, D145); the NEW ITEM! card has no FORGE ANOTHER and closes after 3 seconds (D154).
+> - §4.2 and §4.3: FINISH and CANCEL are always visible and ask first; CANCEL deletes the session's sets and XP (D151). There is no WORKOUT DONE tag (D156).
+> - §4.3 XP table ("First set of the day", "first 10 sets a day"): the bonuses count by the session (D160).
+> - §4.1 and §5: PAST SESSIONS shows one row for each session, under the day it was started (D150).
+> - §6 "Restore a backup": after LOAD BACKUP no card from before the load stays (D157).
+> - §4.2 "Over the sky": the UNDO chip stays visible next to the set (D155).
+
 Date: 28 November 2026. Status: draft v11 (matches the code, with D50–D54, D84, D93–D110).
 Read with [decisions.md](decisions.md) (it wins), [app-brief.md](app-brief.md), [data-schema.md](data-schema.md),
 `pumplex.drawio` and [docs/moodboard/](moodboard/README.md).

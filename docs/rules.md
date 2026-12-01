@@ -1,7 +1,8 @@
 # PUMPLEX rules table
 
-Date: 21 November 2026, updated 22 November 2026 (D33–D35, D52, D54). Status: draft v1.2 (numbers for beta testing).
-Read with [data-schema.md](data-schema.md) and [decisions.md](decisions.md) (D19 wins over this table; D34 and D35 win over D19).
+Date: 21 November 2026, updated 22 November 2026 (D33–D35, D52, D54) and 1 December 2026 (D151, D160). Status: draft v1.3 (numbers for beta testing).
+Read with [data-schema.md](data-schema.md) and [decisions.md](decisions.md) (D19 wins over this table; D34 and D35 win over D19; D151 and D160 win over §1 where they differ).
+Changed on 1 December 2026, not built yet: the XP bonuses count by the workout session, not by the day (D160). CANCEL deletes the sets of the session and their XP (D151).
 Every number below is in one constants file, `lib/game/rules.dart`, so it is easy to tune.
 The numbers per difficulty mode are in [app-flow.md](app-flow.md) §3.
 
@@ -14,6 +15,7 @@ Not built yet: §4 and §5.
 Sources of the ideas: Habitica (source code), D&D 5e, the Dark Souls and
 Bloodborne board games, Gloomhaven. Rule from the brief: **rest never punishes
 the user.** So there is no HP loss, no lost XP and no dropped currency.
+CANCEL (D151) does not break this rule. CANCEL is the user's own choice, and it removes only the XP of the cancelled sets. Missing a day or a week never takes XP.
 
 ## 1. XP
 
@@ -21,8 +23,9 @@ the user.** So there is no HP loss, no lost XP and no dropped currency.
 |---|---|---|
 | Working set | 10 × XP rate (the difficulty multiplier, capped by the exercise score: D91) | Habitica XP per task |
 | ~~Set above the target~~ | Removed (D52): there are no targets. | |
-| Set 11 and later of one exercise on one day | 0 | No farming (Habitica diminishing returns) |
-| First set of the day | + 50 | Daily bonus |
+| Set 11 and later of one exercise in one session (`xpSetsPerExercise` = 10) | 0 | No farming (Habitica diminishing returns). **Changed by D160:** it was "on one day". Not built yet: the code still counts by the day. |
+| First set of each session (`xpFirstSetOfDay` = 50) | + 50 | Session bonus. **Changed by D160:** it was "First set of the day". Not built yet: the code still counts by the day. |
+| Sets of a cancelled session | Their XP is removed (D151). The level goes down if the XP falls below it. Not built yet. | The user's own CANCEL; nothing else removes XP. |
 | Critical set | 8% chance, × 3 XP. The burst shows "CRITICAL!" and the XP (D94, D95). | Habitica crits |
 | Loaded move (barbell, dumbbell, kettlebell, cable, machine, Smith machine, EZ bar) | The full mode rate, no score cap (D93). | |
 | Bounty done | + 100 to + 300 | Gloomhaven battle goals |
@@ -38,7 +41,7 @@ the user.** So there is no HP loss, no lost XP and no dropped currency.
 **Order of calculation for one set:**
 
 1. Base = 10 × XP rate. The rate is the lower of the mode's multiplier and the multiplier of mode n, where n is the exercise's difficulty score 1-6 (D71, D77, D91). A set saved before D91 has no score and keeps the mode's multiplier. A loaded move uses the mode's multiplier with no score cap (D93). The day's entry saves `loaded` with its first set.
-2. If the set number (for this exercise, on this day) is above 10: 0. There are no targets (D52).
+2. If the set number (for this exercise, in this session; D160, it was "on this day") is above 10: 0. There are no targets (D52).
 3. Critical roll (8%): × 3.
 4. Round to a whole number.
 
@@ -46,7 +49,7 @@ There is no streak step (D34).
 
 The roll for a critical set must be repeatable (use a seed from the date, the exercise and the set number), so recalculating XP gives the same total.
 
-**Total XP** = the XP of every set + 50 for each training day + the saved XP events (`legacy`, and the old `streak` and `achievement` XP).
+**Total XP** = the XP of every set + 50 for each session (D160; it was "each training day") + the saved XP events (`legacy`, and the old `streak` and `achievement` XP).
 The app calculates the set and day XP from the sessions every time. A rule change updates them.
 
 ## 2. Level curve

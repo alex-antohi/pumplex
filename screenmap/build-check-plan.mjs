@@ -1,12 +1,28 @@
 // Build flow-check-plan.html from flow-check-plan.md (same folder).
 // Usage: node screenmap/build-check-plan.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const dir = import.meta.dirname;
 const src = readFileSync(join(dir, 'flow-check-plan.md'), 'utf8');
 const lines = src.split(/\r?\n/);
 let stepRows = 0;
+const planSteps = new Set();
+
+// Seed: the owner's recorded results, from the fenced blocks of check-results.md.
+// Lines are "STEP PASS", "STEP FAIL - note" or "STEP NOTE - note". No file or block: no seed.
+const seed = new Map();
+const resultsPath = join(dir, 'check-results.md');
+if (existsSync(resultsPath)) {
+  // Every fenced block is read. A later block wins (round 2 over round 1).
+  const blocks = readFileSync(resultsPath, 'utf8').matchAll(/```[^\n]*\r?\n([\s\S]*?)\r?\n\s*```/g);
+  for (const m of blocks) {
+    for (const ln of m[1].split(/\r?\n/)) {
+      const r = ln.match(/^(\S+)\s+(PASS|FAIL|NOTE)(?:\s+-\s+(.*))?\s*$/);
+      if (r) seed.set(r[1], { mark: r[2], note: (r[3] || '').trim() });
+    }
+  }
+}
 
 function esc(s) {
   return s
@@ -38,10 +54,11 @@ function isSeparator(cells) {
 
 function ctl(step) {
   const s = esc(step);
+  const mark = seed.has(step) ? seed.get(step).mark : '';
   return (
     '<span class="ctl">' +
-    `<label><input type="checkbox" class="pass" data-step="${s}"> pass</label>` +
-    `<label><input type="checkbox" class="fail" data-step="${s}"> fail</label>` +
+    `<label><input type="checkbox" class="pass" data-step="${s}"${mark === 'PASS' ? ' checked' : ''}> pass</label>` +
+    `<label><input type="checkbox" class="fail" data-step="${s}"${mark === 'FAIL' ? ' checked' : ''}> fail</label>` +
     '</span>'
   );
 }
@@ -61,11 +78,15 @@ function renderTable(rows) {
     '</tr>';
   const trs = body.map((cells) => {
     const step = numCol >= 0 ? cells[numCol] : '';
+    // '[ ] again': the step text changed after the recorded check. Drop its recorded mark and note.
+    const again = hasPass && cells[passCol] === '[ ] again';
+    if (again) seed.delete(step);
     const tds = cells.map((c, idx) => {
       if (hasPass && idx === passCol) {
-        if (step && c === '[ ]') {
+        if (step && (c === '[ ]' || again)) {
           stepRows++;
-          return `<td>${ctl(step)}</td>`;
+          planSteps.add(step);
+          return `<td>${ctl(step)}${again ? '<span class="tag again">CHECK AGAIN</span>' : ''}</td>`;
         }
         return `<td>${inline(c)}</td>`;
       }
@@ -80,11 +101,13 @@ function renderTable(rows) {
     if (hasPass) {
       tds.push(
         step
-          ? `<td><textarea class="note" data-step="${esc(step)}" rows="2" aria-label="Notes for step ${esc(step)}"></textarea></td>`
+          ? `<td><textarea class="note" data-step="${esc(step)}" rows="2" aria-label="Notes for step ${esc(step)}">${seed.has(step) ? esc(seed.get(step).note) : ''}</textarea></td>`
           : '<td></td>'
       );
     }
-    return '<tr>' + tds.join('') + '</tr>';
+    const mark = step && seed.has(step) ? seed.get(step).mark : '';
+    const cls = mark === 'PASS' ? ' class="row-pass"' : mark === 'FAIL' ? ' class="row-fail"' : '';
+    return `<tr${cls}>` + tds.join('') + '</tr>';
   });
 
   return (
@@ -233,6 +256,7 @@ tr.row-fail td:first-child { border-left-color: var(--pink); }
 }
 .tag.new { background: var(--pink); color: var(--bg); }
 .tag.old { background: var(--grey); color: var(--text); }
+.tag.again { border: 1px solid var(--lime); color: var(--lime); }
 .ctl { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 label {
   display: inline-flex;
@@ -273,6 +297,17 @@ textarea.note {
 textarea.note:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
 `;
 
+const seededSteps = [...seed.keys()].filter((st) => planSteps.has(st));
+for (const st of seed.keys()) {
+  if (!planSteps.has(st)) console.warn(`Warning: seed step ${st} is not in the plan.`);
+}
+let seedPass = 0;
+let seedFail = 0;
+for (const st of seededSteps) {
+  if (seed.get(st).mark === 'PASS') seedPass++;
+  if (seed.get(st).mark === 'FAIL') seedFail++;
+}
+
 const JS = `
 (function () {
   var PREFIX = 'pumplex-check-';
@@ -281,14 +316,14 @@ const JS = `
   var counts = document.getElementById('counts');
   var resetBtn = document.getElementById('reset');
   var total = passes.length;
+  var SEEDED = ${JSON.stringify(seededSteps).replace(/</g, '\\u003c')};
 
   function keyOf(box) {
     return PREFIX + box.getAttribute('data-step') + (box.classList.contains('pass') ? '-pass' : '-fail');
   }
   function save(box) {
     try {
-      if (box.checked) localStorage.setItem(keyOf(box), '1');
-      else localStorage.removeItem(keyOf(box));
+      localStorage.setItem(keyOf(box), box.checked ? '1' : '0');
     } catch (e) {}
   }
   function paintRow(row) {
@@ -304,11 +339,13 @@ const JS = `
     counts.textContent = 'PASS ' + p + ' \\u00B7 FAIL ' + f + ' \\u00B7 LEFT ' + (total - p - f);
   }
 
-  // Restore saved boxes. Pass and fail of one step never both stay on.
+  // Restore saved boxes: '1' on, '0' off, no key keeps the baked state. Pass and fail of one step never both stay on.
   passes.concat(fails).forEach(function (box) {
-    var on = false;
-    try { on = localStorage.getItem(keyOf(box)) === '1'; } catch (e) {}
-    if (on) box.checked = true;
+    try {
+      var v = localStorage.getItem(keyOf(box));
+      if (v === '1') box.checked = true;
+      else if (v === '0') box.checked = false;
+    } catch (e) {}
   });
   passes.forEach(function (p) {
     var row = p.closest('tr');
@@ -341,12 +378,11 @@ const JS = `
   notes.forEach(function (area) {
     try {
       var saved = localStorage.getItem(noteKey(area));
-      if (saved) area.value = saved;
+      if (saved !== null) area.value = saved;
     } catch (e) {}
     area.addEventListener('input', function () {
       try {
-        if (area.value) localStorage.setItem(noteKey(area), area.value);
-        else localStorage.removeItem(noteKey(area));
+        localStorage.setItem(noteKey(area), area.value);
       } catch (e) {}
     });
   });
@@ -410,6 +446,12 @@ const JS = `
           if (k && k.indexOf(PREFIX) === 0) keys.push(k);
         }
         keys.forEach(function (k) { localStorage.removeItem(k); });
+        // Baked seed would come back after a reload: pin it to cleared.
+        SEEDED.forEach(function (st) {
+          localStorage.setItem(PREFIX + st + '-pass', '0');
+          localStorage.setItem(PREFIX + st + '-fail', '0');
+          localStorage.setItem(PREFIX + st + '-note', '');
+        });
       } catch (e) {}
       document.querySelectorAll('tr').forEach(paintRow);
       refresh();
@@ -429,7 +471,7 @@ const html = `<!doctype html>
 <body>
 <div class="wrap">
 <div class="bar">
-<span id="counts">PASS 0 &middot; FAIL 0 &middot; LEFT ${stepRows}</span>
+<span id="counts">PASS ${seedPass} &middot; FAIL ${seedFail} &middot; LEFT ${stepRows - seedPass - seedFail}</span>
 <div class="btns">
 <button type="button" id="reset">RESET</button>
 <button type="button" id="copy">COPY RESULTS</button>
@@ -443,4 +485,4 @@ ${out.join('\n')}
 `;
 
 writeFileSync(join(dir, 'flow-check-plan.html'), html, 'utf8');
-console.log(`Wrote flow-check-plan.html with ${stepRows} steps.`);
+console.log(`Wrote flow-check-plan.html with ${stepRows} steps, seed PASS ${seedPass} FAIL ${seedFail}.`);
