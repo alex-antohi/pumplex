@@ -8,7 +8,8 @@
 
 ## Tests
 - Baseline: the worktree was run once while I was already editing, so it is not clean: +359 ~14 -1 (1 failure in a file I did not touch, not identified).
-- Final: see report.
+- Final: `flutter analyze` no issues; `flutter test` +390, 14 skipped, 0 failed.
+- app_test first launch: `pushes.pushes` is now 2 (the BUILD ME ONE sheet is a route).
 - Changed: plan_sheet_test (paste tests confirm; BUILD ME ONE test taps `plan-build`), app_test first launch (BACK from READY, BUILD ME ONE tap), shots_test (taps BUILD ME ONE before GO).
 - Added: plan_sheet_test (READY no pencil; LET'S GO!!! needs a choice; own with no exercise; paste confirm yes/no; paste BACK; random text; openDay), quest_cards_test (EDIT PLAN opens the card's day).
 

@@ -131,8 +131,9 @@ void main() {
     expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan-add-move-1')), findsNothing);
     expect(find.byKey(const ValueKey('plan-add-move-2')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('plan-done')));
+    Navigator.of(t.element(find.byKey(const ValueKey('plan-sheet')))).pop();
     await _frames(t, 20);
+    expect(find.byKey(const ValueKey('plan-sheet')), findsNothing);
     await _next(t);
     expect(_kicker(t), 'OR');
     await t.tap(find.byKey(const ValueKey('quest-edit-plan')));
