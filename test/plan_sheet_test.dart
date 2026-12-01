@@ -496,6 +496,25 @@ void main() {
       expect(store.profile, isNotNull);
     });
 
+    testWidgets("LET'S GO!!! needs a plan choice, then lands on HOME with no workout started (D147, D150)", (t) async {
+      final store = await toSummary(t);
+      await t.tap(find.text("LET'S GO!!!"));
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('summary-need-choice')), findsOneWidget);
+      expect(store.profile, isNull);
+      await _tap(t, 'plan-own');
+      await _done(t);
+      await t.tap(find.text("LET'S GO!!!"));
+      await _frames(t, 40);
+      expect(store.profile, isNotNull);
+      expect(store.started, isFalse);
+      expect(store.pickedMoves, isEmpty);
+      expect(store.todayIds, isEmpty);
+      expect(find.text("LET'S GO!!!"), findsNothing);
+      expect(find.byKey(const ValueKey('complete-quest')), findsNothing); // no workout card
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('I HAVE MY OWN with no exercise counts as a choice (D147)', (t) async {
       final store = await toSummary(t);
       await _tap(t, 'plan-own');

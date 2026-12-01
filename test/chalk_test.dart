@@ -524,7 +524,7 @@ void main() {
       (t) async {
     final store = await _openApp(t);
     final id = 'Barbell_Squat';
-    store.addToToday(id);
+    addCard(store, id);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('today-edit')));
     await _frames(t, 20);
@@ -1320,6 +1320,31 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('FORGE IT from CHALK opened on the NO PLAN card: the card closes by itself, the first CHALK screen shows with nothing picked; after DONE the move is on the picked card, no workout (D152, D154)',
+      (t) async {
+    final store = await _openApp(t);
+    await openForge(t, store);
+    await t.tap(find.byKey(const ValueKey('forge-it')));
+    await _frames(t, 40);
+    expect(find.byKey(const ValueKey('forge-loot')), findsOneWidget);
+    await _frames(t, 100); // past the 3 s: it closes by itself
+    expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    expect(store.chalk, isEmpty);
+    final id = store.forged.single.id;
+    expect(store.pickedMoves, [id]);
+    expect(store.started, isFalse);
+    await t.tap(find.byKey(const ValueKey('chalk-back-today')));
+    await _frames(t, 20);
+    expect(store.started, isFalse);
+    expect(store.pickedMoves, [id]);
+    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // HOME: the card with the picked moves
+    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
+    expect(find.textContaining('KETTLEBELL PULLDOWN'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('FORGE reveal: with reduced motion the loot card shows at once', (t) async {
     t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -1552,7 +1577,7 @@ void main() {
 
   testWidgets('the EDIT sheet of a catalog move: no edit icon, a tap on the name does nothing', (t) async {
     final store = await _openApp(t);
-    store.addToToday(exerciseCatalog.all.first.id);
+    addCard(store, exerciseCatalog.all.first.id);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('today-edit')));
     await _frames(t, 20);
