@@ -347,7 +347,7 @@ void main() {
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: no past line, tags at the top, one panel height', (t) async {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: the past line (D159), then the tags, one panel height', (t) async {
         _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
@@ -372,10 +372,10 @@ void main() {
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
         final info = rect('card-info');
-        // No past-day line: the tags start at the top of the body; the
-        // spare room of the fixed body stays under them.
-        expect(find.byKey(const ValueKey("last-time-label")), findsNothing);
-        final lines = rect("mod-area").top;
+        // The past-session line (D159) at the top of the body, then the
+        // tags; the spare room of the fixed body stays under them.
+        expect(find.byKey(const ValueKey('last-time-label')), withLast ? findsOneWidget : findsNothing);
+        final lines = rect('mod-area').top + (withLast ? pastLineHeight + 6 : 0);
         expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
         expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards).
@@ -553,20 +553,20 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no floor band, no past line, one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no floor band, the past lines (D159), one body height for 0, 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
     expect(h1, h0);
     expect(h5, h0, reason: 'one body height whatever the number of days');
-    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
-    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
-    expect(find.text('18 NOV'), findsNothing);
-    expect(find.textContaining('102×4'), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
+    expect(find.text('18 NOV'), findsOneWidget); // the newest first
+    expect(find.textContaining('102×4'), findsWidgets);
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
     final info = t.getRect(find.byKey(const ValueKey('card-info')));
     expect(info.bottom, lessThanOrEqualTo(body.bottom));
-    expect(info.top - body.top, lessThanOrEqualTo(8), reason: 'tags at the top of the body');
+    expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).top - body.top, lessThanOrEqualTo(pastLineHeight / 2 + 6), reason: 'the lines at the top of the body');
   });
 }

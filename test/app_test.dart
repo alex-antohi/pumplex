@@ -1570,6 +1570,38 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('past sessions: two workouts of one day are two rows; the running one is not listed (D150, Q40)', (t) async {
+    _phone(t);
+    final (store, _) = await _store(setUp: true);
+    logSet(store, _squat);
+    store.finishWorkout();
+    _now = _now.add(const Duration(hours: 2));
+    logSet(store, _bench);
+    logSet(store, _bench);
+    store.finishWorkout();
+    _now = _now.add(const Duration(hours: 1));
+    logSet(store, _squat); // the running workout
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('tile-session')));
+    await _frames(t);
+    final h = store.history;
+    expect(h.length, 2);
+    expect(h.map((s) => s.date).toSet(), {'2026-11-21'});
+    final rows = [for (final s in h) t.getRect(find.byKey(ValueKey('session-row-${s.id}')))];
+    expect(rows[1].top, greaterThan(rows[0].bottom)); // the newest first
+    expect(find.byKey(ValueKey('session-row-${store.openSession!.id}')), findsNothing);
+    // SESSION DETAIL opens the session by its id.
+    await t.tap(find.byKey(ValueKey('session-row-${h.last.id}')));
+    await _frames(t);
+    final detail = find.byKey(const ValueKey('session-detail'));
+    expect(find.descendant(of: detail, matching: find.textContaining('1 SET')), findsWidgets);
+    expect(find.descendant(of: detail, matching: find.textContaining('TODAY · ')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('past sessions: no overflow on a 1080x2340 phone in Romanian with long names', (t) async {
     _phone(t);
     I18n.instance.useJson(langFiles, lang: 'ro');

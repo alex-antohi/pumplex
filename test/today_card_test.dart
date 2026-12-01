@@ -1,4 +1,4 @@
-// The Today card (D108): no past days on the card, the "n SETS" count with no
+// The Today card (D108): the history lines (D159), the "n SETS" count with no
 // target, the next-set default per set number, MOVE EARLIER / LATER, SWAP
 // EXERCISE keeping the place, and the delete confirm at 0 sets.
 
@@ -197,17 +197,17 @@ void main() {
     }
   }
 
-  testWidgets('the card: no past days, "n SETS" with no target, no chips, EDIT sheet', (t) async {
+  testWidgets('the card: the last session (date, weight, reps, sets), "n SETS" with no target, no chips, EDIT sheet', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
     addCard(store, id);
     store.selectExercise(id);
     await openApp(t, store);
-    // The exercise has a past day, but the card shows no date and no old sets.
-    expect(find.text('19 NOV'), findsNothing);
-    expect(find.text('102×4 · 72×12'), findsNothing);
-    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
-    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+    // The history line (D159): the date of the last session, then its sets.
+    expect(find.text('19 NOV'), findsOneWidget);
+    expect(find.text('102×4 · 72×12'), findsOneWidget);
+    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
     expect(find.textContaining('/ 2'), findsNothing);
     expect(
@@ -252,19 +252,23 @@ void main() {
   }
 
   for (final scale in [1.0, 1.3, 1.6]) {
-    testWidgets('the card has no past day; count and + CHALK fit at text scale $scale', (t) async {
+    testWidgets('the past-session date is whole and the line does not overflow at text scale $scale', (t) async {
       final id = firstWith('barbell');
       final (store, _) = await newStore();
       for (final (kg, reps) in [(60.0, 8), (62.5, 6), (62.5, 5), (65.0, 4)]) {
         logSet(store, id);
         store.setSetLog(id, store.setLogs(id).length - 1, kg: kg, reps: reps);
       }
+      store.finishWorkout();
       now = DateTime(2026, 11, 21, 10);
       addCard(store, id);
       store.selectExercise(id);
       await openPhone(t, store, scale);
-      expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
-      expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+      final label = find.byKey(const ValueKey('last-time-label'));
+      expect(label, findsOneWidget);
+      final date = t.renderObject<RenderParagraph>(find.descendant(of: label, matching: find.byType(RichText)));
+      expect(date.size.width, greaterThanOrEqualTo(date.getMaxIntrinsicWidth(double.infinity)));
+      expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('world-object')));
       await _frames(t, 70);
       final para = t.renderObject<RenderParagraph>(
@@ -275,6 +279,57 @@ void main() {
       expect(ex, isNull);
     });
   }
+
+  testWidgets('history lines (D159): none with no past session; a workout finished earlier today counts; two on one day: the newest first', (t) async {
+    final id = firstWith('barbell');
+    final (store, _) = await newStore(); // 19 Nov
+    // No history: no line, no overflow.
+    addCard(store, id);
+    store.selectExercise(id);
+    await openApp(t, store);
+    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+    expect(t.takeException(), isNull);
+    // A workout finished earlier today: 50 kg x 5.
+    store.addSet(id);
+    store.setSetLog(id, 0, kg: 50, reps: 5);
+    store.finishWorkout();
+    // A second workout the same day: 60 kg x 3, finished later.
+    now = DateTime(2026, 11, 19, 18);
+    startWorkout(store, [id], {id: 1});
+    store.setSetLog(id, 0, kg: 60, reps: 3);
+    store.finishWorkout();
+    expect(store.history.length, 2);
+    // A new workout: the card shows today's date and the newest session first.
+    now = DateTime(2026, 11, 19, 20);
+    startWorkout(store, [id]);
+    store.selectExercise(id);
+    await _frames(t);
+    expect(t.widget<Text>(find.byKey(const ValueKey('last-time-label'))).data, '19 NOV');
+    expect(t.widget<Text>(find.byKey(const ValueKey('last-time-sets'))).data, '60×3');
+    expect(find.text('50×5'), findsOneWidget); // the older one on the next line
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('history lines at 360 dp, text scale 1.6, Romanian: no overflow', (t) async {
+    I18n.instance.useJson(langFiles, lang: 'ro');
+    final id = firstWith('barbell');
+    final (store, _) = await newStore();
+    for (var d = 10; d <= 18; d += 2) {
+      now = DateTime(2026, 11, d, 10);
+      startWorkout(store, [id], {id: 4});
+      for (var k = 0; k < 4; k++) {
+        store.setSetLog(id, k, kg: 102.5 + k, reps: 12);
+      }
+      store.finishWorkout();
+    }
+    now = DateTime(2026, 11, 21, 10);
+    addCard(store, id);
+    store.selectExercise(id);
+    await openPhone(t, store, 1.6);
+    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   for (final lang in ['ro', 'en']) {
     testWidgets('tag shows a name once when body and muscle match ($lang)', (t) async {
