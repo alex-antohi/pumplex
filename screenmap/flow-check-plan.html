@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX check plan</title>
+<style>
+:root {
+  --bg: #120a1f;
+  --text: #f3eefc;
+  --panel: #1d1230;
+  --line: #3a2a57;
+  --lime: #c6ff3d;
+  --pink: #ff4fa3;
+  --grey: #6e6480;
+}
+:root { color-scheme: dark; }
+html, body { background: var(--bg); color: var(--text); margin: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; box-sizing: border-box; }
+h1 { color: var(--lime); font-size: 28px; margin: 24px 0 8px; }
+h2 { color: var(--lime); font-size: 22px; margin: 28px 0 8px; }
+p { margin: 8px 0; overflow-wrap: anywhere; }
+ul { padding-left: 22px; margin: 8px 0; }
+li { margin: 4px 0; overflow-wrap: anywhere; }
+code {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 14px;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+#counts { font-weight: 700; letter-spacing: 0.03em; }
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--lime);
+  background: transparent;
+  color: var(--lime);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.twrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  margin: 12px 0 20px;
+}
+.tpass table { min-width: 620px; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; }
+th, td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+th { color: var(--lime); font-size: 14px; font-weight: 600; }
+tr:last-child td { border-bottom: none; }
+td:first-child, th:first-child { border-left: 4px solid transparent; }
+tr.row-pass td:first-child { border-left-color: var(--lime); }
+tr.row-fail td:first-child { border-left-color: var(--pink); }
+.tag {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.tag.new { background: var(--pink); color: var(--bg); }
+.tag.old { background: var(--grey); color: var(--text); }
+.ctl { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: 0 0 22px;
+  accent-color: var(--lime);
+  cursor: pointer;
+}
+input.fail { accent-color: var(--pink); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+textarea.note {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 180px;
+  margin: 0;
+  padding: 8px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  resize: vertical;
+}
+textarea.note:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="bar">
+<span id="counts">PASS 0 &middot; FAIL 0 &middot; LEFT 101</span>
+<div class="btns">
+<button type="button" id="reset">RESET</button>
+<button type="button" id="copy">COPY RESULTS</button>
+</div>
+</div>
+<h1>PUMPLEX flow check plan</h1>
+<p>Date: 30 Nov 2026. Source: screenmap/flow-notes.md (later owner answers win).</p>
+<h2>How to use</h2>
+<ul><li>Do the parts in order. Each step is one action and one expected result. Mark each step as pass or fail.</li><li>NEW steps fail until the change is built. EXISTS steps must pass on the app now.</li><li>&quot;Expected: not decided&quot; means the notes have no answer. Write what you see in the Pass column.</li></ul>
+<h2>Before you start</h2>
+<ul><li>Part 1 needs a fresh install, or DELETE CHARACTER (profile, BODY tab). This deletes all data. Use SAVE BACKUP first.</li><li>Parts 3 to 6 log real sets on the phone. They go into your history.</li><li>Some steps need a past session. If you have none, do Part 4 first and come back.</li></ul>
+<h2>Part 1. Setup</h2>
+<div class="twrap tpass"><table><thead><tr><th>#</th><th>Do this</th><th>Expected result</th><th>Tag</th><th>Pass?</th><th>Notes</th></tr></thead><tbody><tr><td>1.1</td><td>Open the app.</td><td>CHARACTER shows (STEP 1 OF 4).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.1"> pass</label><label><input type="checkbox" class="fail" data-step="1.1"> fail</label></span></td><td><textarea class="note" data-step="1.1" rows="2" aria-label="Notes for step 1.1"></textarea></td></tr><tr><td>1.2</td><td>Tap NEXT: CLASS.</td><td>CLASS shows (STEP 2 OF 4).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.2"> pass</label><label><input type="checkbox" class="fail" data-step="1.2"> fail</label></span></td><td><textarea class="note" data-step="1.2" rows="2" aria-label="Notes for step 1.2"></textarea></td></tr><tr><td>1.3</td><td>Tap BACK.</td><td>CHARACTER shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.3"> pass</label><label><input type="checkbox" class="fail" data-step="1.3"> fail</label></span></td><td><textarea class="note" data-step="1.3" rows="2" aria-label="Notes for step 1.3"></textarea></td></tr><tr><td>1.4</td><td>Tap NEXT: CLASS.</td><td>CLASS shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.4"> pass</label><label><input type="checkbox" class="fail" data-step="1.4"> fail</label></span></td><td><textarea class="note" data-step="1.4" rows="2" aria-label="Notes for step 1.4"></textarea></td></tr><tr><td>1.5</td><td>Tap NEXT: STARTING AREA.</td><td>AREA shows (STEP 3 OF 4).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.5"> pass</label><label><input type="checkbox" class="fail" data-step="1.5"> fail</label></span></td><td><textarea class="note" data-step="1.5" rows="2" aria-label="Notes for step 1.5"></textarea></td></tr><tr><td>1.6</td><td>Tap BACK.</td><td>CLASS shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.6"> pass</label><label><input type="checkbox" class="fail" data-step="1.6"> fail</label></span></td><td><textarea class="note" data-step="1.6" rows="2" aria-label="Notes for step 1.6"></textarea></td></tr><tr><td>1.7</td><td>Tap NEXT: STARTING AREA.</td><td>AREA shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.7"> pass</label><label><input type="checkbox" class="fail" data-step="1.7"> fail</label></span></td><td><textarea class="note" data-step="1.7" rows="2" aria-label="Notes for step 1.7"></textarea></td></tr><tr><td>1.8</td><td>Tap NEXT: READY?.</td><td>READY shows (STEP 4 OF 4).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.8"> pass</label><label><input type="checkbox" class="fail" data-step="1.8"> fail</label></span></td><td><textarea class="note" data-step="1.8" rows="2" aria-label="Notes for step 1.8"></textarea></td></tr><tr><td>1.9</td><td>Look at the rows.</td><td>Rows CLASS, GEAR, DIFFICULTY, AREA show.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.9"> pass</label><label><input type="checkbox" class="fail" data-step="1.9"> fail</label></span></td><td><textarea class="note" data-step="1.9" rows="2" aria-label="Notes for step 1.9"></textarea></td></tr><tr><td>1.10</td><td>Look at the same rows.</td><td>No row has a pencil.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.10"> pass</label><label><input type="checkbox" class="fail" data-step="1.10"> fail</label></span></td><td><textarea class="note" data-step="1.10" rows="2" aria-label="Notes for step 1.10"></textarea></td></tr><tr><td>1.11</td><td>Tap BACK.</td><td>AREA shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.11"> pass</label><label><input type="checkbox" class="fail" data-step="1.11"> fail</label></span></td><td><textarea class="note" data-step="1.11" rows="2" aria-label="Notes for step 1.11"></textarea></td></tr><tr><td>1.12</td><td>Tap NEXT: READY?.</td><td>READY shows again.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="1.12"> pass</label><label><input type="checkbox" class="fail" data-step="1.12"> fail</label></span></td><td><textarea class="note" data-step="1.12" rows="2" aria-label="Notes for step 1.12"></textarea></td></tr></tbody></table></div>
+<h2>Part 2. READY and EDIT PLAN</h2>
+<div class="twrap tpass"><table><thead><tr><th>#</th><th>Do this</th><th>Expected result</th><th>Tag</th><th>Pass?</th><th>Notes</th></tr></thead><tbody><tr><td>2.1</td><td>On READY, tap BUILD ME ONE.</td><td>EDIT PLAN opens (title YOUR PLAN) with days that have exercises.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.1"> pass</label><label><input type="checkbox" class="fail" data-step="2.1"> fail</label></span></td><td><textarea class="note" data-step="2.1" rows="2" aria-label="Notes for step 2.1"></textarea></td></tr><tr><td>2.2</td><td>Tap DONE.</td><td>READY shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.2"> pass</label><label><input type="checkbox" class="fail" data-step="2.2"> fail</label></span></td><td><textarea class="note" data-step="2.2" rows="2" aria-label="Notes for step 2.2"></textarea></td></tr><tr><td>2.3</td><td>Tap I HAVE MY OWN.</td><td>EDIT PLAN opens with day 1 only. Day 1 is open and has no exercises.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.3"> pass</label><label><input type="checkbox" class="fail" data-step="2.3"> fail</label></span></td><td><textarea class="note" data-step="2.3" rows="2" aria-label="Notes for step 2.3"></textarea></td></tr><tr><td>2.4</td><td>Tap + ADD DAY.</td><td>A new day shows, open.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.4"> pass</label><label><input type="checkbox" class="fail" data-step="2.4"> fail</label></span></td><td><textarea class="note" data-step="2.4" rows="2" aria-label="Notes for step 2.4"></textarea></td></tr><tr><td>2.5</td><td>Tap the check on the open day.</td><td>The day collapses.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.5"> pass</label><label><input type="checkbox" class="fail" data-step="2.5"> fail</label></span></td><td><textarea class="note" data-step="2.5" rows="2" aria-label="Notes for step 2.5"></textarea></td></tr><tr><td>2.6</td><td>Tap the collapsed day row.</td><td>The day expands.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.6"> pass</label><label><input type="checkbox" class="fail" data-step="2.6"> fail</label></span></td><td><textarea class="note" data-step="2.6" rows="2" aria-label="Notes for step 2.6"></textarea></td></tr><tr><td>2.7</td><td>Collapse the day. Tap its pencil.</td><td>The day expands.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.7"> pass</label><label><input type="checkbox" class="fail" data-step="2.7"> fail</label></span></td><td><textarea class="note" data-step="2.7" rows="2" aria-label="Notes for step 2.7"></textarea></td></tr><tr><td>2.8</td><td>Tap the arrow down on day 1.</td><td>Day 1 moves down.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.8"> pass</label><label><input type="checkbox" class="fail" data-step="2.8"> fail</label></span></td><td><textarea class="note" data-step="2.8" rows="2" aria-label="Notes for step 2.8"></textarea></td></tr><tr><td>2.9</td><td>Tap the arrow up on the same day.</td><td>The day moves up.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.9"> pass</label><label><input type="checkbox" class="fail" data-step="2.9"> fail</label></span></td><td><textarea class="note" data-step="2.9" rows="2" aria-label="Notes for step 2.9"></textarea></td></tr><tr><td>2.10</td><td>Tap the trash on the second day.</td><td>The REMOVE THIS DAY? dialog opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.10"> pass</label><label><input type="checkbox" class="fail" data-step="2.10"> fail</label></span></td><td><textarea class="note" data-step="2.10" rows="2" aria-label="Notes for step 2.10"></textarea></td></tr><tr><td>2.11</td><td>Tap KEEP.</td><td>The dialog closes. The day stays.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.11"> pass</label><label><input type="checkbox" class="fail" data-step="2.11"> fail</label></span></td><td><textarea class="note" data-step="2.11" rows="2" aria-label="Notes for step 2.11"></textarea></td></tr><tr><td>2.12</td><td>Tap the trash again. Tap REMOVE.</td><td>The second day goes.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.12"> pass</label><label><input type="checkbox" class="fail" data-step="2.12"> fail</label></span></td><td><textarea class="note" data-step="2.12" rows="2" aria-label="Notes for step 2.12"></textarea></td></tr><tr><td>2.13</td><td>In the open day, tap ADD EXERCISE.</td><td>CHALK opens (title ADD EXERCISE).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.13"> pass</label><label><input type="checkbox" class="fail" data-step="2.13"> fail</label></span></td><td><textarea class="note" data-step="2.13" rows="2" aria-label="Notes for step 2.13"></textarea></td></tr><tr><td>2.14</td><td>Tap a tool in the GEAR RACK.</td><td>The exercise selection opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.14"> pass</label><label><input type="checkbox" class="fail" data-step="2.14"> fail</label></span></td><td><textarea class="note" data-step="2.14" rows="2" aria-label="Notes for step 2.14"></textarea></td></tr><tr><td>2.15</td><td>Tap ADD TO DAY on one card.</td><td>The card shows IN THE DAY. CHALK stays open.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.15"> pass</label><label><input type="checkbox" class="fail" data-step="2.15"> fail</label></span></td><td><textarea class="note" data-step="2.15" rows="2" aria-label="Notes for step 2.15"></textarea></td></tr><tr><td>2.16</td><td>Tap DONE.</td><td>EDIT PLAN shows. The move is in the day.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.16"> pass</label><label><input type="checkbox" class="fail" data-step="2.16"> fail</label></span></td><td><textarea class="note" data-step="2.16" rows="2" aria-label="Notes for step 2.16"></textarea></td></tr><tr><td>2.17</td><td>Tap the pencil of the move.</td><td>The EDIT EXERCISE sheet opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.17"> pass</label><label><input type="checkbox" class="fail" data-step="2.17"> fail</label></span></td><td><textarea class="note" data-step="2.17" rows="2" aria-label="Notes for step 2.17"></textarea></td></tr><tr><td>2.18</td><td>Tap DONE on the sheet.</td><td>The sheet closes.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.18"> pass</label><label><input type="checkbox" class="fail" data-step="2.18"> fail</label></span></td><td><textarea class="note" data-step="2.18" rows="2" aria-label="Notes for step 2.18"></textarea></td></tr><tr><td>2.19</td><td>Tap PASTE MY LIST.</td><td>The paste sheet opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.19"> pass</label><label><input type="checkbox" class="fail" data-step="2.19"> fail</label></span></td><td><textarea class="note" data-step="2.19" rows="2" aria-label="Notes for step 2.19"></textarea></td></tr><tr><td>2.20</td><td>Type two lines: a day name, then a known move with 3x8. Tap READ IT.</td><td>A confirm dialog asks before the days are replaced.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.20"> pass</label><label><input type="checkbox" class="fail" data-step="2.20"> fail</label></span></td><td><textarea class="note" data-step="2.20" rows="2" aria-label="Notes for step 2.20"></textarea></td></tr><tr><td>2.21</td><td>Cancel the dialog.</td><td>Expected: not decided (see open point N5).</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.21"> pass</label><label><input type="checkbox" class="fail" data-step="2.21"> fail</label></span></td><td><textarea class="note" data-step="2.21" rows="2" aria-label="Notes for step 2.21"></textarea></td></tr><tr><td>2.22</td><td>Tap READ IT again. Confirm.</td><td>EDIT PLAN shows the read days. No preview. No USE THIS PLAN button.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.22"> pass</label><label><input type="checkbox" class="fail" data-step="2.22"> fail</label></span></td><td><textarea class="note" data-step="2.22" rows="2" aria-label="Notes for step 2.22"></textarea></td></tr><tr><td>2.23</td><td>Paste a list with one unknown line. Tap READ IT. Confirm.</td><td>EDIT PLAN shows a note for the line not found.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.23"> pass</label><label><input type="checkbox" class="fail" data-step="2.23"> fail</label></span></td><td><textarea class="note" data-step="2.23" rows="2" aria-label="Notes for step 2.23"></textarea></td></tr><tr><td>2.24</td><td>Paste only random text. Tap READ IT.</td><td>The sheet stays open. It shows NOTHING FOUND. CHECK THE TEXT.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.24"> pass</label><label><input type="checkbox" class="fail" data-step="2.24"> fail</label></span></td><td><textarea class="note" data-step="2.24" rows="2" aria-label="Notes for step 2.24"></textarea></td></tr><tr><td>2.25</td><td>Close the sheet. Tap DONE.</td><td>READY shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.25"> pass</label><label><input type="checkbox" class="fail" data-step="2.25"> fail</label></span></td><td><textarea class="note" data-step="2.25" rows="2" aria-label="Notes for step 2.25"></textarea></td></tr><tr><td>2.26</td><td>Tap LET&#39;S GO!!!.</td><td>HOME shows. The workout is not started.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="2.26"> pass</label><label><input type="checkbox" class="fail" data-step="2.26"> fail</label></span></td><td><textarea class="note" data-step="2.26" rows="2" aria-label="Notes for step 2.26"></textarea></td></tr></tbody></table></div>
+<h2>Part 3. HOME</h2>
+<div class="twrap tpass"><table><thead><tr><th>#</th><th>Do this</th><th>Expected result</th><th>Tag</th><th>Pass?</th><th>Notes</th></tr></thead><tbody><tr><td>3.1</td><td>Look at HOME.</td><td>WHAT&#39;S TODAY?, NEXT UP, day name, move list, START WORKOUT, EDIT PLAN, XP bar, page dots.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.1"> pass</label><label><input type="checkbox" class="fail" data-step="3.1"> fail</label></span></td><td><textarea class="note" data-step="3.1" rows="2" aria-label="Notes for step 3.1"></textarea></td></tr><tr><td>3.2</td><td>Swipe left.</td><td>The other cards show (other plan days, COPY A PAST DAY if you have past days).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.2"> pass</label><label><input type="checkbox" class="fail" data-step="3.2"> fail</label></span></td><td><textarea class="note" data-step="3.2" rows="2" aria-label="Notes for step 3.2"></textarea></td></tr><tr><td>3.3</td><td>On the NEXT UP card, tap EDIT PLAN.</td><td>EDIT PLAN opens with the day of this card expanded.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.3"> pass</label><label><input type="checkbox" class="fail" data-step="3.3"> fail</label></span></td><td><textarea class="note" data-step="3.3" rows="2" aria-label="Notes for step 3.3"></textarea></td></tr><tr><td>3.4</td><td>Tap DONE. Swipe to an OR card. Tap EDIT PLAN.</td><td>EDIT PLAN opens with the day of this OR card expanded.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.4"> pass</label><label><input type="checkbox" class="fail" data-step="3.4"> fail</label></span></td><td><textarea class="note" data-step="3.4" rows="2" aria-label="Notes for step 3.4"></textarea></td></tr><tr><td>3.5</td><td>Tap DONE.</td><td>HOME shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.5"> pass</label><label><input type="checkbox" class="fail" data-step="3.5"> fail</label></span></td><td><textarea class="note" data-step="3.5" rows="2" aria-label="Notes for step 3.5"></textarea></td></tr><tr><td>3.6</td><td>Show the NO PLAN card (own plan with no moves, or no plan). Tap ADD EXERCISE.</td><td>CHALK opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.6"> pass</label><label><input type="checkbox" class="fail" data-step="3.6"> fail</label></span></td><td><textarea class="note" data-step="3.6" rows="2" aria-label="Notes for step 3.6"></textarea></td></tr><tr><td>3.7</td><td>Tap a tool. Tap ADD TO TODAY on one card.</td><td>The card shows IN TODAY. CHALK stays open.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.7"> pass</label><label><input type="checkbox" class="fail" data-step="3.7"> fail</label></span></td><td><textarea class="note" data-step="3.7" rows="2" aria-label="Notes for step 3.7"></textarea></td></tr><tr><td>3.8</td><td>Tap DONE.</td><td>Expected: not decided (see open point N6). The app now shows the workout cards.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.8"> pass</label><label><input type="checkbox" class="fail" data-step="3.8"> fail</label></span></td><td><textarea class="note" data-step="3.8" rows="2" aria-label="Notes for step 3.8"></textarea></td></tr><tr><td>3.9</td><td>Show HOME with Today empty. Swipe to COPY A PAST DAY. Tap its open button.</td><td>PAST SESSIONS opens. Where it opens: not decided (see open point N4).</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.9"> pass</label><label><input type="checkbox" class="fail" data-step="3.9"> fail</label></span></td><td><textarea class="note" data-step="3.9" rows="2" aria-label="Notes for step 3.9"></textarea></td></tr><tr><td>3.10</td><td>Look at the COPY A PAST DAY card.</td><td>No arrows, no date, no move names on the card.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.10"> pass</label><label><input type="checkbox" class="fail" data-step="3.10"> fail</label></span></td><td><textarea class="note" data-step="3.10" rows="2" aria-label="Notes for step 3.10"></textarea></td></tr><tr><td>3.11</td><td>In PAST SESSIONS, tap a day.</td><td>SESSION DETAIL opens.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.11"> pass</label><label><input type="checkbox" class="fail" data-step="3.11"> fail</label></span></td><td><textarea class="note" data-step="3.11" rows="2" aria-label="Notes for step 3.11"></textarea></td></tr><tr><td>3.12</td><td>Tap COPY TO TODAY.</td><td>ACTIVE WORKOUT opens with the moves of that day in Today.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.12"> pass</label><label><input type="checkbox" class="fail" data-step="3.12"> fail</label></span></td><td><textarea class="note" data-step="3.12" rows="2" aria-label="Notes for step 3.12"></textarea></td></tr><tr><td>3.13</td><td>Tap BACK on PAST SESSIONS (do this before 3.12 on a second try).</td><td>Expected: not decided (see open point N4).</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="3.13"> pass</label><label><input type="checkbox" class="fail" data-step="3.13"> fail</label></span></td><td><textarea class="note" data-step="3.13" rows="2" aria-label="Notes for step 3.13"></textarea></td></tr></tbody></table></div>
+<h2>Part 4. ACTIVE WORKOUT</h2>
+<div class="twrap tpass"><table><thead><tr><th>#</th><th>Do this</th><th>Expected result</th><th>Tag</th><th>Pass?</th><th>Notes</th></tr></thead><tbody><tr><td>4.1</td><td>On HOME, tap START WORKOUT.</td><td>ACTIVE WORKOUT opens on the first move.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.1"> pass</label><label><input type="checkbox" class="fail" data-step="4.1"> fail</label></span></td><td><textarea class="note" data-step="4.1" rows="2" aria-label="Notes for step 4.1"></textarea></td></tr><tr><td>4.2</td><td>Look at the card.</td><td>Scene, name, pencil, trash, star, tags, SET panel, day tag, page dots.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.2"> pass</label><label><input type="checkbox" class="fail" data-step="4.2"> fail</label></span></td><td><textarea class="note" data-step="4.2" rows="2" aria-label="Notes for step 4.2"></textarea></td></tr><tr><td>4.3</td><td>Open a card of a move with history.</td><td>One line per past day, every set, newest first, 5 days max, above the SET panel.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.3"> pass</label><label><input type="checkbox" class="fail" data-step="4.3"> fail</label></span></td><td><textarea class="note" data-step="4.3" rows="2" aria-label="Notes for step 4.3"></textarea></td></tr><tr><td>4.4</td><td>With 0 sets logged, look for CANCEL.</td><td>A CANCEL button shows. WORKOUT DONE does not show.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.4"> pass</label><label><input type="checkbox" class="fail" data-step="4.4"> fail</label></span></td><td><textarea class="note" data-step="4.4" rows="2" aria-label="Notes for step 4.4"></textarea></td></tr><tr><td>4.5</td><td>Tap CANCEL.</td><td>HOME shows. The workout is not started. No question asked.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.5"> pass</label><label><input type="checkbox" class="fail" data-step="4.5"> fail</label></span></td><td><textarea class="note" data-step="4.5" rows="2" aria-label="Notes for step 4.5"></textarea></td></tr><tr><td>4.6</td><td>Tap START WORKOUT.</td><td>ACTIVE WORKOUT opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.6"> pass</label><label><input type="checkbox" class="fail" data-step="4.6"> fail</label></span></td><td><textarea class="note" data-step="4.6" rows="2" aria-label="Notes for step 4.6"></textarea></td></tr><tr><td>4.7</td><td>Tap the object in the scene.</td><td>+1 set. XP shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.7"> pass</label><label><input type="checkbox" class="fail" data-step="4.7"> fail</label></span></td><td><textarea class="note" data-step="4.7" rows="2" aria-label="Notes for step 4.7"></textarea></td></tr><tr><td>4.8</td><td>Look at the screen.</td><td>WORKOUT DONE shows bottom right. CANCEL is gone.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.8"> pass</label><label><input type="checkbox" class="fail" data-step="4.8"> fail</label></span></td><td><textarea class="note" data-step="4.8" rows="2" aria-label="Notes for step 4.8"></textarea></td></tr><tr><td>4.9</td><td>Tap the pencil of the move.</td><td>The EDIT EXERCISE sheet opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.9"> pass</label><label><input type="checkbox" class="fail" data-step="4.9"> fail</label></span></td><td><textarea class="note" data-step="4.9" rows="2" aria-label="Notes for step 4.9"></textarea></td></tr><tr><td>4.10</td><td>Tap DONE.</td><td>The sheet closes.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.10"> pass</label><label><input type="checkbox" class="fail" data-step="4.10"> fail</label></span></td><td><textarea class="note" data-step="4.10" rows="2" aria-label="Notes for step 4.10"></textarea></td></tr><tr><td>4.11</td><td>Tap the star. Tap it again.</td><td>Favorite turns on, then off.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.11"> pass</label><label><input type="checkbox" class="fail" data-step="4.11"> fail</label></span></td><td><textarea class="note" data-step="4.11" rows="2" aria-label="Notes for step 4.11"></textarea></td></tr><tr><td>4.12</td><td>Tap the trash.</td><td>The REMOVE? dialog opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.12"> pass</label><label><input type="checkbox" class="fail" data-step="4.12"> fail</label></span></td><td><textarea class="note" data-step="4.12" rows="2" aria-label="Notes for step 4.12"></textarea></td></tr><tr><td>4.13</td><td>Tap KEEP.</td><td>The move stays.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.13"> pass</label><label><input type="checkbox" class="fail" data-step="4.13"> fail</label></span></td><td><textarea class="note" data-step="4.13" rows="2" aria-label="Notes for step 4.13"></textarea></td></tr><tr><td>4.14</td><td>Swipe to the last card. Tap + CHALK.</td><td>CHALK opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.14"> pass</label><label><input type="checkbox" class="fail" data-step="4.14"> fail</label></span></td><td><textarea class="note" data-step="4.14" rows="2" aria-label="Notes for step 4.14"></textarea></td></tr><tr><td>4.15</td><td>Tap DONE.</td><td>The workout shows again.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.15"> pass</label><label><input type="checkbox" class="fail" data-step="4.15"> fail</label></span></td><td><textarea class="note" data-step="4.15" rows="2" aria-label="Notes for step 4.15"></textarea></td></tr><tr><td>4.16</td><td>Tap WORKOUT DONE.</td><td>The WORKOUT COMPLETE! card shows sets and XP.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.16"> pass</label><label><input type="checkbox" class="fail" data-step="4.16"> fail</label></span></td><td><textarea class="note" data-step="4.16" rows="2" aria-label="Notes for step 4.16"></textarea></td></tr><tr><td>4.17</td><td>Wait. Do not tap.</td><td>The card closes by itself (about 3 seconds).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.17"> pass</label><label><input type="checkbox" class="fail" data-step="4.17"> fail</label></span></td><td><textarea class="note" data-step="4.17" rows="2" aria-label="Notes for step 4.17"></textarea></td></tr><tr><td>4.18</td><td>Look at the sheet.</td><td>KEEP CHANGES FOR NEXT TIME? shows if Today differs from the plan day. SAVE AS A PLAN DAY? shows if there was no plan day.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.18"> pass</label><label><input type="checkbox" class="fail" data-step="4.18"> fail</label></span></td><td><textarea class="note" data-step="4.18" rows="2" aria-label="Notes for step 4.18"></textarea></td></tr><tr><td>4.19</td><td>Tap KEEP, SAVE AS, or NOPE.</td><td>HOME shows. The workout is not started.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="4.19"> pass</label><label><input type="checkbox" class="fail" data-step="4.19"> fail</label></span></td><td><textarea class="note" data-step="4.19" rows="2" aria-label="Notes for step 4.19"></textarea></td></tr></tbody></table></div>
+<h2>Part 5. CHALK and FORGE</h2>
+<p>Open CHALK from EDIT PLAN (ADD EXERCISE) or from + CHALK in a workout.</p>
+<div class="twrap tpass"><table><thead><tr><th>#</th><th>Do this</th><th>Expected result</th><th>Tag</th><th>Pass?</th><th>Notes</th></tr></thead><tbody><tr><td>5.1</td><td>Look at CHALK.</td><td>VIBE SELECTION, GEAR RACK, MOVE SELECTION, DONE show.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.1"> pass</label><label><input type="checkbox" class="fail" data-step="5.1"> fail</label></span></td><td><textarea class="note" data-step="5.1" rows="2" aria-label="Notes for step 5.1"></textarea></td></tr><tr><td>5.2</td><td>Tap a body part in VIBE SELECTION.</td><td>The body-part filter changes. The exercise selection does not open.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.2"> pass</label><label><input type="checkbox" class="fail" data-step="5.2"> fail</label></span></td><td><textarea class="note" data-step="5.2" rows="2" aria-label="Notes for step 5.2"></textarea></td></tr><tr><td>5.3</td><td>Tap a tool in the GEAR RACK.</td><td>The exercise selection opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.3"> pass</label><label><input type="checkbox" class="fail" data-step="5.3"> fail</label></span></td><td><textarea class="note" data-step="5.3" rows="2" aria-label="Notes for step 5.3"></textarea></td></tr><tr><td>5.4</td><td>Tap FILTERS.</td><td>CHALK shows the picker again.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.4"> pass</label><label><input type="checkbox" class="fail" data-step="5.4"> fail</label></span></td><td><textarea class="note" data-step="5.4" rows="2" aria-label="Notes for step 5.4"></textarea></td></tr><tr><td>5.5</td><td>Tap MOVE SELECTION. Tap a move tile.</td><td>Move tiles show. The tile opens the exercise selection.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.5"> pass</label><label><input type="checkbox" class="fail" data-step="5.5"> fail</label></span></td><td><textarea class="note" data-step="5.5" rows="2" aria-label="Notes for step 5.5"></textarea></td></tr><tr><td>5.6</td><td>Tap ADD TO TODAY (or ADD TO DAY) on one card.</td><td>The card shows IN TODAY (or IN THE DAY). CHALK stays open.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.6"> pass</label><label><input type="checkbox" class="fail" data-step="5.6"> fail</label></span></td><td><textarea class="note" data-step="5.6" rows="2" aria-label="Notes for step 5.6"></textarea></td></tr><tr><td>5.7</td><td>Tap DONE.</td><td>The opener shows (EDIT PLAN or HOME).</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.7"> pass</label><label><input type="checkbox" class="fail" data-step="5.7"> fail</label></span></td><td><textarea class="note" data-step="5.7" rows="2" aria-label="Notes for step 5.7"></textarea></td></tr><tr><td>5.8</td><td>Open CHALK. Scroll to the end of the list. Tap FORGE IT.</td><td>The FORGE sheet opens. It has BACK TO ADD EXERCISE and FORGE IT.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.8"> pass</label><label><input type="checkbox" class="fail" data-step="5.8"> fail</label></span></td><td><textarea class="note" data-step="5.8" rows="2" aria-label="Notes for step 5.8"></textarea></td></tr><tr><td>5.9</td><td>Tap BACK TO ADD EXERCISE.</td><td>CHALK shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.9"> pass</label><label><input type="checkbox" class="fail" data-step="5.9"> fail</label></span></td><td><textarea class="note" data-step="5.9" rows="2" aria-label="Notes for step 5.9"></textarea></td></tr><tr><td>5.10</td><td>Tap FORGE IT. Pick a MOVE word. Tap FORGE IT.</td><td>The ANVIL reveal plays. The NEW ITEM! card shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.10"> pass</label><label><input type="checkbox" class="fail" data-step="5.10"> fail</label></span></td><td><textarea class="note" data-step="5.10" rows="2" aria-label="Notes for step 5.10"></textarea></td></tr><tr><td>5.11</td><td>Tap FORGE ANOTHER.</td><td>CHALK shows. The words stay.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.11"> pass</label><label><input type="checkbox" class="fail" data-step="5.11"> fail</label></span></td><td><textarea class="note" data-step="5.11" rows="2" aria-label="Notes for step 5.11"></textarea></td></tr><tr><td>5.12</td><td>Forge again. Tap the NEW ITEM! card.</td><td>FORGE closes. You are back on the screen that opened CHALK: ACTIVE WORKOUT on the new card, or EDIT PLAN with the move in the day.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.12"> pass</label><label><input type="checkbox" class="fail" data-step="5.12"> fail</label></span></td><td><textarea class="note" data-step="5.12" rows="2" aria-label="Notes for step 5.12"></textarea></td></tr><tr><td>5.13</td><td>Open the EDIT sheet of a forged move (workout card or plan-day move).</td><td>A button to edit the forged move shows.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.13"> pass</label><label><input type="checkbox" class="fail" data-step="5.13"> fail</label></span></td><td><textarea class="note" data-step="5.13" rows="2" aria-label="Notes for step 5.13"></textarea></td></tr><tr><td>5.14</td><td>Tap that button. Change the nickname. Tap SAVE.</td><td>FORGE (edit) opens. SAVE returns to the EDIT sheet.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.14"> pass</label><label><input type="checkbox" class="fail" data-step="5.14"> fail</label></span></td><td><textarea class="note" data-step="5.14" rows="2" aria-label="Notes for step 5.14"></textarea></td></tr><tr><td>5.15</td><td>Long press the forged move name on a workout card.</td><td>FORGE does not open.</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="5.15"> pass</label><label><input type="checkbox" class="fail" data-step="5.15"> fail</label></span></td><td><textarea class="note" data-step="5.15" rows="2" aria-label="Notes for step 5.15"></textarea></td></tr></tbody></table></div>
+<h2>Part 6. PROFILE</h2>
+<div class="twrap tpass"><table><thead><tr><th>#</th><th>Do this</th><th>Expected result</th><th>Tag</th><th>Pass?</th><th>Notes</th></tr></thead><tbody><tr><td>6.1</td><td>On HOME, tap the lifter.</td><td>PROFILE opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.1"> pass</label><label><input type="checkbox" class="fail" data-step="6.1"> fail</label></span></td><td><textarea class="note" data-step="6.1" rows="2" aria-label="Notes for step 6.1"></textarea></td></tr><tr><td>6.2</td><td>Tap BACK.</td><td>HOME (or the workout) shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.2"> pass</label><label><input type="checkbox" class="fail" data-step="6.2"> fail</label></span></td><td><textarea class="note" data-step="6.2" rows="2" aria-label="Notes for step 6.2"></textarea></td></tr><tr><td>6.3</td><td>Tap the XP bar.</td><td>PROFILE opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.3"> pass</label><label><input type="checkbox" class="fail" data-step="6.3"> fail</label></span></td><td><textarea class="note" data-step="6.3" rows="2" aria-label="Notes for step 6.3"></textarea></td></tr><tr><td>6.4</td><td>Tap the tabs BODY, CLASS, AREA.</td><td>Each tab shows its setup screen. No BACK or NEXT.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.4"> pass</label><label><input type="checkbox" class="fail" data-step="6.4"> fail</label></span></td><td><textarea class="note" data-step="6.4" rows="2" aria-label="Notes for step 6.4"></textarea></td></tr><tr><td>6.5</td><td>On CLASS, pick another class. Leave PROFILE. Open it again.</td><td>The new class is saved.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.5"> pass</label><label><input type="checkbox" class="fail" data-step="6.5"> fail</label></span></td><td><textarea class="note" data-step="6.5" rows="2" aria-label="Notes for step 6.5"></textarea></td></tr><tr><td>6.6</td><td>Tap a session tile.</td><td>PAST SESSIONS opens, newest first.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.6"> pass</label><label><input type="checkbox" class="fail" data-step="6.6"> fail</label></span></td><td><textarea class="note" data-step="6.6" rows="2" aria-label="Notes for step 6.6"></textarea></td></tr><tr><td>6.7</td><td>Tap a day.</td><td>SESSION DETAIL opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.7"> pass</label><label><input type="checkbox" class="fail" data-step="6.7"> fail</label></span></td><td><textarea class="note" data-step="6.7" rows="2" aria-label="Notes for step 6.7"></textarea></td></tr><tr><td>6.8</td><td>Tap BACK.</td><td>PAST SESSIONS shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.8"> pass</label><label><input type="checkbox" class="fail" data-step="6.8"> fail</label></span></td><td><textarea class="note" data-step="6.8" rows="2" aria-label="Notes for step 6.8"></textarea></td></tr><tr><td>6.9</td><td>Tap BACK.</td><td>The profile editor shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.9"> pass</label><label><input type="checkbox" class="fail" data-step="6.9"> fail</label></span></td><td><textarea class="note" data-step="6.9" rows="2" aria-label="Notes for step 6.9"></textarea></td></tr><tr><td>6.10</td><td>Tap BACK.</td><td>HOME (or the workout) shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.10"> pass</label><label><input type="checkbox" class="fail" data-step="6.10"> fail</label></span></td><td><textarea class="note" data-step="6.10" rows="2" aria-label="Notes for step 6.10"></textarea></td></tr><tr><td>6.11</td><td>Open PROFILE. Tap SAVE BACKUP.</td><td>The phone shows &quot;Save as&quot;. Save the file. BACKUP SAVED. shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.11"> pass</label><label><input type="checkbox" class="fail" data-step="6.11"> fail</label></span></td><td><textarea class="note" data-step="6.11" rows="2" aria-label="Notes for step 6.11"></textarea></td></tr><tr><td>6.12</td><td>Tap LOAD BACKUP. Pick the file.</td><td>The shared confirm dialog opens (same look as the REMOVE dialogs).</td><td><span class="tag new">NEW</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.12"> pass</label><label><input type="checkbox" class="fail" data-step="6.12"> fail</label></span></td><td><textarea class="note" data-step="6.12" rows="2" aria-label="Notes for step 6.12"></textarea></td></tr><tr><td>6.13</td><td>Cancel the dialog.</td><td>The data stays.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.13"> pass</label><label><input type="checkbox" class="fail" data-step="6.13"> fail</label></span></td><td><textarea class="note" data-step="6.13" rows="2" aria-label="Notes for step 6.13"></textarea></td></tr><tr><td>6.14</td><td>Tap LOAD BACKUP again. Pick the file. Confirm.</td><td>BACKUP LOADED. shows.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.14"> pass</label><label><input type="checkbox" class="fail" data-step="6.14"> fail</label></span></td><td><textarea class="note" data-step="6.14" rows="2" aria-label="Notes for step 6.14"></textarea></td></tr><tr><td>6.15</td><td>OPTIONAL, DESTRUCTIVE. On the BODY tab, tap DELETE CHARACTER.</td><td>The DELETE EVERYTHING? dialog opens.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.15"> pass</label><label><input type="checkbox" class="fail" data-step="6.15"> fail</label></span></td><td><textarea class="note" data-step="6.15" rows="2" aria-label="Notes for step 6.15"></textarea></td></tr><tr><td>6.16</td><td>OPTIONAL, DESTRUCTIVE. Tap DELETE.</td><td>CHARACTER shows, as a new install. All data is gone.</td><td><span class="tag old">EXISTS</span></td><td><span class="ctl"><label><input type="checkbox" class="pass" data-step="6.16"> pass</label><label><input type="checkbox" class="fail" data-step="6.16"> fail</label></span></td><td><textarea class="note" data-step="6.16" rows="2" aria-label="Notes for step 6.16"></textarea></td></tr></tbody></table></div>
+<h2>Tap count to the goal</h2>
+<p>Goal: HOME shows START WORKOUT. Start: a fresh install, CHARACTER open. Count: every tap, NEXT buttons included. Sliders and swipes do not count. Assumptions: minimum path; HOME opens on the NEXT UP card; the LET&#39;S GO choice is the plan tapped last.</p>
+<div class="twrap"><table><thead><tr><th>Path</th><th>Taps</th></tr></thead><tbody><tr><td>(a) LET&#39;S GO, no plan choice</td><td>4</td></tr><tr><td>(b) BUILD ME ONE, DONE, LET&#39;S GO</td><td>6</td></tr><tr><td>(c) I HAVE MY OWN, 1 day, 1 exercise via CHALK</td><td>10</td></tr></tbody></table></div>
+<p>Tap order:</p>
+<ul><li>(a) 1 NEXT: CLASS. 2 NEXT: STARTING AREA. 3 NEXT: READY?. 4 LET&#39;S GO!!!.</li><li>(b) 1 to 3 as in (a). 4 BUILD ME ONE. 5 DONE. 6 LET&#39;S GO!!!.</li><li>(c) 1 to 3 as in (a). 4 I HAVE MY OWN. 5 ADD EXERCISE (day 1 is open). 6 a tool in the GEAR RACK. 7 ADD TO DAY. 8 DONE (CHALK). 9 DONE (EDIT PLAN). 10 LET&#39;S GO!!!.</li></ul>
+<p>Notes: in (c) the tool tap opens the exercise selection (tool tap = results). A body-part tap alone only filters.</p>
+<h2>Open points that block a step</h2>
+<ul><li>N4: where PAST SESSIONS opens for COPY A PAST DAY, and where BACK goes. Blocks 3.9 and 3.13.</li><li>N6: DONE in CHALK after ADD TO TODAY on HOME. The owner wants HOME; the app shows the workout cards. Blocks 3.8.</li><li>CANCEL assumption (notes 1d): CANCEL shows at 0 sets, asks nothing, and the moves leave Today. This is not the owner&#39;s words. Blocks 4.4, 4.5 and 4.8.</li><li>N5 (part): what the cancel of the READ IT confirm does. Blocks 2.21.</li></ul>
+</div>
+<script>
+(function () {
+  var PREFIX = 'pumplex-check-';
+  var passes = Array.prototype.slice.call(document.querySelectorAll('input.pass'));
+  var fails = Array.prototype.slice.call(document.querySelectorAll('input.fail'));
+  var counts = document.getElementById('counts');
+  var resetBtn = document.getElementById('reset');
+  var total = passes.length;
+
+  function keyOf(box) {
+    return PREFIX + box.getAttribute('data-step') + (box.classList.contains('pass') ? '-pass' : '-fail');
+  }
+  function save(box) {
+    try {
+      if (box.checked) localStorage.setItem(keyOf(box), '1');
+      else localStorage.removeItem(keyOf(box));
+    } catch (e) {}
+  }
+  function paintRow(row) {
+    if (!row) return;
+    var p = row.querySelector('input.pass');
+    var f = row.querySelector('input.fail');
+    row.classList.toggle('row-pass', !!(p && p.checked));
+    row.classList.toggle('row-fail', !!(f && f.checked));
+  }
+  function refresh() {
+    var p = passes.filter(function (b) { return b.checked; }).length;
+    var f = fails.filter(function (b) { return b.checked; }).length;
+    counts.textContent = 'PASS ' + p + ' \u00B7 FAIL ' + f + ' \u00B7 LEFT ' + (total - p - f);
+  }
+
+  // Restore saved boxes. Pass and fail of one step never both stay on.
+  passes.concat(fails).forEach(function (box) {
+    var on = false;
+    try { on = localStorage.getItem(keyOf(box)) === '1'; } catch (e) {}
+    if (on) box.checked = true;
+  });
+  passes.forEach(function (p) {
+    var row = p.closest('tr');
+    var f = row ? row.querySelector('input.fail') : null;
+    if (p.checked && f && f.checked) { f.checked = false; save(f); }
+  });
+  document.querySelectorAll('tr').forEach(paintRow);
+  refresh();
+
+  document.addEventListener('change', function (ev) {
+    var box = ev.target;
+    if (!box || !box.classList) return;
+    if (!box.classList.contains('pass') && !box.classList.contains('fail')) return;
+    var row = box.closest('tr');
+    if (box.checked && row) {
+      var twin = row.querySelector(box.classList.contains('pass') ? 'input.fail' : 'input.pass');
+      if (twin && twin.checked) { twin.checked = false; save(twin); }
+    }
+    save(box);
+    paintRow(row);
+    refresh();
+  });
+
+  var notes = Array.prototype.slice.call(document.querySelectorAll('textarea.note'));
+  var copyBtn = document.getElementById('copy');
+
+  function noteKey(area) {
+    return PREFIX + area.getAttribute('data-step') + '-note';
+  }
+  notes.forEach(function (area) {
+    try {
+      var saved = localStorage.getItem(noteKey(area));
+      if (saved) area.value = saved;
+    } catch (e) {}
+    area.addEventListener('input', function () {
+      try {
+        if (area.value) localStorage.setItem(noteKey(area), area.value);
+        else localStorage.removeItem(noteKey(area));
+      } catch (e) {}
+    });
+  });
+
+  function resultLines() {
+    var lines = ['PUMPLEX check results'];
+    notes.forEach(function (area) {
+      var row = area.closest('tr');
+      var p = row ? row.querySelector('input.pass') : null;
+      var f = row ? row.querySelector('input.fail') : null;
+      var note = area.value.replace(/\r?\n|\r/g, ' ').trim();
+      var mark = f && f.checked ? 'FAIL' : (p && p.checked ? 'PASS' : '');
+      if (!mark && !note) return;
+      lines.push(area.getAttribute('data-step') + ' ' + (mark || 'NOTE') + (note ? ' - ' + note : ''));
+    });
+    if (lines.length === 1) lines.push('No marks yet.');
+    return lines.join('\n');
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function showCopied() {
+    if (!copyBtn) return;
+    copyBtn.textContent = 'COPIED';
+    setTimeout(function () { copyBtn.textContent = 'COPY RESULTS'; }, 2000);
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var text = resultLines();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopied, function () {
+          fallbackCopy(text);
+          showCopied();
+        });
+      } else {
+        fallbackCopy(text);
+        showCopied();
+      }
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      if (!window.confirm('Clear all pass and fail marks and all notes?')) return;
+      passes.concat(fails).forEach(function (b) { b.checked = false; });
+      notes.forEach(function (area) { area.value = ''; });
+      try {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k.indexOf(PREFIX) === 0) keys.push(k);
+        }
+        keys.forEach(function (k) { localStorage.removeItem(k); });
+      } catch (e) {}
+      document.querySelectorAll('tr').forEach(paintRow);
+      refresh();
+    });
+  }
+})();
+</script>
+</body>
+</html>
