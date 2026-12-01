@@ -229,6 +229,30 @@ void main() {
     expect(store.questOptions.first.id, days[1].id);
   });
 
+  test('UNDO (D155): the newest set of any move goes, in the order logged; the order survives a restart', () {
+    final store = open();
+    startWorkout(store, [ids[0], ids[1]]);
+    store.addSet(ids[0]);
+    store.addSet(ids[1]);
+    store.addSet(ids[0]);
+    store.addSet(ids[1]);
+    expect(store.openSession!.setOrder, [ids[0], ids[1], ids[0], ids[1]]);
+    expect(store.newestSetId, ids[1]);
+    // A restart (or a visit to PROFILE) keeps the order: it is saved.
+    final again = open();
+    expect(again.newestSetId, ids[1]);
+    expect(again.undoNewestSet(), ids[1]);
+    expect(again.undoNewestSet(), ids[0]);
+    expect((again.setsToday(ids[0]), again.setsToday(ids[1])), (1, 1));
+    expect(again.openSession!.setOrder, [ids[0], ids[1]]);
+    // The hold on one card takes that card's last set, and the order follows.
+    again.removeSet(ids[0]);
+    expect(again.openSession!.setOrder, [ids[1]]);
+    expect(again.undoNewestSet(), ids[1]);
+    expect(again.undoNewestSet(), isNull);
+    expect(again.started, isTrue); // UNDO never ends the session
+  });
+
   test('two sessions on one day are two rows of PAST SESSIONS, newest first', () {
     final store = open();
     startWorkout(store, [ids[0]], {ids[0]: 1});

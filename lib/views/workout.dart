@@ -1,6 +1,6 @@
 // The workout (design demo screen 08), with the owner's
-// rules (docs/decisions.md): one session per calendar day, so there is NO
-// I WORKED button and NO clock (D6, D7).
+// rules (docs/decisions.md): a workout is a session from START WORKOUT to
+// FINISH or CANCEL (D150); there is NO I WORKED button and NO clock (D7).
 //
 // One card, like the starting-area card (D48):
 // - The world on top: the area scene (design PNG layers,
@@ -111,22 +111,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Color? _burstColor;
   int _hitRun = 0;
 
-  /// The UNDO chip shows [undoSeconds] s after a set, for the card [_chipId].
-  static const undoSeconds = 5;
-  Timer? _chipTimer;
-  String? _chipId;
-
-  @override
-  void dispose() {
-    _chipTimer?.cancel();
-    super.dispose();
-  }
-
-  void _hideChip() {
-    _chipTimer?.cancel();
-    _chipTimer = null;
-    if (_chipId != null) _chipId = null;
-  }
+  /// The UNDO chip (D155): one chip, with no timer, on the card of the move
+  /// that has the newest set of the open session ([LogStore.newestSetId]).
+  /// It is saved state, so it stays after PROFILE and a restart.
+  bool _chipOn(TodayEntry? e) => e != null && _store.newestSetId == e.id;
 
   /// The carousel (D82), refreshed on every build: on an empty Today the
   /// COPY A PAST DAY card (if a past day has cards) and the OPEN CHALK card
@@ -196,12 +184,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 ? p.lime
                 : null;
     HapticFeedback.lightImpact();
-    _chipTimer?.cancel();
-    _chipTimer = Timer(const Duration(seconds: undoSeconds), () {
-      if (mounted) setState(_hideChip);
-    });
     setState(() {
-      _chipId = e.id;
       _keep(e.id);
       _burst = text;
       _burstMuted = muted;
@@ -210,16 +193,24 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// Takes back the last set of the exercise on the card.
+  /// Takes back the last set of the exercise on the card (the hold on the
+  /// world, the tap on the set count).
   void _undo() {
     final e = _current;
     if (e == null) return;
     HapticFeedback.mediumImpact();
     widget.onRemove(e.id);
-    setState(() {
-      _burst = null; // undo has no effect animation
-      _hideChip();
-    });
+    setState(() => _burst = null); // undo has no effect animation
+  }
+
+  /// The UNDO chip (D155): takes back the newest set of the open session,
+  /// of any move.
+  void _undoNewest() {
+    final id = _store.newestSetId;
+    if (id == null) return;
+    HapticFeedback.mediumImpact();
+    widget.onRemove(id);
+    setState(() => _burst = null);
   }
 
   /// The star saves the exercise shown (D72), not the card.
@@ -291,7 +282,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     _store.cancelWorkout();
     setState(() {
       _burst = null;
-      _hideChip();
       _seenPick = null;
       _currentKey = switch (from) {
         SessionFrom(kind: 'plan', :final planDayId?) => '$_questPrefix$planDayId',
@@ -614,8 +604,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                       label: tn('sets', sets),
                       sets: sets,
                       pulse: _hitRun,
-                      chip: _chipId != null && _chipId == _current?.id,
+                      chip: _chipOn(_current),
                       onUndo: _undo,
+                      onChip: _undoNewest,
                     )),
                   ),
                 ),
@@ -683,12 +674,15 @@ class _RenderTapSlop extends RenderProxyBox {
 /// while [chip] is true: it takes the same set back. The chip is fitted to the
 /// width of the count, so the dots and + CHALK never move.
 class _CountSlot extends StatelessWidget {
-  const _CountSlot({required this.label, required this.sets, required this.pulse, required this.chip, required this.onUndo});
+  const _CountSlot({required this.label, required this.sets, required this.pulse, required this.chip, required this.onUndo, required this.onChip});
 
   final String label;
   final int sets, pulse;
   final bool chip;
   final VoidCallback onUndo;
+
+  /// The chip: the newest set of the session, of any move (D155).
+  final VoidCallback onChip;
 
   @override
   Widget build(BuildContext context) {
@@ -749,7 +743,7 @@ class _CountSlot extends StatelessWidget {
                             key: const ValueKey('undo-chip'),
                             shift: 1,
                             haptic: false,
-                            onTap: onUndo,
+                            onTap: onChip,
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Container(
