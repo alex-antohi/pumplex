@@ -62,8 +62,9 @@ class WorkoutView extends StatefulWidget {
   /// COMPLETE QUEST tap in the dots row (null: no button).
   final VoidCallback? onCompleteQuest;
 
-  /// EDIT PLAN on a plan quest card. Null: no button.
-  final VoidCallback? onEditPlan;
+  /// EDIT PLAN on a plan quest card; gets the plan day of the card (D149) or
+  /// null. Null: no button.
+  final ValueChanged<String?>? onEditPlan;
 
   final Rect stage;
   final LogStore store;
@@ -318,7 +319,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // With no plan, the no-plan cards offer MAKE A PLAN: a lifter who set
     // up before plans existed never sees the setup question (D123).
     // A plan with only empty days: the same cards, the link stays EDIT PLAN.
-    final makePlan = store.questOptions.isEmpty ? widget.onEditPlan : null;
+    final makePlan = store.questOptions.isEmpty && widget.onEditPlan != null ? () => widget.onEditPlan!(null) : null;
     final makeLabel = store.plan == null ? t('today.quest.makePlan') : null;
     // NO PLAN (D142): no moves; its button opens ADD EXERCISE.
     if (key == _noPlanKey) {
@@ -353,7 +354,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       title: planDayLabel(d, store.plan),
       moves: of(store.questTemplate(d)),
       onAccept: () => _accept(key),
-      onEditPlan: widget.onEditPlan,
+      onEditPlan: widget.onEditPlan == null ? null : () => widget.onEditPlan!(d.id),
     );
   }
 

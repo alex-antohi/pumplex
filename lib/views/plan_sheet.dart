@@ -25,7 +25,7 @@ import 'workout.dart' show cardIconInk;
 /// when the lifter removes every day (the caller turns it into
 /// `setPlan(null)`, D129); null when nothing changed. It never saves: the
 /// caller does.
-Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial}) async {
+Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial, String? openDay}) async {
   final p = Pal.of(context);
   Plan? changed; // the last change, kept for a close without DONE
   final done = await showModalBottomSheet<Plan>(
@@ -33,7 +33,7 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial
     isScrollControlled: true,
     backgroundColor: p.bg,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
-    builder: (_) => PlanSheet(store: store, initial: initial ?? store.plan, onChanged: (plan) => changed = plan),
+    builder: (_) => PlanSheet(store: store, initial: initial ?? store.plan, openDay: openDay, onChanged: (plan) => changed = plan),
   );
   return done ?? changed;
 }
@@ -41,8 +41,8 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial
 /// Opens the PLAN sheet and saves the result: DONE or a close after a
 /// change sets the plan (no days: no plan); a close with no change changes
 /// nothing.
-Future<void> editPlan(BuildContext context, LogStore store) async {
-  final plan = await showPlanSheet(context, store);
+Future<void> editPlan(BuildContext context, LogStore store, {String? openDay}) async {
+  final plan = await showPlanSheet(context, store, openDay: openDay);
   if (plan == null) return;
   store.setPlan(plan.days.isEmpty ? null : plan);
 }
@@ -59,10 +59,14 @@ String? _lastOpenDay;
 void forgetPlanOpenDay() => _lastOpenDay = null;
 
 class PlanSheet extends StatefulWidget {
-  const PlanSheet({super.key, required this.store, this.initial, this.onChanged});
+  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.onChanged});
 
   final LogStore store;
   final Plan? initial;
+
+  /// The plan day to open expanded (D149: from a HOME card); the others
+  /// stay collapsed. Null: the day that was open last.
+  final String? openDay;
 
   /// Gets the plan after each change.
   final ValueChanged<Plan>? onChanged;
@@ -85,7 +89,8 @@ class _PlanSheetState extends State<PlanSheet> {
       _openId = first.id;
     } else {
       _days = List.of(d);
-      if (d.any((x) => x.id == _lastOpenDay)) _openId = _lastOpenDay;
+      final want = widget.openDay ?? _lastOpenDay;
+      if (d.any((x) => x.id == want)) _openId = want;
     }
   }
 
@@ -512,6 +517,19 @@ class _PasteSheetState extends State<_PasteSheet> {
     super.dispose();
   }
 
+  /// USE THIS PLAN (D146): the shared confirm dialog asks every time (also
+  /// with an empty plan). No: this sheet stays open and nothing changes.
+  Future<void> _use(List<PlanDay> days) async {
+    final ok = await confirmRemove(context,
+        title: t('summary.planReplace'),
+        detail: t('summary.planReplaceDetail'),
+        yes: t('summary.planReplaceYes'),
+        keep: t('summary.planReplaceNo'),
+        keyPrefix: 'plan-confirm');
+    if (!ok || !mounted) return;
+    Navigator.pop(context, days);
+  }
+
   void _readIt() => setState(() => _read = parsePlanText(_ctl.text, fits: widget.store.fitsMyGear));
 
   List<PlanDay> _toDays(List<PastedDay> read) {
@@ -620,10 +638,17 @@ class _PasteSheetState extends State<_PasteSheet> {
                       const SizedBox(height: 10),
                       BrutalButton(
                         key: const ValueKey('paste-use'),
-                        onTap: () => Navigator.pop(context, days),
+                        onTap: () => _use(days),
                         child: Text(t('summary.planUse'), textAlign: TextAlign.center),
                       ),
                     ],
+                    const SizedBox(height: 10),
+                    BrutalButton(
+                      key: const ValueKey('paste-back'),
+                      color: p.violet,
+                      onTap: () => Navigator.pop(context),
+                      child: Text(t('nav.back'), textAlign: TextAlign.center),
+                    ),
                   ],
                 ),
               ],

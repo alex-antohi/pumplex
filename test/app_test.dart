@@ -1114,6 +1114,17 @@ void main() {
     await t.tap(find.text('NEXT: READY?'));
     await _frames(t);
     expect(find.text('SWEAT MODE'), findsOneWidget);
+    // The rows have no pencil (D158): BACK changes a value and keeps the others.
+    await t.tap(find.text('BACK'));
+    await _frames(t, 10);
+    expect(find.text('GAINSGARD KEEP'), findsOneWidget);
+    await t.tap(find.text('NEXT: READY?'));
+    await _frames(t);
+    // A plan choice first (D147): BUILD ME ONE, then DONE in its sheet.
+    await t.tap(find.byKey(const ValueKey('plan-build')));
+    await _frames(t, 12);
+    await t.tap(find.byKey(const ValueKey('plan-done')));
+    await _frames(t, 12);
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)

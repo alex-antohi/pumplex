@@ -45,7 +45,8 @@ Future<LogStore> _store({bool profile = true}) async {
 }
 
 /// Opens the sheet over a bare app; [result] gets what it returns.
-Future<void> _open(WidgetTester t, LogStore store, {Plan? initial, double scale = 1, void Function(Plan?)? result}) async {
+Future<void> _open(WidgetTester t, LogStore store,
+    {Plan? initial, double scale = 1, void Function(Plan?)? result, String? openDay}) async {
   await t.pumpWidget(MaterialApp(
     theme: pumplexTheme(Brightness.light),
     builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
@@ -55,7 +56,7 @@ Future<void> _open(WidgetTester t, LogStore store, {Plan? initial, double scale 
           child: ElevatedButton(
             key: const ValueKey('open'),
             onPressed: () async {
-              final r = await showPlanSheet(context, store, initial: initial);
+              final r = await showPlanSheet(context, store, initial: initial, openDay: openDay);
               result?.call(r);
             },
             child: const Text('open'),
@@ -169,6 +170,10 @@ void main() {
     await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
     await _tap(t, 'paste-read');
     await _tap(t, 'paste-use');
+    // D146: the confirm shows also with an empty plan.
+    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('plan-confirm-confirm')));
+    await _frames(t, 6);
     expect(find.byKey(const ValueKey('plan-day-0')), findsOneWidget);
     await _trash(t, 'plan-remove-0');
     await _done(t);
@@ -193,6 +198,7 @@ void main() {
     expect(find.text('NOT FOUND:'), findsOneWidget);
     expect(find.text('xyzzy nonsense move'), findsOneWidget);
     await _tap(t, 'paste-use');
+    await _tap(t, 'plan-confirm-confirm');
     expect(find.text('2 MOVES'), findsNWidgets(2));
     await _done(t);
     expect(got!.days, hasLength(2));
@@ -200,6 +206,73 @@ void main() {
     expect(got!.days.map((d) => d.name), ['PUSH DAY', 'PULL DAY']);
     expect(got!.days.map((d) => d.kind), ['push', 'pull']);
     expect(got!.days.map((d) => d.id).toSet(), hasLength(2));
+  });
+
+  testWidgets('paste: USE THIS PLAN asks first; NO keeps the paste sheet open and the plan as it was (D146)', (t) async {
+    _phone(t);
+    final store = await _store();
+    Plan? got;
+    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'full')]), result: (p) => got = p);
+    await _tap(t, 'plan-paste');
+    await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
+    await _tap(t, 'paste-read');
+    await _tap(t, 'paste-use');
+    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsOneWidget);
+    expect(find.text('THIS REPLACES YOUR PLAN.'), findsOneWidget);
+    await _tap(t, 'plan-confirm-cancel');
+    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
+    expect(find.byKey(const ValueKey('paste-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey('paste-use')), findsOneWidget);
+    await _tap(t, 'paste-use');
+    await _tap(t, 'plan-confirm-confirm');
+    expect(find.byKey(const ValueKey('paste-sheet')), findsNothing);
+    await _done(t);
+    expect(got!.days, hasLength(1));
+    expect(got!.days.first.name, 'PUSH DAY');
+  });
+
+  testWidgets('paste: BACK closes the paste sheet, the unsaved changes stay (D146)', (t) async {
+    _phone(t);
+    final store = await _store();
+    Plan? got;
+    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'full')]), result: (p) => got = p);
+    await _tap(t, 'plan-add');
+    await _tap(t, 'plan-paste');
+    await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
+    await _tap(t, 'paste-read');
+    await _tap(t, 'paste-back');
+    expect(find.byKey(const ValueKey('paste-sheet')), findsNothing);
+    expect(find.byKey(const ValueKey('plan-day-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-day-2')), findsNothing);
+    await _done(t);
+    expect(got!.days, hasLength(2));
+    expect(got!.days.first.kind, 'full');
+  });
+
+  testWidgets('paste: READ IT with random text still says nothing was found', (t) async {
+    _phone(t);
+    final store = await _store();
+    await _open(t, store);
+    await _tap(t, 'plan-paste');
+    await t.enterText(find.byKey(const ValueKey('paste-field')), 'qwerty zxcvb\nasdfgh\n');
+    await _tap(t, 'paste-read');
+    expect(find.byKey(const ValueKey('paste-nothing')), findsOneWidget);
+    expect(find.byKey(const ValueKey('paste-use')), findsNothing);
+  });
+
+  testWidgets('openDay: only that day shows its moves, the others are collapsed (D149)', (t) async {
+    _phone(t);
+    final store = await _store();
+    await _open(t, store,
+        initial: Plan(const [
+          PlanDay(id: 'd1', kind: 'push', exercises: ['Barbell_Squat']),
+          PlanDay(id: 'd2', kind: 'pull', exercises: ['Barbell_Squat']),
+          PlanDay(id: 'd3', kind: 'legs', exercises: ['Barbell_Squat']),
+        ]),
+        openDay: 'd2');
+    expect(find.byKey(const ValueKey('plan-add-move-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-add-move-0')), findsNothing);
+    expect(find.byKey(const ValueKey('plan-add-move-2')), findsNothing);
   });
 
   /// The first CHALK "+" on the screen (CHALK opened with words, so it
@@ -346,10 +419,54 @@ void main() {
       return store;
     }
 
-    testWidgets('BUILD ME ONE (default): GO saves the starter cycle, Today gets day 1', (t) async {
+    testWidgets('READY rows have no pencil and no tap; the four rows show (D158)', (t) async {
+      await toSummary(t);
+      for (final l in ['CLASS', 'GEAR', 'DIFFICULTY', 'AREA']) {
+        expect(find.text(l), findsOneWidget);
+      }
+      expect(find.byWidgetPredicate((w) => w is PxIcon && w.id == 'edit'), findsNothing);
+      final before = find.text("LET'S GO!!!");
+      await t.tap(find.text('CLASS'));
+      await _frames(t, 12);
+      expect(before, findsOneWidget); // still on READY
+      expect(find.text('GOT A PLAN?'), findsOneWidget);
+    });
+
+    testWidgets("LET'S GO!!! with no plan choice stays on READY and says so; BUILD ME ONE then leaves (D147)", (t) async {
+      final store = await toSummary(t);
+      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
+      await t.tap(find.text("LET'S GO!!!"));
+      await _frames(t, 20);
+      expect(find.text('GOT A PLAN?'), findsOneWidget);
+      expect(find.byKey(const ValueKey('summary-need-choice')), findsOneWidget);
+      expect(find.text('PICK BUILD ME ONE OR I HAVE MY OWN FIRST.'), findsOneWidget);
+      expect(store.profile, isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('profile_v1'), isNull);
+      await _tap(t, 'plan-build');
+      await _done(t);
+      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
+      await t.tap(find.text("LET'S GO!!!"));
+      await _frames(t, 40);
+      expect(store.profile, isNotNull);
+    });
+
+    testWidgets('I HAVE MY OWN with no exercise counts as a choice (D147)', (t) async {
+      final store = await toSummary(t);
+      await _tap(t, 'plan-own');
+      await _done(t);
+      await t.tap(find.text("LET'S GO!!!"));
+      await _frames(t, 40);
+      expect(store.profile, isNotNull);
+      expect(store.todayIds, isEmpty);
+    });
+
+    testWidgets('BUILD ME ONE: GO saves the starter cycle', (t) async {
       final store = await toSummary(t);
       expect(find.text('GOT A PLAN?'), findsOneWidget);
       expect(t.getSize(find.byKey(const ValueKey('plan-build'))).height, greaterThanOrEqualTo(44));
+      await _tap(t, 'plan-build');
+      await _done(t);
       await t.tap(find.text("LET'S GO!!!"));
       await _frames(t, 40);
       final prof = store.profile!;
