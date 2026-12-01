@@ -313,7 +313,7 @@ Reading note: the cards in the HOME group are the cards of one screen; the user 
 | COPY A PAST DAY card | (the card) | none | NEW | C6. Remove the card from HOME. It is not in the diagram. Seen on the phone, 1 Dec 2026: it is the third card, with the title TODAY IS EMPTY, the text "Copy a past day, or add exercises.", a left and a right arrow around a date (for example MON 30 NOV), the moves of that day, the button COPY 2 CARDS (the number follows the day) and the small text "CARDS ONLY, NOT THE SETS.". The left arrow goes to the older day. |
 | Move card | log a set | Move card | EXISTS | Minus and plus on KG and REPS. A tap on a number opens the keypad sheet (OK). A tap on the object in the scene gives +1 set and XP. A hold gives -1 set. A level up shows a LEVEL card that closes by itself. Seen on the phone, 1 Dec 2026: minus and plus change the open set (SET 3, the pip showed 2.5x and the count stayed 3 SETS); the tap on the object added set 4, XP went 140 to 158, the counter in the scene went 03 to 04, and the UNDO chip showed. The keypad sheet has the digits, a dot, DEL and OK, and shows the value with KG or REPS; a tap outside it closes it with no change (T3). |
 | Move card | UNDO chip, set pips, n SETS tag | Move card | EXISTS | U4, U5. Seen on the phone, 1 Dec 2026: after a set the dots row shows the tag "4 SETS" and a chip with an arrow and UNDO. A tap on UNDO takes back the newest set: XP went back to 140 and the tag to 3 SETS. The strip above KG and REPS has one pip per set, for example "1 . --x--" and "3 . 2.5x--"; the open set is marked. The chip shows for 5 seconds (from the code). A tap on a pip picks the set to edit (from the code, not seen). |
-| Move card | UNDO chip | Move card | NEW | C22 (the owner's answer to Q29, 1 Dec 2026). The chip stays visible next to the set; it does not go away after 5 seconds. A tap undoes the set. There is one chip; it undoes the newest set only (the owner, Q33, 1 Dec 2026). |
+| Move card | UNDO chip | Move card | NEW | C22 (the owner's answer to Q29, 1 Dec 2026). The chip stays visible next to the set; it does not go away after 5 seconds. A tap undoes the set. The chip shows on every card that has a set; a tap undoes the last set of that card (the owner, Q45, 1 Dec 2026; this replaces Q33). |
 | Move card | hold minus or plus | Move card | EXISTS | T6. Seen on the phone, 1 Dec 2026: a hold of about 2 seconds on the KG plus took the weight from empty to 45. |
 | Move card | tap a small animal in the scene | Move card | EXISTS | U14. Seen in part on the phone, 1 Dec 2026: a small animal shows in the scene and was tapped. The effect (it moves faster, `lib/views/area_life.dart` 782) cannot be judged from a still picture. |
 | Move card | a set raises the level | LEVEL UP card | EXISTS | U1. Seen on the phone, 1 Dec 2026: the screen dims and a pink card shows LEVEL 12 with one line of text under it. It closes by itself after a few seconds. The set that raised the level also showed CRITICAL! and a bigger XP number in the scene. |
@@ -653,7 +653,7 @@ Do not change anything else. Reuse the components named in the diagrams. The num
 16. CANCELLED. It was: FORGE ANOTHER opens the first CHALK screen. The owner removed the FORGE ANOTHER button (Q32). See item 19.
 17. C17: LET'S GO!!! needs a plan choice (D1).
     - Files: `lib/views/setup.dart` (`SummaryView`), `lib/main.dart` (`_finishSetup`), the i18n files.
-    - Done: on READY, LET'S GO!!! with neither BUILD ME ONE nor I HAVE MY OWN chosen does not leave the setup. It tells the user to pick one of the two. I HAVE MY OWN counts as a choice also when the user added no exercise; HOME then shows the NO PLAN card.
+    - Done: on READY, LET'S GO!!! with neither BUILD ME ONE nor I HAVE MY OWN chosen does not leave the setup. It tells the user to pick one of the two. I HAVE MY OWN counts as a choice as soon as the user opens it, also when he closes it with no DONE and adds no exercise (the owner, Q34 and Q49); HOME then shows the NO PLAN card.
 18. C18: CHALK from the swap icon opens with the words of the swapped exercise (D4).
     - Files: `lib/views/exercise_edit.dart` (the swap), `lib/views/chalk.dart`.
     - Done: a tap on the swap icon opens CHALK with the body part, tool or move of the exercise that is swapped already picked. All other opens of CHALK have nothing picked (item 2).
@@ -668,7 +668,7 @@ Do not change anything else. Reuse the components named in the diagrams. The num
     - Done: after LOAD BACKUP the workout shows only the cards of the backup. The cause is known: `importBackup` never clears the saved cards of the current workout (`docs/data-schema.md` 7.6).
 22. C22: the UNDO chip stays visible (D3).
     - Files: `lib/views/workout.dart` (`_CountSlot`, the undo timer).
-    - Done: the UNDO chip does not go away after 5 seconds. It stays next to the set. There is one chip; a tap undoes the newest set.
+    - Done: the UNDO chip does not go away after 5 seconds. It stays next to the set. Changed by the owner on 1 Dec 2026 (Q45): the chip shows on every card that has a set, and a tap undoes the last set of that card.
 23. C23: no WORKOUT DONE tag on HOME (D3).
     - Files: `lib/views/quest_done.dart` (the tag), `lib/views/workout.dart`.
     - Done: after FINISH and the confirm, HOME is in the state "workout not started" and shows no WORKOUT DONE tag. Build it with item 15.
@@ -711,3 +711,5 @@ Answers to Q21 to Q30 (the owner, 1 Dec 2026, in the answer page): see screenmap
 Answers to Q31 to Q34 (the owner, 1 Dec 2026): see screenmap/check-results.md, section 12, and items 17, 19 and 22. Q35 to Q37 are answered too (check-results.md, section 13). Q38 is answered too (section 14). No question is open.
 
 The four points of the data design are answered (Q40 to Q43, check-results.md section 16, docs/data-schema.md 7.9): PAST SESSIONS shows only finished workouts; LEVEL UP shows again after a CANCEL; the LAST TIME card shows the newest workout finished before today; on the day of the update a running second workout stays open with all the sets of that day. No question is open.
+
+Answers to Q44 to Q51 (the owner, 1 Dec 2026, after the build): see screenmap/check-results.md, section 17. Two change the build: the UNDO chip is on every card and undoes the last set of that card (item 22); opening I HAVE MY OWN is a plan choice (item 17). The others confirm what was built. Bug B1 (MELT) is not to be fixed.
