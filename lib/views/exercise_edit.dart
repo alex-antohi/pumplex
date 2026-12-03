@@ -178,14 +178,14 @@ class ExerciseEditSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            // All axes and values of the group, whatever is selected: the
-            // rows never change (not axesFor, which hides rows by equipment).
-            if (full.axes.isNotEmpty)
+            // The rows of the selected tool (R2 of the variation fixes): an
+            // axis with one value for the tool is hidden.
+            if (full.axesFor(entry.exercise) case final axes when axes.isNotEmpty)
               LayoutBuilder(
                 builder: (context, c) => ModChips(
                   g: entry.card,
                   v: entry.exercise,
-                  axes: full.axes,
+                  axes: axes,
                   width: c.maxWidth,
                   onPick: (x) => onPick(store.useVariant(x).id),
                 ),
@@ -266,7 +266,7 @@ class ModChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final flow = ChipFlow.of(context, axes, width, oneGroupPerLine: true);
+    final flow = ChipFlow.of(context, axes, width, oneGroupPerLine: true, v: v);
     Widget segment(ChipSegment s) {
       final (axis, values) = axes[s.group];
       return Wrap(
@@ -281,7 +281,7 @@ class ModChips extends StatelessWidget {
             _chip(
               p,
               'mod-${axis.id}-${value ?? 'none'}',
-              ChipFlow.chipText(axis, value),
+              ChipFlow.chipText(axis, value, v),
               selected: v.mods[axis.id] == value,
               onTap: () => onPick(chipVariant(g, v, axis.id, value, look: I18n.instance.lookup)),
             ),

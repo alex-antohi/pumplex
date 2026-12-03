@@ -42,7 +42,7 @@ void main() {
 
   test('every frozen id is in the list or an alias of an exercise in it', () {
     final frozen = File('tools/frozen_ids.txt').readAsLinesSync().map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
-    expect(frozen.length, 527);
+    expect(frozen.length, 592); // the variation fixes froze the 65 ids and aliases of the list before them
     for (final id in frozen) {
       expect(exerciseCatalog.byId[exerciseCatalog.resolveId(id)], isNotNull, reason: id);
     }
@@ -65,26 +65,30 @@ void main() {
     ]) {
       expect(exerciseCatalog.resolveId(old), plain, reason: old);
     }
-    final banded = {for (final e in exerciseCatalog.all) if (e.mods['bands'] != null || e.mods['chains'] != null) e.base};
+    // Bands and Chains are values of Load since the variation fixes (R3).
+    final banded = {for (final e in exerciseCatalog.all) if (e.mods['load'] == 'Bands' || e.mods['load'] == 'Chains') e.base};
     expect(banded, {'Bench Press', 'Squat', 'Deadlift'});
     // The renamed ball variation.
     expect(exerciseCatalog.resolveId('russian twist|medicine ball'), 'russian twist|ball');
-    // The jump cards: every old lift is a chip of a new card; old card keys follow.
+    // The jump cards: every old lift is a chip of a new card; old card keys
+    // follow. The Jump card (Q6 of the variation fixes) took the box, tuck,
+    // star and rocket jumps and the lateral bound.
     for (final (id, card) in [
-      ('Freehand_Jump_Squat', 'jump squat'), ('Weighted_Jump_Squat', 'jump squat'), ('Knee_Tuck_Jump', 'jump squat'),
-      ('Star_Jump', 'jump squat'), ('Rocket_Jump', 'jump squat'), ('Front_Box_Jump', 'jump squat'),
+      ('Freehand_Jump_Squat', 'jump squat'), ('Weighted_Jump_Squat', 'jump squat'), ('Knee_Tuck_Jump', 'jump'),
+      ('Star_Jump', 'jump'), ('Rocket_Jump', 'jump'), ('Front_Box_Jump', 'jump'),
       ('Split_Jump', 'jumping lunge'), ('Scissors_Jump', 'jumping lunge'),
-      ('Standing_Long_Jump', 'long jump'), ('Lateral_Bound', 'long jump'),
+      ('Standing_Long_Jump', 'long jump'), ('Lateral_Bound', 'jump'),
       ('Fast_Skipping', 'running drill'), ('Carioca_Quick_Step', 'running drill'),
       ('Double_Leg_Butt_Kick', 'running drill'), ('Single_Leg_Butt_Kick', 'running drill'),
     ]) {
       expect(exerciseCatalog.groupKeyOf(id), 'move:$card', reason: id);
     }
-    for (final (old, card) in [('move:star jump', 'jump squat'), ('move:box jump', 'jump squat'), ('move:split jump', 'jumping lunge'),
-      ('move:lateral bound', 'long jump'), ('move:butt kick', 'running drill')]) {
+    for (final (old, card) in [('move:star jump', 'jump'), ('move:box jump', 'jump'), ('move:split jump', 'jumping lunge'),
+      ('move:lateral bound', 'jump'), ('move:butt kick', 'running drill')]) {
       expect(exerciseCatalog.groupKeyOf(old), 'move:$card', reason: old);
     }
-    expect(exerciseCatalog.byKey['move:jump squat']!.variants.length, 6);
+    expect(exerciseCatalog.byKey['move:jump squat']!.variants.length, 2);
+    expect(exerciseCatalog.byKey['move:jump']!.variants.length, 5);
   });
 
   test('D90 step 2: a forged move with the old ball or towel word still loads', () {

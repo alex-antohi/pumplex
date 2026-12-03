@@ -244,6 +244,18 @@ String? chalkToolOf(CatalogExercise e) {
   return e.mods['equip'] != null ? chalkToolOfMod[e.mods['equip']] : chalkToolOfEquipment[equipment];
 }
 
+/// The rack default of card [g] (R1 of the variation fixes): the normal
+/// variant of the card's first ranked tool that is [lit], else of its first
+/// ranked tool, else its first real variant. Made-up variants never.
+CatalogExercise rackDefault(ExerciseGroup g, List<String> lit) {
+  final normals = [for (final v in g.variants) if (v.normal && !v.made) v]
+    ..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
+  return normals.where((v) => lit.contains(chalkToolOf(v))).firstOrNull ??
+      normals.firstOrNull ??
+      g.variants.where((v) => !v.made).firstOrNull ??
+      g.variants.first;
+}
+
 /// Variation [e] fits the [lit] gear (D89): the class mark, no XP effect.
 bool fitsGear(CatalogExercise e, List<String> lit) => lit.contains(chalkToolOf(e));
 
@@ -292,8 +304,10 @@ class ChalkIndex {
 
   /// The cards with an exercise that has every word of [line], each with ALL
   /// its variations (the filter points to the exercise; the lifter picks the
-  /// variation). Inside a card: the variations that match and use lit gear
-  /// first, then the matching ones, then the rest, each part in card order.
+  /// variation). Inside a card: the rack default first when it matches, else
+  /// the matching normal variant of the first ranked lit tool (R1 of the
+  /// variation fixes), then the variations that match and use lit gear,
+  /// then the matching ones, then the rest, each part in card order.
   /// With [lit] gear (D89): the cards whose matching variations use it first,
   /// by gear (the first lit tool they use, in [lit] order; no divider), then
   /// the rest. Then the most common first (D67), then by name.
@@ -308,10 +322,16 @@ class ChalkIndex {
       final keep = [for (final e in g.variants) if (_has(e, line)) e];
       if (keep.isEmpty) continue;
       final mine = [for (final e in keep) if (gear(e) < lit.length) e];
+      final home = rackDefault(g, lit);
+      final normals = [for (final e in keep) if (e.normal) e]..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
+      final head = keep.contains(home)
+          ? home
+          : normals.where((e) => gear(e) < lit.length).firstOrNull ?? (mine.isEmpty ? normals.firstOrNull : null);
       out.add((
         g.only([
-          ...mine,
-          for (final e in keep) if (gear(e) == lit.length) e,
+          ?head,
+          for (final e in mine) if (e != head) e,
+          for (final e in keep) if (gear(e) == lit.length && e != head) e,
           for (final e in g.variants) if (!keep.contains(e)) e,
         ]),
         mine.isEmpty ? lit.length : mine.map(gear).reduce((a, b) => a < b ? a : b),

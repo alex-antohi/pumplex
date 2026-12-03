@@ -226,11 +226,14 @@ void main() {
     // A row on a Today exercise is no preview; another variation of its move is.
     store.selectExercise(ids[0]);
     expect(store.previewId, isNull);
+    // (The CHALK card opens on its rack default since the variation fixes,
+    // R1, so the bench card's first row may be in Today already.)
     final g = bench();
+    final other = g.variants.firstWhere((v) => !store.inToday(v.id) && v.id != g.variants[0].id).id;
     addCard(store, g.variants[0].id);
-    store.selectExercise(g.variants[1].id);
-    expect(store.previewId, g.variants[1].id);
-    expect(store.carousel.last.id, g.variants[1].id);
+    store.selectExercise(other);
+    expect(store.previewId, other);
+    expect(store.carousel.last.id, other);
     // BACK TO TODAY drops a preview.
     store.backToToday();
     expect(store.previewId, isNull);

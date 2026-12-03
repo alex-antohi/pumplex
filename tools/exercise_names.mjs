@@ -4,6 +4,9 @@
 //
 // Keys in assets/i18n/<lang>.json:
 //   move.<base, lower case>   the move's name ("Push-Up", "Flotări")
+//   name.move.<base>.<tool>.<value>  a gym name for that value with one tool
+//                             only ("Trap Bar Deadlift"); the value's part and
+//                             the tool's part are then left out
 //   name.move.<base>.<value>  the move's name for the variations with that
 //                             value ("Chin-Up" for a reverse-grip Pull-Up);
 //                             the value's own part is then left out
@@ -25,6 +28,7 @@
 //                             (legacy names a rule cannot make, for example
 //                             "Treadmill").
 // The equipment part shows only when the move has more than one equipment.
+// No word twice (S2): "Close-Grip Reverse-Grip" is "Close Reverse-Grip".
 import fs from 'node:fs';
 
 /** The agreeing form (index into "a|b|c|d") for a move's grammatical form; no form: 0. */
@@ -38,8 +42,11 @@ export const formIndex = (form) => ({ fs: 1, mp: 2, fp: 3, np: 3 })[form] ?? 0;
 export function composeName(base, mods, equipShown, look) {
   const b = base.toLowerCase();
   const slots = (look('name.order') ?? '').split(' ').filter(Boolean);
-  const moveSlot = slots.find((s) => mods[s] != null && look(`name.move.${b}.${mods[s]}`) != null);
-  const move = (moveSlot && look(`name.move.${b}.${mods[moveSlot]}`)) ?? look(`name.move.${b}`) ?? look(`move.${b}`) ?? base;
+  const toolMove = (s) => look(`name.move.${b}.${mods.equip}.${mods[s]}`);
+  const moveSlot = slots.find((s) => mods[s] != null && (toolMove(s) ?? look(`name.move.${b}.${mods[s]}`)) != null);
+  const toolNamed = moveSlot != null && toolMove(moveSlot) != null;
+  const move = (moveSlot && (toolMove(moveSlot) ?? look(`name.move.${b}.${mods[moveSlot]}`))) ?? look(`name.move.${b}`)
+    ?? look(`move.${b}`) ?? base;
   const form = formIndex(look(`name.form.${b}`));
   const words = [];
   for (const slot of slots) {
@@ -48,7 +55,7 @@ export function composeName(base, mods, equipShown, look) {
       continue;
     }
     const v = mods[slot];
-    if (v == null || slot === moveSlot || (slot === 'equip' && !equipShown)) continue;
+    if (v == null || slot === moveSlot || (slot === 'equip' && (!equipShown || toolNamed))) continue;
     let p = look(`name.${b}.${v}`) ?? look(`name.${slot}.${v}`) ?? look(`name.${v}`) ?? v;
     if (p.includes('|')) {
       const forms = p.split('|');
@@ -56,7 +63,7 @@ export function composeName(base, mods, equipShown, look) {
     }
     if (p) words.push(p);
   }
-  return words.join(' ');
+  return words.join(' ').replace(/(\S+)-Grip (\S+-Grip)/g, '$1 $2');
 }
 
 /** Whether the variations [rows] of one move use more than one equipment. */
@@ -74,7 +81,8 @@ export const variationId = (base, mods) =>
 
 /**
  * Frozen ids (D90): every id of assets/exercises/exercises.json on 25 Nov
- * 2026 (tools/frozen_ids.txt) stays. It is an exercise of [ids], or an
+ * 2026 and on 3 Dec 2026, before the variation fixes, with its aliases
+ * (tools/frozen_ids.txt) stays. It is an exercise of [ids], or an
  * alias in [aliases] (the old id of a merged or removed exercise -> the id
  * that replaces it). Saved sets, favorites and Today point to these ids.
  * Throws when an id is lost or an alias points nowhere.

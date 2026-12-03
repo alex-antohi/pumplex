@@ -1367,6 +1367,8 @@ class _LootCardState extends State<_LootCard> {
 
   CatalogExercise get _v {
     final s = _sel;
+    // No pick: the card's first variation, which the search puts first (the
+    // rack default, R1 of the variation fixes).
     if (s == null) return card.variants.first;
     return card.variants.where((v) => v.id == s.id).firstOrNull ?? (s.made ? s : card.variants.first);
   }
@@ -1376,9 +1378,9 @@ class _LootCardState extends State<_LootCard> {
     final p = Pal.of(context);
     final v = _v;
     final single = card.variants.length == 1;
-    // Every chip of the group, always, and every one open: a combination the
-    // list lacks is made up (R3).
-    final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axes;
+    // The chips of the selected tool (R2 of the variation fixes), every one
+    // open: a combination the list lacks is made up (R3).
+    final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axesFor(v);
     final picked = card.variants.any((x) => store.pickedCard == x.id);
     // For a plan day ([ChalkPick]) "in" is in that day, and no REMOVE here.
     final pick = _ChalkScope.pickOf(context);

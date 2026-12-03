@@ -27,6 +27,18 @@ Set<String> _stems(String s) => {
         if (w.isNotEmpty && !_fill.contains(w)) _syn[w] ?? (w.length > 5 ? w.substring(0, 5) : w),
     };
 
+/// Names the variation fixes changed on purpose (docs/variation-fixes-plan.md),
+/// so the old words may be gone: a default is not in the name (S2: Seated
+/// on a dumbbell press, Lying on the leg curl machine, Kneeling on the high
+/// pulley row), a non-default position is (B4: Standing), merged cards (Q7:
+/// Crossover is Fly), new words (S4: Skipping, Carioca; Q6: Tuck Jump) and
+/// old special names that became search words (R6: Split Jump).
+const _renamed = {
+  'Carioca_Quick_Step', 'Fast_Skipping', 'Cross_Over_-_With_Bands', 'Single-Arm_Cable_Crossover', 'Knee_Tuck_Jump', //
+  'Kneeling_High_Pulley_Row', 'Kneeling_Single-Arm_High_Pulley_Row', 'Lying_Leg_Curls', 'Lying_T-Bar_Row',
+  'Seated_Dumbbell_Press', 'Split_Jump', 'Dumbbell_One-Arm_Shoulder_Press', 'Standing_Dumbbell_Press', 'Standing_Leg_Curl',
+};
+
 /// The id of a grid variation: the move and its modifier values, lower case
 /// (tools/exercise_names.mjs variationId).
 String _variationId(CatalogExercise e) =>
@@ -56,6 +68,7 @@ void main() {
       final e = exerciseCatalog.byId[id];
       expect(e, isNotNull, reason: id); // saved sets and favorites still find it
       expect(exerciseCatalog.groupKeyOf(id), 'move:${e!.base.toLowerCase()}', reason: id);
+      if (_renamed.contains(id)) continue;
       for (final (lang, before) in [('en', old[0]), ('ro', old[1])]) {
         final now = label(id, lang);
         expect(_stems(now).containsAll(_stems(before)), isTrue, reason: '$id $lang: $before -> $now');
@@ -66,7 +79,9 @@ void main() {
     expect(label('Chin-Up', 'en'), 'Chin-Up');
     expect(label('Running_Treadmill', 'ro'), 'Alergare pe bandă');
     expect(label('Seated_Palms-Down_Barbell_Wrist_Curl', 'ro'), 'Extensii încheieturi cu halteră');
-    expect(label('Butterfly', 'en'), 'Butterfly'); // a gym name stays
+    // R6 of the variation fixes: names come from the parts; the old name is a search word.
+    expect(label('Butterfly', 'en'), 'Machine Fly');
+    expect(File('assets/i18n/search_en.json').readAsStringSync().contains('"butterfly"'), isTrue);
     for (final id in ['Running_Treadmill', 'Seated_Palms-Down_Barbell_Wrist_Curl', 'Feet-Elevated_Inverted_Row']) {
       expect(langFiles.values.any((f) => f.contains('"exercise.$id"')), isFalse, reason: id);
     }
@@ -139,7 +154,7 @@ void main() {
     expect(label('dip|bodyweight|band assisted', 'ro'), 'Dips asistate cu bandă');
     expect(label('Incline_Cable_Chest_Press', 'ro'), 'Presă piept înclinată la cablu');
     expect(label('Decline_Crunch', 'ro'), 'Abdomene declinate');
-    expect(label('split squat|barbell|bulgarian', 'ro'), 'Fandări bulgărești cu halteră');
+    expect(label('lunge|barbell|bulgarian split squat', 'ro'), 'Fandări bulgărești cu halteră'); // a Lunge type now (B4, B2)
     // A move word per value: the chin-up of the pull-up grid.
     expect(label('pull-up|bodyweight|weighted|medium grip|reverse grip', 'en'), 'Weighted Chin-Up');
     expect(label('pull-up|bodyweight|weighted|medium grip|reverse grip', 'ro'), 'Tracțiuni supinate cu greutate');
@@ -210,7 +225,9 @@ void main() {
     }
   });
 
-  testWidgets('the EDIT sheet chips are stable: all axes, all values, whatever is selected (Overhead Triceps Extension)', (t) async {
+  // R2 of the variation fixes: the rows are the selected tool's (they were
+  // the same for every tool before).
+  testWidgets('the EDIT sheet chips are the selected tool\'s rows (Overhead Triceps Extension)', (t) async {
     I18n.instance.useJson(langFiles);
     SharedPreferences.setMockInitialValues({});
     final store = LogStore(await SharedPreferences.getInstance());
@@ -228,23 +245,32 @@ void main() {
       ];
     }
 
-    final all = [
-      for (final (axis, values) in g.axes) ...[
-        'mod-row-${axis.id}',
-        for (final v in values) 'mod-${axis.id}-${v ?? 'none'}',
-      ],
-    ];
+    List<String> rows(CatalogExercise v) => [
+          for (final (axis, values) in g.axesFor(v)) ...[
+            'mod-row-${axis.id}',
+            for (final x in values) 'mod-${axis.id}-${x ?? 'none'}',
+          ],
+        ];
     final a = await chips(cable), b = await chips(dumbbell);
-    expect(a.where((k) => !k.startsWith('mod-label-')).toList(), all);
-    expect(b, a);
+    expect(a.where((k) => !k.startsWith('mod-label-')).toList(), rows(cable));
+    expect(b.where((k) => !k.startsWith('mod-label-')).toList(), rows(dumbbell));
+    expect(a, contains('mod-attach-Rope'));
+    expect(b, isNot(contains('mod-attach-Rope')));
+    expect(b, contains('mod-side-One Arm'));
   });
 
+  // A tool chip keeps the lift, not the data values (B1 of the variation
+  // fixes), so only the other chips keep every other value.
   test('every chip of every group is open: it sets its value and keeps every other one (R3)', () {
     for (final g in exerciseCatalog.groups) {
       for (final v in g.variants) {
         for (final (axis, values) in g.axes) {
           for (final value in values) {
             final tgt = chipVariant(g, v, axis.id, value);
+            if (axis.id == 'equip') {
+              expect(tgt.mods['equip'], value, reason: '${g.key} ${v.id} equip=$value');
+              continue;
+            }
             final want = {...v.mods}..remove(axis.id);
             if (value != null) want[axis.id] = value;
             expect(tgt.mods, want, reason: '${g.key} ${v.id} ${axis.id}=$value');

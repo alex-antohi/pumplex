@@ -22,7 +22,8 @@
     "piept",
     "bench",
     "împins cu halteră",
-    "împins cu gantere"
+    "împins cu gantere",
+    "împins înclinat priză neutră"
   ],
   "move.bent-over row": [
     "ramat",
@@ -38,7 +39,8 @@
     "biceps",
     "flexii",
     "curl",
-    "bicepși"
+    "bicepși",
+    "flexii înclinate alternativ"
   ],
   "move.bicycle crunch": [
     "bicicleta",
@@ -67,7 +69,10 @@
     "gambe",
     "pulpe",
     "vârfuri",
-    "presă"
+    "presă",
+    "ridicări pe vârfuri la presă",
+    "ridicări pe vârfuri 1 picior șezând",
+    "ridicări pe vârfuri pe ganteră"
   ],
   "move.calf raise on a dumbbell": [
     "gambe",
@@ -143,7 +148,9 @@
     "îndreptări clasice",
     "bară hexagonală",
     "trap bar",
-    "hex bar"
+    "hex bar",
+    "îndreptări cu bara hexagonală",
+    "îndreptări cu bară hexagonală"
   ],
   "move.deficit deadlift": [
     "îndreptări",
@@ -194,7 +201,9 @@
     "fluturări cu gantere",
     "fluture",
     "piept",
-    "pec deck"
+    "pec deck",
+    "fluturări la aparat",
+    "crossover"
   ],
   "move.front raise": [
     "ridicări în față",
@@ -202,7 +211,9 @@
   ],
   "move.front squat": [
     "genuflexiuni",
-    "genuflexiuni în față"
+    "genuflexiuni în față",
+    "genuflexiuni frontale încrucișate",
+    "genuflexiuni frontale, kettlebell"
   ],
   "move.glute bridge": [
     "fesieri",
@@ -243,7 +254,8 @@
     "ridicări picioare",
     "bară",
     "paralele",
-    "ridicări genunchi"
+    "ridicări genunchi",
+    "ridicări genunchi la paralele"
   ],
   "move.heel touch": [
     "oblici",
@@ -341,13 +353,17 @@
   "move.leg press": [
     "presă",
     "presa",
-    "aparat picioare"
+    "aparat picioare",
+    "presă cu picioare apropiate",
+    "presă cu picioare depărtate"
   ],
   "move.lunge": [
     "fandări",
     "fandare",
     "lunges",
-    "fandări mers"
+    "fandări mers",
+    "fandări pe loc",
+    "fandări bulgărești"
   ],
   "move.lying leg raise": [
     "abdomene",
@@ -382,7 +398,12 @@
   "move.overhead triceps extension": [
     "triceps",
     "extensii",
-    "franceze"
+    "franceze",
+    "extensii peste cap 1 braț șezând",
+    "extensii peste cap în genunchi",
+    "extensii peste cap șezând",
+    "extensii peste cap cu ganteră",
+    "extensii peste cap 1 braț"
   ],
   "move.pallof press": [
     "pallof",
@@ -426,7 +447,8 @@
     "piept"
   ],
   "move.push press": [
-    "împins cu impuls"
+    "împins cu impuls",
+    "push press cu două kettlebell"
   ],
   "move.push-up": [
     "flotare",
@@ -474,7 +496,9 @@
     "îndreptări",
     "deadlift românesc",
     "femurali",
-    "deadlift"
+    "deadlift",
+    "îndreptări cu kettlebell 1 picior",
+    "îndreptări cu picioare întinse"
   ],
   "move.rope crunch": [
     "abdomene la cablu",
@@ -501,7 +525,11 @@
     "împins deasupra capului",
     "presă militară",
     "umeri",
-    "împins umeri"
+    "împins umeri",
+    "presă cu gantere alternativ",
+    "presă militară cu halteră",
+    "presă umeri priză neutră 1 braț",
+    "presă umeri priză neutră"
   ],
   "move.shrug": [
     "trapez",
@@ -520,7 +548,9 @@
     "extensii franceze",
     "french press",
     "extensii triceps culcat",
-    "triceps"
+    "triceps",
+    "skullcrusher priză pronată 1 braț",
+    "skullcrusher priză inversă 1 braț"
   ],
   "move.spider curl": [
     "biceps",
@@ -540,7 +570,11 @@
     "ghemuiri",
     "squat",
     "plie",
-    "sumo"
+    "sumo",
+    "genuflexiuni sumo cu ganteră",
+    "genuflexiuni cu bara pe spate",
+    "genuflexiuni fără greutate",
+    "genuflexiuni sumo"
   ],
   "move.step-up": [
     "urcări",
@@ -559,7 +593,10 @@
   "move.t-bar row": [
     "ramat",
     "ramat la T",
-    "bara T"
+    "bara T",
+    "ramat t-bar cu bară v",
+    "ramat meadows",
+    "ramat landmine"
   ],
   "move.tate press": [
     "triceps"
@@ -623,7 +660,8 @@
   "move.jumping lunge": [
     "fandări sărite",
     "split jump",
-    "sărituri foarfecă"
+    "sărituri foarfecă",
+    "fandări cu săritură"
   ],
   "move.long jump": [
     "săritură în lungime",
@@ -657,5 +695,18 @@
     "front lever",
     "lever",
     "calistenie"
+  ],
+  "move.glute-ham raise": [
+    "glute-ham raise la aparat",
+    "glute ham raise"
+  ],
+  "move.swing": [
+    "swing cu kettlebell",
+    "swing cu ganteră"
+  ],
+  "move.jump": [
+    "sărituri pe ladă",
+    "sărituri stea",
+    "sărituri laterale"
   ]
 }

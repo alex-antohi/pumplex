@@ -1150,7 +1150,7 @@ class ChipFlow {
   /// dp side margins included) with the text styles and the text scale of
   /// [context].
   factory ChipFlow.of(BuildContext context, List<(ModifierAxis, List<String?>)> axes, double areaWidth,
-      {bool oneGroupPerLine = false}) {
+      {bool oneGroupPerLine = false, CatalogExercise? v}) {
     final scaler = MediaQuery.textScalerOf(context);
     final bold = MediaQuery.boldTextOf(context);
     final base = DefaultTextStyle.of(context).style;
@@ -1168,7 +1168,7 @@ class ChipFlow {
     final labels = <String?>[];
     final groups = <ChipGroupSize>[];
     for (final (i, (axis, values)) in axes.indexed) {
-      final texts = [for (final value in values) chipText(axis, value)];
+      final texts = [for (final value in values) chipText(axis, value, v)];
       final name = axisLabel(axis).toUpperCase();
       final label = i == 0 || chipGroupNamesItself(name, texts) ? null : name;
       labels.add(label);
@@ -1183,9 +1183,10 @@ class ChipFlow {
     return ChipFlow(labels, groups, lines, chipFlowHeight(lines.length, header: measure('X', nameStyle).height, chip: chip));
   }
 
-  /// The shown text of chip [value] of [axis] (in capitals, as [PickChip]).
-  static String chipText(ModifierAxis axis, String? value) =>
-      (value == null ? axisNone(axis) : modLabel(value)).toUpperCase();
+  /// The shown text of chip [value] of [axis] on variant [v]'s card (in
+  /// capitals, as [PickChip]; chipLabel).
+  static String chipText(ModifierAxis axis, String? value, [CatalogExercise? v]) =>
+      chipLabel(axis, value, v).toUpperCase();
 }
 /// The CHALK preview card, not in Today: a thin line on top (D82).
 class _TopLine extends StatelessWidget {

@@ -53,22 +53,22 @@ const COMMON = [
   // 4: common.
   [
     'Reverse Fly', 'Upright Row', 'Chest Press', 'Inverted Row', 'Front Raise', 'Glute Bridge', 'Triceps Kickback',
-    'Crossover', 'Step-Up', 'Russian_Twist', 'Hack Squat', 'Back Extension', 'Kettlebell Swing', "Farmer's Walk",
+    'Step-Up', 'Russian_Twist', 'Hack Squat', 'Back Extension', 'Swing', "Farmer's Walk",
     'Bicycle Crunch', 'Mountain Climber'],
   // 5: a regular in many programs.
   [
-    'Split Squat', 'Wrist Curl', 'T-Bar Row', 'Ab Rollout', 'Reverse Crunch', 'Concentration Curl', 'Front Squat',
+    'Wrist Curl', 'T-Bar Row', 'Ab Rollout', 'Reverse Crunch', 'Concentration Curl', 'Front Squat',
     'Hip Abduction', 'Hip Adduction', 'Pullover', 'Good Morning', 'Arnold Press', 'Straight-Arm Pulldown',
     'Pike Push-Up', 'Pistol Squat', 'Dead_Bug', 'Side Plank', 'Lying Leg Raise', 'Standing_Cable_Wood_Chop',
     'Band Pull-Apart', 'Burpee', 'Chest-Supported Row'],
   // 6: known and used, less often. (D90 step 2 added the BWF skills Shrimp Squat and Support Hold.)
   [
-    'Jump Squat', 'Floor Press', 'Cardio Machine', 'Reverse Curl', 'Rear Delt Row', 'Glute Kickback', 'Side Bend',
+    'Jump Squat', 'Jump', 'Floor Press', 'Cardio Machine', 'Reverse Curl', 'Rear Delt Row', 'Glute Kickback', 'Side Bend',
     'External Rotation', 'Sumo Deadlift', 'Pallof_Press', 'Oblique Crunch', 'Leg Pull-In', 'Internal Rotation',
-    'Nordic Curl', 'Dead Hang', 'Support Hold', 'Box Squat', 'Triceps Extension', 'Rack Pull', 'Pull-Through',
+    'Nordic Curl', 'Glute-Ham Raise', 'Dead Hang', 'Support Hold', 'Box Squat', 'Triceps Extension', 'Rack Pull', 'Pull-Through',
     'Jump Rope', 'Power Clean', 'Kettlebell_Thruster', 'Landmine_Linear_Jammer', 'Muscle_Up',
     'Handstand Push-Up', 'Scapular Pull-Up', 'Reverse_Hyperextension', 'Jackknife_Sit-Up', 'Ball Slam',
-    'Renegade Row', 'Towel Triceps Extension', 'Tuck_Crunch', 'Cross-Body_Crunch', 'Superman', 'Wall_Sit',
+    'Renegade Row', 'Tuck_Crunch', 'Cross-Body_Crunch', 'Superman', 'Wall_Sit',
     'Hollow_Body_Hold', 'Bird_Dog', 'Prone_Y-T-W_Raise', 'Cossack_Squat', 'Shrimp Squat'],
   // 7: seen now and then.
   [
@@ -76,13 +76,13 @@ const COMMON = [
     'Medicine_Ball_Chest_Pass', 'JM_Press', 'Tate_Press', 'Spider_Curl', 'Zottman_Curl',
     'High_Cable_Curls', 'Deficit_Deadlift', 'Kettlebell_Halo', 'Kettlebell_Turkish_Get-Up_Squat_style',
     'Side_Laterals_to_Front_Raise', 'Push-Up to Side Plank', 'Wall_Walk', 'Wall_Handstand_Hold', 'Pogo_Hops', 'L-Sit',
-    'Dumbbell Swing', 'Flutter_Kicks', 'Reverse_Snow_Angel', 'Chin-Up_Hold'],
+    'Flutter_Kicks', 'Reverse_Snow_Angel', 'Chin-Up_Hold'],
   // 8: rare; here so that the small classes (Scrapper) have enough cards.
   // (D90 step 2 added the owner's skills Back Bridge and Front Lever; no
   // program in the sample uses them.)
   [
     'Running Drill', 'Front Lever', 'Kneeling_Arm_Drill', 'Clock_Push-Up', 'Isometric Chest Squeeze',
-    'Zercher_Squats', 'Cuban_Press', 'Dumbbell_Scaption', 'Doorframe_Curl', 'Calf Raise on a Dumbbell', 'Back Bridge'],
+    'Zercher_Squats', 'Cuban_Press', 'Dumbbell_Scaption', 'Doorframe_Curl', 'Back Bridge'],
 ];
 
 // The movement pattern of each candidate card. The slot patterns are in
@@ -98,14 +98,14 @@ const PATTERNS = {
   squat: ['Squat', 'Leg Press', 'Leg Extension', 'Goblet Squat', 'Hack Squat', 'Front Squat', 'Box Squat',
     'Zercher_Squats', 'Wall_Sit'],
   hinge: ['Deadlift', 'Romanian Deadlift', 'Hip Thrust', 'Glute Bridge', 'Back Extension',
-    'Good Morning', 'Kettlebell Swing', 'Sumo Deadlift', 'Rack Pull', 'Glute Kickback', 'Pull-Through', 'Reverse_Hyperextension',
-    'Deficit_Deadlift', 'Superman', 'Dumbbell Swing', 'Back Bridge'],
-  single: ['Lunge', 'Step-Up', 'Split Squat', 'Pistol Squat', 'Shrimp Squat'],
-  calves: ['Calf Raise', 'Pogo_Hops', 'Calf Raise on a Dumbbell'],
+    'Good Morning', 'Swing', 'Sumo Deadlift', 'Rack Pull', 'Glute Kickback', 'Pull-Through', 'Reverse_Hyperextension',
+    'Deficit_Deadlift', 'Superman', 'Back Bridge', 'Glute-Ham Raise'],
+  single: ['Lunge', 'Step-Up', 'Pistol Squat', 'Shrimp Squat'],
+  calves: ['Calf Raise', 'Pogo_Hops'],
   biceps: ['Bicep Curl', 'Hammer Curl', 'Preacher Curl', 'Concentration Curl', 'Spider_Curl',
     'Zottman_Curl', 'High_Cable_Curls', 'Chin-Up_Hold', 'Doorframe_Curl'],
   triceps: ['Dip', 'Triceps Pushdown', 'Overhead Triceps Extension', 'Skullcrusher', 'Triceps Kickback', 'Triceps Extension',
-    'Towel Triceps Extension', 'JM_Press', 'Tate_Press', 'Support Hold'],
+    'JM_Press', 'Tate_Press', 'Support Hold'],
   rear: ['Face Pull', 'Reverse Fly', 'Band Pull-Apart', 'Prone_Y-T-W_Raise', 'Rear Delt Row', 'Cuban_Press', 'Reverse_Snow_Angel'],
   flex: ['Crunch', 'Sit-Up', 'Hanging Leg Raise', 'Bicycle Crunch', 'Reverse Crunch', 'Lying Leg Raise', 'Oblique Crunch',
     'Leg Pull-In', 'Jackknife_Sit-Up', 'Tuck_Crunch',
@@ -117,14 +117,15 @@ const PATTERNS = {
   // Not slots.
   raise: ['Lateral Raise', 'Front Raise', 'Upright Row', 'Kettlebell_Halo', 'Side_Laterals_to_Front_Raise', 'Dumbbell_Scaption',
     'External Rotation', 'Internal Rotation', 'Kneeling_Arm_Drill'],
-  fly: ['Fly', 'Crossover', 'Pullover', 'Isometric Chest Squeeze'],
+  fly: ['Fly', 'Pullover', 'Isometric Chest Squeeze'],
   shrug: ['Shrug'],
   carry: ["Farmer's Walk"],
   hamcurl: ['Leg Curl', 'Nordic Curl'],
   rotation: ['Russian_Twist', 'Standing_Cable_Wood_Chop', 'Side Bend'],
   power: ['Power Clean', 'Ball Slam', 'Kettlebell_Turkish_Get-Up_Squat_style'],
-  // The jumps are 4 cards (D90 step 2): Jump Squat, Jumping Lunge, Long Jump, Running Drill.
-  plyo: ['Mountain Climber', 'Burpee', 'Jump Squat', 'Jumping Lunge', 'Long Jump', 'Running Drill'],
+  // The jumps are 5 cards (D90 step 2; the owner's Q6 of the variation fixes
+  // added Jump): Jump Squat, Jumping Lunge, Long Jump, Running Drill, Jump.
+  plyo: ['Mountain Climber', 'Burpee', 'Jump Squat', 'Jump', 'Jumping Lunge', 'Long Jump', 'Running Drill'],
   cardio: ['Cardio Machine', 'Jump Rope'],
 };
 
@@ -150,9 +151,9 @@ const LEVEL = {
   Barbell_Walking_Lunge: 'intermediate',
   // Machines and cables that beginners use.
   Face_Pull: 'beginner', Flat_Bench_Cable_Flyes: 'beginner', Incline_Cable_Flye: 'beginner',
-  Ab_Crunch_Machine: 'beginner', Lying_Cable_Curl: 'beginner',
+  Ab_Crunch_Machine: 'beginner',
   'Standing_One-Arm_Cable_Curl': 'beginner', 'Seated_One-arm_Cable_Pulley_Rows': 'beginner', 'V-Bar_Pulldown': 'beginner',
-  Smith_Machine_Leg_Press: 'beginner', Narrow_Stance_Leg_Press: 'beginner', Kneeling_Cable_Triceps_Extension: 'beginner',
+  Narrow_Stance_Leg_Press: 'beginner', Kneeling_Cable_Triceps_Extension: 'beginner',
   // Basics that beginners learn: the barbell deadlift (light), the jump rope.
   Barbell_Deadlift: 'beginner', Rope_Jumping: 'beginner',
   // Cardio machines that beginners use.
@@ -176,8 +177,6 @@ const OBSCURE = new Set([
   'Incline_Push-Up_Reverse_Grip', 'Bodyweight_Flyes', 'Smith_Machine_Pistol_Squat',
   'Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench', 'Palms-Down_Wrist_Curl_Over_A_Bench',
   'Palms-Up_Barbell_Wrist_Curl_Over_A_Bench', 'Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench',
-  'Barbell_Shoulder_Press', // the same as Standing_Military_Press
-  'Dumbbell_Shoulder_Press', // the same as the seated and standing dumbbell press
 ]);
 
 const LEVELS = ['beginner', 'intermediate', 'expert'];
@@ -239,7 +238,7 @@ order.sort((a, b) => a.t - b.t || a.i - b.i);
 // had moved it by its number of variations).
 const RANK = {
   Squat: 2, 'Push-Up': 4, 'Bent-Over Row': 6, 'Romanian Deadlift': 7, 'Pull-Up': 8, 'One-Arm Row': 12, Fly: 15,
-  'Split Squat': 25, 'Hip Thrust': 29,
+  'Hip Thrust': 29,
 };
 {
   const fixed = Object.entries(RANK).map(([n, r]) => {
@@ -349,10 +348,12 @@ function missingParts(base, mods, equipShown, look) {
   const b = base.toLowerCase(), miss = [];
   if (look(`move.${b}`) == null) miss.push(`move.${b}`);
   const slots = (look('name.order') ?? '').split(' ').filter(Boolean);
-  const moveSlot = slots.find((s) => mods[s] != null && look(`name.move.${b}.${mods[s]}`) != null);
+  const toolMove = (s) => look(`name.move.${b}.${mods.equip}.${mods[s]}`);
+  const moveSlot = slots.find((s) => mods[s] != null && (toolMove(s) ?? look(`name.move.${b}.${mods[s]}`)) != null);
+  const toolNamed = moveSlot != null && toolMove(moveSlot) != null;
   for (const [a, v] of Object.entries(mods)) {
     if (!slots.includes(a)) miss.push(`name.order: ${a}`);
-    if (a === moveSlot || (a === 'equip' && !equipShown)) continue;
+    if (a === moveSlot || (a === 'equip' && (!equipShown || toolNamed))) continue;
     const p = look(`name.${b}.${v}`) ?? look(`name.${a}.${v}`) ?? look(`name.${v}`);
     if (p == null) miss.push(`name.${v}`);
     else if (p.includes('|') && look(`name.form.${b}`) == null) miss.push(`name.form.${b}`);

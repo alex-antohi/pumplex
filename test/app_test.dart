@@ -414,9 +414,10 @@ void main() {
     // jump cards (11 cards into 4) and the band and chain rows. D90 step 3
     // (part A) wrote the full grids of 5 cards (Bench Press, Squat, Push-Up,
     // Pull-Up, Bent-Over Row); part B the grids of the other 147 cards and
-    // the owner's old delete ticks (2 rows became aliases).
-    expect(all.length, 564);
-    expect(exerciseCatalog.groups.length, 147);
+    // the owner's old delete ticks (2 rows became aliases). The variation
+    // fixes (B6): 147 - 5 merged cards + Jump and Glute-Ham Raise = 144.
+    expect(all.length, 533);
+    expect(exerciseCatalog.groups.length, 144);
     // The owner's cut of 28 Nov 2026: 5 one-lift cards are aliases, and
     // their old card keys (favorites before D72) go to the new cards.
     for (final (id, to) in [
@@ -451,12 +452,19 @@ void main() {
     expect(exerciseCatalog.groupKeyOf('move:chin-up'), 'move:pull-up');
     expect(exerciseCatalog.groupKeyOf('move:butterfly'), 'move:fly');
     expect(exerciseCatalog.groupKeyOf('move:towel row'), 'move:inverted row');
-    expect(exerciseCatalog.groupKeyOf('move:glute-ham raise'), 'move:nordic curl');
+    expect(exerciseCatalog.groupKeyOf('move:glute-ham raise'), 'move:glute-ham raise'); // its own card again (Q6, B2)
     expect(exerciseCatalog.groupKeyOf('move:walking lunge'), 'move:lunge');
     for (final k in ExerciseCatalog.movedMoves.keys) {
       expect(exerciseCatalog.byKey[k], isNull, reason: k);
       expect(exerciseCatalog.groupKeyOf(k), startsWith('move:'), reason: k);
       expect(exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(k)], isNotNull, reason: k);
+    }
+    // Card-key aliases of the merged cards (B1 of the variation fixes).
+    for (final MapEntry(:key, :value) in ExerciseCatalog.movedCards.entries) {
+      expect(exerciseCatalog.byKey[key], isNull, reason: key);
+      expect(exerciseCatalog.byKey[value], isNotNull, reason: key);
+      expect(exerciseCatalog.groupKeyOf(key), value, reason: key);
+      expect(exerciseCatalog.resolveKey(key), value, reason: key);
     }
     // One cardio machine card; gear `other` that is body only (D50).
     expect(exerciseCatalog.byKey['move:cardio machine']!.variants.length, 5);
@@ -469,12 +477,15 @@ void main() {
     // One Ball for the two database balls.
     expect(exerciseCatalog.all.where((e) => e.equipment.contains('ball')).map((e) => e.equipment).toSet(), {'ball'});
     expect(exerciseCatalog.all.where((e) => e.equipment == 'ball').every((e) => e.mods['equip'] == 'Ball'), isTrue);
-    expect(exerciseCatalog.byId['Trap_Bar_Deadlift']!.mods['setup'], 'Trap Bar');
-    for (final id in ['Pike_Push-Up', 'Towel_Bicep_Curl', 'Bodyweight_Calf_Raise', 'Dead_Hang', 'Pistol_Squat', 'Burpee',
-      'Towel_Row', 'Feet-Elevated_Inverted_Row', 'Chin-Up_Hold', 'Doorframe_Curl', 'Reverse_Snow_Angel']) {
+    expect(exerciseCatalog.byId['Trap_Bar_Deadlift']!.mods['type'], 'Trap Bar'); // a type, not a setup (S4)
+    for (final id in ['Pike_Push-Up', 'Bodyweight_Calf_Raise', 'Dead_Hang', 'Pistol_Squat', 'Burpee',
+      'Feet-Elevated_Inverted_Row', 'Chin-Up_Hold', 'Doorframe_Curl', 'Reverse_Snow_Angel']) {
       expect(exerciseCatalog.byId[id]?.equipment, 'body only', reason: id);
     }
-    expect(exerciseCatalog.groupKeyOf('Towel_Bicep_Curl'), 'move:bicep curl'); // a bodyweight chip of the move
+    // The towel rows are aliases (R3, B3): the saved sets follow.
+    expect(exerciseCatalog.resolveId('Towel_Bicep_Curl'), 'Dumbbell_Bicep_Curl');
+    expect(exerciseCatalog.resolveId('Towel_Row'), 'Inverted_Row');
+    expect(exerciseCatalog.groupKeyOf('Towel_Bicep_Curl'), 'move:bicep curl');
     // Scores (D91), not the database levels: pull-ups are harder than face pulls.
     expect((exerciseCatalog.byId['Pullups']!.score, exerciseCatalog.byId['Face_Pull']!.score), (4, 2));
     expect(exerciseCatalog.all.every((e) => e.score != null && e.score! >= 1 && e.score! <= 6), isTrue);
@@ -503,10 +514,10 @@ void main() {
     expect(chipVariant(bench, barbell, 'equip', 'Dumbbell').mods['equip'], 'Dumbbell');
     expect(exerciseCatalog.groupOf('Pushups')!.variants.length, greaterThan(5));
     expect(exerciseCatalog.byKey['Leg_Press'], isNull); // Leg Press is a move with variations
-    // Bands and chains are their own rows.
+    // Bands and chains are values of Load (R3, the owner's choice).
     final dead = exerciseCatalog.byKey['move:deadlift']!;
-    expect(dead.axes.firstWhere((a) => a.$1.id == 'bands').$2, [null, 'Bands']); // no reverse bands (D67)
-    expect(dead.axes.firstWhere((a) => a.$1.id == 'chains').$2, [null, 'Chains']);
+    expect(dead.axes.firstWhere((a) => a.$1.id == 'load').$2, [null, 'Bands', 'Chains']); // no reverse bands (D67)
+    expect(dead.axes.map((a) => a.$1.id), isNot(anyOf(contains('bands'), contains('chains'))));
     // A move with one exercise left keeps its move key (D67), so favorites stay.
     expect(exerciseCatalog.groupKeyOf('Pullups'), 'move:pull-up');
     expect(exerciseCatalog.byKey['move:pull-up']!.name, 'Pull-Up');
@@ -515,29 +526,31 @@ void main() {
     final incline = exerciseCatalog.byId['Barbell_Incline_Bench_Press_-_Medium_Grip']!;
     final flatBar = chipVariant(bench, incline, 'angle', null);
     expect(flatBar.id, 'Barbell_Bench_Press_-_Medium_Grip');
-    final bands = chipVariant(bench, flatBar, 'bands', 'Bands');
-    expect((bands.mods['bands'], bands.mods['equip'], bands.mods['width']), ('Bands', 'Barbell', 'Medium Grip'));
-    final chains = chipVariant(bench, flatBar, 'chains', 'Chains');
-    expect((chains.mods['chains'], chains.mods['equip'], chains.mods['width']), ('Chains', 'Barbell', 'Medium Grip'));
+    final bands = chipVariant(bench, flatBar, 'load', 'Bands');
+    expect((bands.mods['load'], bands.mods['equip'], bands.mods['width']), ('Bands', 'Barbell', 'Medium Grip'));
+    expect(bands.id, 'Bench_Press_-_With_Bands'); // the frozen id stays
+    final chains = chipVariant(bench, flatBar, 'load', 'Chains');
+    expect((chains.mods['load'], chains.mods['equip'], chains.mods['width']), ('Chains', 'Barbell', 'Medium Grip'));
     expect(chipVariant(bench, incline, 'width', 'Wide Grip').mods, {...incline.mods, 'width': 'Wide Grip'});
     final rowsBar = bench.axesFor(flatBar).map((a) => a.$1.id).toList();
-    expect(rowsBar, containsAll(['equip', 'angle', 'width', 'bands', 'chains']));
+    expect(rowsBar, containsAll(['equip', 'angle', 'width', 'load']));
     expect(rowsBar, isNot(contains('side')));
     final db = exerciseCatalog.byId['Dumbbell_Bench_Press']!;
     final rowsDb = bench.axesFor(db).map((a) => a.$1.id).toList();
     expect(rowsDb, containsAll(['equip', 'angle', 'side']));
     expect(rowsDb, isNot(contains('width')));
     expect(exerciseCatalog.all.where((e) => e.mods['equip'] == 'Dumbbell' && e.mods.containsKey('width')), isEmpty);
-    // The equipment row keeps the other modifiers too; so does every other row.
-    expect(chipVariant(bench, flatBar, 'equip', 'Dumbbell').mods, {...flatBar.mods, 'equip': 'Dumbbell'});
+    // A new tool keeps the lift (B1): a grip width the dumbbell lacks goes,
+    // so a flat barbell press becomes the flat dumbbell press.
+    expect(chipVariant(bench, flatBar, 'equip', 'Dumbbell').id, 'Dumbbell_Bench_Press');
+    expect(chipVariant(bench, incline, 'equip', 'Dumbbell').mods, {'equip': 'Dumbbell', 'angle': 'Incline'});
     // A one-arm value that only dumbbells have stays in the barbell's equipment (made up).
     final one = chipVariant(bench, flatBar, 'side', 'One Arm');
     expect(one.mods, {...flatBar.mods, 'side': 'One Arm'});
-    // All dips are one move, with a Type, a Load and a Setup row (D90).
+    // All dips are one move, with a Type and a Load row (D90; the bench dip is a type, S4).
     final dip = exerciseCatalog.byKey['move:dip']!;
     expect(dip.variants.length, 9); // D80 adds weighted and band-assisted; D90 step 3 the weighted chest dip
-    expect(dip.axes.firstWhere((a) => a.$1.id == 'type').$2, [null, 'Chest']);
-    expect(dip.axes.firstWhere((a) => a.$1.id == 'setup').$2, [null, 'Bench']);
+    expect(dip.axes.firstWhere((a) => a.$1.id == 'type').$2, [null, 'Bench', 'Chest']);
     expect(dip.axes.firstWhere((a) => a.$1.id == 'equip').$2, ['Bodyweight', 'Machine', 'Rings']);
     expect(dip.axes.firstWhere((a) => a.$1.id == 'load').$2, [null, 'Band Assisted', 'Weighted']);
     expect(all.map((e) => e.id).toSet().length, all.length);

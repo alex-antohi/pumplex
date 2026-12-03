@@ -1,7 +1,8 @@
 {
   "move.ab rollout": [
     "ab wheel",
-    "rollout"
+    "rollout",
+    "kneeling barbell ab rollout"
   ],
   "move.back extension": [
     "hyperextension",
@@ -12,7 +13,8 @@
     "bp",
     "flat bench",
     "incline bench",
-    "db press"
+    "db press",
+    "hammer grip incline db bench press"
   ],
   "move.bent-over row": [
     "barbell row",
@@ -28,7 +30,9 @@
     "curl",
     "biceps curl",
     "bb curl",
-    "db curl"
+    "db curl",
+    "alternate incline dumbbell curl",
+    "incline curl"
   ],
   "move.box jump": [
     "box jump",
@@ -41,7 +45,10 @@
   ],
   "move.calf raise": [
     "calves",
-    "calf"
+    "calf",
+    "leg press calf raise",
+    "dumbbell seated one-leg calf raise",
+    "calf raise on a dumbbell"
   ],
   "move.cardio machine": [
     "treadmill",
@@ -61,7 +68,8 @@
   ],
   "move.chest press": [
     "machine press",
-    "machine bench"
+    "machine bench",
+    "plate-loaded chest press"
   ],
   "move.clean and press": [
     "clean",
@@ -82,7 +90,9 @@
     "dl",
     "conventional deadlift",
     "trap bar",
-    "hex bar"
+    "hex bar",
+    "trap bar deadlift",
+    "hex bar deadlift"
   ],
   "move.deficit deadlift": [
     "deadlift"
@@ -116,7 +126,10 @@
     "chest fly",
     "pec deck",
     "pec fly",
-    "machine fly"
+    "machine fly",
+    "butterfly",
+    "crossover",
+    "cable crossover"
   ],
   "move.glute bridge": [
     "hip bridge",
@@ -128,7 +141,8 @@
   ],
   "move.hanging leg raise": [
     "captain's chair",
-    "knee raise"
+    "knee raise",
+    "captain's chair knee raise"
   ],
   "move.heel touch": [
     "heel touchers",
@@ -188,7 +202,9 @@
   ],
   "move.lunge": [
     "lunges",
-    "walking lunges"
+    "walking lunges",
+    "split squat",
+    "bulgarian split squat"
   ],
   "move.medicine ball chest pass": [
     "medicine ball",
@@ -201,7 +217,12 @@
   "move.overhead triceps extension": [
     "french press",
     "overhead extension",
-    "ohte"
+    "ohte",
+    "dumbbell one-arm triceps extension",
+    "kneeling cable triceps extension",
+    "seated triceps press",
+    "standing dumbbell triceps extension",
+    "standing one-arm dumbbell triceps extension"
   ],
   "move.pallof press": [
     "anti-rotation",
@@ -231,7 +252,8 @@
   "move.reverse fly": [
     "rear delt fly",
     "reverse pec deck",
-    "rear delt raise"
+    "rear delt raise",
+    "head-supported rear delt raise"
   ],
   "move.reverse hyperextension": [
     "reverse hyper"
@@ -244,7 +266,9 @@
     "rdl",
     "romanian",
     "sldl",
-    "stiff leg deadlift"
+    "stiff leg deadlift",
+    "kettlebell one-legged deadlift",
+    "stiff-legged deadlift"
   ],
   "move.rope crunch": [
     "cable crunch",
@@ -266,7 +290,11 @@
     "ohp",
     "overhead press",
     "military press",
-    "db press"
+    "db press",
+    "standing alternating dumbbell press",
+    "standing military press",
+    "standing palm-in one-arm dumbbell press",
+    "standing palms-in dumbbell press"
   ],
   "move.shrug": [
     "shrugs",
@@ -276,7 +304,9 @@
     "skull crusher",
     "skull crushers",
     "lying triceps extension",
-    "french press"
+    "french press",
+    "one arm pronated dumbbell triceps extension",
+    "one arm supinated dumbbell triceps extension"
   ],
   "move.spider curl": [
     "biceps"
@@ -290,7 +320,11 @@
   "move.squat": [
     "back squat",
     "bb squat",
-    "atg"
+    "atg",
+    "dumbbell sumo squat",
+    "air squat",
+    "bodyweight squat",
+    "sumo squat"
   ],
   "move.sumo deadlift": [
     "sumo dl",
@@ -299,7 +333,9 @@
   "move.t-bar row": [
     "tbar row",
     "t bar",
-    "landmine row"
+    "landmine row",
+    "t-bar row with handle",
+    "meadows row"
   ],
   "move.tate press": [
     "triceps"
@@ -376,5 +412,32 @@
     "lever",
     "skill",
     "calisthenics"
+  ],
+  "move.push press": [
+    "double kettlebell push press"
+  ],
+  "move.front squat": [
+    "cross-arm front squat",
+    "double kettlebell front squat"
+  ],
+  "move.glute-ham raise": [
+    "glute-ham raise",
+    "ghr",
+    "glute ham raise"
+  ],
+  "move.leg press": [
+    "narrow stance leg press",
+    "wide stance leg press"
+  ],
+  "move.swing": [
+    "kettlebell swing",
+    "dumbbell swing"
+  ],
+  "move.jump": [
+    "box jump",
+    "tuck jump",
+    "star jump",
+    "rocket jump",
+    "lateral bound"
   ]
 }

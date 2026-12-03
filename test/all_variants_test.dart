@@ -44,6 +44,9 @@ void main() {
   const key = 'move:overhead triceps extension';
   const cableRope = 'Cable_Rope_Overhead_Triceps_Extension';
   const madeId = 'overhead triceps extension|dumbbell|rope';
+  // The chips show only the selected tool's rows (R2 of the variation
+  // fixes), so a chip makes up a missing mix of one tool: Kneeling + Rope.
+  const madeChipId = 'overhead triceps extension|cable|kneeling|rope';
 
   Future<(LogStore, SharedPreferences)> newStore([Map<String, Object> more = const {}]) async {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), ...more});
@@ -51,9 +54,13 @@ void main() {
     return (LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10)), prefs);
   }
 
+  // A new tool keeps the lift (B1 of the variation fixes): the Rope goes
+  // on a dumbbell, so the chip gives a real variant; the record tests make
+  // the mix directly.
   CatalogExercise dumbbellRope() {
     final g = exerciseCatalog.byKey[key]!;
-    return chipVariant(g, g.variants.firstWhere((v) => v.id == cableRope), 'equip', 'Dumbbell', look: I18n.instance.lookup);
+    return madeUpVariant(g, {'equip': 'Dumbbell', 'attach': 'Rope'},
+        look: I18n.instance.lookup, nearest: g.variants.firstWhere((v) => v.id == cableRope));
   }
 
   test('a missing combination is made up with the exact mods, the id of the catalog scheme, and the nearest variant data', () {
@@ -70,6 +77,14 @@ void main() {
     expect(v.name, contains('Rope'));
     expect(g.variants.any((x) => x.id == madeId), isFalse); // not in the list until used
     expect(exerciseCatalog.byId.containsKey(madeId), isFalse);
+    // The Dumbbell chip from the cable rope lift: the standing dumbbell lift
+    // (Standing is the cable's word and a dumbbell value; no rope, B1).
+    expect(chipVariant(g, cable, 'equip', 'Dumbbell').id, 'Standing_Dumbbell_Triceps_Extension');
+    // Back to Cable from the seated dumbbell lift (the normal): the cable's normal.
+    expect(chipVariant(g, g.variants.firstWhere((v) => v.id == 'Seated_Triceps_Press'), 'equip', 'Cable').id, cableRope);
+    final chip = chipVariant(g, cable, 'position', 'Kneeling', look: I18n.instance.lookup);
+    expect((chip.made, chip.id), (true, madeChipId));
+    expect(chip.mods, {'equip': 'Cable', 'position': 'Kneeling', 'attach': 'Rope'});
   });
 
   test('a combination the list has is the real exercise, and the other values stay', () {
@@ -214,22 +229,24 @@ void main() {
     expect(t.getSize(swap).shortestSide, greaterThanOrEqualTo(44));
     expect(find.bySemanticsLabel('SWAP EXERCISE'), findsOneWidget);
     expect(find.byKey(const ValueKey('edit-done')), findsOneWidget);
-    // Every chip of the group is there and none is greyed.
-    for (final (axis, values) in g.axes) {
+    // Every chip of the cable's rows is there and none is greyed (R2: the
+    // rows of the selected tool).
+    for (final (axis, values) in g.axesFor(cable)) {
       for (final value in values) {
         final chip = find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}'));
         expect(chip, findsOneWidget);
         expect(find.descendant(of: chip, matching: find.byType(Opacity)), findsNothing);
       }
     }
-    // Dumbbell: the Rope attachment stays, the exercise is made up and saved.
-    final db = find.byKey(const ValueKey('mod-equip-Dumbbell'));
-    await t.ensureVisible(db);
-    await t.tap(db);
+    expect(find.byKey(const ValueKey('mod-side-One Arm')), findsNothing); // a dumbbell row
+    // Kneeling: the Rope attachment stays, the exercise is made up and saved.
+    final kneel = find.byKey(const ValueKey('mod-position-Kneeling'));
+    await t.ensureVisible(kneel);
+    await t.tap(kneel);
     await t.pump();
-    expect(picked, [madeId]);
-    expect(store.madeVariants.map((m) => m.id), [madeId]);
-    expect(store.inToday(madeId), isTrue);
+    expect(picked, [madeChipId]);
+    expect(store.madeVariants.map((m) => m.id), [madeChipId]);
+    expect(store.inToday(madeChipId), isTrue);
     expect(store.inToday(cableRope), isFalse);
     expect(t.takeException(), isNull);
   });
@@ -286,20 +303,22 @@ void main() {
     }
 
     final g = exerciseCatalog.byKey[key]!;
-    for (final (axis, values) in g.axes) {
+    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
+    await tapChip('mod-equip-Cable');
+    await tapChip('mod-attach-Rope');
+    expect(find.byKey(const ValueKey('chalk-result-add-$cableRope')), findsOneWidget);
+    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
+    // Every chip of the cable's rows is there and open (R2: the selected tool's rows).
+    for (final (axis, values) in g.axesFor(g.variants.firstWhere((v) => v.id == cableRope))) {
       for (final value in values) {
         final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
         expect(chip, findsOneWidget);
         expect(find.descendant(of: chip, matching: find.byType(Opacity), skipOffstage: false), findsNothing);
       }
     }
-    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
-    await tapChip('mod-equip-Cable');
-    await tapChip('mod-attach-Rope');
-    expect(find.byKey(const ValueKey('chalk-result-add-$cableRope')), findsOneWidget);
-    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
-    await tapChip('mod-equip-Dumbbell');
+    await tapChip('mod-position-Kneeling');
     // Rope stays selected: the made-up variant, the hammer, nothing saved yet.
+    const madeId = madeChipId;
     expect(find.byKey(const ValueKey('chalk-result-add-$madeId')), findsOneWidget);
     final icon = find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon')));
     expect(icon, findsOneWidget);

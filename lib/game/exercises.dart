@@ -48,6 +48,9 @@ class CatalogExercise {
     this.nick,
     this.aliases = const [],
     this.madeFrom,
+    this.toolRank,
+    this.normal = false,
+    this.none = const {},
   })  : isMove = base != null,
         base = base ?? name;
 
@@ -101,6 +104,21 @@ class CatalogExercise {
 
   bool get made => madeFrom != null;
 
+  /// The place of this variant's tool in its card's tool rank (R1 of the
+  /// variation fixes): 0 is the most typical tool. Null: no rank (a forged
+  /// move, an old list).
+  final int? toolRank;
+
+  /// The normal variant of its tool on its card (R1): one per tool. A
+  /// made-up variant is never normal.
+  final bool normal;
+
+  /// The chip word of "no value" per axis for this variant's tool (R2), as
+  /// an English value (`mod.<word>` translates it): `angle: Flat`,
+  /// `position: Seated`. An axis without a word: the global one (axisNone),
+  /// or the move's name for `type`.
+  final Map<String, String> none;
+
   factory CatalogExercise.fromJson(Map<String, dynamic> j) => CatalogExercise(
         id: j['id'] as String,
         name: j['name'] as String,
@@ -115,6 +133,9 @@ class CatalogExercise {
         rank: j['rank'] as int? ?? 1 << 20,
         pattern: j['pattern'] as String?,
         aliases: ((j['aliases'] as List?) ?? const []).cast<String>(),
+        toolRank: (j['toolRank'] as num?)?.toInt(),
+        normal: j['normal'] == true,
+        none: Map<String, String>.from(j['none'] as Map? ?? const {}),
       );
 }
 
@@ -128,23 +149,23 @@ class ModifierAxis {
 
 /// The axes, in the order the card shows them. The values are normalized
 /// by tools/exercise_variants.mjs ("Close Grip", "Medium Grip", "Wide Grip").
+/// The variation fixes took out `setup` (gear details are not chips, R3)
+/// and `bands` and `chains` (values of Load now). No axis says "Standard"
+/// (R2): each variant names its own "no value" word ([CatalogExercise.none]);
+/// these are the fallbacks.
 const modifierAxes = <ModifierAxis>[
   ModifierAxis('equip', 'Equipment', 'Any'),
-  ModifierAxis('type', 'Type', 'Standard'),
-  // Split out of Type (D90): Weighted, Band Assisted; the station or extra
-  // gear (Bench, Rings, Towel, Trap Bar ...). Right after Type, as in the
-  // generated ids (tools/exercise_names.mjs AXIS_ORDER).
-  ModifierAxis('load', 'Load', 'Standard'),
-  ModifierAxis('setup', 'Setup', 'Standard'),
+  ModifierAxis('type', 'Type', 'Normal'),
+  // Split out of Type (D90): Weighted, Band Assisted, Bands, Chains. Right
+  // after Type, as in the generated ids (tools/exercise_names.mjs AXIS_ORDER).
+  ModifierAxis('load', 'Load', 'Bodyweight'),
   ModifierAxis('angle', 'Angle', 'Flat'),
-  ModifierAxis('width', 'Grip width', 'Standard'),
-  ModifierAxis('hand', 'Grip', 'Standard'),
-  ModifierAxis('stance', 'Stance', 'Standard'),
-  ModifierAxis('side', 'Arms / legs', 'Both'),
-  ModifierAxis('position', 'Position', 'Standard'),
-  ModifierAxis('attach', 'Attachment', 'Standard'),
-  ModifierAxis('bands', 'Bands', 'No Bands'),
-  ModifierAxis('chains', 'Chains', 'No Chains'),
+  ModifierAxis('width', 'Grip width', 'Medium Grip'),
+  ModifierAxis('hand', 'Grip', 'Overhand Grip'),
+  ModifierAxis('stance', 'Stance', 'Shoulder Width'),
+  ModifierAxis('side', 'Arms / legs', 'Both Arms'),
+  ModifierAxis('position', 'Position', 'Standing'),
+  ModifierAxis('attach', 'Attachment', 'Straight Bar'),
 ];
 
 /// One card of the workout: a move and its exercises (one, for an
@@ -253,9 +274,30 @@ class ExerciseCatalog {
 
   /// The group key of an exercise id (the id itself if it is unknown). An
   /// old move key whose move was renamed or split (D69 clean-up) points to
-  /// the move of its main exercise, so saved favorites follow.
-  String groupKeyOf(String id) =>
-      _groupOf[resolveId(id)]?.key ?? (byKey.containsKey(id) ? id : _groupOf[movedMoves[id]]?.key ?? id);
+  /// the move of its main exercise, so saved favorites follow ([resolveKey]).
+  String groupKeyOf(String id) => _groupOf[resolveId(id)]?.key ?? resolveKey(id);
+
+  /// The card key to use for a saved card key: an old key of a merged card
+  /// goes to the card that holds it now ([movedCards], [movedMoves], whose
+  /// targets go through [resolveId]); any other key stays.
+  String resolveKey(String key) {
+    if (byKey.containsKey(key)) return key;
+    final card = movedCards[key];
+    if (card != null) return card;
+    final id = movedMoves[key];
+    return (id == null ? null : _groupOf[resolveId(id)]?.key) ?? key;
+  }
+
+  /// Card-key aliases (B1 of the variation fixes): old card keys -> the card
+  /// that took the card over. Exercise aliases work on ids only.
+  static const movedCards = {
+    'move:split squat': 'move:lunge',
+    'move:kettlebell swing': 'move:swing',
+    'move:dumbbell swing': 'move:swing',
+    'move:crossover': 'move:fly',
+    'move:calf raise on a dumbbell': 'move:calf raise',
+    'move:towel triceps extension': 'move:dip',
+  };
 
   /// Old move keys -> the exercise whose move now holds them (D69 clean-up
   /// and the variation audit). Cards that were one exercise had the
@@ -284,7 +326,7 @@ class ExerciseCatalog {
     'move:towel row': 'Towel_Row',
     'move:feet-elevated inverted row': 'Feet-Elevated_Inverted_Row',
     'move:one-arm inverted row': 'One-Arm_Inverted_Row',
-    'move:glute-ham raise': 'Natural_Glute_Ham_Raise',
+    // ('move:glute-ham raise' is a card again since the variation fixes, Q6.)
     // The list clean-up of D90 (step 1): merged and removed moves.
     'move:bent-over triceps extension': 'Tricep_Dumbbell_Kickback',
     'move:triceps press': 'EZ-Bar_Skullcrusher',
@@ -338,6 +380,9 @@ String exerciseName(String id) => exerciseCatalog.byId[exerciseCatalog.resolveId
 /// [look] reads (key -> text, null when missing). The same rule as
 /// tools/exercise_names.mjs, which writes the English names into the list:
 /// - `name.order`: the slots in word order (`move` and the axis ids);
+/// - `name.move.<base>.<tool>.<value>`: a gym name for that value with one
+///   tool only ("Trap Bar Deadlift"); the value's part and the tool's part
+///   are then left out;
 /// - `name.move.<base>.<value>`: the move's word for the variations with
 ///   that value ("Chin-Up" for a reverse-grip Pull-Up); the value's own part
 ///   is then left out;
@@ -349,17 +394,22 @@ String exerciseName(String id) => exerciseCatalog.byId[exerciseCatalog.resolveId
 ///   else the value: a part; an empty part is left out (Medium Grip); a part
 ///   `a|b|c|d` agrees with the move: masculine singular, feminine singular,
 ///   masculine plural, feminine plural (nameForm);
-/// - the equipment part only when the move has more than one equipment.
+/// - the equipment part only when the move has more than one equipment;
+/// - no word twice: "Close-Grip Reverse-Grip" is "Close Reverse-Grip".
 /// A special name (`exercise.<id>`) is not looked at here (exerciseLabel).
 String composeName(CatalogExercise e, ExerciseGroup group, String? Function(String key) look) {
   final b = e.base.toLowerCase();
   final slots = (look('name.order') ?? '').split(' ').where((s) => s.isNotEmpty).toList();
+  final tool = e.mods['equip'];
   String? moveSlot, move;
+  var toolNamed = false;
   for (final slot in slots) {
     final v = e.mods[slot];
-    final m = v == null ? null : look('name.move.$b.$v');
+    if (v == null) continue;
+    final byTool = tool == null ? null : look('name.move.$b.$tool.$v');
+    final m = byTool ?? look('name.move.$b.$v');
     if (m != null) {
-      (moveSlot, move) = (slot, m);
+      (moveSlot, move, toolNamed) = (slot, m, byTool != null);
       break;
     }
   }
@@ -373,7 +423,7 @@ String composeName(CatalogExercise e, ExerciseGroup group, String? Function(Stri
       continue;
     }
     final v = e.mods[slot];
-    if (v == null || slot == moveSlot || (slot == 'equip' && !equipShown)) continue;
+    if (v == null || slot == moveSlot || (slot == 'equip' && (!equipShown || toolNamed))) continue;
     var p = look('name.$b.$v') ?? look('name.$slot.$v') ?? look('name.$v') ?? v;
     if (p.contains('|')) {
       final forms = p.split('|');
@@ -381,7 +431,7 @@ String composeName(CatalogExercise e, ExerciseGroup group, String? Function(Stri
     }
     if (p.isNotEmpty) words.add(p);
   }
-  return words.join(' ');
+  return words.join(' ').replaceAllMapped(RegExp(r'(\S+)-Grip (\S+-Grip)'), (m) => '${m[1]} ${m[2]}');
 }
 
 /// The agreeing form of a name part (`a|b|c|d`) for a move's grammatical
@@ -401,16 +451,52 @@ int nameForm(String? form) => switch (form) {
 /// [current] stays as it is. When [g] has that combination, it is that
 /// exercise; when not, it is a made-up variant ([madeUpVariant]). The name
 /// is composed with [look] (key -> text, as [composeName]).
+///
+/// A new tool (B1 of the variation fixes) keeps the lift, not the data
+/// value: a value that is the new tool's "no value" word becomes null
+/// (Barbell Seated -> Dumbbell, where Seated is the default), a "no value"
+/// whose old word is a value of the new tool becomes that value, and a
+/// value the new tool lacks becomes the new tool's normal one. An axis the
+/// old tool has no choice on (no chip row) takes the new tool's normal
+/// value too. With no such variant, the made-up one copies the new tool's
+/// normal.
 CatalogExercise chipVariant(ExerciseGroup g, CatalogExercise current, String axis, String? value,
     {String? Function(String key)? look}) {
   final want = <String, String>{
     for (final a in modifierAxes)
       if ((a.id == axis ? value : current.mods[a.id]) case final v?) a.id: v,
   };
+  CatalogExercise? nearest;
+  if (axis == 'equip' && value != current.mods['equip']) {
+    final tool = [for (final v in g.variants) if (!v.made && v.mods['equip'] == value) v];
+    final was = [for (final v in g.variants) if (!v.made && v.mods['equip'] == current.mods['equip']) v];
+    final normal = tool.where((v) => v.normal).firstOrNull ?? tool.firstOrNull;
+    if (normal != null) {
+      nearest = normal;
+      for (final a in modifierAxes.skip(1)) {
+        final values = {for (final v in tool) v.mods[a.id]};
+        var x = want[a.id];
+        final old = current.none[a.id];
+        if ({for (final v in was) v.mods[a.id]}.length < 2) {
+          x = normal.mods[a.id]; // no choice on the old tool
+        } else if (x != null && normal.none[a.id] == x) {
+          x = null;
+        } else if (x == null && old != null && values.contains(old)) {
+          x = old;
+        }
+        if (!values.contains(x)) x = normal.mods[a.id];
+        if (x == null) {
+          want.remove(a.id);
+        } else {
+          want[a.id] = x;
+        }
+      }
+    }
+  }
   for (final v in g.variants) {
     if (_sameMods(v.mods, want)) return v;
   }
-  return madeUpVariant(g, want, look: look);
+  return madeUpVariant(g, want, look: look, nearest: nearest);
 }
 
 bool _sameMods(Map<String, String> a, Map<String, String> b) => modifierAxes.every((x) => a[x.id] == b[x.id]);
@@ -443,6 +529,8 @@ CatalogExercise madeUpVariant(ExerciseGroup g, Map<String, String> want,
     }
   }
   final equip = want['equip'];
+  // A real variant of the same tool: the tool's rank and "no value" words.
+  final same = pool.where((v) => v.mods['equip'] == equip).firstOrNull;
   final equipment = [...g.variants, ...(catalog ?? exerciseCatalog).all]
           .where((v) => !v.made && v.mods['equip'] == equip && (equip != null || v.isMove))
           .map((v) => v.equipment)
@@ -462,6 +550,8 @@ CatalogExercise madeUpVariant(ExerciseGroup g, Map<String, String> want,
         rank: from.rank,
         pattern: from.pattern,
         madeFrom: from.id,
+        toolRank: same?.toolRank,
+        none: same?.none ?? const {},
       );
   return build(composeName(build(from.base), g, look ?? (_) => null));
 }
@@ -513,6 +603,8 @@ ExerciseCatalog catalogWithMade(ExerciseCatalog base, List<MadeVariant> records,
       rank: m.rank,
       pattern: m.pattern,
       madeFrom: from!.id,
+      toolRank: m.toolRank,
+      none: m.none,
     ));
   }
   return out.isEmpty ? cat : ExerciseCatalog([...real, ...out]);

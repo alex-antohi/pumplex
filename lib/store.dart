@@ -344,9 +344,16 @@ class LogStore extends ChangeNotifier {
       if (raw is Map) {
         for (final e in raw.entries) {
           if (e.key is String && e.value is List) {
-            _picked[e.key as String] = [
-              for (final id in {for (final id in e.value as List) if (id is String) exerciseCatalog.resolveId(id)}) id,
-            ];
+            // An old card key goes to the card that took it over (B1); its
+            // picks join the ones already there.
+            final key = exerciseCatalog.resolveKey(e.key as String);
+            _picked[key] = [
+              for (final id in {
+                ...?_picked[key],
+                for (final id in e.value as List) if (id is String) exerciseCatalog.resolveId(id),
+              })
+                id,
+            ].take(_pickedPerCard).toList();
           }
         }
       }
@@ -661,14 +668,15 @@ class LogStore extends ChangeNotifier {
   }
 
   /// A favorite saved as a card (`move:<name>`, D55, before D72) becomes the
-  /// exercise picked on that card last, else its simplest exercise.
+  /// exercise picked on that card last, else its rack default (R1).
   void _favoritesToVariants() {
     final moved = {
       for (final f in _favorites)
-        if (exerciseCatalog.byId.containsKey(f) || exerciseCatalog.byKey[f] == null)
+        if (exerciseCatalog.byId.containsKey(f) || exerciseCatalog.byKey[exerciseCatalog.resolveKey(f)] == null)
           f
         else
-          (_picked[f]?.firstOrNull ?? exerciseCatalog.byKey[f]!.variants.first.id),
+          (_picked[exerciseCatalog.resolveKey(f)]?.firstOrNull ??
+              rackDefault(exerciseCatalog.byKey[exerciseCatalog.resolveKey(f)]!, litTools).id),
     };
     if (moved.length == _favorites.length && moved.containsAll(_favorites)) return;
     _favorites
@@ -687,8 +695,8 @@ class LogStore extends ChangeNotifier {
   static const _pickedPerCard = 8;
 
   /// The exercise to show for card [g] (one of its exercises that pass the
-  /// filters): the one picked last that passes, else the one used last
-  /// today, else the simplest.
+  /// filters): the one picked last that passes, else a favorite, else the
+  /// one used last today, else the rack default (R1 of the variation fixes).
   CatalogExercise variantFor(ExerciseGroup g) {
     final ids = {for (final v in g.variants) v.id};
     final picked = _picked[g.key]?.where(ids.contains).firstOrNull;
@@ -699,7 +707,7 @@ class LogStore extends ChangeNotifier {
     final used = _open?.exercises.lastWhere((e) => ids.contains(e.exerciseId) && e.sets > 0,
         orElse: () => const SessionExercise(exerciseId: ''));
     if (used != null && used.exerciseId.isNotEmpty) return exerciseCatalog.byId[used.exerciseId]!;
-    return g.variants.first;
+    return rackDefault(g, litTools);
   }
 
   /// A modifier chip picked exercise [id] on its card.
@@ -986,14 +994,14 @@ class LogStore extends ChangeNotifier {
         String? pickedTo;
         final picked = pickedCard;
         for (final k in j['cards'] as List) {
-          final g = k is String ? exerciseCatalog.byKey[k] : null;
+          final g = k is String ? exerciseCatalog.byKey[exerciseCatalog.resolveKey(k)] : null;
           if (g == null) continue;
           final of = {for (final v in g.variants) v.id};
           final done = [
             for (final e in s == null || s.legacy ? const <SessionExercise>[] : s.exercises)
               if (e.sets > 0 && of.contains(e.exerciseId)) e.exerciseId,
           ];
-          final add = done.isNotEmpty ? done : [_picked[g.key]?.where(of.contains).firstOrNull ?? g.variants.first.id];
+          final add = done.isNotEmpty ? done : [_picked[g.key]?.where(of.contains).firstOrNull ?? rackDefault(g, litTools).id];
           if (k == picked) pickedTo = add.first;
           ids.addAll([for (final id in add) if (!ids.contains(id)) id]);
         }

@@ -51,6 +51,49 @@ const ALIAS = {
   'Exercise_Ball_Pull-In': 'Leg_Pull-In', // the same knee tuck, on the floor
   Leverage_High_Row: 'seated cable row|machine|medium grip', // a machine row
   Monster_Walk: 'hip abduction|bands', // a band hip abduction
+  // The variation fixes (docs/variation-fixes-plan.md, 3 Dec 2026).
+  // R3: Plate-Loaded is a gear detail of the machine.
+  Leverage_Chest_Press: 'Machine_Bench_Press',
+  Leverage_Shoulder_Press: 'Machine_Shoulder_Military_Press',
+  // The two old duplicate rows of the press (were kept as OBSCURE rows).
+  Barbell_Shoulder_Press: 'Standing_Military_Press',
+  Dumbbell_Shoulder_Press: 'Seated_Dumbbell_Press',
+  // R3 and B3: all 5 towel rows go.
+  Towel_Bicep_Curl: 'Dumbbell_Bicep_Curl',
+  Towel_Hang: 'Dead_Hang',
+  Towel_Row: 'Inverted_Row',
+  Standing_Towel_Triceps_Extension: 'Bench_Dips',
+  // R7: Stiff-Legged -> Romanian Deadlift (owner, Q3), same tool.
+  'Stiff-Legged_Barbell_Deadlift': 'Romanian_Deadlift',
+  'Stiff-Legged_Dumbbell_Deadlift': 'Dumbbell_Romanian_Deadlift',
+  'Smith_Machine_Stiff-Legged_Deadlift': 'romanian deadlift|smith machine',
+  // R7 leftovers (B3).
+  Knee_Hip_Raise_On_Parallel_Bars: 'Hanging_Knee_Raise', // the captain's chair knee raise
+  'Barbell_Ab_Rollout_-_On_Knees': 'Barbell_Ab_Rollout', // a barbell rollout is always kneeling
+  Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench: 'Dumbbell_Lying_Rear_Lateral_Raise', // B3
+  // Q7: Crossover -> Fly (B3: high to low is the decline fly).
+  Cable_Crossover: 'Decline_Cable_Fly',
+  Low_Cable_Crossover: 'Incline_Cable_Flye',
+  // Q7: the floor bridge is a Glute Bridge; Hip Thrust keeps the bench lifts.
+  Bodyweight_Hip_Thrust: 'Butt_Lift_Bridge',
+  'Single-Leg_Hip_Thrust': 'Single_Leg_Glute_Bridge',
+  // Q7: the Calf Raise on a Dumbbell card goes.
+  Calf_Raise_On_A_Dumbbell: 'Standing_Dumbbell_Calf_Raise',
+  // Q8: odd tools (B3: an arm lift keeps an arm target).
+  Cable_Deadlifts: 'Pull_Through',
+  Leverage_Deadlift: 'Barbell_Deadlift',
+  Inverted_Bicep_Curl: 'Dumbbell_Bicep_Curl',
+  // The nonsense list.
+  'Smith_Machine_One-Arm_Upright_Row': 'Smith_Machine_Upright_Row',
+  Barbell_Side_Bend: 'Dumbbell_Side_Bend',
+  Standing_Concentration_Curl: 'Concentration_Curls',
+  Smith_Machine_Leg_Press: 'Leg_Press',
+  // R8: a variant lives on the card of its own lift.
+  'Seated_Close-Grip_Concentration_Barbell_Curl': 'Close-Grip_Standing_Barbell_Curl', // a close-grip barbell curl
+  Bodyweight_Rear_Delt_Row: 'Inverted_Row', // a bodyweight row is an inverted row
+  Body_Tricep_Press: 'Bench_Dips', // not a skullcrusher; the closest bodyweight triceps lift
+  // R5: Lying is not a curl position (Standing, Seated, Incline Bench).
+  Lying_Cable_Curl: 'Standing_Biceps_Cable_Curl',
 };
 
 // Old ids of grid variations (D80) that a new modifier value renamed (D90
@@ -59,6 +102,18 @@ const ALIAS = {
 const GRID_ALIAS = {
   // The two balls are one tool, Ball.
   'russian twist|medicine ball': 'russian twist|ball',
+  // The variation fixes (docs/variation-fixes-plan.md). Removed grid rows.
+  'leg curl|bodyweight|towel': 'Ball_Leg_Curl', // B3
+  'lat pulldown|machine|medium grip': 'lat pulldown|cable|medium grip', // R7: one station
+  'reverse fly|dumbbell|incline': 'Dumbbell_Lying_Rear_Lateral_Raise', // Q7
+  // R7: the Split Squat card is the Lunge card (Static = Split Squat).
+  'split squat|barbell': 'lunge|barbell|split squat',
+  'split squat|barbell|bulgarian': 'lunge|barbell|bulgarian split squat',
+  'split squat|smith machine': 'lunge|smith machine|split squat',
+  // R2: a tool's default value is null in the data (S3): the old ids with it.
+  'calf raise|dumbbell|one leg|standing': 'calf raise|dumbbell|one leg',
+  'shoulder press|dumbbell|alternating|seated': 'shoulder press|dumbbell|alternating',
+  'shoulder press|dumbbell|neutral grip|seated': 'shoulder press|dumbbell|neutral grip',
 };
 
 // Each axis: [label, regex]. Axis order matters (stance before width).
@@ -98,12 +153,12 @@ const AXES = {
     ['Rope', /\brope attachment\b/i],
     ['V-Bar', /\bv-bar attachment\b/i],
   ],
-  bands: [
+  // Bands and Chains are values of the Load chip (R3, owner Q2): Plain
+  // (no value), Bands, Chains; the old `bands` and `chains` axes are gone.
+  load: [
     ['Band Assisted', /\bband assisted\b/i],
     ['Reverse Bands', /\breverse bands?\b/i],
     ['Bands', /\bwith bands?\b|\bbands?\b/i],
-  ],
-  chains: [
     ['Chains', /\bwith chains\b|\bchains?\b/i],
   ],
 };
@@ -136,8 +191,8 @@ const OVERRIDE = {
 const EXPLICIT = {
   'Dips - Chest Version': ['Dip', { type: 'Chest' }],
   'Dips - Triceps Version': ['Dip', {}], // the standard dip (upright, parallel bars)
-  'Bench Dips': ['Dip', { setup: 'Bench' }],
-  'Weighted Bench Dip': ['Dip', { setup: 'Bench', load: 'Weighted' }],
+  'Bench Dips': ['Dip', { type: 'Bench' }], // a type of dip (S4), not a setup
+  'Weighted Bench Dip': ['Dip', { type: 'Bench', load: 'Weighted' }],
   'Ring Dips': ['Dip', {}], // the Rings/TRX tool (D90 step 2), no longer a setup
   'Dip Machine': ['Dip', {}],
   // Dumbbells have no grip width: pressed together, it is a squeeze press.
@@ -159,7 +214,9 @@ const FIX = {
   // A trap bar is a barbell; a back extension bench is gym gear (a machine).
   Trap_Bar_Deadlift: { equipment: 'barbell' }, Hyperextensions_Back_Extensions: { equipment: 'machine' },
   One_Arm_Floor_Press: { equipment: 'dumbbell' }, Cable_Hip_Adduction: { primaryMuscles: ['adductors'] },
-  Glute_Ham_Raise: { category: 'strength' }, // a glute-ham bench is gym gear, not only powerlifting
+  // A glute-ham bench is gym gear, not only powerlifting. The lift is a
+  // bodyweight lift on the GHD (owner, Q6: its own card).
+  Glute_Ham_Raise: { category: 'strength', equipment: 'body only' },
 };
 
 // The clean-up of the list (D69): the move (`base`) of an exercise, by id,
@@ -168,14 +225,11 @@ const FIX = {
 // and all its modifiers but the equipment (the name is not used).
 const MOVE = {
   // Bench Press is barbell, dumbbell and Smith; a machine is a Chest Press.
-  // A "Leverage" machine is plate-loaded; it is its own Type where a plain
-  // machine has the same angle (Setup row).
+  // A "Leverage" machine is plate-loaded: the plain one is an alias (R3).
   Machine_Bench_Press: ['Chest Press', {}],
-  Leverage_Chest_Press: ['Chest Press', { setup: 'Plate-Loaded' }],
   Leverage_Decline_Chest_Press: ['Chest Press', { angle: 'Decline' }],
   Leverage_Incline_Chest_Press: ['Chest Press', { angle: 'Incline' }],
   Machine_Shoulder_Military_Press: ['Shoulder Press', {}],
-  Leverage_Shoulder_Press: ['Shoulder Press', { setup: 'Plate-Loaded' }],
   Smith_Machine_Overhead_Shoulder_Press: ['Shoulder Press', {}],
   // Rows: the ways a lifter names them.
   Bent_Over_Barbell_Row: ['Bent-Over Row', {}],
@@ -198,7 +252,6 @@ const MOVE = {
   // The inverted row family is one card (variation audit); the custom
   // rows are in EXTRA.
   Barbell_Rear_Delt_Row: ['Rear Delt Row', {}],
-  Bodyweight_Rear_Delt_Row: ['Rear Delt Row', {}],
   'Cable_Rope_Rear-Delt_Rows': ['Rear Delt Row', { attach: 'Rope' }],
   // Vertical pulls: pulldown and pull-up grips are chips.
   'V-Bar_Pulldown': ['Lat Pulldown', { attach: 'V-Bar' }],
@@ -239,13 +292,10 @@ const MOVE = {
   'Standing_Bent-Over_One-Arm_Dumbbell_Triceps_Extension': ['Triceps Kickback', { side: 'One Arm' }],
   'Seated_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension': ['Triceps Kickback', { position: 'Seated' }],
   'Seated_Bent-Over_One-Arm_Dumbbell_Triceps_Extension': ['Triceps Kickback', { side: 'One Arm', position: 'Seated' }],
-  Standing_Towel_Triceps_Extension: ['Towel Triceps Extension', {}],
-  Body_Tricep_Press: ['Skullcrusher', {}],
   // Rear delts: a rear delt raise is a reverse fly.
   Cable_Rear_Delt_Fly: ['Reverse Fly', {}],
   Dumbbell_Lying_Rear_Lateral_Raise: ['Reverse Fly', { position: 'Lying' }],
   'Dumbbell_Lying_One-Arm_Rear_Lateral_Raise': ['Reverse Fly', { position: 'Lying', side: 'One Arm' }],
-  Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench: ['Reverse Fly', { setup: 'Head Supported' }],
   'Seated_Bent-Over_Rear_Delt_Raise': ['Reverse Fly', { position: 'Seated' }],
   Face_Pull: ['Face Pull', {}],
   Band_Pull_Apart: ['Band Pull-Apart', {}],
@@ -255,11 +305,8 @@ const MOVE = {
   Barbell_Hip_Thrust: ['Hip Thrust', {}],
   Romanian_Deadlift: ['Romanian Deadlift', {}],
   'Kettlebell_One-Legged_Deadlift': ['Romanian Deadlift', { side: 'One Leg' }],
-  // A stiff-legged deadlift is a Romanian Deadlift chip (variation audit).
-  'Stiff-Legged_Barbell_Deadlift': ['Romanian Deadlift', { type: 'Stiff-Legged' }],
-  'Stiff-Legged_Dumbbell_Deadlift': ['Romanian Deadlift', { type: 'Stiff-Legged' }],
-  'Smith_Machine_Stiff-Legged_Deadlift': ['Romanian Deadlift', { type: 'Stiff-Legged' }],
-  Trap_Bar_Deadlift: ['Deadlift', { setup: 'Trap Bar' }],
+  // A trap bar deadlift is a type of deadlift (S4), not a setup.
+  Trap_Bar_Deadlift: ['Deadlift', { type: 'Trap Bar' }],
   Goblet_Squat: ['Goblet Squat', {}],
   Front_Squat_Clean_Grip: ['Front Squat', {}],
   Front_Barbell_Squat: ['Front Squat', { hand: 'Cross-Arm' }], // a grip
@@ -269,8 +316,10 @@ const MOVE = {
   Barbell_Walking_Lunge: ['Lunge', { type: 'Walking' }],
   Bodyweight_Walking_Lunge: ['Lunge', { type: 'Walking' }],
   'Step-up_with_Knee_Raise': ['Step-Up', { type: 'Knee Raise' }],
-  Split_Squat_with_Dumbbells: ['Split Squat', {}],
-  'Smith_Single-Leg_Split_Squat': ['Split Squat', { type: 'Bulgarian' }],
+  // The Split Squat card is the Lunge card (R7, owner Q5): Static is the
+  // split squat (B4: the type values say "Split Squat" and "Bulgarian Split Squat").
+  Split_Squat_with_Dumbbells: ['Lunge', { type: 'Split Squat' }],
+  'Smith_Single-Leg_Split_Squat': ['Lunge', { type: 'Bulgarian Split Squat' }],
   Glute_Kickback: ['Glute Kickback', {}],
   'One-Legged_Cable_Kickback': ['Glute Kickback', {}],
   Pull_Through: ['Pull-Through', {}],
@@ -281,33 +330,35 @@ const MOVE = {
   // The one-variation jump cards fold into 4 cards (D90 step 2): Jump Squat
   // (both feet, up), Jumping Lunge (split stance), Long Jump (forward or
   // sideways) and Running Drill. Burpee and Mountain Climber stay cards.
+  // The owner's Q6 (variation fixes): the jumps that are not a jump squat
+  // or a long jump are the Jump card (Box Jump is its normal).
   Standing_Long_Jump: ['Long Jump', {}],
-  Lateral_Bound: ['Long Jump', { type: 'Lateral' }],
-  Front_Box_Jump: ['Jump Squat', { setup: 'Box' }],
-  Knee_Tuck_Jump: ['Jump Squat', { type: 'Tuck' }],
-  Star_Jump: ['Jump Squat', { type: 'Star' }],
-  Rocket_Jump: ['Jump Squat', { type: 'Rocket' }],
+  Lateral_Bound: ['Jump', { type: 'Lateral' }],
+  Front_Box_Jump: ['Jump', { type: 'Box' }],
+  Knee_Tuck_Jump: ['Jump', { type: 'Tuck' }],
+  Star_Jump: ['Jump', { type: 'Star' }],
+  Rocket_Jump: ['Jump', { type: 'Rocket' }],
   Split_Jump: ['Jumping Lunge', {}], // a split jump is the jumping lunge
   Fast_Skipping: ['Running Drill', { type: 'Skipping' }],
   Carioca_Quick_Step: ['Running Drill', { type: 'Carioca' }],
   Double_Leg_Butt_Kick: ['Running Drill', { type: 'Butt Kick' }],
   Single_Leg_Butt_Kick: ['Running Drill', { type: 'Butt Kick', side: 'One Leg' }],
-  'One-Arm_Kettlebell_Swings': ['Kettlebell Swing', { side: 'One Arm' }],
-  Vertical_Swing: ['Dumbbell Swing', {}],
+  // One Swing card, kettlebell first (owner, Q7).
+  'One-Arm_Kettlebell_Swings': ['Swing', { side: 'One Arm' }],
+  Vertical_Swing: ['Swing', {}],
   // A standing band hip extension is a band glute kickback (D90 step 1).
   Hip_Extension_with_Bands: ['Glute Kickback', {}],
   Ball_Leg_Curl: ['Leg Curl', {}],
   Natural_Glute_Ham_Raise: ['Nordic Curl', {}],
-  Glute_Ham_Raise: ['Nordic Curl', {}],
+  Glute_Ham_Raise: ['Glute-Ham Raise', {}], // its own card (owner, Q6): a different lift
   Thigh_Abductor: ['Hip Abduction', {}],
   Thigh_Adductor: ['Hip Adduction', {}],
   Band_Hip_Adductions: ['Hip Adduction', {}],
   // Calf raises: a position everywhere (variation audit).
   Smith_Machine_Calf_Raise: ['Calf Raise', { position: 'Standing' }],
   'Calf_Raises_-_With_Bands': ['Calf Raise', { position: 'Standing' }],
-  Calf_Press_On_The_Leg_Press_Machine: ['Calf Raise', { setup: 'Leg Press' }],
+  Calf_Press_On_The_Leg_Press_Machine: ['Calf Raise', { type: 'Leg Press' }], // a type (S4)
   Rocking_Standing_Calf_Raise: ['Calf Raise', { type: 'Rocking' }],
-  Calf_Raise_On_A_Dumbbell: ['Calf Raise on a Dumbbell', {}],
   Freehand_Jump_Squat: ['Jump Squat', {}],
   Weighted_Jump_Squat: ['Jump Squat', {}],
   // Core.
@@ -322,11 +373,9 @@ const MOVE = {
   Air_Bike: ['Bicycle Crunch', {}],
   Flat_Bench_Lying_Leg_Raise: ['Lying Leg Raise', {}],
   Hanging_Pike: ['Hanging Leg Raise', { type: 'Pike' }],
-  Knee_Hip_Raise_On_Parallel_Bars: ['Hanging Leg Raise', { type: 'Knee', setup: "Captain's Chair" }],
   Side_Bridge: ['Side Plank', {}],
   Barbell_Ab_Rollout: ['Ab Rollout', {}],
-  'Barbell_Ab_Rollout_-_On_Knees': ['Ab Rollout', { position: 'Kneeling' }],
-  Ab_Roller: ['Ab Rollout', { setup: 'Ab Wheel' }],
+  Ab_Roller: ['Ab Rollout', { type: 'Ab Wheel' }], // a type and the normal (S4)
   Mountain_Climbers: ['Mountain Climber', {}],
   Overhead_Slam: ['Ball Slam', {}],
   Rope_Jumping: ['Jump Rope', {}],
@@ -336,7 +385,9 @@ const MOVE = {
   'Plyo_Push-up': ['Push-Up', { type: 'Plyo' }],
   // Chest, arms and shoulders (variation audit).
   Butterfly: ['Fly', {}],
-  Low_Cable_Crossover: ['Crossover', { type: 'Low' }],
+  // The Crossover card goes into Fly (owner, Q7).
+  'Single-Arm_Cable_Crossover': ['Fly', { side: 'One Arm' }],
+  'Cross_Over_-_With_Bands': ['Fly', {}],
   'Straight-Arm_Dumbbell_Pullover': ['Pullover', { type: 'Straight-Arm' }],
   'Bent-Arm_Barbell_Pullover': ['Pullover', { type: 'Bent-Arm' }],
   'Bent-Arm_Dumbbell_Pullover': ['Pullover', { type: 'Bent-Arm' }],
@@ -348,11 +399,13 @@ const MOVE = {
   'Wide-Grip_Standing_Barbell_Curl': ['Bicep Curl', { width: 'Wide Grip' }],
   Standing_Biceps_Cable_Curl: ['Bicep Curl', {}],
   'Standing_One-Arm_Cable_Curl': ['Bicep Curl', { side: 'One Arm' }],
-  Concentration_Curls: ['Concentration Curl', { position: 'Seated' }],
+  Concentration_Curls: ['Concentration Curl', {}], // always seated
   Cross_Body_Hammer_Curl: ['Hammer Curl', { type: 'Cross-Body' }],
   High_Cable_Curls: ['High Cable Curl', {}],
   Standing_Dumbbell_Reverse_Curl: ['Reverse Curl', {}],
   Standing_Dumbbell_Upright_Row: ['Upright Row', {}],
+  // Standing (the dumbbell press default is seated, R2).
+  'Dumbbell_One-Arm_Shoulder_Press': ['Shoulder Press', { side: 'One Arm', position: 'Standing' }],
   Alternating_Deltoid_Raise: ['Lateral Raise', { side: 'Alternating' }],
   'Standing_Low-Pulley_Deltoid_Raise': ['Lateral Raise', { side: 'One Arm' }],
   Side_Laterals_to_Front_Raise: ['Lateral to Front Raise', {}],
@@ -360,12 +413,12 @@ const MOVE = {
   Landmine_Linear_Jammer: ['Landmine Press', {}],
   JM_Press: ['JM Press', {}],
   'Kettlebell_Turkish_Get-Up_Squat_style': ['Turkish Get-Up', {}],
-  // One cardio machine card with a Setup row.
-  Running_Treadmill: ['Cardio Machine', { setup: 'Treadmill' }],
-  Bicycling_Stationary: ['Cardio Machine', { setup: 'Bike' }],
-  Rowing_Stationary: ['Cardio Machine', { setup: 'Rower' }],
-  Elliptical_Trainer: ['Cardio Machine', { setup: 'Elliptical' }],
-  Stairmaster: ['Cardio Machine', { setup: 'Stairs' }],
+  // One cardio machine card: the machine is the type (R3; S4: a collection card).
+  Running_Treadmill: ['Cardio Machine', { type: 'Treadmill' }],
+  Bicycling_Stationary: ['Cardio Machine', { type: 'Bike' }],
+  Rowing_Stationary: ['Cardio Machine', { type: 'Rower' }],
+  Elliptical_Trainer: ['Cardio Machine', { type: 'Elliptical' }],
+  Stairmaster: ['Cardio Machine', { type: 'Stairs' }],
 };
 
 // Exercises the database lacks but a gym has (D57, D69): [id, name, fields,
@@ -397,14 +450,14 @@ const EXTRA = [
   ['Single-Leg_Calf_Raise', 'Single-Leg Calf Raise', bw('strength', 'intermediate', 'push', 'isolation', 'calves'),
     'Calf Raise', { side: 'One Leg', position: 'Standing' }],
   ['Pogo_Hops', 'Pogo Hops', bw('plyometrics', 'beginner', 'push', 'compound', 'calves'), 'Pogo Hops', {}],
-  ['Towel_Bicep_Curl', 'Towel Bicep Curl', bw('strength', 'beginner', 'pull', 'isolation', 'biceps'), 'Bicep Curl', { setup: 'Towel' }],
+  ['Towel_Bicep_Curl', 'Towel Bicep Curl', bw('strength', 'beginner', 'pull', 'isolation', 'biceps'), 'Bicep Curl', {}],
   ['Inverted_Bicep_Curl', 'Inverted Bicep Curl', bw('strength', 'intermediate', 'pull', 'isolation', 'biceps'),
     'Bicep Curl', { type: 'Inverted' }],
   ['Dead_Hang', 'Dead Hang', bw('strength', 'beginner', 'static', 'isolation', 'forearms'), 'Dead Hang', {}],
-  ['Towel_Hang', 'Towel Hang', bw('strength', 'intermediate', 'static', 'isolation', 'forearms'), 'Dead Hang', { setup: 'Towel' }],
+  ['Towel_Hang', 'Towel Hang', bw('strength', 'intermediate', 'static', 'isolation', 'forearms'), 'Dead Hang', {}],
   ['Superman', 'Superman', bw('strength', 'beginner', 'static', 'isolation', 'lower back'), 'Superman', {}],
   ['Bodyweight_Bulgarian_Split_Squat', 'Bodyweight Bulgarian Split Squat', bw('strength', 'intermediate', 'push', 'compound', 'quadriceps'),
-    'Split Squat', { type: 'Bulgarian' }],
+    'Lunge', { type: 'Bulgarian Split Squat' }],
   ['Pistol_Squat', 'Pistol Squat', bw('strength', 'expert', 'push', 'compound', 'quadriceps'), 'Pistol Squat', {}],
   ['Wall_Sit', 'Wall Sit', bw('strength', 'beginner', 'static', 'compound', 'quadriceps'), 'Wall Sit', {}],
   ['Cossack_Squat', 'Cossack Squat', bw('strength', 'intermediate', 'push', 'compound', 'adductors'), 'Cossack Squat', {}],
@@ -418,7 +471,7 @@ const EXTRA = [
   // More bodyweight exercises for the thin Scrapper slots (D69): horizontal
   // pull, biceps and rear delt. The rows are chips of Inverted Row
   // (variation audit); the curl and the hold stay their own cards.
-  ['Towel_Row', 'Towel Row', bw('strength', 'beginner', 'pull', 'compound', 'middle back'), 'Inverted Row', { setup: 'Towel' }],
+  ['Towel_Row', 'Towel Row', bw('strength', 'beginner', 'pull', 'compound', 'middle back'), 'Inverted Row', {}],
   ['Feet-Elevated_Inverted_Row', 'Feet-Elevated Inverted Row', bw('strength', 'intermediate', 'pull', 'compound', 'middle back'),
     'Inverted Row', { angle: 'Decline' }],
   ['One-Arm_Inverted_Row', 'One-Arm Inverted Row', bw('strength', 'expert', 'pull', 'compound', 'middle back'),
@@ -442,7 +495,7 @@ const EXTRA = [
     'Hip Thrust', {}],
   ['Bodyweight_Hip_Thrust', 'Bodyweight Hip Thrust', bw('strength', 'beginner', 'push', 'compound', 'glutes'), 'Hip Thrust', {}],
   ['Kettlebell_Swing', 'Kettlebell Swing', gear('kettlebells', 'strength', 'beginner', 'push', 'compound', 'hamstrings'),
-    'Kettlebell Swing', {}],
+    'Swing', {}],
   // Common variations the database lacks (variation audit).
   ['Bodyweight_Lunge', 'Bodyweight Lunge', bw('strength', 'beginner', 'push', 'compound', 'quadriceps'), 'Lunge', {}],
   ['Barbell_Reverse_Lunge', 'Barbell Reverse Lunge', gear('barbell', 'strength', 'intermediate', 'push', 'compound', 'quadriceps'),
@@ -452,9 +505,9 @@ const EXTRA = [
   ['Bodyweight_Step-Up', 'Bodyweight Step-Up', bw('strength', 'beginner', 'push', 'compound', 'quadriceps'), 'Step-Up', {}],
   ['Single-Leg_Hip_Thrust', 'Single-Leg Hip Thrust', bw('strength', 'intermediate', 'push', 'compound', 'glutes'),
     'Hip Thrust', { side: 'One Leg' }],
-  ['Bodyweight_Split_Squat', 'Bodyweight Split Squat', bw('strength', 'beginner', 'push', 'compound', 'quadriceps'), 'Split Squat', {}],
+  ['Bodyweight_Split_Squat', 'Bodyweight Split Squat', bw('strength', 'beginner', 'push', 'compound', 'quadriceps'), 'Lunge', { type: 'Split Squat' }],
   ['Dumbbell_Bulgarian_Split_Squat', 'Dumbbell Bulgarian Split Squat',
-    gear('dumbbell', 'strength', 'intermediate', 'push', 'compound', 'quadriceps'), 'Split Squat', { type: 'Bulgarian' }],
+    gear('dumbbell', 'strength', 'intermediate', 'push', 'compound', 'quadriceps'), 'Lunge', { type: 'Bulgarian Split Squat' }],
   ['Single-Leg_Leg_Press', 'Single-Leg Leg Press', gear('machine', 'strength', 'beginner', 'push', 'compound', 'quadriceps'),
     'Leg Press', { side: 'One Leg' }],
   ['Wide_Stance_Leg_Press', 'Wide Stance Leg Press', gear('machine', 'strength', 'beginner', 'push', 'compound', 'quadriceps'),
@@ -569,7 +622,7 @@ function parse(name) {
 const FLIP_HAND = { 'Wrist Curl': { 'Reverse Grip': null, 'Overhand Grip': 'Reverse Grip' } };
 
 // Old base, mods and alias fields are dropped first, so the tool can run on its own output.
-const rows = all.map(({ base: _oldBase, mods: _oldMods, alias: _oldAlias, ...raw }) => {
+const rows = all.map(({ base: _oldBase, mods: _oldMods, alias: _oldAlias, toolRank: _r, normal: _n, none: _x, ...raw }) => {
   const e = { ...raw, ...FIX[raw.name], ...FIX[raw.id] };
   if (BALLS.has(e.equipment)) e.equipment = 'ball';
   // No equipment in the database is Bodyweight (D90 step 3 part B: Decline
@@ -582,7 +635,7 @@ const rows = all.map(({ base: _oldBase, mods: _oldMods, alias: _oldAlias, ...raw
   if (typeof move === 'string') base = move;
   else if (move) [base, p.mods] = [move[0], { ...move[1] }];
   const mods = { equip: equipLabel(e), ...p.mods };
-  if (mods.bands === 'Bands' && mods.equip === 'Bands') delete mods.bands;
+  if (mods.load === 'Bands' && mods.equip === 'Bands') delete mods.load;
   // Two arms is the default, not a value (D90 step 1): "Double" and
   // "Two-Arm" only leave the name.
   if (mods.side === 'Two Arms') delete mods.side;
@@ -625,26 +678,29 @@ const GRID = [
 // of the card must be in `keep` with a reason (an old id that no rule makes
 // stays: ids are frozen). A row that matches a combination keeps its old id.
 // `score` is the base score (D91) of the card's plain lift; `change` is the
-// level change of a value (an axis-qualified key like `bands.Bands` first,
+// level change of a value (an axis-qualified key like `load.Bands` first,
 // then the value; a tool's own `change` first). A new row's database
 // level comes from its score (1-2 beginner, 3-4 intermediate, 5-6 expert).
+// The variation fixes (docs/variation-fixes-plan.md, 3 Dec 2026) add:
+// - the tool rank (R1): the order of `tools` is the card's rank of its
+//   tools, most typical first; Rings is always last. The app opens a card on
+//   the normal variant of the first tool that is lit in the CHALK rack.
+// - `normal` (R1): the normal variant of a tool (its modifiers; default {}).
+// - `fold` (R2): a value that is the tool's default; in the data it is null
+//   (S3), and its word is the chip of "no value" (a card's `fold` is every tool's).
+// - `none` (R2): the chip word of "no value" per axis (a tool's first, then
+//   the card's, then NONE_WORD). Never "Standard".
+// - `remap` (R5): a value that moves to another axis on this card.
 const CARDS = {
   'Bench Press': {
     score: 3, // the barbell bench press: a staple, but a loaded bar over the chest
-    change: { 'Smith Machine': -1, Squeeze: -1, 'One Arm': 1, 'bands.Bands': 1, Chains: 1 },
+    change: { 'Smith Machine': -1, Squeeze: -1, 'One Arm': 1, 'load.Bands': 1, Chains: 1 },
+    none: { load: 'Straight Weight' },
     tools: {
       Barbell: {
-        axes: { angle: [null, 'Incline', 'Decline'], width: ['Close Grip', 'Medium Grip', 'Wide Grip'], bands: [null, 'Bands'],
-          chains: [null, 'Chains'] },
-        // Bands and Chains only flat with a medium grip, never both.
-        not: [{ bands: 'Bands', chains: 'Chains' }, { bands: 'Bands', angle: ['Incline', 'Decline'] },
-          { bands: 'Bands', width: ['Close Grip', 'Wide Grip'] }, { chains: 'Chains', angle: ['Incline', 'Decline'] },
-          { chains: 'Chains', width: ['Close Grip', 'Wide Grip'] }],
-      },
-      // A decline Smith press stays medium grip.
-      'Smith Machine': {
-        axes: { angle: [null, 'Incline', 'Decline'], width: ['Close Grip', 'Medium Grip', 'Wide Grip'] },
-        not: [{ angle: 'Decline', width: ['Close Grip', 'Wide Grip'] }],
+        axes: { angle: [null, 'Incline', 'Decline'], width: ['Close Grip', 'Medium Grip', 'Wide Grip'], load: [null, 'Bands', 'Chains'] },
+        // Bands and Chains only flat with a medium grip (one Load value: never both).
+        not: [{ load: ['Bands', 'Chains'], angle: ['Incline', 'Decline'] }, { load: ['Bands', 'Chains'], width: ['Close Grip', 'Wide Grip'] }],
       },
       // Dumbbells: squeeze, neutral grip, one arm. No squeeze with a neutral
       // grip or one arm; no decline squeeze, decline neutral or decline one arm.
@@ -653,10 +709,16 @@ const CARDS = {
         not: [{ type: 'Squeeze', hand: 'Neutral Grip' }, { type: 'Squeeze', side: 'One Arm' }, { angle: 'Decline', type: 'Squeeze' },
           { angle: 'Decline', hand: 'Neutral Grip' }, { angle: 'Decline', side: 'One Arm' }, { hand: 'Neutral Grip', side: 'One Arm' }],
       },
+      // A decline Smith press stays medium grip.
+      'Smith Machine': {
+        axes: { angle: [null, 'Incline', 'Decline'], width: ['Close Grip', 'Medium Grip', 'Wide Grip'] },
+        not: [{ angle: 'Decline', width: ['Close Grip', 'Wide Grip'] }],
+      },
+      // The one EZ bar row is close grip: its width default (S4).
+      'EZ Bar': { axes: { width: ['Close Grip'] }, normal: { width: 'Close Grip' } },
     },
     keep: {
       Reverse_Band_Bench_Press: 'reverse bands: a rare powerlifting row (OBSCURE, not in the app list)',
-      'Close-Grip_EZ-Bar_Press': 'the one EZ bar row; EZ Bar is not a bench press tool',
     },
   },
   'Push-Up': {
@@ -686,16 +748,15 @@ const CARDS = {
     tools: {
       // Grips: overhand, chin-up (reverse) and neutral. No wide chin-up or
       // wide neutral grip, no close neutral grip. Band-assisted and weighted
-      // with a medium grip, or wide overhand. No archer pull-up: a Type row
-      // would be a 6th chip row (the chip area has 5, D79).
+      // with a medium grip, or wide overhand.
       Bodyweight: {
         axes: { load: [null, 'Band Assisted', 'Weighted'], width: ['Close Grip', 'Medium Grip', 'Wide Grip'],
           hand: [null, 'Reverse Grip', 'Neutral Grip'] },
         not: [{ width: 'Wide Grip', hand: ['Reverse Grip', 'Neutral Grip'] }, { width: 'Close Grip', hand: 'Neutral Grip' },
           { load: ['Band Assisted', 'Weighted'], width: 'Close Grip' }],
         // The negative (jump up, lower slowly): a step before the first
-        // pull-up. It is a Load value, as the chip area has 5 rows (D79).
-        add: [{ load: 'Negative', width: 'Medium Grip' }],
+        // pull-up. A type (tempo), not a load (S4).
+        add: [{ type: 'Negative', width: 'Medium Grip' }],
       },
       // The assisted pull-up machine: its three handles.
       Machine: { from: 'Bodyweight', axes: { width: ['Medium Grip'], hand: [null, 'Reverse Grip', 'Neutral Grip'] } },
@@ -704,23 +765,23 @@ const CARDS = {
   },
   Squat: {
     score: 3, // the barbell back squat
-    change: { Bodyweight: -2, Dumbbell: -1, 'Smith Machine': -1, 'equip.Bands': -2, Machine: -1, 'bands.Bands': 1, Chains: 1,
+    change: { Bodyweight: -2, Dumbbell: -1, 'Smith Machine': -1, 'equip.Bands': -2, Machine: -1, 'load.Bands': 1, Chains: 1,
       'One Leg': 2 },
+    none: { load: 'Straight Weight' },
     tools: {
-      // Bands and Chains only with the normal stance, never both.
+      // Bands and Chains only with the normal stance (one Load value: never both).
       Barbell: {
-        axes: { stance: [null, 'Narrow Stance', 'Wide Stance'], bands: [null, 'Bands'], chains: [null, 'Chains'] },
-        not: [{ bands: 'Bands', chains: 'Chains' }, { bands: 'Bands', stance: ['Narrow Stance', 'Wide Stance'] },
-          { chains: 'Chains', stance: ['Narrow Stance', 'Wide Stance'] }],
+        axes: { stance: [null, 'Narrow Stance', 'Wide Stance'], load: [null, 'Bands', 'Chains'] },
+        not: [{ load: ['Bands', 'Chains'], stance: ['Narrow Stance', 'Wide Stance'] }],
       },
-      'Smith Machine': { axes: { stance: [null, 'Narrow Stance', 'Wide Stance'] } },
       Dumbbell: { axes: { stance: [null, 'Wide Stance'] } }, // a narrow dumbbell squat is not a gym lift
+      'Smith Machine': { axes: { stance: [null, 'Narrow Stance', 'Wide Stance'] } },
       Bodyweight: { axes: { stance: [null, 'Wide Stance'] } }, // a narrow one is named like the barbell one, and rare
       Bands: { axes: {} },
     },
     keep: {
       Kneeling_Squat: 'a partial old row (OBSCURE)', Lying_Machine_Squat: 'the one machine row (OBSCURE)',
-      One_Leg_Barbell_Squat: 'an old row (OBSCURE); one-leg squats are Pistol Squat and Split Squat',
+      One_Leg_Barbell_Squat: 'an old row (OBSCURE); one-leg squats are Pistol Squat and Lunge',
       Reverse_Band_Power_Squat: 'reverse bands: a rare powerlifting row (OBSCURE)',
     },
   },
@@ -734,8 +795,8 @@ const CARDS = {
         axes: { hand: [null, 'Neutral Grip', 'Reverse Grip'], side: [null, 'Alternating'] },
         not: [{ side: 'Alternating', hand: 'Reverse Grip' }],
       },
-      Kettlebell: { axes: { side: [null, 'Alternating'] } },
       'Smith Machine': { axes: { hand: [null, 'Reverse Grip'] } },
+      Kettlebell: { axes: { side: [null, 'Alternating'] } },
     },
   },
   // Part B (D90 step 3): every other card of the app list, in rank order.
@@ -748,91 +809,95 @@ const CARDS = {
     score: 3, // the standing barbell press
     change: { Machine: -1, 'Smith Machine': -1, Cable: -1, 'equip.Bands': -1, 'One Arm': 1 },
     tools: {
-      Barbell: { axes: { position: ['Seated', 'Standing'] } },
-      // Seated or standing; alternating, one arm (standing, palms in) or a
-      // neutral grip. No alternating neutral press; no seated one-arm press.
+      // The barbell press is standing; the dumbbell press is seated (R1, R2).
+      Barbell: { axes: { position: [null, 'Seated'] }, fold: { position: 'Standing' } },
+      // Alternating, one arm (standing) or a neutral grip. No alternating
+      // neutral press; no seated one-arm press.
       Dumbbell: {
-        axes: { position: ['Seated', 'Standing'], side: [null, 'Alternating', 'One Arm'], hand: [null, 'Neutral Grip'] },
-        not: [{ side: 'Alternating', hand: 'Neutral Grip' }, { side: 'One Arm', position: 'Seated' },
-          { side: 'One Arm', position: 'Standing', hand: null }],
-        add: [{ side: 'One Arm' }],
+        axes: { position: [null, 'Standing'], side: [null, 'Alternating', 'One Arm'], hand: [null, 'Neutral Grip'] },
+        not: [{ side: 'Alternating', hand: 'Neutral Grip' }, { side: 'One Arm', position: null }],
+        fold: { position: 'Seated' },
+      },
+      Machine: { none: { position: 'Seated' } },
+      'Smith Machine': { none: { position: 'Seated' } },
+      Cable: {
+        axes: { position: [null, 'Seated'], side: [null, 'Alternating'] }, not: [{ position: 'Seated', side: 'Alternating' }],
+        none: { position: 'Standing' },
       },
       Kettlebell: {
         axes: { side: [null, 'Alternating', 'One Arm'], position: [null, 'Seated'] },
         not: [{ position: 'Seated', side: ['Alternating', 'One Arm'] }],
+        none: { position: 'Standing' },
       },
-      Cable: { axes: { position: [null, 'Seated'], side: [null, 'Alternating'] }, not: [{ position: 'Seated', side: 'Alternating' }] },
-      Machine: { axes: { setup: [null, 'Plate-Loaded'] } },
-      'Smith Machine': {},
-      Bands: {},
+      Bands: { none: { position: 'Standing' } },
     },
     keep: {
-      Barbell_Shoulder_Press: 'the same lift as Standing_Military_Press (OBSCURE)',
-      Dumbbell_Shoulder_Press: 'the same lift as the seated and standing dumbbell press (OBSCURE)',
       Chain_Press: 'chains stay only on Bench Press, Squat and Deadlift (D90); gear other, not in the app list',
     },
   },
   'Romanian Deadlift': {
     score: 3, // the barbell Romanian deadlift
     change: { Dumbbell: -1, Kettlebell: -1, 'Smith Machine': -1, Bodyweight: -2, 'One Leg': 1 },
+    // No Type: Stiff-Legged is the same lift (R7, owner Q3: aliases).
     tools: {
-      Barbell: { axes: { type: [null, 'Stiff-Legged'] } },
-      'Smith Machine': { axes: { type: [null, 'Stiff-Legged'] } },
-      Dumbbell: { axes: { type: [null, 'Stiff-Legged'], side: [null, 'One Leg'] }, not: [{ type: 'Stiff-Legged', side: 'One Leg' }] },
+      Barbell: {},
+      Dumbbell: { axes: { side: [null, 'One Leg'] } },
+      'Smith Machine': { from: 'Barbell' },
       Kettlebell: { from: 'Dumbbell', axes: { side: [null, 'One Leg'] } },
-      Bodyweight: { from: 'Dumbbell', add: [{ side: 'One Leg' }] }, // a two-leg one is only a warm-up
+      // A two-leg one is only a warm-up: the one-leg lift is the normal.
+      Bodyweight: { from: 'Dumbbell', add: [{ side: 'One Leg' }], normal: { side: 'One Leg' } },
     },
   },
   'Bicep Curl': {
     score: 2, // an isolation lift
-    change: { 'One Arm': 0, Inverted: 1 },
+    change: { 'One Arm': 0 },
+    // R5: a bench on a curl is a position (Standing, Seated, Incline Bench).
+    remap: { angle: { Incline: ['position', 'Incline Bench'] } },
     tools: {
-      // No incline curl seated or one arm (the incline bench is the seat).
+      'EZ Bar': { axes: { width: ['Close Grip', 'Medium Grip', 'Wide Grip'] } },
+      // No incline or seated one-arm curl (the bench is the seat).
       Dumbbell: {
-        axes: { angle: [null, 'Incline'], position: [null, 'Seated'], side: [null, 'Alternating', 'One Arm'] },
-        not: [{ angle: 'Incline', position: 'Seated' }, { angle: 'Incline', side: 'One Arm' }, { position: 'Seated', side: 'One Arm' }],
+        axes: { position: [null, 'Seated', 'Incline Bench'], side: [null, 'Alternating', 'One Arm'] },
+        not: [{ position: ['Seated', 'Incline Bench'], side: 'One Arm' }],
+        none: { position: 'Standing' },
       },
       Barbell: { axes: { width: ['Close Grip', 'Medium Grip', 'Wide Grip'] } },
-      'EZ Bar': { axes: { width: ['Close Grip', 'Medium Grip', 'Wide Grip'] } },
-      Cable: { axes: { position: [null, 'Lying'], side: [null, 'One Arm'] }, not: [{ position: 'Lying', side: 'One Arm' }] },
+      Cable: { axes: { side: [null, 'One Arm'] } },
       Machine: {},
-      Bodyweight: { add: [{ setup: 'Towel' }, { type: 'Inverted' }] },
     },
     keep: { 'Close-Grip_EZ-Bar_Curl_with_Band': 'a band on an EZ bar: rare (OBSCURE)' },
   },
   Deadlift: {
     score: 4, // the barbell deadlift: the heaviest pull from the floor
-    change: { Dumbbell: -2, Kettlebell: -2, Cable: -2, Machine: -2, 'Trap Bar': -1, 'bands.Bands': 1, Chains: 1 },
+    change: { Dumbbell: -2, Kettlebell: -2, 'Trap Bar': -1, 'load.Bands': 1, Chains: 1 },
+    none: { type: 'Conventional', load: 'Straight Weight' },
     tools: {
-      Barbell: {
-        axes: { setup: [null, 'Trap Bar'], bands: [null, 'Bands'], chains: [null, 'Chains'] },
-        not: [{ bands: 'Bands', chains: 'Chains' }, { setup: 'Trap Bar', bands: 'Bands' }, { setup: 'Trap Bar', chains: 'Chains' }],
-      },
+      // The trap bar deadlift is a type (S4); Bands and Chains are Load values.
+      Barbell: { axes: { type: [null, 'Trap Bar'], load: [null, 'Bands', 'Chains'] }, not: [{ type: 'Trap Bar', load: ['Bands', 'Chains'] }] },
       Dumbbell: {},
       Kettlebell: { from: 'Dumbbell' },
-      Cable: {},
-      Machine: {},
     },
     keep: { Reverse_Band_Deadlift: 'reverse bands: a rare powerlifting row (OBSCURE)' },
   },
   'Lat Pulldown': {
     score: 2, // a machine lift
+    none: { attach: 'Straight Bar' },
     tools: {
+      // The machine lat pulldown is the same station (R7: an alias).
       Cable: {
         axes: { width: ['Close Grip', 'Medium Grip', 'Wide Grip'], hand: [null, 'Reverse Grip'] },
         not: [{ width: 'Wide Grip', hand: 'Reverse Grip' }],
         add: [{ side: 'One Arm', width: 'Medium Grip' }, { attach: 'V-Bar', width: 'Medium Grip' }],
       },
-      Machine: { from: 'Cable', axes: { width: ['Medium Grip'] } },
     },
   },
   Crunch: {
     score: 2, // the floor crunch
     change: { Decline: 1 },
     tools: {
-      Bodyweight: { axes: { angle: [null, 'Decline'] } },
-      Cable: { axes: { position: ['Kneeling', 'Seated', 'Standing'] } },
+      Bodyweight: { axes: { angle: [null, 'Decline'] } }, // the typical crunch (S4: Bodyweight first)
       Machine: {},
+      Cable: { axes: { position: [null, 'Seated', 'Standing'] }, fold: { position: 'Kneeling' } },
       Ball: {},
     },
   },
@@ -845,54 +910,61 @@ const CARDS = {
   'Calf Raise': {
     score: 2,
     change: { 'One Leg': 1 },
+    fold: { position: 'Standing' }, // a calf raise is standing unless it says seated
     tools: {
-      Barbell: { axes: { position: ['Standing', 'Seated'] }, add: [{ type: 'Rocking' }] },
-      Machine: { axes: { position: ['Standing', 'Seated'] }, add: [{ setup: 'Leg Press' }] },
-      Dumbbell: { axes: { position: ['Standing', 'Seated'], side: [null, 'One Leg'] } },
-      'Smith Machine': { axes: { position: ['Standing'] } },
-      Bands: { axes: { position: ['Standing'] } },
-      Bodyweight: { axes: { position: ['Standing'], side: [null, 'One Leg'] } },
+      Machine: { axes: { position: [null, 'Seated'] }, add: [{ type: 'Leg Press' }] },
+      Barbell: { axes: { position: [null, 'Seated'] }, add: [{ type: 'Rocking' }] },
+      Dumbbell: { axes: { position: [null, 'Seated'], side: [null, 'One Leg'] } },
+      'Smith Machine': {},
+      Bodyweight: { axes: { side: [null, 'One Leg'] } },
+      Bands: {},
     },
   },
   Fly: {
     score: 2,
     tools: {
       Dumbbell: { axes: { angle: [null, 'Incline', 'Decline'], side: [null, 'One Arm'] }, not: [{ side: 'One Arm', angle: ['Incline', 'Decline'] }] },
-      Cable: { axes: { angle: [null, 'Incline', 'Decline'] } },
+      // The cable crossover is a cable fly (owner, Q7): one arm comes with it.
+      Cable: { axes: { angle: [null, 'Incline', 'Decline'], side: [null, 'One Arm'] }, not: [{ side: 'One Arm', angle: ['Incline', 'Decline'] }] },
       Machine: {},
+      Bands: {}, // the band crossover
     },
     keep: { Bodyweight_Flyes: 'an odd old row on an EZ bar (OBSCURE)' },
   },
+  // The Split Squat card is a Lunge type (R7, owner Q5; B4 words).
   Lunge: {
     score: 2, // the dumbbell lunge
-    change: { Barbell: 1 },
+    change: { Barbell: 1, 'Bulgarian Split Squat': 1 },
+    none: { type: 'Forward' },
     tools: {
-      Barbell: { axes: { type: [null, 'Walking', 'Reverse'] } },
-      Dumbbell: { axes: { type: [null, 'Walking', 'Reverse', 'Lateral'] } },
-      Bodyweight: { axes: { type: [null, 'Walking', 'Reverse', 'Lateral'] } },
+      Barbell: { axes: { type: [null, 'Walking', 'Reverse', 'Split Squat', 'Bulgarian Split Squat'] } },
+      Dumbbell: { axes: { type: [null, 'Walking', 'Reverse', 'Lateral', 'Split Squat', 'Bulgarian Split Squat'] } },
+      Bodyweight: { axes: { type: [null, 'Walking', 'Reverse', 'Lateral', 'Split Squat', 'Bulgarian Split Squat'] } },
+      'Smith Machine': { axes: { type: ['Split Squat', 'Bulgarian Split Squat'] }, normal: { type: 'Split Squat' } },
     },
   },
   'Lateral Raise': {
     score: 2,
+    none: { position: 'Standing' },
     tools: {
       Dumbbell: {
         axes: { position: [null, 'Seated'], side: [null, 'Alternating', 'One Arm'] },
         not: [{ position: 'Seated', side: 'One Arm' }],
-        add: [{ side: 'One Arm', position: 'Lying' }, { angle: 'Incline', side: 'One Arm' }],
+        add: [{ side: 'One Arm', position: 'Lying' }, { angle: 'Incline', side: 'One Arm' }], // the incline one: on a bench
       },
       Cable: { axes: { position: [null, 'Seated'], side: [null, 'One Arm'] }, not: [{ position: 'Seated', side: 'One Arm' }] },
-      Bands: {},
       Machine: {},
+      Bands: {},
     },
   },
   Dip: {
     score: 4, // the parallel bar dip
     change: { Machine: -3, Bench: -2, 'Band Assisted': -1, Weighted: 1, Rings: 1 },
     tools: {
+      // The bench dip is a type (S4). No band-assisted chest or bench dip.
       Bodyweight: {
-        axes: { type: [null, 'Chest'], load: [null, 'Band Assisted', 'Weighted'] },
-        not: [{ type: 'Chest', load: 'Band Assisted' }],
-        add: [{ setup: 'Bench' }, { setup: 'Bench', load: 'Weighted' }],
+        axes: { type: [null, 'Chest', 'Bench'], load: [null, 'Band Assisted', 'Weighted'] },
+        not: [{ type: ['Chest', 'Bench'], load: 'Band Assisted' }],
       },
       Machine: {}, // the assisted dip machine
       Rings: {},
@@ -900,20 +972,17 @@ const CARDS = {
   },
   'Triceps Pushdown': {
     score: 2,
+    none: { attach: 'Straight Bar' },
     tools: {
       Cable: { axes: { hand: [null, 'Reverse Grip'], side: [null, 'One Arm'] }, add: [{ attach: 'Rope' }, { attach: 'V-Bar' }] },
       Bands: { from: 'Cable' }, // a band over a door or a bar
     },
   },
-  'Leg Press': {
-    score: 2,
-    tools: {
-      Machine: { axes: { stance: [null, 'Narrow Stance', 'Wide Stance'] }, add: [{ side: 'One Leg' }] },
-      'Smith Machine': {},
-    },
-  },
+  // A Smith machine leg press is not a leg press (the nonsense list).
+  'Leg Press': { score: 2, tools: { Machine: { axes: { stance: [null, 'Narrow Stance', 'Wide Stance'] }, add: [{ side: 'One Leg' }] } } },
   'Seated Cable Row': {
     score: 2,
+    none: { hand: 'Neutral Grip' }, // the row handle (S1)
     tools: {
       Cable: {
         axes: { width: ['Medium Grip', 'Wide Grip'], hand: [null, 'Reverse Grip'] },
@@ -925,80 +994,66 @@ const CARDS = {
   },
   'Leg Curl': {
     score: 2,
-    change: { Bodyweight: 1 }, // feet on a towel or a slider: hard
     tools: {
-      Machine: { axes: { position: ['Lying', 'Seated', 'Standing'] } },
+      Machine: { axes: { position: [null, 'Seated', 'Standing'] }, fold: { position: 'Lying' } },
       Ball: {},
-      Bodyweight: { from: 'Ball', add: [{ setup: 'Towel' }] },
     },
     keep: { Seated_Band_Hamstring_Curl: 'gear other in the database (not in the app list)' },
   },
   'Leg Extension': { score: 2, tools: { Machine: { axes: { side: [null, 'One Leg'] } } } },
   Skullcrusher: {
     score: 2,
-    change: { Bodyweight: 1 }, // the body as the weight, on a bar
+    none: { hand: 'Neutral Grip' }, // a lying dumbbell extension: palms in
     tools: {
       'EZ Bar': { axes: { angle: [null, 'Incline', 'Decline'] } },
-      Barbell: { axes: { angle: [null, 'Incline', 'Decline'] } },
       Dumbbell: {
         axes: { angle: [null, 'Incline', 'Decline'] },
+        // Both one-arm rows are lying on a bench (S4 checked): they stay here.
         add: [{ side: 'One Arm', hand: 'Overhand Grip' }, { side: 'One Arm', hand: 'Reverse Grip' }],
       },
+      Barbell: { axes: { angle: [null, 'Incline', 'Decline'] } },
       Cable: { axes: { angle: [null, 'Incline'] } },
       Bands: {},
-      Bodyweight: {},
-    },
-  },
-  'Split Squat': {
-    score: 2, // the dumbbell split squat
-    change: { Barbell: 1, Bulgarian: 1 },
-    tools: {
-      Dumbbell: { axes: { type: [null, 'Bulgarian'] } },
-      Barbell: { from: 'Dumbbell', axes: { type: [null, 'Bulgarian'] } },
-      'Smith Machine': { axes: { type: [null, 'Bulgarian'] } },
-      Bodyweight: { axes: { type: [null, 'Bulgarian'] } },
     },
   },
   'Overhead Triceps Extension': {
     score: 2,
+    none: { attach: 'Straight Bar' },
     tools: {
-      Dumbbell: { axes: { position: ['Seated', 'Standing'], side: [null, 'One Arm'] } },
-      Cable: { add: [{ attach: 'Rope' }, { position: 'Kneeling' }] },
-      Kettlebell: {},
-      Barbell: {},
+      Dumbbell: { axes: { position: [null, 'Standing'], side: [null, 'One Arm'] }, fold: { position: 'Seated' } },
+      Cable: { add: [{ attach: 'Rope' }, { position: 'Kneeling' }], normal: { attach: 'Rope' }, none: { position: 'Standing' } },
       'EZ Bar': {},
+      Barbell: {},
+      Kettlebell: {},
     },
   },
   'Hammer Curl': {
     score: 2,
+    remap: { angle: { Incline: ['position', 'Incline Bench'] } }, // R5
     tools: {
       Dumbbell: {
         axes: { position: [null, 'Seated'], side: [null, 'Alternating'] },
-        add: [{ type: 'Cross-Body' }, { angle: 'Incline' }],
+        add: [{ type: 'Cross-Body' }, { position: 'Incline Bench' }],
+        none: { position: 'Standing' },
       },
-      Cable: { add: [{ attach: 'Rope' }] },
+      Cable: { add: [{ attach: 'Rope' }], normal: { attach: 'Rope' } },
     },
   },
   'Preacher Curl': {
     score: 2,
-    tools: { Barbell: {}, 'EZ Bar': {}, Dumbbell: { axes: { side: [null, 'One Arm'] } }, Cable: {}, Machine: {} },
+    tools: { 'EZ Bar': {}, Dumbbell: { axes: { side: [null, 'One Arm'] } }, Machine: {}, Cable: {}, Barbell: {} },
   },
-  'Hip Thrust': {
-    score: 3, // the barbell hip thrust: a main free-weight lift
-    change: { Dumbbell: -1, Bodyweight: -1, 'One Leg': 1 },
-    tools: { Barbell: {}, Dumbbell: {}, Bodyweight: { axes: { side: [null, 'One Leg'] } } },
-  },
+  // On a bench: the floor ones are Glute Bridge rows (owner, Q7).
+  'Hip Thrust': { score: 3, change: { Dumbbell: -1 }, tools: { Barbell: {}, Dumbbell: {} } }, // a main free-weight lift
   Shrug: {
     score: 2,
-    tools: { Barbell: {}, Dumbbell: {}, Cable: {}, Machine: {}, 'Smith Machine': { from: 'Barbell' } },
+    tools: { Barbell: {}, Dumbbell: {}, 'Smith Machine': { from: 'Barbell' }, Machine: {}, Cable: {} },
   },
   'Hanging Leg Raise': {
     score: 4, // straight legs from a bar
-    change: { Knee: -1, Pike: 1, "Captain's Chair": -1 },
-    tools: {
-      // The captain's chair (back on a pad, forearms on the arms) is a knee raise here.
-      Bodyweight: { axes: { type: [null, 'Knee', 'Pike'], setup: [null, "Captain's Chair"] }, not: [{ type: [null, 'Pike'], setup: "Captain's Chair" }] },
-    },
+    change: { Knee: -1, Pike: 1 },
+    // The captain's chair knee raise is the hanging knee raise (an alias).
+    tools: { Bodyweight: { axes: { type: [null, 'Knee', 'Pike'] } } },
   },
   'Sit-Up': {
     score: 2,
@@ -1006,15 +1061,14 @@ const CARDS = {
     tools: { Bodyweight: { axes: { angle: [null, 'Decline'], load: [null, 'Weighted'] } } },
     keep: { 'Weighted_Sit-Ups_-_With_Bands': 'gear other in the database (not in the app list)' },
   },
-  'Goblet Squat': { score: 2, tools: { Kettlebell: {}, Dumbbell: {} } },
+  'Goblet Squat': { score: 2, tools: { Dumbbell: {}, Kettlebell: {} } },
   'Face Pull': { score: 2, tools: { Cable: {}, Bands: { from: 'Cable' } } },
   'Reverse Fly': {
     score: 2,
     tools: {
-      Dumbbell: {
-        axes: { position: [null, 'Seated', 'Lying'] },
-        add: [{ position: 'Lying', side: 'One Arm' }, { setup: 'Head Supported' }, { angle: 'Incline' }],
-      },
+      // Bent over (Standing), seated, or chest on a bench (Lying; the
+      // head-supported and incline rows are aliases of it, Q7).
+      Dumbbell: { axes: { position: [null, 'Seated', 'Lying'] }, add: [{ position: 'Lying', side: 'One Arm' }], none: { position: 'Standing' } },
       Cable: {},
       Machine: {},
       Bands: {},
@@ -1022,26 +1076,24 @@ const CARDS = {
   },
   'Upright Row': {
     score: 2,
-    tools: {
-      Barbell: {}, 'EZ Bar': {}, Dumbbell: { axes: { side: [null, 'One Arm'] } }, 'Smith Machine': { axes: { side: [null, 'One Arm'] } },
-      Cable: {}, Bands: {},
-    },
+    // A Smith bar cannot go one-arm (the nonsense list).
+    tools: { Barbell: {}, 'EZ Bar': {}, Dumbbell: { axes: { side: [null, 'One Arm'] } }, Cable: {}, 'Smith Machine': {}, Bands: {} },
   },
   'Chest Press': {
     score: 2,
     tools: {
-      Machine: { axes: { angle: [null, 'Incline', 'Decline'] }, add: [{ setup: 'Plate-Loaded' }] },
-      Cable: { axes: { position: ['Seated', 'Standing'] }, add: [{ angle: 'Incline' }] },
+      Machine: { axes: { angle: [null, 'Incline', 'Decline'] } }, // plate-loaded is an alias (R3)
+      Cable: { axes: { position: [null, 'Seated'] }, add: [{ angle: 'Incline' }], fold: { position: 'Standing' } },
     },
   },
   'Inverted Row': {
     score: 2, // a bar at waist height, heels on the floor
-    change: { Towel: -1, Decline: 1, 'One Arm': 3, Rings: 1 },
+    change: { Decline: 1, 'One Arm': 3, Rings: 1 },
     tools: {
       Bodyweight: {
         axes: { hand: [null, 'Reverse Grip'], angle: [null, 'Decline'] },
         not: [{ hand: 'Reverse Grip', angle: 'Decline' }],
-        add: [{ setup: 'Towel' }, { side: 'One Arm' }],
+        add: [{ side: 'One Arm' }],
       },
       Rings: { from: 'Bodyweight', axes: { angle: [null, 'Decline'] } }, // feet up on a box
     },
@@ -1049,7 +1101,7 @@ const CARDS = {
   'Front Raise': {
     score: 2,
     tools: {
-      Dumbbell: { axes: { side: [null, 'Alternating'] }, add: [{ angle: 'Incline' }] },
+      Dumbbell: { axes: { side: [null, 'Alternating'] }, add: [{ angle: 'Incline' }] }, // the incline one: on a bench
       Barbell: {},
       Cable: {},
       Bands: { from: 'Cable' },
@@ -1059,25 +1111,25 @@ const CARDS = {
     score: 2, // the loaded bridge
     change: { Bodyweight: -1, 'One Leg': 1 }, // the floor bridge is one of the easiest lifts
     tools: {
-      Barbell: {}, Dumbbell: { from: 'Barbell' }, Ball: {}, Bodyweight: { axes: { side: [null, 'One Leg'] } },
+      Bodyweight: { axes: { side: [null, 'One Leg'] } }, Barbell: {}, Dumbbell: { from: 'Barbell' }, Ball: {},
     },
   },
   'Triceps Kickback': {
     score: 2,
-    tools: { Dumbbell: { axes: { position: [null, 'Seated'], side: [null, 'One Arm'] } }, Cable: { axes: { side: [null, 'One Arm'] } } },
-  },
-  Crossover: {
-    score: 2,
-    tools: { Cable: { axes: { type: [null, 'Low'], side: [null, 'One Arm'] }, not: [{ type: 'Low', side: 'One Arm' }] }, Bands: {} },
+    tools: {
+      // The usual kickback is one arm (S4).
+      Dumbbell: { axes: { position: [null, 'Seated'], side: [null, 'One Arm'] }, normal: { side: 'One Arm' }, none: { position: 'Standing' } },
+      Cable: { axes: { side: [null, 'One Arm'] } },
+    },
   },
   'Step-Up': {
     score: 2,
     change: { Barbell: 1 },
-    tools: { Barbell: {}, Dumbbell: {}, Bodyweight: { axes: { type: [null, 'Knee Raise'] } } },
+    tools: { Dumbbell: {}, Bodyweight: { axes: { type: [null, 'Knee Raise'] } }, Barbell: {} },
   },
   'Russian Twist': {
     score: 2,
-    tools: { Bodyweight: {}, Cable: {}, Ball: { from: 'Bodyweight' }, Dumbbell: { from: 'Bodyweight' } },
+    tools: { Ball: { from: 'Bodyweight' }, Dumbbell: { from: 'Bodyweight' }, Bodyweight: {}, Cable: {} },
   },
   'Hack Squat': {
     score: 2, // the machine
@@ -1085,15 +1137,21 @@ const CARDS = {
     tools: { Machine: { axes: { stance: [null, 'Narrow Stance'] } }, Barbell: {} },
   },
   'Back Extension': { score: 2, tools: { Machine: {}, Ball: {} } },
-  'Kettlebell Swing': { score: 3, change: { 'One Arm': 1 }, tools: { Kettlebell: { axes: { side: [null, 'One Arm'] } } } },
+  // One Swing card (owner, Q7): the kettlebell swing first.
+  Swing: {
+    score: 3,
+    change: { 'One Arm': 1, Dumbbell: -1 },
+    tools: { Kettlebell: { axes: { side: [null, 'One Arm'] } }, Dumbbell: {} },
+  },
   "Farmer's Walk": { score: 2, tools: { Dumbbell: {}, Kettlebell: {} } },
   'Bicycle Crunch': { score: 2, tools: { Bodyweight: {} } },
   'Mountain Climber': { score: 2, tools: { Bodyweight: {} } },
   'Wrist Curl': {
     score: 2,
+    none: { hand: 'Palms Up' }, // the wrist curl is palms up; Reverse is palms down (S2)
     tools: {
-      Dumbbell: { axes: { hand: [null, 'Reverse Grip'], side: [null, 'One Arm'], position: ['Seated'] } },
-      Barbell: { axes: { hand: [null, 'Reverse Grip'], position: ['Seated'] } },
+      Barbell: { axes: { hand: [null, 'Reverse Grip'], position: ['Seated'] }, normal: { position: 'Seated' } },
+      Dumbbell: { axes: { hand: [null, 'Reverse Grip'], side: [null, 'One Arm'], position: ['Seated'] }, normal: { position: 'Seated' } },
       Cable: {},
     },
     keep: {
@@ -1106,40 +1164,48 @@ const CARDS = {
   'T-Bar Row': {
     score: 3,
     change: { Machine: -1 }, // the chest pad holds the body
-    tools: { Barbell: { add: [{}, { side: 'One Arm' }, { attach: 'V-Bar' }] }, Machine: { axes: { position: ['Lying'] } } },
+    none: { attach: 'Straight Bar' },
+    // The one-arm T-bar row (the Meadows row) is the one R4 exception (owner, Q9).
+    tools: {
+      Barbell: { add: [{}, { side: 'One Arm' }, { attach: 'V-Bar' }] },
+      Machine: { axes: { position: ['Lying'] }, normal: { position: 'Lying' } },
+    },
   },
   'Ab Rollout': {
     score: 3,
     change: { Rings: 1 },
     tools: {
-      Bodyweight: { add: [{ setup: 'Ab Wheel' }] },
-      Barbell: { axes: { position: [null, 'Kneeling'] } },
+      Bodyweight: { add: [{ type: 'Ab Wheel' }], normal: { type: 'Ab Wheel' } }, // the ab wheel (S4)
+      Barbell: {}, // always kneeling: the kneeling row is an alias
       Rings: { from: 'Bodyweight' },
     },
   },
   'Reverse Crunch': { score: 2, change: { Decline: 1 }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } }, Cable: {} } },
-  'Concentration Curl': {
-    score: 2,
-    tools: { Dumbbell: { axes: { position: ['Seated', 'Standing'] } }, Barbell: { add: [{ width: 'Close Grip', position: 'Seated' }] } },
-  },
+  // A concentration curl is seated, with a dumbbell (the nonsense list, R8).
+  'Concentration Curl': { score: 2, tools: { Dumbbell: {} } },
   'Front Squat': {
     score: 4, // the bar on the front of the shoulders
     change: { Kettlebell: -1 },
+    none: { hand: 'Clean Grip' },
+    // The kettlebell one is the goblet hold (S4): "Double" is a count, not a chip.
     tools: { Barbell: { axes: { hand: [null, 'Cross-Arm'] } }, Kettlebell: {} },
   },
   'Hip Abduction': { score: 2, tools: { Machine: {}, Cable: {}, Bands: { from: 'Cable' } } },
   'Hip Adduction': { score: 2, tools: { Machine: {}, Cable: {}, Bands: {} } },
   Pullover: {
     score: 2,
-    tools: { Dumbbell: { axes: { type: ['Bent-Arm', 'Straight-Arm'] } }, Barbell: { axes: { type: ['Bent-Arm'] } } },
+    tools: {
+      Dumbbell: { axes: { type: [null, 'Bent-Arm'] }, fold: { type: 'Straight-Arm' } },
+      Barbell: { axes: { type: ['Bent-Arm'] }, normal: { type: 'Bent-Arm' } },
+    },
   },
   'Good Morning': {
     score: 3,
     change: { 'equip.Bands': -1 },
-    tools: { Barbell: { axes: { position: [null, 'Seated'] } }, Bands: {} },
+    tools: { Barbell: { axes: { position: [null, 'Seated'] }, none: { position: 'Standing' } }, Bands: {} },
   },
   'Arnold Press': { score: 3, tools: { Dumbbell: {}, Kettlebell: {} } }, // a dumbbell shoulder press with a turn
-  'Straight-Arm Pulldown': { score: 2, tools: { Cable: { add: [{}, { attach: 'Rope' }] } } },
+  'Straight-Arm Pulldown': { score: 2, none: { attach: 'Straight Bar' }, tools: { Cable: { add: [{}, { attach: 'Rope' }] } } },
   'Pike Push-Up': { score: 3, change: { Decline: 1 }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } } } },
   'Pistol Squat': {
     score: 5, // a full one-leg squat: a skill
@@ -1153,13 +1219,13 @@ const CARDS = {
   'Band Pull-Apart': { score: 2, tools: { Bands: {} } },
   Burpee: { score: 3, tools: { Bodyweight: {} } },
   'Chest-Supported Row': { score: 2, tools: { Dumbbell: {} } },
-  'Jump Squat': {
+  // Both feet, up; the other jumps are the Jump card (owner, Q6).
+  'Jump Squat': { score: 3, change: { Barbell: 1 }, tools: { Bodyweight: {}, Barbell: {} } },
+  // A collection card (owner, Q6): the type is the jump; Box Jump is the normal.
+  Jump: {
     score: 3,
-    change: { Barbell: 1, Tuck: 1, Star: -1 },
-    tools: {
-      Bodyweight: { add: [{}, { setup: 'Box' }, { type: 'Tuck' }, { type: 'Rocket' }, { type: 'Star' }] },
-      Barbell: {},
-    },
+    change: { Tuck: 1, Star: -1 },
+    tools: { Bodyweight: { axes: { type: ['Box', 'Star', 'Rocket', 'Tuck', 'Lateral'] }, normal: { type: 'Box' } } },
   },
   'Floor Press': {
     score: 3, // the barbell floor press
@@ -1167,18 +1233,24 @@ const CARDS = {
     tools: {
       Barbell: {},
       Dumbbell: { axes: { side: [null, 'One Arm'] } },
-      Kettlebell: { axes: { side: [null, 'Alternating', 'One Arm'] } },
+      Kettlebell: { axes: { side: [null, 'Alternating', 'One Arm'] } }, // two lifts (B3)
     },
   },
-  'Cardio Machine': { score: 2, tools: { Machine: { axes: { setup: ['Treadmill', 'Bike', 'Rower', 'Elliptical', 'Stairs'] } } } },
-  'Reverse Curl': { score: 2, tools: { Barbell: {}, 'EZ Bar': { from: 'Barbell' }, Dumbbell: {}, Cable: {} } },
+  // A collection card (S4): the type is the machine (R3).
+  'Cardio Machine': {
+    score: 2,
+    tools: { Machine: { axes: { type: ['Treadmill', 'Bike', 'Rower', 'Elliptical', 'Stairs'] }, normal: { type: 'Treadmill' } } },
+  },
+  'Reverse Curl': { score: 2, tools: { 'EZ Bar': { from: 'Barbell' }, Barbell: {}, Dumbbell: {}, Cable: {} } },
   'Rear Delt Row': {
     score: 2,
-    tools: { Barbell: {}, Dumbbell: { from: 'Barbell' }, Cable: { add: [{ attach: 'Rope' }] }, Bodyweight: {} },
+    // The bodyweight one is an inverted row (R8: an alias).
+    tools: { Dumbbell: { from: 'Barbell' }, Barbell: {}, Cable: { add: [{ attach: 'Rope' }], normal: { attach: 'Rope' } } },
   },
-  'Glute Kickback': { score: 2, tools: { Bodyweight: {}, Cable: {}, Bands: {} } },
-  'Side Bend': { score: 2, tools: { Dumbbell: {}, Barbell: {}, Cable: {} } },
-  'External Rotation': { score: 2, tools: { Dumbbell: {}, Cable: {}, Bands: {} } },
+  'Glute Kickback': { score: 2, tools: { Cable: {}, Bodyweight: {}, Bands: {} } },
+  // No barbell side bend: side load on the spine (the nonsense list).
+  'Side Bend': { score: 2, tools: { Cable: {}, Dumbbell: {} } },
+  'External Rotation': { score: 2, tools: { Cable: {}, Dumbbell: {}, Bands: {} } },
   'Sumo Deadlift': {
     score: 4,
     change: { Kettlebell: -2 },
@@ -1187,17 +1259,19 @@ const CARDS = {
   },
   'Pallof Press': { score: 2, tools: { Cable: {}, Bands: { from: 'Cable' } } },
   'Oblique Crunch': { score: 2, change: { Decline: 1 }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } } } },
-  'Leg Pull-In': { score: 2, tools: { Bodyweight: { axes: { position: [null, 'Seated'] } } } },
+  'Leg Pull-In': { score: 2, tools: { Bodyweight: { axes: { position: [null, 'Seated'] }, none: { position: 'Lying' } } } },
   'Internal Rotation': { score: 2, tools: { Cable: {}, Bands: {} } },
   'Nordic Curl': {
     score: 5, // lower the body from the knees: few lifters can
-    change: { Machine: -1, 'Band Assisted': -1 },
-    tools: { Bodyweight: { axes: { load: [null, 'Band Assisted'] } }, Machine: {} },
+    change: { 'Band Assisted': -1 },
+    tools: { Bodyweight: { axes: { load: [null, 'Band Assisted'] } } },
   },
+  // A different lift from the Nordic curl, on a GHD (owner, Q6).
+  'Glute-Ham Raise': { score: 4, tools: { Bodyweight: {} } },
   'Dead Hang': {
     score: 2,
-    change: { Towel: 1, 'One Arm': 2 },
-    tools: { Bodyweight: { axes: { setup: [null, 'Towel'], side: [null, 'One Arm'] }, not: [{ setup: 'Towel', side: 'One Arm' }] } },
+    change: { 'One Arm': 2 },
+    tools: { Bodyweight: { axes: { side: [null, 'One Arm'] } } },
   },
   'Support Hold': { score: 2, change: { Rings: 2 }, tools: { Bodyweight: {}, Rings: { from: 'Bodyweight' } } },
   'Box Squat': {
@@ -1210,7 +1284,7 @@ const CARDS = {
   'Pull-Through': { score: 2, tools: { Cable: {} } },
   'Jump Rope': { score: 2, tools: { Bodyweight: {} } },
   'Power Clean': { score: 5, tools: { Barbell: {} } }, // a fast, technical lift
-  Thruster: { score: 4, tools: { Kettlebell: {}, Barbell: { from: 'Kettlebell' }, Dumbbell: { from: 'Kettlebell' } } },
+  Thruster: { score: 4, tools: { Barbell: { from: 'Kettlebell' }, Dumbbell: { from: 'Kettlebell' }, Kettlebell: {} } },
   'Landmine Press': { score: 2, tools: { Barbell: {} } }, // an easy angle for the shoulder
   'Muscle-Up': { score: 6, tools: { Bodyweight: {}, Rings: { from: 'Bodyweight' } } },
   'Handstand Push-Up': { score: 5, tools: { Bodyweight: {} } }, // against a wall; a free one would be 6
@@ -1218,8 +1292,7 @@ const CARDS = {
   'Reverse Hyperextension': { score: 2, tools: { Machine: {} } },
   'Jackknife Sit-Up': { score: 3, tools: { Bodyweight: {} } },
   'Ball Slam': { score: 2, tools: { Ball: {} } },
-  'Renegade Row': { score: 4, tools: { Kettlebell: {}, Dumbbell: { from: 'Kettlebell' } } }, // a row from a plank
-  'Towel Triceps Extension': { score: 2, tools: { Bodyweight: {} } },
+  'Renegade Row': { score: 4, tools: { Dumbbell: { from: 'Kettlebell' }, Kettlebell: {} } }, // a row from a plank
   'Tuck Crunch': { score: 2, tools: { Bodyweight: {} } },
   'Cross-Body Crunch': { score: 2, tools: { Bodyweight: {} } },
   Superman: { score: 1, tools: { Bodyweight: {} } }, // lying face down: one of the easiest lifts
@@ -1230,9 +1303,12 @@ const CARDS = {
   'Cossack Squat': { score: 3, tools: { Bodyweight: {} } },
   'Shrimp Squat': { score: 4, tools: { Bodyweight: {} } },
   'Push Press': { score: 4, tools: { Barbell: {}, Dumbbell: {}, Kettlebell: { add: [{}, { side: 'One Arm' }] } } },
-  'High Pulley Row': { score: 2, tools: { Cable: { axes: { position: ['Kneeling'], side: [null, 'One Arm'] } } } },
+  'High Pulley Row': {
+    score: 2,
+    tools: { Cable: { axes: { position: ['Kneeling'], side: [null, 'One Arm'] }, normal: { position: 'Kneeling' } } },
+  },
   'Jumping Lunge': { score: 3, change: { Dumbbell: 1 }, tools: { Bodyweight: {}, Dumbbell: { from: 'Bodyweight' } } },
-  'Long Jump': { score: 3, tools: { Bodyweight: { axes: { type: [null, 'Lateral'] } } } },
+  'Long Jump': { score: 3, tools: { Bodyweight: {} } }, // the lateral bound is the Jump card (owner, Q6)
   'Heel Touch': { score: 2, tools: { Bodyweight: {} } },
   'Medicine Ball Chest Pass': { score: 2, tools: { Ball: {} } },
   'JM Press': { score: 4, tools: { Barbell: {} } },
@@ -1249,14 +1325,18 @@ const CARDS = {
   'Wall Handstand Hold': { score: 4, tools: { Bodyweight: {} } },
   'Pogo Hops': { score: 2, tools: { Bodyweight: {} } },
   'L-Sit': { score: 5, tools: { Bodyweight: {}, Rings: { from: 'Bodyweight' } } },
-  'Dumbbell Swing': { score: 2, tools: { Dumbbell: {} } },
   'Flutter Kicks': { score: 2, tools: { Bodyweight: {} } },
   'Reverse Snow Angel': { score: 2, tools: { Bodyweight: {} } },
   'Chin-Up Hold': { score: 3, tools: { Bodyweight: {} } },
+  // A collection card (S4): the type is the drill.
   'Running Drill': {
     score: 2,
     change: { 'One Leg': 1 },
-    tools: { Bodyweight: { axes: { type: ['Skipping', 'Carioca', 'Butt Kick'] }, add: [{ type: 'Butt Kick', side: 'One Leg' }] } },
+    tools: {
+      Bodyweight: {
+        axes: { type: ['Skipping', 'Carioca', 'Butt Kick'] }, add: [{ type: 'Butt Kick', side: 'One Leg' }], normal: { type: 'Skipping' },
+      },
+    },
   },
   'Front Lever': {
     score: 6, // the full lever: an elite skill
@@ -1270,11 +1350,25 @@ const CARDS = {
   'Cuban Press': { score: 2, tools: { Dumbbell: {} } },
   Scaption: { score: 2, tools: { Dumbbell: {} } },
   'Doorframe Curl': { score: 2, tools: { Bodyweight: {} } },
-  'Calf Raise on a Dumbbell': { score: 2, tools: { Dumbbell: {} } },
   'Back Bridge': { score: 4, tools: { Bodyweight: {} } },
 };
 
 const CARD_OF = new Map(Object.entries(CARDS).map(([k, c]) => [k.toLowerCase(), c]));
+// R5 and R2: a value that moves to another axis on its card (remap), and a
+// tool's default value, which is null in the data (fold; S3).
+const foldOf = (card, equip) => ({ ...card.fold, ...card.tools[equip]?.fold });
+for (const r of rows) {
+  const card = CARD_OF.get(r.base.toLowerCase());
+  if (!card || ALIAS[r.e.id]) continue;
+  for (const [axis, map] of Object.entries(card.remap ?? {})) {
+    const to = map[r.mods[axis]];
+    if (to) {
+      delete r.mods[axis];
+      r.mods[to[0]] = to[1];
+    }
+  }
+  for (const [axis, v] of Object.entries(foldOf(card, r.mods.equip))) if (r.mods[axis] === v) delete r.mods[axis];
+}
 /** The difficulty score 1-6 (D91) of variation [mods] of [base]; undefined for a card with no score. */
 function scoreOf(base, mods) {
   const b = base.toLowerCase(), card = CARD_OF.get(b);
@@ -1390,6 +1484,57 @@ for (const g of [...groups.values()]) {
     } else seen.set(keyOf(r), r);
   }
 }
+// R1 and R2 (docs/variation-fixes-plan.md): the tool rank, the normal
+// variant of each tool and the chip word of "no value" per tool and axis.
+// The words are English values: the app shows `mod.<word>` (en and ro).
+const NONE_WORD = { angle: 'Flat', width: 'Medium Grip', hand: 'Overhand Grip', stance: 'Shoulder Width', load: 'Bodyweight' };
+// Axes whose "no value" has no word for every card: the card or tool must
+// name it (position: Standing, Seated ...; attach: Straight Bar ...). A type
+// with no word shows the move's name (B4).
+const NONE_NEEDED = new Set(['position', 'attach']);
+const toolInfo = new Map(); // row -> { toolRank, normal, none }
+for (const [move, card] of Object.entries(CARDS)) {
+  const g = groups.get(move.toLowerCase()).filter((r) => !ALIAS[r.e.id] && !card.keep?.[r.e.id]);
+  const tools = Object.keys(card.tools);
+  if (tools.includes('Rings') && tools.at(-1) !== 'Rings') throw new Error(`CARDS ${move}: Rings is always the last tool (R1)`);
+  const legs = g.some((r) => r.mods.side === 'One Leg');
+  for (const [i, equip] of tools.entries()) {
+    const t = card.tools[equip], vs = g.filter((r) => r.mods.equip === equip);
+    if (!vs.length) throw new Error(`CARDS ${move}: no ${equip} row`);
+    const normals = vs.filter((r) => sameMods(r.mods, { equip, ...t.normal }));
+    if (normals.length !== 1) throw new Error(`CARDS ${move} ${equip}: ${normals.length} normal rows (R1: one)`);
+    const none = {};
+    for (const a of AXIS_ORDER.filter((x) => x !== 'equip')) {
+      const values = new Set(vs.map((r) => r.mods[a] ?? null));
+      if (values.size < 2 || !values.has(null)) continue;
+      const word = t.none?.[a] ?? foldOf(card, equip)[a] ?? card.none?.[a] ?? (a === 'side' ? (legs ? 'Both Legs' : 'Both Arms') : NONE_WORD[a]);
+      if (word == null && NONE_NEEDED.has(a)) throw new Error(`CARDS ${move} ${equip}: no word for "no ${a}" (R2: add none)`);
+      if (word === 'Standard') throw new Error(`CARDS ${move} ${equip}: "Standard" is not a word (R2)`);
+      if (word != null) none[a] = word;
+    }
+    for (const r of vs) toolInfo.set(r, { toolRank: i, normal: r === normals[0], none });
+  }
+}
+// R4: a short list of impossible mixes, checked on every card of the app list.
+// The one-arm T-bar row is the one exception (owner, Q9), and the Landmine Press card.
+const R4_ALLOWED = new Set(['Bent_Over_One-Arm_Long_Bar_Row']);
+const R4_CARDS = new Set(['landmine press']);
+// The cards with a bench or a body tilt: the only ones with an angle.
+const ANGLE_CARDS = new Set(['bench press', 'push-up', 'crunch', 'fly', 'skullcrusher', 'chest press', 'inverted row', 'sit-up',
+  'reverse crunch', 'oblique crunch', 'pike push-up', 'lateral raise', 'front raise']);
+for (const r of rows) {
+  const b = r.base.toLowerCase();
+  if (ALIAS[r.e.id] || !CARD_OF.has(b) || CARD_OF.get(b).keep?.[r.e.id]) continue;
+  const m = r.mods, bad = [];
+  if (['One Arm', 'Alternating'].includes(m.side) && ['Barbell', 'Smith Machine', 'EZ Bar'].includes(m.equip)
+    && !R4_ALLOWED.has(r.e.id) && !R4_CARDS.has(b)) bad.push('one arm on a bar');
+  if (m.angle && !ANGLE_CARDS.has(b)) bad.push('an angle with no bench and no body tilt');
+  // Medium Grip is the filled-in "no width" (D57); a one-hand cable has no other width.
+  if (m.width && (['Dumbbell', 'Kettlebell'].includes(m.equip) || (m.equip === 'Cable' && m.side === 'One Arm' && m.width !== 'Medium Grip'))) {
+    bad.push('a grip width on a one-hand tool');
+  }
+  if (bad.length) throw new Error(`R4: ${r.e.id} [${modsText(m)}]: ${bad.join(', ')}`);
+}
 for (const g of groups.values()) if (g.length > CAP) throw new Error(`${g[0].base}: ${g.length} variations, more than the cap of ${CAP} (D90)`);
 // The difficulty score (D91) of every exercise of a card with a score.
 for (const r of rows) {
@@ -1423,12 +1568,18 @@ for (const r of rows) {
 // No id of the app list is lost (D90): each one is a row here or an alias.
 for (const id of Object.keys(GRID_ALIAS)) if (rows.some((r) => r.e.id === id)) throw new Error(`GRID_ALIAS: ${id} is still made`);
 checkFrozen(rows.filter((r) => !ALIAS[r.e.id]).map((r) => r.e.id), { ...ALIAS, ...GRID_ALIAS }, 'exercise_variants');
+// The tool rank, the normal mark and the "no value" words of a row (R1, R2).
+function toolOut(t) {
+  if (!t) return {};
+  return { toolRank: t.toolRank, ...(t.normal ? { normal: true } : {}), ...(Object.keys(t.none).length ? { none: t.none } : {}) };
+}
 const wi = args.indexOf('--write');
 if (wi >= 0) {
   // Every exercise gets its move (D69 clean-up): a card with one exercise
   // is a move too, so search finds a clean move name for every card. An
   // aliased one gets only its alias.
-  const out = rows.map((r) => (ALIAS[r.e.id] ? { ...r.e, alias: ALIAS[r.e.id] } : { ...r.e, base: r.base, mods: r.mods }));
+  const out = rows.map((r) => (ALIAS[r.e.id] ? { ...r.e, alias: ALIAS[r.e.id] }
+    : { ...r.e, base: r.base, mods: r.mods, ...toolOut(toolInfo.get(r)) }));
   for (const [id, alias] of Object.entries(GRID_ALIAS)) out.push({ id, alias, grid: true });
   fs.writeFileSync(args[wi + 1], '[\n' + out.map((r) => JSON.stringify(r)).join(',\n') + '\n]\n');
   console.log('written', out.length, 'in groups:', inGroup.size);

@@ -12,7 +12,6 @@ Bird Dog
 Box Squat
 Burpee
 Calf Raise
-Calf Raise on a Dumbbell
 Cardio Machine
 Chest Press
 Chest-Supported Row
@@ -21,7 +20,6 @@ Clock Push-Up
 Concentration Curl
 Cossack Squat
 Cross-Body Crunch
-Crossover
 Crunch
 Cuban Press
 Dead Bug
@@ -30,7 +28,6 @@ Deadlift
 Deficit Deadlift
 Dip
 Doorframe Curl
-Dumbbell Swing
 External Rotation
 Face Pull
 Farmer's Walk
@@ -42,6 +39,7 @@ Front Raise
 Front Squat
 Glute Bridge
 Glute Kickback
+Glute-Ham Raise
 Goblet Squat
 Good Morning
 Hack Squat
@@ -61,10 +59,10 @@ Inverted Row
 Isometric Chest Squeeze
 Jackknife Sit-Up
 JM Press
+Jump
 Jump Rope
 Jump Squat
 Jumping Lunge
-Kettlebell Swing
 Kneeling Arm Drill
 L-Sit
 Landmine Press
@@ -121,17 +119,16 @@ Side Plank
 Sit-Up
 Skullcrusher
 Spider Curl
-Split Squat
 Squat
 Step-Up
 Straight-Arm Pulldown
 Sumo Deadlift
 Superman
 Support Hold
+Swing
 T-Bar Row
 Tate Press
 Thruster
-Towel Triceps Extension
 Triceps Extension
 Triceps Kickback
 Triceps Pushdown

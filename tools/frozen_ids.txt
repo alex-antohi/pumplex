@@ -525,3 +525,68 @@ squat|smith machine|narrow stance
 squat|smith machine|wide stance
 sumo deadlift|kettlebell
 triceps pushdown|cable|reverse grip|one arm
+ab rollout|rings
+back bridge|bodyweight
+bench press|dumbbell|incline|one arm
+bench press|smith machine|incline|close grip
+bench press|smith machine|incline|wide grip
+bench press|smith machine|wide grip
+bent-over row|barbell|pendlay
+bent-over row|dumbbell|alternating
+bent-over row|dumbbell|neutral grip|alternating
+bent-over row|smith machine|reverse grip
+dead hang|bodyweight|one arm
+dip|bodyweight|chest|weighted
+floor press|kettlebell
+front lever|bodyweight
+front lever|bodyweight|tuck
+front lever|rings
+front lever|rings|tuck
+front raise|bands
+hammer curl|dumbbell|alternating|seated
+inverted row|rings
+inverted row|rings|decline
+jumping lunge|dumbbell
+l-sit|rings
+lat pulldown|machine|medium grip
+lateral raise|cable
+lateral raise|dumbbell|alternating|seated
+leg curl|bodyweight|towel
+lunge|bodyweight|lateral
+lunge|dumbbell|lateral
+muscle-up|rings
+nordic curl|bodyweight|band assisted
+pallof press|bands
+plank|bodyweight|weighted
+plank|rings
+pull-up|bodyweight|band assisted|wide grip
+pull-up|bodyweight|negative|medium grip
+pull-up|bodyweight|weighted|wide grip
+pull-up|machine|medium grip
+pull-up|machine|medium grip|neutral grip
+pull-up|machine|medium grip|reverse grip
+pull-up|rings
+push-up|bodyweight|archer|medium grip
+push-up|bodyweight|incline|medium grip|one arm
+push-up|bodyweight|plyo|incline|medium grip
+push-up|bodyweight|pseudo planche|medium grip
+push-up|rings
+push-up|rings|decline
+rear delt row|dumbbell
+renegade row|dumbbell
+romanian deadlift|bodyweight|one leg
+romanian deadlift|smith machine
+russian twist|ball
+seated cable row|machine|medium grip
+shrimp squat|bodyweight
+sit-up|bodyweight|decline
+sit-up|bodyweight|weighted
+sit-up|bodyweight|weighted|decline
+skullcrusher|barbell|decline
+split squat|smith machine
+support hold|bodyweight
+support hold|rings
+thruster|barbell
+thruster|dumbbell
+triceps kickback|cable|one arm
+triceps pushdown|bands
