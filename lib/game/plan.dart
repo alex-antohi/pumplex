@@ -71,14 +71,19 @@ List<ExerciseGroup> _pool(ExerciseCatalog cat) {
 }
 
 /// The variant of move [g] to put in a day (like the starter Today, D98):
-/// one that fits the gear, with the lowest score, not HARD for the mode
-/// when one exists. Null when no variant fits.
+/// the rack default (the normal of the first ranked tool that fits the
+/// gear, as CHALK shows it; docs/variation-fixes-plan.md R1) when it is not
+/// HARD for the mode; else one that fits the gear, with the lowest score,
+/// not HARD when one exists. Null when no variant fits.
 CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required bool Function(CatalogExercise) fits}) {
   final fit = [
     for (final v in g.variants)
       if (!v.made && !v.id.startsWith('custom_') && fits(v)) v,
   ];
   if (fit.isEmpty) return null;
+  final normals = [for (final v in fit) if (v.normal) v]..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
+  final home = normals.firstOrNull;
+  if (home != null && !isHardFor(home, difficulty)) return home;
   final order = {for (final (i, v) in fit.indexed) v.id: i};
   fit.sort((a, b) {
     final s = (a.score ?? 3) - (b.score ?? 3);

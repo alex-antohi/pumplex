@@ -136,3 +136,9 @@ App (`lib/`):
 | `test/exercise_alias_test.dart` | 527 -> 592 frozen ids; Bands/Chains via `load`; the jump lifts on the Jump card | frozen ids, R3, Q6 |
 | `test/today_test.dart` CHALK preview | picks a bench variant that is not in Today (the CHALK card opens on the rack default) | R1 |
 | `test/rack_default_test.dart` (new) | one normal per tool, ranks, the rack default rule, the table above | R1, B1 |
+
+## 6. Follow-up: Today plans use the rack default (owner, 3 Dec 2026)
+
+- `dayVariant` (`lib/game/plan.dart`) now takes the rack default (the normal of the first ranked tool that fits the gear, the same variant CHALK opens on) for new plan days, quest days and the starter Today.
+- When that default is HARD for the mode, the old rule stays: the easiest variant that fits and is not HARD.
+- Test: `test/plan_test.dart` "dayVariant: the rack default ...", every card for the 4 class racks, at Nightmare and at Sofa.

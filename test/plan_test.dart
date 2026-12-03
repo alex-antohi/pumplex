@@ -57,6 +57,28 @@ void main() {
     return (e) => fitsGear(e, lit);
   }
 
+  test('dayVariant: the rack default (as CHALK shows it); a HARD one falls back to an easier variant', () {
+    for (final c in ['scrapper', 'bruiser', 'paladin', 'cablemancer']) {
+      final lit = MyGear.none.lit(c);
+      bool fits(CatalogExercise e) => fitsGear(e, lit);
+      for (final g in exerciseCatalog.groups) {
+        if (!g.variants.any((v) => !v.made && fits(v))) continue;
+        final home = rackDefault(g, lit);
+        if (!fits(home)) continue; // no lit tool: CHALK opens the card's first tool, a day skips it
+        // Nightmare: nothing is HARD, so the day takes the rack default.
+        expect(dayVariant(g, difficulty: 5, fits: fits), home, reason: '$c ${g.key}');
+        // Sofa: a HARD rack default gives way to a variant that is not HARD, when one fits.
+        final sofa = dayVariant(g, difficulty: 0, fits: fits)!;
+        final easy = g.variants.where((v) => !v.made && fits(v) && !isHardFor(v, 0));
+        if (isHardFor(home, 0) && easy.isNotEmpty) {
+          expect(isHardFor(sofa, 0), isFalse, reason: '$c ${g.key} sofa');
+        } else if (!isHardFor(home, 0)) {
+          expect(sofa, home, reason: '$c ${g.key} sofa');
+        }
+      }
+    }
+  });
+
   test('buildDay: the mode size, one variant per move, the class gear, every class, mode and kind', () {
     for (final c in classGear.keys) {
       final fits = fitsClass(c);
