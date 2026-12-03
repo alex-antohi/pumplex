@@ -53,6 +53,15 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
+/// REMOVE of the card shown: the card has no trash, REMOVE is only in the
+/// EDIT sheet (D165). The remove dialog opens next.
+Future<void> removeViaEdit(WidgetTester t) async {
+  await t.tap(find.byKey(const ValueKey('today-edit')));
+  await _frames(t, 10);
+  await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
+  await t.tap(find.byKey(const ValueKey('edit-remove')));
+}
+
 /// Swipes the carousel back (it wraps) until the card [key] shows: the
 /// quest cards (D-quest) come first on an empty Today.
 Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
@@ -601,7 +610,8 @@ void main() {
     });
     expect(find.byKey(ValueKey('exercise-$gKey')), findsOneWidget);
     expect(find.byKey(const ValueKey('suggested-line')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+    expect(find.byKey(const ValueKey('today-edit')), findsNothing); // not in Today: no EDIT (D164)
+    expect(find.byKey(const ValueKey('favorite-star')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('world-object')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
@@ -611,7 +621,8 @@ void main() {
     expect(store.todayIds, [a, g]);
     expect(find.byKey(ValueKey('exercise-$gKey')), findsOneWidget);
     expect(find.byKey(const ValueKey('suggested-line')), findsNothing);
-    expect(find.byKey(const ValueKey('today-remove')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-edit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-remove')), findsNothing); // no trash (D165)
     expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -627,7 +638,7 @@ void main() {
       s.selectExercise(b);
     });
     // b has no sets: the dialog still asks, with the short text (D108).
-    await t.tap(find.byKey(const ValueKey('today-remove')));
+    await removeViaEdit(t);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
     expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
@@ -644,7 +655,7 @@ void main() {
     await _frames(t, 4);
     // The card shows its set count (the world's badge only past the marks).
     expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('today-remove')));
+    await removeViaEdit(t);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
     expect(find.text('2 SETS GO TOO, WITH THEIR XP.'), findsOneWidget);
@@ -659,7 +670,7 @@ void main() {
     await _frames(t, 10);
     expect(store.todayIds, [a]);
     expect(store.setsToday(a), 2);
-    await t.tap(find.byKey(const ValueKey('today-remove')));
+    await removeViaEdit(t);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
     await _frames(t, 10);

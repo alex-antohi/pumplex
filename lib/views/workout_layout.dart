@@ -1,6 +1,7 @@
-// The workout's layout maths (D75): where the world, the scene, the arena,
-// the lifter and the set-count badge go for a view size, and how the
-// modifier chips flow in lines (D106). No widgets here.
+// The workout's layout maths (D75, D163, D164): where the sign strip, the
+// world, the scene, the stage front, the arena, the lifter and the
+// set-count badge go for a view size, and how the modifier chips flow in
+// lines (D106). No widgets here.
 
 import 'dart:math';
 
@@ -9,32 +10,80 @@ import 'package:flutter/widgets.dart';
 import '../game/area_art.dart';
 import 'area_scene.dart';
 
-/// The least room the exercise part under the world keeps (D75): the
-/// exercise (title, star, modifier rows) and the dots row.
-const _exerciseMin = 240.0;
+/// The sign strip above the scene (D163): EXIT, the hint and FINISH.
+const signStripHeight = 48.0;
 
-/// The scene's part of the world in a workout view of [area] (D75): the whole
-/// width, from the top, just tall enough for the scene at the biggest
-/// whole-number scale for the width. It depends on the size only, so the
-/// scene (and the lifter the shell draws in it) never moves. The exercise
-/// part is only as tall as its content, at the bottom; the world's floor
-/// colour fills the space between them. The workout is no card (only when
-/// minimised).
-Rect workoutWorld(Size area, [double bottomInset = 0]) {
+/// The thin band of sky above the scene when the sign strip does not fit:
+/// the signs then sit over the top of the scene.
+const thinSkyHeight = 8.0;
+
+/// The stage front under the scene (D164): UNDO, the set count, EDIT, the star.
+const stageFrontHeight = 44.0;
+
+/// The least room the exercise part under the stage front keeps: the
+/// exercise (title, history lines, tags) and the dots row.
+const _exerciseMin = 220.0;
+
+/// The rule the scene's scale came from before the sign strip (D75): 8 dp
+/// of sky and 240 dp for the exercise part. The scale stays as it was.
+const _oldSky = 8.0, _oldExerciseMin = 240.0;
+
+/// The whole-number scale of the scene in a workout view of [area]: the
+/// biggest scale for the width, smaller only when the view is too short
+/// (D75). It is the same rule as before the sign strip, so the scene keeps
+/// its size on every phone.
+int workoutScale(Size area, [double bottomInset = 0]) {
   final byWidth = max(1, (area.width / sceneSize.width).floor());
-  final h = min(sceneSize.height * byWidth + 8, area.height - bottomInset - _exerciseMin);
-  return Rect.fromLTWH(0, 0, area.width, h);
+  final world = min(sceneSize.height * byWidth + _oldSky, area.height - bottomInset - _oldExerciseMin);
+  return max(1, min(area.width / sceneSize.width, world / sceneSize.height).floor());
 }
 
-/// The scene's rect and whole-number scale in a workout view of [area]: the
-/// biggest scale at which the whole scene fits in [workoutWorld], so no mark
-/// is ever cut off (D75). It stands on the bottom of that rect; the area's
-/// sky and floor colours fill the rest of the world.
-(Rect, int) workoutLayout(Size area, [double bottomInset = 0]) {
-  final world = workoutWorld(area, bottomInset);
-  final scale = max(1, min(world.width / sceneSize.width, world.height / sceneSize.height).floor());
+/// The least view height (bottom inset taken off) that has room for the
+/// sign strip, the scene at [scale], the stage front and the exercise part.
+double workoutStripMinHeight(int scale) => signStripHeight + sceneSize.height * scale + stageFrontHeight + _exerciseMin;
+
+/// True when the sign strip fits in a workout view of [area]. False: the
+/// sky above the scene is only [thinSkyHeight] and the signs sit over the
+/// top of the scene. The stage front is always there.
+bool workoutHasStrip(Size area, [double bottomInset = 0]) =>
+    area.height - bottomInset >= workoutStripMinHeight(workoutScale(area, bottomInset));
+
+/// Where the parts of the workout go in a view of [area], top to bottom:
+/// [strip] is the 48 dp band of the signs (over the top of the scene when
+/// [signsOnScene]), [scene] the scene at whole-number [scale], and [front]
+/// the stage front under it. The exercise part takes the rest, at least
+/// 220 dp: on a view too short even for the thin sky, the scene goes up
+/// and its top is cut off (as the world did before the strip, D75). It
+/// depends on the size only, so the scene (and the lifter the shell draws
+/// in it) never moves.
+({Rect strip, Rect scene, int scale, Rect front, bool signsOnScene}) workoutFrame(Size area, [double bottomInset = 0]) {
+  final scale = workoutScale(area, bottomInset);
+  final strip = workoutHasStrip(area, bottomInset);
   final w = sceneSize.width * scale, h = sceneSize.height * scale;
-  return (Rect.fromLTWH(world.center.dx - w / 2, world.bottom - h, w, h), scale);
+  final bottom = min((strip ? signStripHeight : thinSkyHeight) + h, area.height - bottomInset - _exerciseMin - stageFrontHeight);
+  final scene = Rect.fromLTWH(area.width / 2 - w / 2, bottom - h, w, h);
+  return (
+    strip: Rect.fromLTWH(0, 0, area.width, signStripHeight),
+    scene: scene,
+    scale: scale,
+    front: Rect.fromLTWH(0, scene.bottom, area.width, stageFrontHeight),
+    signsOnScene: !strip,
+  );
+}
+
+/// The world in a workout view of [area] (D75, D163): the whole width, from
+/// the top down to the bottom of the scene; the sign strip (or the thin sky)
+/// and the scene. The stage front is under it, then the exercise part; the
+/// world's floor colour fills any space between them. The workout is no
+/// card (only when minimised).
+Rect workoutWorld(Size area, [double bottomInset = 0]) =>
+    Rect.fromLTRB(0, 0, area.width, workoutFrame(area, bottomInset).scene.bottom);
+
+/// The scene's rect and whole-number scale in a workout view of [area]
+/// ([workoutFrame]): the whole scene shows, so no mark is ever cut off (D75).
+(Rect, int) workoutLayout(Size area, [double bottomInset = 0]) {
+  final f = workoutFrame(area, bottomInset);
+  return (f.scene, f.scale);
 }
 
 /// The arena only (D61): the scene cut to a square around its middle. The
@@ -55,8 +104,8 @@ Rect workoutStage(Size area, [double bottomInset = 0]) {
 /// Where the set-count badge goes (size [badge]) for a scene at [scene],
 /// scale [scale], in a view whose free world is [bounds]: next to the marks'
 /// box (above it first), inside [bounds], off the object to hit, the marks
-/// and [avoid] (the hint over the sky). The least covering spot when none is
-/// free.
+/// and [avoid] (the signs over the scene and the first-workout tip). The
+/// least covering spot when none is free.
 Offset sceneCountPos(AreaArt art, Rect scene, int scale, Size badge, Rect bounds, {Rect avoid = Rect.zero}) {
   final s = scale.toDouble();
   final marks = markBox(art, scene, scale);

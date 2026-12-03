@@ -201,27 +201,26 @@ void main() {
     expect(workoutStage(view.size, inset).shift(view.topLeft).top, greaterThanOrEqualTo(scene.top + view.top));
     expect(scene.shift(view.topLeft).contains(workoutArena(view.size, inset).shift(view.topLeft).center), isTrue);
     final object = t.getRect(find.byKey(const ValueKey('world-object')));
+    final front = workoutFrame(view.size, inset).front.shift(view.topLeft);
     for (var i = 0; i < 8 && i < _cards(store).length; i++) {
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
       final counter = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+      final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
       final star = t.getRect(find.byKey(const ValueKey('favorite-star')));
-      final chalk = t.getRect(find.byKey(const ValueKey('exercise-counter')));
-      // At the bottom of the view, under the scene.
+      // At the bottom of the view, right under the stage front (D164).
       expect(part.bottom, moreOrLessEquals(view.bottom));
-      expect(part.top, greaterThanOrEqualTo(scene.bottom + view.top - 0.01));
-      // The dots row (the counter and "+ CHALK") at the bottom, just above
-      // the navigation bar; the dots are in its middle.
-      expect(view.bottom - inset - chalk.bottom, inInclusiveRange(0, 12));
-      expect((counter.center.dy - chalk.center.dy).abs(), lessThan(1));
+      expect(part.top, moreOrLessEquals(front.bottom));
+      expect(front.top, moreOrLessEquals(scene.bottom + view.top));
+      // The dots row at the bottom, just above the navigation bar.
+      expect(view.bottom - inset - counter.bottom, inInclusiveRange(0, 12));
       // No tag row (D82), no dead band: the card starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
-      expect(star.top - part.top, lessThan(20));
-      // "+ CHALK" (D82): 48 px or more, in the dots row, clear of the
-      // dots, the world, the trash and the star.
-      expect(chalk.top, greaterThanOrEqualTo(part.top));
-      expect(chalk.overlaps(star), isFalse);
-      expect(chalk.overlaps(t.getRect(find.byKey(const ValueKey('today-remove')))), isFalse);
-      expect(chalk.right, lessThanOrEqualTo(view.right));
+      expect(title.top - part.top, lessThan(20));
+      // The star is on the stage front, not on the card; no trash (D165).
+      expect(star.top, greaterThanOrEqualTo(front.top - 0.01));
+      expect(star.bottom, lessThanOrEqualTo(front.bottom + 0.01));
+      expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+      expect(counter.right, lessThanOrEqualTo(view.right));
       // The scene does not move.
       expect(t.getRect(find.byKey(const ValueKey('world-object'))), object);
       await _swipe(t);
@@ -378,8 +377,10 @@ void main() {
         final lines = rect('mod-area').top + (withLast ? pastLineHeight + 6 : 0);
         expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
         expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
-        // One panel height for every card (no jump between cards).
-        expect(rect('exercise-part').top, moreOrLessEquals(371, epsilon: 4));
+        // One panel height for every card (no jump between cards): 63 dp of
+        // top bar, the 48 dp sign strip, the 300 dp scene and the 44 dp
+        // stage front (D163, D164).
+        expect(rect('exercise-part').top, moreOrLessEquals(455, epsilon: 4));
         expect(t.takeException(), isNull);
       });
     }
@@ -519,7 +520,7 @@ void _phone360(WidgetTester t) {
 
 /// Opens a weighted card with [days] past days on the 360 phone; [otherSets]
 /// puts the past days on another variation of the move, with that many sets.
-/// Returns the body height and the floor band between the scene and the card.
+/// Returns the body height and the floor band between the stage front and the card.
 Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets}) async {
   _phone360(t);
   final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
@@ -547,9 +548,9 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   final part = find.byKey(const ValueKey('exercise-part'));
   final box = t.getRect(find.ancestor(of: part, matching: find.byType(LayoutBuilder)).first);
   final inset = MediaQuery.paddingOf(t.element(part)).bottom;
-  final world = workoutWorld(box.size, inset);
+  final front = workoutFrame(box.size, inset).front;
   expect(t.takeException(), isNull);
-  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, t.getRect(part).top - box.top - world.bottom);
+  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, t.getRect(part).top - box.top - front.bottom);
 }
 
 void _pastDaysTests() {

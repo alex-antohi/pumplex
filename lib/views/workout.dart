@@ -2,13 +2,22 @@
 // rules (docs/decisions.md): a workout is a session from START WORKOUT to
 // FINISH or CANCEL (D150); there is NO I WORKED button and NO clock (D7).
 //
-// One card, like the starting-area card (D48):
-// - The world on top: the area scene (design PNG layers,
-//   lib/views/area_scene.dart) with the lifter in it. TAP THE OBJECT = one
-//   working set for the exercise shown below, HOLD IT = take the last set
-//   back (D17). The marks stay in the world.
-// - Under it: the exercise carousel, one card at a time, with a star
-//   button and a delete button. Swipe it both ways, round and round. No
+// You act in the world, you read on the card (D163, D164, D165). Top to
+// bottom:
+// - The sign strip (D163): the EXIT sign (CANCEL) at the left, the area
+//   hint next to it, the FINISH sign (the day line and FINISH) at the
+//   right. Each area has its own sign looks (lib/views/area_signs.dart).
+//   While picking it holds WHAT'S TODAY?. On a short screen the strip is a
+//   thin band of sky and the signs sit over the top of the scene.
+// - The world: the area scene (design PNG layers, lib/views/area_scene.dart)
+//   with the lifter in it. TAP THE OBJECT = one working set for the
+//   exercise shown below, HOLD IT = take the last set back (D17). The marks
+//   stay in the world.
+// - The stage front (D164), the front face of the floor: UNDO and the set
+//   count at the left, EDIT and the star at the right.
+// - The exercise carousel, one card at a time: the title, the history
+//   lines and the tags. No buttons on the card, no trash anywhere (D165):
+//   REMOVE is in the EDIT sheet. Swipe it both ways, round and round. No
 //   targets (D52). No tag row: the class shows in the outfit and the
 //   lifter profile (D82).
 // - TODAY (D79, D82): one card per Today exercise (variation), with dots
@@ -38,12 +47,11 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_scene.dart';
+import 'area_signs.dart';
 import 'carousel.dart';
 import 'chalk.dart';
 import 'exercise_edit.dart';
-import 'quest_done.dart';
 import 'set_log.dart';
-import 'sprite.dart' show classColor;
 import 'workout_layout.dart';
 
 class WorkoutView extends StatefulWidget {
@@ -59,7 +67,7 @@ class WorkoutView extends StatefulWidget {
     this.onEditPlan,
   });
 
-  /// COMPLETE QUEST tap in the dots row (null: no button).
+  /// The FINISH sign in the sign strip (D163; null: no EXIT and no FINISH).
   final VoidCallback? onCompleteQuest;
 
   /// EDIT PLAN on a plan quest card; gets the plan day of the card (D149) or
@@ -69,7 +77,7 @@ class WorkoutView extends StatefulWidget {
   final Rect stage;
   final LogStore store;
 
-  /// The workout is the minimised arena tile (D61): no hint tag over the sky.
+  /// The workout is the minimised arena tile (D61): no signs and no hint.
   final bool mini;
 
   /// Exercise id -> one set more / one set less.
@@ -189,7 +197,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// Takes back the last set of the exercise on the card (the hold on the
-  /// world, the tap on the set count).
+  /// world, the UNDO plate on the stage front).
   void _undo() {
     final e = _current;
     if (e == null) return;
@@ -212,8 +220,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _keep(id));
   }
 
-  /// The delete button (D82): exercise [e] leaves Today. A dialog asks first;
-  /// with sets today, it says their sets and XP go too.
+  /// REMOVE in the EDIT sheet (D165, the only way): exercise [e] leaves
+  /// Today. A dialog asks first; with sets today, it says their sets and XP
+  /// go too.
   Future<void> _remove(TodayEntry e) async {
     if (!await _confirmRemove(context, _store.setsToday(e.id))) return;
     if (!mounted) return;
@@ -247,7 +256,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     }
   }
 
-  /// CANCEL (D151): the shared confirm dialog first. Yes: the session goes
+  /// The EXIT sign, CANCEL (D151, D163): the shared confirm dialog first. Yes: the session goes
   /// with its sets and their XP, and HOME shows the card it was started
   /// from (the plan day, LAST TIME or the picked moves).
   Future<void> _cancel() async {
@@ -431,15 +440,34 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final firstTime = store.history.where((s) => !s.legacy || s.classId.isNotEmpty).isEmpty;
     // The first-workout tip (app-flow §4.2), until the first set.
     final tip = firstTime && sets == 0;
+    // EXIT and FINISH: at all times in a started workout, also at 0 sets
+    // and on the ADD EXERCISE card (D151, D163). Not in the minimised tile.
+    final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
+      final frame = workoutFrame(box.biggest, inset);
+      final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
       final world = workoutWorld(box.biggest, inset);
-      final (scene, scale) = workoutLayout(box.biggest, inset);
+      // The hint sits next to the EXIT sign, and never under FINISH.
+      final hintLeft = signs ? 66.0 : 12.0;
+      final hintMax = min(150.0, strip.width - hintLeft - (signs ? finishSignSize.width + 8 + 6 : 12));
+      // The first-workout tip hangs just under the strip, on the scene.
+      final tipBox = Rect.fromLTWH(hintLeft - 4, strip.bottom, 230, 30);
       return Stack(
         children: [
-          _WorldBackdrop(area: area, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
+          _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
+          // The stage front (D164): the front face of the floor, under the
+          // scene. Its plates only with an exercise card in a workout; the
+          // band is always there, so nothing moves.
+          _StageFront(
+            rect: frame.front,
+            floor: Color(area.floor),
+            lit: !empty,
+            still: still,
+            child: e == null ? null : _plates(context, e, sets: sets, preview: preview),
+          ),
           _ExercisePanel(
-            maxHeight: max(0.0, box.maxHeight - world.bottom),
+            maxHeight: max(0.0, box.maxHeight - frame.front.bottom),
             inset: inset,
             swipe: swipe,
             card: _card(context, e, onCopy: onCopy, preview: preview),
@@ -447,7 +475,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
             stripGap: e == null || onCopy ? stripRoom : 0,
-            dots: _dotsRow(context, onCopy, sets),
+            dots: _dotsRow(onCopy),
           ),
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
           Positioned.fromRect(
@@ -472,8 +500,19 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             ),
           ),
           // More sets than mark spots (the arcade has its own counter).
+          // It stays off the signs: under the strip, or off the signs when
+          // they sit over the scene, and off the first-workout tip.
           if (sets > art.markPositions.length && art.ledRect == null)
-            _SetCountBadge(art: art, scene: scene, scale: scale, world: world, sets: sets, tip: tip),
+            _SetCountBadge(
+              art: art,
+              scene: scene,
+              scale: scale,
+              sets: sets,
+              bounds: Rect.fromLTRB(world.left + 6, frame.signsOnScene ? world.top + 6 : strip.bottom + 2, world.right - 6, world.bottom - 6),
+              avoid: frame.signsOnScene
+                  ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom + (tip ? tipBox.height : 0))
+                  : (tip ? tipBox : Rect.zero),
+            ),
           // Tap the lifter to open the lifter profile (D59).
           Positioned.fromRect(
             rect: widget.stage,
@@ -483,13 +522,29 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               onTap: widget.onBody,
             ),
           ),
-          // Not in the minimised tile: the square crop cuts the tag (D100).
-          if (e != null && !widget.mini) _SkyHint(world: world, area: area, tip: tip),
-          // PICKING: WHAT'S TODAY? at the top of the dim world. WORKOUT ON:
-          // the day bar at the top right (the sky hint is at the left). Both
-          // let taps through to the world.
-          if (!widget.mini && empty) _PickTitle(world: world),
-          if (!widget.mini && !empty) _DayBar(world: world, store: store, still: still),
+          // The sign strip (D163). Not in the minimised tile: the square
+          // crop cuts it (D100). The hint and the title let taps through.
+          if (e != null && !widget.mini) _SkyHint(strip: strip, left: hintLeft, maxWidth: hintMax, area: area, tip: tip),
+          // PICKING: WHAT'S TODAY? in the strip, over the dim world.
+          if (!widget.mini && empty) _PickTitle(strip: strip),
+          if (signs) ...[
+            Positioned(
+              left: 8,
+              top: strip.top + 2,
+              child: ExitSign(key: const ValueKey('cancel-workout'), areaId: area.id, onTap: _cancel),
+            ),
+            Positioned(
+              right: 8,
+              top: strip.top + 2,
+              child: FinishSign(
+                key: const ValueKey('complete-quest'),
+                areaId: area.id,
+                day: _dayLine(store),
+                loud: store.allTodayCardsHaveSets,
+                onTap: widget.onCompleteQuest!,
+              ),
+            ),
+          ],
           // The short white flash when a workout starts (none with reduced motion).
           if (!still && _flashRun > 0)
             Positioned.fill(
@@ -521,94 +576,108 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           g: e.card,
           full: exerciseCatalog.byKey[e.card.key] ?? e.card,
           v: e.exercise,
-          favorite: store.isFavorite(e.id),
           hard: store.isHard(e.exercise),
-          onStar: () => _star(e),
-          onPick: (id) => _pick(e, id),
-          onRemove: preview ? null : () => _remove(e),
           // The last sessions with this move (D159): finished ones only,
           // a workout finished earlier today too (data-schema 7.4).
           lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
-          onEditCard: preview ? null : () => _editCard(e),
         ),
       ),
     );
   }
 
+  /// The plates on the stage front for exercise [e] (D164): UNDO (off at 0
+  /// sets) and the set count at the left; EDIT (not on the CHALK [preview],
+  /// which is not in Today) and the star at the right. The whole row
+  /// shrinks when it is wider than the screen (long words, large text).
+  Widget _plates(BuildContext context, TodayEntry e, {required int sets, required bool preview}) {
+    final p = Pal.of(context);
+    final favorite = _store.isFavorite(e.id);
+    final undo = t('nav.undo');
+    return LayoutBuilder(
+      builder: (context, box) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: IntrinsicWidth(
+            child: Row(
+              children: [
+                _Plate(
+                  key: const ValueKey('undo-chip'),
+                  icon: 'undo',
+                  text: undo.toUpperCase(),
+                  label: undo,
+                  haptic: false, // _undo has its own
+                  onTap: sets > 0 ? _undo : null,
+                ),
+                if (sets > 0) ...[
+                  const SizedBox(width: 8),
+                  _CountPlate(label: tn('sets', sets), pulse: _hitRun),
+                ],
+                const Spacer(),
+                const SizedBox(width: 8),
+                if (!preview) ...[
+                  _Plate(
+                    key: const ValueKey('today-edit'),
+                    icon: 'edit',
+                    text: t('workout.editShort'),
+                    label: t('today.edit'),
+                    onTap: () => _editCard(e),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                _Plate(
+                  key: const ValueKey('favorite-star'),
+                  icon: 'star',
+                  iconColor: favorite ? p.orange : kChalk,
+                  selected: favorite,
+                  label: favorite ? t('workout.favRemove') : t('workout.favAdd'),
+                  onTap: () => _star(e),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The day line of the FINISH sign: the day name and the Today cards with
+  /// a set ("PUSH DAY  2/5"), with a check mark when all have one.
+  String _dayLine(LogStore store) {
+    final ids = store.todayIds;
+    final done = ids.where((id) => store.setsToday(id) > 0).length;
+    final all = done == ids.length;
+    final label = switch (store.questToday) {
+      final d? => planDayLabel(d, store.plan),
+      null => planKindLabel(dayKindOf([
+          for (final id in ids)
+            if (exerciseCatalog.byId[id] case final m?) m,
+        ])),
+    };
+    return '${label.toUpperCase()}  $done/${ids.length}${all ? ' ✓' : ''}';
+  }
+
   /// Dots for the Today cards (no total, D79; no label after them, D81),
-  /// and "+ CHALK" at the right end, in thumb reach (D82). With [sets] on
-  /// the card shown, its set count ("2 SETS") at the left end: the world's
-  /// count badge shows only past the mark spots.
-  Widget _dotsRow(BuildContext context, bool onCopy, int sets) {
-    final screen = MediaQuery.sizeOf(context).width;
-    // FINISH and CANCEL: at all times in a started workout, also at 0 sets
-    // and on the ADD EXERCISE card (D151).
-    final showFinish = widget.onCompleteQuest != null && _store.started;
-    final showCount = sets > 0;
+  /// alone in the bottom row, in the exact centre of the screen (D163,
+  /// D164: the set count, CANCEL and FINISH left the row). The row is 32 dp
+  /// high; each dot keeps a 44 dp high tap area ([_TapSlop]).
+  Widget _dotsRow(bool onCopy) {
     // No Today cards: a dot for every page, ADD EXERCISE too.
     final picking = _todayCount == 0;
-    // The dots sit in the exact centre of the screen: they get the room left
-    // by the wider side slot on both sides, so they never touch a side item.
-    final reserve = max(showCount ? screen * 0.26 : 0.0, showFinish ? screen * 0.34 : 0.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      // A fixed height (48), so the card does not move when the set count shows.
-      child: SizedBox(
-        height: 48,
-        child: LayoutBuilder(
-          builder: (context, box) => Stack(
-            alignment: Alignment.center,
-            children: [
-              SizedBox(
-                width: max(0.0, box.maxWidth - 2 * (reserve > 0 ? reserve + 8 : 0)),
-                child: _TodayDots(
-                  key: const ValueKey('exercise-counter'),
-                  count: picking ? _items.length : (onCopy ? _todayStart : _todayCount),
-                  current: picking || onCopy ? index : (_current == null ? -1 : index - _todayStart),
-                  onDot: (i) => jump(picking || onCopy ? i : _todayStart + i),
-                  names: [
-                    if (!onCopy && !picking)
-                      for (final o in _items.skip(_todayStart).take(_todayCount))
-                        if (o is TodayEntry) displayName(o.exercise),
-                  ],
-                ),
-              ),
-              if (showCount)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: screen * 0.26,
-                    child: Align(alignment: Alignment.centerLeft, child: _CountSlot(
-                      label: tn('sets', sets),
-                      sets: sets,
-                      pulse: _hitRun,
-                      chip: true, // the count shows only with sets (D155, Q45)
-                      onUndo: _undo,
-                      onChip: _undo,
-                    )),
-                  ),
-                ),
-              // CANCEL next to FINISH, at the right end.
-              if (showFinish)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: SizedBox(
-                    width: screen * 0.34,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Flexible(child: CancelWorkoutButton(onTap: _cancel)),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: QuestDoneButton(
-                            loud: _store.allTodayCardsHaveSets,
-                            onTap: widget.onCompleteQuest!,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+    return _TapSlop(
+      slop: _TodayDots.slop,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Center(
+          child: _TodayDots(
+            key: const ValueKey('exercise-counter'),
+            count: picking ? _items.length : (onCopy ? _todayStart : _todayCount),
+            current: picking || onCopy ? index : (_current == null ? -1 : index - _todayStart),
+            onDot: (i) => jump(picking || onCopy ? i : _todayStart + i),
+            names: [
+              if (!onCopy && !picking)
+                for (final o in _items.skip(_todayStart).take(_todayCount))
+                  if (o is TodayEntry) displayName(o.exercise),
             ],
           ),
         ),
@@ -646,125 +715,180 @@ class _RenderTapSlop extends RenderProxyBox {
   }
 }
 
-/// The set count at the left of the dots row (the "newest set dot", key
-/// `undo-dot`): a tap takes the newest set back, and it pulses once after a
-/// set ([pulse] counts the sets). Under it the UNDO chip (`undo-chip`) shows
-/// while [chip] is true: it takes the same set back. The chip is fitted to the
-/// width of the count, so the dots and + CHALK never move.
-class _CountSlot extends StatelessWidget {
-  const _CountSlot({required this.label, required this.sets, required this.pulse, required this.chip, required this.onUndo, required this.onChip});
+/// A plate on the stage front (D164): night fill, a 2 dp chalk border, a
+/// hard 2 dp shadow, the [icon] and an optional [text] in Anton 13. The
+/// plate is 32 dp high in a 44 dp high tap area, at least 44 dp wide. With
+/// no [onTap] it is off: 35 % opacity and no tap. [label] is for screen
+/// readers; [selected] marks a toggle that is on (the star).
+class _Plate extends StatelessWidget {
+  const _Plate({
+    super.key,
+    required this.icon,
+    this.text,
+    required this.label,
+    this.onTap,
+    this.iconColor,
+    this.selected,
+    this.haptic = true,
+  });
 
-  final String label;
-  final int sets, pulse;
-  final bool chip;
-  final VoidCallback onUndo;
-
-  /// The chip: the last set of the card shown (D155).
-  final VoidCallback onChip;
+  final String icon, label;
+  final String? text;
+  final VoidCallback? onTap;
+  final Color? iconColor;
+  final bool? selected;
+  final bool haptic;
 
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    final ms = still ? Duration.zero : const Duration(milliseconds: 220);
-    final count = TweenAnimationBuilder<double>(
-      key: ValueKey('pulse-$pulse'),
-      tween: Tween(begin: 0, end: 1),
-      duration: sets > 0 && pulse > 0 ? ms * 2 : Duration.zero,
-      builder: (context, v, child) => Transform.scale(scale: 1 + 0.18 * sin(v * pi), child: child),
-      child: Tag(label, key: const ValueKey('card-set-count'), bg: kNight, fg: Pal.of(context).lime, size: 13, angle: 0),
-    );
-    final label0 = t('nav.undo');
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: IntrinsicWidth(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44), // the tap area of the count
-          child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    final on = onTap != null;
+    final face = Container(
+      height: 32,
+      constraints: const BoxConstraints(minWidth: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: kNight,
+        border: Border.all(color: kChalk, width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x8C000000), offset: Offset(2, 2))],
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _TapSlop(
-              slop: chip ? 0 : 11, // 44 dp high in all, the row is 48 high
-              child: Semantics(
-                button: sets > 0,
-                label: label,
-                excludeSemantics: true,
-                child: Pressable(
-                  key: const ValueKey('undo-dot'),
-                  shift: 0,
-                  haptic: false,
-                  onTap: sets > 0 ? onUndo : null,
-                  child: count,
-                ),
-              ),
-            ),
-            AnimatedSwitcher(
-              duration: ms,
-              transitionBuilder: (child, a) => FadeTransition(
-                opacity: a,
-                child: SlideTransition(position: Tween(begin: const Offset(0, 0.4), end: Offset.zero).animate(a), child: child),
-              ),
-              child: !chip
-                  ? const SizedBox.shrink(key: ValueKey('no-chip'))
-                  : CustomSingleChildLayout(
-                      // No width of its own (the count sets the width), 20 dp high.
-                      key: const ValueKey('chip-slot'),
-                      delegate: const _ChipSlot(),
-                      child: Semantics(
-                        button: true,
-                        label: label0,
-                        excludeSemantics: true,
-                        child: _TapSlop(
-                          slop: 6,
-                          child: Pressable(
-                            key: const ValueKey('undo-chip'),
-                            shift: 1,
-                            haptic: false,
-                            onTap: onChip,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(color: kNight, border: Border.all(color: kChalk.withValues(alpha: 0.7))),
-                                child: DefaultTextStyle(style: display(11, kChalk), child: IconText('undo', label0.toUpperCase())),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
+            PxIcon(icon, size: 18, color: iconColor ?? kChalk),
+            if (text != null) ...[
+              const SizedBox(width: 6),
+              Text(text!, maxLines: 1, style: display(13, kChalk).copyWith(letterSpacing: 1)),
+            ],
           ],
         ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      enabled: on,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: on ? 1 : 0.35,
+        child: Pressable(
+          shift: 2,
+          haptic: haptic,
+          onTap: onTap,
+          child: SizedBox(height: 44, child: Center(widthFactor: 1, child: face)),
         ),
       ),
     );
   }
 }
 
-class _ChipSlot extends SingleChildLayoutDelegate {
-  const _ChipSlot();
+/// The set count on the stage front ("2 SETS", key `card-set-count`), next
+/// to UNDO: lime on night, no button (UNDO is the button). It pulses once
+/// after a set ([pulse] counts the sets); no motion with reduced motion.
+class _CountPlate extends StatelessWidget {
+  const _CountPlate({required this.label, required this.pulse});
 
-  static const height = 22.0;
-
-  @override
-  Size getSize(BoxConstraints c) => Size(c.hasBoundedWidth ? c.maxWidth : 0, height);
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints.tight(Size(c.hasBoundedWidth ? c.maxWidth : 0, height));
+  final String label;
+  final int pulse;
 
   @override
-  bool shouldRelayout(_ChipSlot old) => false;
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('pulse-$pulse'),
+      tween: Tween(begin: 0, end: 1),
+      duration: still || pulse == 0 ? Duration.zero : const Duration(milliseconds: 440),
+      builder: (context, v, child) => Transform.scale(scale: 1 + 0.18 * sin(v * pi), child: child),
+      child: Container(
+        key: const ValueKey('card-set-count'),
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: kNight, border: Border.all(color: kNight, width: 2)),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: display(13, Pal.of(context).lime).copyWith(letterSpacing: 1)),
+        ),
+      ),
+    );
+  }
 }
 
-/// The world behind the scene (D75): the area's sky fills the view, and its
-/// floor goes from [floorTop] down to the exercise part (the shell draws the
-/// lifter in the scene).
+/// The stage front (D164): the front face of the floor, under the scene,
+/// full width. The area's [floor] colour at about half its lightness, a
+/// 3 dp lighter top edge and faint vertical seams. It dims with the world's
+/// lights while picking. The plates ([child]) sit on it; null: an empty band.
+class _StageFront extends StatelessWidget {
+  const _StageFront({required this.rect, required this.floor, required this.lit, required this.still, this.child});
+
+  final Rect rect;
+  final Color floor;
+  final bool lit, still;
+  final Widget? child;
+
+  /// The face colour: [floor] at half its lightness.
+  static Color face(Color floor) {
+    final h = HSLColor.fromColor(floor);
+    return h.withLightness(h.lightness * 0.5).toColor();
+  }
+
+  /// The top edge: lighter than [floor].
+  static Color edge(Color floor) {
+    final h = HSLColor.fromColor(floor);
+    return h.withLightness(min(0.9, h.lightness + 0.15)).toColor();
+  }
+
+  @override
+  Widget build(BuildContext context) => Positioned.fromRect(
+        rect: rect,
+        child: _Lights(
+          lit: lit,
+          still: still,
+          child: CustomPaint(
+            key: const ValueKey('stage-front'),
+            painter: _StageFrontPainter(face(floor), edge(floor)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 3, 10, 0), // the top edge
+              child: child ?? const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+}
+
+class _StageFrontPainter extends CustomPainter {
+  _StageFrontPainter(this.face, this.edge);
+
+  final Color face, edge;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = face);
+    final seam = Paint()..color = const Color(0x2E000000);
+    for (var x = 0.0; x < size.width; x += 60) {
+      canvas.drawRect(Rect.fromLTWH(x, 3, 2, size.height - 3), seam);
+    }
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 3), Paint()..color = edge);
+  }
+
+  @override
+  bool shouldRepaint(_StageFrontPainter old) => old.face != face || old.edge != edge;
+}
+
+/// The world behind the scene (D75): the area's sky fills the view, with
+/// the area's sky art (`sky.png`, 175 x 160 art px) right above the [scene]
+/// as on the area card, so it shows in the sign strip; its floor goes from
+/// [floorTop] down to the exercise part (the shell draws the lifter in the
+/// scene).
 class _WorldBackdrop extends StatelessWidget {
-  const _WorldBackdrop({required this.area, required this.floorTop, required this.lit, required this.still});
+  const _WorldBackdrop({required this.area, required this.scene, required this.scale, required this.floorTop, required this.lit, required this.still});
 
   final Area area;
+  final Rect scene;
+  final int scale;
   final double floorTop;
   final bool lit, still;
 
@@ -776,6 +900,21 @@ class _WorldBackdrop extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(child: ColoredBox(color: Color(area.sky))),
+              Positioned(
+                left: scene.left,
+                top: scene.top - 160 * scale,
+                width: scene.width,
+                height: 160.0 * scale,
+                child: Image.asset(
+                  'assets/areas/${area.id}/sky.png',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.none,
+                  isAntiAlias: false,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
               Positioned(left: 0, right: 0, top: floorTop, bottom: 0, child: ColoredBox(color: Color(area.floor))),
             ],
           ),
@@ -817,94 +956,36 @@ class _Lights extends StatelessWidget {
       );
 }
 
-/// PICKING: WHAT'S TODAY? at the top of the world, over the dim scene.
+/// PICKING: WHAT'S TODAY? in the sign strip, over the dim world.
 class _PickTitle extends StatelessWidget {
-  const _PickTitle({required this.world});
+  const _PickTitle({required this.strip});
 
-  final Rect world;
+  final Rect strip;
 
   @override
   Widget build(BuildContext context) => Positioned(
-        left: world.left + 16,
-        right: world.left + 16,
-        top: world.top + 10,
+        left: strip.left + 16,
+        right: 16,
+        top: strip.top,
+        height: strip.height,
         child: IgnorePointer(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              t('today.pick.title'),
-              key: const ValueKey('today-pick-title'),
-              style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))]),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                t('today.pick.title'),
+                key: const ValueKey('today-pick-title'),
+                style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))]),
+              ),
             ),
           ),
         ),
       );
 }
 
-/// WORKOUT ON: the day name and the Today cards with a set ("PUSH DAY 2/5"),
-/// at the top right of the world, on the class colour. It slides in.
-class _DayBar extends StatelessWidget {
-  const _DayBar({required this.world, required this.store, required this.still});
-
-  final Rect world;
-  final LogStore store;
-  final bool still;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final ids = store.todayIds;
-    final done = ids.where((id) => store.setsToday(id) > 0).length;
-    final all = done == ids.length;
-    final label = switch (store.questToday) {
-      final d? => planDayLabel(d, store.plan),
-      null => planKindLabel(dayKindOf([
-          for (final id in ids)
-            if (exerciseCatalog.byId[id] case final m?) m,
-        ])),
-    };
-    final color = classColor(p, store.gameClass.id);
-    return Positioned(
-      right: 12,
-      top: world.top + 8,
-      child: IgnorePointer(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: still ? 0 : -1, end: 0),
-          duration: still ? Duration.zero : const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          builder: (_, v, child) => FractionalTranslation(translation: Offset(0, v * 1.4), child: child),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: world.width * 0.5),
-            child: DecoratedBox(
-              key: const ValueKey('today-day-bar'),
-              decoration: BoxDecoration(
-                color: all ? p.lime : color,
-                border: Border.all(color: kNight, width: 2),
-                boxShadow: const [BoxShadow(color: kNight, offset: Offset(2, 2))],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '${label.toUpperCase()}  $done/${ids.length}${all ? ' ✓' : ''}',
-                    key: const ValueKey('today-day-bar-text'),
-                    maxLines: 1,
-                    style: display(14, p.on),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The exercise part: at the bottom, [maxHeight] tall (all the room under
-/// the world; a taller card is cut off there), so an empty Today has no
-/// floor band above it.
+/// the stage front; a taller card is cut off there), so an empty Today has
+/// no floor band above it.
 /// No tag row (D82): the class shows in the outfit and the lifter profile.
 /// The world adds sets to the exercise on the [card]; the [dots] row is
 /// under it, and both swipe the carousel.
@@ -938,9 +1019,7 @@ class _ExercisePanel extends StatelessWidget {
       bottom: 0,
       // As tall as its content (the card body has one fixed height, the
       // strip's room is kept on a move with no strip), at most all the room
-      // under the world. The room left stays floor: the world's floor colour
-      // shows between the scene and this panel, so no band opens inside the
-      // card.
+      // under the stage front.
       child: SizedBox(
         height: maxHeight,
         child: DecoratedBox(
@@ -963,7 +1042,8 @@ class _ExercisePanel extends StatelessWidget {
                       Expanded(child: LayoutBuilder(builder: (_, box) => _CardRoom(box.maxHeight, card))),
                       strip ?? SizedBox(height: stripGap),
                       dots,
-                      const SizedBox(height: 2),
+                      // The dots' tap slop under the row stays in the card.
+                      const SizedBox(height: _TodayDots.slop),
                     ],
                   ),
                 ),
@@ -978,22 +1058,21 @@ class _ExercisePanel extends StatelessWidget {
 }
 
 /// More sets than mark spots: the number of [sets], next to the marks, in
-/// the [world] and never cut off (D74, D75), off the sky hint (taller with
-/// the first-workout [tip]).
+/// [bounds] (the free world) and never cut off (D74, D75), off [avoid] (the
+/// signs over the scene and the first-workout tip).
 class _SetCountBadge extends StatelessWidget {
   const _SetCountBadge({
     required this.art,
     required this.scene,
     required this.scale,
-    required this.world,
     required this.sets,
-    required this.tip,
+    required this.bounds,
+    required this.avoid,
   });
 
   final AreaArt art;
-  final Rect scene, world;
+  final Rect scene, bounds, avoid;
   final int scale, sets;
-  final bool tip;
 
   @override
   Widget build(BuildContext context) {
@@ -1001,16 +1080,7 @@ class _SetCountBadge extends StatelessWidget {
     return Positioned.fill(
       child: IgnorePointer(
         child: CustomSingleChildLayout(
-          delegate: _CountLayout(
-            (badge) => sceneCountPos(
-              art,
-              scene,
-              scale,
-              badge,
-              Rect.fromLTRB(world.left + 6, world.top + 6, world.right - 6, world.bottom - 6),
-              avoid: Rect.fromLTWH(world.left + 8, world.top + 4, 230, tip ? 64 : 38),
-            ),
-          ),
+          delegate: _CountLayout((badge) => sceneCountPos(art, scene, scale, badge, bounds, avoid: avoid)),
           child: Container(
             key: const ValueKey('scene-count'),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1023,12 +1093,16 @@ class _SetCountBadge extends StatelessWidget {
   }
 }
 
-/// The hint over the sky, and the first-workout [tip] under it. The HOLD that
-/// takes a set back is a hidden shortcut (the UNDO chip shows the way).
+/// The area hint in the sign strip (D163): next to the EXIT sign ([left]),
+/// in the middle of the strip, at most [maxWidth] wide (it shrinks when
+/// wider). The first-workout [tip] hangs just under the strip, on the scene,
+/// while it lasts. The HOLD that takes a set back is a hidden shortcut (the
+/// UNDO plate shows the way).
 class _SkyHint extends StatelessWidget {
-  const _SkyHint({required this.world, required this.area, required this.tip});
+  const _SkyHint({required this.strip, required this.left, required this.maxWidth, required this.area, required this.tip});
 
-  final Rect world;
+  final Rect strip;
+  final double left, maxWidth;
   final Area area;
   final bool tip;
 
@@ -1036,24 +1110,38 @@ class _SkyHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     return Positioned(
-      left: world.left + 12,
-      top: world.top + 8,
+      left: left,
+      top: strip.top,
+      // No width: the tip under the strip may be wider than the hint.
       child: IgnorePointer(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Tag(
-              area.hint,
-              key: const ValueKey('sky-hint'),
-              bg: kNight,
-              fg: Color(area.accent),
-              size: 13,
-              angle: -2,
+            SizedBox(
+              width: max(0.0, maxWidth),
+              height: strip.height,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Tag(
+                    area.hint,
+                    key: const ValueKey('sky-hint'),
+                    bg: kNight,
+                    fg: Color(area.accent),
+                    size: 13,
+                    angle: -2,
+                  ),
+                ),
+              ),
             ),
-            if (tip) ...[
-              const SizedBox(height: 4),
-              Tag(t('workout.firstTip'), bg: p.lime, fg: p.on, size: 11, angle: 1),
-            ],
+            if (tip)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Tag(t('workout.firstTip'), bg: p.lime, fg: p.on, size: 11, angle: 1),
+              ),
           ],
         ),
       ),
@@ -1225,9 +1313,10 @@ class _TodayDots extends StatelessWidget {
   /// The exercise of each Today card, for screen readers.
   final List<String> names;
 
-  /// A dot's tap box (D100): the row is as high as the "+ CHALK" button
-  /// beside it, and each dot takes [dotPitch] of its width.
-  static const dotHeight = 44.0, dotPitch = 24.0;
+  /// A dot's box: the row is [dotHeight] high and each dot takes [dotPitch]
+  /// of its width. The tap area is [slop] higher above and under it, so it
+  /// stays 44 dp high (D100).
+  static const dotHeight = 32.0, dotPitch = 24.0, slop = 6.0;
 
   @override
   Widget build(BuildContext context) {
@@ -1409,29 +1498,21 @@ class _QuestCard extends StatelessWidget {
   }
 }
 
-/// The card shown under the world: the exercise picked as the title, the
-/// HARD badge, the delete button and the star, then the modifier chips that
-/// pick the exercise (D55). The sets show in the world (D74).
+/// The card shown under the world: the exercise picked as the title (the
+/// full width: its buttons are on the stage front, D164), the HARD badge,
+/// then the history lines and the tags. The sets show in the world (D74).
 class _ExerciseText extends StatelessWidget {
   const _ExerciseText({
     required this.g,
     required this.full,
     required this.v,
-    required this.favorite,
     this.hard = false,
-    required this.onStar,
-    required this.onPick,
-    this.onRemove,
     this.lasts = const [],
-    this.onEditCard,
   });
 
   /// The last sessions with this exercise, newest first (at most
   /// [maxPastDays]): the history lines (D111, D116, D159).
   final List<({String date, List<SetLog> log, int sets, String? other})> lasts;
-
-  /// The EDIT button: opens the edit sheet. Null: no button.
-  final VoidCallback? onEditCard;
 
   /// The card (all its exercises, D82).
   final ExerciseGroup g;
@@ -1441,17 +1522,9 @@ class _ExerciseText extends StatelessWidget {
 
   /// The exercise picked.
   final CatalogExercise v;
-  final bool favorite;
-
 
   /// Above your mode (D89): a HARD badge by the title.
   final bool hard;
-  final VoidCallback onStar;
-  final ValueChanged<String> onPick;
-
-  /// The delete button (D82): the card leaves Today. Null: no button (the
-  /// CHALK preview is not in Today).
-  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -1460,9 +1533,6 @@ class _ExerciseText extends StatelessWidget {
     return SizedBox(
       height: room,
       child: Padding(
-      // 8 on top, not 10: the 44 dp trash and star make the title row 2 dp
-      // higher than the old 42 dp star did, and the chip rows under it need
-      // every dp on a 360 x 790 dp phone (D100).
       padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Column(
         mainAxisSize: MainAxisSize.max,
@@ -1474,9 +1544,6 @@ class _ExerciseText extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // The exercise picked is the title (D75).
-              // A forged move (D78): a long-press on the title opens the
-              // FORGE card in edit mode. Only here, away from the world's
-              // hold (D17, D48).
               Expanded(
                 child: GestureDetector(
                   key: const ValueKey('exercise-title-area'),
@@ -1494,37 +1561,6 @@ class _ExerciseText extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 6, top: 6),
                   child: Tag(t('workout.hard'), key: const ValueKey('hard-badge'), bg: p.pink, fg: p.on, size: 11, angle: -3),
                 ),
-              if (onEditCard != null)
-                IconTapButton(
-                  key: const ValueKey('today-edit'),
-                  label: t('today.edit'),
-                  size: 44,
-                  padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
-                  decoration: const BoxDecoration(),
-                  onTap: onEditCard!,
-                  icon: PxIcon('edit', size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
-                ),
-              if (onRemove != null)
-                IconTapButton(
-                  key: const ValueKey('today-remove'),
-                  label: t('today.remove'),
-                  size: 44, // a full tap target (D100)
-                  padding: const EdgeInsets.fromLTRB(6, 9, 4, 6),
-                  decoration: const BoxDecoration(),
-                  onTap: onRemove!,
-                  icon: PxIcon('trash', size: 24, color: cardIconInk(context, p, 0.6, 0.85)),
-                ),
-              IconTapButton(
-                key: const ValueKey('favorite-star'),
-                selected: favorite,
-                label: favorite ? t('workout.favRemove') : t('workout.favAdd'),
-                size: 44,
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(),
-                onTap: onStar,
-                // Off: still readable (4.8:1 on the floor), not a disabled look.
-                icon: PxIcon('star', size: 30, color: favorite ? p.orange : cardIconInk(context, p, 0.5, 0.8)),
-              ),
             ],
           ),
           ),
@@ -1669,7 +1705,7 @@ String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) l
 /// move, a HOME card, ADD EXERCISE): the panel keeps one height.
 const stripRoom = 81.0;
 
-/// The ink of a quiet card icon (edit, trash, star): [dark]
+/// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
 /// alpha in the dark theme, a stronger [light] alpha in the light theme,
 /// where the pale background hides a thin ink.
 Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>

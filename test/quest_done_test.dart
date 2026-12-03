@@ -1,4 +1,4 @@
-// FINISH and CANCEL (D151): the buttons in the dots row, the confirm, the card, the
+// FINISH and CANCEL (D151): the FINISH and EXIT signs (D163), the confirm, the card, the
 // KEEP / SAVE AS sheet; no WORKOUT DONE tag (D156).
 
 import 'dart:convert';
@@ -124,7 +124,7 @@ void main() {
     expect(find.byKey(_button), findsOneWidget);
     expect(find.byKey(_cancel), findsOneWidget);
     expect(find.text('FINISH'), findsOneWidget);
-    expect(find.text('CANCEL'), findsOneWidget);
+    expect(find.text('EXIT'), findsOneWidget); // the EXIT sign is CANCEL (D163)
     // The ADD EXERCISE card (the last one) has both too.
     final ids = s.todayIds;
     await t.tap(find.byKey(ValueKey('today-dot-${ids.length - 1}')));

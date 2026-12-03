@@ -1,6 +1,7 @@
 // The Today card (D108): the history lines (D159), the "n SETS" count with no
 // target, the next-set default per set number, MOVE EARLIER / LATER, SWAP
-// EXERCISE keeping the place, and the delete confirm at 0 sets.
+// EXERCISE keeping the place, and the delete confirm at 0 sets (REMOVE in the
+// EDIT sheet, D165).
 
 import 'dart:convert';
 import 'dart:io';
@@ -222,8 +223,8 @@ void main() {
     await t.tap(find.byKey(const ValueKey('world-object')));
     await _frames(t, 70);
     expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
-    // A tap on the count takes the newest set back.
-    await t.tap(find.byKey(const ValueKey('undo-dot')));
+    // UNDO on the stage front takes the newest set back (D164).
+    await t.tap(find.byKey(const ValueKey('undo-chip')));
     await _frames(t, 20);
     expect(store.setsToday(id), 1);
     expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
@@ -287,6 +288,11 @@ void main() {
     addCard(store, id);
     store.selectExercise(id);
     await openApp(t, store);
+    // No navigation bar (the phone's bars are hidden, D81): with it, the
+    // card (shorter since the sign strip and the stage front, D163, D164)
+    // has room for one history line only.
+    t.view.padding = const FakeViewPadding(top: 110);
+    await _frames(t);
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
     expect(t.takeException(), isNull);
@@ -346,20 +352,27 @@ void main() {
     });
   }
 
-  testWidgets('delete asks also at 0 sets', (t) async {
+  testWidgets('delete asks also at 0 sets; REMOVE is only in the EDIT sheet (D165)', (t) async {
     final (store, _) = await newStore();
     final id = firstWith('dumbbell');
     addCard(store, id);
     store.selectExercise(id);
     await openApp(t, store);
-    await t.tap(find.byKey(const ValueKey('today-remove')));
-    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+    Future<void> remove() async {
+      await t.tap(find.byKey(const ValueKey('today-edit')));
+      await _frames(t, 10);
+      await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
+      await t.tap(find.byKey(const ValueKey('edit-remove')));
+      await _frames(t, 10);
+    }
+
+    await remove();
     expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('today-remove-cancel')));
     await _frames(t, 10);
     expect(store.todayIds, [id]);
-    await t.tap(find.byKey(const ValueKey('today-remove')));
-    await _frames(t, 10);
+    await remove();
     await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
     await _frames(t, 10);
     expect(store.todayIds, isEmpty);

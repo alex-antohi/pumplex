@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX: card buttons in the world (proposal, not built)</title>
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Bold.ttf); font-weight: 700; }
+:root { --night:#1A0B3B; --bg:#140a2e; --chalk:#fff; --lime:#C6FF3D; --orange:#FFA033; --pink:#FF5FB0; --sky:#3FD2FF; --quiet:#9a8fb5; }
+* { box-sizing: border-box; }
+body { margin:0; background:#0c0620; color:#e9e4f5; font:14px/1.5 "Space Mono", monospace; padding:24px; }
+h1, h2, h3 { font-family: Anton, sans-serif; font-weight:400; letter-spacing:.5px; margin:0 0 8px; }
+h1 { font-size:34px; color:var(--lime); }
+h2 { font-size:24px; color:var(--orange); margin-top:36px; }
+h3 { font-size:17px; color:var(--chalk); }
+p { max-width:860px; margin:6px 0; }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+.col { width:360px; }
+.cap { color:var(--quiet); font-size:12px; margin-top:6px; max-width:360px; }
+table { border-collapse:collapse; max-width:980px; margin-top:8px; }
+td, th { border:1px solid #3a2a66; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; }
+th { color:var(--lime); font-weight:700; }
+.tabs button { font:700 12px "Space Mono", monospace; background:var(--night); color:var(--chalk); border:2px solid var(--chalk); padding:6px 10px; cursor:pointer; margin:0 6px 8px 0; }
+.tabs button.on { background:var(--lime); color:var(--night); }
+
+/* ---- phone ---- */
+.phone { width:360px; height:780px; position:relative; overflow:hidden; background:var(--bg); outline:3px solid #2b1a55; }
+.phone img.shot { width:360px; display:block; }
+.hdr { position:absolute; left:0; top:0; width:360px; height:101px; overflow:hidden; }
+.hdr img { width:360px; }
+.world { position:absolute; left:0; top:101px; width:360px; height:348px; overflow:hidden; }
+.scene { position:absolute; left:5px; top:48px; width:350px; height:300px; overflow:hidden; }
+.scene img { position:absolute; image-rendering:pixelated; }
+.hit { position:absolute; cursor:pointer; }
+.tag { position:absolute; font-family:Anton; letter-spacing:1px; padding:2px 8px; white-space:nowrap; }
+.hint { left:66px; top:24px; background:var(--night); color:var(--lime); font-size:13px; transform:translateY(-50%) rotate(-2deg); pointer-events:none; }
+.hint.noexit { left:12px; }
+.hint.sm { font-size:12px; letter-spacing:0; }
+.led { position:absolute; font:700 22px "Space Mono"; color:var(--lime); text-align:center; pointer-events:none; }
+.burst { position:absolute; font-family:Anton; font-size:22px; color:#fff; -webkit-text-stroke:1px var(--night); pointer-events:none; opacity:0; }
+.burst.go { animation:rise 1s ease-out; }
+@keyframes rise { 0%{opacity:1; transform:translateY(0)} 100%{opacity:0; transform:translateY(-36px)} }
+
+/* session sign: day progress + FINISH, one button */
+.sign { position:absolute; right:8px; top:3px; width:120px; cursor:pointer; border:2px solid var(--night); box-shadow:2px 2px 0 var(--night); }
+.sign .day { background:var(--orange); color:var(--night); font-family:Anton; font-size:14px; text-align:center; padding:1px 4px; }
+.sign .fin { background:var(--night); color:var(--chalk); font-family:Anton; font-size:14px; letter-spacing:1px; text-align:center; padding:2px 4px; display:flex; gap:6px; justify-content:center; align-items:center; }
+.sign.done .day, .sign.done .fin { background:var(--lime); color:var(--night); }
+.sign.done .ico { background:var(--night); animation:swing 1.4s ease-in-out infinite; transform-origin:50% 0; }
+@keyframes swing { 0%,100%{transform:rotate(-14deg)} 50%{transform:rotate(14deg)} }
+/* EXIT sign: cancel */
+.exit { position:absolute; left:8px; top:2px; width:52px; height:44px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+.exit span { font-family:Anton; font-size:12px; letter-spacing:1.5px; color:#ffd9e6; background:#5a0f33; border:2px solid var(--pink); padding:0 6px; box-shadow:0 0 8px rgba(255,95,176,.6); }
+
+/* ---- area looks for the EXIT and FINISH signs (CSS only) ---- */
+.sign .day, .sign .fin { line-height:16px; }
+.sign .ico { background:currentColor; }
+.sign::before, .sign::after, .exit span::before, .exit span::after { content:""; position:absolute; pointer-events:none; }
+.exit span { position:relative; }
+/* arcade: LED marquee */
+.sign.a-arcade { background:var(--night); border:2px solid var(--lime); box-shadow:0 0 10px rgba(198,255,61,.55), 2px 2px 0 #000; }
+.sign.a-arcade::before { inset:1px; border:2px dotted var(--lime); }
+.sign.a-arcade .day, .sign.a-arcade .fin { background:transparent; color:var(--lime); padding:1px 6px; text-shadow:0 0 6px rgba(198,255,61,.7); }
+.sign.a-arcade .fin { border-top:2px solid var(--lime); }
+.sign.a-arcade.done::before { border-color:var(--night); }
+/* riptide: driftwood */
+.sign.a-riptide { background:#8a5a2b linear-gradient(#946230,#946230) 0 82%/100% 2px no-repeat; border:2px solid #5c3a18; box-shadow:2px 2px 0 #2e1c0a; transform:rotate(-2.5deg); }
+.sign.a-riptide::before { inset:0; background:radial-gradient(circle at 5px 50%, #2e1c0a 0 2px, transparent 2.5px), radial-gradient(circle at calc(100% - 5px) 50%, #2e1c0a 0 2px, transparent 2.5px); }
+.sign.a-riptide::after { left:14px; right:14px; top:-8px; height:8px; background:linear-gradient(#d8b878,#d8b878) 0 0/3px 100% no-repeat, linear-gradient(#d8b878,#d8b878) 100% 0/3px 100% no-repeat; }
+.sign.a-riptide .day, .sign.a-riptide .fin { background:transparent; color:#fff3d6; padding:1px 10px; }
+.sign.a-riptide .fin { border-top:2px solid #5c3a18; padding:1px 10px; }
+.exit.a-riptide span { color:#fff3d6; background:#8a5a2b linear-gradient(#946230,#946230) 0 75%/100% 2px no-repeat; border:2px solid #5c3a18; padding:0 9px; box-shadow:2px 2px 0 #2e1c0a; transform:rotate(3deg); }
+.exit.a-riptide span::before { inset:0; background:radial-gradient(circle at 3px 50%, #2e1c0a 0 1.5px, transparent 2px), radial-gradient(circle at calc(100% - 3px) 50%, #2e1c0a 0 1.5px, transparent 2px); }
+/* gainsgard: stone plaque and cloth banner */
+.exit.a-gainsgard span { color:#fff; background:#6f6787; border:2px solid #4a4360; padding:0 7px; text-shadow:0 1px 0 #3a3350; box-shadow:inset 0 -3px 0 #4a4360, inset 3px 0 0 #7d759a, 2px 2px 0 #2a2440; }
+.sign.a-gainsgard { border:0; box-shadow:none; }
+.sign.a-gainsgard::before { left:-5px; right:-5px; top:-3px; height:3px; background:#1A0B3B; box-shadow:inset 0 2px 0 #4a3a6a; }
+.sign.a-gainsgard .day { background:#FFA033; color:var(--night); border:2px solid #ffd65a; border-bottom-width:2px; padding:0 4px; }
+.sign.a-gainsgard .fin { background:#FFA033; color:var(--night); border:2px solid #ffd65a; border-top:0; padding:0 4px 5px; clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 6px),0 100%); }
+/* rustbelt: riveted plates */
+.exit.a-rustbelt span { color:#ffd400; letter-spacing:1px; border:3px solid transparent; background:linear-gradient(#1c1612,#1c1612) padding-box, repeating-linear-gradient(45deg,#ffd400 0 4px,#16110d 4px 8px) border-box; padding:0 3px; box-shadow:2px 2px 0 #000; }
+.sign.a-rustbelt { background:#7a4526 linear-gradient(#66371c,#66371c) 14% 78%/26px 7px no-repeat, linear-gradient(#66371c,#66371c) 78% 24%/20px 9px no-repeat, linear-gradient(#5e3319,#5e3319) 48% 55%/12px 6px no-repeat; border:2px solid #3b1f0e; box-shadow:2px 2px 0 #1a0d05; }
+.sign.a-rustbelt::before { inset:0; background:radial-gradient(circle at 5px 5px, #d9a46a 0 1.2px, #2a1408 1.5px 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 5px) 5px, #d9a46a 0 1.2px, #2a1408 1.5px 2.5px, transparent 3px), radial-gradient(circle at 5px calc(100% - 5px), #d9a46a 0 1.2px, #2a1408 1.5px 2.5px, transparent 3px), radial-gradient(circle at calc(100% - 5px) calc(100% - 5px), #d9a46a 0 1.2px, #2a1408 1.5px 2.5px, transparent 3px); }
+.sign.a-rustbelt .day, .sign.a-rustbelt .fin { background:transparent; color:#ffe2b8; padding:1px 10px; letter-spacing:1px; }
+.sign.a-rustbelt .fin { border-top:2px solid #4a2812; padding:1px 10px; }
+/* frostbite: ice slabs */
+.sign.a-frostbite { border:2px solid var(--night); border-top:4px solid #fff; box-shadow:2px 2px 0 var(--night); }
+.sign.a-frostbite::after { left:6px; right:6px; bottom:-6px; height:6px; background:#bfeeff; clip-path:polygon(0 0,9% 100%,18% 0,45% 0,52% 80%,59% 0,80% 0,88% 100%,96% 0); }
+.sign.a-frostbite .day { background:#bfeeff; color:var(--night); padding:0 4px; }
+.sign.a-frostbite .fin { background:linear-gradient(#a9e6ff 0 50%, #7fd4ff 50% 100%); color:var(--night); border-top:2px solid var(--night); padding:1px 4px; }
+.exit.a-frostbite span { color:var(--night); background:linear-gradient(#bfeeff 0 45%, #9fe0ff 45% 75%, #7fd4ff 75% 100%); border:2px solid var(--night); border-top:4px solid #fff; padding:0 6px; box-shadow:2px 2px 0 var(--night); }
+.exit.a-frostbite span::after { left:4px; right:4px; bottom:-8px; height:6px; background:#bfeeff; clip-path:polygon(0 0,15% 100%,30% 0,55% 0,70% 70%,85% 0); }
+/* done: the FINISH sign turns lime in every area */
+.sign.done .day, .sign.done .fin { background:#C6FF3D !important; color:var(--night) !important; text-shadow:none !important; }
+
+/* stage front */
+.apron { position:absolute; left:0; top:449px; width:360px; height:44px; background:#3a2470; border-top:3px solid #9a7ad6; display:flex; align-items:center; padding:0 10px; gap:8px;
+  background-image:repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 60px); }
+.plate { height:32px; min-width:44px; background:var(--night); border:2px solid var(--chalk); box-shadow:2px 2px 0 rgba(0,0,0,.55); color:var(--chalk); font-family:Anton; font-size:13px; letter-spacing:1px; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 9px; cursor:pointer; user-select:none; }
+.plate:active { transform:translate(2px,2px); box-shadow:none; }
+.plate.count { border-color:var(--night); color:var(--lime); cursor:default; padding:0 8px; }
+.plate.off { opacity:.35; pointer-events:none; }
+.plate.fav .ico { background:var(--orange); }
+.grow { flex:1; }
+.ico { width:20px; height:20px; background:var(--chalk); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; display:inline-block; image-rendering:pixelated; }
+.sign .ico { width:16px; height:16px; }
+
+/* card */
+.card { position:absolute; left:0; top:493px; width:360px; bottom:0; border-top:3px solid var(--chalk); padding:10px 14px 0; }
+.title { font-family:Anton; font-size:21px; line-height:1.1; white-space:nowrap; color:#fff; text-shadow:2px 2px 0 var(--orange); }
+.past { margin-top:14px; font-size:13px; color:var(--quiet); }
+.past b { color:#fff; font-size:16px; margin-left:14px; }
+.chips { margin-top:8px; display:flex; gap:6px; }
+.chips span { font-family:Anton; font-size:13px; color:var(--quiet); border:2px solid #5d4f85; padding:2px 10px; }
+.strip { position:absolute; left:14px; right:14px; bottom:42px; border:3px solid var(--chalk); box-shadow:3px 3px 0 var(--chalk); padding:6px 10px 8px; }
+.strip .top { display:flex; justify-content:space-between; font-family:Anton; font-size:16px; }
+.strip .top i { font:700 11px "Space Mono"; background:var(--lime); color:var(--night); padding:0 8px; font-style:normal; }
+.strip .vals { display:flex; align-items:center; gap:6px; margin-top:4px; font-family:Anton; font-size:24px; color:#d9d2ee; }
+.strip .vals s { width:32px; height:32px; background:var(--sky); border:2px solid #fff; display:inline-block; text-decoration:none; color:var(--night); font:700 16px/28px "Space Mono"; text-align:center; }
+.strip small { font:11px "Space Mono"; color:var(--quiet); }
+.dots { position:absolute; left:0; right:0; bottom:10px; display:flex; gap:13px; justify-content:center; }
+.dots b { width:11px; height:11px; border:2px solid #fff; background:#2a1c52; }
+.dots b.on { background:var(--lime); }
+.note { position:absolute; font:700 10px "Space Mono"; color:var(--night); background:var(--lime); padding:0 4px; }
+
+.card.tight .past { margin-top:6px; }
+.card.tight .chips { margin-top:4px; }
+.card.tight .strip { bottom:26px; }
+.card.tight .dots { bottom:6px; }
+
+/* zone map */
+.map { position:relative; width:280px; height:240px; overflow:hidden; outline:2px solid #2b1a55; }
+.map img { position:absolute; image-rendering:pixelated; opacity:.75; }
+.z { position:absolute; border:2px solid; font:700 9px "Space Mono"; padding:0 2px; }
+.z.hitz { border-color:#ff3b3b; color:#ff3b3b; background:rgba(255,59,59,.12); }
+.z.marks { border-color:#ffe04a; color:#ffe04a; border-style:dashed; }
+.z.lift { border-color:#3FD2FF; color:#3FD2FF; }
+.z.ctl { border-color:#C6FF3D; color:#1A0B3B; background:rgba(198,255,61,.85); }
+.toast { position:absolute; left:20px; right:20px; top:330px; background:var(--night); border:3px solid var(--chalk); padding:10px; font-size:12px; text-align:center; display:none; z-index:5; }
+</style>
+</head>
+<body>
+<h1>CARD BUTTONS IN THE WORLD</h1>
+<p><b>Proposal, not built.</b> Six buttons leave the exercise card: EDIT, TRASH, FAVORITE, UNDO, FINISH, CANCEL. The rule: <b>you act in the world, you read on the card.</b></p>
+<p>The buttons are sorted by what they act on. The workout buttons (FINISH, EXIT) and the hint sit on a <b>sign strip</b> above the scene. The buttons of the move on screen (UNDO, EDIT, FAVORITE, TRASH) sit on the <b>stage front</b> under it, the front face of the floor. Nothing covers the scene.</p>
+
+<h2>NOW AND PROPOSED</h2>
+<div class="tabs" id="tabs">
+  <button data-v="all">A: ALL SIX IN THE WORLD</button>
+  <button data-v="lean">B: FOUR IN THE WORLD (my pick)</button>
+  <button data-v="c" class="on">C: EXIT SIGN, NO TRASH</button>
+</div>
+<div class="tabs" id="areatabs">
+  <button data-a="arcade" class="on">ARCADE</button>
+  <button data-a="riptide">RIPTIDE</button>
+  <button data-a="gainsgard">GAINSGARD</button>
+  <button data-a="rustbelt">RUSTBELT</button>
+  <button data-a="frostbite">FROSTBITE</button>
+  <button id="doneBtn">EVERY MOVE DONE: OFF</button>
+</div>
+<div class="row">
+  <div class="col">
+    <h3>NOW (your phone, today)</h3>
+    <div class="phone"><img class="shot" src="now.png" alt="The workout screen today"></div>
+    <div class="cap">Six buttons in two rows of the card, in three looks: grey icons, outline boxes, a small chip. CANCEL touches FINISH. UNDO is at the far end of the screen from the tap it takes back.</div>
+  </div>
+  <div class="col">
+    <h3>PROPOSED (tap it)</h3>
+    <div class="phone" id="phone">
+      <div class="hdr"><img src="now.png" alt=""></div>
+      <div class="world" id="world"></div>
+      <div class="apron" id="apron"></div>
+      <div class="card">
+        <div class="title">DUMBBELL BULGARIAN SPLIT SQUAT</div>
+        <div class="past">24 NOV <b>177.5×8</b></div>
+        <div class="chips"><span>DUMBBELL</span><span>LEGS · QUADRICEPS</span></div>
+        <div class="strip">
+          <div class="top"><span id="setn">SET 1</span><i id="trail"></i></div>
+          <div class="vals"><s>-</s> 177.5 <small>KG</small> <s>+</s> <span class="grow"></span> <s>-</s> 8 <small>REPS</small> <s>+</s></div>
+        </div>
+        <div class="dots"><b class="on"></b><b></b><b></b></div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+    <div class="cap">Tap the object for a set. Use the buttons above the phones to change the area. The signs sit in a strip above the scene, so they never cover the art. EXIT and FINISH take the look of the area. UNDO, the star, EDIT, TRASH, EXIT and the FINISH sign all react. The card keeps the name, the history, the weight strip and the dots.</div>
+  </div>
+  <div class="col" style="width:420px">
+    <h3>WHERE EACH BUTTON GOES</h3>
+    <table>
+      <tr><th>Button</th><th>New place</th><th>Why</th></tr>
+      <tr><td>FINISH</td><td>The sign strip, right. LEG DAY 1/3 and FINISH are one button.</td><td>The sign already counts the workout. When every move has a set it turns lime and the bell swings.</td></tr>
+      <tr><td>CANCEL</td><td>A: the EXIT sign, sign strip, left.<br>B: inside the FINISH question, as DISCARD.<br>C: the EXIT sign, sign strip, left, same as A. No DISCARD link.</td><td>Far from FINISH and far from the object you tap. Rare and it deletes, so it is small.</td></tr>
+      <tr><td>UNDO</td><td>Stage front, left, with the set count next to it (A, B and C). The count shows only when there is a set.</td><td>Your thumb is in the world when you need it. It is off until the card has a set.</td></tr>
+      <tr><td>EDIT</td><td>Stage front, right.</td><td>The most used of the three card icons, so it gets a word.</td></tr>
+      <tr><td>FAVORITE</td><td>Stage front, right. The star turns orange.</td><td>One tap, as now.</td></tr>
+      <tr><td>TRASH</td><td>A: stage front, last on the right.<br>B: only in the EDIT sheet (REMOVE is there today).</td><td>Rare and it deletes. In B there is no delete button near the tap area.<br>C: only in the EDIT sheet, like B.</td></tr>
+    </table>
+    <p class="cap" style="max-width:420px">Every delete still asks first (D136). The hold on the object still takes a set back (D17).</p>
+  </div>
+</div>
+
+<h2>THREE STATES</h2>
+<div class="row" id="states"></div>
+
+<h2>OPTION C IN EVERY AREA</h2>
+<p>This is option C in all five areas, at phone size. The sign strip is the top 48 dp of each block. Each block has 2 sets, the star off and the day sign at 1/3. It does not change with the tabs.</p>
+<div class="row" id="careas"></div>
+
+<h2>PHONE SIZES</h2>
+<p>The strip and the stage front need a screen about 713 dp high or more. That covers the phones above. On a shorter screen the signs sit on the top of the scene, as the hint and the day bar do today.</p>
+<p>This is the whole C screen for the area picked in the area buttons above, at three phone sizes. Each phone is drawn at real dp size, then shown at 60%. 2 sets, star off, day sign 1/3.</p>
+<div class="row" id="sizes"></div>
+
+<h2>IT FITS ALL FIVE AREAS</h2>
+<p>Red: the object you tap. Yellow: where the marks go. Blue: the lifter (opens the profile). Green: the new buttons. The signs are above the scene and the stage front is under it, so no button covers the object, a mark, the lifter or any art, in any area. The strip above each map is the 48 dp sign strip: EXIT, the hint and FINISH. The stage front is the same in every area and needs no new area art.</p>
+<div class="row" id="maps"></div>
+
+<h2>COST AND RISKS</h2>
+<table>
+  <tr><th>Point</th><th>Detail</th></tr>
+  <tr><td>Card height</td><td>The sign strip is 40 dp more than the 8 dp of sky today. The stage front is 44 dp. The bottom row gives back about 20 dp. The card loses about 64 dp, so it shows fewer history lines on a small phone.</td></tr>
+  <tr><td>Title</td><td>The title gets the full width (132 dp more), so long names wrap less.</td></tr>
+  <tr><td>Wrong taps</td><td>FINISH and EXIT are above the scene and the stage front is under it, so a tap on the object cannot hit a button. In B no delete button is in the world.</td></tr>
+  <tr><td>Decisions touched</td><td>D151 (CANCEL next to FINISH, in the dots row), D155 (UNDO chip under the set count), D82 and D100 (trash and star in the title row). B also changes where CANCEL and TRASH are found.</td></tr>
+  <tr><td>New art</td><td>None needed: the bell, undo, edit, star and trash icons exist. An EXIT sign sprite is optional (A only).</td></tr>
+  <tr><td>Sky art</td><td>The app already has <code>sky.png</code> for each area (175 x 160 art px), made for the space above the scene. The strip can show it.</td></tr>
+  <tr><td>Sign art</td><td>In the app the five EXIT looks and the five FINISH looks need to be drawn, painted in code or as small sprites, 2 per area. The mockup draws them in CSS.</td></tr>
+  <tr><td>Not chosen: real props</td><td>A bin, a bell and a clipboard drawn into each scene. It needs 5 areas of new art, the free wall is only 116 × 84 dp above the lifter, and props would sit in a new place in every area.</td></tr>
+</table>
+
+<script>
+const S = 2;
+const AREAS = {
+  arcade:   { apron:'#3a2470', apronTop:'#9a7ad6', ms:[6,5], mk:[164,157,150,143,136,129,122,115,108,101,94,87].map(x => [x,142]), sky:'#12061F', floor:'#724EB2', obj:[101,20,70,95], hit:[101,20,70,95], marks:[87,142,83,5], hint:'PUNCH THE MACHINE', led:[137,47,30,20] },
+  riptide:  { apron:'#5a4a4b', apronTop:'#c9b0b1', ms:[10,8], mk:[[127.5,139],[138.5,139],[149.5,139],[160.5,139],[127.5,131],[138.5,131],[149.5,131],[160.5,131],[127.5,123],[138.5,123],[149.5,123],[160.5,123]], sky:'#12061F', floor:'#AD9293', obj:[60,82,50,57],  hit:[64,102,42,37], marks:[127.5,123,43,24], hint:'TAP THE CHEST' },
+  gainsgard:{ apron:'#433955', apronTop:'#a894c4', ms:[4,22], mk:[[68,50],[74,50],[80,50],[86,50],[67,52],[100,50],[106,50],[112,50],[118,50],[99,52],[68,80],[74,80]], sky:'#3A2A52', floor:'#8672A5', obj:[62,44,75,66],  hit:[62,44,75,66],  marks:[67,50,55,52], hint:'SCRATCH THE WALL' },
+  rustbelt: { apron:'#53321e', apronTop:'#c98a62', ms:[8,12], mk:[[99,39],[110,39],[121,39],[132,39],[143,39],[154,39],[99,52],[110,52],[121,52],[132,52],[143,52],[154,52]], sky:'#1F0D36', floor:'#A6643C', obj:[91,107,26,34], hit:[93,109,22,30], marks:[99,39,63,25], hint:'BLOW UP THE BARREL' },
+  frostbite:{ apron:'#655c75', apronTop:'#e0d4f2', ms:[10,15], mk:[[58,95],[66.5,89],[75,82.5],[83.5,76],[92,70],[100.5,63.5],[109,57],[117.5,50.5],[126,44.5],[134.5,38],[143,31.5],[151.5,25.5]], sky:'#1A0B3B', floor:'#C9B8E8', obj:[72,111,34,31], hit:[75,114,28,25], marks:[58,25.5,103.5,84.5], hint:'SMASH THE ICE' },
+};
+const ico = n => `<i class="ico" style="-webkit-mask-image:url(../icons/png/3.0x/${n}.png);mask-image:url(../icons/png/3.0x/${n}.png)"></i>`;
+const px = (x, y, w, h, s = S) => `left:${x*s}px;top:${y*s}px;width:${w*s}px;height:${h*s}px`;
+
+function sceneHtml(id, s = S) {
+  const a = AREAS[id], d = `../areas/${id}/`;
+  return `<img src="${d}background.png" style="${px(0,0,175,150,s)}">
+    <img src="${d}floor.png" style="${px(0,114,175,36,s)}">
+    <img src="${d}object_idle.png" class="obj" style="${px(...a.obj,s)}">
+    <img src="../animation/male_fat50_muscle50/idle_0_rest.png" style="left:${6*s}px;top:${(137-72*0.92)*s}px;width:${80*0.92*s}px;height:${72*0.92*s}px">`;
+}
+
+// One phone world + stage front. st: {sets, fav, done, variant}
+function worldHtml(st, id = 'arcade', W = 360) {
+  const a = AREAS[id];
+  const hasExit = st.variant === 'all' || st.variant === 'c';
+  const sx = (W - 350) / 2;
+  // wide phones: the side bands are sky down to scene y 228, then floor colour
+  const sides = W > 360 ? [0, sx + 350].map(x => `<div style="position:absolute;left:${x}px;top:276px;width:${sx}px;height:72px;background:${a.floor}"></div>`).join('') : '';
+  const marks = a.mk.slice(0, st.sets).map(([x, y]) => `<img src="../areas/${id}/mark.png" style="${px(x,y,...a.ms)}">`).join('');
+  const bl = Math.round(Math.min(350 - 66, Math.max(2, (a.hit[0] + a.hit[2] / 2) * S - 31))), bt = Math.round(Math.max(2, a.hit[1] * S - 30));
+  const led = id === 'arcade' ? `<div class="led" style="${px(...a.led)};line-height:${a.led[3]*S}px">${String(st.sets).padStart(2,'0')}</div>` : '';
+  return `<div style="position:absolute;inset:0;background:${a.sky}"></div>${sides}
+    <div class="scene" style="left:${sx}px">${sceneHtml(id)}${marks}
+      ${led}
+      <div class="hit" data-act="hit" style="${px(...a.hit)}"></div>
+      <div class="burst" style="left:${bl}px;top:${bt}px">+12 XP</div>
+    </div>
+    <div class="tag hint ${hasExit ? '' : 'noexit'}">${a.hint}</div>
+    <div class="sign a-${id} ${st.done ? 'done' : ''}" data-act="finish"><div class="day">LEG DAY ${st.done ? '3/3 ✓' : (st.sets ? '1/3' : '0/3')}</div><div class="fin">${ico('bell')}FINISH</div></div>
+    ${hasExit ? `<div class="exit a-${id}" data-act="cancel"><span>EXIT</span></div>` : ''}`;
+}
+function apronHtml(st) {
+  return `<div class="plate ${st.sets ? '' : 'off'}" data-act="undo">${ico('undo')}UNDO</div>
+    ${st.sets ? `<div class="plate count">${st.sets} ${st.sets === 1 ? 'SET' : 'SETS'}</div>` : ''}
+    <span class="grow"></span>
+    <div class="plate" data-act="edit">${ico('edit')}EDIT</div>
+    <div class="plate ${st.fav ? 'fav' : ''}" data-act="star">${ico('star')}</div>
+    ${st.variant === 'all' ? `<div class="plate" data-act="trash">${ico('trash')}</div>` : ''}`;
+}
+
+// A hint tag may be 150 px wide at most: if it is wider, use 12 px and no letter spacing.
+function fitHints() {
+  for (const h of document.querySelectorAll('.hint')) { h.classList.remove('sm'); if (h.offsetWidth > 150) h.classList.add('sm'); }
+}
+if (document.fonts) document.fonts.ready.then(() => fitHints());
+
+// ---- the live phone ----
+const live = { sets: 1, fav: false, done: false, variant: 'c', area: 'arcade' };
+const $ = id => document.getElementById(id);
+function toast(msg) { const t = $('toast'); t.innerHTML = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
+function draw(burst) {
+  $('world').innerHTML = worldHtml(live, live.area);
+  $('apron').style.backgroundColor = AREAS[live.area].apron;
+  $('apron').style.borderTopColor = AREAS[live.area].apronTop;
+  $('apron').innerHTML = apronHtml(live);
+  $('setn').textContent = 'SET ' + (live.sets + 1);
+  $('trail').textContent = live.sets ? `${live.sets} · 177.5×8` : '';
+  $('trail').style.visibility = live.sets ? 'visible' : 'hidden';
+  if (burst) $('world').querySelector('.burst').classList.add('go');
+  fitHints();
+}
+$('phone').addEventListener('click', e => {
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!act) return;
+  if (act === 'hit') { live.sets = Math.min(12, live.sets + 1); return draw(true); }
+  if (act === 'undo') { live.sets = Math.max(0, live.sets - 1); return draw(); }
+  if (act === 'star') { live.fav = !live.fav; return draw(); }
+  if (act === 'edit') return toast('The EDIT sheet opens: variations, order, SWAP' + (live.variant !== 'all' ? ', <b>REMOVE</b> (only here)' : ', REMOVE') + '.');
+  if (act === 'trash') return toast('REMOVE THIS MOVE? Its ' + live.sets + ' set(s) and their XP go too.<br>[ REMOVE ] [ KEEP ]');
+  if (act === 'cancel') return toast('CANCEL THE WORKOUT? ' + live.sets + ' set(s) and their XP go.<br>[ CANCEL IT ] [ KEEP ]');
+  if (act === 'finish') return toast('FINISH THE WORKOUT?<br>[ FINISH ] [ BACK ]' + (live.variant === 'lean' ? '<br><u>DISCARD THE WORKOUT</u>' : ''));
+});
+$('areatabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a) {
+    live.area = b.dataset.a;
+    for (const x of $('areatabs').querySelectorAll('[data-a]')) x.classList.toggle('on', x.dataset.a === live.area);
+  } else if (b.id === 'doneBtn') {
+    live.done = !live.done;
+    b.textContent = 'EVERY MOVE DONE: ' + (live.done ? 'ON' : 'OFF');
+    b.classList.toggle('on', live.done);
+  } else return;
+  draw(); drawSizes();
+});
+$('tabs').addEventListener('click', e => {
+  const v = e.target.dataset.v; if (!v) return;
+  live.variant = v;
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.v === v);
+  draw(); drawStates();
+});
+draw();
+
+// ---- three states (world + stage front only) ----
+function drawStates() {
+  const list = [
+    ['No set on this card', { sets: 0, fav: false, done: false }, 'UNDO is dim and there is no count yet. ' + (live.variant === 'lean' ? 'FINISH is' : 'FINISH and EXIT are') + ' there from the start (D151).'],
+    ['After two sets', { sets: 2, fav: true, done: false }, 'UNDO is on, the "2 SETS" count sits next to it. The star is orange: a favorite.'],
+    ['Every move has a set', { sets: 3, fav: true, done: true }, 'The sign turns lime and the bell swings. It is the loud FINISH of today.'],
+  ];
+  $('states').innerHTML = list.map(([name, st, cap]) => {
+    const s = { ...st, variant: live.variant };
+    return `<div class="col"><h3>${name.toUpperCase()}</h3>
+      <div style="position:relative;width:360px;height:392px;overflow:hidden;outline:3px solid #2b1a55">
+        <div class="world" style="top:0">${worldHtml(s)}</div><div class="apron" style="top:348px">${apronHtml(s)}</div>
+      </div><div class="cap">${cap}</div></div>`;
+  }).join('');
+  fitHints();
+}
+drawStates();
+
+// ---- option C in every area ----
+$('careas').innerHTML = Object.keys(AREAS).map(id => {
+  const a = AREAS[id], st = { sets: 2, fav: false, done: false, variant: 'c' };
+  return `<div class="col"><h3>${id.toUpperCase()}</h3>
+    <div style="position:relative;width:360px;height:392px;overflow:hidden;outline:3px solid #2b1a55">
+      <div class="world" style="top:0">${worldHtml(st, id)}</div>
+      <div class="apron" style="top:348px;background-color:${a.apron};border-top-color:${a.apronTop}">${apronHtml(st)}</div>
+    </div><div class="cap">Hint: ${a.hint}.</div></div>`;
+}).join('');
+fitHints();
+
+// ---- phone sizes: the whole C screen at three sizes ----
+function drawSizes() {
+  const id = live.area, a = AREAS[id], st = { sets: 2, fav: false, done: false, variant: 'c' };
+  $('sizes').innerHTML = [[360, 720, '', 227], [360, 780, ' (your phone)', 287], [412, 915, '', 422]].map(([W, H, note, ch]) => `
+    <div><h3>${W} × ${H}${note}</h3>
+      <div style="width:${W*0.6}px;height:${H*0.6}px">
+        <div class="phone" style="width:${W}px;height:${H}px;transform:scale(0.6);transform-origin:0 0">
+          <div class="hdr" style="width:${W}px"><img src="now.png" style="width:${W}px" alt=""></div>
+          <div class="world" style="width:${W}px">${worldHtml(st, id, W)}</div>
+          <div class="apron" style="width:${W}px;background-color:${a.apron};border-top-color:${a.apronTop}">${apronHtml(st)}</div>
+          <div class="card ${ch < 260 ? 'tight' : ''}" style="width:${W}px">
+            <div class="title">DUMBBELL BULGARIAN SPLIT SQUAT</div>
+            <div class="past">24 NOV <b>177.5×8</b></div>
+            <div class="chips"><span>DUMBBELL</span><span>LEGS · QUADRICEPS</span></div>
+            <div class="strip"><div class="top"><span>SET 3</span><i>2 · 177.5×8</i></div>
+              <div class="vals"><s>-</s> 177.5 <small>KG</small> <s>+</s> <span class="grow"></span> <s>-</s> 8 <small>REPS</small> <s>+</s></div></div>
+            <div class="dots"><b class="on"></b><b></b><b></b></div>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:${W*0.6}px">${W} × ${H} dp${note}. Scene at scale 2 (350 × 300). Card height: ${ch} dp.</div></div>`).join('');
+  fitHints();
+}
+drawSizes();
+
+// ---- zone maps, 1.6 dp per art px (the phone has 2) ----
+const M = 1.6;
+$('maps').innerHTML = Object.keys(AREAS).map(id => {
+  const a = AREAS[id];
+  // Sign strip: 48 dp high at 0.8 px per dp = 38 px high, 280 px wide (the 5 dp side margins are left out, so x = dp - 5).
+  // EXIT: left 8, 52 x 44, top 2. Hint: left 66, up to 150 wide, about 24 high, centred. FINISH: right 8, 120 wide, 42 high, top 3.
+  const k = 0.8, box = (x, y, w, h) => `left:${x*k}px;top:${y*k}px;width:${w*k}px;height:${h*k}px`;
+  const hw = Math.min(150, Math.round(a.hint.length * 7.4 + 18));
+  return `<div><h3>${id.toUpperCase()}</h3>
+    <div style="position:relative;width:280px;height:38px;background:${a.sky};outline:2px solid #2b1a55;margin-bottom:2px">
+      <div class="z ctl" style="${box(3, 2, 52, 44)}">EXIT</div>
+      <div class="z ctl" style="${box(61, 12, hw, 24)}">HINT</div>
+      <div class="z ctl" style="${box(227, 3, 120, 42)}">FINISH</div>
+    </div>
+    <div class="map" style="background:${a.sky}">${sceneHtml(id, M)}
+      <div class="z hitz" style="${px(...a.hit, M)}">TAP</div>
+      <div class="z marks" style="${px(...a.marks, M)}">MARKS</div>
+      <div class="z lift" style="${px(6,63.4,52,73.6, M)}">LIFTER</div>
+    </div>
+    <div class="z ctl" style="position:static;width:280px;height:${22*M}px;margin-top:2px">STAGE FRONT: UNDO · EDIT · STAR · TRASH</div></div>`;
+}).join('');
+</script>
+</body>
+</html>

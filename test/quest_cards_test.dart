@@ -101,6 +101,12 @@ void main() {
 
   testWidgets('NO PLAN and a plan day: the title has the same size on screen', (t) async {
     await open(t, past: true);
+    // No navigation bar (the phone's bars are hidden, D81): with it, the
+    // card (64 dp shorter since the sign strip and the stage front, D163,
+    // D164) has no room for one move name and "+n MORE", so the plan day's
+    // texts shrink a little.
+    t.view.padding = const FakeViewPadding(top: 110);
+    await _frames(t);
     Offset titleSize() {
       final f = find.byKey(const ValueKey('quest-title'));
       return t.getBottomRight(f) - t.getTopLeft(f);
@@ -206,7 +212,7 @@ void main() {
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
   });
 
-  testWidgets('dots are centred: picking, workout with 0 sets, set count and FINISH shown', (t) async {
+  testWidgets('dots are centred: picking, workout with 0 sets, set count and FINISH shown (now in the world, D163, D164)', (t) async {
     final store = await open(t);
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
     await t.tap(find.byKey(const ValueKey('quest-accept')));
@@ -217,9 +223,10 @@ void main() {
     expect(find.byKey(const ValueKey('card-set-count')), findsOneWidget);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    // The set count and FINISH are no longer in the dots row: both are above it.
     final dots = t.getRect(find.byKey(const ValueKey('exercise-counter')));
-    expect(dots.left, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('card-set-count'))).right));
-    expect(dots.right, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('complete-quest'))).left));
+    expect(t.getRect(find.byKey(const ValueKey('card-set-count'))).bottom, lessThan(dots.top));
+    expect(t.getRect(find.byKey(const ValueKey('complete-quest'))).bottom, lessThan(dots.top));
     expect(t.takeException(), isNull);
   });
 

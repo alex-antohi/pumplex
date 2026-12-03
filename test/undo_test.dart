@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -44,7 +45,8 @@ Future<(LogStore, String)> _open(WidgetTester t, {double width = 392, bool still
 
 Finder get _obj => find.byKey(const ValueKey('world-object'));
 Finder get _chip => find.byKey(const ValueKey('undo-chip'));
-Finder get _dot => find.byKey(const ValueKey('undo-dot'));
+Finder get _count => find.byKey(const ValueKey('card-set-count'));
+double _chipOpacity(WidgetTester t) => t.widget<Opacity>(find.descendant(of: _chip, matching: find.byType(Opacity))).opacity;
 
 /// Time passes in frames (an animation needs a frame to start and one to end).
 Future<void> _wait(WidgetTester t, int seconds) async {
@@ -60,6 +62,8 @@ Future<void> _hit(WidgetTester t) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+  setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
   Future<void> toCard(WidgetTester t, int i) async {
@@ -81,7 +85,7 @@ void main() {
     expect(_chip, findsOneWidget);
   });
 
-  testWidgets('the chip shows on every card with sets, none on a card with 0 sets; each undoes its own card (Q45)', (t) async {
+  testWidgets('the plate is live on every card with sets, off (35 %, no tap) on a card with 0 sets; each undoes its own card (Q45, D164)', (t) async {
     final (store, id) = await _open(t);
     final other = store.todayIds[1];
     final third = store.todayIds[2];
@@ -93,10 +97,17 @@ void main() {
     expect(_chip, findsOneWidget);
     await toCard(t, 1);
     expect(_chip, findsOneWidget);
-    // The third card has 0 sets: no chip.
+    expect(_chipOpacity(t), 1);
+    // The third card has 0 sets: the plate is there, dimmed, and a tap does nothing.
     await toCard(t, 2);
     expect(store.setsToday(third), 0);
-    expect(_chip, findsNothing);
+    expect(_chip, findsOneWidget);
+    expect(_chipOpacity(t), 0.35);
+    expect(_count, findsNothing);
+    final xpOff = store.totalXp;
+    await t.tap(_chip, warnIfMissed: false);
+    await _wait(t, 0);
+    expect((store.setsToday(third), store.totalXp), (0, xpOff));
     await toCard(t, 1);
     await t.tap(_chip);
     await _wait(t, 0);
@@ -110,18 +121,21 @@ void main() {
     expect(store.totalXp, lessThan(xp1));
   });
 
-  testWidgets('a tap on the set count takes a set of that card back; a 44 dp tap area', (t) async {
+  testWidgets('the set count plate shows the card sets and is not a button; the UNDO plate takes a set back', (t) async {
     final (store, id) = await _open(t);
     await _hit(t);
     await _hit(t);
     expect(store.setsToday(id), 5);
-    // The chip shows on every card with sets, so the slop is 0 and the count with the chip is 44 dp high.
-    expect(_chip, findsOneWidget);
-    expect(t.getSize(find.byKey(const ValueKey('undo-dot'))).height, greaterThan(0));
-    await t.tap(_dot); // the count is a target too
+    expect(find.descendant(of: _count, matching: find.text('5 SETS')), findsOneWidget);
+    expect(t.getSize(_chip).height, greaterThanOrEqualTo(44)); // a 44 dp target
+    await t.tap(_count, warnIfMissed: false); // the count is not a button
+    await _wait(t, 0);
+    expect(store.setsToday(id), 5);
+    await t.tap(_chip);
     await _wait(t, 0);
     expect(store.setsToday(id), 4);
-    await t.tap(_dot);
+    expect(find.descendant(of: _count, matching: find.text('4 SETS')), findsOneWidget);
+    await t.tap(_chip);
     await _wait(t, 0);
     expect(store.setsToday(id), 3);
   });

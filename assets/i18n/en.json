@@ -134,6 +134,8 @@
   "workout.critShort": "CRITICAL!",
   "workout.favAdd": "Add to favorites",
   "workout.favRemove": "Remove from favorites",
+  "workout.exit": "EXIT",
+  "workout.editShort": "EDIT",
   "filter.favOn": "Favorites only: on",
   "filter.favOff": "Favorites only: off",
   "filter.allBodyParts": "All body parts",

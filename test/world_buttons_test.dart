@@ -1,0 +1,337 @@
+// The workout buttons in the world (D163, D164, D165): the sign strip with
+// EXIT and FINISH, the stage front with UNDO, the set count, EDIT and the
+// star, no trash on the card; the layout maths and its fallback.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/area_art.dart' show sceneSize;
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/main.dart';
+import 'package:gym_app/pumplex.dart' show contrastRatio;
+import 'package:gym_app/store.dart';
+import 'package:gym_app/views/area_signs.dart';
+import 'package:gym_app/views/workout.dart';
+import 'package:gym_app/views/workout_layout.dart';
+import 'fixtures/started.dart';
+
+Profile _profile(String areaId) => Profile(
+      character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+      classId: 'paladin',
+      difficultyId: 'sweat',
+      areaId: areaId,
+    );
+
+Future<void> _frames(WidgetTester t, [int n = 20]) async {
+  for (var i = 0; i < n; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// The scale rule from before the sign strip (D75), to check the scene keeps it.
+int _oldScale(Size view) {
+  final byWidth = (view.width / sceneSize.width).floor().clamp(1, 99);
+  final world = [sceneSize.height * byWidth + 8, view.height - 240].reduce((a, b) => a < b ? a : b);
+  final s = [view.width / sceneSize.width, world / sceneSize.height].reduce((a, b) => a < b ? a : b).floor();
+  return s < 1 ? 1 : s;
+}
+
+void main() {
+  final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+  setUp(() => I18n.instance.useJson(langFiles));
+  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+
+  group('layout (D163, D164)', () {
+    // The workout view of each phone: the screen less about 101 dp of top
+    // bar (the status bar, the app bar and its 6 dp line), no bottom inset
+    // (the phone's bars are hidden, D81).
+    const phones = {
+      '360 x 640': Size(360, 539),
+      '360 x 720': Size(360, 619),
+      '360 x 780': Size(360, 679),
+      '412 x 915': Size(412, 814),
+    };
+    for (final MapEntry(key: name, value: view) in phones.entries) {
+      test('$name: the scale of before, the strip, the scene, the stage front, the exercise part', () {
+        final f = workoutFrame(view);
+        expect(f.scale, _oldScale(view), reason: 'the scene keeps its scale');
+        expect(f.signsOnScene, isFalse, reason: 'the strip fits');
+        expect(f.strip, Rect.fromLTWH(0, 0, view.width, signStripHeight));
+        expect(f.scene.top, signStripHeight);
+        expect(f.scene.size, sceneSize * f.scale.toDouble());
+        expect(f.scene.center.dx, view.width / 2);
+        expect(f.front, Rect.fromLTWH(0, f.scene.bottom, view.width, stageFrontHeight));
+        expect(view.height - f.front.bottom, greaterThanOrEqualTo(220), reason: 'the exercise part keeps its least room');
+        expect(workoutWorld(view), Rect.fromLTRB(0, 0, view.width, f.scene.bottom));
+        expect(workoutLayout(view), (f.scene, f.scale));
+      });
+    }
+
+    test('the scales and the exercise part of the four phones', () {
+      expect([for (final v in phones.values) workoutScale(v)], [1, 2, 2, 2]);
+      expect([for (final v in phones.values) v.height - workoutFrame(v).front.bottom], [297, 227, 287, 422]);
+    });
+
+    test('the strip needs 48 + scene + 44 + 220 dp; scale 2: 612 dp', () {
+      expect(workoutStripMinHeight(2), 612);
+      expect(workoutStripMinHeight(1), 462);
+      expect(workoutHasStrip(const Size(360, 612)), isTrue);
+      expect(workoutHasStrip(const Size(360, 611)), isFalse);
+      // The bottom inset counts.
+      expect(workoutHasStrip(const Size(360, 640), 30), isFalse);
+    });
+
+    test('fallback: too short for the strip, the sky is 8 dp and the signs sit over the scene; the stage front stays', () {
+      const view = Size(360, 600);
+      final f = workoutFrame(view);
+      expect(f.scale, 2);
+      expect(f.signsOnScene, isTrue);
+      expect(f.scene.top, thinSkyHeight);
+      expect(f.strip.overlaps(f.scene), isTrue);
+      expect(f.front.top, f.scene.bottom);
+      expect(f.front.height, stageFrontHeight);
+      expect(view.height - f.front.bottom, 248);
+    });
+
+    test('fallback: shorter still, the scale stays, the exercise part keeps 220 dp and the scene top is cut off', () {
+      const view = Size(360, 560);
+      final f = workoutFrame(view);
+      expect(f.scale, _oldScale(view));
+      expect(f.scale, 2);
+      expect(f.signsOnScene, isTrue);
+      expect(view.height - f.front.bottom, 220);
+      expect(f.scene.top, -4);
+    });
+
+    test('every view from 400 to 1000 dp high: the old scale, the stage front under the scene, 220 dp for the exercise part', () {
+      for (final w in [320.0, 360.0, 412.0]) {
+        for (var h = 400.0; h <= 1000; h += 7) {
+          final view = Size(w, h);
+          final f = workoutFrame(view);
+          expect(f.scale, _oldScale(view), reason: '$view');
+          expect(f.front.top, f.scene.bottom, reason: '$view');
+          expect(view.height - f.front.bottom, greaterThanOrEqualTo(220 - 0.001), reason: '$view');
+          expect(f.scene.top, lessThanOrEqualTo(f.signsOnScene ? thinSkyHeight : signStripHeight), reason: '$view');
+          if (!f.signsOnScene) expect(f.scene.top, signStripHeight, reason: '$view');
+          expect(workoutStage(view).bottom, lessThanOrEqualTo(f.scene.bottom), reason: 'the lifter stands in the scene');
+          expect(f.scene.contains(workoutArena(view).center), isTrue, reason: '$view');
+        }
+      }
+    });
+  });
+
+  group('sign looks (D163)', () {
+    for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite', 'no-such-area']) {
+      test('$id: the sign texts are readable (4.5:1 or more)', () {
+        for (final exit in [true, false]) {
+          final ink = signInk(id, exit: exit);
+          expect(contrastRatio(ink.fg, ink.bg), greaterThanOrEqualTo(4.5), reason: exit ? 'EXIT' : 'FINISH');
+        }
+      });
+    }
+
+    test('an unknown area gets the arcade look', () {
+      expect(signInk('no-such-area', exit: true), signInk('arcade', exit: true));
+      expect(signInk('no-such-area', exit: false), signInk('arcade', exit: false));
+    });
+
+    test('both languages have the EXIT and EDIT words', () {
+      for (final lang in I18n.languages) {
+        final m = jsonDecode(langFiles[lang]!) as Map;
+        expect(m['workout.exit'], lang == 'en' ? 'EXIT' : 'IEȘIRE');
+        expect(m['workout.editShort'], isNotEmpty);
+      }
+    });
+  });
+
+  /// The app on a 360 x 780 dp phone in [areaId], a started workout with
+  /// three cards and [sets] sets on the first one.
+  Future<LogStore> open(WidgetTester t, {String areaId = 'gainsgard', int sets = 0, double scale = 1}) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    if (scale != 1) {
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile(areaId).toJson())});
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+    startWorkout(store, ids, {if (sets > 0) ids.first: sets});
+    store.selectExercise(ids.first);
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+      await t.pump(const Duration(milliseconds: 4100));
+      await _frames(t, 4);
+    }
+    return store;
+  }
+
+  Rect rect(WidgetTester t, String key) => t.getRect(find.byKey(ValueKey(key)));
+
+  for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite']) {
+    for (final scale in [1.0, 1.6]) {
+      testWidgets('$id at 360 x 780, text scale $scale: EXIT, the hint and FINISH in the strip; the plates on the stage front; no overflow', (t) async {
+        final store = await open(t, areaId: id, sets: 2, scale: scale);
+        final view = t.getRect(find.byType(WorkoutView));
+        final f = workoutFrame(view.size);
+        expect(f.signsOnScene, isFalse);
+        final strip = f.strip.shift(view.topLeft), front = f.front.shift(view.topLeft);
+        expect(find.byType(ExitSign), findsOneWidget);
+        expect(find.byType(FinishSign), findsOneWidget);
+        final exit = rect(t, 'cancel-workout'), finish = rect(t, 'complete-quest'), hint = rect(t, 'sky-hint');
+        expect(exit.size, exitSignSize);
+        expect(exit.left, view.left + 8);
+        expect(finish.width, 120);
+        expect(finish.height, lessThanOrEqualTo(44));
+        expect(finish.right, view.right - 8);
+        for (final r in [exit, finish]) {
+          expect(r.top, greaterThanOrEqualTo(strip.top));
+          expect(r.bottom, lessThanOrEqualTo(strip.bottom));
+        }
+        // The hint: next to EXIT, in the middle of the strip, never under FINISH.
+        expect(hint.left, greaterThanOrEqualTo(exit.right));
+        expect(hint.right, lessThan(finish.left));
+        expect(hint.width, lessThanOrEqualTo(151));
+        expect((hint.center.dy - strip.center.dy).abs(), lessThan(3));
+        // The stage front and its plates.
+        expect(rect(t, 'stage-front'), front);
+        for (final k in ['undo-chip', 'card-set-count', 'today-edit', 'favorite-star']) {
+          final r = rect(t, k);
+          expect(r.top, greaterThanOrEqualTo(front.top - 0.01), reason: k);
+          expect(r.bottom, lessThanOrEqualTo(front.bottom + 0.01), reason: k);
+          expect(r.left, greaterThanOrEqualTo(view.left), reason: k);
+          expect(r.right, lessThanOrEqualTo(view.right), reason: k);
+        }
+        expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
+        // The card has the title over the full width, and no buttons.
+        expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+        expect(rect(t, 'exercise-part').top, moreOrLessEquals(front.bottom));
+        // Every card done: the sign turns loud; still no overflow.
+        for (final x in store.todayIds) {
+          if (store.setsToday(x) == 0) logSet(store, x);
+        }
+        await _frames(t);
+        expect(t.widget<Text>(find.byKey(const ValueKey('today-day-bar-text'))).data, endsWith('✓'));
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('short screen: the signs sit over the top of the scene; the stage front stays under it', (t) async {
+    await open(t);
+    t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
+    await _frames(t);
+    final view = t.getRect(find.byType(WorkoutView));
+    final f = workoutFrame(view.size);
+    expect(f.signsOnScene, isTrue, reason: 'view ${view.size}');
+    final scene = f.scene.shift(view.topLeft);
+    expect(rect(t, 'cancel-workout').overlaps(scene), isTrue);
+    expect(rect(t, 'complete-quest').bottom, lessThanOrEqualTo(view.top + signStripHeight));
+    expect(rect(t, 'stage-front').top, moreOrLessEquals(scene.bottom));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('EXIT opens the cancel dialog; FINISH opens the finish dialog', (t) async {
+    final store = await open(t, sets: 1);
+    expect(find.text('EXIT'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('cancel-workout')));
+    await _frames(t, 6);
+    expect(find.byKey(const ValueKey('cancel-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('cancel-cancel')));
+    await _frames(t, 6);
+    expect(store.started, isTrue);
+    await t.tap(find.byKey(const ValueKey('complete-quest')));
+    await _frames(t, 6);
+    expect(find.byKey(const ValueKey('finish-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('finish-cancel')));
+    await _frames(t, 6);
+    expect(store.started, isTrue);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the signs say what they do to a screen reader', (t) async {
+    final handle = t.ensureSemantics();
+    final store = await open(t, sets: 1);
+    expect(find.bySemanticsLabel('CANCEL'), findsOneWidget);
+    final n = store.todayIds.length;
+    expect(find.bySemanticsLabel(RegExp('^FINISH, .*1/$n\$')), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('UNDO: off at 0 sets (no tap), takes the set back at 1; no count plate at 0', (t) async {
+    final store = await open(t);
+    final id = store.todayIds.first;
+    final undo = find.byKey(const ValueKey('undo-chip'));
+    expect(undo, findsOneWidget);
+    expect(t.widget<Opacity>(find.descendant(of: undo, matching: find.byType(Opacity))).opacity, 0.35);
+    expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
+    await t.tap(undo, warnIfMissed: false);
+    await _frames(t, 4);
+    expect(store.setsToday(id), 0);
+    await t.tap(find.byKey(const ValueKey('world-object')));
+    await _frames(t, 40);
+    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+      // The first set can level up and show an intro card that covers the plates.
+      await t.pump(const Duration(milliseconds: 4100));
+      await _frames(t, 4);
+    }
+    expect(store.setsToday(id), 1);
+    expect(t.widget<Opacity>(find.descendant(of: undo, matching: find.byType(Opacity))).opacity, 1);
+    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
+    await t.tap(undo);
+    await _frames(t, 4);
+    expect(store.setsToday(id), 0);
+    expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('no trash on the card; REMOVE in the EDIT sheet still removes the move', (t) async {
+    final store = await open(t);
+    final ids = [...store.todayIds];
+    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _frames(t, 10);
+    final remove = find.byKey(const ValueKey('edit-remove'));
+    await t.ensureVisible(remove);
+    await t.tap(remove);
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
+    await _frames(t, 10);
+    expect(store.todayIds, ids.skip(1).toList());
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the star plate: orange when a favourite, with the toggle labels', (t) async {
+    final store = await open(t);
+    final id = store.todayIds.first;
+    await t.tap(find.byKey(const ValueKey('favorite-star')));
+    await _frames(t, 4);
+    expect(store.isFavorite(id), isTrue);
+    final star = t.widget<Semantics>(find.descendant(of: find.byKey(const ValueKey('favorite-star')), matching: find.byType(Semantics)).first);
+    expect(star.properties.selected, isTrue);
+    expect(star.properties.label, 'Remove from favorites');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the dots row: dots only, centred, 32 dp high, 44 dp tap areas', (t) async {
+    final store = await open(t);
+    expect(store.todayIds.length, 3);
+    final dot = rect(t, 'today-dot-2');
+    expect(dot.height, 32);
+    expect((rect(t, 'exercise-counter').center.dx - t.getRect(find.byType(WorkoutView)).center.dx).abs(), lessThan(1));
+    // A tap 5 dp above the dot still picks it.
+    await t.tapAt(Offset(dot.center.dx, dot.top - 5));
+    await _frames(t, 10);
+    expect(store.pickedCard, store.todayIds[2]);
+    expect(t.takeException(), isNull);
+  });
+}

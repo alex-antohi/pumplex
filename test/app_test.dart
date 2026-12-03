@@ -627,12 +627,19 @@ void main() {
     final (store, _) = await _openApp(t); // 3 Today cards, no sets
     final hint = find.byKey(const ValueKey('sky-hint'));
     expect(t.widget<Tag>(hint).text, 'SCRATCH THE WALL');
-    // A Today dot, the trash and the star are full tap targets.
-    final dot = t.getSize(find.byKey(const ValueKey('today-dot-1')));
-    expect(dot.height, greaterThanOrEqualTo(44));
+    // A Today dot and the stage front's plates are full tap targets. The dot
+    // row is 32 dp high; a 6 dp slop above and under it makes the tap area 44
+    // dp high (D164). There is no trash (D165).
+    final dot = t.getRect(find.byKey(const ValueKey('today-dot-1')));
+    expect(dot.height + 2 * 6, greaterThanOrEqualTo(44));
     expect(dot.width, greaterThanOrEqualTo(24));
-    expect(t.getSize(find.byKey(const ValueKey('favorite-star'))).shortestSide, greaterThanOrEqualTo(44));
-    expect(t.getSize(find.byKey(const ValueKey('today-remove'))).shortestSide, greaterThanOrEqualTo(44));
+    await t.tapAt(Offset(dot.center.dx, dot.bottom + 5));
+    await _frames(t, 10);
+    expect(store.pickedCard, store.todayIds[1], reason: 'a tap in the slop under the dot');
+    for (final k in ['favorite-star', 'today-edit', 'undo-chip']) {
+      expect(t.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(44), reason: k);
+    }
+    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
     // With a set on the card, the hint is the hold that takes it back.
     logSet(store, store.todayIds.first);
     await _frames(t);
@@ -1990,7 +1997,10 @@ void main() {
       expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
       // The remove dialog (D82), with its longest texts: KEEP closes it.
       await tapAndSettle(find.byKey(const ValueKey('mini-workout')));
-      await tapAndSettle(find.byKey(const ValueKey('today-remove')));
+      // REMOVE is only in the EDIT sheet (D165).
+      await tapAndSettle(find.byKey(const ValueKey('today-edit')));
+      await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
+      await tapAndSettle(find.byKey(const ValueKey('edit-remove')));
       await tapAndSettle(find.byKey(const ValueKey('today-remove-cancel')));
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
       expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'arcade'));
