@@ -210,7 +210,7 @@ These override section 9 where they differ.
    - The rows are per body part, so this is not CHALK's AND search: each row has one body word.
 3. **All moves of a body part show.** No limit of 6, and no MORE.
 4. **Each item in a row is the full exercise card, as in CHALK:** the move name and its variation chip rows (EQUIPMENT, TYPE, ANGLE…), and ADD TO DAY / IN THE DAY. A row is a sideways carousel of these cards (swipe for the next move of that part). Scroll down for the next part.
-5. A move can show in two rows when its variants train different parts. Example for a Scrapper: Push-Up shows in CHEST, and its Close Grip variant (triceps) also shows in ARMS. The card in a row shows only the variants of that part.
+5. A move can show in two rows when its variants train different parts. Example for a Scrapper: Push-Up shows in CHEST, and its Close Grip variant (triceps) also shows in ARMS. The card in a row shows only the variants of that part (changed by D184).
 
 **Real numbers for a Scrapper (bodyweight and rings lit), FOCUS ARMS + CORE:** ARMS has 6 moves (Push-Up, Dip, Dead Hang, Support Hold, Chin-Up Hold, Doorframe Curl). CORE has 20 moves (Crunch, Plank, Hanging Leg Raise, Sit-Up, Russian Twist…).
 
@@ -250,3 +250,8 @@ The decisions are D174–D181 in `docs/decisions.md`.
 - **D181:** The HOME workout card lists all its moves above START WORKOUT. There is no "+N MORE".
 
 Q7 bench press default and Q9 Scapular Pull-Up: see debate/round6-coach-picks.md (being written).
+
+## 13. Owner round 3 (4 Dec 2026)
+
+- **D184:** The ADD EXERCISE rows only filter. A move shows in a row when at least one of its variants that fit the gear trains that part. Its card is the full CHALK card, opened on the rack default among the variants of that part. Example: Push-Up in ARMS is the full Push-Up card, opened on Close Grip. Bench press cause: Squeeze variants were tagged triceps. So the ARMS row cut the Bench Press card down to the two Squeeze variants: only ANGLE chips and Squeeze as default. The data is fixed in D182, and the cut itself is removed in D184. D184 changes D171.
+- **D185:** The character setup has no plan step. The summary has no GOT A PLAN?, no BUILD ME ONE and no I HAVE MY OWN, and the menu summary has no PLAN row. GO starts the app with no plan. HOME shows FREE WORKOUT with ADD EXERCISE and MAKE A PLAN (D174). A plan is made from MAKE A PLAN or EDIT PLAN.

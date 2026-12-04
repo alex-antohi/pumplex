@@ -67,7 +67,7 @@ const MV = {
 };
 function card(n,o={}){
   let h='<div class="mc'+(o.inday?' inday':'')+'"><div class="nm">'+n+'</div>';
-  (MV[n]||[]).forEach(g=>{ h+='<div class="g"><span class="gl'+(g.full?' full':'')+'">'+g.l+'</span>'+g.chips.map(c=>'<span class="chip'+(g.on.includes(c)?' on':'')+'">'+c+'</span>').join('')+'</div>'; });
+  (MV[n]||[]).forEach(g=>{ h+='<div class="g"><span class="gl'+(g.full?' full':'')+'">'+g.l+'</span>'+g.chips.map(c=>'<span class="chip'+(((o.sel&&o.sel[g.l])||g.on).includes(c)?' on':'')+'">'+c+'</span>').join('')+'</div>'; });
   h+='<div class="act">'+(o.inday?'<div class="in">'+CHK+'IN THE DAY</div>':'<div class="btn orange add">ADD TO DAY</div>')+'</div>';
   if(o.mark) h+='<span class="mark" style="left:128px;bottom:6px">1</span>';
   return h+'</div>';
@@ -85,8 +85,8 @@ function phone(num, cap, rows, extra){
 }
 const core1 = {p:'CORE',n:20,pg:'1 / 20',cards:'<div class="cut">'+card('CRUNCH')+'</div>'};
 document.getElementById('board').innerHTML =
- phone('1 · OPEN','ARMS ROW: PUSH-UP CARD, DIP PEEKS AT THE RIGHT. THE GEAR AND FOCUS CARDS SIT AT THE TOP OF THE ROWS. A SWIPE MOVES ONE CARD AND SNAPS. TAP ADD TO DAY ON PUSH-UP.',
-  [{p:'ARMS',n:6,pg:'1 / 6',cards:card('PUSH-UP',{mark:1})+card('DIP')}, core1]) +
+ phone('1 · OPEN','ARMS ROW: PUSH-UP CARD, DIP PEEKS AT THE RIGHT. THE GEAR AND FOCUS CARDS SIT AT THE TOP OF THE ROWS. A SWIPE MOVES ONE CARD AND SNAPS. TAP ADD TO DAY ON PUSH-UP. ROWS ONLY FILTER: FULL CARD, OPENED ON THE VARIANT OF THIS PART (D184).',
+  [{p:'ARMS',n:6,pg:'1 / 6',cards:card('PUSH-UP',{mark:1,sel:{'GRIP WIDTH':['CLOSE GRIP']}})+card('DIP')}, core1]) +
  phone('2 · SWIPED TO CARD 2','ARMS ROW SWIPED: DIP CARD, PLACE 2 / 6. THE SWIPE MOVED ONE CARD AND SNAPPED. DEAD HANG PEEKS AT THE RIGHT.',
   [{p:'ARMS',n:6,pg:'2 / 6',cards:card('DIP')+card('DEAD HANG')}, core1]) +
  phone('3 · SCROLLED DOWN','CORE ROW: CRUNCH IS IN THE DAY, PLANK PEEKS AT THE RIGHT. END OF THE LIST: FORGE IT, THEN DONE.',
