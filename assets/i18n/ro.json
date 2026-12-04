@@ -112,6 +112,8 @@
   "summary.planRemove": "Șterge ziua",
   "summary.planAdd": "+ ADAUGĂ ZI",
   "summary.planBuildPlan": "FĂ UN PLAN",
+  "summary.planGear": "ECHIPAMENT",
+  "summary.planFocus": "FOCUS",
   "summary.planNoWeekdays": "FĂRĂ ZILE FIXE. ANTRENEAZĂ-TE CÂT DE DES POȚI.",
   "summary.planReplace": "ÎNLOCUIEȘTI PLANUL?",
   "summary.planReplaceDetail": "TOATE ZILELE DISPAR.",

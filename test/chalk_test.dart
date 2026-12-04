@@ -232,7 +232,7 @@ void main() {
       final muscle = ((j['primaryMuscles'] as List?) ?? const []).cast<String>().firstOrNull ?? '';
       final base = (j['base'] as String?) ?? name;
       final moveText = chalkMoveWords.values.any((r) => r.hasMatch(base)) ? base : name;
-      final tool = mods['equip'] != null ? chalkToolOfMod[mods['equip']] : chalkToolOfEquipment[equipment.isEmpty ? 'body only' : equipment];
+      final tool = mods['load'] == 'Band Assisted' ? 'bands' : mods['equip'] != null ? chalkToolOfMod[mods['equip']] : chalkToolOfEquipment[equipment.isEmpty ? 'body only' : equipment];
       return {
         for (final MapEntry(:key, :value) in chalkPatternWords.entries)
           if (value.contains(pattern)) 'pattern.$key',

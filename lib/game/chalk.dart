@@ -241,6 +241,8 @@ List<ChalkWord> rackOrder(List<String> lit) => [
 String? chalkToolOf(CatalogExercise e) {
   // No equipment in the database (null, or empty) is Bodyweight.
   final equipment = e.equipment.isEmpty ? 'body only' : e.equipment;
+  // Band-assisted moves need a band (P6).
+  if (e.mods['load'] == 'Band Assisted') return 'bands';
   return e.mods['equip'] != null ? chalkToolOfMod[e.mods['equip']] : chalkToolOfEquipment[equipment];
 }
 

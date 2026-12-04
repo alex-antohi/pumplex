@@ -764,4 +764,96 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D1
     expect(calls, 1);
     expect(got, isNull);
   });
+
+  group('GEAR and FOCUS cards (D167)', () {
+    testWidgets('both cards show: GEAR with the lit tools, FOCUS with NONE', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store);
+      expect(find.byKey(const ValueKey('plan-gear-card')), findsOneWidget);
+      expect(find.byKey(const ValueKey('plan-focus-card')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('plan-gear-icons')), matching: find.byType(Image)), findsNWidgets(store.litTools.length));
+      expect(find.text('NONE'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chalk-gear-rack')), findsNothing);
+      expect(find.byKey(const ValueKey('chalk-lifter-panel')), findsNothing);
+    });
+
+    testWidgets('a tap opens a section, a second tap closes it, one at a time', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store);
+      await _tap(t, 'plan-gear-card');
+      expect(find.byKey(const ValueKey('chalk-gear-rack')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chalk-lifter-panel')), findsNothing);
+      await _tap(t, 'plan-focus-card');
+      expect(find.byKey(const ValueKey('chalk-gear-rack')), findsNothing);
+      expect(find.byKey(const ValueKey('chalk-lifter-panel')), findsOneWidget);
+      await _tap(t, 'plan-focus-card');
+      expect(find.byKey(const ValueKey('chalk-lifter-panel')), findsNothing);
+      await _tap(t, 'plan-gear-card');
+      await _tap(t, 'plan-gear-card');
+      expect(find.byKey(const ValueKey('chalk-gear-rack')), findsNothing);
+    });
+
+    testWidgets('a tap on a tool lights it and saves my gear', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store);
+      expect(store.litTools, isNot(contains('bands')));
+      final before = store.litTools.length;
+      await _tap(t, 'plan-gear-card');
+      await _tap(t, 'chalk-tool.bands');
+      expect(store.litTools, contains('bands'));
+      expect(store.litTools.length, before + 1);
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getString(LogStore.myGearKey), contains('bands'));
+      expect(find.descendant(of: find.byKey(const ValueKey('plan-gear-icons')), matching: find.byType(Image)), findsNWidgets(before + 1));
+      await _tap(t, 'chalk-tool.bands');
+      expect(store.litTools, isNot(contains('bands')));
+    });
+
+    testWidgets('FOCUS picks more than one part and saves planFocus', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store);
+      await _tap(t, 'plan-focus-card');
+      await _tap(t, 'chalk-body.arms');
+      await _tap(t, 'chalk-body.core');
+      expect(store.planFocus, {'arms', 'core'});
+      expect(find.text('ARMS + CORE'), findsOneWidget);
+      await _tap(t, 'chalk-body.arms');
+      expect(store.planFocus, {'core'});
+      final sp = await SharedPreferences.getInstance();
+      expect(sp.getString(LogStore.planFocusKey), isNotNull);
+    });
+
+    testWidgets('BUILD A PLAN with FOCUS ARMS adds an arms move to each day', (t) async {
+      _phone(t);
+      final store = await _store();
+      store.setPlanFocus({'arms'});
+      Plan? got;
+      await _open(t, store, result: (p) => got = p);
+      await _tap(t, 'plan-build');
+      await _done(t);
+      expect(got!.days, isNotEmpty);
+      for (final d in got!.days) {
+        final arms = d.exercises!.where((id) => bodyPartOf(exerciseCatalog.byId[id]!.muscle)?.id == 'arms');
+        expect(arms, isNotEmpty, reason: '${d.kind}: ${d.exercises}');
+      }
+    });
+
+    testWidgets('a second BUILD A PLAN builds with the first as previous', (t) async {
+      _phone(t);
+      final store = await _store();
+      Plan? got;
+      await _open(t, store, result: (p) => got = p);
+      await _tap(t, 'plan-build');
+      await _tap(t, 'plan-build');
+      await _tap(t, 'plan-confirm-confirm');
+      await _done(t);
+      final first = buildPlan(classId: 'paladin', difficulty: difficultyIndex('sweat'), fits: store.fitsMyGear);
+      final second = buildPlan(classId: 'paladin', difficulty: difficultyIndex('sweat'), fits: store.fitsMyGear, previous: first);
+      expect([for (final d in got!.days) d.exercises], [for (final d in second) d.exercises]);
+    });
+  });
 }

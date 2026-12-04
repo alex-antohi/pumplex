@@ -265,4 +265,39 @@ void main() {
       expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing);
     }
   });
+
+  testWidgets('FILTERS on the map with nothing picked goes back to the grouped rows', (t) async {
+    await _open(t);
+    expect(find.byKey(const ValueKey('chalk-rows')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('chalk-filters')));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('chalk-rows')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-lifter-panel')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('chalk-filters')));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('chalk-rows')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-lifter-panel')), findsNothing);
+  });
+
+  testWidgets('HOME: a plan with only empty days: the NO PLAN card keeps EDIT PLAN; no plan: no link on it', (t) async {
+    final store = await _open(t, chalk: false);
+    expect(store.plan, isNull);
+    expect(find.byKey(const ValueKey('quest-edit-plan')), findsNothing);
+    store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: [])]));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('quest-edit-plan')), findsOneWidget);
+    expect(find.text('EDIT PLAN'), findsOneWidget);
+  });
+
+  test('P6: Band-Assisted Pull-Up needs the band tool; the builder never picks Ab Wheel Rollout', () {
+    exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
+    expect(chalkToolOf(exerciseCatalog.byId['Band_Assisted_Pull-Up']!), 'bands');
+    expect(fitsGear(exerciseCatalog.byId['Band_Assisted_Pull-Up']!, ['bodyweight']), isFalse);
+    expect(fitsGear(exerciseCatalog.byId['Band_Assisted_Pull-Up']!, ['bands']), isTrue);
+    final days = buildPlan(classId: 'scrapper', difficulty: 0, fits: (e) => fitsGear(e, ['bodyweight', 'rings']));
+    for (final d in days) {
+      expect(d.exercises, isNot(contains('Ab_Roller')));
+      expect(d.exercises, isNot(contains('Band_Assisted_Pull-Up')));
+    }
+  });
 }

@@ -372,7 +372,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         acceptLabel: t('today.openChalk'),
         acceptKey: 'today-open-chalk',
         onAccept: () => _openChalk(context),
-        // MAKE A PLAN has its own card after this one (D172).
+        // A plan whose days are all empty: the link EDIT PLAN stays. With no
+        // plan, MAKE A PLAN has its own card after this one (D172).
+        onEditPlan: store.plan != null ? makePlan : null,
       );
     }
     // The picked moves (D152): only START WORKOUT; more are added in CHALK

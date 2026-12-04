@@ -267,7 +267,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
         // open fold: its content has its own scroll under its header. Both
         // open: one scroll for the whole picker, so the top fold shows
         // completely.
-        Widget header({required bool vibe}) => _FoldHeader(
+        Widget header({required bool vibe}) => ChalkFoldHeader(
           id: vibe ? 'vibe' : 'move',
           title: t(vibe ? 'chalk.vibe' : 'chalk.moveFold'),
           open: vibe ? _vibeOpen : _moveOpen,
@@ -389,13 +389,18 @@ class _ChalkSheetState extends State<ChalkSheet> {
                   child: Row(
                     children: [
                       Expanded(child: Shout(t('chalk.title'), size: 22, color: p.ink)),
-                      if (!open || showRows)
+                      if (!open || line.isEmpty)
                         Pressable(
                           key: const ValueKey('chalk-filters'),
                           shift: 2,
                           // FILTERS drops every picked word (D145) and opens
-                          // the visual map (D171).
+                          // the visual map (D171). On the map with nothing
+                          // picked it goes back to the grouped rows.
                           onTap: () {
+                            if (line.isEmpty && _map) {
+                              setState(() => _map = false);
+                              return;
+                            }
                             setState(() {
                               _open = true;
                               _map = true;
@@ -1036,14 +1041,20 @@ class _EditButton extends StatelessWidget {
 }
 
 /// The header of one accordion section: a title and a small arrow. It is
-/// fixed on the screen; a tap shows or hides the content under it.
-class _FoldHeader extends StatelessWidget {
-  const _FoldHeader({required this.id, required this.title, required this.open, required this.onToggle, this.trailing});
+/// fixed on the screen; a tap shows or hides the content under it. Public,
+/// so that the plan sheet draws its GEAR and FOCUS cards in the same style:
+/// [body] sits under the title, [tapKey] replaces the key, [lit] puts a lime
+/// frame on an open card.
+class ChalkFoldHeader extends StatelessWidget {
+  const ChalkFoldHeader({super.key, required this.id, required this.title, required this.open, required this.onToggle, this.trailing, this.body, this.tapKey, this.lit = false});
 
   /// `vibe` or `move`: the header's key is `chalk-fold-<id>`.
   final String id, title;
   final bool open;
   final VoidCallback onToggle;
+  final Widget? body;
+  final Key? tapKey;
+  final bool lit;
 
   /// A button before the arrow (the EDIT button of MOVE SELECTION).
   final Widget? trailing;
@@ -1056,25 +1067,32 @@ class _FoldHeader extends StatelessWidget {
       button: true,
       expanded: open,
       child: Pressable(
-        key: ValueKey('chalk-fold-$id'),
+        key: tapKey ?? ValueKey('chalk-fold-$id'),
         onTap: onToggle,
         shift: 2,
         child: Container(
           constraints: const BoxConstraints(minHeight: kChalkTap + 6),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: body == null ? 0 : 6),
           decoration: BoxDecoration(
             color: p.panel2,
-            border: Border.all(color: p.ink, width: 3),
+            border: Border.all(color: lit ? p.lime : p.ink, width: 3),
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: Shout(title, size: 15, color: p.ink)),
-              if (trailing != null) ...[trailing!, const SizedBox(width: 2)],
-              AnimatedRotation(
-                turns: open ? 0.25 : 0,
-                duration: animate ? const Duration(milliseconds: 180) : Duration.zero,
-                child: PxIcon('next', size: 14, color: p.ink),
+              Row(
+                children: [
+                  Expanded(child: Shout(title, size: 15, color: p.ink)),
+                  if (trailing != null) ...[trailing!, const SizedBox(width: 2)],
+                  AnimatedRotation(
+                    turns: open ? 0.25 : 0,
+                    duration: animate ? const Duration(milliseconds: 180) : Duration.zero,
+                    child: PxIcon('next', size: 14, color: p.ink),
+                  ),
+                ],
               ),
+              if (body != null) ...[const SizedBox(height: 4), body!],
             ],
           ),
         ),

@@ -125,7 +125,7 @@ void main() {
     final index = ChalkIndex.of(exerciseCatalog);
     for (final MapEntry(key: c, value: gear) in classGear.entries) {
       expect(gear, contains('bodyweight'), reason: c);
-      for (final e in exerciseCatalog.all.where((e) => classEquipment[c]!.contains(e.equipment))) {
+      for (final e in exerciseCatalog.all.where((e) => classEquipment[c]!.contains(e.equipment) && e.mods['load'] != 'Band Assisted')) {
         final tool = index.words[e.id]!.firstWhere((k) => k.startsWith('tool.') && k != 'tool.towel').substring(5);
         // A Smith machine is a machine in the database: only the Cablemancer has it.
         if (tool == 'smith' && c != 'cablemancer') continue;

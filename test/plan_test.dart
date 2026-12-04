@@ -65,6 +65,7 @@ void main() {
         if (!g.variants.any((v) => !v.made && fits(v))) continue;
         final home = rackDefault(g, lit);
         if (!fits(home)) continue; // no lit tool: CHALK opens the card's first tool, a day skips it
+        if (home.mods['type'] == 'Ab Wheel') continue; // the builder skips the ab wheel (P6)
         // Nightmare: nothing is HARD, so the day takes the rack default.
         expect(dayVariant(g, difficulty: 5, fits: fits), home, reason: '$c ${g.key}');
         // Sofa: a HARD rack default gives way to a variant that is not HARD, when one fits.

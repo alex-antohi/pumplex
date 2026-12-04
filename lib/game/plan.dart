@@ -78,7 +78,8 @@ List<ExerciseGroup> _pool(ExerciseCatalog cat) {
 CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required bool Function(CatalogExercise) fits}) {
   final fit = [
     for (final v in g.variants)
-      if (!v.made && !v.id.startsWith('custom_') && fits(v)) v,
+      // The ab wheel is a tool of its own, not bodyweight: the builder skips it (P6).
+      if (!v.made && !v.id.startsWith('custom_') && v.mods['type'] != 'Ab Wheel' && fits(v)) v,
   ];
   if (fit.isEmpty) return null;
   final normals = [for (final v in fit) if (v.normal) v]..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));

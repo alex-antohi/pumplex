@@ -112,6 +112,8 @@
   "summary.planRemove": "Remove day",
   "summary.planAdd": "+ ADD DAY",
   "summary.planBuildPlan": "BUILD A PLAN",
+  "summary.planGear": "GEAR",
+  "summary.planFocus": "FOCUS",
   "summary.planNoWeekdays": "NO WEEKDAYS. TRAIN AS OFTEN AS YOU CAN.",
   "summary.planReplace": "REPLACE YOUR PLAN?",
   "summary.planReplaceDetail": "ALL DAYS GO.",
