@@ -107,7 +107,7 @@ void main() {
     expect(buildDay('push', difficulty: 2, fits: fits).map(pat), ['hpush', 'vpush', 'triceps', 'raise']);
     expect(buildDay('legs', difficulty: 2, fits: fits).map(pat), ['squat', 'hinge', 'single', 'calves']);
     expect(buildDay('fullA', difficulty: 0, fits: fits).map(pat), ['squat', 'hpush', 'hpull']);
-    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'vpull', 'antiext']); // D169 head; P5: Dead Bug, not the HARD Crunch
+    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'hpull', 'antiext']); // D169 head; Q9: a niche HARD vpull gives way to a row; P5: Dead Bug, not the HARD Crunch
     final first = buildDay('push', difficulty: 0, fits: fits).first;
     final other = buildDay('push', difficulty: 0, fits: fits, avoid: {first}).first;
     expect(exerciseCatalog.groupKeyOf(other), isNot(exerciseCatalog.groupKeyOf(first)));
@@ -676,5 +676,40 @@ void main() {
       expect(prefs.getString('plan_v1'), plan, reason: '$bad');
       expect(s.questToday?.id, 'd1', reason: '$bad');
     }
+  });
+
+  group('round 6 coach picks (Q7, Q9, Q5)', () {
+    final lit = const MyGear(added: {'dumbbell'}).lit('scrapper');
+    bool fits(CatalogExercise e) => fitsGear(e, lit);
+    String keyOf(String id) => exerciseCatalog.groupOf(exerciseCatalog.resolveId(id))!.key;
+
+    test('Q7: the Squeeze bench variants are chest, and the CHEST card opens on Dumbbell Bench Press', () {
+      final bench = exerciseCatalog.byKey['move:bench press']!;
+      final squeeze = bench.variants.where((v) => v.mods['type'] == 'Squeeze').toList();
+      expect(squeeze, isNotEmpty);
+      for (final v in squeeze) {
+        expect(v.muscle, 'chest', reason: v.id);
+        expect(v.score, 3, reason: v.id);
+      }
+      expect(rackDefault(bench, lit).id, 'Dumbbell_Bench_Press');
+    });
+
+    test('Q9: Warm-up has no Scapular Pull-Up; day 1 has Push-Up and day 2 has a Pull-Up card move', () {
+      final plan = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits);
+      for (final d in plan) {
+        expect(d.exercises!.where((a) => a.contains('Scapular')), isEmpty, reason: d.id);
+      }
+      expect(plan[0].exercises!.map(keyOf), contains('move:push-up'));
+      expect(plan[1].exercises!.map(keyOf), contains('move:pull-up'));
+    });
+
+    test('Q5: a cardio focus adds a cardio move; a carry focus adds a carry move', () {
+      final base = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits);
+      final cardio = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: {'cardio'});
+      expect(cardio[0].exercises!.length, base[0].exercises!.length + 1);
+      expect(exerciseCatalog.byId[exerciseCatalog.resolveId(cardio[0].exercises!.last)]!.pattern, 'cardio');
+      final carry = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: {'carry'});
+      expect(exerciseCatalog.byId[exerciseCatalog.resolveId(carry[0].exercises!.last)]!.pattern, 'carry');
+    });
   });
 }
