@@ -1,5 +1,5 @@
-// The PLAN sheet: the lifter's training cycle. The days (an optional kind,
-// a label only, and the moves the lifter adds), ADD DAY, and BUILD A PLAN
+// The PLAN sheet: the lifter's training cycle. The days (a label only: DAY n
+// or the name the lifter typed, never a kind, D175; and the moves the lifter adds), ADD DAY, and BUILD A PLAN
 // (the plan builder). A day's ADD EXERCISE is CHALK (lib/views/chalk.dart)
 // and a move's edit icon is the Today EDIT sheet (lib/views/exercise_edit.dart).
 // Used by the setup summary (GOT A PLAN?) and by Today ([editPlan]).
@@ -96,7 +96,7 @@ class PlanSheet extends StatefulWidget {
 
 class _PlanSheetState extends State<PlanSheet> {
   late List<PlanDay> _days;
-  String? _openId; // the open day: its kinds, its moves, ADD EXERCISE
+  String? _openId; // the open day: its moves, ADD EXERCISE
   String? _card; // the open card under the title row: 'gear' or 'focus' (one at a time, D167)
 
   @override
@@ -130,15 +130,6 @@ class _PlanSheetState extends State<PlanSheet> {
   }
 
   PlanDay? _day(String id) => _days.where((x) => x.id == id).firstOrNull;
-
-  /// A kind chip: picks the kind; the picked kind again clears it. The day
-  /// stays open.
-  void _setKind(PlanDay d, String kind) => _edit(() {
-        _days = [
-          for (final x in _days)
-            x.id != d.id ? x : (x.kind == kind ? x.copyWith(clearKind: true) : x.copyWith(kind: kind))
-        ];
-      });
 
   /// The day trash: a dialog asks first.
   Future<void> _remove(PlanDay d) async {
@@ -323,9 +314,6 @@ class _PlanSheetState extends State<PlanSheet> {
               ),
               const SizedBox(height: 10),
               _cards(p),
-              const SizedBox(height: 10),
-              Text(t('summary.planNoWeekdays'),
-                  key: const ValueKey('plan-no-weekdays'), style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w800, fontSize: 13, height: 1.3)),
               const SizedBox(height: 10),
               for (final (i, d) in _days.indexed) ...[
                 _dayRow(p, i, d),
@@ -516,13 +504,13 @@ class _PlanSheetState extends State<PlanSheet> {
         children: [
           Row(
             children: [
-              // The day's label, then its move count; a tap opens or closes it.
+              // The day's label; a tap opens or closes it.
               Expanded(
                 child: Semantics(
                   button: true,
                   expanded: open,
                   child: Pressable(
-                    key: ValueKey('plan-kind-$i'),
+                    key: ValueKey('plan-toggle-$i'),
                     onTap: toggle,
                     child: Container(
                       constraints: const BoxConstraints(minHeight: 44),
@@ -557,9 +545,6 @@ class _PlanSheetState extends State<PlanSheet> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Flexible(child: Text(n == 1 ? t('summary.planMove1') : t('summary.planMoves', {'n': n}),
-                              key: ValueKey('plan-count-$i'), maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(12, p.inkSoft))),
                         ],
                       ),
                     ),
@@ -574,22 +559,6 @@ class _PlanSheetState extends State<PlanSheet> {
           ),
           if (open) ...[
             const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final k in dayKinds)
-                  _Chip(
-                    key: ValueKey('plan-pick-$i-$k'),
-                    label: planKindLabel(k),
-                    compact: true,
-                    color: k == d.kind ? p.pink : p.sky,
-                    selected: k == d.kind,
-                    onTap: () => _setKind(d, k),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
             if (n > 0) ...[
               Shout(t('plan.moves'), color: p.inkSoft, size: 12),
               const SizedBox(height: 4),
@@ -615,18 +584,16 @@ class _PlanSheetState extends State<PlanSheet> {
 
 /// A chip button with a tap target of at least 44 dp.
 class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.fit = false, this.selected});
+  const _Chip({super.key, required this.label, required this.color, required this.onTap, this.wide = false, this.compact = false, this.fit = false});
 
   final String label;
   final Color color;
   final VoidCallback? onTap;
   final bool wide;
 
-  /// Smaller text and padding (the kind picker): the chips share a line.
+  /// Smaller text and padding.
   final bool compact;
 
-  /// For screen readers: a kind chip that is picked.
-  final bool? selected;
 
   /// The label shrinks to fit a narrow place (BUILD A PLAN in the title row).
   final bool fit;
@@ -637,7 +604,6 @@ class _Chip extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onTap != null,
-      selected: selected,
       child: Opacity(
         opacity: onTap == null ? 0.4 : 1,
         child: Pressable(
