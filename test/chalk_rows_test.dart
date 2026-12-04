@@ -108,27 +108,38 @@ void main() {
       }
     });
 
-    test('a move can sit in two rows, each with the variants of its part; most common first', () {
+    test('a move can sit in two rows; most common first', () {
       final rows = chalkGroupedRows(index(), lit: bodyOnly);
       final byRow = {for (final r in rows) r.id: r};
       final twice = <String>{
         for (final a in byRow.values) for (final g in a.cards) if (byRow.values.where((b) => b.id != a.id && b.cards.any((x) => x.key == g.key)).isNotEmpty) g.key,
       };
       expect(twice, isNotEmpty);
-      final key = twice.first;
-      final in2 = [for (final r in rows) if (r.cards.any((g) => g.key == key)) r];
-      for (final r in in2) {
-        final card = r.cards.firstWhere((g) => g.key == key);
-        for (final v in card.variants) {
-          if (!chalkWholeBodyIds.contains(r.id)) expect(index().words[v.id], contains('body.${r.id}'), reason: '$key in ${r.id}');
-        }
-      }
       for (final r in rows) {
         final ranks = [for (final g in r.cards) g.rank];
         expect(ranks, [...ranks]..sort(), reason: r.id);
       }
     });
+
+    test('D184: the card is the full card, opened on the rack default of the part', () {
+      final lit = ['bodyweight', 'dumbbell'];
+      final rows = {for (final r in chalkGroupedRows(index(), lit: lit)) r.id: r};
+      ExerciseGroup card(String row, String id) => rows[row]!.cards.firstWhere((g) => g.variants.any((v) => v.id == id));
+      final arms = card('arms', 'Pushups');
+      // The full card: the normal Push-Up chip is there too, and the card
+      // holds every variant that fits the gear.
+      final all = [for (final v in index().catalog.groups.firstWhere((g) => g.key == arms.key).variants) if (!v.made && fitsGear(v, lit)) v.id];
+      expect(arms.variants.map((v) => v.id).toSet(), all.toSet());
+      expect(arms.variants.map((v) => v.id), contains('Pushups'));
+      expect(arms.variants.first.muscle, 'triceps');
+      expect(arms.variants.first.id, isNot('Pushups'));
+      final chest = card('chest', 'Pushups');
+      expect(chest.variants.first.id, 'Pushups');
+      expect(chest.variants.length, arms.variants.length);
+      expect(card('chest', 'Dumbbell_Bench_Press').variants.first.id, 'Dumbbell_Bench_Press');
+    });
   });
+
 
   testWidgets('CHALK opens on the rows; FOCUS none shows LEGS first, header has the place', (t) async {
     final store = await _open(t);
