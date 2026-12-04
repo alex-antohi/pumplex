@@ -245,19 +245,22 @@ void main() {
     expect(sp.getString('plan_focus_v1'), isNull);
   });
 
-  testWidgets('HOME: MAKE A PLAN card only with no plan; it opens the plan screen', (t) async {
+  testWidgets('HOME with no plan: one card, ADD EXERCISE and MAKE A PLAN under it (D174)', (t) async {
     await _open(t, chalk: false);
-    for (var i = 0; i < 4 && find.byKey(const ValueKey('quest-make-plan')).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 4 && find.byKey(const ValueKey('today-open-chalk')).evaluate().isEmpty; i++) {
       await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
       await _frames(t, 10);
     }
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
+    expect(t.getTopLeft(find.byKey(const ValueKey('quest-make-plan'))).dy,
+        greaterThan(t.getTopLeft(find.byKey(const ValueKey('today-open-chalk'))).dy));
     await t.tap(find.byKey(const ValueKey('quest-make-plan')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('plan-sheet')), findsOneWidget);
   });
 
-  testWidgets('HOME with a plan: no MAKE A PLAN card', (t) async {
+  testWidgets('HOME with a plan: no MAKE A PLAN button', (t) async {
     await _open(t, chalk: false, plan: true);
     for (var i = 0; i < 4; i++) {
       await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
