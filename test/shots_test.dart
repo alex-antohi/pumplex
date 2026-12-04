@@ -326,15 +326,10 @@ Future<void> _app(WidgetTester t) async {
   await _tap(t, _k('sessions-back'), 20);
   await _tap(t, _k('mini-workout'), 30);
 
-  // CHALK: the start, then results (a word tap opens them; FILTERS goes back
-  // to the picker; no word shows the picker again).
+  // CHALK: the rows, then results (words set as a swap does).
   Future<void> words(List<String> keys) async {
-    store.setChalk(const {});
-    await _frames(t, 6);
-    for (final (i, k) in keys.indexed) {
-      if (i > 0) await _tap(t, _k('chalk-filters'), 10);
-      await _tap(t, _k('chalk-$k'), 20);
-    }
+    store.setChalk({...keys});
+    await _frames(t, 10);
   }
 
   store.setChalk(const {});
@@ -360,7 +355,7 @@ Future<void> _app(WidgetTester t) async {
   await _frames(t, 4);
   if (await openChalkSheet(t).then((_) => true)) {
     await shot(t, 'chalk-nomatch');
-    if (await _tap(t, _k('chalk-forge'), 30)) await shot(t, 'forge');
+    if (await _tap(t, _k('chalk-forge-it'), 30)) await shot(t, 'forge');
   }
 }
 

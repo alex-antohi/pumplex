@@ -389,10 +389,11 @@ Set<String> chalkToggle(Set<String> line, ChalkWord word) {
 /// The order of the body-part rows of the grouped ADD EXERCISE screen (D171).
 const chalkRowOrder = ['legs', 'chest', 'back', 'shoulders', 'core', 'arms'];
 
-/// The id of the last row, WHOLE BODY: JUMP, CARRY and CARDIO.
-const chalkWholeBodyRow = 'wholebody';
+/// The WHOLE BODY words (D178), each its own row after the body parts: the
+/// ids of the pattern words JUMP, CARRY and CARDIO.
+const chalkWholeBodyIds = ['jump', 'carry', 'cardio'];
 
-/// One row of the grouped screen: a body part (or [chalkWholeBodyRow]) and
+/// One row of the grouped screen: a body part or a WHOLE BODY word and
 /// its [cards], one per move. A card holds only the variants of this part
 /// that use a lit tool.
 class ChalkRowData {
@@ -402,17 +403,17 @@ class ChalkRowData {
   final List<ExerciseGroup> cards;
 }
 
-/// The rows of the grouped ADD EXERCISE screen (D171). [focus] empty: the six
-/// parts in [chalkRowOrder], then WHOLE BODY. [focus] set: only the picked
-/// parts, in the same order, and nothing else. GEAR filters: only variants of
-/// a [lit] tool show, and a move with none in a row is not in it. A move can
-/// be in two rows when its variants train different parts. A row with no
-/// move is left out.
+/// The rows of the grouped ADD EXERCISE screen (D171, D178). [focus] empty:
+/// the six parts in [chalkRowOrder], then the three WHOLE BODY rows. [focus]
+/// set: the picked parts in the same order, then the picked WHOLE BODY words
+/// (JUMP, CARRY, CARDIO), and nothing else. GEAR filters: only variants of a
+/// [lit] tool show, and a move with none in a row is not in it. A move can be
+/// in two rows when its variants train different parts. A row with no move is
+/// left out.
 List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit, Set<String> focus = const {}}) {
-  final wanted = focus.where(chalkRowOrder.contains).toSet();
+  final wanted = focus.where((id) => chalkRowOrder.contains(id) || chalkWholeBodyIds.contains(id)).toSet();
   final ids = [
-    for (final id in chalkRowOrder) if (wanted.isEmpty || wanted.contains(id)) id,
-    if (wanted.isEmpty) chalkWholeBodyRow,
+    for (final id in [...chalkRowOrder, ...chalkWholeBodyIds]) if (wanted.isEmpty || wanted.contains(id)) id,
   ];
   // Every card once, in the search order (the lit gear first, then the most
   // common); the rows keep that order.
@@ -422,7 +423,7 @@ List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit
     ..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name));
   final out = <ChalkRowData>[];
   for (final id in ids) {
-    final words = id == chalkWholeBodyRow ? const ['pattern.jump', 'pattern.carry', 'pattern.cardio'] : ['body.$id'];
+    final words = [chalkWholeBodyIds.contains(id) ? 'pattern.$id' : 'body.$id'];
     final cards = <ExerciseGroup>[];
     for (final g in all) {
       final keep = [

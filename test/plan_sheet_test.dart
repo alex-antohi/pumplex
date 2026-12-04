@@ -408,7 +408,7 @@ void main() {
     await tapOpeningChalk(t, find.byKey(const ValueKey('plan-add-move-0')), store: store);
     await _frames(t, 6);
     expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
     await _tap(t, 'chalk-back-today');
     await _done(t);
     expect(got!.days[0].exercises, [id]);
@@ -425,7 +425,7 @@ void main() {
     await tapOpeningChalk(t, find.byKey(const ValueKey('plan-add-move-0')),
         words: {'tool.kettlebell', 'move.pulldown'}, store: store);
     await _frames(t, 6);
-    await _tap(t, 'chalk-forge');
+    await _tap(t, 'chalk-forge-it');
     await _frames(t, 10);
     await _tap(t, 'forge-it');
     await _frames(t, 40); // the anvil is done: the card is in
