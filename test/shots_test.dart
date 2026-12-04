@@ -403,8 +403,8 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'summary-gotplan');
   if (await _tap(t, _k('plan-own'), 30)) {
     await shot(t, 'plan-sheet');
-    await _tap(t, _k('plan-kind-0'), 20);
-    await shot(t, 'plan-kinds-open');
+    await _tap(t, _k('plan-day-edit-0'), 20);
+    await shot(t, 'plan-day-open');
     await _tap(t, _k('plan-preset-ppl'), 20);
     await _tap(t, _k('plan-add'), 20);
     await shot(t, 'plan-4days');
