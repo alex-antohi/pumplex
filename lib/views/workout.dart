@@ -478,7 +478,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
             strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
-            stripGap: e == null || onCopy ? stripRoom : 0,
+            // HOME cards (onCopy) take that room too: the day card lists all its moves (D181).
+            stripGap: e == null && !onCopy ? stripRoom : 0,
             dots: _dotsRow(onCopy),
           ),
           // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
