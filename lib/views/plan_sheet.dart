@@ -14,7 +14,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'chalk.dart' show BodyTags, ChalkFoldHeader, ChalkPick, GearRack, chalkToolIcon, chalkWordsOfExercise, showChalkSheet;
+import 'chalk.dart' show ChalkPick, GearFocusCards, chalkWordsOfExercise, showChalkSheet;
 import 'exercise_edit.dart';
 import 'forge.dart' show ArcadeKeyboard;
 import 'workout.dart' show cardIconInk;
@@ -97,7 +97,6 @@ class PlanSheet extends StatefulWidget {
 class _PlanSheetState extends State<PlanSheet> {
   late List<PlanDay> _days;
   String? _openId; // the open day: its moves, ADD EXERCISE
-  String? _card; // the open card under the title row: 'gear' or 'focus' (one at a time, D167)
 
   @override
   void initState() {
@@ -165,72 +164,6 @@ class _PlanSheetState extends State<PlanSheet> {
     // A plan with moves goes in as previous, so a new build varies (D168).
     final built = _days.any((d) => _ids(d).isNotEmpty);
     return buildPlan(classId: classId, difficulty: di, fits: fits, focus: widget.store.planFocus, previous: built ? _days : null);
-  }
-
-  /// A tap on a card opens its section; a second tap closes it.
-  void _toggleCard(String id) => setState(() => _card = _card == id ? null : id);
-
-  /// The GEAR card (the lit tools) and the FOCUS card (the picked parts, or
-  /// NONE): the CHALK fold header style, side by side (D167).
-  Widget _cards(Pal p) {
-    final store = widget.store;
-    final focus = store.planFocus;
-    final parts = [for (final b in bodyParts) if (focus.contains(b.id)) t('chalk.body.${b.id}').toUpperCase()];
-    Widget card(String id, String title, Widget body) => Expanded(
-          child: ChalkFoldHeader(
-            id: id,
-            tapKey: ValueKey('plan-$id-card'),
-            title: title,
-            open: _card == id,
-            lit: _card == id,
-            onToggle: () => _toggleCard(id),
-            body: SizedBox(
-              height: 26,
-              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: body),
-            ),
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            card(
-              'gear',
-              t('summary.planGear'),
-              Row(
-                key: const ValueKey('plan-gear-icons'),
-                children: [
-                  for (final id in store.litTools)
-                    Container(
-                      width: 24,
-                      height: 24,
-                      margin: const EdgeInsets.only(right: 4),
-                      color: Colors.white,
-                      padding: const EdgeInsets.all(2),
-                      child: Image.asset(chalkToolIcon(id), fit: BoxFit.contain, filterQuality: FilterQuality.none),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            card(
-              'focus',
-              t('summary.planFocus'),
-              Text(parts.isEmpty ? t('summary.planNone') : parts.join(' + '),
-                  key: const ValueKey('plan-focus-value'), style: display(16, parts.isEmpty ? p.inkQuiet : p.ink)),
-            ),
-          ],
-        ),
-        if (_card == 'gear') Padding(padding: const EdgeInsets.only(top: 10), child: GearRack(store: store)),
-        if (_card == 'focus')
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: BodyTags.multi(store: store, selected: focus, onChanged: store.setPlanFocus),
-          ),
-      ],
-    );
   }
 
   /// BUILD A PLAN: the days of the plan are built now (D168). A plan with
@@ -313,7 +246,7 @@ class _PlanSheetState extends State<PlanSheet> {
                 ],
               ),
               const SizedBox(height: 10),
-              _cards(p),
+              GearFocusCards(store: widget.store),
               const SizedBox(height: 10),
               for (final (i, d) in _days.indexed) ...[
                 _dayRow(p, i, d),
