@@ -3,7 +3,7 @@
 ## Built
 - Item 1 (D158): `SummaryView` rows CLASS, GEAR, DIFFICULTY, AREA have no pencil and no tap (`_SummaryRow.onTap` is optional now; the editing-mode PLAN row keeps its icon and tap). `lib/views/setup.dart`.
 - Item 17 (D147): `_chose` in `_SummaryViewState` is set by BUILD ME ONE (opened) and by I HAVE MY OWN (sheet answered, also with no exercise). LET'S GO!!! on the first setup without it shows `summary-need-choice` (key `summary.planNeed`, EN + RO) and does not call `onGo`. BUILD ME ONE no longer shows as selected by default. No change in `_finishSetup`.
-- Item 4 (D146): `_PasteSheet` has a BACK button (`paste-back`) and USE THIS PLAN asks `confirmRemove` (keyPrefix `plan-confirm`, keys `summary.planReplace*`) every time; No keeps the sheet open. `lib/views/plan_sheet.dart`.
+- Item 4 (D146, REMOVED by D166: PASTE MY LIST is gone): `_PasteSheet` has a BACK button (`paste-back`) and USE THIS PLAN asks `confirmRemove` (keyPrefix `plan-confirm`, keys `summary.planReplace*`) every time; No keeps the sheet open. `lib/views/plan_sheet.dart`.
 - Item 7 (D149): `PlanSheet.openDay`, `showPlanSheet(openDay:)`, `editPlan(openDay:)`. The card day is passed from NEXT UP / OR cards.
 
 ## Tests

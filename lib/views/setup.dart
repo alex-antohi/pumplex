@@ -7,7 +7,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../game/area_art.dart';
-import '../game/chalk.dart' show fitsGear;
 import '../game/content.dart';
 import '../game/model.dart';
 import '../game/plan.dart';
@@ -1072,18 +1071,17 @@ class _SummaryViewState extends State<SummaryView> {
   /// BUILD ME ONE opens the plan sheet with the built plan (D141), the same
   /// sheet as I HAVE MY OWN.
   Future<void> _pickBuilt() async {
-    final start = _built ??
-        Plan(starterCycle(widget.classId, difficultyIndex(widget.difficultyId),
-            fits: (e) => fitsGear(e, widget.store.myGear.lit(widget.classId))));
+    final first = _built == null; // the first time: the sheet presses BUILD A PLAN
     setState(() {
       _own = null;
       _ownSaid = false;
       _chose = true;
       _needChoice = false;
     });
-    final plan = await showPlanSheet(context, widget.store, initial: start);
+    final plan = await showPlanSheet(context, widget.store,
+        initial: _built ?? Plan(const []), autoBuild: first, classId: widget.classId, difficultyId: widget.difficultyId);
     if (!mounted) return;
-    setState(() => _built = plan ?? start);
+    setState(() => _built = plan ?? _built ?? Plan(const []));
   }
 
   Future<void> _pickOwn() async {
