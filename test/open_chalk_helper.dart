@@ -12,11 +12,31 @@ LogStore chalkStoreOf(WidgetTester t) => t.widget<GymApp>(find.byType(GymApp)).s
 /// after the tap, before CHALK builds, so it starts on its results as it
 /// would after the lifter picked them. With [words] null or empty CHALK
 /// starts on the picker, whatever `store.chalk` held.
-Future<void> tapOpeningChalk(WidgetTester t, Finder target, {Set<String>? words, LogStore? store}) async {
+Future<void> tapOpeningChalk(WidgetTester t, Finder target, {Set<String>? words, LogStore? store, bool map = true}) async {
   final s = store ?? chalkStoreOf(t);
   final keep = {...(words ?? const <String>{})};
   await t.tap(target);
-  if (keep.isNotEmpty) s.setChalk(keep);
+  if (keep.isNotEmpty) {
+    s.setChalk(keep);
+  } else if (map) {
+    await showChalkMap(t);
+  }
+}
+
+/// CHALK's first screen is the grouped rows (D171). Most CHALK tests are about
+/// the visual map (D87) behind FILTERS: this waits for the rows and taps
+/// FILTERS. It does nothing when the rows are not there.
+Future<void> showChalkMap(WidgetTester t) async {
+  final filters = find.byKey(const ValueKey('chalk-filters'));
+  // The sheet slides in: let it settle first.
+  for (var i = 0; i < 20; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+  if (find.byKey(const ValueKey('chalk-rows-view')).evaluate().isEmpty || filters.evaluate().isEmpty) return;
+  await t.tap(filters);
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
 }
 
 /// Opens the CHALK sheet from the Today carousel: goes to the ADD EXERCISE

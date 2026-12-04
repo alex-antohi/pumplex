@@ -1313,7 +1313,7 @@ void main() {
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
     expect(store.chalk, isEmpty);
     expect(store.forged.length, 1);
     expect(store.pickedMoves, [f.id]); // FORGE from HOME picks the move (D152)
@@ -1335,7 +1335,7 @@ void main() {
     await _frames(t, 80); // past the 3 s
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget); // the first CHALK screen
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget); // the first CHALK screen
     expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
     expect(store.chalk, isEmpty);
     expect(store.pickedMoves, [store.forged.single.id]); // the move is picked already (D152)
@@ -1352,7 +1352,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-loot')), findsOneWidget);
     await _frames(t, 100); // past the 3 s: it closes by itself
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
     expect(store.chalk, isEmpty);
     final id = store.forged.single.id;
     expect(store.pickedMoves, [id]);
@@ -1380,7 +1380,7 @@ void main() {
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
     expect(store.pickedMoves, [store.forged.single.id]);
     expect(t.takeException(), isNull);
   });
@@ -1490,7 +1490,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
     expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
     expect(store.chalk, isEmpty);
     expect(store.forged.length, 1);
     expect(t.takeException(), isNull);

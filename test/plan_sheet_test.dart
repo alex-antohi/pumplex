@@ -402,7 +402,7 @@ void main() {
     expect(store.todayIds, isEmpty);
     await _frames(t, 100); // past the 3 s
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-tiles')), findsOneWidget); // the first CHALK screen
+    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget); // the first CHALK screen
     expect(store.chalk, isEmpty);
     // The forged move is in the day, still on its card behind CHALK.
     final forged = store.forged.single;

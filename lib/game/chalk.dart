@@ -383,3 +383,53 @@ Set<String> chalkToggle(Set<String> line, ChalkWord word) {
   if (line.contains(word.key)) return {...line}..remove(word.key);
   return {for (final k in line) if (!k.startsWith('${word.row}.')) k, word.key};
 }
+
+/// The order of the body-part rows of the grouped ADD EXERCISE screen (D171).
+const chalkRowOrder = ['legs', 'chest', 'back', 'shoulders', 'core', 'arms'];
+
+/// The id of the last row, WHOLE BODY: JUMP, CARRY and CARDIO.
+const chalkWholeBodyRow = 'wholebody';
+
+/// One row of the grouped screen: a body part (or [chalkWholeBodyRow]) and
+/// its [cards], one per move. A card holds only the variants of this part
+/// that use a lit tool.
+class ChalkRowData {
+  const ChalkRowData(this.id, this.cards);
+
+  final String id;
+  final List<ExerciseGroup> cards;
+}
+
+/// The rows of the grouped ADD EXERCISE screen (D171). [focus] empty: the six
+/// parts in [chalkRowOrder], then WHOLE BODY. [focus] set: only the picked
+/// parts, in the same order, and nothing else. GEAR filters: only variants of
+/// a [lit] tool show, and a move with none in a row is not in it. A move can
+/// be in two rows when its variants train different parts. A row with no
+/// move is left out.
+List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit, Set<String> focus = const {}}) {
+  final wanted = focus.where(chalkRowOrder.contains).toSet();
+  final ids = [
+    for (final id in chalkRowOrder) if (wanted.isEmpty || wanted.contains(id)) id,
+    if (wanted.isEmpty) chalkWholeBodyRow,
+  ];
+  // Every card once, in the search order (the lit gear first, then the most
+  // common); the rows keep that order.
+  // The cards go by the commonness rank (D67), most common first, then by
+  // name; inside a card the search order stays (the rack default first).
+  final all = index.search(const <String>[], lit: lit)
+    ..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name));
+  final out = <ChalkRowData>[];
+  for (final id in ids) {
+    final words = id == chalkWholeBodyRow ? const ['pattern.jump', 'pattern.carry', 'pattern.cardio'] : ['body.$id'];
+    final cards = <ExerciseGroup>[];
+    for (final g in all) {
+      final keep = [
+        for (final e in g.variants)
+          if (!e.made && fitsGear(e, lit) && words.any((w) => index.words[e.id]?.contains(w) ?? false)) e,
+      ];
+      if (keep.isNotEmpty) cards.add(g.only(keep));
+    }
+    if (cards.isNotEmpty) out.add(ChalkRowData(id, cards));
+  }
+  return out;
+}

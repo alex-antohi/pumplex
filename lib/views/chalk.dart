@@ -127,6 +127,11 @@ class _ChalkSheetState extends State<ChalkSheet> {
   /// back with the words kept.
   bool _open = true;
 
+  /// The visual map (D87) was asked for: FILTERS, or a word picked on it.
+  /// With nothing picked and no map asked for, CHALK shows the grouped rows
+  /// (D171).
+  bool _map = false;
+
   /// The two folds. One is always open, both may be. A saved state wins over
   /// the difficulty default.
   late bool _vibeOpen, _moveOpen;
@@ -190,6 +195,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
     final line = chalkToggle(store.chalk, w);
     final selects = w.row == 'tool' || w.row == 'move';
     setState(() {
+      _map = true;
       if (line.isEmpty) {
         _open = true;
       } else if (!had && selects && ChalkIndex.of(exerciseCatalog).count(line) > 0) {
@@ -202,7 +208,10 @@ class _ChalkSheetState extends State<ChalkSheet> {
   /// The x on a picked word: it drops; with no word left the picker opens.
   void _drop(ChalkWord w) {
     final line = chalkToggle(store.chalk, w);
-    if (line.isEmpty) setState(() => _open = true);
+    setState(() {
+      _map = true;
+      if (line.isEmpty) _open = true;
+    });
     store.setChalk(line);
   }
 
@@ -238,6 +247,8 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final total = index.count(line);
         // The results view never opens with 0 matches.
         final open = _open || line.isEmpty || total == 0;
+        // Nothing picked, no map asked for: the grouped rows (D171).
+        final showRows = line.isEmpty && !_map;
         // The FORGE card, from the picked words (CHALK closes first).
         void forge() {
           final pick = _ChalkScope.pickOf(context);
@@ -267,9 +278,9 @@ class _ChalkSheetState extends State<ChalkSheet> {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _LifterPanel(store: store, line: line, off: off, onPick: _pick),
+                  BodyTags(store: store, line: line, off: off, onPick: _pick),
                   const SizedBox(height: 14),
-                  _GearRack(store: store, line: line, off: off, onPick: _pick),
+                  GearRack(store: store, line: line, off: off, onPick: _pick),
                 ],
               )
             : _SayMove(
@@ -316,7 +327,9 @@ class _ChalkSheetState extends State<ChalkSheet> {
 
         final animate = !MediaQuery.disableAnimationsOf(context);
 
-        final Widget body = open
+        final Widget body = showRows
+            ? ChalkRows(key: const ValueKey('chalk-rows-view'), store: store, onForge: forge)
+            : open
             ? Padding(
                 key: const ValueKey('chalk-tiles'),
                 padding: const EdgeInsets.fromLTRB(16, 4, 6, 8),
@@ -376,13 +389,17 @@ class _ChalkSheetState extends State<ChalkSheet> {
                   child: Row(
                     children: [
                       Expanded(child: Shout(t('chalk.title'), size: 22, color: p.ink)),
-                      if (!open)
+                      if (!open || showRows)
                         Pressable(
                           key: const ValueKey('chalk-filters'),
                           shift: 2,
-                          // FILTERS drops every picked word (D145).
+                          // FILTERS drops every picked word (D145) and opens
+                          // the visual map (D171).
                           onTap: () {
-                            setState(() => _open = true);
+                            setState(() {
+                              _open = true;
+                              _map = true;
+                            });
                             store.setChalk(const {});
                           },
                           child: ConstrainedBox(
@@ -499,15 +516,38 @@ class _BodyTag extends StatelessWidget {
   }
 }
 
-/// The character screen: the lifter, the body tags beside it and the WHOLE
-/// BODY words on the ground.
-class _LifterPanel extends StatelessWidget {
-  const _LifterPanel({required this.store, required this.line, required this.off, required this.onPick});
+bool _never(ChalkWord w) => false;
+
+/// The character screen of VIBE SELECTION: the lifter, the six body tags
+/// beside it and the WHOLE BODY words on the ground. Public, so that the plan
+/// sheet can host it (FOCUS). The tags are lime when their key (`body.legs`)
+/// is in [line]; a tap calls [onPick]; any number of tags can be lime, so the
+/// caller decides single or multi select. [wholeBody] false leaves out the
+/// WHOLE BODY words. [BodyTags.multi] is the multi-select form.
+class BodyTags extends StatelessWidget {
+  const BodyTags({
+    super.key,
+    required this.store,
+    this.line = const {},
+    this.off = _never,
+    required this.onPick,
+    this.wholeBody = true,
+  });
+
+  /// A multi-select of the six body parts by id (the ids of [bodyParts]):
+  /// a tap puts a part in or out of [selected] and calls [onChanged].
+  /// There are no WHOLE BODY words (they are not a FOCUS option).
+  BodyTags.multi({super.key, required this.store, required Set<String> selected, required ValueChanged<Set<String>> onChanged})
+      : line = {for (final id in selected) 'body.$id'},
+        off = _never,
+        wholeBody = false,
+        onPick = ((w) => onChanged(selected.contains(w.id) ? ({...selected}..remove(w.id)) : {...selected, w.id}));
 
   final LogStore store;
   final Set<String> line;
   final bool Function(ChalkWord) off;
   final ValueChanged<ChalkWord> onPick;
+  final bool wholeBody;
 
   @override
   Widget build(BuildContext context) {
@@ -558,6 +598,7 @@ class _LifterPanel extends StatelessWidget {
               ],
             ),
           ),
+          if (wholeBody)
           Container(
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
             decoration: BoxDecoration(
@@ -580,14 +621,16 @@ class _LifterPanel extends StatelessWidget {
 
 /// The gear rack: one pixel-icon slot per tool, six to a row, on a dark
 /// pegboard (D87). The lit tools (D89: class gear and my gear) come first;
-/// a long-press on a tool adds it to my gear or removes it.
-class _GearRack extends StatelessWidget {
-  const _GearRack({required this.store, required this.line, required this.off, required this.onPick});
+/// a long-press on a tool adds it to my gear or removes it. Public, so that
+/// the plan sheet can host it (GEAR). With [onPick] null a tap does the same
+/// as the long-press (it lights or puts out the tool: "my gear").
+class GearRack extends StatelessWidget {
+  const GearRack({super.key, required this.store, this.line = const {}, this.off = _never, this.onPick});
 
   final LogStore store;
   final Set<String> line;
   final bool Function(ChalkWord) off;
-  final ValueChanged<ChalkWord> onPick;
+  final ValueChanged<ChalkWord>? onPick;
 
   @override
   Widget build(BuildContext context) {
@@ -633,7 +676,7 @@ class _GearRack extends StatelessWidget {
                       selected: line.contains(tool.key),
                       off: off(tool),
                       lit: lit.contains(tool.id),
-                      onTap: () => onPick(tool),
+                      onTap: () => onPick != null ? onPick!(tool) : store.toggleGear(tool.id),
                       onLongPress: () => store.toggleGear(tool.id),
                     ),
                 ],
@@ -1503,3 +1546,173 @@ class _LootCardState extends State<_LootCard> {
   }
 }
 
+
+/// The first screen of CHALK (D171): the grouped rows. One row per body part
+/// (the FOCUS parts, else all six, then WHOLE BODY), each a sideways carousel
+/// of the full CHALK move card ([_LootCard]); the list scrolls down. GEAR
+/// filters: only moves and variants of a lit tool show (D170). The rows come
+/// from [chalkGroupedRows].
+class ChalkRows extends StatelessWidget {
+  const ChalkRows({super.key, required this.store, this.onForge});
+
+  final LogStore store;
+
+  /// FORGE IT, at the end of the list (D82).
+  final VoidCallback? onForge;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final index = ChalkIndex.of(exerciseCatalog);
+    final rows = chalkGroupedRows(index, lit: store.litTools, focus: store.planFocus);
+    return ChalkScroll(
+      key: const ValueKey('chalk-rows-scroll'),
+      builder: (controller) => SingleChildScrollView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(0, 4, 14, 8),
+        child: Column(
+          key: const ValueKey('chalk-rows'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // No lit tool, or no move for the FOCUS: one plain line.
+            if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 0, 12),
+                child: Text(t('chalk.forge'), key: const ValueKey('chalk-rows-empty'), style: mono(12, p.inkSoft)),
+              ),
+            for (final r in rows) _PartRow(key: ValueKey('chalk-row-${r.id}'), store: store, row: r, index: index),
+            if (onForge != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 0, 4),
+                child: _QuietButton(
+                  key: const ValueKey('chalk-forge-it'),
+                  onTap: onForge!,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Image.asset(chalkToolIcon('hammer'), width: 18, height: 18, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+                    const SizedBox(width: 6),
+                    Text(t('forge.go'), style: display(14, p.ink)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One row of [ChalkRows]: the header (the part name and "1 / 6") and the
+/// sideways carousel. The cards are the existing [_LootCard]; the carousel
+/// snaps to a card.
+class _PartRow extends StatefulWidget {
+  const _PartRow({super.key, required this.store, required this.row, required this.index});
+
+  final LogStore store;
+  final ChalkRowData row;
+  final ChalkIndex index;
+
+  @override
+  State<_PartRow> createState() => _PartRowState();
+}
+
+class _PartRowState extends State<_PartRow> {
+  final _controller = ScrollController();
+  int _at = 0;
+
+  /// The width of a card and the gap between two.
+  double _width = 300;
+  static const _gap = 10.0;
+  static const _inset = 16.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  int get _count => widget.row.cards.length;
+
+  int _indexAt(double offset) {
+    if (!_controller.hasClients) return 0;
+    final end = _controller.position.maxScrollExtent;
+    if (end > 0 && offset >= end - 1) return _count - 1;
+    return (offset / (_width + _gap)).round().clamp(0, _count - 1);
+  }
+
+  void _onScroll() {
+    final i = _indexAt(_controller.offset);
+    if (i != _at) setState(() => _at = i);
+  }
+
+  /// At the end of a drag the strip settles on the nearest card.
+  bool _onEnd(ScrollEndNotification n) {
+    if (n.metrics.axis != Axis.horizontal || !_controller.hasClients) return false;
+    final target = (_indexAt(n.metrics.pixels) * (_width + _gap)).clamp(0.0, n.metrics.maxScrollExtent);
+    if ((target - n.metrics.pixels).abs() > 0.5) {
+      _controller.animateTo(target, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+    }
+    return false;
+  }
+
+  String get _title => widget.row.id == chalkWholeBodyRow
+      ? t('chalk.wholeBody').replaceAll(':', '').trim().toUpperCase()
+      : chalkLabel(chalkWordByKey('body.${widget.row.id}')!).toUpperCase();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final id = widget.row.id;
+    final at = _at.clamp(0, _count - 1);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            key: ValueKey('chalk-row-head-$id'),
+            padding: const EdgeInsets.fromLTRB(16, 0, 6, 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(child: Text(_title, key: ValueKey('chalk-row-name-$id'), style: display(20, p.ink))),
+                // One move: the part name only.
+                if (_count > 1) Text('${at + 1} / $_count', key: ValueKey('chalk-row-pager-$id'), style: mono(12, p.sky)),
+              ],
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, box) {
+              _width = (box.maxWidth - _inset - 36).clamp(240.0, 340.0);
+              return NotificationListener<ScrollEndNotification>(
+                onNotification: _onEnd,
+                child: SingleChildScrollView(
+                  key: ValueKey('chalk-row-strip-$id'),
+                  controller: _controller,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(_inset, 0, 8, 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final g in widget.row.cards)
+                        Padding(
+                          padding: const EdgeInsets.only(right: _gap),
+                          child: SizedBox(width: _width, child: _LootCard(store: widget.store, card: g, index: widget.index)),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

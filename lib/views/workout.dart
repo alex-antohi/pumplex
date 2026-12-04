@@ -97,7 +97,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The cards of HOME (NOT STARTED, D150): a plan day ([_questPrefix] +
   /// its id), LAST TIME, NO PLAN, and the card with the picked moves that
   /// takes the place of NO PLAN (D152).
-  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__', _pickedKey = '__picked__';
+  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__', _pickedKey = '__picked__', _makePlanKey = '__makeplan__';
 
   /// The cards of HOME.
   List<String> _lead = const [];
@@ -350,6 +350,18 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // A plan with only empty days: the same cards, the link stays EDIT PLAN.
     final makePlan = store.questOptions.isEmpty && widget.onEditPlan != null ? () => widget.onEditPlan!(null) : null;
     final makeLabel = store.plan == null ? t('today.quest.makePlan') : null;
+    // MAKE A PLAN (D172): the card after FREE WORKOUT when there is no plan;
+    // its button opens the plan screen, as EDIT PLAN does.
+    if (key == _makePlanKey) {
+      return _QuestCard(
+        kicker: t('today.quest.noPlan'),
+        title: t('today.quest.makePlan'),
+        moves: const [],
+        acceptLabel: t('today.quest.makePlan'),
+        acceptKey: 'quest-make-plan',
+        onAccept: () => widget.onEditPlan?.call(null),
+      );
+    }
     // NO PLAN (D142): no moves; its button opens ADD EXERCISE.
     if (key == _noPlanKey) {
       return _QuestCard(
@@ -360,8 +372,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         acceptLabel: t('today.openChalk'),
         acceptKey: 'today-open-chalk',
         onAccept: () => _openChalk(context),
-        onEditPlan: makePlan,
-        editLabel: makeLabel,
+        // MAKE A PLAN has its own card after this one (D172).
       );
     }
     // The picked moves (D152): only START WORKOUT; more are added in CHALK
@@ -420,6 +431,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         for (final d in store.questOptions) '$_questPrefix${d.id}',
         if (last != null) _lastKey,
         store.pickedMoves.isEmpty ? _noPlanKey : _pickedKey,
+        if (store.plan == null && widget.onEditPlan != null) _makePlanKey,
       ],
     ];
     // The ADD EXERCISE card is not a dot of the selection (D142): NO PLAN
