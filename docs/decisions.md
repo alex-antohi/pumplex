@@ -188,6 +188,8 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D179 | ADD EXERCISE has no FILTERS and no visual map: VIBE SELECTION and MOVE SELECTION can no longer be opened. The rows are the only screen. At the top sit the same GEAR and FOCUS cards as on the plan screen, to change the filter. FORGE IT stays at the end of the rows. | 4 Dec 2026 | Owner (no map). The cards at the top are the manager's pick, so FOCUS and GEAR can still change outside the plan screen. **Changes** D82, D86, D87, D171. |
 | D180 | A plan day header shows no move count beside DAY 1, DAY 2. | 4 Dec 2026 | Owner. |
 | D181 | The HOME workout card lists all its moves above START WORKOUT. There is no "+N MORE" text. | 4 Dec 2026 | Owner. |
+| D182 | The Squeeze bench variants train the chest (not the triceps) and have no extra difficulty step. So the Dumbbell Bench Press card in CHEST holds them as a TYPE chip, and the ARMS row no longer shows a Squeeze-only bench card. | 4 Dec 2026 | Owner question 7. Coach: debate/round6-coach-picks.md. Data fix in tools/exercise_variants.mjs. |
+| D183 | The builder prefers a common move (rank 60 or better) at most one step HARD over a niche move (rank over 60). A missing vertical pull falls back to a row. Example at Warm-up: Negative Pull-Up, not Scapular Pull-Up; from Sweat on: Pull-Up. | 4 Dec 2026 | Owner question 9. **Changes** D169. Coach: debate/round6-coach-picks.md. |
 
 ## 2. Where the current boards conflict
 
