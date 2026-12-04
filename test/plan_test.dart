@@ -106,7 +106,7 @@ void main() {
     expect(buildDay('push', difficulty: 2, fits: fits).map(pat), ['hpush', 'vpush', 'triceps', 'raise']);
     expect(buildDay('legs', difficulty: 2, fits: fits).map(pat), ['squat', 'hinge', 'single', 'calves']);
     expect(buildDay('fullA', difficulty: 0, fits: fits).map(pat), ['squat', 'hpush', 'hpull']);
-    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'vpull', 'flex']); // D169 head
+    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'vpull', 'antiext']); // D169 head; P5: Dead Bug, not the HARD Crunch
     final first = buildDay('push', difficulty: 0, fits: fits).first;
     final other = buildDay('push', difficulty: 0, fits: fits, avoid: {first}).first;
     expect(exerciseCatalog.groupKeyOf(other), isNot(exerciseCatalog.groupKeyOf(first)));
@@ -251,6 +251,139 @@ void main() {
       // Without previous the build is the same every time.
       final fits = fitsClass('paladin');
       expect(all(buildPlan(classId: 'paladin', difficulty: 4, fits: fits)), all(buildPlan(classId: 'paladin', difficulty: 4, fits: fits)));
+    });
+
+    // ---- coach check round 5 (docs/moodboard/build-me-one/debate/round5-coach-check.md)
+    int hardCount(List<PlanDay> p, int d) => all(p).where((id) => isHardFor(exerciseCatalog.byId[id]!, d)).length;
+    int scoreSum(List<PlanDay> p) => all(p).fold(0, (a, id) => a + (exerciseCatalog.byId[id]!.score ?? 0));
+    const coreSet = {'flex', 'antiext', 'rotation'};
+
+    test('P1: a rebuild is never harder than the plan it replaces (HARD count and total score)', () {
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          for (final f in [<String>{}, {'arms', 'core'}]) {
+            final fits = fitsClass(c);
+            final first = buildPlan(classId: c, difficulty: d, fits: fits, focus: f);
+            final again = buildPlan(classId: c, difficulty: d, fits: fits, focus: f, previous: first);
+            expect(hardCount(again, d), lessThanOrEqualTo(hardCount(first, d)), reason: '$c $d $f');
+            expect(scoreSum(again), greaterThanOrEqualTo(scoreSum(first) - 0), reason: '$c $d $f');
+          }
+        }
+      }
+      // The Sofa cablemancer keeps Assisted Machine Pull-Up (1): no Lat Pulldown (2, HARD).
+      final fits = fitsClass('cablemancer');
+      final first = buildPlan(classId: 'cablemancer', difficulty: 0, fits: fits, focus: {'arms', 'core'});
+      final again = buildPlan(classId: 'cablemancer', difficulty: 0, fits: fits, focus: {'arms', 'core'}, previous: first);
+      expect(hardCount(again, 0), lessThanOrEqualTo(hardCount(first, 0)));
+      expect(all(again).map((id) => exerciseCatalog.byId[id]!.name), isNot(contains('Lat Pulldown')));
+    });
+
+    test('P2: a rebuild at Sweat and up never swaps a move for an easier one', () {
+      final fits = fitsClass('cablemancer');
+      final first = buildPlan(classId: 'cablemancer', difficulty: 2, fits: fits);
+      final again = buildPlan(classId: 'cablemancer', difficulty: 2, fits: fits, previous: first);
+      // The Lower day keeps its loaded hinge (no Glute Bridge, score 1).
+      final lower = [for (final id in again[1].exercises!) exerciseCatalog.byId[id]!];
+      expect(lower.where((e) => e.pattern == 'hinge').every((e) => (e.score ?? 0) >= 2), isTrue);
+      expect(lower.any((e) => e.pattern == 'hinge'), isTrue);
+      for (final c in classes) {
+        for (var d = 2; d < 6; d++) {
+          final f = fitsClass(c);
+          final a = buildPlan(classId: c, difficulty: d, fits: f);
+          final b = buildPlan(classId: c, difficulty: d, fits: f, previous: a);
+          expect(scoreSum(b), greaterThanOrEqualTo(scoreSum(a)), reason: '$c $d');
+        }
+      }
+    });
+
+    test('P3: a focus move is of the part\'s patterns and is no near-duplicate of a move in the day', () {
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          for (final p in focusPatterns.keys) {
+            final fits = fitsClass(c);
+            final base = buildPlan(classId: c, difficulty: d, fits: fits);
+            final plan = buildPlan(classId: c, difficulty: d, fits: fits, focus: {p});
+            for (final (i, day) in plan.indexed) {
+              final extra = exerciseCatalog.byId[day.exercises!.last]!;
+              if (day.exercises!.length == base[i].exercises!.length) continue; // no move fits
+              expect(focusPatterns[p], contains(extra.pattern), reason: '$c $d $p ${extra.name}');
+            }
+          }
+        }
+      }
+      // A day with two curls gets no third one: the day has fewest triceps moves, so triceps first.
+      final pull = buildPlan(classId: 'paladin', difficulty: 4, fits: fitsClass('paladin'), focus: {'arms'})[1];
+      expect(pat(pull.exercises!.last), isNot('biceps'));
+      // Arms: curls, triceps moves or dips, never a bench press or a push-up.
+      for (final c in classes) {
+        for (final d in [0, 2, 4]) {
+          for (final day in buildPlan(classId: c, difficulty: d, fits: fitsClass(c), focus: {'arms'})) {
+            expect({'biceps', 'triceps', 'forearms'}, contains(pat(day.exercises!.last)), reason: '$c $d');
+          }
+        }
+      }
+    });
+
+    test('P5: at Sofa no core move is HARD while an easy one fits (Dead Bug, not Crunch)', () {
+      for (final c in classes) {
+        final p = buildPlan(classId: c, difficulty: 0, fits: fitsClass(c));
+        for (final day in p) {
+          for (final id in day.exercises!.where((id) => coreSet.contains(pat(id)))) {
+            expect(isHardFor(exerciseCatalog.byId[id]!, 0), isFalse, reason: '$c $id');
+          }
+        }
+        expect(p[1].exercises!.map((id) => exerciseCatalog.byId[id]!.name), contains('Dead Bug'));
+      }
+    });
+
+    test('P7: core moves are at the end of every day, with a focus too', () {
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          final p = buildPlan(classId: c, difficulty: d, fits: fitsClass(c));
+          for (final day in p) {
+            final pats = [for (final id in day.exercises!) coreSet.contains(pat(id))];
+            final firstCore = pats.indexOf(true);
+            if (firstCore >= 0) expect(pats.skip(firstCore).every((x) => x), isTrue, reason: '$c $d ${day.exercises}');
+          }
+        }
+      }
+    });
+
+    test('P8: the push list has fly before a second hpush; Brutal push has one push-up style move in 6', () {
+      final push = dayPatterns['push']!;
+      expect(push.indexOf('fly'), lessThan(push.lastIndexOf('hpush')));
+      for (final c in ['bruiser', 'paladin', 'cablemancer']) {
+        final day = buildPlan(classId: c, difficulty: 4, fits: fitsClass(c))[0];
+        expect(day.exercises!.where((id) => pat(id) == 'hpush').length, 1, reason: c);
+      }
+    });
+
+    test('P9: a rebuild swaps one move per pattern in a day (no two new curls)', () {
+      for (final c in ['bruiser', 'paladin', 'cablemancer']) {
+        for (var d = 2; d < 6; d++) {
+          final fits = fitsClass(c);
+          final first = buildPlan(classId: c, difficulty: d, fits: fits);
+          final again = buildPlan(classId: c, difficulty: d, fits: fits, previous: first);
+          for (final (i, day) in again.indexed) {
+            final fresh = day.exercises!.where((id) => !first[i].exercises!.contains(id));
+            for (final p in ['biceps', 'hpull', 'triceps']) {
+              expect(fresh.where((id) => pat(id) == p).length, lessThanOrEqualTo(1), reason: '$c $d day $i $p');
+            }
+          }
+        }
+      }
+    });
+
+    test('P10: the two Scrapper days share no move after the first K', () {
+      for (var d = 2; d < 6; d++) {
+        final fits = fitsClass('scrapper');
+        final first = buildPlan(classId: 'scrapper', difficulty: d, fits: fits);
+        for (final p in [first, buildPlan(classId: 'scrapper', difficulty: d, fits: fits, previous: first)]) {
+          final a = p[0].exercises!.skip(2).map(exerciseCatalog.groupKeyOf).toSet();
+          final b = p[1].exercises!.skip(2).map(exerciseCatalog.groupKeyOf).toSet();
+          expect(a.intersection(b).where((k) => k.contains('Lunge') || k.contains('Step-Up')), isEmpty, reason: 'd$d');
+        }
+      }
     });
   });
 
