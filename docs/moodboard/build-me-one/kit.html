@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX style kit</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+ .kit-page h1 { font-family:Anton,Impact,sans-serif; font-weight:400; letter-spacing:1px; font-size:26px; margin-bottom:4px; }
+ .kit-page p.note { font:12px 'Space Mono',monospace; opacity:.8; max-width:760px; margin-bottom:16px; text-transform:none; }
+ .grid { display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start; }
+ .cell { width:360px; } .cell h2 { font:700 12px 'Space Mono',monospace; color:var(--lime); margin-bottom:6px; }
+ .demo { background:var(--bg); padding:16px 18px 18px 14px; display:flex; flex-direction:column; gap:14px; text-transform:uppercase; font-weight:700; }
+ .demo .phone { margin:-16px -18px -18px -14px; }
+</style></head>
+<body class="kit-page">
+<h1>PUMPLEX STYLE KIT</h1>
+<p class="note">Dark theme, 1x (1 CSS px = 1 dp). Phone frame is 360x790. Copy the markup from this page. Anton for titles, Space Mono for hints. Keep all words in CAPS.</p>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-10"/></symbol>
+ <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></symbol>
+ <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v8M14 10v8"/></symbol>
+</defs></svg>
+
+<div class="grid">
+
+<div class="cell"><h2>.phone + .appbar + .stephead + .appbar-rule</h2>
+<div class="phone"><div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead">CLASS · STEP 2 OF 4</span></div><div class="appbar-rule"></div>
+ <div style="padding:30px 16px"><div class="screen-title">SCREEN TITLE</div><p class="hint" style="margin-top:8px">A HINT LINE IN MONO</p>
+ <div style="margin-top:20px"><span class="sticker">STEP 4 OF 4 · READY?</span></div>
+ <div class="subtitle" style="margin-top:18px">GOT A PLAN?</div><div class="label" style="margin-top:18px">GEAR RACK <span class="hint" style="float:right;font-size:12px">TAP A TOOL</span></div><div class="eyebrow" style="margin-top:14px">MOVES</div></div>
+</div></div>
+
+<div class="cell"><h2>.btn (lime / pink primary / sky secondary / orange / ghost / small)</h2><div class="demo">
+ <div class="btn-row"><div class="btn secondary"><svg class="chev" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 1L2 8l7 7"/></svg>BACK</div><div class="btn primary">NEXT: STARTING AREA</div></div>
+ <div class="btn-row"><div class="btn lime" style="flex:1">BUILD ME ONE</div><div class="btn ghost" style="flex:1">I HAVE MY OWN</div></div>
+ <div class="btn-row"><div class="btn orange" style="flex:1">ADD EXERCISE</div></div>
+ <div class="btn-row"><div class="btn small violet">PASTE MY LIST</div><div class="btn small sky">KEEP</div><div class="btn small pink">REMOVE</div></div>
+</div></div>
+
+<div class="cell"><h2>.card (+ .violet / .orange) and .summary</h2><div class="demo" style="padding-right:28px">
+ <div class="card orange" style="margin:0"><div class="row"><span class="k">DIFFICULTY</span><span class="v">SOFA MODE</span></div><div class="txt">NEVER LIFTED, OR NOT FOR YEARS. THE GENTLEST WORKOUTS.</div></div>
+ <div class="card violet" style="margin:0"><div class="summary">
+  <span class="k violet">CLASS</span><span class="v">CABLEMANCER</span><svg class="ico" style="margin:0;color:var(--violet)"><use href="#pencil"/></svg>
+  <span class="k sky">GEAR</span><span class="v">LOTS OF MACHINES</span><svg class="ico" style="margin:0;color:var(--sky)"><use href="#pencil"/></svg>
+  <span class="k pink">DIFFICULTY</span><span class="v">SOFA MODE</span><svg class="ico" style="margin:0;color:var(--pink)"><use href="#pencil"/></svg>
+  <span class="k orange">AREA</span><span class="v">FROSTBITE SUMMIT</span><svg class="ico" style="margin:0;color:var(--orange)"><use href="#pencil"/></svg></div></div>
+</div></div>
+
+<div class="cell"><h2>.chip (off / .on / .sky) and .tag (off / .on / .dim)</h2><div class="demo">
+ <div class="chips"><span class="chip">OFF CHIP</span><span class="chip on">ON CHIP</span><span class="chip sky">FULL BODY A</span><span class="chip sky">PUSH DAY</span></div>
+ <div class="chips"><span class="tag">SHOULDERS</span><span class="tag on">CHEST</span><span class="tag">ARMS</span><span class="tag dim">JUMP</span></div>
+</div></div>
+
+<div class="cell"><h2>.day collapsed + .day expanded with .move rows</h2><div class="demo" style="padding:16px 0">
+ <div class="day collapsed"><div class="day-head"><span class="name">PUSH DAY</span><span class="count">1 MOVE</span><span class="sp"></span>
+  <svg class="ico on"><use href="#up"/></svg><svg class="ico on"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div></div>
+ <div class="day"><div class="day-head"><span class="name">DAY 1</span><span class="count">1 MOVE</span><span class="sp"></span>
+  <svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#check"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+  <div class="chips"><span class="chip sky">FULL BODY</span><span class="chip sky">PUSH DAY</span><span class="chip sky">PULL DAY</span></div>
+  <div class="eyebrow">MOVES</div>
+  <div class="move"><span class="nm">DUMBBELL BENCH PRESS</span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+  <div class="btn orange wide">ADD EXERCISE</div></div>
+</div></div>
+
+<div class="cell"><h2>.rack + .slot (.lit / default / .picked)</h2><div class="demo" style="padding-right:6px"><div class="rack" style="margin:0">
+ <div class="slot lit"><div class="tile"><img src="../../../assets/icons/tools/bodyweight.png" alt=""></div><div class="nm">BODY WEIGHT</div></div>
+ <div class="slot lit"><div class="tile"><img src="../../../assets/icons/tools/rings.png" alt=""></div><div class="nm">RINGS / TRX</div></div>
+ <div class="slot picked"><div class="tile"><img src="../../../assets/icons/tools/dumbbell.png" alt=""></div><div class="nm">DUMBBELL</div></div>
+ <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/barbell.png" alt=""></div><div class="nm">BARBELL</div></div>
+ <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/kettlebell.png" alt=""></div><div class="nm">KETTLE BELL</div></div>
+ <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/cable.png" alt=""></div><div class="nm">CABLE</div></div>
+</div></div></div>
+
+<div class="cell"><h2>.phone + .barrier + .sheet (as 14_plan_with_move / 09)</h2>
+<div class="phone plain"><div class="appbar" style="opacity:.4"><span class="logo">PUMPLEX</span><span class="stephead">READY? · STEP 4 OF 4</span></div>
+ <div class="barrier"></div>
+ <div class="sheet"><div class="sheet-head"><span class="screen-title">ADD EXERCISE</span></div>
+  <div class="picker" style="margin-top:4px">VIBE SELECTION<svg class="ico on" style="margin:0"><use href="#down"/></svg></div>
+  <div class="tags-wrap" style="margin-top:14px"><div class="tags-grid"><span class="tag">SHOULDERS</span><span class="tag on">CHEST</span><span class="tag">ARMS</span><span class="tag">CORE</span><span class="tag">LEGS</span><span class="tag">BACK</span></div>
+   <div class="tags-ground"><span class="hint">WHOLE BODY:</span><span class="tag">JUMP</span><span class="tag">CARRY</span></div></div>
+  <div class="sheet-head" style="padding-top:14px"><span class="label">GEAR RACK</span><span class="hint">TAP A TOOL</span></div>
+  <div class="btn sky" style="margin:150px 18px 0 16px">DONE</div>
+ </div></div></div>
+
+<div class="cell"><h2>.dialog (confirm: .keep sky / .del pink) over .barrier</h2>
+<div class="phone plain"><div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead">READY? · STEP 4 OF 4</span></div>
+ <div style="padding:30px 14px"><span class="sticker">YOUR PLAN</span></div>
+ <div class="barrier"></div>
+ <div class="dialog" style="top:300px"><h3>REMOVE FROM THE DAY?</h3><div class="btns"><div class="btn keep">KEEP</div><div class="btn del">REMOVE</div></div></div>
+</div></div>
+
+</div></body></html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUILD ME ONE - SETUP FLOW (MOCKUP)</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+ h1 { font-family:var(--display); font-weight:400; letter-spacing:1.5px; font-size:30px; color:var(--chalk); text-transform:uppercase; }
+ p.sub { font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:1px; color:var(--muted); margin:6px 0 20px; text-transform:uppercase; }
+ .board { display:flex; gap:32px; align-items:flex-start; }
+ .cell { width:360px; }
+ .cap { margin-top:12px; font-family:var(--mono); font-weight:700; font-size:12px; letter-spacing:1px; color:var(--lime); text-transform:uppercase; line-height:1.4; }
+ .cap b { font-family:var(--display); font-weight:400; font-size:18px; letter-spacing:1.5px; color:var(--chalk); display:block; }
+ .mark { position:absolute; width:26px; height:26px; border-radius:50%; background:var(--pink); color:var(--on); border:3px solid var(--chalk);
+   font-family:var(--display); font-size:15px; line-height:20px; text-align:center; z-index:5; }
+ .rel { position:relative; }
+ .sheet { top:100px; }
+ .panel { margin:0 14px; background:var(--panel); border:3px solid var(--chalk); box-shadow:5px 5px 0 var(--violet); padding:10px 0 12px; }
+ .panel .label { padding:0 12px; display:flex; justify-content:space-between; align-items:baseline; }
+ .panel .rack { margin:6px 8px 0 12px; box-shadow:none; border-width:2px; grid-template-columns:repeat(6,41px); gap:4px 6px; padding:8px 6px 0 6px; margin-right:12px; justify-content:space-between; }
+ .panel .slot .nm { min-height:24px; }
+ .panel .chips { padding:6px 12px 0; }
+ .panel .line { padding:10px 12px 0; font-size:12px; letter-spacing:1px; color:var(--chalk); }
+ .panel .btn.build { margin:12px 14px 0 12px; font-size:28px; min-height:52px; background:var(--lime); }
+ .grey { opacity:.35; }
+ .grey .day { margin:0 14px 8px; }
+ .summary-line { margin:0 14px 10px; display:flex; align-items:center; gap:8px; padding:8px 10px; background:var(--panel); border:3px solid var(--chalk); box-shadow:5px 5px 0 var(--violet); }
+ .summary-line .t { flex:1; font-family:var(--display); font-size:15px; letter-spacing:.5px; color:var(--chalk); line-height:1.15; }
+ .summary-line .chip { height:30px; font-size:14px; padding:0 8px; }
+ .sheet-head .btn.small { margin-left:auto; }
+</style></head>
+<body class="kit-page">
+
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-10"/></symbol>
+ <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></symbol>
+ <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v8M14 10v8"/></symbol>
+</defs></svg>
+
+<h1>BUILD ME ONE · SETUP FLOW (MOCKUP)</h1>
+<p class="sub">SAMPLE DATA: SCRAPPER, SOFA, FOCUS ARMS + CORE.</p>
+
+<div class="board">
+
+<!-- 1 READY -->
+<div class="cell">
+<div class="phone">
+ <div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead">READY? · STEP 4 OF 4</span></div><div class="appbar-rule"></div>
+ <div style="position:absolute;left:0;right:0;top:130px;height:330px">
+  <div style="position:absolute;left:100px;top:40px;width:160px;height:230px;background:var(--panel2);border:4px solid var(--chalk)"></div>
+  <div style="position:absolute;left:50px;top:262px;width:260px;height:36px;border-radius:50%;background:var(--violet);border:2px solid var(--chalk);z-index:-0;opacity:.9"></div>
+ </div>
+ <div style="position:absolute;left:0;right:0;top:470px;text-align:center"><span class="sticker">STEP 4 OF 4 · READY?</span></div>
+ <div class="subtitle" style="position:absolute;left:0;right:0;top:530px">GOT A PLAN?</div>
+ <div class="btn-row rel" style="position:absolute;left:0;right:0;top:556px;padding:0 14px 0 16px">
+  <div class="btn lime" style="flex:1;font-size:19px;padding:0 6px">BUILD ME ONE</div><div class="btn ghost" style="flex:1;font-size:19px;padding:0 6px">I HAVE MY OWN</div>
+  <span class="mark" style="left:2px;top:-14px">1</span>
+ </div>
+ <div class="card violet" style="position:absolute;left:0;right:0;top:628px;margin:0 24px 0 16px;padding:10px 14px"><div class="summary" style="row-gap:6px;grid-template-columns:100px 1fr 20px">
+  <span class="k violet">CLASS</span><span class="v" style="font-size:18px">SCRAPPER</span><svg class="ico" style="margin:0;color:var(--violet);width:18px;height:18px"><use href="#pencil"/></svg>
+  <span class="k sky">GEAR</span><span class="v" style="font-size:18px">SOFA GEAR</span><svg class="ico" style="margin:0;color:var(--sky);width:18px;height:18px"><use href="#pencil"/></svg>
+  <span class="k pink">DIFFICULTY</span><span class="v" style="font-size:18px">SOFA MODE</span><svg class="ico" style="margin:0;color:var(--pink);width:18px;height:18px"><use href="#pencil"/></svg>
+ </div></div>
+ <div class="btn-row" style="position:absolute;left:0;right:0;top:726px">
+  <div class="btn secondary" style="min-height:40px"><svg class="chev" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 1L2 8l7 7"/></svg>BACK</div><div class="btn primary" style="min-height:40px">LET'S GO!!!</div>
+ </div>
+</div>
+<div class="cap"><b>1 · READY (STEP 4 OF 4)</b>TAP 1: BUILD ME ONE OPENS THE EDIT PLAN SHEET.</div>
+</div>
+
+<!-- 2 PANEL -->
+<div class="cell">
+<div class="phone plain">
+ <div class="appbar" style="opacity:.4"><span class="logo">PUMPLEX</span><span class="stephead">READY? · STEP 4 OF 4</span></div><div class="appbar-rule" style="opacity:.4"></div>
+ <div class="barrier"></div>
+ <div class="sheet">
+  <div class="sheet-head"><span class="sticker" style="font-size:21px">YOUR PLAN</span><div class="btn small violet">PASTE MY LIST</div></div>
+  <div class="panel">
+   <div class="label">MY GEAR <span class="hint" style="font-size:11px">TAP A TOOL</span></div>
+   <div class="rack">
+    <div class="slot lit"><div class="tile"><img src="../../../assets/icons/tools/bodyweight.png" alt=""></div><div class="nm">BODY WEIGHT</div></div>
+    <div class="slot lit"><div class="tile"><img src="../../../assets/icons/tools/rings.png" alt=""></div><div class="nm">RINGS / TRX</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/dumbbell.png" alt=""></div><div class="nm">DUMBBELL</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/barbell.png" alt=""></div><div class="nm">BARBELL</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/kettlebell.png" alt=""></div><div class="nm">KETTLE BELL</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/cable.png" alt=""></div><div class="nm">CABLE</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/machine.png" alt=""></div><div class="nm">MACHINE</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/smith.png" alt=""></div><div class="nm">SMITH</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/ezbar.png" alt=""></div><div class="nm">EZ BAR</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/bands.png" alt=""></div><div class="nm">BANDS</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/ball.png" alt=""></div><div class="nm">BALL</div></div>
+    <div class="slot"><div class="tile"><img src="../../../assets/icons/tools/towel.png" alt=""></div><div class="nm">TOWEL</div></div>
+   </div>
+   <div class="label" style="margin-top:12px">FOCUS <span class="hint" style="font-size:10px;letter-spacing:.5px">PICK UP TO 2. NONE = BALANCED.</span></div>
+   <div class="chips"><span class="tag">SHOULDERS</span><span class="tag on">ARMS</span><span class="tag">LEGS</span><span class="tag">CHEST</span><span class="tag on">CORE</span><span class="tag">BACK</span></div>
+   <div class="line">NO WEEKDAYS. TRAIN AS OFTEN AS YOU CAN.</div>
+   <div class="rel"><div class="btn build">BUILD</div><span class="mark" style="right:2px;top:-12px">2</span></div>
+  </div>
+  <div class="grey" style="margin-top:14px">
+   <div class="eyebrow" style="padding:0 16px 6px">NO DAYS YET</div>
+   <div class="day collapsed"><div class="day-head"><span class="name">DAY 1</span><span class="count">0 MOVES</span><span class="sp"></span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div></div>
+  </div>
+ </div>
+</div>
+<div class="cap"><b>2 · EDIT PLAN WITH THE BUILD PANEL OPEN</b>TAP 2: BUILD. NO DIFFICULTY ROW (SET IN STEP 2).</div>
+</div>
+
+<!-- 3 AFTER BUILD -->
+<div class="cell">
+<div class="phone plain">
+ <div class="appbar" style="opacity:.4"><span class="logo">PUMPLEX</span><span class="stephead">READY? · STEP 4 OF 4</span></div><div class="appbar-rule" style="opacity:.4"></div>
+ <div class="barrier"></div>
+ <div class="sheet">
+  <div class="sheet-head"><span class="sticker" style="font-size:21px">YOUR PLAN</span><div class="btn small violet">PASTE MY LIST</div></div>
+  <div class="summary-line"><span class="t">BODYWEIGHT, RINGS · ARMS + CORE · SOFA</span><span class="chip on">MAKE ME ANOTHER</span></div>
+  <div class="day" style="padding-bottom:8px">
+   <div class="day-head" style="height:48px"><span class="name">FULL A</span><span class="count">4 MOVES</span><span class="sp"></span>
+    <svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#check"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+   <div class="move" style="margin-top:0"><span class="nm">SQUAT</span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+   <div class="move"><span class="nm">KNEE PUSH-UP</span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+   <div class="move"><span class="nm">INVERTED ROW</span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+   <div class="move"><span class="nm">BENCH DIP</span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div>
+   <div class="btn orange wide" style="margin-top:8px;min-height:40px;font-size:19px">ADD EXERCISE</div>
+  </div>
+  <div class="day collapsed" style="height:52px"><div class="day-head" style="height:46px"><span class="name">FULL B</span><span class="count">4 MOVES</span><span class="sp"></span>
+    <svg class="ico on"><use href="#up"/></svg><svg class="ico on"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div></div>
+  <div class="btn orange wide" style="margin:6px 18px 0 14px;width:calc(100% - 32px);min-height:40px;font-size:19px">+ ADD DAY</div>
+  <div class="btn lime wide" style="margin:12px 18px 0 14px;width:calc(100% - 32px);min-height:44px">DONE</div>
+ </div>
+</div>
+<div class="cap"><b>3 · AFTER BUILD</b>PANEL FOLDS TO ONE LINE. DAY 1 IS OPEN. DONE, THEN LET'S GO!!!</div>
+</div>
+
+</div>
+</body></html>
