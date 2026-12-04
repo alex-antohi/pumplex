@@ -1031,6 +1031,8 @@ class _MoveTile extends StatelessWidget {
                               chalkMoveIcon(word.id),
                               width: _picture,
                               height: _picture,
+                              // The 24 px file fills the 48 dp box (2x).
+                              fit: BoxFit.contain,
                               filterQuality: FilterQuality.none,
                               errorBuilder: (_, _, _) => const SizedBox.shrink(),
                             ),
