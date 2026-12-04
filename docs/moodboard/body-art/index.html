@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX body art: what's wrong, how to fix it</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --violet:#a77bff; --sky:#3fd2ff; --orange:#ffa033; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:40px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:28px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:40px 0 8px; }
+  h2 b { color:var(--pink); font-weight:400; }
+  h3 { font:21px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:26px 0 4px; }
+  h3 .n { display:inline-block; width:30px; height:30px; border-radius:50%; background:var(--pink); color:var(--ink); text-align:center;
+          font:18px/30px Anton,Impact,sans-serif; margin-right:10px; border:2px solid var(--ink); }
+  h3.fix .n { background:var(--lime); }
+  p, li { color:var(--dim); max-width:1000px; }
+  strong, b { color:var(--text); }
+  .cells { font-size:12px; color:var(--sky); }
+  .row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; margin:10px 0; }
+  figure { margin:0; flex:none; }
+  figure canvas { image-rendering:pixelated; display:block; border:2px solid var(--ink); box-shadow:4px 4px 0 var(--raised); }
+  figcaption { font-size:12px; color:var(--dim); margin-top:6px; max-width:360px; }
+  figcaption b { color:var(--text); }
+  .opt figcaption .tag { font:13px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--text); display:block; }
+  .rec figcaption .tag { color:var(--lime); }
+  .rec canvas { border-color:var(--lime); box-shadow:4px 4px 0 var(--lime); }
+  .box { background:var(--surface); border:2px solid var(--raised); padding:12px 16px; margin:8px 0 18px; }
+  .ramp { display:grid; grid-template-columns:90px repeat(5, 70px) 1fr; gap:3px 4px; align-items:center; font-size:11px; }
+  .ramp .sw { height:26px; border:1px solid var(--ink); display:flex; align-items:flex-end; justify-content:center; font-size:9px; padding-bottom:1px; }
+  .ramp .nm { color:var(--text); }
+  .ramp .cr { color:var(--dim); }
+  .bad { color:var(--pink) !important; font-weight:700; }
+  .good { color:var(--lime) !important; }
+  table { border-collapse:collapse; margin:10px 0; font-size:13px; }
+  th, td { border:1px solid var(--raised); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { font:15px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--pink); font-weight:400; }
+  td { color:var(--dim); }
+  td:first-child { color:var(--text); }
+  code { color:var(--sky); font-size:12px; }
+  .legend span { display:inline-block; margin-right:16px; font-size:12px; }
+  .legend i { display:inline-block; width:12px; height:12px; vertical-align:-2px; margin-right:5px; border:1px solid var(--text); }
+  #err { color:var(--pink); }
+</style>
+</head>
+<body>
+<h1>Body art: what's wrong</h1>
+<p>Read from the shipped atlas <code>assets/body/lifter/body.png</code> (50 cells: 5 fat x 5 muscle x 2 sexes), its <code>palette.png</code>,
+the outfits and the hair and face layers. Every picture on this page is drawn here from those files, pixel by pixel.
+Fixes are the same pixels, moved or recoloured by a rule. No art is invented. Cell names are <b>fat,row</b>:
+fat 0-4 = 0..100, rows 0-4 male muscle 0..100, rows 5-9 female.</p>
+<p class="legend"><span><i style="background:#ff5fb0"></i>problem pixels</span><span><i style="background:#c6ff3d"></i>fixed or changed pixels</span><span><i style="background:#3fd2ff"></i>guide line</span></p>
+<p id="err"></p>
+
+<h2><b>1.</b> The problems</h2>
+<div id="probs"></div>
+
+<h2><b>2.</b> The fixes</h2>
+<div id="fixes"></div>
+
+<h2><b>3.</b> All fixes together, at app size</h2>
+<p>About 4 dp per art px (2 screen px per atlas px here), as on a 411 dp phone. Top: today. Bottom: fixes 1, 2, 3, 4 and 5 (recommended options).
+One lifter per skin, male and female in turn, buzz cut in silver or black.</p>
+<div id="together"></div>
+
+<h2><b>4.</b> Summary</h2>
+<div id="summary"></div>
+
+<script type="module">
+const A = '../../../assets/';
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('could not load ' + src)); i.src = src; });
+const pixels = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  return { w: img.width, h: img.height, d: x.getImageData(0, 0, img.width, img.height).data }; };
+const W = 104, CH = 128, HEAD = 16;
+const INK = [11, 4, 20];
+const PINK = [255, 95, 176], LIME = [198, 255, 61], SKY = [63, 210, 255];
+const SKINS = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'];
+const HAIRS = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
+// base skin colours, from tools/art/lifter_looks_draw.mjs (light and deep are hand-made palette rows)
+const BASE = { porcelain: '#edd4c3', fair: '#e7c79a', light: '#d39a6a', tan: '#be7a5a', olive: '#bb9759', deep: '#8a5534', brown: '#65412f', ebony: '#3c281d' };
+
+/* ---------- colour maths ---------- */
+const parse = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function rgb2hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0, s = 0, l = (mx + mn) / 2;
+  if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; } return [h, s, l]; }
+function hsl2rgb([h, s, l]) { h = (((h % 360) + 360) % 360) / 360; if (!s) return [l, l, l].map(v => Math.round(v * 255));
+  const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+  const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)].map(v => Math.round(v * 255)); }
+const toward = (h, t, a) => { const d = ((t - h + 540) % 360) - 180; return h + Math.sign(d) * Math.min(Math.abs(d), a); };
+const lum = c => { const f = v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+// Fix 1, option A: shadows lean to mauve (hue 330, like the hand-made light row), lightness steps relative to the base,
+// shadow steps at least 0.05 apart, the darkest tone never below 0.12 (so it stays apart from the ink).
+function rampA(baseHex) {
+  const [h, s, l0] = rgb2hsl(parse(baseHex));
+  const t0 = Math.max(l0 * 0.55, 0.12), t1 = Math.max((t0 + l0) / 2, t0 + 0.05), l = Math.max(l0, t1 + 0.05);
+  const t3 = Math.min(l + clamp((1 - l) * 0.4, 0.06, 0.11), 0.94), t4 = Math.min(t3 + clamp((1 - t3) * 0.6, 0.045, 0.12), 0.985);
+  return [t0, t1, l, t3, t4].map((li, i) => hsl2rgb([i === 2 ? h : toward(h, i < 2 ? 330 : 45, [30, 14, 0, 6, 10][i]), clamp(s * [0.6, 0.8, 1, 0.9, 0.7][i], 0, 1), li]));
+}
+// Fix 1, option B: copy the shape of the hand-made light row (hue shift, saturation and lightness ratios) onto each base.
+let LIGHT_ROW;
+function rampB(baseHex) {
+  const [h, s, l] = rgb2hsl(parse(baseHex)), T = LIGHT_ROW.map(rgb2hsl), [h2, s2, l2] = T[2];
+  return T.map(([hh, ss, ll], i) => { if (i === 2) return parse(baseHex);
+    const dh = ((hh - h2 + 540) % 360) - 180;
+    const li = i < 2 ? l * ll / l2 : l + (1 - l) * (ll - l2) / (1 - l2);
+    return hsl2rgb([h + dh, clamp(s * ss / s2, 0, 1), clamp(li, 0.02, 0.98)]); });
+}
+
+/* ---------- atlases ---------- */
+let PAL, BODY, IDX, OUT = {}, HAIR = {}, FACE = {};
+const palAt = (r, c) => { const i = (r * PAL.w + c) * 4; return [PAL.d[i], PAL.d[i + 1], PAL.d[i + 2]]; };
+const FIXED = c => palAt(0, c);
+const skinNow = s => [0, 1, 2, 3, 4].map(c => palAt(1 + SKINS.indexOf(s), c));
+const hairNow = h => [0, 1, 2, 3].map(c => palAt(9 + HAIRS.indexOf(h), c));
+const skinFix = s => (s === 'light' || s === 'deep') ? skinNow(s) : rampA(BASE[s]);
+
+// one cell of a layer: G (group, -1 = empty), C (column), B (opacity, 0 = opaque). y in body rows (hair layers start at -16).
+// rgb: a plain colour atlas (the outfits), not index colours; G is then 9 (opaque) and RGB holds the colour.
+function cellOf(img, cx, cy, top = 0, rgb = false) {
+  const H = CH + top, n = W * H, L = { G: new Int16Array(n).fill(-1), C: new Uint8Array(n), B: new Uint8Array(n), top, H, RGB: rgb ? new Uint8Array(n * 3) : null };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = ((cy * H + y) * img.w + cx * W + x) * 4, k = y * W + x;
+    if (img.d[i + 3] < 128) continue;
+    if (rgb) { L.G[k] = 9; L.RGB[k * 3] = img.d[i]; L.RGB[k * 3 + 1] = img.d[i + 1]; L.RGB[k * 3 + 2] = img.d[i + 2]; }
+    else { L.G[k] = img.d[i]; L.C[k] = img.d[i + 1]; L.B[k] = img.d[i + 2]; }
+  }
+  return L;
+}
+const clone = L => ({ G: L.G.slice(), C: L.C.slice(), B: L.B.slice(), top: L.top, H: L.H, RGB: L.RGB ? L.RGB.slice() : null });
+const K = (L, x, y) => (x < 0 || x >= W || y < -L.top || y >= CH) ? -1 : (y + L.top) * W + x;
+const g = (L, x, y) => { const k = K(L, x, y); return k < 0 ? -1 : L.G[k]; };
+const isInk = (L, x, y) => { const k = K(L, x, y); return k >= 0 && !L.RGB && L.G[k] === 0 && L.C[k] === 0; };
+const setFrom = (L, x, y, S, sx, sy) => { const k = K(L, x, y), q = K(S, sx, sy); if (k < 0) return; if (q < 0) { L.G[k] = -1; return; } L.G[k] = S.G[q]; L.C[k] = S.C[q]; L.B[k] = S.B[q]; if (L.RGB) for (let j = 0; j < 3; j++) L.RGB[k * 3 + j] = S.RGB[q * 3 + j]; };
+const body = (cx, cy) => cellOf(BODY, cx, cy);
+const hair = (s, cx, cy) => cellOf(HAIR[s], cx, cy, HEAD);
+const face = (f, cx, cy) => cellOf(FACE[f], cx, cy, HEAD);
+const outfit = (o, cx, cy) => cellOf(OUT[o], cx, cy, 0, true);
+
+/* ---------- drawing ---------- */
+// layers bottom to top; look = {skin: ramp of 5, hair: ramp of 4}; rows = source body rows; x0..x1 columns
+function compose(layers, look, rows, x0 = 0, x1 = W, bg = [24, 10, 40]) {
+  const w = x1 - x0, h = rows.length, out = new ImageData(w, h);
+  for (let j = 0; j < h; j++) for (let x = x0; x < x1; x++) {
+    let col = null;
+    for (const L of layers) { const k = K(L, x, rows[j]); if (k < 0 || L.G[k] < 0) continue;
+      const gg = L.G[k], c = L.C[k], p = L.RGB ? [L.RGB[k * 3], L.RGB[k * 3 + 1], L.RGB[k * 3 + 2]] : gg === 0 ? FIXED(c) : gg === 1 ? look.skin[c] : look.hair[c];
+      if (L.B[k] > 0 && col) { const t = L.B[k] / 255; col = col.map((v, i) => Math.round(p[i] * t + v * (1 - t))); } else col = p; }
+    col = col || bg; const o = (j * w + x - x0) * 4; out.data[o] = col[0]; out.data[o + 1] = col[1]; out.data[o + 2] = col[2]; out.data[o + 3] = 255;
+  }
+  return out;
+}
+const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+// marks: {px:[[x,y],...], col} outlines each pixel; {rect:[x,y,w,h], col}; {vline:x, col}; {hline:y, col}. In cell coordinates.
+function paint(imgs, scale, marks = [], gap = 6) {
+  const c = document.createElement('canvas');
+  const wsum = imgs.reduce((s, m) => s + m.img.width * scale, 0) + gap * (imgs.length - 1);
+  c.width = wsum; c.height = Math.max(...imgs.map(m => m.img.height)) * scale;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.fillStyle = '#12061f'; x.fillRect(0, 0, c.width, c.height);
+  let ox = 0;
+  for (const m of imgs) {
+    const t = document.createElement('canvas'); t.width = m.img.width; t.height = m.img.height; t.getContext('2d').putImageData(m.img, 0, 0);
+    x.drawImage(t, ox, 0, t.width * scale, t.height * scale);
+    const toX = cx => ox + (cx - (m.x0 || 0)) * scale, toY = cy => { const j = m.rows.indexOf(cy); return j < 0 ? null : j * scale; };
+    for (const mk of (m.marks || [])) {
+      x.strokeStyle = mk.col || '#ff5fb0'; x.fillStyle = mk.col || '#ff5fb0'; x.lineWidth = mk.lw || Math.max(1, scale / 4);
+      if (mk.px) for (const [px, py] of mk.px) { const Y = toY(py); if (Y === null) continue; x.strokeRect(toX(px) + .5, Y + .5, scale - 1, scale - 1); }
+      if (mk.rect) { const [rx, ry, rw, rh] = mk.rect, Y = toY(ry); if (Y !== null) { x.lineWidth = 2; x.strokeRect(toX(rx) - 1, Y - 1, rw * scale + 2, rh * scale + 2); } }
+      if (mk.vline !== undefined) { x.lineWidth = 1; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(toX(mk.vline) + .5, 0); x.lineTo(toX(mk.vline) + .5, t.height * scale); x.stroke(); x.setLineDash([]); }
+      if (mk.hline !== undefined) { const Y = toY(mk.hline); if (Y !== null) { x.lineWidth = 2; x.beginPath(); x.moveTo(ox, Y); x.lineTo(ox + t.width * scale, Y); x.stroke(); } }
+      if (mk.text) { x.font = '11px "Space Mono"'; x.fillStyle = mk.col || '#ff5fb0'; x.fillText(mk.text[0], toX(mk.text[1]), (toY(mk.text[2]) ?? 0) + 10); }
+    }
+    ox += t.width * scale + gap;
+  }
+  return c;
+}
+function fig(parent, canvas, cap, cls = '') {
+  const f = document.createElement('figure'); if (cls) f.className = cls; f.appendChild(canvas);
+  const fc = document.createElement('figcaption'); fc.innerHTML = cap; f.appendChild(fc); parent.appendChild(f); return f;
+}
+function section(parentId, n, title, cells, text, fix = false) {
+  const d = document.createElement('div'), p = document.getElementById(parentId);
+  d.innerHTML = `<h3 class="${fix ? 'fix' : ''}"><span class="n">${n}</span>${title}</h3>${cells ? `<div class="cells">${cells}</div>` : ''}<p>${text}</p>`;
+  const row = document.createElement('div'); row.className = 'row'; d.appendChild(row); p.appendChild(d); return { d, row };
+}
+const look = (skin, hairC = 'brown', fixed = false) => ({ skin: fixed ? skinFix(skin) : skinNow(skin), hair: hairNow(hairC) });
+const heightRows = (d, e2 = [37, 50], e4 = [19, 37, 48, 50]) => { const e = Math.abs(d) === 4 ? e4 : Math.abs(d) === 2 ? e2 : [];
+  const r = []; for (let y = 0; y < 64; y++) { if (d < 0 && e.includes(y)) continue; r.push(y); if (d > 0 && e.includes(y)) r.push(y); } return r.flatMap(y => [2 * y, 2 * y + 1]); };
+
+/* ---------- measurements and fixes ---------- */
+const shoulder = L => { for (let y = 16; y < CH; y++) { let n = 0; for (let x = 0; x < W; x++) if (g(L, x, y) >= 0) n++; if (n > 40) return y; } return CH; };
+function headSpan(L) { // left and right edge of the head on the visor row (pink fixed colour 14)
+  let vy = -1; for (let y = 0; y < 40 && vy < 0; y++) for (let x = 0; x < W; x++) { const k = K(L, x, y); if (L.G[k] === 0 && L.C[k] === 14) { vy = y; break; } }
+  let l = W, r = -1; for (let x = 0; x < W; x++) if (g(L, x, vy + 3) >= 0) { l = Math.min(l, x); r = Math.max(r, x); } return { vy, l, r };
+}
+// Fix 3: the female head, from the male cell of the same fat and muscle (B) or mirrored from its own left half (A)
+function fixHead(F, M, mode) {
+  const out = clone(F), s = Math.min(shoulder(F), shoulder(M));
+  for (let y = 0; y < s; y++) for (let x = 0; x < W; x++) {
+    if (mode === 'male') setFrom(out, x, y, M, x, y);
+    else if (x >= 52) setFrom(out, x, y, F, 103 - x, y);
+  }
+  return out;
+}
+// Fix 4: ink with no colour pixel within 2 px, above the ground shadow, goes
+function strays(L) { const f = [];
+  for (let y = 0; y < 118; y++) for (let x = 0; x < W; x++) { if (!isInk(L, x, y)) continue; let ok = false;
+    for (let dy = -2; dy <= 2 && !ok; dy++) for (let dx = -2; dx <= 2; dx++) { const q = g(L, x + dx, y + dy); if (q >= 0 && !isInk(L, x + dx, y + dy)) { ok = true; break; } }
+    if (!ok) f.push([x, y]); }
+  return f; }
+const dropStrays = L => { const o = clone(L); for (const [x, y] of strays(L)) o.G[K(o, x, y)] = -1; return o; };
+// Fix 5: the scalp (pixels that were hair in the source atlas and are skin now) gets one dome shading instead of the old hair strands
+function scalpMask(cx, cy) { const I = cellOf(IDX, cx, cy), B = body(cx, cy), m = [];
+  for (let y = 0; y < 40; y++) for (let x = 0; x < W; x++) if (g(I, x, y) === 2 && g(B, x, y) === 1) m.push([x, y]); return m; }
+function fixScalp(L, mask, mode) {
+  const o = clone(L); let top = CH; for (const [, y] of mask) top = Math.min(top, y);
+  const xs = mask.map(p => p[0]), l = Math.min(...xs), r = Math.max(...xs), cx = (l + r) / 2, hw = (r - l) / 2;
+  for (const [x, y] of mask) { const k = K(o, x, y); if (o.G[k] !== 1) continue; const u = x - cx, v = y - top; let t;
+    if (mode === 'flat') t = u > hw * 0.5 ? 1 : 2;
+    else { t = 2;
+      if (u > hw * 0.45) t = 1;
+      else if (v >= 1 && v <= 2 && u > -hw + 3 && u < -1) t = 4;
+      else if (v <= 4 && u > -hw + 1 && u < hw * 0.2) t = 3;
+      else if (u < -hw + 2) t = 3; }
+    o.C[k] = t; o.B[k] = 0; }
+  return o; }
+// Fix 6: the ink slab between the boots (fat 100). seam: keep a 2 px ink line in the middle; merge: fill it all
+function bootRuns(L) { const runs = [];
+  for (let y = 100; y < 120; y++) { if (!isInk(L, 51, y) || !isInk(L, 52, y)) continue; let a = 51, b = 52;
+    while (isInk(L, a - 1, y)) a--; while (isInk(L, b + 1, y)) b++;
+    if (b - a + 1 > 2 && g(L, a - 1, y) === 0 && g(L, b + 1, y) === 0) runs.push({ y, a, b }); }
+  return runs; }
+function fixBoots(L, mode, runs = bootRuns(L)) { const o = clone(L);
+  for (const { y, a, b } of runs) for (let x = a; x <= b; x++) {
+    if (mode === 'seam' && (x === 51 || x === 52)) continue;
+    const sx = x < 51.5 ? a - 1 : b + 1; if (g(L, sx, y) >= 0) setFrom(o, x, y, L, sx, y); }
+  return o; }
+function changed(A, B, y0 = -16, y1 = CH) { const px = []; for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const a = K(A, x, y), b = K(B, x, y);
+  if (a < 0 || b < 0) continue; if (A.G[a] !== B.G[b] || (A.G[a] >= 0 && (A.C[a] !== B.C[b]))) px.push([x, y]); } return px; }
+// features a height row would cut: pixels of the 2-row pair that match neither the row above nor below
+function rowScore(layers, r) { let n = 0;
+  for (const L of layers) for (let x = 0; x < W; x++) { const v = y => { const k = K(L, x, y); return k < 0 || L.G[k] < 0 ? -1 : L.RGB ? (L.RGB[k * 3] << 16 | L.RGB[k * 3 + 1] << 8 | L.RGB[k * 3 + 2]) + 1e6 : L.G[k] * 256 + L.C[k]; };
+    const a = v(2 * r), b = v(2 * r + 1), u = v(2 * r - 1), d = v(2 * r + 2);
+    if (a !== u && a !== d && a !== b) n++; if (b !== u && b !== d && b !== a) n++; if (a === b && a !== u && a !== d) n++; }
+  return n; }
+
+/* ---------- the page ---------- */
+async function main() {
+  const [pal, bod, idx, ...rest] = await Promise.all([
+    loadImg(A + 'body/lifter/palette.png'), loadImg(A + 'body/lifter/body.png'), loadImg(A + 'body/index/body.png'),
+    ...['bruiser', 'paladin', 'scrapper', 'cablemancer'].map(o => loadImg(A + 'outfits/' + o + '.png')),
+    ...['buzz', 'mohawk', 'crop', 'long', 'long_back'].map(s => loadImg(A + 'body/lifter/hair_' + s + '.png')),
+    ...['full', 'stubble'].map(f => loadImg(A + 'body/lifter/face_' + f + '.png')),
+  ]);
+  PAL = pixels(pal); BODY = pixels(bod); IDX = pixels(idx);
+  ['bruiser', 'paladin', 'scrapper', 'cablemancer'].forEach((o, i) => OUT[o] = pixels(rest[i]));
+  ['buzz', 'mohawk', 'crop', 'long', 'long_back'].forEach((s, i) => HAIR[s] = pixels(rest[4 + i]));
+  ['full', 'stubble'].forEach((f, i) => FACE[f] = pixels(rest[9 + i]));
+  LIGHT_ROW = skinNow('light');
+  const HR = range(0, 40), ALL = range(0, CH);
+  const results = {};
+
+  /* ===== PROBLEMS ===== */
+  // P1 red shadows
+  {
+    const { row } = section('probs', 1, 'Porcelain and fair shadows are red', 'all 50 cells · skins porcelain, fair (tan leans red too)',
+      `The skin palette rows are made by a formula (<code>ramp()</code> in <code>tools/art/lifter_looks_draw.mjs</code>). For the darkest tone it turns the hue
+      the short way from orange to "blue" (250), which passes through red, and adds saturation. On light skins this gives a bright red:
+      porcelain's shadow is <b>#d14746</b> (hue 0, 60 % saturation). The jaw, neck and arm shadows look like blood or sunburn.
+      This is the "dark, reddish jaw". The hand-made light row has a cool mauve shadow (#5e3548), and it reads well.`);
+    const imgs = ['porcelain', 'fair', 'light'].flatMap(s => [[2, 2], [2, 7]].map(([cx, cy]) => {
+      const B = body(cx, cy), t0 = []; for (let y = 18; y < 34; y++) for (let x = 0; x < W; x++) { const k = K(B, x, y); if (B.G[k] === 1 && B.C[k] === 0) t0.push([x, y]); }
+      return { img: compose([B], look(s), HR, 26, 78), rows: HR, x0: 26, marks: s === 'light' ? [] : [{ px: t0, col: '#3fd2ff', lw: 1 }] }; }));
+    fig(row, paint(imgs, 4), 'Cells 2,2 (male) and 2,7 (female) in <b>porcelain</b>, <b>fair</b> and <b>light</b>. Blue boxes: the darkest skin tone (tone 0) on the jaw and neck. Light is the hand-made row, for comparison.');
+  }
+  // P2 collapsed tones
+  {
+    const { row } = section('probs', 2, 'Skin tones collapse at both ends', 'all 50 cells · porcelain (tones 3 = 4), brown and ebony (tone 0 = ink, ebony tones 0 = 1)',
+      `The formula adds and subtracts fixed amounts of lightness and clamps at 5 % and 96 %. Porcelain's two highlights are the same colour.
+      Ebony's two shadows are the same colour, and both are as dark as the outline ink (contrast 1.02 : 1). Brown's shadow too.
+      So on ebony and brown the face, jaw and arms lose their outline and two shading steps: the head reads as a dark blob.
+      Numbers: contrast between neighbouring tones; pink = under 1.10 : 1 (looks the same on a phone).`);
+    const box = document.createElement('div'); box.className = 'box'; row.appendChild(box);
+    box.appendChild(rampTable(s => skinNow(s), 'today (palette.png rows 1-8)'));
+    const imgs = ['brown', 'ebony'].flatMap(s => [[2, 2], [2, 7]].map(([cx, cy]) => ({ img: compose([body(cx, cy)], look(s), HR, 26, 78), rows: HR, x0: 26 })));
+    fig(row, paint(imgs, 4), 'Cells 2,2 and 2,7 in <b>brown</b> and <b>ebony</b>: the jaw, the neck and the outline melt into one dark shape.');
+  }
+  // P3 female head cut
+  {
+    const spans = range(0, 5).map(cx => [headSpan(body(cx, 2)), headSpan(body(cx, 7))]);
+    const { row } = section('probs', 3, 'Female heads are cut on the right', 'all 25 female cells (rows 5-9)',
+      `In the source atlas the female lifters had long hair over the right side of the face. When the tool took the hair off
+      (<code>cell()</code> in <code>lifter_looks_draw.mjs</code>), it mirrored the face around the visor, but the visor itself was cut by the hair.
+      So every female head is <b>3 to 5 art px narrower</b> on the right and sits 1.5-2.5 px left of the body's centre
+      (male heads: ${spans.map(s => s[0].l + '-' + s[0].r).join(', ')}; female: ${spans.map(s => s[1].l + '-' + s[1].r).join(', ')}, centre of the body 51.5).
+      The cut edge is a column of the darkest tone down the whole right jaw: the second half of the "dark jaw".
+      Hair and beard layers are drawn to this narrow head, so they are lopsided too.`);
+    const src = cellOf(IDX, 2, 7);
+    // the source atlas with its own palette (assets/body/index/palette.png): fixed row 0, light skin row 1, brown hair row 3
+    fig(row, paint([{ img: composeIdx(src, HR, 26, 78), rows: HR, x0: 26, marks: [{ vline: 51.5, col: '#3fd2ff' }] }], 4), 'Source <b>2,7</b> (assets/body/index): long hair covers the right cheek.');
+    const imgs = [[2, 2], [2, 7], [4, 4], [4, 9]].map(([cx, cy]) => { const B = body(cx, cy), s = headSpan(B);
+      const col0 = []; if (cy >= 5) for (let y = 10; y < 32; y++) { let r = -1; for (let x = 0; x < W; x++) if (g(B, x, y) >= 0 && !isInk(B, x, y)) r = x; if (r > 0) { const k = K(B, r, y); if (B.G[k] === 1 && B.C[k] <= 1) col0.push([r, y]); } }
+      return { img: compose([B], look('light'), HR, 26, 78), rows: HR, x0: 26, marks: [{ vline: 51.5, col: '#3fd2ff' }, { rect: [s.l, s.vy, s.r - s.l + 1, 1], col: '#c6ff3d' }, { px: col0, col: '#ff5fb0', lw: 1 }] }; });
+    fig(row, paint(imgs, 4), 'Shipped <b>2,2 · 2,7 · 4,4 · 4,9</b>. Blue dashes: the body centre. Lime: the head width on the visor. Pink: the dark cut edge of the female jaw.');
+    const c2 = [[2, 2], [2, 7], [4, 9]].map(([cx, cy]) => ({ img: compose([body(cx, cy), face('full', cx, cy), hair('buzz', cx, cy)], look('porcelain', 'black'), range(-8, 40), 26, 78), rows: range(-8, 40), x0: 26, marks: [{ vline: 51.5, col: '#3fd2ff' }] }));
+    fig(row, paint(c2, 4), 'With buzz and full beard (porcelain, black): the female beard and buzz cut stop short on the right.');
+  }
+  // P4 stray ink
+  {
+    const females = []; for (let cy = 5; cy < 10; cy++) for (let cx = 0; cx < 5; cx++) if (strays(body(cx, cy)).some(([, y]) => y < 10)) females.push(cx + ',' + cy);
+    const { row } = section('probs', 4, 'Loose ink above the female heads', `${females.length} cells: ${females.join(' ')}`,
+      `The old hair's top outline was longer than the new bald head. One or two ink pixels float to the right of the skull (row 4, x 59-60).
+      On a dark background they hide; on the light gym walls, and under the buzz cut and mohawk, they show as a dark tick.`);
+    const imgs = [[0, 7], [3, 7]].map(([cx, cy]) => { const B = body(cx, cy); return { img: compose([B], look('light'), range(0, 16), 36, 68), rows: range(0, 16), x0: 36, marks: [{ px: strays(B), col: '#ff5fb0', lw: 2 }] }; });
+    fig(row, paint(imgs, 8), 'Cells <b>0,7</b> and <b>3,7</b>, head top at 8x. Pink: ink with no colour pixel within 2 px.');
+    const c2 = [[0, 7], [3, 7]].map(([cx, cy]) => ({ img: compose([body(cx, cy), hair('mohawk', cx, cy)], look('tan', 'black'), range(-12, 20), 30, 74, [230, 222, 236]), rows: range(-12, 20), x0: 30, marks: [{ px: strays(body(cx, cy)), col: '#ff5fb0', lw: 2 }] }));
+    fig(row, paint(c2, 5), 'With the mohawk, on a light wall colour: the tick sits beside the hair.');
+  }
+  // P5 scalp stripes
+  {
+    const { row } = section('probs', 5, 'The bald scalp still has the old hair strands', 'all 50 cells',
+      `Where the old hair had no face pixel to mirror, the tool kept the hair's own shading and only swapped hair tones for skin tones.
+      So the bald scalp has the crop cut's diagonal strands and bright stripes. It shows on every style that leaves skin on the head:
+      mohawk, and any later bald or shaved look. It also makes the head look flat and striped at app size.`);
+    const imgs = [[2, 2], [2, 7]].map(([cx, cy]) => ({ img: compose([body(cx, cy)], look('tan'), range(0, 18), 34, 70), rows: range(0, 18), x0: 34, marks: [{ px: scalpMask(cx, cy), col: '#3fd2ff', lw: 1 }] }));
+    fig(row, paint(imgs, 7), 'Cells <b>2,2</b> and <b>2,7</b> in tan. Blue boxes: pixels that were hair (scalp).');
+    const c2 = [[2, 2], [4, 4]].map(([cx, cy]) => ({ img: compose([body(cx, cy), hair('mohawk', cx, cy)], look('olive', 'black'), range(-12, 24), 30, 74), rows: range(-12, 24), x0: 30 }));
+    fig(row, paint(c2, 5), 'Mohawk on <b>2,2</b> and <b>4,4</b> (olive): striped sides.');
+  }
+  // P6 boot slab
+  {
+    const cells = []; for (let cy = 0; cy < 10; cy++) for (let cx = 0; cx < 5; cx++) if (bootRuns(body(cx, cy)).length) cells.push(cx + ',' + cy);
+    results.bootCells = cells;
+    const { row } = section('probs', 6, 'A black slab between the boots at fat 100', `${cells.length} cells: ${cells.join(' ')}`,
+      `At fat 100 the boots touch, and the gap between them was filled with outline ink: a block 6 px wide and 9 px tall.
+      At app size it reads as a hole or a dark stain between the feet. No outfit covers it: on white or gold boots it is the darkest spot on the lifter.`);
+    const LR = range(96, 122);
+    const imgs = [[4, 4], [4, 9]].map(([cx, cy]) => { const B = body(cx, cy), px = []; for (const { y, a, b } of bootRuns(B)) for (let x = a; x <= b; x++) px.push([x, y]);
+      return { img: compose([B], look('light'), LR, 30, 74), rows: LR, x0: 30, marks: [{ px, col: '#ff5fb0', lw: 1 }] }; });
+    fig(row, paint(imgs, 5), 'Cells <b>4,4</b> and <b>4,9</b>, feet. Pink: the slab.');
+    const c2 = [['scrapper', 4, 4], ['paladin', 4, 9]].map(([o, cx, cy]) => ({ img: compose([body(cx, cy), outfit(o, cx, cy)], look('light'), range(70, 128), 14, 90), rows: range(70, 128), x0: 14 }));
+    fig(row, paint(c2, 3), 'Scrapper on 4,4 and paladin on 4,9: the slab between light boots.');
+  }
+  // P7 height rows
+  {
+    const layers = []; for (let cy = 0; cy < 10; cy++) for (let cx = 0; cx < 5; cx++) { layers.push(body(cx, cy)); for (const o in OUT) layers.push(outfit(o, cx, cy)); layers.push(hair('long', cx, cy), hair('long_back', cx, cy), face('full', cx, cy)); }
+    const scores = range(0, 64).map(r => rowScore(layers, r)); results.scores = scores;
+    const now = [19, 37, 48, 50].reduce((s, r) => s + scores[r], 0);
+    const { row } = section('probs', 7, 'Height rows cut through drawn lines', 'all cells, worst: paladin outfit (row 19), knee crease 0,9 1,9 (row 48), long hair and long beard (row 19)',
+      `Height is made by removing or doubling art rows 19, 37, 48 and 50 (D64). A row that holds a horizontal line doubles it (a thick, double line)
+      or deletes it. Row 19 crosses the paladin's chest grid, the scrapper's straps, the ends of long hair and the long beard. Row 48 crosses the knee crease.
+      Count of drawn pixels each chosen row cuts, over the body, 4 outfits, long hair and full beard: <b>${now}</b>
+      (row 19: ${scores[19]}, 37: ${scores[37]}, 48: ${scores[48]}, 50: ${scores[50]}).`);
+    const mk = (cx, cy, o, d, y0, y1, x0, x1) => { const rows = heightRows(d).filter(y => y >= y0 && y < y1);
+      return { img: compose([body(cx, cy), ...(o ? [outfit(o, cx, cy)] : [])], look('light'), rows, x0, x1), rows, x0 }; };
+    fig(row, paint([-4, 0, 4].map(d => mk(0, 9, null, d, 84, 112, 26, 78)), 4), 'Knee of <b>0,9</b> at height -4, 0, +4: the crease is gone, then doubled.');
+    fig(row, paint([-4, 0, 4].map(d => mk(4, 4, 'paladin', d, 28, 60, 14, 90)), 3), 'Paladin chest on <b>4,4</b> at -4, 0, +4: the grid lines at row 19 vanish or thicken.');
+    fig(row, scoreChart(scores, [19, 37, 48, 50]), 'Pixels cut, per art row (0 = top). Pink: the rows used today.');
+  }
+  // P8 weak muscle steps
+  {
+    const sil = (A, B) => { let n = 0; for (let k = 0; k < A.G.length; k++) if ((A.G[k] >= 0) !== (B.G[k] >= 0)) n++; return n; };
+    const steps = []; for (const s of [0, 5]) for (let cx = 0; cx < 5; cx++) for (let m = 0; m < 4; m++) steps.push({ s, cx, m, n: sil(body(cx, s + m), body(cx, s + m + 1)) });
+    const weak = steps.filter(t => t.n < 350); results.weak = weak;
+    const { row } = section('probs', 8, 'Some muscle steps barely change', weak.map(t => `${t.cx},${t.s + t.m}→${t.cx},${t.s + t.m + 1}`).join(' · '),
+      `A muscle step should change the outline: wider arms, a broader chest. Most steps change 450-700 outline pixels. The steps listed change fewer than 350,
+      mostly female muscle 0→25 and 50→75 at high fat. At app size the lifter looks the same after a level of training. Lime: pixels that changed.`);
+    const pair = (cx, a, b) => { const A = body(cx, a), B = body(cx, b), d = changed(A, B, 0, CH);
+      return [{ img: compose([A], look('light'), ALL, 0, W), rows: ALL, x0: 0 }, { img: compose([B], look('light'), ALL, 0, W), rows: ALL, x0: 0, marks: [{ px: d, col: '#c6ff3d', lw: 1 }] }]; };
+    const w = weak.slice().sort((a, b) => a.n - b.n);
+    fig(row, paint(pair(w[0].cx, w[0].s + w[0].m, w[0].s + w[0].m + 1), 2), `Weakest: <b>${w[0].cx},${w[0].s + w[0].m} → ${w[0].cx},${w[0].s + w[0].m + 1}</b> (${w[0].n} outline px).`);
+    fig(row, paint(pair(w[1].cx, w[1].s + w[1].m, w[1].s + w[1].m + 1), 2), `Next: <b>${w[1].cx},${w[1].s + w[1].m} → ${w[1].cx},${w[1].s + w[1].m + 1}</b> (${w[1].n}).`);
+    const good = steps.filter(t => t.s === 0 && t.cx === 2 && t.m === 1)[0];
+    fig(row, paint(pair(2, 1, 2), 2), `A good step for comparison: <b>2,1 → 2,2</b> (${good.n}).`);
+  }
+
+  /* ===== FIXES ===== */
+  // F1 + F2 ramps
+  {
+    const { row } = section('fixes', '1-2', 'New skin ramps', '',
+      `One fix for problems 1 and 2: change the ramp rule, rebuild <code>palette.png</code>. No pixel of any atlas moves.
+      Keep the hand-made light and deep rows (D171 says they stay); rebuild the other six.`, true);
+    const box = document.createElement('div'); box.className = 'box'; row.appendChild(box);
+    box.appendChild(rampTable(s => skinNow(s), 'today'));
+    box.appendChild(rampTable(s => (s === 'light' || s === 'deep') ? skinNow(s) : rampA(BASE[s]), '<span class="good">A (recommended)</span>: mauve shadows, relative steps, a floor above the ink'));
+    box.appendChild(rampTable(s => (s === 'light' || s === 'deep') ? skinNow(s) : rampB(BASE[s]), 'B: the light row\'s shape copied onto each base'));
+    const mk = fn => SKINS.flatMap(s => [[2, 2], [2, 7]].map(([cx, cy]) => ({ img: compose([body(cx, cy)], { skin: fn(s), hair: hairNow('brown') }, HR, 32, 72), rows: HR, x0: 32 })));
+    fig(row, paint(mk(skinNow), 3, [], 2), '<span class="tag">Today</span>8 skins, male 2,2 and female 2,7.', 'opt');
+    fig(row, paint(mk(s => (s === 'light' || s === 'deep') ? skinNow(s) : rampA(BASE[s])), 3, [], 2), '<span class="tag">A · recommended</span>No red. Every tone differs from its neighbour and from the ink. Ebony is lifted by a hair (base lightness 17 % → 22 %, the only base that moves) so its shadows have room.', 'opt rec');
+    fig(row, paint(mk(s => (s === 'light' || s === 'deep') ? skinNow(s) : rampB(BASE[s])), 3, [], 2), '<span class="tag">B</span>Same family as the light row, but dark skins fall into the ink again (ebony, brown shadows near black).', 'opt');
+  }
+  // F3 female head
+  {
+    const { row } = section('fixes', 3, 'Rebuild the female head', 'all 25 female cells; then rerun the tool so hair and beard layers follow',
+      `Two ways to give the female cells a whole head. The fix goes in <code>cell()</code> of <code>lifter_looks_draw.mjs</code> (or once in the source atlas),
+      then <code>node tools/art/lifter_looks.mjs</code> redraws the bald body and every hair and face layer for the new head.`, true);
+    const mk = mode => [[0, 7], [2, 7], [4, 9]].map(([cx, cy]) => { const F = body(cx, cy), M = body(cx, cy - 5); const X = mode ? fixHead(F, M, mode) : F;
+      return { img: compose([X], look('light'), HR, 26, 78), rows: HR, x0: 26, marks: [{ vline: 51.5, col: '#3fd2ff' }, ...(mode ? [{ px: changed(F, X, 0, 40), col: '#c6ff3d', lw: 1 }] : [])] }; });
+    fig(row, paint(mk(null), 3), '<span class="tag">Today</span>0,7 · 2,7 · 4,9.', 'opt');
+    fig(row, paint(mk('mirror'), 3), '<span class="tag">A · mirror the left half</span>Whole and centred, but the right side gets the lit left side: the face loses its light from the left and looks flat.', 'opt');
+    fig(row, paint(mk('male'), 3), '<span class="tag">B · recommended: the male head of the same cell</span>The head above the shoulders is not male or female: hair, brows and beard say that. Same light, same size, and the same hair layers fit both sexes.', 'opt rec');
+    const withHair = (fixed) => [[2, 7], [4, 9]].map(([cx, cy]) => { const F = body(cx, cy), M = body(cx, cy - 5);
+      const L = fixed ? [fixHead(F, M, 'male'), face('full', cx, cy - 5), hair('buzz', cx, cy - 5)] : [F, face('full', cx, cy), hair('buzz', cx, cy)];
+      return { img: compose(L, look('porcelain', 'black', fixed), range(-8, 40), 26, 78), rows: range(-8, 40), x0: 26 }; });
+    fig(row, paint(withHair(false), 3), '<span class="tag">Today</span>Buzz + full beard, porcelain.', 'opt');
+    fig(row, paint(withHair(true), 3), '<span class="tag">B + new ramp</span>The male cell\'s own buzz and beard layers now fit the female head exactly (shown here); the tool would draw the same.', 'opt rec');
+  }
+  // F4 strays
+  {
+    const { row } = section('fixes', 4, 'Drop loose ink', 'all cells (today it only hits the 25 female heads and the fat 100 boots)',
+      `Add one clean-up rule after the bald step in the tool: an ink pixel with no colour pixel within 2 px goes, except in the ground shadow.
+      Fix 3 B removes the female ticks anyway; the rule keeps new ones from coming back when the art changes.`, true);
+    const mk = fix => [[0, 7], [3, 7]].map(([cx, cy]) => { const B = body(cx, cy), X = fix ? dropStrays(B) : B;
+      return { img: compose([X, hair('mohawk', cx, cy)], look('tan', 'black'), range(-12, 20), 30, 74, [230, 222, 236]), rows: range(-12, 20), x0: 30, marks: fix ? [] : [{ px: strays(B), col: '#ff5fb0', lw: 2 }] }; });
+    fig(row, paint(mk(false), 4), '<span class="tag">Today</span>', 'opt');
+    fig(row, paint(mk(true), 4), '<span class="tag">After the rule</span>', 'opt rec');
+  }
+  // F5 scalp
+  {
+    const { row } = section('fixes', 5, 'Shade the scalp as one dome', 'all 50 cells',
+      `Where the tool turns hair into scalp, give it the skin tones by position, not by the old strand: lit top-left, base in the middle, the right third in shadow.
+      The same light as the buzz cut rule (<code>buzz()</code>). Two options:`, true);
+    const mk = mode => [[2, 2], [4, 4], [2, 7]].map(([cx, cy]) => { const B = cy >= 5 ? fixHead(body(cx, cy), body(cx, cy - 5), 'male') : body(cx, cy);
+      const mask = scalpMask(cx, cy >= 5 ? cy - 5 : cy), X = mode ? fixScalp(B, mask, mode) : B;
+      return { img: compose([X], look('tan', 'brown', true), range(0, 24), 32, 72), rows: range(0, 24), x0: 32 }; });
+    fig(row, paint(mk(null), 5), '<span class="tag">Today</span>2,2 · 4,4 · 2,7 (with fix 3 B), tan.', 'opt');
+    fig(row, paint(mk('dome'), 5), '<span class="tag">A · recommended: dome</span>A highlight top-left, shadow on the right. Reads as a round head.', 'opt rec');
+    fig(row, paint(mk('flat'), 5), '<span class="tag">B · flat</span>Base tone, right side in shadow. Calm, but the top of the head looks cut off.', 'opt');
+    const mh = mode => [[2, 2], [4, 4]].map(([cx, cy]) => { const B = body(cx, cy), X = mode ? fixScalp(B, scalpMask(cx, cy), mode) : B;
+      return { img: compose([X, hair('mohawk', cx, cy)], look('olive', 'black', !!mode), range(-12, 24), 30, 74), rows: range(-12, 24), x0: 30 }; });
+    fig(row, paint(mh(null), 4), '<span class="tag">Mohawk today</span>', 'opt');
+    fig(row, paint(mh('dome'), 4), '<span class="tag">Mohawk, A + new ramp</span>', 'opt rec');
+  }
+  // F6 boots
+  {
+    const { row } = section('fixes', 6, 'Close the gap between the boots', results.bootCells.join(' '),
+      `Fill the slab with the boot pixels beside it, in the body atlas and in each outfit atlas at the same place.`, true);
+    const LR = range(96, 122);
+    const mk = (mode, o) => [[4, 4], [4, 9]].map(([cx, cy]) => { const B = body(cx, cy), runs = bootRuns(B), X = mode ? fixBoots(B, mode, runs) : B;
+      const layers = [X]; if (o) { const O = outfit(o, cx, cy), oruns = runs.filter(r => g(O, r.a - 1, r.y) >= 0 && g(O, r.b + 1, r.y) >= 0); layers.push(mode ? fixBoots(O, mode, oruns) : O); }
+      return { img: compose(layers, look('light'), LR, 30, 74), rows: LR, x0: 30, marks: mode ? [{ px: changed(B, X, 96, 122), col: '#c6ff3d', lw: 1 }] : [] }; });
+    fig(row, paint(mk(null), 4), '<span class="tag">Today</span>4,4 · 4,9', 'opt');
+    fig(row, paint(mk('seam'), 4), '<span class="tag">A · recommended: 2 px seam</span>Two boots that touch, one thin line between them, like the knees above.', 'opt rec');
+    fig(row, paint(mk('merge'), 4), '<span class="tag">B · merge</span>One block of boot, like fat 75. Loses the two feet.', 'opt');
+    fig(row, paint(mk(null, 'scrapper'), 4), '<span class="tag">Scrapper today</span>', 'opt');
+    fig(row, paint(mk('seam', 'scrapper'), 4), '<span class="tag">Scrapper, A</span>', 'opt rec');
+  }
+  // F7 height rows
+  {
+    const s = results.scores, sum = a => a.reduce((t, r) => t + s[r], 0);
+    const A = [20, 37, 44, 50], B = [37, 39, 44, 50];
+    const { row } = section('fixes', 7, 'Pick height rows with no lines in them', '',
+      `Code only: change <code>heightRows2</code> / <code>heightRows4</code> in <code>lib/game/rules.dart</code> and D64. Pixels cut (body, outfits, long hair, beard):
+      today <b>${sum([19, 37, 48, 50])}</b>; A <b>${sum(A)}</b>; B <b>${sum(B)}</b>.`, true);
+    const mk = (e2, e4, cx, cy, o, y0, y1, x0, x1, hairOn) => [-4, 4].map(d => { const rows = heightRows(d, e2, e4).filter(y => y >= y0 && y < y1);
+      const L = [...(hairOn ? [hair('long_back', cx, cy)] : []), body(cx, cy), ...(o ? [outfit(o, cx, cy)] : []), ...(hairOn ? [hair('long', cx, cy)] : [])];
+      return { img: compose(L, look('light', 'auburn'), rows, x0, x1), rows, x0 }; });
+    const show = (label, e2, e4, cls, cap) => {
+      const c = document.createElement('div'); c.style.display = 'flex'; c.style.gap = '10px';
+      const f = fig(row, paint([...mk(e2, e4, 0, 9, null, 84, 112, 26, 78), ...mk(e2, e4, 4, 4, 'paladin', 28, 60, 14, 90)], 3), `<span class="tag">${label}</span>${cap}`, cls); };
+    show('Today · rows 19 37 48 50', [37, 50], [19, 37, 48, 50], 'opt', 'Knee 0,9 at -4 and +4, then paladin 4,4 at -4 and +4.');
+    show('A · recommended: 20 37 44 50 (±2: 37 50)', [37, 50], A, 'opt rec', 'Chest row moves down one, the knee row moves above the crease. The body keeps its share of torso and legs.');
+    show('B · legs only: 37 39 44 50 (±2: 39 44)', [39, 44], B, 'opt', 'Cleanest, but a tall lifter only gets longer legs. Fine too: legs are most of real height differences.');
+  }
+  // F8 muscle
+  {
+    const w = results.weak.slice().sort((a, b) => a.n - b.n);
+    const { row } = section('fixes', 8, 'Redraw the weak muscle steps (art job)', w.map(t => `${t.cx},${t.s + t.m + 1}`).join(' '),
+      `This one needs an artist: no rule can invent a wider arm. Target: each step adds at least 2 art px of arm and shoulder width, as the male steps do.
+      Redraw the later cell of each weak pair in the source atlas (<code>assets/body/body_atlas.png</code>), and the outfits over it. Until then the game still works;
+      it is a feel problem, not a bug. Below: the male step of the same fat next to the weak female step, as the reference.`, true);
+    const t = w[0], ref = (cx, a, b) => [body(cx, a), body(cx, b)].map(L => ({ img: compose([L], look('light'), range(28, 100), 0, W), rows: range(28, 100), x0: 0 }));
+    fig(row, paint(ref(t.cx, t.m, t.m + 1), 2), `<span class="tag">Male ${t.cx},${t.m} → ${t.cx},${t.m + 1}</span>reference`, 'opt');
+    fig(row, paint(ref(t.cx, t.s + t.m, t.s + t.m + 1), 2), `<span class="tag">Female ${t.cx},${t.s + t.m} → ${t.cx},${t.s + t.m + 1}</span>to redraw`, 'opt');
+  }
+
+  /* ===== TOGETHER ===== */
+  {
+    const T = document.getElementById('together'), set = [[1, 2, 0], [2, 7, 1], [0, 1, 2], [3, 8, 3], [2, 3, 4], [4, 9, 5], [3, 2, 6], [1, 6, 7]];
+    const draw = fixed => set.map(([cx, cy, si]) => { const s = SKINS[si], hc = si % 2 ? 'black' : 'silver', fem = cy >= 5, mcy = fem ? cy - 5 : cy;
+      let B = body(cx, cy), H = hair('buzz', cx, cy);
+      if (fixed) { if (fem) { B = fixHead(B, body(cx, mcy), 'male'); H = hair('buzz', cx, mcy); } B = fixScalp(dropStrays(B), scalpMask(cx, mcy), 'dome'); const r = bootRuns(B); if (r.length) B = fixBoots(B, 'seam', r); }
+      return { img: compose([B, H], look(s, hc, fixed), range(-8, CH), 0, W, [42, 17, 72]), rows: range(-8, CH), x0: 0 }; });
+    const r1 = document.createElement('div'); r1.className = 'row'; T.appendChild(r1);
+    fig(r1, paint(draw(false), 2, [], 4), '<b>Today</b>: porcelain, fair, light, tan, olive, deep, brown, ebony.');
+    const r2 = document.createElement('div'); r2.className = 'row'; T.appendChild(r2);
+    fig(r2, paint(draw(true), 2, [], 4), '<b>With fixes 1-6</b> (recommended options).', 'rec');
+  }
+
+  /* ===== SUMMARY ===== */
+  document.getElementById('summary').innerHTML = `<table>
+  <tr><th>#</th><th>Problem</th><th>Fix (recommended)</th><th>Effort</th><th>Files that would change</th></tr>
+  <tr><td>1</td><td>Porcelain and fair shadows are red (the dark jaw)</td><td rowspan="2">New ramp rule A: mauve shadows, relative steps, a floor above the ink. Light and deep rows stay.</td><td rowspan="2">Small: one function, rerun the tool</td><td rowspan="2"><code>tools/art/lifter_looks_draw.mjs</code> (<code>ramp</code>), <code>assets/body/lifter/palette.png</code>, the lifter-looks page swatches, golden shots</td></tr>
+  <tr><td>2</td><td>Tones collapse: porcelain highlights equal; ebony and brown shadows equal the ink</td></tr>
+  <tr><td>3</td><td>Female heads 3-5 px narrow on the right, off centre; dark cut edge on the jaw</td><td>B: female cells take the male head of the same cell above the shoulders</td><td>Medium: change in <code>cell()</code>, rerun, check every style</td><td><code>tools/art/lifter_looks_draw.mjs</code> (<code>cell</code>), <code>assets/body/lifter/body.png</code>, all <code>hair_*.png</code> and <code>face_*.png</code></td></tr>
+  <tr><td>4</td><td>Loose ink right of the female skull</td><td>Clean-up rule: drop ink with no colour within 2 px</td><td>Small</td><td><code>tools/art/lifter_looks_draw.mjs</code> or <code>lifter_looks.mjs</code>, <code>body.png</code></td></tr>
+  <tr><td>5</td><td>Bald scalp keeps the old hair strands</td><td>A: dome shading by position</td><td>Small</td><td><code>tools/art/lifter_looks_draw.mjs</code> (<code>cell</code>, bald step), <code>body.png</code></td></tr>
+  <tr><td>6</td><td>Ink slab between the boots at fat 100 (${results.bootCells.length} cells)</td><td>A: fill with the boots beside it, keep a 2 px seam; same in each outfit</td><td>Small: a fix in the source or a tool step</td><td><code>assets/body/body_atlas.png</code> → <code>assets/body/index/body.png</code> → <code>body.png</code>; <code>assets/outfits/*.png</code> (via <code>tools/moodboard/outfits.mjs</code>)</td></tr>
+  <tr><td>7</td><td>Height rows 19 and 48 cut the paladin grid, knee crease, long hair and beard</td><td>A: rows 20 37 44 50 (±2 stays 37 50)</td><td>Small: two constants, D64 text, height tests</td><td><code>lib/game/rules.dart</code>, <code>docs/decisions.md</code> (D64), <code>test/</code> golden shots</td></tr>
+  <tr><td>8</td><td>${results.weak.length} muscle steps barely change (mostly female)</td><td>Redraw the later cell of each weak pair: +2 art px of arm and shoulder per step</td><td>Large: hand art, plus outfits</td><td><code>assets/body/body_atlas.png</code>, <code>assets/outfits/*.png</code>, then the tools</td></tr>
+  </table>
+  <p>Order: 1-2 first (biggest change on screen, smallest work), then 3 with 4 and 5 (one tool run), then 6 and 7. 8 can wait for an art pass.</p>`;
+
+  window.__ready = true;
+}
+
+/* ---------- helpers that need the data ---------- */
+let IDXPAL;
+function composeIdx(L, rows, x0, x1) { // the source atlas in its own palette: fixed row 0, light skin row 1, brown hair row 3
+  const at = (r, c) => { const i = (r * IDXPAL.w + c) * 4; return [IDXPAL.d[i], IDXPAL.d[i + 1], IDXPAL.d[i + 2]]; };
+  const w = x1 - x0, out = new ImageData(w, rows.length);
+  rows.forEach((y, j) => { for (let x = x0; x < x1; x++) { const k = K(L, x, y); let c = [24, 10, 40]; if (k >= 0 && L.G[k] >= 0) c = at(L.G[k] === 0 ? 0 : L.G[k] === 1 ? 1 : 3, L.C[k]);
+    const o = (j * w + x - x0) * 4; out.data[o] = c[0]; out.data[o + 1] = c[1]; out.data[o + 2] = c[2]; out.data[o + 3] = 255; } });
+  return out;
+}
+function rampTable(fn, title) {
+  const d = document.createElement('div'); d.style.margin = '6px 0 12px';
+  d.innerHTML = `<div style="font:15px Anton,Impact,sans-serif;letter-spacing:1px;color:var(--text);margin-bottom:4px">${title}</div>`;
+  const g2 = document.createElement('div'); g2.className = 'ramp';
+  g2.innerHTML = '<span></span>' + [0, 1, 2, 3, 4].map(t => `<span class="cr">tone ${t}${t === 0 ? ' (shadow)' : t === 2 ? ' (base)' : ''}</span>`).join('') + '<span class="cr">contrast 0-1 · 1-2 · 2-3 · 3-4 · tone 0 vs ink</span>';
+  for (const s of SKINS) { const r = fn(s), cs = [0, 1, 2, 3].map(i => contrast(r[i], r[i + 1])), ci = contrast(r[0], INK);
+    g2.innerHTML += `<span class="nm">${s}</span>` + r.map(c => `<span class="sw" style="background:${hex(c)};color:${lum(c) > .3 ? '#0b0414' : '#f6eeff'}">${hex(c)}</span>`).join('') +
+      `<span class="cr">${cs.map(v => `<span class="${v < 1.10 ? 'bad' : ''}">${v.toFixed(2)}</span>`).join(' · ')} · <span class="${ci < 1.10 ? 'bad' : ''}">${ci.toFixed(2)}</span></span>`; }
+  d.appendChild(g2); return d;
+}
+function scoreChart(scores, used) {
+  const c = document.createElement('canvas'), bw = 6, H = 120; c.width = 64 * bw + 30; c.height = H + 22;
+  const x = c.getContext('2d'); x.fillStyle = '#1f0d36'; x.fillRect(0, 0, c.width, c.height);
+  const mx = Math.max(...scores);
+  scores.forEach((v, r) => { const h = Math.round(Math.sqrt(v / mx) * H); x.fillStyle = used.includes(r) ? '#ff5fb0' : '#a77bff'; x.fillRect(15 + r * bw, H - h + 4, bw - 1, h); });
+  x.fillStyle = '#c9b8e8'; x.font = '10px "Space Mono"'; [0, 16, 32, 48, 63].forEach(r => x.fillText(r, 13 + r * bw, H + 18));
+  x.fillStyle = '#c6ff3d'; [20, 44].forEach(r => x.fillRect(15 + r * bw, H + 5, bw - 1, 3));
+  return c;
+}
+
+loadImg(A + 'body/index/palette.png').then(p => { IDXPAL = pixels(p); return main(); })
+  .catch(e => { document.getElementById('err').textContent = 'Error: ' + e.message; console.error(e); });
+</script>
+</body>
+</html>

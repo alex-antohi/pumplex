@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX head editor: BACK and DONE</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --orange:#ffa033; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:38px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:24px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:30px 0 8px; }
+  h2 b { color:var(--pink); font-weight:400; }
+  p, li { color:var(--dim); max-width:1050px; }
+  strong { color:var(--text); }
+  kbd { font:12px "Space Mono"; border:1px solid var(--dim); padding:0 4px; color:var(--text); }
+  .row { display:flex; gap:34px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { flex:none; width:330px; }
+  .opt h3 { font:21px Anton,Impact,sans-serif; letter-spacing:1px; margin:0 0 2px; text-transform:uppercase; }
+  .opt h3 i { font-style:normal; color:var(--lime); }
+  .opt .sub { font-size:12px; color:var(--dim); margin:0 0 10px; min-height:70px; width:322px; }
+  /* the real card: 322 x 489 dp on the 360 x 780 dp phone, 4 dp border, 8 dp pink shadow; 294 x 461 inside */
+  .card { width:322px; height:489px; background:var(--surface); border:4px solid var(--text); box-shadow:8px 8px 0 var(--pink);
+          position:relative; overflow:hidden; padding:10px; display:flex; flex-direction:column; gap:8px; outline:none; user-select:none; }
+  .card:focus-visible { border-color:var(--lime); }
+  canvas { image-rendering:pixelated; display:block; }
+
+  .stage { position:relative; width:294px; flex:none; overflow:hidden; background:#170a29; touch-action:none; cursor:pointer; }
+  .stage .frame { position:absolute; inset:0; box-shadow:inset 0 0 0 2px var(--ink); pointer-events:none; z-index:6; }
+  .strip { position:absolute; left:0; top:0; width:0; height:0; }
+  .box { position:absolute; overflow:hidden; background:var(--raised); }
+  .box canvas { position:absolute; left:0; top:0; transform-origin:0 0; }
+  .box .dim { position:absolute; inset:0; background:#12061f; pointer-events:none; }
+  .box .sel { position:absolute; inset:0; border:3px solid var(--pink); pointer-events:none; }
+  .box .cbar { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 0 2px var(--ink); }
+  .back { position:absolute; left:6px; top:6px; z-index:7; width:76px; height:40px; font:14px Anton,Impact,sans-serif; letter-spacing:1px;
+          background:var(--text); color:var(--ink); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--pink); cursor:pointer; }
+  .mt { position:absolute; right:6px; top:6px; z-index:7; width:124px; height:40px; font:13px Anton,Impact,sans-serif; letter-spacing:1px;
+        background:var(--raised); color:var(--text); border:3px solid var(--text); box-shadow:3px 3px 0 var(--ink); cursor:pointer; padding:0;
+        display:flex; align-items:center; justify-content:center; gap:6px; }
+  .mt.on { background:var(--lime); color:var(--ink); border-color:var(--ink); box-shadow:3px 3px 0 var(--pink); }
+  .mt u { width:14px; height:14px; border:2px solid var(--ink); outline:1px solid var(--text); display:inline-block; }
+  .toast { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); z-index:9; font:22px Anton,Impact,sans-serif; letter-spacing:1px;
+           background:var(--lime); color:var(--ink); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--pink); padding:6px 16px; pointer-events:none;
+           opacity:0; transition:opacity .15s; text-align:center; }
+  .toast small { display:block; font:10px "Space Mono"; font-weight:700; letter-spacing:0; }
+  .hints { position:absolute; inset:0; z-index:5; pointer-events:none; }
+  .ring { position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; border:3px solid var(--lime); border-radius:50%;
+          animation:pulse 1.2s ease-out infinite; box-shadow:0 0 0 2px var(--ink); }
+  .ring b { position:absolute; left:50%; top:100%; transform:translate(-50%,4px); font:11px Anton,Impact,sans-serif; letter-spacing:1px;
+            background:var(--lime); color:var(--ink); padding:0 5px; border:2px solid var(--ink); white-space:nowrap; }
+  .ring.up b { top:auto; bottom:100%; transform:translate(-50%,-4px); }
+  @keyframes pulse { 0% { transform:scale(.7); opacity:1 } 80% { transform:scale(1.25); opacity:.35 } 100% { transform:scale(1.25); opacity:0 } }
+  .swh { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); z-index:7; pointer-events:none; text-align:center;
+         font:11px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--lime); border:1px solid var(--ink); padding:1px 6px 2px; white-space:nowrap; }
+  .swh .finger { display:none; }
+
+  /* the extra row (B3 only): the beard colour strip */
+  .ex { display:none; flex:none; overflow:hidden; gap:4px; grid-template-columns:54px repeat(6, 1fr); grid-template-rows:36px 36px; align-content:start; }
+  .ex.off { opacity:.35; }
+  .csw { width:100%; height:36px; padding:0; border:2px solid var(--ink); cursor:pointer; }
+  .csw.on { outline:3px solid var(--pink); outline-offset:-1px; box-shadow:inset 0 0 0 3px var(--ink); }
+  .mch { grid-row:1 / span 2; width:54px; height:76px; padding:0; font:12px/1.1 Anton,Impact,sans-serif; letter-spacing:1px; background:var(--raised); color:var(--text);
+         border:2px solid var(--text); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; }
+  .mch u { width:24px; height:18px; border:2px solid var(--ink); outline:1px solid var(--text); }
+  .mch.on { background:var(--lime); color:var(--ink); border-color:var(--ink); box-shadow:3px 3px 0 var(--pink); }
+  .done { font:17px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--pink); border:3px solid var(--text);
+          box-shadow:3px 3px 0 var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; height:44px; width:290px; }
+
+  /* the chips bar */
+  .pbar { flex:none; display:flex; gap:6px; height:52px; }
+  .pc { flex:1 1 0; min-width:0; height:52px; padding:2px 4px; transition:flex-grow .28s ease; background:var(--raised); color:var(--text);
+        border:2px solid var(--text); box-shadow:3px 3px 0 var(--ink); cursor:pointer; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; gap:3px; overflow:hidden; font:inherit; }
+  .pc.on { flex-grow:3; background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--text); }
+  .pc s { text-decoration:none; font:9px/1 "Space Mono"; font-weight:700; letter-spacing:1px; color:var(--pink); }
+  .pc.on s { color:var(--ink); margin-right:3px; }
+  .pc b { display:block; font:13px/1.1 Anton,Impact,sans-serif; font-weight:400; letter-spacing:1px; color:var(--lime); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .pc.on b { color:var(--ink); font-size:14px; }
+  .pc u { display:inline-block; width:10px; height:10px; border:1px solid var(--ink); vertical-align:-1px; margin-right:4px; }
+  .pc u.big { width:24px; height:12px; margin:0; border:2px solid var(--ink); }
+  .ptag { position:absolute; z-index:6; transform:translate(-50%,-50%); min-width:44px; height:44px; padding:0 2px; background:transparent; border:0;
+          cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .ptag span { font:12px/1 Anton,Impact,sans-serif; letter-spacing:1px; background:var(--ink); color:var(--lime); border:2px solid var(--lime);
+               padding:3px 6px; white-space:nowrap; box-shadow:2px 2px 0 var(--ink); }
+
+  .note { font-size:12px; color:var(--dim); margin-top:16px; width:322px; }
+  .note b { color:var(--lime); font-weight:400; }
+  .note em { color:var(--orange); font-style:normal; }
+  .meas { font-size:11px; color:#8d7bb0; margin-top:6px; width:322px; }
+  .try { display:flex; gap:8px; align-items:center; margin:4px 0 10px; font-size:12px; flex-wrap:wrap; }
+  .try span { width:92px; }
+  .try button { font:13px Anton,Impact; letter-spacing:1px; background:var(--raised); color:var(--text); border:2px solid var(--text); padding:3px 12px; cursor:pointer; }
+  .try button.on { background:var(--pink); color:var(--ink); }
+  table.cmp { border-collapse:collapse; margin-top:10px; max-width:1150px; }
+  table.cmp td, table.cmp th { border:1px solid #4b2a7a; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; color:var(--dim); }
+  table.cmp th { color:var(--text); }
+  table.cmp td.best { color:var(--lime); }
+  #err { color:var(--orange); }
+  /* back-done.html: the new controls */
+  .opt .sub { min-height:88px; }
+  .card .ctl { position:absolute; z-index:8; height:44px; font:14px Anton,Impact,sans-serif; letter-spacing:1px; cursor:pointer; padding:0 6px;
+               border:3px solid var(--ink); display:flex; align-items:center; justify-content:center; gap:4px; transition:opacity .15s; white-space:nowrap; }
+  .ctl.tl { left:6px; top:6px; }
+  .ctl.tr { right:6px; top:6px; }
+  .ctl.x { width:44px; font-size:20px; background:var(--text); color:var(--ink); box-shadow:3px 3px 0 var(--pink); }
+  .ctl.ok { width:60px; font-size:18px; background:var(--lime); color:var(--ink); box-shadow:3px 3px 0 var(--pink); }
+  .ctl.nav { width:84px; background:#47d1ff; color:var(--ink); box-shadow:3px 3px 0 var(--ink); }
+  .ctl.undo { width:84px; background:var(--ink); color:var(--lime); border-color:var(--lime); box-shadow:3px 3px 0 var(--ink); }
+  .ctl[hidden] { display:none; }
+  .sq { flex:none; width:52px; height:52px; padding:0; cursor:pointer; font:12px/1 Anton,Impact,sans-serif; letter-spacing:1px; display:flex; flex-direction:column;
+        align-items:center; justify-content:center; gap:3px; border:2px solid var(--text); box-shadow:3px 3px 0 var(--ink); }
+  .sq i { font-style:normal; font-size:18px; line-height:1; }
+  .sq.done2 { background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--text); }
+  .sq.undo2 { background:var(--ink); color:var(--lime); border-color:var(--lime); }
+  .sq.undo2:disabled { color:#5b4a7a; border-color:#5b4a7a; cursor:default; }
+  .pc.on s.all { color:var(--ink); background:var(--lime); padding:1px 4px; border:1px solid var(--ink); }
+  .toast.tag { top:52px; transform:translateX(-50%); font-size:13px; padding:2px 8px; border-width:2px; box-shadow:2px 2px 0 var(--pink); }
+  .shut { position:absolute; inset:0; z-index:20; background:var(--surface); display:none; flex-direction:column; align-items:center; justify-content:center;
+          gap:12px; padding:20px; text-align:center; }
+  .shut.on { display:flex; }
+  .shut h4 { font:24px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--lime); margin:0; }
+  .shut p { font-size:12px; margin:0; }
+  .shut .bars { width:220px; display:flex; flex-direction:column; gap:10px; }
+  .shut .bars i { display:block; height:10px; background:var(--raised); border:2px solid var(--dim); }
+  .shut button { font:16px Anton,Impact,sans-serif; letter-spacing:1px; background:var(--pink); color:var(--ink); border:3px solid var(--text); box-shadow:3px 3px 0 var(--text);
+                 height:44px; padding:0 16px; cursor:pointer; }
+  .sys { display:flex; gap:10px; align-items:center; margin-top:14px; width:322px; }
+  .sys button { flex:none; font:13px Anton,Impact,sans-serif; letter-spacing:1px; background:var(--raised); color:var(--text); border:2px solid var(--text); height:32px; padding:0 10px; cursor:pointer; }
+  .sys .log { font-size:11px; color:var(--lime); line-height:1.3; }
+  .tgt { font-size:11px; color:#8d7bb0; margin-top:6px; width:322px; }
+  .tgt b { color:var(--text); font-weight:400; }
+  table.cmp td.no { color:var(--orange); }
+</style>
+</head>
+<body>
+<h1>Head editor: BACK and DONE</h1>
+<p>Your question: <strong>are BACK and DONE on the head editor the best way?</strong> The full write-up is in <code>back-done.md</code> next to this page.
+Each card is the S2d editor you picked, at the real size on your phone: <strong>322 × 489 dp</strong>. The beard has its own colour (up / down on the beard, as you chose).
+Only the buttons that leave a part, undo it and close the editor change.</p>
+<p><strong>Try it with the mouse.</strong> Click a part, drag to change it, then try to get back to the whole lifter. Under each card, <strong>◁ PHONE BACK</strong> is the Android back gesture.
+Keys: arrows swipe, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> open beard, skin, hair, <kbd>Esc</kbd> is the phone back, <kbd>U</kbd> undoes, <kbd>Enter</kbd> closes.</p>
+<div id="err"></div>
+
+<div class="try"><span>Body:</span><button id="bM" class="on">MALE</button><button id="bF">FEMALE</button></div>
+<div class="try" id="clsRow"><span>Class:</span></div>
+<div class="try"><span>Reset:</span><button id="rLook">RESET ALL CARDS</button></div>
+
+<h2><b>1</b> · What goes wrong today</h2>
+<ul>
+  <li><strong>BACK throws your change away.</strong> Everywhere else in the app BACK means "go back, keep what I did" (setup steps, profile, the "finish workout?" box). Here it means undo. Someone who wants to see the whole lifter presses the only button they see, and loses the new hair. Nothing says it was undone.</li>
+  <li><strong>"Keep" has no button.</strong> To keep, you tap the empty background or pinch. <span id="keep">…</span></li>
+  <li><strong>The phone back does a third thing.</strong> In the profile it closes the whole head editor at once (and keeps). In the first setup it leaves the app.</li>
+  <li><strong>BACK sits in the far top corner</strong>, the hardest spot for a right thumb, and is 40 dp tall (under 44).</li>
+  <li><strong>DONE costs 52 dp</strong> of lifter in the profile, but every change is already live. In the setup there is no DONE in the card; the screen's DONE is far below it. Two flows, two layouts.</li>
+</ul>
+
+<h2><b>2</b> · Five ways to fix it</h2>
+<p>All five share: a small <strong>"✓ KEPT"</strong> tag when you leave a part you changed, and a big <strong>"UNDONE"</strong> when you undo (E has no undo). The first card, <strong>E</strong>, answers your question "do we need undo?". The phone back goes one step up and keeps: part → whole lifter → body card.
+A tap on another part, its tag or its chip still switches and keeps. The background tap and the pinch still keep.</p>
+<div class="row" id="opts"></div>
+
+<h2><b>3</b> · Do we need undo?</h2>
+<ul>
+  <li><strong>What undo gives:</strong> one tap back to the look you had when you opened the part, after many swipes.</li>
+  <li><strong>What you lose without it:</strong> after many swipes you count your way back. A swipe back undoes one swipe, and the peek shows the look before you let go. The far case is the hair: up to 4 style swipes and 6 colour swipes back, if you forgot where you were. On a new lifter there is no "before" worth going back to.</li>
+  <li><strong>What undo costs today:</strong> it is the only button on the zoomed view, and it throws work away when you only wanted to see the whole lifter.</li>
+  <li><strong>Answer:</strong> no, the head editor does not need undo. Drop it (card E). If you miss it later, add the UNDO plate of card B: it only shows after a change.</li>
+</ul>
+
+<h2><b>4</b> · Side by side</h2>
+<table class="cmp">
+  <tr><th></th><th>Today</th><th class="best">E · No undo</th><th>A · ✕ / ✓</th><th>B · BACK keeps + UNDO</th><th>C · One ladder, no DONE</th><th>D · All at the bottom</th></tr>
+  <tr><th>See the whole lifter and keep</th><td class="no">background tap or pinch (hidden)</td><td class="best">BACK (top left)</td><td>✓ (top right)</td><td>BACK (top left)</td><td>BACK (top left)</td><td>tap the open chip again</td></tr>
+  <tr><th>Undo the open part</th><td>BACK, and you leave the part</td><td class="best">none: swipe back</td><td>✕, and you leave the part</td><td>UNDO, you stay and see it</td><td>UNDO, you stay and see it</td><td>UNDO square, you stay</td></tr>
+  <tr><th>Undo shows only after a change</th><td>no</td><td class="best">no undo</td><td>no</td><td>yes</td><td>yes</td><td>yes (greyed before)</td></tr>
+  <tr><th>Close the editor</th><td>DONE 290 × 44 (profile)</td><td class="best">DONE 290 × 44</td><td>DONE 290 × 44</td><td>DONE 290 × 44</td><td>◀ BODY (top left, whole view)</td><td>DONE square 52 × 52</td></tr>
+  <tr><th>Lifter view height</th><td>349 dp</td><td class="best">349 dp</td><td>349 dp</td><td>349 dp</td><td>401 dp</td><td>401 dp</td></tr>
+  <tr><th>Same in setup and profile</th><td class="no">no</td><td class="best">no (DONE only in profile)</td><td class="no">no (DONE only in profile)</td><td>no (DONE only in profile)</td><td>yes</td><td>yes</td></tr>
+  <tr><th>Word means what it does</th><td class="no">BACK = undo</td><td class="best">yes</td><td>icons; ✕ can read "close the editor"</td><td>yes</td><td>yes</td><td>yes</td></tr>
+  <tr><th>Thumb</th><td class="no">top left</td><td class="best">top left (one button)</td><td class="no">two top corners</td><td>top left, top right</td><td>top left, top right</td><td>bottom row</td></tr>
+  <tr><th>Work in the app</th><td>—</td><td class="best">smallest: one line</td><td>small</td><td>small</td><td>medium (setup nav, tests)</td><td>medium (chips bar)</td></tr>
+</table>
+<p id="rec"><strong>Do we need undo? No.</strong> Every change is one swipe away from being swiped back, the peeks show the look you would get, and the chips show what each part is now. Undo only helps after many swipes, when you forgot where you started. That is rare with 6 to 12 looks a part.
+<strong>Recommended: E · No undo at all.</strong> BACK keeps and shows the whole lifter, like BACK everywhere else in the app. One line changes in the app (BACK stops undoing), and BACK grows to 44 dp. Nothing to learn, nothing to lose.
+<strong>Runner-up: B · BACK keeps + UNDO after a change</strong>, if you want a safety net for "I liked it better before". <strong>D · All at the bottom</strong> if you also want the 52 dp of DONE back and the buttons under your thumb.</p>
+
+<script type="module">
+import { init, pal, CW, CH, PAD, SKINS, HAIRS, STYLES, FACIAL, BODIES, INK, skinRamp, hairRamp, cell, STYLE, FACE, hairHex, hairName, skinHex }
+  from "../../../tools/art/lifter_looks_draw.mjs";
+const V = "B";
+const CLASSES = ["bruiser", "cablemancer", "paladin", "scrapper"];
+const HT = CH + PAD;
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("could not load " + src)); i.src = src; });
+const pixels = img => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const OUT = {};
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lookKey = look => [look.body, look.skin, look.hair, look.fhair, look.style, look.facial, look.cls].join("|");
+
+/* ---------- drawing: as swipe.html. The face layer (facial hair) now has its OWN colour id (look.fhair). ---------- */
+// owner: 0 nothing, 1 body (not skin), 2 skin, 3 outfit, 4 hair, 5 facial hair
+const CACHE = new Map();
+function drawLook(look){
+  const key = lookKey(look);
+  if (CACHE.has(key)) return CACHE.get(key);
+  const [ccx, ccy] = BODIES[look.body];
+  const C = cell(BODIES[look.body]), sk = skinRamp(V, look.skin), hr = hairRamp(V, look.hair), fr = hairRamp(V, look.fhair), P = pal();
+  const c = document.createElement("canvas"); c.width = CW; c.height = HT;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, HT), d = im.data, own = new Uint8Array(CW * HT);
+  const put = (x, y, col, o) => { const Y = y + PAD; if (x < 0 || x >= CW || Y < 0 || Y >= HT) return; const i = (Y * CW + x) * 4;
+    d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255; if (o) own[Y * CW + x] = o; };
+  for (let k = 0; k < CW * CH; k++){ const g = C.bg[k]; if (g < 0) continue; const q = C.bc[k] * 4;
+    put(k % CW, Math.floor(k / CW), g === 1 ? sk[C.bc[k]] : [P.data[q], P.data[q+1], P.data[q+2]], g === 1 ? 2 : 1); }
+  const under = (x, y) => { const i = ((y + PAD) * CW + x) * 4; return [d[i], d[i+1], d[i+2]]; };
+  const layer = (mp, o, ramp) => { for (const [k, p] of mp){ const x = ((k % CW) + CW) % CW, y = Math.floor(k / CW);
+    if (p.behind && k >= 0 && k < CW * CH && C.bg[k] >= 0) continue;
+    if (p.mix){ const a = under(x, y), b = ramp[p.mix[0]], w = p.mix[1]; put(x, y, a.map((v, j) => Math.round(v * (1 - w) + b[j] * w)), o); continue; }
+    put(x, y, p.ink ? INK : p.col ? p.col : ramp[p.t], o); } };
+  const outfit = () => { const O = OUT[look.cls]; if (!O) return;
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){ const i = ((ccy * CH + y) * O.width + ccx * CW + x) * 4, a = O.data[i+3] / 255;
+      if (!a) continue; const u = under(x, y); put(x, y, [0, 1, 2].map(j => Math.round(u[j] * (1 - a) + O.data[i+j] * a)), a > 0.5 ? 3 : 0); } };
+  const m = STYLE[look.style](C), split = b => new Map([...m].filter(([, p]) => !!p.behind === b));
+  layer(split(true), 4, hr); outfit(); layer(FACE[look.facial](C), 5, fr); layer(split(false), 4, hr);   // the face layer uses fr, the beard colour
+  ctx.putImageData(im, 0, 0);
+  const r = { cv: c, own }; CACHE.set(key, r); return r;
+}
+
+/* ---------- the parts ---------- */
+const FN = { none: "NO BEARD", stubble: "STUBBLE", moustache: "MOUSTACHE", goatee: "GOATEE", full: "FULL BEARD", long: "LONG BEARD" };
+const PART = {
+  facial: { ids: FACIAL, nm: id => FN[id] },
+  skin:   { ids: SKINS, nm: id => id.toUpperCase() },
+  hair:   { ids: HAIRS, nm: id => hairName(V, id).toUpperCase() },
+  fhair:  { ids: HAIRS, nm: id => hairName(V, id).toUpperCase() },
+  style:  { ids: STYLES, nm: id => id.toUpperCase() },
+};
+const FR = { whole: { r: 17, w: 34, h: 47 }, facial: { r: 15.5, w: 16, h: 12.5 }, skin: { r: 12.5, w: 24, h: 25 }, hair: { r: 8.5, w: 27, h: 30 } };
+const SW = 294, PX = 14, PY = 16, GAP = 4, ZOOM_MS = 300, SLIDE_MS = 190, STRIP_H = 76;
+const NAME = { facial: "BEARD", skin: "SKIN", hair: "HAIR" };
+
+function partAt(look, ix, iy){
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const at = (x, y) => (x < 0 || y < 0 || x >= CW || y >= HT) ? 0 : own[y * CW + x];
+  const kind = (x, y) => { const o = at(x, y), col = x / 2, row = (y - PAD) / 2;
+    if (o === 5) return "facial";
+    if (o !== 4 && Math.abs(col - C.cx / 2) <= 6.5 && row >= 11 && row <= 20.5) return "facial";   // the chin, beard or not
+    return o === 4 ? "hair" : o === 2 ? "skin" : null; };
+  const x0 = Math.floor(ix), y0 = Math.floor(iy);
+  for (let r = 0; r <= 3; r++){
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const k = kind(x0 + dx, y0 + dy); if (k) return k; } }
+  return null;
+}
+const SPOTS = new Map();
+function partSpots(look){ const key = lookKey(look); if (!SPOTS.has(key)) SPOTS.set(key, partSpots1(look)); return SPOTS.get(key); }
+function partSpots1(look){
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const bb = () => ({ x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0, sx: 0, sy: 0 });
+  const B = { hair: bb(), facial: bb(), skin: bb(), face: bb() };
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){
+    const k = partAt0(own, C, x, y); if (!k) continue; const kk = k === "skin" && (y - PAD) / 2 <= 11 && Math.abs(x - C.cx) <= 20 ? ["skin", "face"] : [k];
+    for (const q of kk){ const b = B[q];
+    b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.n++; b.sx += x; b.sy += y; } }
+  let best = null, bd = 1e9; const tx = C.L + (C.cx - C.L) * 0.45, ty = C.vy + 4 + PAD;
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){ if (partAt0(own, C, x, y) !== "skin" || (y - PAD) / 2 > 20) continue;
+    const dd = (x - tx) ** 2 + (y - ty) ** 2; if (dd < bd){ bd = dd; best = [x, y]; } }
+  return { B, rings: { hair: [B.hair.sx / B.hair.n, B.hair.sy / B.hair.n], facial: [C.cx, PAD + 2 * 16], skin: best } };
+}
+function partAt0(own, C, x, y){ const o = own[y * CW + x], col = x / 2, row = (y - PAD) / 2;
+  if (o === 5) return "facial"; if (o !== 4 && Math.abs(col - C.cx / 2) <= 6.5 && row >= 11 && row <= 20.5) return "facial";
+  return o === 4 ? "hair" : o === 2 ? "skin" : null; }
+
+/* ---------- one card = one phone ---------- */
+const START = { body: 1, skin: "fair", hair: "neon1", fhair: "neon1", style: "spikes", facial: "goatee", cls: "bruiser" };
+const CARDS = [];
+const newLook = (cd, body, cls) => ({ ...START, body, cls });   // the beard has its own colour (beard-colour.html, B1)
+/* what a swipe changes. The beard has a colour axis (up / down) only in B1 and B2, and only with a beard to colour. */
+function axes(cd){
+  if (!cd.focus) return {};
+  if (cd.focus === "hair") return { x: "style", y: "hair" };
+  if (cd.focus === "facial") return cd.look.facial !== "none" ? { x: "facial", y: "fhair" } : { x: "facial" };
+  return { x: cd.focus };
+}
+function target(cd){
+  const C = cell(BODIES[cd.look.body]), F = FR[cd.focus || "whole"], ax = axes(cd);
+  const base = cd.H0, sh = cd.bsw && cd.focus === "facial" ? base - STRIP_H - 8 : base;
+  const px = ax.x ? PX : 0, py = ax.y ? PY : 0, w = SW - 2 * px, h = sh - 2 * py;
+  const z = Math.min(w / (F.w * 2), h / (F.h * 2));
+  return { x: C.cx + 0.5, y: PAD + F.r * 2, lz: Math.log(z), px, py, sh, f: cd.focus ? 1 : 0 };
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function zoomTo(cd, ms = ZOOM_MS){ cd.anim = { from: { ...cd.cam }, to: target(cd), t0: performance.now(), ms }; }
+/* one change to a look. Hair colour moves the beard too while it matches. A beard colour of its own turns the match off. */
+function setKey(L, k, id){ const was = L[k]; L[k] = id;
+  if (k === "hair" && L.auto && !L.match && L.fhair === id) L.match = true;   // B2: the hair lands on the beard colour: they follow again
+  else if (k === "hair" && L.match) L.fhair = id; if (k === "fhair") L.match = !!L.auto && id === L.hair; }   // B2: swipe the beard back to the hair colour and it follows again
+const lookFor = (cd, slot) => { const ax = axes(cd), L = { ...cd.look };
+  const k = slot === "l" || slot === "r" ? ax.x : slot === "u" || slot === "d" ? ax.y : null;
+  if (k){ const ids = PART[k].ids, i = ids.indexOf(L[k]), dir = slot === "l" || slot === "u" ? -1 : 1; setKey(L, k, ids[(i + dir + ids.length) % ids.length]); }
+  return L; };
+function redraw(cd){
+  const ay = axes(cd).y;
+  for (const s in cd.box){ const b = cd.box[s], x = b.cv.getContext("2d"), L = lookFor(cd, s); x.clearRect(0, 0, CW, HT); x.drawImage(drawLook(L).cv, 0, 0);
+    if (b.cbar) b.cbar.style.background = hairHex(V, L[ay || "hair"]);
+    if (b.mask && cd.focus){ const m = b.mask.getContext("2d"); m.clearRect(0, 0, CW, HT); m.drawImage(maskFor(L, cd.focus), 0, 0); } }
+}
+const MASKS = new Map();
+function maskFor(look, part){
+  const key = lookKey(look) + "|" + part;
+  if (MASKS.has(key)) return MASKS.get(key);
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const c = document.createElement("canvas"); c.width = CW; c.height = HT;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, HT), d = im.data, A = 128;
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){ const i = y * CW + x;
+    if (!own[i] || partAt0(own, C, x, y) === part) continue; d[i*4] = 18; d[i*4+1] = 6; d[i*4+2] = 31; d[i*4+3] = A; }
+  ctx.putImageData(im, 0, 0); MASKS.set(key, c); return c;
+}
+function placeTags(cd){
+  const { x, y, lz, px, py, sh, f } = cd.cam, z = Math.exp(lz), S = partSpots(cd.look);
+  const drag = clamp(Math.max(Math.abs(cd.dx), Math.abs(cd.dy)) / 40, 0, 1);
+  for (const k of ["hair", "skin", "facial"]){ const t = cd.tags[k], p = S.rings[k];
+    if (!cd.focus || k === cd.focus || !p){ t.style.display = "none"; continue; }
+    let sx = SW / 2 + (p[0] - x) * z, sy = sh / 2 + (p[1] - y) * z, arr = "";
+    const x0 = px + 40, x1 = SW - px - 40, y0 = py + 26, y1 = sh - py - 44;
+    if (sy < y0){ sy = y0; arr = "▲ "; } else if (sy > y1){ sy = y1; arr = "▼ "; }
+    if (sx < x0){ sx = x0; arr = arr || "◀ "; } else if (sx > x1){ sx = x1; arr = arr || "▶ "; }
+    if (sy < 56 && (sx < 124 || (cd.tr && sx > SW - 124))) sy = 56;   // keep clear of the top buttons
+    t.style.display = ""; t.style.left = sx + "px"; t.style.top = sy + "px"; t.firstChild.textContent = arr + NAME[k];
+    t.style.opacity = f * (1 - drag); t.style.pointerEvents = f > 0.9 && drag < 0.2 ? "" : "none";
+  }
+}
+/* ---------- back-done.html: what each card does to leave a part, undo it and close ---------- */
+const changed = cd => !!cd.focus && !!cd.saved && JSON.stringify(cd.saved) !== JSON.stringify(cd.look);
+function apply(cd){
+  const { x, y, lz, px, py, sh, f } = cd.cam, z = Math.exp(lz), w = SW - 2 * px, h = sh - 2 * py;
+  cd.stage.style.height = sh + "px";
+  cd.strip.style.transform = `translate(${cd.dx}px,${cd.dy}px)`;
+  const pos = { c: [px, py], l: [px - GAP - w, py], r: [px + w + GAP, py], u: [px, py - GAP - h], d: [px, py + h + GAP] };
+  const pX = clamp(cd.dx / (w + GAP), -1, 1), pY = clamp(cd.dy / (h + GAP), -1, 1);
+  for (const s in cd.box){
+    const b = cd.box[s], [L, T] = pos[s], show = s === "c" || ((s === "l" || s === "r") ? px > 0.5 : py > 0.5);
+    b.el.style.display = show ? "" : "none"; if (!show) continue;
+    Object.assign(b.el.style, { left: L + "px", top: T + "px", width: w + "px", height: h + "px" });
+    let ox = 0, oy = 0, p = 0;
+    if (s === "l"){ p = clamp(pX, 0, 1); ox = (w / 2 - (px - GAP) / 2) * (1 - p); }
+    if (s === "r"){ p = clamp(-pX, 0, 1); ox = -(w / 2 - (px - GAP) / 2) * (1 - p); }
+    if (s === "u"){ p = clamp(pY, 0, 1); oy = (h / 2 - (py - GAP) / 2) * (1 - p); }
+    if (s === "d"){ p = clamp(-pY, 0, 1); oy = -(h / 2 - (py - GAP) / 2) * (1 - p); }
+    const cs = { width: CW * z + "px", height: HT * z + "px", transform: `translate(${Math.round(w / 2 - x * z + ox)}px,${Math.round(h / 2 - y * z + oy)}px)` };
+    Object.assign(b.cv.style, cs);
+    if (b.mask){ Object.assign(b.mask.style, cs); b.mask.style.opacity = f; }
+    if (b.dim) b.dim.style.opacity = 0.5 * (1 - p);
+    if (b.cbar) b.cbar.style.opacity = 1 - p;
+    if (b.sel) b.sel.style.opacity = f * (1 - Math.max(Math.abs(pX), Math.abs(pY)));
+  }
+  // the controls on the lifter view: zoom controls fade in with the zoom
+  const fade = (b, o) => { if (!b) return; b.style.opacity = o; b.style.pointerEvents = o > 0.5 ? "" : "none"; };
+  if (cd.mode === "ladder") fade(cd.tl, 1); else fade(cd.tl, f);
+  fade(cd.tr, cd.mode === "pair" ? f : f * (changed(cd) ? 1 : 0));
+  placeRings(cd); placeTags(cd);
+}
+function placeRings(cd){
+  const show = !cd.focus && cd.cam.f < 0.05;
+  cd.hints.style.display = show ? "" : "none"; if (!show) return;
+  const { x, y, lz } = cd.cam, z = Math.exp(lz), S = partSpots(cd.look);
+  for (const k of ["hair", "skin", "facial"]){ const r = cd.rings[k], p = S.rings[k]; if (!p){ r.style.display = "none"; continue; }
+    r.style.display = ""; r.style.left = SW / 2 + (p[0] - x) * z + "px"; r.style.top = cd.cam.sh / 2 + (p[1] - y) * z + "px"; }
+}
+function showSwipeHint(cd){
+  const ax = axes(cd), none = cd.look.facial === "none";
+  cd.swh.style.display = cd.focus ? "" : "none";
+  cd.swh.lastChild.textContent = cd.focus === "hair" ? "← → STYLE · ↑ ↓ COLOUR"
+    : cd.focus === "facial" ? (none ? "SWIPE ← → · PICK A BEARD TO COLOUR IT" : "← → BEARD · ↑ ↓ COLOUR") : "SWIPE ← →";
+}
+
+/* ---------- actions ---------- */
+function log(cd, s){ cd.log.textContent = s; }
+function focus(cd, part){
+  const first = !cd.tapped; cd.tapped = true;
+  const prev = cd.focus;
+  if (cd.slide){ cd.slide = null; cd.dx = cd.dy = 0; }
+  if (prev && prev !== part && changed(cd)) toast(cd, "✓ " + NAME[prev] + " KEPT", "", true);
+  if (!cd.focus || prev !== part) cd.saved = { ...cd.look };          // UNDO puts this back; a switch keeps the last part
+  cd.sw = prev && prev !== part ? prev : null;
+  cd.focus = part;
+  redraw(cd); zoomTo(cd); ui(cd);
+  if (prev && prev !== part) log(cd, `Switched to ${NAME[part]}. ${NAME[prev]} kept.`); else if (!prev) log(cd, `Opened ${NAME[part]}.`);
+  if (!cd.swiped && (first || !cd.nudged)){ cd.nudged = true; cd.nudge = { t0: performance.now() + ZOOM_MS + 150 }; }
+}
+/* leave the part, keep the change: the whole lifter */
+function keep(cd, how){
+  if (!cd.focus) return;
+  const part = cd.focus, ch = changed(cd);
+  if (ch) toast(cd, "✓ " + NAME[part] + " KEPT", "", true);
+  cd.focus = null; cd.nudge = null; zoomTo(cd); ui(cd);
+  log(cd, `${how}: whole lifter. ${NAME[part]} ${ch ? "kept" : "not changed"}.`);
+}
+/* put the open part back as it was when you opened it. stay: keep the zoom (B, C, D); else the whole lifter (A) */
+function undoPart(cd, stay, how){
+  if (!cd.focus) return;
+  const part = cd.focus, ch = changed(cd);
+  if (ch){ cd.look = { ...cd.saved }; redraw(cd); toast(cd, "UNDONE", NAME[part] + " as it was"); }
+  if (!stay){ cd.focus = null; cd.nudge = null; zoomTo(cd); }
+  else if (ch && part === "facial") zoomTo(cd, 200);                  // a beard back to "none" drops the colour axis
+  ui(cd);
+  log(cd, `${how}: ${NAME[part]} ${ch ? "undone" : "had no change"}${stay ? ", still open" : ", whole lifter"}.`);
+}
+function closeEditor(cd, how){
+  if (cd.focus && changed(cd)) toast(cd, "✓ " + NAME[cd.focus] + " KEPT", "", true);
+  cd.focus = null; cd.nudge = null; cd.slide = null; cd.dx = cd.dy = 0; zoomTo(cd, 1); ui(cd);
+  cd.shut.classList.add("on");
+  log(cd, `${how}: the head editor closed. Look kept.`);
+}
+function reopen(cd){ cd.shut.classList.remove("on"); log(cd, "Head editor open again."); }
+/* the Android back gesture: one step up, and it keeps (all five cards) */
+function phoneBack(cd){
+  if (cd.shut.classList.contains("on")) return log(cd, "◁ PHONE BACK: on the body card it would close the profile (not shown).");
+  if (cd.focus) return keep(cd, "◁ PHONE BACK");
+  closeEditor(cd, "◁ PHONE BACK");
+}
+function toast(cd, big, small, tag = false){
+  cd.toast.classList.toggle("tag", tag);
+  cd.toast.innerHTML = big + (small ? "<small>" + small + "</small>" : ""); cd.toast.style.opacity = 1;
+  clearTimeout(cd.toastT); cd.toastT = setTimeout(() => cd.toast.style.opacity = 0, tag ? 750 : 900);
+}
+function slideStep(cd, axis, dir){
+  const ax = axes(cd); if (!ax[axis] || cd.slide) return;
+  const { px, py, sh } = cd.cam, size = axis === "x" ? SW - 2 * px + GAP : sh - 2 * py + GAP;
+  cd.nudge = null;
+  cd.slide = { axis, from: axis === "x" ? cd.dx : cd.dy, to: -dir * size, dir, t0: performance.now(), ms: SLIDE_MS };
+}
+function snapBack(cd, axis){ cd.slide = { axis, from: axis === "x" ? cd.dx : cd.dy, to: 0, dir: 0, t0: performance.now(), ms: 150 }; }
+function commit(cd, axis, dir){
+  const k = axes(cd)[axis]; if (!k){ cd.dx = cd.dy = 0; return; }
+  const ids = PART[k].ids, i = ids.indexOf(cd.look[k]);
+  setKey(cd.look, k, ids[(i + dir + ids.length) % ids.length]); cd.swiped = true; cd.dx = cd.dy = 0;
+  redraw(cd); ui(cd);
+  if (cd.focus === "facial") zoomTo(cd, 200);
+}
+
+/* ---------- the chips bar and the controls ---------- */
+const beardHex = L => L.facial === "none" ? null : hairHex(V, L.fhair);
+function chipHTML(cd, k, L, on, any){
+  const sw = k === "skin" ? skinHex(V, L.skin) : k === "hair" ? hairHex(V, L.hair) : beardHex(L);
+  const val = k === "facial" ? FN[L.facial] : k === "skin" ? L.skin.toUpperCase() : PART.style.nm(L.style);
+  if (!on && any) return `<s>${NAME[k]}</s>` + (sw ? `<u class="big" style="background:${sw}"></u>` : `<b>NONE</b>`);
+  if (!on) return `<s>${NAME[k]}</s><b>${sw ? `<u style="background:${sw}"></u>` : ""}${val}</b>`;
+  const top = cd.mode === "bottom" ? `<s class="all">▲ SEE ALL</s>` : "";      // D: the open chip, tapped again, shows the whole lifter
+  if (k === "hair") return top + `<b>${PART.style.nm(L.style)}</b><b><u style="background:${sw}"></u>${PART.hair.nm(L.hair)}</b>`;
+  return top + `<b>${sw ? `<u style="background:${sw}"></u>` : ""}${val}</b>`;
+}
+function ui(cd){
+  const L = cd.look, f = cd.focus, sw = cd.sw; cd.sw = null;
+  for (const k of ["facial", "skin", "hair"]){
+    const c = cd.chips[k], on = f === k;
+    c.classList.toggle("on", on); c.innerHTML = chipHTML(cd, k, L, on, !!f); c.setAttribute("aria-pressed", on);
+    if (on && sw) c.animate([{ transform: "translateY(-8px) scale(1.04)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  if (cd.mode === "ladder"){                                           // C: one button, one step up
+    cd.tl.innerHTML = f ? "◀ BACK" : "◀ BODY"; cd.tl.setAttribute("aria-label", f ? "Back to the whole lifter, keep" : "Close the head editor");
+  }
+  if (cd.sq){                                                          // D: DONE in the whole view, UNDO in a part
+    const u = !!f;
+    cd.sq.className = "sq " + (u ? "undo2" : "done2");
+    cd.sq.innerHTML = u ? "<i>⟲</i>UNDO" : "<i>✓</i>DONE";
+    cd.sq.disabled = u && !changed(cd);
+    cd.sq.setAttribute("aria-label", u ? "Undo this part" : "Done, close the head editor");
+  }
+  showSwipeHint(cd);
+}
+
+/* ---------- pointer, keys, wheel ---------- */
+function bindStage(cd){
+  const st = cd.stage;
+  st.addEventListener("pointerdown", e => {
+    if (e.target.closest("button") || cd.slide) return;
+    cd.pt = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, v: 0 };
+    try { st.setPointerCapture(e.pointerId); } catch (_) {}
+    cd.el.focus({ preventScroll: true });
+  });
+  st.addEventListener("pointermove", e => {
+    const p = cd.pt; if (!p || p.id !== e.pointerId) return;
+    const ddx = e.clientX - p.x0, ddy = e.clientY - p.y0, ax = axes(cd);
+    const slant = ax.x && ax.y && Math.max(Math.abs(ddx), Math.abs(ddy)) < 1.6 * Math.min(Math.abs(ddx), Math.abs(ddy)) && Math.hypot(ddx, ddy) < 30;
+    if (!p.axis && Math.hypot(ddx, ddy) > 8 && !slant){
+      p.axis = Math.abs(ddx) >= Math.abs(ddy) ? (ax.x ? "x" : ax.y ? "y" : "none") : (ax.y ? "y" : ax.x ? "x" : "none");
+      cd.nudge = null; cd.dx = cd.dy = 0;
+    }
+    const { px, py, sh } = cd.cam;
+    if (p.axis === "x"){ const m = SW - 2 * px + GAP; cd.dx = clamp(ddx, -m, m); p.v = (e.clientX - p.lx) / Math.max(1, e.timeStamp - p.lt); }
+    if (p.axis === "y"){ const m = sh - 2 * py + GAP; cd.dy = clamp(ddy, -m, m); p.v = (e.clientY - p.ly) / Math.max(1, e.timeStamp - p.lt); }
+    p.lx = e.clientX; p.ly = e.clientY; p.lt = e.timeStamp;
+  });
+  const end = (e, cancel) => {
+    const p = cd.pt; if (!p || p.id !== e.pointerId) return; cd.pt = null;
+    if (!p.axis){ if (!cancel && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) <= 8) tap(cd, e); return; }
+    if (p.axis === "none") return;
+    const d = p.axis === "x" ? cd.dx : cd.dy, size = p.axis === "x" ? SW - 2 * cd.cam.px : cd.cam.sh - 2 * cd.cam.py;
+    if (!cancel && (Math.abs(d) > size * 0.22 || (Math.abs(p.v) > 0.45 && Math.sign(p.v) === Math.sign(d) && Math.abs(d) > 12)))
+      slideStep(cd, p.axis, d < 0 ? 1 : -1);
+    else snapBack(cd, p.axis);
+  };
+  st.addEventListener("pointerup", e => end(e, false));
+  st.addEventListener("pointercancel", e => end(e, true));
+  st.addEventListener("wheel", e => { if (cd.focus && e.deltaY > 0){ e.preventDefault(); keep(cd, "Pinch"); } }, { passive: false });
+  cd.el.addEventListener("keydown", e => {
+    const k = e.key, ax = axes(cd);
+    if (k === "ArrowLeft" || k === "ArrowRight"){ e.preventDefault(); if (ax.x) slideStep(cd, "x", k === "ArrowRight" ? 1 : -1); }
+    else if (k === "ArrowUp" || k === "ArrowDown"){ e.preventDefault(); if (ax.y) slideStep(cd, "y", k === "ArrowDown" ? 1 : -1); }
+    else if (k === "Escape" || k === "Backspace"){ e.preventDefault(); phoneBack(cd); }
+    else if (k === "u" || k === "U"){ if (cd.focus && cd.mode !== "none") undoPart(cd, cd.mode !== "pair", "U key"); }
+    else if (k === "1") focus(cd, "facial"); else if (k === "2") focus(cd, "skin"); else if (k === "3") focus(cd, "hair");
+    else if (k === "Enter") closeEditor(cd, "Enter");
+  });
+}
+/* where a tap on the view goes: "l" "r" "u" "d" a neighbour, a part, or null (the empty background: keep) */
+function tapKind(cd, sx, sy, cam = cd.cam, focusPart = cd.focus){
+  const { x, y, px, py, sh, lz } = cam, z = Math.exp(lz), w = SW - 2 * px, h = sh - 2 * py, ax = axes({ ...cd, focus: focusPart });
+  if (focusPart){
+    const ex = Math.max(px, 36), ey = Math.max(py, 36);
+    if (ax.x && sx < ex) return "l";
+    if (ax.x && sx > SW - ex) return "r";
+    if (ax.y && sy < ey && sx > 84) return "u";
+    if (ax.y && sy > sh - ey) return "d";
+  }
+  const ix = (sx - px - (w / 2 - x * z)) / z, iy = (sy - py - (h / 2 - y * z)) / z;
+  return partAt(cd.look, ix, iy);
+}
+function tap(cd, e){
+  const r = cd.stage.getBoundingClientRect(), k = tapKind(cd, e.clientX - r.left, e.clientY - r.top);
+  if (k === "l") return slideStep(cd, "x", -1); if (k === "r") return slideStep(cd, "x", 1);
+  if (k === "u") return slideStep(cd, "y", -1); if (k === "d") return slideStep(cd, "y", 1);
+  if (!k){ if (cd.focus) keep(cd, "Background tap"); return; }
+  if (k === cd.focus) return;
+  focus(cd, k);
+}
+/* today's card (stage 349 dp, BACK 76 x 40 at the top left): how much of a zoomed view is empty background that keeps */
+function keepArea(cd){
+  const out = {}, H = 461 - 44 - 16 - 52;
+  for (const part of ["facial", "skin", "hair"]){
+    const T = target({ ...cd, H0: H, focus: part }); let n = 0, k = 0;
+    for (let sy = 1; sy < T.sh; sy += 2) for (let sx = 1; sx < SW; sx += 2){
+      n++; if (sx < 82 && sy < 46) continue;                           // under BACK
+      if (tapKind(cd, sx, sy, T, part) === null) k++; }
+    out[part] = Math.round(100 * k / n);
+  }
+  return out;
+}
+
+/* ---------- the animation clock ---------- */
+function tick(now){
+  for (const cd of CARDS){
+    if (cd.anim){ const a = cd.anim, t = clamp((now - a.t0) / a.ms, 0, 1), e = ease(t);
+      for (const k in a.to) cd.cam[k] = a.from[k] + (a.to[k] - a.from[k]) * e;
+      if (t >= 1) cd.anim = null; }
+    if (cd.slide){ const s = cd.slide, t = clamp((now - s.t0) / s.ms, 0, 1), v = s.from + (s.to - s.from) * (1 - Math.pow(1 - t, 3));
+      if (s.axis === "x") cd.dx = v; else cd.dy = v;
+      if (t >= 1){ cd.slide = null; if (s.dir) commit(cd, s.axis, s.dir); else cd.dx = cd.dy = 0; } }
+    if (cd.nudge && !cd.pt && !cd.slide && !cd.anim){ const t = now - cd.nudge.t0;
+      if (t > 0){ const ax = axes(cd), a = ax.y && t > 900 ? "y" : "x", tt = a === "y" ? t - 900 : t;
+        const v = -24 * Math.sin(Math.PI * tt / 450);
+        if (a === "x"){ cd.dx = t < 900 ? v : 0; } else cd.dy = tt < 900 ? v : 0;
+        if (t >= (ax.y ? 1800 : 900)){ cd.dx = cd.dy = 0; cd.nudge = null; } } }
+    apply(cd);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- build ---------- */
+const VERS = [
+  { v: "E", mode: "none", title: "No undo at all",
+    sub: "BACK (top left) keeps and shows the whole lifter. There is no undo and no cancel: to go back, swipe back. DONE as today. The chips and the peeks show where you are.",
+    note: "<b>Good:</b> the fewest controls and nothing to learn. BACK can't lose work, and it means what it means in the rest of the app. One swipe back undoes one swipe, and the peek shows what you will get. <em>Not good:</em> after many swipes on two axes (hair: 8 styles, 12 colours) you must remember where you started. No one-tap way back to the look you had when you opened the part.",
+    targets: "<b>BACK 84 × 44</b> (today 76 × 40), DONE 290 × 44, chips 52 tall. Lifter view 294 × 349." },
+  { v: "A", mode: "pair", title: "✕ / ✓, like a photo editor",
+    sub: "In a part: ✕ at the top left undoes it and shows the whole lifter. ✓ at the top right keeps it and shows the whole lifter. DONE stays under the chips.",
+    note: "<b>Good:</b> keep and undo both have a button, side by side, like crop in a photo app. Nothing is hidden. <em>Not good:</em> two buttons on the lifter, both in the top corners, far from the thumb. ✕ often means \"close\", so people may fear it closes the editor. ✕ shows even when there is nothing to undo. Setup and profile still differ (DONE only in the profile).",
+    targets: "<b>✕ 44 × 44</b>, <b>✓ 60 × 44</b> (top corners), DONE 290 × 44, chips 52 tall. Lifter view 294 × 349." },
+  { v: "B", mode: "undo", title: "BACK keeps, UNDO shows after a change",
+    sub: "BACK (top left) keeps the change and shows the whole lifter, like BACK everywhere else in the app. An UNDO plate shows at the top right only once you changed the part. You stay zoomed and see it go back.",
+    note: "<b>Good:</b> each word does what it says. BACK can't lose your work. UNDO is only there when there is something to undo, and you see the result. The app already has an UNDO plate (the workout). Small change: the same buttons, one new. <em>Not good:</em> both in the top corners, far from the thumb. DONE still costs 52 dp, and setup and profile still differ.",
+    targets: "<b>BACK 84 × 44</b> (today 76 × 40), <b>UNDO 84 × 44</b> (only after a change), DONE 290 × 44, chips 52 tall. Lifter view 294 × 349." },
+  { v: "C", mode: "ladder", title: "One ladder, no DONE",
+    sub: "One button at the top left, always there. In a part it says ◀ BACK (whole lifter, keep). In the whole view it says ◀ BODY and closes the editor. The phone back does the same. UNDO as in B. No DONE: every change is already saved.",
+    note: "<b>Good:</b> one way out, one step at a time, the same as the phone back. The lifter gets the 52 dp of DONE. The same card in setup and in the profile. <em>Not good:</em> no DONE feels unsure to some people (\"is it saved?\"). In the setup, ◀ BODY and the screen's DONE both close the head. Still top corners.",
+    targets: "<b>◀ BACK / ◀ BODY 84 × 44</b>, <b>UNDO 84 × 44</b> (only after a change), chips 52 tall. Lifter view 294 × 401 (+52)." },
+  { v: "D", mode: "bottom", title: "All at the bottom",
+    sub: "Nothing on the lifter. A square at the end of the chips: DONE in the whole view, UNDO in a part (grey until you change something). Tap the open chip again to see the whole lifter. No DONE row.",
+    note: "<b>Good:</b> every control is in the bottom row, under the thumb. The lifter is 52 dp taller and nothing covers the hair. The same card in setup and profile. <em>Not good:</em> one square that is DONE or UNDO is new to learn, and DONE is gone while a part is open (BACK or a tap first). \"Tap the open chip to see all\" needs its small ▲ SEE ALL label. The chips are narrower.",
+    targets: "<b>DONE / UNDO square 52 × 52</b>, chips 52 tall (whole view 74 wide; open 134, others 45). Lifter view 294 × 401 (+52)." },
+];
+function build(V0){
+  const bottomRow = V0.mode === "pair" || V0.mode === "undo" || V0.mode === "none";
+  const cd = { ...V0, focus: null, dx: 0, dy: 0, tapped: false, swiped: false, nudged: false, H0: 461 - 52 - 8 - (bottomRow ? 44 + 8 : 0) };
+  cd.look = newLook(cd, START.body, START.cls);
+  const o = el("div", "opt"); o.appendChild(el("h3", "", `<i>${V0.v}</i> · ${V0.title}`)); o.appendChild(el("div", "sub", V0.sub));
+  const card = el("div", "card"); card.tabIndex = 0; card.dataset.v = V0.v; cd.el = card;
+  const st = el("div", "stage"); st.style.height = cd.H0 + "px"; cd.stage = st;
+  const strip = el("div", "strip"); cd.strip = strip; st.appendChild(strip);
+  cd.box = {};
+  for (const s of ["l", "r", "u", "d", "c"]){
+    const b = el("div", "box"), cv = el("canvas"); cv.width = CW; cv.height = HT; b.appendChild(cv);
+    const B = { el: b, cv, mask: el("canvas") }; B.mask.width = CW; B.mask.height = HT; b.appendChild(B.mask);
+    if (s !== "c"){ B.dim = el("div", "dim"); b.appendChild(B.dim); if (s === "u" || s === "d"){ B.cbar = el("div", "cbar"); b.appendChild(B.cbar); } } else { B.sel = el("div", "sel"); b.appendChild(B.sel); }
+    b.dataset.slot = s; strip.appendChild(b); cd.box[s] = B;
+  }
+  const btn = (cls, html, label, fn) => { const b = el("button", "ctl " + cls, html); b.setAttribute("aria-label", label); b.onclick = fn; st.appendChild(b); return b; };
+  if (cd.mode === "pair"){
+    cd.tl = btn("tl x", "✕", "Undo this part", () => undoPart(cd, false, "✕"));
+    cd.tr = btn("tr ok", "✓ OK", "Keep this part", () => keep(cd, "✓"));
+  } else if (cd.mode === "undo"){
+    cd.tl = btn("tl nav", "◀ BACK", "Back to the whole lifter, keep", () => keep(cd, "BACK"));
+    cd.tr = btn("tr undo", "⟲ UNDO", "Undo this part", () => undoPart(cd, true, "UNDO"));
+  } else if (cd.mode === "none"){
+    cd.tl = btn("tl nav", "◀ BACK", "Back to the whole lifter, keep", () => keep(cd, "BACK"));
+  } else if (cd.mode === "ladder"){
+    cd.tl = btn("tl nav", "◀ BACK", "", () => cd.focus ? keep(cd, "◀ BACK") : closeEditor(cd, "◀ BODY"));
+    cd.tr = btn("tr undo", "⟲ UNDO", "Undo this part", () => undoPart(cd, true, "UNDO"));
+  }
+  cd.hints = el("div", "hints"); cd.rings = {};
+  for (const [k, lab] of [["hair", "HAIR"], ["skin", "SKIN"], ["facial", "BEARD"]]){ const r = el("div", "ring" + (k === "hair" ? " up" : ""), `<b>${lab}</b>`); cd.hints.appendChild(r); cd.rings[k] = r; }
+  st.appendChild(cd.hints);
+  cd.swh = el("div", "swh", `<span class="finger"></span><span>SWIPE ← →</span>`); st.appendChild(cd.swh);
+  cd.toast = el("div", "toast", ""); st.appendChild(cd.toast);
+  cd.tags = {};
+  for (const k of ["hair", "skin", "facial"]){ const t = el("button", "ptag", `<span>${NAME[k]}</span>`); t.dataset.part = k; t.style.display = "none";
+    t.onclick = () => focus(cd, k); st.appendChild(t); cd.tags[k] = t; }
+  st.appendChild(el("div", "frame"));
+  const nb = el("div", "pbar"); cd.chips = {};
+  for (const k of ["facial", "skin", "hair"]){ const c = el("button", "pc"); c.dataset.part = k;
+    c.onclick = () => { if (cd.focus !== k) focus(cd, k); else if (cd.mode === "bottom") keep(cd, "Open chip"); }; nb.appendChild(c); cd.chips[k] = c; }
+  if (cd.mode === "bottom"){ cd.sq = el("button", "sq"); cd.sq.onclick = () => cd.focus ? undoPart(cd, true, "UNDO") : closeEditor(cd, "DONE"); nb.appendChild(cd.sq); }
+  card.append(st, nb);
+  if (bottomRow){ const dn = el("button", "done", "DONE"); dn.onclick = () => closeEditor(cd, "DONE"); card.append(dn); }
+  cd.shut = el("div", "shut", `<h4>BODY CARD</h4><p>The head editor closed. You are back on the body card with the sliders. Your look is kept.</p><div class="bars"><i></i><i></i><i></i></div>`);
+  const again = el("button", "", "TAP THE HEAD AGAIN"); again.onclick = () => reopen(cd); cd.shut.appendChild(again); card.appendChild(cd.shut);
+  o.appendChild(card);
+  const sys = el("div", "sys"), pb = el("button", "", "◁ PHONE BACK"); pb.onclick = () => phoneBack(cd); cd.log = el("div", "log", "Click a part to start.");
+  sys.append(pb, cd.log); o.appendChild(sys);
+  o.appendChild(el("div", "note", V0.note)); o.appendChild(el("div", "tgt", "Touch targets in dp: " + V0.targets));
+  cd.cam = target(cd);
+  bindStage(cd); CARDS.push(cd); redraw(cd); ui(cd);
+  return o;
+}
+
+(async () => {
+  try {
+    const A = "../../../assets/body/index/";
+    const [b, bd, p, ...outs] = await Promise.all([...["body.png", "beard.png", "palette.png"].map(f => A + f),
+      ...CLASSES.map(c => `../../../assets/outfits/${c}.png`)].map(f => loadImg(f).then(pixels)));
+    init(b, bd, p); CLASSES.forEach((c, i) => OUT[c] = outs[i]);
+    const host = document.getElementById("opts");
+    for (const V0 of VERS) host.appendChild(build(V0));
+    const everyone = fn => { for (const cd of CARDS){ fn(cd); cd.cam = cd.anim ? cd.cam : target(cd); redraw(cd); ui(cd); } };
+    const pick = bm => { document.getElementById("bM").className = bm ? "on" : ""; document.getElementById("bF").className = bm ? "" : "on";
+      everyone(cd => cd.look.body = bm ? 1 : 6); };
+    document.getElementById("bM").onclick = () => pick(true);
+    document.getElementById("bF").onclick = () => pick(false);
+    const cr = document.getElementById("clsRow");
+    for (const c of [...CLASSES, "none"]){ const bt = el("button", c === START.cls ? "on" : "", c.toUpperCase()); bt.dataset.c = c;
+      bt.onclick = () => { everyone(cd => cd.look.cls = c); cr.querySelectorAll("button").forEach(x => x.className = x.dataset.c === c ? "on" : ""); }; cr.appendChild(bt); }
+    document.getElementById("rLook").onclick = () => everyone(cd => { cd.look = newLook(cd, cd.look.body, cd.look.cls); cd.tapped = cd.swiped = cd.nudged = false;
+      cd.focus = null; cd.anim = null; cd.shut.classList.remove("on"); log(cd, "Click a part to start."); });
+    const K = keepArea(CARDS[0]);
+    document.getElementById("keep").textContent = `Measured on today's card: in a zoomed part, the empty background that keeps is only ${K.facial}% of the view on the beard, ${K.skin}% on the skin and ${K.hair}% on the hair. The rest is the part, another part (which switches) or an edge zone (which steps to the next look).`;
+    await document.fonts.ready;
+    requestAnimationFrame(tick);
+    window.__cards = CARDS; window.__keepArea = keepArea; window.__ready = true;
+  } catch (e) { document.getElementById("err").textContent = "Error: " + e.message + " (open through the repo server, http://localhost:8139/docs/moodboard/head-editor/back-done.html)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

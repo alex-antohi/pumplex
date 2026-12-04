@@ -207,8 +207,12 @@ Future<void> _setup(WidgetTester t) async {
   await shot(t, 'create-edited');
   await _tap(t, _k('creator-head'), 30);
   await shot(t, 'head');
-  await _tap(t, _k('look-hair-blonde'), 6);
-  await _tap(t, _k('look-facial-beard'), 6);
+  // The head editor (D174): the hair, two colours on (blonde), one style back (pigtails).
+  await _tap(t, _k('head-chip-hair'), 10);
+  for (final by in const [Offset(0, -200), Offset(0, -200), Offset(0, -200), Offset(150, 0), Offset(150, 0)]) {
+    await t.dragFrom(t.getCenter(_k('head-stage')), by);
+    await _frames(t, 10);
+  }
   await shot(t, 'head-edited');
   await _tap(t, _text('nav.done'), 30);
   await _tap(t, _text('nav.nextClass'), 30);

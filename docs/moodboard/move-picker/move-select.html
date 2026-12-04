@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX: MOVE SELECT, all moves on one screen (proposal, not built)</title>
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Bold.ttf); font-weight: 700; }
+:root { --night:#1A0B3B; --bg:#140a2e; --panel:#1f1140; --chalk:#fff; --lime:#C6FF3D; --orange:#FFA033; --pink:#FF5FB0; --sky:#3FD2FF; --violet:#A070FF; --quiet:#9a8fb5; --pit:#0c0620; }
+* { box-sizing: border-box; }
+body { margin:0; background:#0c0620; color:#e9e4f5; font:14px/1.5 "Space Mono", monospace; padding:24px; }
+h1, h2, h3 { font-family: Anton, sans-serif; font-weight:400; letter-spacing:.5px; margin:0 0 8px; }
+h1 { font-size:34px; color:var(--lime); }
+h2 { font-size:24px; color:var(--orange); margin-top:36px; }
+h3 { font-size:17px; color:var(--chalk); }
+p { max-width:860px; margin:6px 0; }
+a { color:var(--sky); }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+.col { width:360px; }
+.cap { color:var(--quiet); font-size:12px; margin-top:6px; max-width:360px; }
+table { border-collapse:collapse; max-width:1040px; margin-top:8px; }
+td, th { border:1px solid #3a2a66; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; }
+th { color:var(--lime); font-weight:700; }
+ul { max-width:860px; padding-left:20px; margin:6px 0; }
+li { margin:4px 0; }
+.tabs button { font:700 12px "Space Mono", monospace; background:var(--night); color:var(--chalk); border:2px solid var(--chalk); padding:6px 10px; cursor:pointer; margin:0 6px 8px 0; }
+.tabs button.on { background:var(--lime); color:var(--night); }
+.ico { width:20px; height:20px; background:var(--chalk); -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; display:inline-block; image-rendering:pixelated; }
+img.px { image-rendering:pixelated; display:block; }
+.steps { counter-reset:s; list-style:none; padding:0; margin:0; }
+.steps li { counter-increment:s; position:relative; padding-left:34px; margin:0 0 12px; font-size:13px; }
+.steps li::before { content:counter(s); position:absolute; left:0; top:0; width:24px; height:24px; background:var(--lime); color:var(--night); font-family:Anton; font-size:15px; text-align:center; line-height:24px; }
+
+/* ---- phone (same chrome as index.html, width and height set per phone) ---- */
+.phone { width:360px; height:780px; position:relative; overflow:hidden; background:var(--bg); outline:3px solid #2b1a55; flex:none; }
+.phone img.shot { width:360px; display:block; }
+.hdr { position:absolute; left:0; top:0; right:0; height:140px; overflow:hidden; }
+.hdr img { width:100%; display:block; }
+.sheet { position:absolute; left:0; top:140px; right:0; bottom:0; background:var(--bg); border-top:3px solid var(--chalk); display:flex; flex-direction:column; }
+.sheet .ttl { font-family:Anton; font-size:26px; letter-spacing:2px; color:var(--chalk); padding:4px 16px 0; line-height:36px; height:42px; flex:none; }
+.mid { flex:1; overflow-y:auto; overflow-x:hidden; padding:0 0 12px 16px; scrollbar-width:thin; scrollbar-color:#5d4f85 transparent; }
+.bar { height:49px; background:#2a1650; border:3px solid var(--chalk); display:flex; align-items:center; padding:0 12px 0 13px; font-family:Anton; font-size:16px; letter-spacing:3px; color:var(--chalk); flex:none; }
+.bar .grow { flex:1; }
+.bar .ico { width:15px; height:15px; margin-left:18px; }
+.bar .down { transform:rotate(90deg); }
+.foot { flex:none; height:76px; position:relative; background:var(--bg); }
+.done { position:absolute; left:16px; right:28px; top:12px; height:42px; background:var(--sky); border:3px solid #f0eaff; box-shadow:6px 6px 0 #f0eaff; font-family:Anton; font-size:20px; letter-spacing:1px; color:var(--night); text-align:center; line-height:36px; }
+.toast { position:absolute; left:24px; right:24px; top:46%; background:var(--night); border:3px solid var(--chalk); box-shadow:4px 4px 0 var(--lime); padding:10px; font-size:12px; text-align:center; display:none; z-index:5; }
+.toast b { font-family:Anton; font-weight:400; font-size:15px; letter-spacing:1px; color:var(--lime); }
+.phone.static { pointer-events:none; }
+
+/* ---- preview stage ---- */
+.stage { position:relative; background:var(--pit); border:2px solid var(--zc); box-shadow:inset 3px 3px 0 #000; display:flex; align-items:stretch; overflow:hidden; flex:none; }
+.stage .podium { flex:none; align-self:center; background:#fff; padding:4px; margin-left:4px; }
+.stage .info { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; padding:4px 8px 4px 6px; }
+.stage .word { font-family:Anton; color:var(--chalk); letter-spacing:1px; line-height:1.05; white-space:nowrap; overflow:hidden; }
+.stage .meta { display:flex; flex-direction:column; gap:4px; margin:6px 0 8px; align-items:flex-start; }
+.stage.short .meta { flex-direction:row; align-items:center; gap:8px; margin:4px 0 6px; }
+.stage .ztag { font-family:Anton; font-size:12px; letter-spacing:1.5px; line-height:14px; background:var(--zc); color:var(--night); padding:2px 6px 1px; }
+.stage .last { font-size:10px; line-height:12px; color:var(--quiet); white-space:nowrap; letter-spacing:-.2px; }
+.stage .last.new { color:var(--lime); }
+.see { height:44px; background:var(--lime); border:2px solid var(--chalk); box-shadow:3px 3px 0 #f0eaff; font-family:Anton; font-size:16px; letter-spacing:1.5px; color:var(--night); display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; user-select:none; max-width:170px; flex:none; }
+.see:active { transform:translate(3px,3px); box-shadow:none; }
+.stage.f1 { background:var(--chalk); box-shadow:none; }
+.stage.f2 { background:var(--zc); box-shadow:none; }
+.stage.f1 > *, .stage.f2 > * { visibility:hidden; }
+
+/* ---- roster ---- */
+.roster { display:grid; grid-template-columns:repeat(6, var(--t)); grid-auto-rows:var(--t); gap:4px; touch-action:none; user-select:none; flex:none; }
+.rt { position:relative; background:#fff; outline:2px solid var(--zc); outline-offset:-2px; box-shadow:2px 2px 0 #5d4f85; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.rt img { pointer-events:none; }
+.rt.press { transform:translate(2px,2px); box-shadow:none; }
+.rt .dot { position:absolute; right:2px; top:2px; width:6px; height:6px; background:var(--lime); outline:2px solid var(--night); z-index:1; }.rt.cur { z-index:2; }
+.rt.cur::after { content:""; position:absolute; inset:-6px; border:4px solid var(--lime); box-shadow:3px 3px 0 #000; pointer-events:none; }
+.rt.cur::before { content:"1P"; position:absolute; left:-6px; top:-6px; background:var(--lime); color:var(--night); font:700 9px/11px "Space Mono"; padding:0 3px; z-index:3; pointer-events:none; }
+.rt.rnd { background:var(--panel); --zc:#fff; border-style:solid; }
+.rt.rnd span { font-family:Anton; font-size:28px; color:var(--lime); line-height:1; }
+.rt.rnd small { position:absolute; bottom:1px; left:0; right:0; text-align:center; font:700 8px/9px "Space Mono"; color:var(--quiet); }
+
+/* ---- state demos ---- */
+.tstates { display:flex; gap:22px; margin:14px 0 0 6px; flex-wrap:wrap; }
+.tstates > div { width:84px; }
+.tstates .cap { font-size:11px; margin-top:10px; }
+.pgrid { display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; }
+.pgrid > div { width:338px; }
+.sizes { display:flex; gap:26px; flex-wrap:wrap; align-items:flex-start; }
+.sizes .fr { flex:none; }
+.sizes .wrap { overflow:hidden; }
+.sizes .wrap > .phone { transform-origin:0 0; }
+.vibeimg { width:180px; image-rendering:auto; display:block; outline:2px solid #2b1a55; }
+@media (prefers-reduced-motion: reduce) { .stage.f1, .stage.f2 { background:var(--pit); } .stage.f1 > *, .stage.f2 > * { visibility:visible; } }
+</style>
+</head>
+<body>
+<h1>MOVE SELECT</h1>
+<p><b>Proposal, not built.</b> MOVE SELECTION becomes a "pick your fighter" screen, like in an arcade fighting game. All 23 moves sit on one screen as small picture tiles, and a big stage on top shows the move you touched with its name and a button to open it. Nothing scrolls, and it does not try to be a body picker, because VIBE SELECTION already is one.</p>
+
+<h2>NOW AND PROPOSED</h2>
+<div class="row">
+  <div class="col">
+    <h3>NOW (your phone, today)</h3>
+    <div class="phone"><img class="shot" src="now-moves.png" alt="The ADD EXERCISE sheet today"></div>
+    <div class="cap">23 word tiles in no order you can guess. You read every word to find one. Nothing shows what the move looks like.</div>
+  </div>
+  <div class="col">
+    <h3>PROPOSED (touch, slide, tap again)</h3>
+    <div id="mainPhone"></div>
+    <div class="cap" id="mainCap"></div>
+  </div>
+  <div class="col">
+    <h3>HOW YOU USE IT</h3>
+    <ol class="steps">
+      <li>The sheet opens with your last move on the stage (here BENCH). If that is what you want, tap SEE EXERCISES. One tap.</li>
+      <li>Touch any tile to put that move on the stage. You can also keep your finger down and slide across the tiles to browse. The lime cursor follows your finger. (Sliding is optional.)</li>
+      <li>Tap the same tile again, or tap SEE EXERCISES, to open the exercises for that move.</li>
+    </ol>
+    <div class="tabs" style="margin-top:14px"><button id="resetBtn">START OVER</button></div>
+    <p class="cap">Tiles are in zone order, so the colours sit together: pink CHEST, blue ARMS, violet BACK, orange LEGS, lime SHOULDERS, white CORE. A small lime dot means you did that move lately. The last tile, "?", is an optional idea: it puts a random move on the stage.</p>
+  </div>
+</div>
+
+<h2>STATES</h2>
+<h3>ROSTER TILE</h3>
+<div class="tstates" id="tstates"></div>
+<p class="cap" style="max-width:700px">Normal: panel fill, 2 px border in the zone colour, small hard shadow. Cursor: a thick lime frame with a hard black shadow and a small "1P" flag, like a fighting-game selector. Pressed: the tile moves 2 px and the shadow goes. Done lately: a small lime dot in the corner.</p>
+<h3 style="margin-top:18px">THE STAGE, ONE MOVE OF EACH ZONE</h3>
+<p class="cap" style="max-width:700px">The frame and the zone tag take the colour of the move's zone. The line under the zone says when you did it last, or NEW FOR YOU in lime if you never did it. When the move changes, the stage flashes white, then the zone colour, for one frame each, then shows the new move. No easing. With reduced motion turned on in the phone settings, there is no flash.</p>
+<div class="pgrid" id="pgrid"></div>
+
+<h2>PHONE SIZES</h2>
+<p>Three phones, drawn at 60 %. The numbers under each are measured on the page, not guessed. On the short phone the stage gives up height first (the picture goes from 128 dp to 96 dp, and the zone tag and the last-time line share one row). Then the tiles shrink from 53 dp to 50 dp, and the gaps get smaller. On a 50 dp tile the 48 dp icon sits under the 2 dp zone frame, so its outer pixel row is covered. Tiles never go under 48 dp.</p>
+<div class="sizes" id="sizes"></div>
+
+<h2>COMPARED WITH THE LANES VERSION AND WITH TODAY</h2>
+<div class="row">
+<table>
+  <tr><th></th><th>Today</th><th>Lanes (<a href="index.html">index.html</a>)</th><th>Move select (this page)</th></tr>
+  <tr><td>Taps to open a move</td><td>1</td><td>1, plus a scroll for the lower lanes</td><td>2: touch, then SEE EXERCISES, or tap the tile twice. 1 if it is your last move.</td></tr>
+  <tr><td>Scrolling</td><td>None</td><td>About 120 to 210 dp, with or without LATELY</td><td>None at 360 x 720, 360 x 780 and 412 x 915</td></tr>
+  <tr><td>Moves seen at once</td><td>23</td><td>About 15</td><td>23</td></tr>
+  <tr><td>A word for every move</td><td>Yes</td><td>Yes</td><td>No. Only the move on the stage has its word. So the tiles depend on the pictures being good.</td></tr>
+  <tr><td>Picture size</td><td>No pictures</td><td>48 dp</td><td>48 dp on the tiles, plus 128 dp on the stage (96 dp on a short phone)</td></tr>
+  <tr><td>Overlap with VIBE SELECTION</td><td>None</td><td>None</td><td>None. A "tap the body part" idea was dropped, because VIBE SELECTION (right) already has a lifter with body tags.</td></tr>
+</table>
+<div><img class="vibeimg" src="now-vibe.png" alt="VIBE SELECTION today: a lifter with body tags"><div class="cap" style="max-width:180px">VIBE SELECTION today. It already picks by body part.</div></div>
+</div>
+
+<h2>COST AND RISKS</h2>
+<ul>
+  <li><b>One more tap.</b> Today one tap opens a move. Here it is two, unless the move is already on the stage. Tapping a tile twice is the fast way.</li>
+  <li><b>Tiles have no words.</b> They only work if the icons are easy to tell apart at 48 dp. The icons here are mockup art drawn by a script. Real app assets would still need to be made.</li>
+  <li><b>Romanian.</b> The words only show on the stage, which has room for long words. The tiles have no words, so nothing there breaks.</li>
+  <li><b>Big pictures stay chunky.</b> On the stage each art pixel is 4 dp wide, so the icon looks like pixel art. That is the style of the app. Later the stage could show an animated lifter doing the move.</li>
+  <li><b>The "?" tile is optional.</b> It fills the 24th cell. It can also be left empty.</li>
+  <li><b>Sliding to browse is optional.</b> It needs the sheet not to steal the drag for closing. Simple taps work without it.</li>
+</ul>
+
+<script>
+// ---------- data ----------
+const ZONES = {
+  CHEST:     { c:'#FF5FB0', moves:['BENCH','FLY','PUSH-UP','DIP','PULLOVER'] },
+  ARMS:      { c:'#3FD2FF', moves:['CURL','WRIST CURL','EXTENSION','PUSHDOWN','KICKBACK'] },
+  BACK:      { c:'#A070FF', moves:['ROW','PULL-UP','PULLDOWN','DEADLIFT','SHRUG'] },
+  LEGS:      { c:'#FFA033', moves:['SQUAT','LUNGE','HIP THRUST','BRIDGE'] },
+  SHOULDERS: { c:'#C6FF3D', moves:['PRESS','RAISE'] },
+  CORE:      { c:'#ffffff', moves:['CRUNCH','PLANK'] },
+};
+const ZONE_OF = {};
+for (const [z, d] of Object.entries(ZONES)) for (const m of d.moves) ZONE_OF[m] = z;
+const ROSTER = Object.values(ZONES).flatMap(d => d.moves);   // 23, zone order
+// sample data
+const LAST = { BENCH:'YESTERDAY', SQUAT:'2 DAYS AGO', ROW:'2 DAYS AGO', CURL:'4 DAYS AGO', FLY:'1 WEEK AGO', DEADLIFT:'2 WEEKS AGO', PRESS:'2 WEEKS AGO', 'PULL-UP':'3 WEEKS AGO', PLANK:'1 MONTH AGO', LUNGE:'1 MONTH AGO' };
+const LATELY = ['BENCH','SQUAT','ROW','CURL'];
+const START = 'BENCH';
+
+// Move icons: PNG files made by a script, 24 x 24 px (<id>.png) and 32 x 32 px (<id>-32.png). A missing file leaves an empty white window.
+const STAMP = Date.now();
+const idOf = m => m.toLowerCase().replace(/ /g, '-');
+// px = file size (24 or 32), s = whole-number scale
+const pic = (m, s, px = 24) => `<img class="px" src="moves/${idOf(m)}${px === 32 ? '-32' : ''}.png?v=${STAMP}" width="${px * s}" height="${px * s}" alt="" onerror="this.style.visibility='hidden'">`;
+const ico = n => `<i class="ico" style="-webkit-mask-image:url(../icons/png/3.0x/${n}.png);mask-image:url(../icons/png/3.0x/${n}.png)"></i>`;
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---------- layout: all numbers in dp ----------
+// From index.html: header 140, sheet border 3, title 42, footer 76  =>  middle = h - 261.
+// Inside the middle: 12 padding at the bottom, 16 at the left; the bars are (w - 22) wide.
+function layout(w, h) {
+  const midH = h - 261, cw = w - 22;
+  let g = { a: 8, b: 8, c: 12 };                       // gaps: bar-stage, stage-roster, roster-vibe
+  let t = Math.floor((cw - 20) / 6);                   // tile, 4 dp gaps
+  const fixed = () => 12 + 2 + 49 + g.a + g.b + g.c + 49;
+  const rost = () => 4 * t + 12;
+  const MIN_STAGE = 112;
+  let room = midH - fixed() - rost();
+  while (room < MIN_STAGE && t > 50) { t--; room = midH - fixed() - rost(); }
+  if (room < MIN_STAGE) { g = { a: 6, b: 6, c: 8 }; room = midH - fixed() - rost(); }
+  const stage = Math.max(0, Math.min(200, room));
+  // the picture sits on a white panel: 2 border + 4 padding on each side. 32 px file at 4x if it fits, else 24 px file at 4x or 3x
+  const avail = stage - 12;
+  const px = avail >= 128 ? 32 : 24, scale = px === 32 ? 4 : (avail >= 96 ? 4 : 3);
+  return { w, h, midH, cw, t, g, stage, px, scale, size: px * scale, free: room - stage, short: stage < 140 };
+}
+
+// ---------- one phone ----------
+class Phone {
+  constructor(host, o = {}) {
+    this.o = Object.assign({ w: 360, h: 780, interactive: true, shown: START }, o);
+    this.L = layout(this.o.w, this.o.h);
+    this.shown = this.o.shown;
+    const el = this.el = document.createElement('div');
+    el.className = 'phone' + (this.o.interactive ? '' : ' static');
+    el.style.width = this.o.w + 'px'; el.style.height = this.o.h + 'px';
+    const L = this.L;
+    el.innerHTML = `<div class="hdr"><img src="now-moves.png" alt=""></div>
+      <div class="sheet"><div class="ttl">ADD EXERCISE</div>
+        <div class="mid"><div class="inner">
+          <div style="height:2px"></div>
+          <div class="bar" style="width:${L.cw}px">MOVE SELECTION<span class="grow"></span>${ico('edit')}<i class="ico down" style="-webkit-mask-image:url(../icons/png/3.0x/next.png);mask-image:url(../icons/png/3.0x/next.png)"></i></div>
+          <div class="stage${L.short ? ' short' : ''}" style="width:${L.cw}px;height:${L.stage}px;margin-top:${L.g.a}px"></div>
+          <div class="roster" style="--t:${L.t}px;margin-top:${L.g.b}px"></div>
+          <div class="bar" style="width:${L.cw}px;margin-top:${L.g.c}px">VIBE SELECTION<span class="grow"></span>${ico('next')}</div>
+        </div></div>
+        <div class="foot"><div class="done">DONE</div></div>
+      </div><div class="toast"></div>`;
+    host.appendChild(el);
+    this.stageEl = el.querySelector('.stage');
+    this.rosterEl = el.querySelector('.roster');
+    this.rosterEl.innerHTML = ROSTER.map(m => `<div class="rt" data-m="${m}" style="--zc:${ZONES[ZONE_OF[m]].c}" title="${m}">${pic(m, 2)}${LATELY.includes(m) ? '<i class="dot"></i>' : ''}</div>`).join('')
+      + `<div class="rt rnd" data-m="?" title="RANDOM"><span>?</span><small>RANDOM</small></div>`;
+    this.renderStage(); this.renderCursor();
+    if (this.o.interactive) this.wire();
+  }
+  renderStage() {
+    const m = this.shown, z = ZONE_OF[m], L = this.L;
+    this.stageEl.style.setProperty('--zc', ZONES[z].c);
+    const big = m.length > 8 ? (L.short ? 24 : 28) : (L.short ? 28 : 34);
+    const last = LAST[m] ? `<span class="last">LAST: ${LAST[m]}</span>` : `<span class="last new">NEW FOR YOU</span>`;
+    this.stageEl.innerHTML = `<div class="podium">${pic(m, L.scale, L.px)}</div>
+      <div class="info"><div class="word" style="font-size:${big}px">${m}</div>
+      <div class="meta"><span class="ztag">${z}</span>${last}</div>
+      <div class="see">SEE EXERCISES ${ico('next')}</div></div>`;
+    const i = this.stageEl.querySelector('.see .ico');
+    if (i) { i.style.width = '13px'; i.style.height = '13px'; i.style.background = 'var(--night)'; i.style.webkitMaskImage = 'url(../icons/png/3.0x/next.png)'; i.style.maskImage = 'url(../icons/png/3.0x/next.png)'; }
+  }
+  renderCursor() {
+    for (const t of this.rosterEl.children) t.classList.toggle('cur', t.dataset.m === this.shown);
+  }
+  show(m) {
+    if (m === '?') { const others = ROSTER.filter(x => x !== this.shown); m = others[Math.floor(Math.random() * others.length)]; }
+    if (m === this.shown) return;
+    this.shown = m; this.renderCursor(); this.renderStage();
+    const s = this.stageEl;
+    if (REDUCED.matches) return;
+    clearTimeout(this.ft1); clearTimeout(this.ft2);
+    s.classList.remove('f2'); s.classList.add('f1');
+    this.ft1 = setTimeout(() => { s.classList.remove('f1'); s.classList.add('f2'); }, 34);
+    this.ft2 = setTimeout(() => s.classList.remove('f2'), 68);
+  }
+  open() {
+    const t = this.el.querySelector('.toast');
+    t.innerHTML = `Opens the <b>${this.shown}</b> exercises`; t.style.display = 'block';
+    clearTimeout(this.tt); this.tt = setTimeout(() => t.style.display = 'none', 1800);
+  }
+  wire() {
+    const R = this.rosterEl;
+    const tileAt = (x, y) => { const e = document.elementFromPoint(x, y); const t = e && e.closest('.rt'); return t && t.parentElement === R ? t : null; };
+    R.addEventListener('pointerdown', e => {
+      const t = tileAt(e.clientX, e.clientY); if (!t) return;
+      e.preventDefault();
+      R.setPointerCapture(e.pointerId);
+      this.drag = { t, was: t.dataset.m === this.shown, moved: false };
+      t.classList.add('press');
+      this.show(t.dataset.m);
+    });
+    R.addEventListener('pointermove', e => {
+      const d = this.drag; if (!d) return;
+      const t = tileAt(e.clientX, e.clientY);
+      if (!t || t === d.t) return;
+      d.t.classList.remove('press'); d.t = t; d.moved = true; t.classList.add('press');
+      if (t.dataset.m !== '?') this.show(t.dataset.m);   // sliding over "?" does not roll
+    });
+    const end = () => {
+      const d = this.drag; if (!d) return;
+      d.t.classList.remove('press');
+      if (!d.moved && d.was) this.open();
+      this.drag = null;
+    };
+    R.addEventListener('pointerup', end);
+    R.addEventListener('pointercancel', () => { if (this.drag) this.drag.t.classList.remove('press'); this.drag = null; });
+    this.stageEl.addEventListener('click', e => { if (e.target.closest('.see')) this.open(); });
+  }
+  measure() {
+    const mid = this.el.querySelector('.mid'), inner = this.el.querySelector('.inner');
+    return { room: mid.clientHeight, used: inner.offsetHeight + 12, scrolls: mid.scrollHeight > mid.clientHeight + 0.5,
+             free: mid.clientHeight - inner.offsetHeight - 12, stage: this.stageEl.offsetHeight, tile: this.rosterEl.firstElementChild.offsetWidth };
+  }
+}
+
+// ---------- build the page ----------
+const $ = id => document.getElementById(id);
+let main;
+function buildMain() {
+  $('mainPhone').innerHTML = '';
+  main = new Phone($('mainPhone'));
+  const m = main.measure(), L = main.L;
+  $('mainCap').innerHTML = `360 x 780. Stage ${m.stage} dp high, picture ${L.size} dp (${L.px} px file at ${L.scale}x). Tiles ${m.tile} dp with 4 dp gaps, picture 48 dp. Room ${m.room} dp, used ${m.used} dp, ${m.scrolls ? '<b style="color:#f66">it scrolls</b>' : 'no scroll'}, ${m.free} dp left over.`;
+}
+$('resetBtn').addEventListener('click', buildMain);
+
+function buildStates() {
+  const demo = (cls, m, dot) => `<div class="roster" style="--t:53px;display:block"><div class="rt ${cls}" style="--zc:${ZONES[ZONE_OF[m]].c};width:53px;height:53px">${pic(m, 2)}${dot ? '<i class="dot"></i>' : ''}</div></div>`;
+  $('tstates').innerHTML = [['NORMAL', '', 'FLY', 0], ['CURSOR', 'cur', 'BENCH', 1], ['PRESSED', 'press', 'DIP', 0], ['DONE LATELY', '', 'SQUAT', 1]]
+    .map(([n, c, m, d]) => `<div>${demo(c, m, d)}<div class="cap">${n}</div></div>`).join('');
+  // six static stages, 360 x 780 size
+  const L = layout(360, 780);
+  const host = $('pgrid');
+  for (const m of ['BENCH', 'CURL', 'DEADLIFT', 'HIP THRUST', 'PRESS', 'PLANK']) {
+    const box = document.createElement('div');
+    const fake = Object.create(Phone.prototype);
+    fake.L = L; fake.shown = m; fake.stageEl = document.createElement('div');
+    fake.stageEl.className = 'stage'; fake.stageEl.style.cssText = `width:${L.cw}px;height:${L.stage}px`;
+    fake.renderStage();
+    box.appendChild(fake.stageEl);
+    box.insertAdjacentHTML('beforeend', `<div class="cap">${ZONE_OF[m]}: ${m}</div>`);
+    host.appendChild(box);
+  }
+}
+
+function buildSizes() {
+  const host = $('sizes'), S = 0.6;
+  for (const [w, h, shown] of [[360, 720, 'SQUAT'], [360, 780, 'BENCH'], [412, 915, 'PULLOVER']]) {
+    const fr = document.createElement('div'); fr.className = 'fr';
+    fr.innerHTML = `<h3>${w} x ${h}</h3><div class="wrap" style="width:${w * S}px;height:${h * S}px"></div><div class="cap" style="max-width:${Math.max(w * S, 230)}px"></div>`;
+    host.appendChild(fr);
+    const p = new Phone(fr.querySelector('.wrap'), { w, h, interactive: false, shown });
+    p.el.style.transform = `scale(${S})`;
+    const m = p.measure(), L = p.L;
+    fr.querySelector('.cap').innerHTML = `Room ${m.room} dp. Stage ${m.stage} dp, picture ${L.size} dp (${L.px} px file at ${L.scale}x). Tiles ${m.tile} dp. Gaps ${L.g.a}/${L.g.b}/${L.g.c}. Used ${m.used} dp. ${m.scrolls ? '<b style="color:#f66">Scrolls.</b>' : 'No scroll.'} Left over: ${m.free} dp.`;
+    window.SIZES = window.SIZES || []; window.SIZES.push({ w, h, ...m, scale: L.scale });
+  }
+}
+
+function buildAll() { buildMain(); $('pgrid').innerHTML = ''; $('tstates').innerHTML = ''; $('sizes').innerHTML = ''; window.SIZES = []; buildStates(); buildSizes(); }
+buildAll();
+if (document.fonts) document.fonts.ready.then(buildAll);
+</script>
+</body>
+</html>

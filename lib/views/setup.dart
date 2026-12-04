@@ -5,6 +5,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../game/area_art.dart';
 import '../game/chalk.dart' show fitsGear;
@@ -19,7 +20,60 @@ import '../store.dart';
 import 'plan_sheet.dart';
 import 'area_scene.dart';
 import 'carousel.dart';
+import 'head_editor.dart';
 import 'sprite.dart';
+
+/// The body card's last laid-out height: the head editor's card grows from it
+/// as the editor zooms in, and shrinks back to it as it zooms out (D181).
+double? _bodyCardHeight;
+
+/// Tells [onHeight] its child's height after each layout.
+class _OnHeight extends SingleChildRenderObjectWidget {
+  const _OnHeight({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderOnHeight(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOnHeight r) => r.onHeight = onHeight;
+}
+
+class _RenderOnHeight extends RenderProxyBox {
+  _RenderOnHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
+}
+
+/// The head editor just zoomed out: the body card's buttons and sliders fade in
+/// (once), instead of all appearing in one frame (D181).
+bool _bodyFadeIn = false;
+
+/// Fades [child] in (and lifts it 8 dp) when [on]; [delay] is the share of the
+/// fade it waits, so the pieces come in one after another.
+class _FadeIn extends StatelessWidget {
+  const _FadeIn({required this.on, this.delay = 0, required this.child});
+
+  final bool on;
+  final double delay;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: on ? 0 : 1, end: 1),
+        duration: const Duration(milliseconds: 420),
+        curve: Interval(delay, 1, curve: Curves.easeOutCubic),
+        builder: (context, v, child) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, (1 - v) * 8), child: child)),
+        child: child,
+      );
+}
 
 /// Bottom row with BACK / NEXT style buttons.
 class _Nav extends StatelessWidget {
@@ -89,7 +143,7 @@ class _SideToggle extends StatelessWidget {
 
 /// WoW-style character screen (setup step 1): the character large in the
 /// centre, the options around it, everything changes live. Tap the head:
-/// the camera zooms in and the panel shows skin, hair and facial hair.
+/// the card shows the head editor (D174).
 class CreateView extends StatelessWidget {
   const CreateView({
     super.key,
@@ -102,15 +156,19 @@ class CreateView extends StatelessWidget {
     this.buttons = true,
     this.onSlideEnd,
     this.onDelete,
+    this.classId,
   });
 
   final Rect stage;
   final Character character;
+
+  /// The lifter's class: the head editor shows its outfit.
+  final String? classId;
   final ValueChanged<Character> onCharacter;
   final VoidCallback onNext;
 
   /// False when editing the lifter under the minimised workout (D60): no
-  /// NEXT / DONE row; tap the head again to close the head looks.
+  /// NEXT / DONE row; DONE sits in the head editor's card.
   final bool buttons;
 
   /// A slider drag ended (the lifter editor saves then, D60).
@@ -119,44 +177,115 @@ class CreateView extends StatelessWidget {
   /// DELETE CHARACTER under the sliders (D139): the lifter editor only.
   final VoidCallback? onDelete;
 
-  /// The head looks panel is open (the shell zooms the character in).
+  /// The head editor is open (the shell hides its lifter; the editor draws its own).
   final bool headOpen;
   final ValueChanged<bool> onHead;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      headOpen ? _head(context) : _body(context);
+
+  /// The head editor (D174): the lifter big in the card, the chips under it,
+  /// DONE under them in the lifter editor. Nothing scrolls: the card fills the
+  /// view (with its shadow) and the lifter view takes what the chips leave.
+  Widget _head(BuildContext context) {
     final p = Pal.of(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Column(
+      children: [
+        Expanded(
+          // An up / down drag on the card is the editor's, not the carousel's (D63).
+          child: GestureDetector(
+            onVerticalDragStart: (_) {},
+            child: LayoutBuilder(
+              builder: (context, box) {
+                const pad = EdgeInsets.fromLTRB(16, 8, 22, 16);
+                // All the height the setup screen has, down to the bottom (owner, 4 Dec 2026).
+                final full = box.maxHeight - pad.vertical - bottom;
+                final editor = Brutal(
+                  key: const ValueKey('body-card'),
+                  shadow: p.pink,
+                  padding: const EdgeInsets.all(10),
+                  child: HeadEditor(
+                    character: character,
+                    classId: classId,
+                    onCharacter: onCharacter,
+                    onBack: () {
+                      _bodyFadeIn = true;
+                      onHead(false);
+                    },
+                    from: () => _spriteRect(context),
+                  ),
+                );
+                return Padding(
+                  padding: pad,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    // The card grows from the body card's height as the editor zooms in (D181).
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: HeadEditor.entered,
+                      builder: (context, e, child) => SizedBox(height: min(full, (_bodyCardHeight ?? full) + (full - (_bodyCardHeight ?? full)) * e), child: child),
+                      child: editor,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Where the shell draws the lifter on the body card (global).
+  Rect? _spriteRect(BuildContext context) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return null;
+    final r = spriteGeometry(stage.size, character.height).sprite.shift(stage.topLeft);
+    return Rect.fromPoints(box.localToGlobal(r.topLeft), box.localToGlobal(r.bottomRight));
+  }
+
+  Widget _body(BuildContext context) {
+    final p = Pal.of(context);
+    final fade = _bodyFadeIn;
+    _bodyFadeIn = false;
     final head = headRect(spriteGeometry(stage.size, character.height).sprite).shift(stage.topLeft);
     // Inside the card: its border starts at (20, 12) in the view.
     const o = Offset(-20, -12);
     final card = Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 22, 8),
-      // The body editor is a card (D63) as tall as its content (D64).
-      child: Brutal(
-        key: const ValueKey('body-card'),
-        shadow: p.pink,
-        child: Stack(
-          children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(height: stage.bottom - 12),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 18, 14),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: headOpen ? _headPanel(p) : _bodyPanel(p),
+      // The body editor is a card (D63) as tall as its content (D64). Its
+      // height is kept: the head editor's card grows from it (D181).
+      child: _OnHeight(
+        onHeight: (h) => _bodyCardHeight = h,
+        child: Brutal(
+          key: const ValueKey('body-card'),
+          shadow: p.pink,
+          child: Stack(
+            children: [
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: stage.bottom - 12),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 18, 14),
+                    child: _FadeIn(
+                      on: fade,
+                      delay: 0.2,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: _bodyPanel(p),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (!headOpen)
+                ],
+              ),
               Positioned(
                 left: 10,
                 top: stage.top - 6,
-                child: Column(children: [
+                child: _FadeIn(on: fade, child: Column(children: [
                   for (final sex in ['male', 'female'])
                     _SideToggle(
                       id: 'sex-$sex',
@@ -166,15 +295,15 @@ class CreateView extends StatelessWidget {
                       onTap: () => onCharacter(character.copyWith(sex: sex)),
                       child: PxIcon(sex, size: 24, color: character.sex == sex ? p.on : p.ink),
                     ),
-                ]),
+                ])),
               ),
-            if (!headOpen)
+            
               Positioned(
                 right: 10,
                 top: stage.top - 6,
                 // The language (D68): EN / RO on the right, like the sex
                 // buttons on the left.
-                child: Semantics(
+                child: _FadeIn(on: fade, child: Semantics(
                   label: t('lang.label'),
                   child: Column(children: [
                     for (final l in I18n.languages)
@@ -186,30 +315,33 @@ class CreateView extends StatelessWidget {
                         child: Text(l.toUpperCase(), style: display(17, I18n.instance.language == l ? p.on : p.ink)),
                       ),
                   ]),
-                ),
+                )),
               ),
-            // An outline box marks the head: tap it for the head looks.
-            if (!headOpen)
+            // An outline box marks the head: tap it for the head editor.
               Positioned.fromRect(
                 // Ends at the chin, so the shoulders do not hide its bottom edge.
                 rect: Rect.fromLTRB(head.left - 4, head.top - 4, head.right + 4, head.bottom).shift(o),
                 child: IgnorePointer(
-                  child: Container(
-                    key: const ValueKey('head-outline'),
-                    decoration: BoxDecoration(border: Border.all(color: p.lime, width: 3)),
+                  child: _FadeIn(
+                    on: fade,
+                    delay: 0.35,
+                    child: Container(
+                      key: const ValueKey('head-outline'),
+                      decoration: BoxDecoration(border: Border.all(color: p.lime, width: 3)),
+                    ),
                   ),
                 ),
               ),
-            // Tap the head to open (or close) the head looks.
             Positioned.fromRect(
-              rect: (headOpen ? stage : head.inflate(8)).shift(o),
-              child: GestureDetector(
-                key: const ValueKey('creator-head'),
-                behavior: HitTestBehavior.translucent,
-                onTap: () => onHead(!headOpen),
+                rect: head.inflate(8).shift(o),
+                child: GestureDetector(
+                  key: const ValueKey('creator-head'),
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => onHead(true),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -226,7 +358,7 @@ class CreateView extends StatelessWidget {
           ),
         ),
         // NEXT names the next screen (D65).
-        if (buttons) _Nav(next: headOpen ? t('nav.done') : t('nav.nextClass'), onNext: headOpen ? () => onHead(false) : onNext),
+        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.nextClass'), onNext: onNext)),
       ],
     );
   }
@@ -272,79 +404,7 @@ class CreateView extends StatelessWidget {
         ],
       ];
 
-  List<Widget> _headPanel(Pal p) {
-    Widget row(String title, String kind, List<Look> looks, String current, Character Function(String) pick) => ChipSection(
-          title: title,
-          titleSize: 14,
-          gap: 8,
-          spacing: 12,
-          bottom: 14,
-          children: [
-            for (final l in looks)
-              _LookButton(
-                key: ValueKey('look-$kind-${l.id}'),
-                look: l,
-                on: l.id == current,
-                onTap: () => onCharacter(pick(l.id)),
-              ),
-          ],
-        );
-    return [
-      // The editor has no DONE bar: DONE sits at the end of the title.
-      if (buttons)
-        Shout(t('head.title'), size: 14, color: p.accentText(p.pink))
-      else
-        Row(children: [
-          Expanded(child: Shout(t('head.title'), size: 14, color: p.accentText(p.pink))),
-          BrutalButton(
-            key: const ValueKey('head-done'),
-            small: true,
-            color: p.pink,
-            onTap: () => onHead(false),
-            child: Text(t('nav.done'), style: display(16, p.on)),
-          ),
-        ]),
-      const SizedBox(height: 10),
-      row(t('head.skin'), 'skin', skinLooks, character.skin, (id) => character.copyWith(skin: id)),
-      row(t('head.hair'), 'hair', hairLooks, character.hair, (id) => character.copyWith(hair: id)),
-      row(t('head.facial'), 'facial', facialHairLooks, character.facialHair, (id) => character.copyWith(facialHair: id)),
-    ];
-  }
-}
-
-/// One head look: a swatch and its name. Pink when picked.
-class _LookButton extends StatelessWidget {
-  const _LookButton({super.key, required this.look, required this.on, required this.onTap});
-
-  final Look look;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final fg = on ? p.on : p.ink;
-    return BrutalButton(
-      small: true,
-      color: on ? p.pink : p.panel,
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: look.swatch == 0 ? null : Color(look.swatch),
-              border: Border.all(color: fg, width: 2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(look.name, style: mono(13, fg)),
-        ],
-      ),
-    );
-  }
+  
 }
 
 // ------------------------------------------------------------ class select

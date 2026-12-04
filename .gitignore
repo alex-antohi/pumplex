@@ -46,3 +46,6 @@ app.*.map.json
 
 # Windows folder settings
 desktop.ini
+
+# Claude Code session worktrees (gigabytes; never commit)
+.claude/worktrees/

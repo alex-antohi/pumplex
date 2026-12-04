@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX head editor: five versions of A (tabs + picture grid)</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --orange:#ffa033; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:38px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:24px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:30px 0 8px; }
+  h2 b { color:var(--pink); font-weight:400; }
+  p, li { color:var(--dim); max-width:1050px; }
+  strong { color:var(--text); }
+  .row { display:flex; gap:34px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { flex:none; width:330px; }
+  .opt h3 { font:21px Anton,Impact,sans-serif; letter-spacing:1px; margin:0 0 2px; text-transform:uppercase; }
+  .opt h3 i { font-style:normal; color:var(--lime); }
+  .opt .sub { font-size:12px; color:var(--dim); margin:0 0 10px; min-height:58px; width:322px; }
+  /* the real card: 322 x 489 dp on the 360 x 780 dp phone, 4 dp border, 8 dp pink shadow; 294 x 461 inside */
+  .card { width:322px; height:489px; background:var(--surface); border:4px solid var(--text); box-shadow:8px 8px 0 var(--pink);
+          position:relative; overflow:hidden; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  canvas { image-rendering:pixelated; display:block; }
+  .pv { border:2px solid var(--ink); background:#2a1148; overflow:hidden; position:relative; flex:none; }
+  .done { font:15px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--pink); border:3px solid var(--text);
+          box-shadow:3px 3px 0 var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
+  .grid { display:flex; flex-wrap:wrap; align-content:flex-start; flex:none; }
+  .sw { cursor:pointer; flex:none; padding:0; }
+  .sw i { display:block; width:100%; height:100%; border:2px solid var(--ink); }
+  .sw.on { background:var(--pink); padding:3px; }
+  .tile { border:2px solid var(--ink); background:#2a1148; cursor:pointer; flex:none; overflow:hidden; position:relative; }
+  .tile.on { background:var(--pink); border-color:var(--pink); box-shadow:3px 3px 0 var(--text); }
+  .tile.on canvas { outline:2px solid var(--ink); }
+  /* text tabs */
+  .tabs { display:flex; gap:6px; flex:none; }
+  .tab { border:2px solid var(--text); background:var(--raised); cursor:pointer; display:flex; flex-direction:column; justify-content:center;
+         align-items:center; min-width:0; flex:none; overflow:hidden; }
+  .tab .k { font:14px/1 Anton,Impact,sans-serif; letter-spacing:1px; color:var(--text); }
+  .tab .v { font:9px/1.2 "Space Mono"; font-weight:700; color:var(--lime); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+            max-width:100%; padding:0 2px; margin-top:3px; }
+  .tab.on { background:var(--pink); box-shadow:3px 3px 0 var(--text); }
+  .tab.on .k, .tab.on .v { color:var(--ink); }
+  /* A3: tall tabs, the full name */
+  .vtab { align-items:flex-start; padding:0 10px; }
+  .vtab .k { font-size:15px; }
+  .vtab .v { font-size:11px; padding:0; }
+  /* A4: icon tabs */
+  .itab { justify-content:flex-start; padding-top:4px; }
+  .itab .ic { flex:none; border:2px solid var(--ink); overflow:hidden; }
+  .itab .k { font-size:11px; margin-top:3px; }
+  .picked { font:12px Anton,Impact,sans-serif; letter-spacing:1px; height:16px; flex:none; display:flex; gap:8px; align-items:center; }
+  .picked span { font:11px "Space Mono"; font-weight:700; color:var(--lime); letter-spacing:0; }
+  .note { font-size:12px; color:var(--dim); margin-top:16px; width:322px; }
+  .note b { color:var(--lime); font-weight:400; }
+  .note em { color:var(--orange); font-style:normal; }
+  .meas { font-size:11px; color:#8d7bb0; margin-top:6px; width:322px; }
+  .try { display:flex; gap:8px; align-items:center; margin:4px 0 10px; font-size:12px; flex-wrap:wrap; }
+  .try span { width:92px; }
+  .try button { font:13px Anton,Impact; letter-spacing:1px; background:var(--raised); color:var(--text); border:2px solid var(--text); padding:3px 12px; cursor:pointer; }
+  .try button.on { background:var(--pink); color:var(--ink); }
+  table.cmp { border-collapse:collapse; margin-top:10px; max-width:1150px; }
+  table.cmp td, table.cmp th { border:1px solid #4b2a7a; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; color:var(--dim); }
+  table.cmp th { color:var(--text); }
+  table.cmp td.best { color:var(--lime); }
+  #err { color:var(--orange); }
+</style>
+</head>
+<body>
+<h1>Head editor: five versions of A</h1>
+<p>You liked <strong>A · Tabs + picture grid</strong> from the first head-editor page. Here it is five ways, each at <strong>the real size of the
+card on your phone: 322 × 489 dp</strong> (294 × 461 inside), nothing scrolls. No title row in any of them (the BODY tab already says it).
+The heads are the real lifter art <strong>in the class outfit</strong> (drawn from <code>assets/outfits/&lt;class&gt;.png</code>, same cell grid),
+so the beard tiles show the chin over the real shirt. Hair-style tiles are framed on each style's own hair top: no empty sky.
+Every version shares one look: tap a tab, tap a choice, and all five change.</p>
+<div id="err"></div>
+
+<div class="try"><span>Body:</span><button id="bM" class="on">MALE</button><button id="bF">FEMALE</button></div>
+<div class="try" id="clsRow"><span>Class:</span></div>
+<div class="try" id="tabRow"><span>Open in all:</span></div>
+
+<h2><b>1</b> · Five versions</h2>
+<div class="row" id="opts"></div>
+
+<h2><b>2</b> · Side by side</h2>
+<table class="cmp" id="cmp"></table>
+<p id="rec"><strong>Recommended: A3 · Preview left, tabs right.</strong> It is the only version where every tab shows the picked name in
+full (DARK BROWN, FULL BEARD) without cutting it, DONE sits with the tabs, and the grid under it gets the whole width: colours are 4 a row
+(skin 68 dp, hair 67 dp), hair-style pictures 94 × 67 dp, the same height as the hair colours, and beard pictures 94 × 103 dp, so nothing looks like a
+leftover. The preview is narrower than in A1/A2/A5, but it is zoomed on the head (hair top to the chest) and shows LONG, PIGTAILS and the long
+beard in full. <strong>Runner-up: A2</strong> if one-handed use matters most: the tabs and DONE sit at the bottom under the thumb and the
+preview is the biggest after A5.</p>
+
+<script type="module">
+import { init, pal, CW, CH, PAD, SKINS, HAIRS, STYLES, FACIAL, BODIES, INK, skinRamp, hairRamp, cell, STYLE, FACE, hairHex, skinHex, hairName }
+  from "../../../tools/art/lifter_looks_draw.mjs";
+const V = "B";
+const CLASSES = ["bruiser", "cablemancer", "paladin", "scrapper"];
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("could not load " + src)); i.src = src; });
+const pixels = img => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const OUT = {};
+
+/* copied from v2.html: back hair, body, (outfit, as the app: spriteLayers), face, hair */
+const CACHE = new Map();
+function drawFull(body, look){
+  const key = [body, look.skin, look.hair, look.style, look.facial, look.cls].join("|");
+  if (CACHE.has(key)) return CACHE.get(key);
+  const [ccx, ccy] = BODIES[body];
+  const C = cell(BODIES[body]), sk = skinRamp(V, look.skin), hr = hairRamp(V, look.hair), P = pal();
+  const c = document.createElement("canvas"); c.width = CW; c.height = CH + PAD;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, CH + PAD), d = im.data;
+  const put = (x, y, col) => { const Y = y + PAD; if (x < 0 || x >= CW || Y < 0 || Y >= CH + PAD) return; const i = (Y * CW + x) * 4; d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255; };
+  for (let k = 0; k < CW * CH; k++){ const g = C.bg[k]; if (g < 0) continue; const q = C.bc[k] * 4;
+    put(k % CW, Math.floor(k / CW), g === 1 ? sk[C.bc[k]] : [P.data[q], P.data[q+1], P.data[q+2]]); }
+  const under = (x, y) => { const i = ((y + PAD) * CW + x) * 4; return [d[i], d[i+1], d[i+2]]; };
+  const layer = mp => { for (const [k, p] of mp){ const x = ((k % CW) + CW) % CW, y = Math.floor(k / CW);
+    if (p.behind && k >= 0 && k < CW * CH && C.bg[k] >= 0) continue;
+    if (p.mix){ const a = under(x, y), b = hr[p.mix[0]], w = p.mix[1]; put(x, y, a.map((v, j) => Math.round(v * (1 - w) + b[j] * w))); continue; }
+    put(x, y, p.ink ? INK : p.col ? p.col : hr[p.t]); } };
+  const outfit = () => { const O = OUT[look.cls]; if (!O) return;
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){ const i = ((ccy * CH + y) * O.width + ccx * CW + x) * 4, a = O.data[i+3] / 255;
+      if (!a) continue; const u = under(x, y); put(x, y, [0, 1, 2].map(j => Math.round(u[j] * (1 - a) + O.data[i+j] * a))); } };
+  const m = STYLE[look.style](C), split = b => new Map([...m].filter(([, p]) => !!p.behind === b));
+  layer(split(true)); outfit(); layer(FACE[look.facial](C)); layer(split(false));
+  ctx.putImageData(im, 0, 0); CACHE.set(key, c); return c;
+}
+/* copied from v2.html: the lifter cut to w x h dp around art point (col, row) at px dp per art px (1 art px = 2 index px) */
+function crop(look, w, h, col, row, px){
+  const full = drawFull(look.body, look), s = px / 2;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.style.width = w + "px"; c.style.height = h + "px";
+  const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+  x.drawImage(full, Math.round(w / 2 - col * 2 * s), Math.round(h / 2 - (PAD + row * 2) * s), CW * s, (CH + PAD) * s); return c;
+}
+/* the hair's own box, in art px: top row and centre column (measured from the drawing, per body) */
+function hairBox(lk){
+  const C = cell(BODIES[lk.body]), m = STYLE[lk.style](C); let y0 = 1e9, x0 = 1e9, x1 = -1e9;
+  for (const k of m.keys()){ const y = Math.floor(k / CW), x = ((k % CW) + CW) % CW; y0 = Math.min(y0, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+  return { top: y0 / 2, cx: (x0 + x1 + 1) / 4, w: (x1 - x0 + 1) / 2, headCx: C.cx / 2 };
+}
+/* a crop with its top edge on art row `top` (not its centre) */
+const cropTop = (lk, w, h, col, top, px) => crop(lk, w, h, col, top + h / px / 2, px);
+
+const look = { body: 1, skin: "fair", hair: "neon1", style: "spikes", facial: "goatee", cls: "bruiser" };
+const FN = { none: "NONE", stubble: "STUBBLE", moustache: "MOUSTACHE", goatee: "GOATEE", full: "FULL BEARD", long: "LONG BEARD" };
+const nm = (k, id) => k === "skin" ? id.toUpperCase() : k === "hair" ? hairName(V, id).toUpperCase() : k === "facial" ? FN[id] : id.toUpperCase();
+const KINDS = [["skin", "SKIN"], ["hair", "HAIR"], ["style", "STYLE"], ["facial", "FACE"]];
+const IDS = { skin: SKINS, hair: HAIRS, style: STYLES, facial: FACIAL };
+const set = (k, id) => { look[k] = id; render(); };
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const box = (w, h, kids = [], css = "") => { const d = el("div"); d.style.cssText = `width:${w}px;height:${h}px;flex:none;${css}`; kids.forEach(k => d.appendChild(k)); return d; };
+const W = 294, H = 461;                                    // inside the card: 322 - 2 × 4 border - 2 × 10 padding; 489 - 8 - 20
+const tab = { A1: "style", A2: "facial", A3: "hair", A4: "style", A5: "skin" };
+
+/* ---------- sizes: every kind laid out in a w × G area ---------- */
+// colours: square swatches, the row count that gives the biggest square (capped)
+function swFit(n, w, G, gap, cap){ let best = null;
+  for (let r = 1; r <= 4; r++){ const per = Math.ceil(n / r), s = Math.min(Math.floor((w - (per - 1) * gap) / per), Math.floor((G - (r - 1) * gap) / r), cap);
+    if (!best || s > best.s) best = { per, r, s }; } return best; }
+// pictures: `per` a row, the tile height fills the area
+// (no `per` given: the count that gives the tile shape closest to the picture's, h / w = aim)
+const tFit1 = (n, w, G, gap, per) => { const r = Math.ceil(n / per); return { per, r, w: Math.floor((w - (per - 1) * gap) / per), h: Math.floor((G - (r - 1) * gap) / r) }; };
+function tFit(n, w, G, gap, per, aim){ if (per) return tFit1(n, w, G, gap, per); let best = null, bs = 1e9;
+  for (let p = 2; p <= 5; p++){ const t = tFit1(n, w, G, gap, p), sc = Math.abs(Math.log(t.h / t.w / aim)) + 0.04 * (t.r * p - n);
+    if (sc < bs){ bs = sc; best = t; } } return best; }
+function layout(w, G, o = {}){
+  const gap = o.gap ?? 6;
+  return { gap, skin: swFit(8, w, G, gap, o.cap ?? 68), hair: swFit(12, w, G, gap, o.cap ?? 68),
+           style: tFit(8, w, G, gap, o.stylePer, 0.8), facial: tFit(6, w, G, gap, o.facePer, 0.75) };
+}
+
+/* ---------- the pieces ---------- */
+function grid(k, L){
+  const g = el("div", "grid"); g.style.gap = L.gap + "px"; g.style.width = W + "px";
+  if (k === "skin" || k === "hair"){ const s = L[k].s;
+    IDS[k].forEach(id => { const d = el("div", "sw" + (look[k] === id ? " on" : ""), "<i></i>"); d.style.width = d.style.height = s + "px";
+      d.firstChild.style.background = k === "skin" ? skinHex(V, id) : hairHex(V, id); d.title = nm(k, id); d.onclick = () => set(k, id); g.appendChild(d); });
+    return g; }
+  const T = L[k];
+  IDS[k].forEach(id => {
+    const t = el("div", "tile" + (look[k] === id ? " on" : "")); t.style.width = T.w + "px"; t.style.height = T.h + "px"; t.title = nm(k, id);
+    t.appendChild(picture(k, { ...look, [k]: id }, T.w - 4, T.h - 4));
+    t.onclick = () => set(k, id); g.appendChild(t);
+  });
+  return g;
+}
+/* hair style: a close-up of the hair, its top on the tile's top; beard: the chin and the shirt */
+function picture(k, lk, iw, ih){
+  if (k === "style"){ const b = hairBox(lk); const px = Math.min(iw / 26, ih / 13);         // 26 art px wide: the afro fits
+    return cropTop(lk, iw, ih, b.headCx, b.top - 0.5, px); }
+  if ((lk.style === "long" || lk.style === "pigtails")) lk = { ...lk, style: "crop" };      // keep the chin visible
+  const C = cell(BODIES[lk.body]), px = Math.min(iw / 18, ih / 11);
+  return crop(lk, iw, ih, C.cx / 2, 16.5, px);                                             // mouth, chin, collar
+}
+/* the preview: zoomed on the head; top edge just above the hair, `rows` art rows tall (hair top to the chest) */
+function preview(w, h, rows = 27, cols = 34){
+  const p = el("div", "pv"); p.style.width = w + "px"; p.style.height = h + "px";
+  const b = hairBox(look), px = Math.min((w - 4) / cols, (h - 4) / rows);
+  p.appendChild(cropTop(look, w - 4, h - 4, b.headCx, Math.min(b.top, 1) - 1.5, px)); p.dataset.px = px.toFixed(1); return p;
+}
+const done = (w, h, css = "") => { const d = el("div", "done", "DONE"); d.style.width = w + "px"; d.style.height = h + "px"; d.style.cssText += css; return d; };
+function textTabs(v, wTab, hTab, extra){
+  const row = el("div", "tabs");
+  for (const [k, t] of KINDS){ const b = el("div", "tab" + (tab[v] === k ? " on" : ""), `<span class="k">${t}</span><span class="v">${nm(k, look[k])}</span>`);
+    b.style.width = wTab + "px"; b.style.height = hTab + "px"; b.onclick = () => { tab[v] = k; render(); }; row.appendChild(b); }
+  if (extra) row.appendChild(extra);
+  return row;
+}
+const sizeLine = (L, pv) => `Preview ${pv}. Swatches: skin ${L.skin.s} dp (${L.skin.per} a row), hair ${L.hair.s} dp (${L.hair.per} a row). ` +
+  `Hair-style tiles ${L.style.w} × ${L.style.h} dp (${L.style.per} a row), beard tiles ${L.facial.w} × ${L.facial.h} dp (${L.facial.per} a row).`;
+const ROWS = {};
+
+/* ---------- A1: the original, fixed ---------- */
+function A1(){
+  const card = el("div", "card");
+  const P = 186, TH = 44, G = H - P - TH - 16, L = layout(W, G);
+  const tw = Math.floor((W - 62 - 4 * 6) / 4);
+  card.append(preview(W, P), textTabs("A1", tw, TH, done(W - 4 * tw - 4 * 6, TH)), grid(tab.A1, L));
+  ROWS.A1 = { L, pv: `${W} × ${P}`, tabs: `${tw} × ${TH}, name cut (DARK BR…)`, done: "in the tab row", reach: "middle" };
+  return wrap("A1", "The original, fixed", "Same order as the first mockup: preview, tabs, choices. The title row is gone; DONE is the fifth button of the tab row.", card,
+    "<b>Good:</b> closest to what you liked; one glance down from the head to the tabs. <em>Not:</em> four tabs and DONE share one row, so long names are cut (DARK BR…, FULL BE…).",
+    sizeLine(L, `${W} × ${P} dp`));
+}
+/* ---------- A2: tabs at the bottom ---------- */
+function A2(){
+  const card = el("div", "card");
+  const TH = 50, G = 168, P = H - G - TH - 16, L = layout(W, G);
+  const tw = Math.floor((W - 62 - 4 * 6) / 4);
+  card.append(preview(W, P), grid(tab.A2, L), textTabs("A2", tw, TH, done(W - 4 * tw - 4 * 6, TH)));
+  ROWS.A2 = { L, pv: `${W} × ${P}`, tabs: `${tw} × ${TH}, name cut`, done: "bottom right", reach: "best: all at the bottom" };
+  return wrap("A2", "Tabs at the bottom", "A big preview on top; the choices under it; the tabs and DONE along the bottom edge, where the thumb is.", card,
+    "<b>Good:</b> every tap is in the bottom half; the head is big. <em>Not:</em> tab names cut as in A1, and the tabs are far from the head you are changing.",
+    sizeLine(L, `${W} × ${P} dp`));
+}
+/* ---------- A3: preview left, tabs right ---------- */
+function A3(){
+  const card = el("div", "card");
+  const PW = 150, TW = W - PW - 8, TH = 44, DH = 38, TOP = 4 * TH + 3 * 6 + 8 + DH, G = H - TOP - 8, L = layout(W, G);
+  const top = el("div"); top.style.cssText = "display:flex;gap:8px;flex:none";
+  const col = el("div"); col.style.cssText = `display:flex;flex-direction:column;gap:6px;width:${TW}px`;
+  for (const [k, t] of KINDS){ const b = el("div", "tab vtab" + (tab.A3 === k ? " on" : ""), `<span class="k">${t}</span><span class="v">${nm(k, look[k])}</span>`);
+    b.style.width = TW + "px"; b.style.height = TH + "px"; b.onclick = () => { tab.A3 = k; render(); }; col.appendChild(b); }
+  col.appendChild(done(TW, DH, ";margin-top:2px"));
+  top.append(preview(PW, TOP, 26, 22), col);
+  card.append(top, grid(tab.A3, L));
+  ROWS.A3 = { L, pv: `${PW} × ${TOP}`, tabs: `${TW} × ${TH}, full name`, done: "under the tabs", reach: "middle" };
+  return wrap("A3", "Preview left, tabs right", "The head on the left, the four tabs stacked on its right with DONE under them; the choices across the whole width below.", card,
+    "<b>Good:</b> full names on the tabs, DONE next to them, the grid gets all the width and the most height. <em>Not:</em> the preview is half as wide.",
+    sizeLine(L, `${PW} × ${TOP} dp`));
+}
+/* ---------- A4: icon tabs, the pick inside the tab ---------- */
+function A4(){
+  const card = el("div", "card");
+  const TS = 50, TH = TS + 18, P = 168, G = H - P - TH - 16 - 16 - 8, L = layout(W, G);
+  const pv = preview(W, P); card.appendChild(pv);
+  const row = el("div", "tabs");
+  for (const [k, t] of KINDS){
+    const b = el("div", "tab itab" + (tab.A4 === k ? " on" : "")); b.style.width = TS + 4 + "px"; b.style.height = TH + "px";
+    const ic = el("div", "ic"); ic.style.width = ic.style.height = TS - 8 + "px";
+    if (k === "skin" || k === "hair") ic.style.background = k === "skin" ? skinHex(V, look.skin) : hairHex(V, look.hair);
+    else ic.appendChild(picture(k, { ...look }, TS - 12, TS - 12));
+    b.append(ic, el("span", "k", t)); b.title = nm(k, look[k]); b.onclick = () => { tab.A4 = k; render(); }; row.appendChild(b);
+  }
+  row.appendChild(done(W - 4 * (TS + 4) - 4 * 6, TH));
+  const picked = el("div", "picked", `${KINDS.find(x => x[0] === tab.A4)[1]} <span>${nm(tab.A4, look[tab.A4])}</span>`);
+  card.append(row, picked, grid(tab.A4, L));
+  ROWS.A4 = { L, pv: `${W} × ${P}`, tabs: `${TS + 4} × ${TH}, picture of the pick`, done: "in the tab row", reach: "middle" };
+  return wrap("A4", "Icon tabs", "Each tab shows the pick itself: the skin colour, the hair colour, a little picture of the style and of the beard. The name of the open tab's pick sits over the grid.", card,
+    "<b>Good:</b> the whole look reads at a glance, no words to cut. <em>Not:</em> the extra name line and taller tabs leave the grid 185 dp (A1: 259): smaller pictures, and DONE shrinks to a 54 dp square.",
+    sizeLine(L, `${W} × ${P} dp`));
+}
+/* ---------- A5: big preview, DONE on it, 2-row grid ---------- */
+function A5(){
+  const card = el("div", "card");
+  const TH = 44, G = 2 * 54 + 6, P = H - G - TH - 16, L = layout(W, G, { stylePer: 4, facePer: 3 });
+  const pv = preview(W, P, 30); pv.appendChild(done(76, 34, ";position:absolute;right:8px;top:8px")); card.appendChild(pv);
+  const tw = Math.floor((W - 3 * 6) / 4);
+  card.append(textTabs("A5", tw, TH), grid(tab.A5, L));
+  ROWS.A5 = { L, pv: `${W} × ${P}`, tabs: `${tw} × ${TH}, full name`, done: "on the preview, top right", reach: "worst: DONE at the top" };
+  return wrap("A5", "Big preview, 2-row grid", "The head fills most of the card with DONE in its corner; four wide tabs; every kind of choice in exactly two rows.", card,
+    "<b>Good:</b> the biggest head, full tab names, the card never changes height. <em>Not:</em> two rows make the pictures short (54 dp) and the hair colours 44 dp; DONE is at the top, far from the thumb.",
+    sizeLine(L, `${W} × ${P} dp`));
+}
+
+function wrap(v, title, sub, card, note, meas){
+  const o = el("div", "opt"); o.appendChild(el("h3", "", `<i>${v}</i> · ${title}`)); o.appendChild(el("div", "sub", sub));
+  card.dataset.v = v; o.appendChild(card); o.appendChild(el("div", "note", note)); o.appendChild(el("div", "meas", meas)); return o;
+}
+function table(){
+  const vs = ["A1", "A2", "A3", "A4", "A5"], R = ROWS;
+  const rows = [
+    ["Preview (dp)", v => R[v].pv],
+    ["Tabs (dp)", v => R[v].tabs],
+    ["DONE", v => R[v].done],
+    ["Thumb reach", v => R[v].reach],
+    ["Skin swatch", v => `${R[v].L.skin.s} dp`],
+    ["Hair swatch", v => `${R[v].L.hair.s} dp`],
+    ["Hair-style tile", v => `${R[v].L.style.w} × ${R[v].L.style.h}`],
+    ["Beard tile", v => `${R[v].L.facial.w} × ${R[v].L.facial.h}`],
+  ];
+  const t = document.getElementById("cmp");
+  t.innerHTML = "<tr><th></th>" + vs.map(v => `<th>${v}</th>`).join("") + "</tr>" +
+    rows.map(([h, f]) => `<tr><th>${h}</th>` + vs.map(v => `<td${v === "A3" ? ' class="best"' : ""}>${f(v)}</td>`).join("") + "</tr>").join("");
+}
+/* every card's content must stay inside its 294 × 461 inside (debug, window.__fit) */
+function measure(){
+  window.__fit = [...document.querySelectorAll(".card")].map(c => {
+    const r = c.getBoundingClientRect(), inL = r.left + 14, inT = r.top + 14, inR = r.right - 14, inB = r.bottom - 14;
+    let worst = 0;
+    c.querySelectorAll("*").forEach(e => { const q = e.getBoundingClientRect(); if (!q.width && !q.height) return;
+      worst = Math.max(worst, inL - q.left, inT - q.top, q.right - inR, q.bottom - inB); });
+    const bottom = Math.max(...[...c.children].map(e => e.getBoundingClientRect().bottom));
+    return { v: c.dataset.v, w: Math.round(r.width), h: Math.round(r.height), overflow: Math.round(worst * 10) / 10, spareBottom: Math.round(inB - bottom), scrolls: c.scrollHeight > c.clientHeight };
+  });
+}
+function render(){
+  const host = document.getElementById("opts"); host.innerHTML = "";
+  host.append(A1(), A2(), A3(), A4(), A5()); table(); measure();
+  document.querySelectorAll("#clsRow button").forEach(b => b.className = b.dataset.c === look.cls ? "on" : "");
+}
+(async () => {
+  try {
+    const A = "../../../assets/body/index/";
+    const [b, bd, p, ...outs] = await Promise.all([...["body.png", "beard.png", "palette.png"].map(f => A + f),
+      ...CLASSES.map(c => `../../../assets/outfits/${c}.png`)].map(f => loadImg(f).then(pixels)));
+    init(b, bd, p); CLASSES.forEach((c, i) => OUT[c] = outs[i]);
+    const pick = bm => { look.body = bm ? 1 : 6; document.getElementById("bM").className = bm ? "on" : ""; document.getElementById("bF").className = bm ? "" : "on"; render(); };
+    document.getElementById("bM").onclick = () => pick(true);
+    document.getElementById("bF").onclick = () => pick(false);
+    const cr = document.getElementById("clsRow");
+    for (const c of [...CLASSES, "none"]){ const bt = el("button", "", c.toUpperCase()); bt.dataset.c = c; bt.onclick = () => { look.cls = c; render(); }; cr.appendChild(bt); }
+    const tr = document.getElementById("tabRow");
+    for (const [k, t] of KINDS){ const bt = el("button", "", t); bt.onclick = () => { for (const v in tab) tab[v] = k; render(); }; tr.appendChild(bt); }
+    await document.fonts.ready;
+    render(); window.__ready = true;
+  } catch (e) { document.getElementById("err").textContent = "Error: " + e.message + " (open through the repo server, http://localhost:8139/docs/moodboard/head-editor/tabs.html)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

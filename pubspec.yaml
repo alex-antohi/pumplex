@@ -19,9 +19,14 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Colours the index-colour lifter atlases (lib/views/palette_atlas.dart).
+  shaders:
+    - shaders/palette.frag
   assets:
-    - assets/body/body_atlas.png
-    - assets/body/looks/
+    # The lifter as paper-doll layers in index colours + its colour table
+    # (tools/art/lifter_looks.mjs, D171). body_atlas.png, looks/ and index/ stay in the
+    # repo as the tools' sources; they are not shipped.
+    - assets/body/lifter/
     - assets/exercises/
     - assets/i18n/
     - assets/icons/

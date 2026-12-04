@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX head editor: what's wrong, three fixes</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --violet:#a77bff; --sky:#3fd2ff; --orange:#ffa033; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:40px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:26px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:34px 0 8px; }
+  h2 b { color:var(--pink); font-weight:400; }
+  p, li { color:var(--dim); max-width:980px; }
+  strong { color:var(--text); }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+  /* the problems */
+  .shot { position:relative; width:300px; flex:none; }
+  .shot img { width:100%; display:block; border:2px solid var(--ink); }
+  .shot .cap { font-size:12px; color:var(--dim); margin-top:6px; }
+  .pin { position:absolute; width:26px; height:26px; margin:-13px 0 0 -13px; border-radius:50%; background:var(--pink); color:var(--ink);
+         font:15px/26px Anton,Impact,sans-serif; text-align:center; border:2px solid var(--ink); box-shadow:2px 2px 0 var(--ink); }
+  ol.probs { margin:0; padding-left:0; list-style:none; flex:1; min-width:380px; }
+  ol.probs li { margin:0 0 12px; padding-left:38px; position:relative; }
+  ol.probs li::before { content:attr(data-n); position:absolute; left:0; top:1px; width:26px; height:26px; border-radius:50%; background:var(--pink);
+         color:var(--ink); font:15px/26px Anton,Impact,sans-serif; text-align:center; }
+  ol.probs li b { color:var(--text); font-weight:700; }
+  .src { font-size:11px; color:#8d7bb0; }
+  /* mockups */
+  .opt { flex:none; }
+  .opt h3 { font:22px Anton,Impact,sans-serif; letter-spacing:1px; margin:0 0 2px; text-transform:uppercase; }
+  .opt h3 i { font-style:normal; color:var(--lime); }
+  .opt .sub { font-size:12px; color:var(--dim); margin:0 0 10px; width:320px; }
+  .card { width:320px; height:480px; background:var(--surface); border:3px solid var(--text); box-shadow:6px 6px 0 var(--pink);
+          position:relative; overflow:hidden; padding:10px 12px; }
+  .card .stage { display:flex; justify-content:center; align-items:flex-end; background:var(--surface); }
+  canvas { image-rendering:pixelated; display:block; }
+  .hdr { display:flex; justify-content:space-between; align-items:center; margin:4px 0 4px; }
+  .hdr .t { font:17px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--pink); }
+  .done { font:15px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--pink); padding:3px 12px; border:2px solid var(--text);
+          box-shadow:3px 3px 0 var(--text); cursor:pointer; }
+  .lab { font:12px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--text); margin:6px 0 4px; display:flex; justify-content:space-between; }
+  .lab span { font:11px "Space Mono"; color:var(--lime); letter-spacing:0; }
+  .sw { border:2px solid var(--text); cursor:pointer; position:relative; flex:none; }
+  .sw.on { outline:3px solid var(--pink); outline-offset:2px; }
+  .sw.on::after { content:""; position:absolute; right:-2px; bottom:-2px; width:9px; height:9px; background:var(--pink); border:2px solid var(--ink); }
+  .tile { border:2px solid var(--text); background:var(--raised); cursor:pointer; flex:none; display:flex; flex-direction:column; align-items:center;
+          justify-content:flex-end; overflow:hidden; position:relative; }
+  .tile.on { background:var(--pink); box-shadow:3px 3px 0 var(--text); }
+  .tile .n { font:9px "Space Mono"; font-weight:700; color:var(--text); letter-spacing:.5px; padding:1px 0 2px; }
+  .tile.on .n { color:var(--ink); }
+  .grid { display:flex; flex-wrap:wrap; gap:6px; }
+  .tabs { display:flex; gap:6px; margin:4px 0 6px; }
+  .tab { flex:1; border:2px solid var(--text); padding:3px 0 2px; text-align:center; cursor:pointer; background:var(--raised); }
+  .tab .k { font:13px Anton,Impact,sans-serif; letter-spacing:1px; display:block; }
+  .tab .v { font:9px "Space Mono"; color:var(--dim); display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
+  .tab.on { background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--text); }
+  .tab.on .v { color:var(--ink); }
+  .strip { position:relative; }
+  .strip .in { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:0 0 4px; }
+  .strip .in::-webkit-scrollbar { display:none; }
+  .strip .fade { position:absolute; right:0; top:0; bottom:4px; width:34px; pointer-events:none;
+                 background:linear-gradient(90deg, rgba(31,13,54,0), var(--surface) 70%); display:flex; align-items:center; justify-content:flex-end;
+                 font:16px Anton; color:var(--lime); }
+  .note { font-size:11px; color:var(--dim); width:320px; margin-top:12px; }
+  .note b { color:var(--lime); font-weight:400; }
+  .try { display:flex; gap:8px; align-items:center; margin:4px 0 18px; font-size:12px; }
+  .try button { font:13px Anton,Impact; letter-spacing:1px; background:var(--raised); color:var(--text); border:2px solid var(--text); padding:3px 12px; cursor:pointer; }
+  .try button.on { background:var(--pink); color:var(--ink); }
+  table.cmp { border-collapse:collapse; margin-top:10px; max-width:1100px; }
+  table.cmp td, table.cmp th { border:1px solid #4b2a7a; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; color:var(--dim); }
+  table.cmp th { color:var(--text); font-weight:700; }
+  #err { color:var(--orange); }
+</style>
+</head>
+<body>
+<h1>Head editor: what's wrong, three fixes</h1>
+<p>The YOUR HEAD panel of the lifter editor as it is in the app now (test app, 1080 × 2340 phone, after D171), the problems found on
+the phone and in the code, and three ways to fix them. <strong>Mockups only: no app code is changed.</strong> The heads in the mockups are
+the real lifter art (drawn with <code>tools/art/lifter_looks_draw.mjs</code>, the same rules the app's layers come from); tap any swatch or
+tile to try it. Each mockup is the size the card has on your phone: about 320 × 480 dp.</p>
+<div id="err"></div>
+
+<h2><b>1</b> · What's wrong now</h2>
+<div class="row">
+  <div class="shot"><img src="now_open.png" alt="Head panel when it opens">
+    <span class="pin" style="left:93%;top:72.5%">1</span><span class="pin" style="left:93%;top:79%">1</span>
+    <span class="pin" style="left:93%;top:85.5%">3</span><span class="pin" style="left:62%;top:91.8%">4</span>
+    <span class="pin" style="left:50%;top:62.8%">5</span><span class="pin" style="left:18%;top:79%">6</span>
+    <div class="cap">Now: the panel as it opens (male body, light, brown, crop).</div></div>
+  <div class="shot"><img src="now_scrolled.png" alt="Head panel after scrolling the rows">
+    <span class="pin" style="left:50%;top:72.5%">2</span><span class="pin" style="left:50%;top:79%">2</span>
+    <span class="pin" style="left:50%;top:38%">5</span>
+    <div class="cap">Now: after a few swipes (mohawk, stubble). The picked skin (LIGHT) and hair (BROWN) are scrolled away.</div></div>
+  <ol class="probs">
+    <li data-n="1"><b>Most choices are hidden.</b> 34 looks sit in 4 rows that scroll sideways; only 2 or 3 buttons per row show and the last one is cut
+      mid-word (FA…, DARK B…, MOHAW…). Nothing says a row scrolls. At open, 26 of the 34 looks are off-screen: you may never find LIME, PIGTAILS or LONG BEARD.</li>
+    <li data-n="2"><b>You lose what is picked.</b> The pick is only shown by its pink button; once that button scrolls away, nothing on screen says
+      which skin or hair is on. A pick at the end of a row (LIME, EBONY, PIGTAILS, LONG) is off-screen as soon as the panel opens.</li>
+    <li data-n="3"><b>Styles are words.</b> BUZZ, CROP, SPIKES, BUN: you have to tap each one and look up at the head to know what it is. Same for
+      STUBBLE vs GOATEE.</li>
+    <li data-n="4"><b>The facial-hair swatch lies.</b> It is always the same brown square (a fixed colour in <code>content.dart</code>), even when
+      the hair is pink, blonde or silver. Facial hair always takes the hair colour.</li>
+    <li data-n="5"><b>The preview stops at the chin.</b> The head zoom frames art rows 1-14 (<code>headRect</code> in <code>sprite.dart</code>).
+      LONG hair, PIGTAILS and the LONG beard hang below that, so you cannot judge them while you pick; you must press DONE to see them. The cut edge shows a
+      strip of shoulders and pedestal (dark band, orange line).</li>
+    <li data-n="6"><b>Big buttons, little room.</b> Each colour is a 60-70 dp button with a swatch and a long mono name (DARK BROWN, PORCELAIN); the row
+      titles take a quarter of the width. That is why only 2-3 fit per row. The names matter less than the colour itself.</li>
+  </ol>
+</div>
+<p class="src">Also checked in the code: the head panel is one Column inside the editor card, which cannot scroll (D63, the vertical drag belongs to
+the carousel), so the panel cannot simply grow; a fix has to fit 4 kinds of look in about 480 dp.</p>
+
+<h2><b>2</b> · Three fixes</h2>
+<div class="try">Try on: <button id="bM" class="on">MALE</button><button id="bF">FEMALE</button></div>
+<div class="row" id="opts"></div>
+
+<h2><b>3</b> · Side by side</h2>
+<table class="cmp">
+  <tr><th></th><th>A · Tabs + picture grid</th><th>B · Everything at once</th><th>C · Today's rows, fixed</th></tr>
+  <tr><th>Looks visible without scrolling</th><td>all of one kind (up to 12)</td><td>all 34</td><td>28 of 34 (STYLE scrolls)</td></tr>
+  <tr><th>Taps to change hair style</th><td>2 (STYLE tab, then the tile)</td><td>1</td><td>1, a swipe for the last styles</td></tr>
+  <tr><th>Preview</th><td>biggest: head and shoulders</td><td>smaller, at the side</td><td>head and shoulders</td></tr>
+  <tr><th>Style pictures</th><td>big (68 dp)</td><td>small (68 × 52 dp)</td><td>small (52 dp)</td></tr>
+  <tr><th>What is picked</th><td>on each tab, always</td><td>every pick is on screen</td><td>name next to each row title</td></tr>
+  <tr><th>Room for more looks later (D170)</th><td>good: a tab grows, or gets a second page</td><td>none: already full</td><td>rows get longer again</td></tr>
+  <tr><th>Change to the app</th><td>new panel layout</td><td>new panel layout</td><td>smallest: same rows</td></tr>
+</table>
+<p><strong>Recommended: A.</strong> It fixes all six problems, keeps the biggest preview (so LONG, PIGTAILS and the LONG beard can be judged
+while picking) and has room for more looks if cosmetics come later (D170). B is the fastest to use today but has no room left. C is the smallest
+change but still hides some styles.</p>
+
+<script type="module">
+import { init, pal, CW, CH, PAD, SKINS, HAIRS, STYLES, FACIAL, BODIES, INK, skinRamp, hairRamp, cell, STYLE, FACE, hairHex, skinHex, hairName }
+  from "../../../tools/art/lifter_looks_draw.mjs";
+const V = "B";
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("could not load " + src)); i.src = src; });
+const pixels = img => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+
+/* the same drawing as docs/moodboard/lifter-looks (back hair, body, face, hair) */
+function drawFull(body, look){
+  const C = cell(BODIES[body]), sk = skinRamp(V, look.skin), hr = hairRamp(V, look.hair), P = pal();
+  const c = document.createElement("canvas"); c.width = CW; c.height = CH + PAD;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, CH + PAD), d = im.data;
+  const put = (x, y, col) => { const Y = y + PAD; if (x < 0 || x >= CW || Y < 0 || Y >= CH + PAD) return; const i = (Y * CW + x) * 4; d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255; };
+  for (let k = 0; k < CW * CH; k++){ const g = C.bg[k]; if (g < 0) continue; const q = C.bc[k] * 4;
+    put(k % CW, Math.floor(k / CW), g === 1 ? sk[C.bc[k]] : [P.data[q], P.data[q+1], P.data[q+2]]); }
+  const under = (x, y) => { const i = ((y + PAD) * CW + x) * 4; return [d[i], d[i+1], d[i+2]]; };
+  const layer = mp => { for (const [k, p] of mp){ const x = ((k % CW) + CW) % CW, y = Math.floor(k / CW);
+    if (p.behind && k >= 0 && k < CW * CH && C.bg[k] >= 0) continue;
+    if (p.mix){ const a = under(x, y), b = hr[p.mix[0]], w = p.mix[1]; put(x, y, a.map((v, j) => Math.round(v * (1 - w) + b[j] * w))); continue; }
+    put(x, y, p.ink ? INK : p.col ? p.col : hr[p.t]); } };
+  const m = STYLE[look.style](C), split = b => new Map([...m].filter(([, p]) => !!p.behind === b));
+  layer(split(true)); layer(FACE[look.facial](C)); layer(split(false));
+  ctx.putImageData(im, 0, 0); return c;
+}
+/* a crop of the lifter around the head: dx/dy from the head's centre and top, in index px */
+function crop(body, look, w, h, scale, dy = -12){
+  const C = cell(BODIES[body]), full = drawFull(body, look);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.style.width = w * scale + "px"; c.style.height = h * scale + "px";
+  c.getContext("2d").drawImage(full, Math.round(C.cx - w / 2), C.top + PAD + dy, w, h, 0, 0, w, h); return c;
+}
+
+const look = { body: 1, skin: "light", hair: "brown", style: "crop", facial: "none" };
+const NAMES = { style: {}, facial: { none: "NONE", stubble: "STUBBLE", moustache: "MOUSTACHE", goatee: "GOATEE", full: "FULL BEARD", long: "LONG BEARD" } };
+const nm = (k, id) => k === "skin" ? id.toUpperCase() : k === "hair" ? hairName(V, id).toUpperCase() : k === "facial" ? NAMES.facial[id] : id.toUpperCase();
+const set = (k, id) => { look[k] = id; render(); };
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+function swatch(k, id, size){
+  const s = el("div", "sw" + (look[k] === id ? " on" : "")); s.style.width = s.style.height = size + "px";
+  s.style.background = k === "skin" ? skinHex(V, id) : hairHex(V, id); s.title = nm(k, id); s.onclick = () => set(k, id); return s;
+}
+/* a picture tile: the current head with this style or facial hair */
+function tile(k, id, w, h, scale, label = true){
+  const t = el("div", "tile" + (look[k] === id ? " on" : "")); t.style.width = w + "px"; t.style.height = h + "px";
+  const lk = { ...look, [k]: id };
+  if (k === "facial" && lk.style === "long") lk.style = "crop";               // keep the face visible on the small tile
+  const cw = Math.floor((w - 4) / scale), ch = Math.floor((h - (label ? 15 : 4)) / scale);
+  t.appendChild(k === "facial" ? crop(look.body, lk, cw, ch, scale, 8) : crop(look.body, lk, cw, ch, scale, -11));
+  if (label) t.appendChild(el("div", "n", nm(k, id)));
+  t.onclick = () => set(k, id); return t;
+}
+const header = () => { const h = el("div", "hdr"); h.appendChild(el("div", "t", "YOUR HEAD")); h.appendChild(el("div", "done", "DONE")); return h; };
+const stage = (w, h, scale, dy = -12) => { const s = el("div", "stage"); s.style.height = h * scale + "px"; s.appendChild(crop(look.body, look, w, h, scale, dy)); return s; };
+
+/* ---------- A: tabs + picture grid ---------- */
+let tabA = "style";
+function optA(){
+  const card = el("div", "card");
+  card.appendChild(stage(64, 54, 3));                                      // head + shoulders, room above for tall styles
+  card.appendChild(header());
+  const tabs = el("div", "tabs");
+  for (const [k, t] of [["skin", "SKIN"], ["hair", "HAIR"], ["style", "STYLE"], ["facial", "FACE"]]){
+    const b = el("div", "tab" + (tabA === k ? " on" : ""), `<span class="k">${t}</span><span class="v">${nm(k, look[k])}</span>`);
+    b.onclick = () => { tabA = k; render(); }; tabs.appendChild(b);
+  }
+  card.appendChild(tabs);
+  const g = el("div", "grid");
+  if (tabA === "skin") SKINS.forEach(id => g.appendChild(swatch("skin", id, 32)));
+  if (tabA === "hair") HAIRS.forEach(id => g.appendChild(swatch("hair", id, 42)));
+  if (tabA === "style") STYLES.forEach(id => g.appendChild(tile("style", id, 69, 60, 2)));
+  if (tabA === "facial") FACIAL.forEach(id => g.appendChild(tile("facial", id, 94, 62, 2.5)));
+  if (tabA === "skin" || tabA === "hair") g.style.gap = tabA === "skin" ? "5px" : "6px";
+  card.appendChild(g);
+  return wrap("A", "Tabs + picture grid", "One kind of look at a time. Each tab shows what is picked; under it, every choice of that kind at once: colours as swatches, styles and facial hair as pictures of YOUR head.", card,
+    "<b>Fixes 1-6.</b> Nothing scrolls; the pick is on its tab; pictures in the current colours (so the facial-hair tiles are pink when the hair is). The preview shows the shoulders, so LONG, PIGTAILS and the long beard are judged while picking. Tap a tab to switch.");
+}
+/* ---------- B: everything at once ---------- */
+function optB(){
+  const card = el("div", "card"); card.appendChild(header());
+  const top = el("div"); top.style.display = "flex"; top.style.gap = "10px";
+  const st = stage(48, 60, 2.5); st.style.width = "120px"; st.style.border = "2px solid #4b2a7a"; top.appendChild(st);
+  const right = el("div"); right.style.flex = "1";
+  right.appendChild(el("div", "lab", `SKIN <span>${nm("skin", look.skin)}</span>`));
+  const sg = el("div", "grid"); sg.style.gap = "4px"; SKINS.forEach(id => sg.appendChild(swatch("skin", id, 23))); right.appendChild(sg);
+  right.appendChild(el("div", "lab", `HAIR <span>${nm("hair", look.hair)}</span>`));
+  const hg = el("div", "grid"); hg.style.gap = "4px"; HAIRS.forEach(id => hg.appendChild(swatch("hair", id, 23))); right.appendChild(hg);
+  top.appendChild(right); card.appendChild(top);
+  card.appendChild(el("div", "lab", `STYLE <span>${nm("style", look.style)}</span>`));
+  const yg = el("div", "grid"); yg.style.gap = "5px"; STYLES.forEach(id => yg.appendChild(tile("style", id, 68, 56, 2, false))); card.appendChild(yg);
+  card.appendChild(el("div", "lab", `FACIAL HAIR <span>${nm("facial", look.facial)}</span>`));
+  const fg = el("div", "grid"); fg.style.gap = "5px"; FACIAL.forEach(id => fg.appendChild(tile("facial", id, 44, 44, 1.75, false))); card.appendChild(fg);
+  return wrap("B", "Everything at once", "No tabs, no scrolling: all 34 looks on one screen. Colours as small swatches beside a smaller preview; styles and facial hair as picture tiles without names (the name of the pick is next to each title).", card,
+    "<b>Fixes 1-6, fastest:</b> every change is one tap. The cost: a smaller preview and small tiles, and no room left for more looks.");
+}
+/* ---------- C: today's rows, fixed ---------- */
+function optC(){
+  const card = el("div", "card");
+  card.appendChild(stage(64, 48, 3));
+  card.appendChild(header());
+  const row = (k, title, items, make) => {
+    card.appendChild(el("div", "lab", `${title} <span>${nm(k, look[k])}</span>`));
+    const s = el("div", "strip"), inn = el("div", "in"); items.forEach(id => inn.appendChild(make(id))); s.appendChild(inn);
+    if (k === "style") { s.appendChild(el("div", "fade", "›")); requestAnimationFrame(() => {        // the pick scrolls into view
+      const on = inn.querySelector(".on"); if (on) inn.scrollLeft = Math.max(0, on.offsetLeft - inn.clientWidth / 2 + on.offsetWidth / 2); }); }
+    card.appendChild(s);
+  };
+  row("skin", "SKIN", SKINS, id => swatch("skin", id, 30));
+  row("hair", "HAIR", HAIRS, id => swatch("hair", id, 21));
+  row("style", "HAIR STYLE", STYLES, id => tile("style", id, 52, 50, 1.6, false));
+  row("facial", "FACIAL HAIR", FACIAL, id => tile("facial", id, 46, 42, 1.6, false));
+  return wrap("C", "Today's rows, fixed", "Same four rows, but colours are swatches (the name of the pick is beside the title), styles and facial hair are little pictures, the style row fades out with an arrow and opens scrolled to the pick.", card,
+    "<b>Fixes 2-6, half of 1:</b> 28 of 34 looks show at once; STYLE still scrolls (now with a hint). Smallest change to the app.");
+}
+function wrap(letter, title, sub, card, note){
+  const o = el("div", "opt"); o.appendChild(el("h3", "", `<i>${letter}</i> · ${title}`)); o.appendChild(el("div", "sub", sub));
+  o.appendChild(card); o.appendChild(el("div", "note", note)); return o;
+}
+function render(){
+  const host = document.getElementById("opts"); host.innerHTML = "";
+  host.append(optA(), optB(), optC());
+}
+(async () => {
+  try {
+    const A = "../../../assets/body/index/";
+    const [b, bd, p] = await Promise.all(["body.png", "beard.png", "palette.png"].map(f => loadImg(A + f).then(pixels)));
+    init(b, bd, p);
+    const pick = (bm) => { look.body = bm ? 1 : 6; if (!bm && look.style === "crop") look.style = "long"; if (bm && look.style === "long") look.style = "crop";
+      document.getElementById("bM").className = bm ? "on" : ""; document.getElementById("bF").className = bm ? "" : "on"; render(); };
+    document.getElementById("bM").onclick = () => pick(true);
+    document.getElementById("bF").onclick = () => pick(false);
+    render();
+    window.__ready = true;
+  } catch (e) { document.getElementById("err").textContent = "Error: " + e.message + " (open through the repo server, http://localhost:8139/docs/moodboard/head-editor/)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

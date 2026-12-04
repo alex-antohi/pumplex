@@ -18,7 +18,9 @@ Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true}) {
   final w = a.width, h = a.height;
   return switch (s) {
     // Inside the body card (D63).
-    Scene.create => Rect.fromLTWH(20, 16, w - 42, h * 0.40),
+    // The lifter editor (no buttons) has the profile header above it: a lower
+    // stage keeps the sliders card on a 360 x 780 dp phone (the lifter stays 2x).
+    Scene.create => Rect.fromLTWH(20, 16, w - 42, h * (buttons ? 0.40 : 0.35)),
     Scene.classSelect => classLayout(a, bottomInset, buttons: buttons).stage,
     Scene.area => areaLayout(a, bottomInset, buttons: buttons).stage,
     Scene.summary => Rect.fromLTWH(0, 10, w, h * 0.40),

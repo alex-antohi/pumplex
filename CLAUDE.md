@@ -1,0 +1,29 @@
+# PUMPLEX: notes for Claude and its agents
+
+## Testing (keep it fast)
+- While working, run only the test files your change touches, plus any that fail:
+  `flutter test test/app_test.dart test/palette_atlas_test.dart`.
+  Find them by the widget keys and names you changed (`grep` the test folder).
+- Never run the whole `flutter test` suite while iterating. Run it once at the
+  very end of a finished change, and only if the owner wants it.
+- `flutter analyze lib test` is quick: run it before you report.
+- Screenshot tests (`test/shots_test.dart`) only run with `SHOTS_DIR` set.
+
+## The phone
+- One command checks the TEST app on the phone: build, install, open the head
+  editor, swipe, screenshots and memory:
+  `powershell -File tools/phone/check.ps1 -Build -Out docs/moodboard/<topic> -Name <name>`
+  Then read the screenshots: the card is inside the screen, its shadow shows,
+  and nothing is clipped or overlaps.
+- Check both flows when a screen exists in both: a new character (first setup)
+  and editing an existing character (profile -> BODY).
+- Only `com.alex.pumplex` (test data, free to use). NEVER touch
+  `com.alex.gym_app.anca`: it holds the owner's real data.
+- Install with `adb install -r`. Never uninstall, never clear app data.
+- adb: `"$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s RZCW713YH4L`.
+  The phone is 1080 x 2340 px, 360 x 780 dp at density 3.
+
+## Work style
+- Commit only when the owner asks.
+- Design changes: a mockup page in docs/moodboard/ first, when asked.
+- Decisions go in docs/decisions.md (next free D number, same table style).

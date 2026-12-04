@@ -185,9 +185,28 @@ class Look {
   final int swatch;
 }
 
-const skinLooks = [Look('skin', 'light', 0xFFD39A6A), Look('skin', 'deep', 0xFF8A5534)];
-const hairLooks = [Look('hair', 'brown', 0xFF5A3424), Look('hair', 'blonde', 0xFFD9A93E)];
-const facialHairLooks = [Look('facial', 'none', 0x00000000), Look('facial', 'beard', 0xFF5A3424)];
+// Head looks (D171): swatches are the base colours of docs/moodboard/lifter-looks.
+const skinLooks = [
+  Look('skin', 'porcelain', 0xFFEDD4C3), Look('skin', 'fair', 0xFFE7C79A), Look('skin', 'light', 0xFFD39A6A),
+  Look('skin', 'tan', 0xFFBE7A5A), Look('skin', 'olive', 0xFFBB9759), Look('skin', 'deep', 0xFF8A5534),
+  Look('skin', 'brown', 0xFF65412F), Look('skin', 'ebony', 0xFF3C281D),
+];
+const hairLooks = [
+  Look('hair', 'black', 0xFF2E2638), Look('hair', 'brown', 0xFF5A3424),
+  Look('hair', 'ginger', 0xFFC8582C), Look('hair', 'blonde', 0xFFD9A93E),
+  Look('hair', 'platinum', 0xFFF0E6C8), Look('hair', 'silver', 0xFFB4B0C8), Look('hair', 'pink', 0xFFFF5FB0),
+  Look('hair', 'violet', 0xFFA77BFF), Look('hair', 'sky', 0xFF3FD2FF), Look('hair', 'lime', 0xFFC6FF3D),
+];
+const hairStyleLooks = [
+  Look('style', 'buzz', 0), Look('style', 'crop', 0), Look('style', 'mohawk', 0), Look('style', 'spikes', 0),
+  Look('style', 'afro', 0), Look('style', 'long', 0), Look('style', 'bun', 0), Look('style', 'pigtails', 0),
+];
+// Hair styles and facial hair have no swatch: the head looks show them as
+// pictures of the lifter (D172).
+const facialHairLooks = [
+  Look('facial', 'none', 0), Look('facial', 'stubble', 0), Look('facial', 'moustache', 0),
+  Look('facial', 'goatee', 0), Look('facial', 'full', 0), Look('facial', 'long', 0),
+];
 
 /// Kicker line of the class-select step (design: marketing working name).
 String get pathsKicker => t('class.kicker');

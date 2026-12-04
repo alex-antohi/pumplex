@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX head editor: tap a part, swipe to change it</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --orange:#ffa033; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:38px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:24px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:30px 0 8px; }
+  h2 b { color:var(--pink); font-weight:400; }
+  p, li { color:var(--dim); max-width:1050px; }
+  strong { color:var(--text); }
+  kbd { font:12px "Space Mono"; border:1px solid var(--dim); padding:0 4px; color:var(--text); }
+  .row { display:flex; gap:34px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { flex:none; width:330px; }
+  .opt h3 { font:21px Anton,Impact,sans-serif; letter-spacing:1px; margin:0 0 2px; text-transform:uppercase; }
+  .opt h3 i { font-style:normal; color:var(--lime); }
+  .opt .sub { font-size:12px; color:var(--dim); margin:0 0 10px; min-height:58px; width:322px; }
+  /* the real card: 322 x 489 dp on the 360 x 780 dp phone, 4 dp border, 8 dp pink shadow; 294 x 461 inside */
+  .card { width:322px; height:489px; background:var(--surface); border:4px solid var(--text); box-shadow:8px 8px 0 var(--pink);
+          position:relative; overflow:hidden; padding:10px; display:flex; flex-direction:column; gap:8px; outline:none; user-select:none; }
+  .card:focus-visible { border-color:var(--lime); }
+  canvas { image-rendering:pixelated; display:block; }
+
+  /* the stage: the lifter you touch */
+  .stage { position:relative; width:294px; flex:none; overflow:hidden; background:#170a29; touch-action:none; cursor:pointer; }
+  .stage .frame { position:absolute; inset:0; box-shadow:inset 0 0 0 2px var(--ink); pointer-events:none; z-index:6; }
+  .strip { position:absolute; left:0; top:0; width:0; height:0; }
+  .box { position:absolute; overflow:hidden; background:var(--raised); }
+  .box canvas { position:absolute; left:0; top:0; transform-origin:0 0; }
+  .box .dim { position:absolute; inset:0; background:#12061f; pointer-events:none; }
+  .box .sel { position:absolute; inset:0; border:3px solid var(--pink); pointer-events:none; }
+  .back { position:absolute; left:6px; top:6px; z-index:7; width:76px; height:40px; font:14px Anton,Impact,sans-serif; letter-spacing:1px;
+          background:var(--text); color:var(--ink); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--pink); cursor:pointer; }
+  .toast { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); z-index:9; font:22px Anton,Impact,sans-serif; letter-spacing:1px;
+           background:var(--lime); color:var(--ink); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--pink); padding:6px 16px; pointer-events:none;
+           opacity:0; transition:opacity .15s; text-align:center; }
+  .toast.tag { top:8px; transform:translateX(-50%); font-size:13px; padding:2px 8px; border-width:2px; box-shadow:2px 2px 0 var(--pink); }
+  .toast small { display:block; font:10px "Space Mono"; font-weight:700; letter-spacing:0; }
+  /* first-time hints */
+  .hints { position:absolute; inset:0; z-index:5; pointer-events:none; }
+  .ring { position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; border:3px solid var(--lime); border-radius:50%;
+          animation:pulse 1.2s ease-out infinite; box-shadow:0 0 0 2px var(--ink); }
+  .ring b { position:absolute; left:50%; top:100%; transform:translate(-50%,4px); font:11px Anton,Impact,sans-serif; letter-spacing:1px;
+            background:var(--lime); color:var(--ink); padding:0 5px; border:2px solid var(--ink); white-space:nowrap; }
+  .ring.up b { top:auto; bottom:100%; transform:translate(-50%,-4px); }
+  @keyframes pulse { 0% { transform:scale(.7); opacity:1 } 80% { transform:scale(1.25); opacity:.35 } 100% { transform:scale(1.25); opacity:0 } }
+  .swh { position:absolute; left:50%; bottom:10px; transform:translateX(-50%); z-index:7; pointer-events:none; text-align:center;
+         font:13px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--lime); border:2px solid var(--ink); padding:2px 10px 3px; white-space:nowrap; }
+  .swh .finger { display:block; width:18px; height:18px; margin:2px auto 2px; border-radius:50%; background:var(--text); border:3px solid var(--pink);
+                 animation:finger 1.4s ease-in-out infinite; }
+  .swh.v .finger { animation-name:fingerv; }
+  @keyframes finger { 0%,100% { transform:translateX(-26px) } 50% { transform:translateX(26px) } }
+  @keyframes fingerv { 0%,100% { transform:translate(-26px,0) } 25% { transform:translate(26px,0) } 50% { transform:translate(0,-6px) } 75% { transform:translate(0,6px) } }
+
+  /* name bar: arrows + the option name + counter + dots */
+  .nb { display:flex; gap:6px; height:50px; flex:none; }
+  .arr { width:44px; height:50px; flex:none; font:20px Anton,Impact,sans-serif; background:var(--raised); color:var(--text);
+         border:2px solid var(--text); box-shadow:3px 3px 0 var(--ink); cursor:pointer; padding:0; }
+  .arr:active { background:var(--pink); color:var(--ink); }
+  .mid { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; overflow:hidden; }
+  .mid .lab { font:10px/1 "Space Mono"; font-weight:700; color:var(--pink); letter-spacing:1px; }
+  .mid .nm { font:18px/1.05 Anton,Impact,sans-serif; letter-spacing:1px; color:var(--lime); white-space:nowrap; }
+  .mid .nm span { color:var(--dim); font:11px "Space Mono"; font-weight:700; margin-left:6px; letter-spacing:0; }
+  .mid .two { font:13px/1.25 Anton,Impact,sans-serif; letter-spacing:1px; color:var(--lime); white-space:nowrap; }
+  .mid .two span { color:var(--dim); font:10px "Space Mono"; font-weight:700; letter-spacing:0; }
+  .mid .two i { font-style:normal; color:var(--pink); }
+  .mid .sum { font:10px/1.3 "Space Mono"; font-weight:700; color:var(--lime); text-align:center; }
+  .mid .tip { font:13px/1 Anton,Impact,sans-serif; letter-spacing:1px; color:var(--text); }
+  .dots { display:flex; gap:4px; height:8px; }
+  .dots i { width:8px; height:8px; background:var(--raised); border:1px solid var(--dim); }
+  .dots i.on { background:var(--pink); border-color:var(--pink); }
+  /* extra row: hint text, the STYLE / COLOUR chip, or the colour strip */
+  .ex { height:40px; flex:none; display:flex; gap:6px; align-items:center; justify-content:center; flex-wrap:wrap; align-content:center; overflow:hidden; }
+  .ex .t { font:10px/1.35 "Space Mono"; font-weight:700; color:var(--dim); text-align:center; }
+  .ex .t b { color:var(--lime); font-weight:700; }
+  .seg { width:144px; height:40px; font:15px Anton,Impact,sans-serif; letter-spacing:1px; background:var(--raised); color:var(--text);
+         border:2px solid var(--text); cursor:pointer; }
+  .seg.on { background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--text); }
+  .pill { font:12px Anton,Impact,sans-serif; letter-spacing:1px; padding:1px 8px; border:2px solid var(--dim); color:var(--dim); }
+  .pill.on { background:var(--pink); color:var(--ink); border-color:var(--pink); }
+  .ud { width:44px; height:36px; font:16px Anton,Impact,sans-serif; background:var(--raised); color:var(--text); border:2px solid var(--text); cursor:pointer; padding:0; }
+  .csw { width:44px; height:36px; padding:0; border:2px solid var(--ink); cursor:pointer; }
+  .csw.on { outline:3px solid var(--pink); outline-offset:-1px; box-shadow:inset 0 0 0 3px var(--ink); }
+  /* S2: slim name bar, no arrow buttons, no extra row, a small swipe tag */
+  .nb.slim { height:34px; }
+  .card.s2 .arr, .card.s2 .ex { display:none; }
+  .card.s2 .mid .nm { font-size:16px; }
+  .card.s2 .mid .sum { font-size:9px; }
+  .card.s2 .swh { bottom:6px; font-size:11px; padding:1px 6px; border-width:1px; }
+  .card.s2 .swh .finger { display:none; }
+  .box .cbar { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 0 2px var(--ink); }
+  .dots.c { gap:3px; }
+  .dots.c i { width:10px; border-color:var(--ink); }
+  .dots.c i.on { outline:2px solid var(--pink); outline-offset:0; }
+  .done { font:17px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--pink); border:3px solid var(--text);
+          box-shadow:3px 3px 0 var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; height:44px; width:290px; }
+
+  /* section 4: S2 variants. Part chips, breadcrumb, mini-map, tags on the other parts */
+  .pbar { flex:none; display:flex; gap:6px; height:52px; }
+  .pc { flex:1 1 0; min-width:0; height:52px; padding:2px 4px; transition:flex-grow .28s ease; background:var(--raised); color:var(--text);
+        border:2px solid var(--text); box-shadow:3px 3px 0 var(--ink); cursor:pointer; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; gap:3px; overflow:hidden; font:inherit; }
+  .pc.on { flex-grow:3; background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--text); }
+  .pc s { text-decoration:none; font:9px/1 "Space Mono"; font-weight:700; letter-spacing:1px; color:var(--pink); }
+  .pc.on s { color:var(--ink); margin-right:3px; }
+  .pc b { display:block; font:13px/1.1 Anton,Impact,sans-serif; font-weight:400; letter-spacing:1px; color:var(--lime); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .pc.on b { color:var(--ink); font-size:14px; }
+  .pc b span { font:9px "Space Mono"; font-weight:700; letter-spacing:0; margin-left:4px; }
+  .pc u { display:inline-block; width:10px; height:10px; border:1px solid var(--ink); vertical-align:-1px; margin-right:4px; }
+  .pc u.big { width:24px; height:12px; margin:0; border:2px solid var(--ink); }
+  .pc .dots { height:7px; gap:3px; }
+  .pc .dots i { width:7px; height:7px; background:transparent; border:1px solid var(--ink); }
+  .pc .dots i.on { background:var(--ink); border-color:var(--ink); }
+  .pc .dots.c i { width:8px; }
+  .pc .dots.c i.on { outline:2px solid var(--ink); outline-offset:1px; }
+  .crumb { flex:none; height:40px; display:flex; align-items:stretch; border:2px solid var(--text); background:var(--ink); overflow:hidden; }
+  .crumb .bd { flex:none; display:flex; align-items:center; padding:0 18px 0 10px; font:17px Anton,Impact,sans-serif; letter-spacing:1px;
+               background:var(--pink); color:var(--ink); clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%); }
+  .crumb .bd.all { background:var(--lime); }
+  .crumb .vals { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:0 6px; gap:3px; overflow:hidden; }
+  .crumb .v { font:14px/1 Anton,Impact,sans-serif; letter-spacing:1px; color:var(--lime); white-space:nowrap; }
+  .crumb .v span { font:9px "Space Mono"; font-weight:700; color:var(--dim); letter-spacing:0; margin-left:3px; }
+  .crumb .v i { font-style:normal; color:var(--pink); }
+  .crumb .v.sm { font:10px/1.3 "Space Mono"; font-weight:700; white-space:normal; letter-spacing:0; }
+  .crumb .dots { height:7px; gap:3px; } .crumb .dots i { width:7px; height:7px; } .crumb .dots.c i { width:9px; }
+  .mapbar { flex:none; display:flex; gap:8px; height:52px; }
+  .thumb { flex:none; width:52px; height:52px; padding:0; border:2px solid var(--text); background:var(--raised); cursor:pointer; box-shadow:3px 3px 0 var(--ink); }
+  .thumb canvas { width:48px; height:48px; }
+  .mapbar .mid { border:2px solid var(--text); background:var(--ink); }
+  .ptag { position:absolute; z-index:6; transform:translate(-50%,-50%); min-width:44px; height:44px; padding:0 2px; background:transparent; border:0;
+          cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .ptag span { font:12px/1 Anton,Impact,sans-serif; letter-spacing:1px; background:var(--ink); color:var(--lime); border:2px solid var(--lime);
+               padding:3px 6px; white-space:nowrap; box-shadow:2px 2px 0 var(--ink); }
+
+  .note { font-size:12px; color:var(--dim); margin-top:16px; width:322px; }
+  .note b { color:var(--lime); font-weight:400; }
+  .note em { color:var(--orange); font-style:normal; }
+  .meas { font-size:11px; color:#8d7bb0; margin-top:6px; width:322px; }
+  .try { display:flex; gap:8px; align-items:center; margin:4px 0 10px; font-size:12px; flex-wrap:wrap; }
+  .try span { width:92px; }
+  .try button { font:13px Anton,Impact; letter-spacing:1px; background:var(--raised); color:var(--text); border:2px solid var(--text); padding:3px 12px; cursor:pointer; }
+  .try button.on { background:var(--pink); color:var(--ink); }
+  table.cmp { border-collapse:collapse; margin-top:10px; max-width:1150px; }
+  table.cmp td, table.cmp th { border:1px solid #4b2a7a; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; color:var(--dim); }
+  table.cmp th { color:var(--text); }
+  table.cmp td.best { color:var(--lime); }
+  #err { color:var(--orange); }
+</style>
+</head>
+<body>
+<h1>Head editor: tap a part, swipe to change it</h1>
+<p>Your idea: <strong>tap the beard and the view zooms on the beard. Swipe left or right and the beard changes.</strong> The same for skin colour,
+hair colour and hair style. Each card below is <strong>the real size on your phone: 322 × 489 dp</strong> (the phone is 360 × 780 dp).
+The lifter is the real art in the class outfit.</p>
+<p><strong>Try it with the mouse.</strong> Click the beard, the face or the hair. Then drag left or right on the lifter. You can also click the
+<kbd>◀</kbd> <kbd>▶</kbd> buttons, or click a card and use the arrow keys (<kbd>Esc</kbd> goes back, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> open beard, skin, hair).
+Click the lifter's empty background, press <strong>BACK</strong>, or scroll the mouse wheel down (a pinch on the phone) to see the whole lifter again.</p>
+<p><strong>The hard part:</strong> hair colour and hair style are both "the hair". The four versions answer that in four ways.
+Beard, skin and the first-time hints work the same in all four.</p>
+<div id="err"></div>
+
+<div class="try"><span>Body:</span><button id="bM" class="on">MALE</button><button id="bF">FEMALE</button></div>
+<div class="try" id="clsRow"><span>Class:</span></div>
+<div class="try"><span>Reset:</span><button id="rHint">SHOW FIRST-TIME HINTS AGAIN</button><button id="rLook">RESET THE LOOKS</button></div>
+
+<h2><b>1</b> · Four versions</h2>
+<p>What all four share:</p>
+<ul>
+  <li><strong>Beard:</strong> tap the chin or the mouth. It works with no beard too: the chin area is always the beard.</li>
+  <li><strong>Skin:</strong> tap any bare skin: the cheek, the forehead, the neck or the arm.</li>
+  <li><strong>Back to the whole lifter:</strong> the BACK button (top left) <strong>undoes</strong> what you changed on that part and shows the whole lifter. A tap on the empty background or a pinch shows the whole lifter and <strong>keeps</strong> the change. <strong>DONE</strong> keeps everything and closes the editor.</li>
+  <li><strong>What says "you can swipe":</strong> the next and the last option peek in at the left and right edges, the ◀ ▶ buttons, the name with "3/6", and the dots.</li>
+  <li><strong>Selected:</strong> a pink frame round the part in the middle, the name in lime, the pink dot. The change is live: what you see is saved on DONE.</li>
+  <li><strong>Hints:</strong> pulsing rings on the beard, the face and the hair, always there in the whole view. In a zoomed part a "SWIPE" tag always shows. The first time only, the lifter nudges left and right once.</li>
+  <li>A tap on a peeking edge also steps to that option.</li>
+</ul>
+<div class="row" id="opts"></div>
+
+<h2><b>2</b> · Side by side</h2>
+<table class="cmp" id="cmp">
+  <tr><th></th><th>S1 · Tap again</th><th>S2 · Two directions</th><th class="best">S3 · Style / colour chip</th><th>S4 · Colour strip</th></tr>
+  <tr><th>Hair style</th><td>tap hair, swipe ← →</td><td>tap hair, swipe ← →</td><td class="best">tap hair, STYLE is on, swipe ← →</td><td>tap hair, swipe ← →</td></tr>
+  <tr><th>Hair colour</th><td>tap hair again, swipe ← →</td><td>tap hair, swipe ↑ ↓</td><td class="best">tap COLOUR, swipe ← →</td><td>tap a swatch</td></tr>
+  <tr><th>Can you see which one you change?</th><td>only the small STYLE / COLOUR tag</td><td>both names show; the direction is not obvious</td><td class="best">yes: a big pink toggle</td><td>yes: swatches are colour</td></tr>
+  <tr><th>Easy to find?</th><td>no: the second tap is hidden</td><td>no: up / down is hidden</td><td class="best">yes</td><td>yes</td></tr>
+  <tr><th>Same gesture for all four?</th><td>yes</td><td>no (↑ ↓ only on hair)</td><td class="best">yes</td><td>no (colour is a tap)</td></tr>
+  <tr><th>Taps to reach a far hair colour</th><td>2 + up to 6 swipes</td><td>1 + up to 6 swipes</td><td class="best">2 + up to 6 swipes</td><td>2 (tap hair, tap swatch)</td></tr>
+  <tr><th>Risk on the phone</th><td>a tap to "zoom again" flips the mode</td><td>up / down fights the page scroll; diagonal swipes go the wrong way</td><td class="best">one more button row</td><td>the view shrinks 38 dp for hair</td></tr>
+  <tr><th>Extra touch targets</th><td>none</td><td>none (36 dp edge zones)</td><td class="best">STYLE / COLOUR 144 × 40 dp each</td><td>12 swatches 44 × 36 dp</td></tr>
+</table>
+<p id="rec"><strong>Recommended: S3 · Style / colour chip.</strong> Every part works the same way: tap it, swipe left or right. For the hair you can
+always see if you change the style or the colour, because the pink toggle under the lifter says so. It is one extra tap for colour, but nothing is
+hidden. <strong>Runner-up: S4 · Colour strip</strong> if picking a colour fast matters more than "swipe everything": all 12 colours at once, one tap.
+S1 and S2 look clean but hide the colour: people find it by accident or not at all.</p>
+
+<h2><b>3</b> · Your answers (4 Dec 2026)</h2>
+<ul>
+  <li>At the last option the swipe <b>goes round</b> to the first one.</li>
+  <li>Every body, female too, gets all six beard options.</li>
+  <li><b>BACK undoes</b> the changes to that part; <b>DONE keeps</b> them. A tap outside or a pinch also keeps.</li>
+  <li>BACK is the right word.</li>
+  <li>Long hair cut a little at the bottom of the hair view is OK.</li>
+  <li>The hints <b>stay visible</b>: rings in the whole view, the SWIPE tag in a zoomed part.</li>
+</ul>
+
+<h2><b>4</b> · S2: switching parts and the info bar</h2>
+<p>Your two questions: <strong>how do you see that a tap on the skin, while you edit the hair, moves you to the skin?</strong> And <strong>how can the bar under the lifter say more with less?</strong>
+All four below are S2 (hair: ← → style, ↑ ↓ colour). Each one answers both questions with one idea. No sentences in the bar: the rings and the SWIPE tag on the lifter say "how".</p>
+<p>In all four, a tap on another part <strong>keeps</strong> what you changed and moves to that part. BACK then undoes only the part you are on.
+Your screenshot (◀ ▶ buttons and the "Swipe the lifter…" sentence) shows the older bar: S2 above already dropped both.</p>
+<div class="row" id="opts2"></div>
+<table class="cmp" id="cmp2">
+  <tr><th></th><th>S2a · Part chips</th><th>S2b · Spotlight + tags</th><th>S2c · Mini-map</th><th class="best">S2d · Chips + spotlight</th></tr>
+  <tr><th>Can you see the other parts are tappable?</th><td>yes, in the bar: three chips</td><td>yes, on the lifter: a tag on each other part</td><td>a little: the map shows where you are</td><td class="best">yes, both: chips and tags</td></tr>
+  <tr><th>What shows the switch?</th><td>the new chip grows pink, the old one shrinks</td><td>the spotlight jumps, the badge slides in</td><td>the pink box on the map jumps</td><td class="best">the spotlight jumps and the chips swap</td></tr>
+  <tr><th>The bar under the lifter</th><td>all three values at a glance</td><td>one line: part, value, count</td><td>map + name, count, dots</td><td class="best">all three values at a glance</td></tr>
+  <tr><th>Lifter height (S2: 367 dp)</th><td>349 dp</td><td>361 dp</td><td>349 dp</td><td class="best">349 dp</td></tr>
+  <tr><th>Ways to switch part</th><td>tap the lifter or a chip</td><td>tap the lifter or a tag</td><td>tap the lifter</td><td class="best">lifter, tag or chip</td></tr>
+  <tr><th>Touch targets</th><td>chips 52 dp tall, 61 to 160 wide</td><td>tags 44 × 44 hit area</td><td>map 52 × 52</td><td class="best">chips 52 tall + tags 44 × 44</td></tr>
+  <tr><th>Not good</th><td>nothing on the lifter says "tap the skin"</td><td>tags and dim cover a bit of the face</td><td>the map is too small to tap a part</td><td class="best">the most on screen at once</td></tr>
+</table>
+<p id="rec2"><strong>Recommended: S2d · Chips + spotlight.</strong> The lifter shows that the skin and the beard are right there and tappable (dimmed, with a tag).
+The chips under it show all three values and which one you change. When you switch, both move at once, so you can't miss it.
+<strong>Runner-up: S2a · Part chips</strong> if the dim and the tags feel busy: the bar alone already answers both questions.</p>
+
+<script type="module">
+import { init, pal, CW, CH, PAD, SKINS, HAIRS, STYLES, FACIAL, BODIES, INK, skinRamp, hairRamp, cell, STYLE, FACE, hairHex, hairName, skinHex }
+  from "../../../tools/art/lifter_looks_draw.mjs";
+const V = "B";
+const CLASSES = ["bruiser", "cablemancer", "paladin", "scrapper"];
+const HT = CH + PAD;
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("could not load " + src)); i.src = src; });
+const pixels = img => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const OUT = {};
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- drawing: as tabs.html (back hair, body, outfit, face, hair), plus who owns each pixel for the tap test ---------- */
+// owner: 0 nothing, 1 body (not skin), 2 skin, 3 outfit, 4 hair, 5 facial hair
+const CACHE = new Map();
+function drawLook(look){
+  const key = [look.body, look.skin, look.hair, look.style, look.facial, look.cls].join("|");
+  if (CACHE.has(key)) return CACHE.get(key);
+  const [ccx, ccy] = BODIES[look.body];
+  const C = cell(BODIES[look.body]), sk = skinRamp(V, look.skin), hr = hairRamp(V, look.hair), P = pal();
+  const c = document.createElement("canvas"); c.width = CW; c.height = HT;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, HT), d = im.data, own = new Uint8Array(CW * HT);
+  const put = (x, y, col, o) => { const Y = y + PAD; if (x < 0 || x >= CW || Y < 0 || Y >= HT) return; const i = (Y * CW + x) * 4;
+    d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255; if (o) own[Y * CW + x] = o; };
+  for (let k = 0; k < CW * CH; k++){ const g = C.bg[k]; if (g < 0) continue; const q = C.bc[k] * 4;
+    put(k % CW, Math.floor(k / CW), g === 1 ? sk[C.bc[k]] : [P.data[q], P.data[q+1], P.data[q+2]], g === 1 ? 2 : 1); }
+  const under = (x, y) => { const i = ((y + PAD) * CW + x) * 4; return [d[i], d[i+1], d[i+2]]; };
+  const layer = (mp, o) => { for (const [k, p] of mp){ const x = ((k % CW) + CW) % CW, y = Math.floor(k / CW);
+    if (p.behind && k >= 0 && k < CW * CH && C.bg[k] >= 0) continue;
+    if (p.mix){ const a = under(x, y), b = hr[p.mix[0]], w = p.mix[1]; put(x, y, a.map((v, j) => Math.round(v * (1 - w) + b[j] * w)), o); continue; }
+    put(x, y, p.ink ? INK : p.col ? p.col : hr[p.t], o); } };
+  const outfit = () => { const O = OUT[look.cls]; if (!O) return;
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){ const i = ((ccy * CH + y) * O.width + ccx * CW + x) * 4, a = O.data[i+3] / 255;
+      if (!a) continue; const u = under(x, y); put(x, y, [0, 1, 2].map(j => Math.round(u[j] * (1 - a) + O.data[i+j] * a)), a > 0.5 ? 3 : 0); } };
+  const m = STYLE[look.style](C), split = b => new Map([...m].filter(([, p]) => !!p.behind === b));
+  layer(split(true), 4); outfit(); layer(FACE[look.facial](C), 5); layer(split(false), 4);
+  ctx.putImageData(im, 0, 0);
+  const r = { cv: c, own }; CACHE.set(key, r); return r;
+}
+
+/* ---------- the parts ---------- */
+const FN = { none: "NO BEARD", stubble: "STUBBLE", moustache: "MOUSTACHE", goatee: "GOATEE", full: "FULL BEARD", long: "LONG BEARD" };
+const PART = {
+  facial: { lab: "BEARD", ids: FACIAL, nm: id => FN[id] },
+  skin:   { lab: "SKIN", ids: SKINS, nm: id => id.toUpperCase() },
+  hair:   { lab: "HAIR COLOUR", ids: HAIRS, nm: id => hairName(V, id).toUpperCase() },
+  style:  { lab: "HAIR STYLE", ids: STYLES, nm: id => id.toUpperCase() },
+};
+/* camera frames in art px (1 art px = 2 index px): centre row, width and height to fit. Measured rows: hair -3..8 (long to 23),
+   facial hair 11..19, bust -4..21. The whole view shows the lifter down to the belt. */
+const FR = { whole: { r: 17, w: 34, h: 47 }, facial: { r: 15.5, w: 16, h: 12.5 }, skin: { r: 12.5, w: 24, h: 25 }, hair: { r: 8.5, w: 27, h: 30 } };
+const SW = 294, H0 = 303, PX = 28, PY = 26, GAP = 4, ZOOM_MS = 300, SLIDE_MS = 190;
+
+/* which part a point (index px, canvas rows incl. PAD) is on */
+function partAt(look, ix, iy){
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const at = (x, y) => (x < 0 || y < 0 || x >= CW || y >= HT) ? 0 : own[y * CW + x];
+  const kind = (x, y) => { const o = at(x, y), col = x / 2, row = (y - PAD) / 2;
+    if (o === 5) return "facial";
+    if (o !== 4 && Math.abs(col - C.cx / 2) <= 6.5 && row >= 11 && row <= 20.5) return "facial";   // the chin, beard or not
+    return o === 4 ? "hair" : o === 2 ? "skin" : null; };
+  const x0 = Math.floor(ix), y0 = Math.floor(iy);
+  for (let r = 0; r <= 3; r++){                                  // a fat finger: look up to 3 index px round the point
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const k = kind(x0 + dx, y0 + dy); if (k) return k; } }
+  return null;
+}
+/* where to put the first-time rings, and each part's area for the touch-target sizes (index px) */
+const SPOTS = new Map();
+function partSpots(look){
+  const key = [look.body, look.skin, look.hair, look.style, look.facial, look.cls].join("|");
+  if (!SPOTS.has(key)) SPOTS.set(key, partSpots1(look)); return SPOTS.get(key);
+}
+function partSpots1(look){
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const bb = () => ({ x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0, sx: 0, sy: 0 });
+  const B = { hair: bb(), facial: bb(), skin: bb(), face: bb() };
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){
+    const k = partAt0(own, C, x, y); if (!k) continue; const kk = k === "skin" && (y - PAD) / 2 <= 11 && Math.abs(x - C.cx) <= 20 ? ["skin", "face"] : [k];
+    for (const q of kk){ const b = B[q];
+    b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.n++; b.sx += x; b.sy += y; } }
+  // skin ring: the cheek, the skin pixel nearest a point under the eye
+  let best = null, bd = 1e9; const tx = C.L + (C.cx - C.L) * 0.45, ty = C.vy + 4 + PAD;
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){ if (partAt0(own, C, x, y) !== "skin" || (y - PAD) / 2 > 20) continue;
+    const dd = (x - tx) ** 2 + (y - ty) ** 2; if (dd < bd){ bd = dd; best = [x, y]; } }
+  return { B, rings: { hair: [B.hair.sx / B.hair.n, B.hair.sy / B.hair.n], facial: [C.cx, PAD + 2 * 16], skin: best } };
+}
+function partAt0(own, C, x, y){ const o = own[y * CW + x], col = x / 2, row = (y - PAD) / 2;
+  if (o === 5) return "facial"; if (o !== 4 && Math.abs(col - C.cx / 2) <= 6.5 && row >= 11 && row <= 20.5) return "facial";
+  return o === 4 ? "hair" : o === 2 ? "skin" : null; }
+
+/* ---------- one card = one phone ---------- */
+const START = { body: 1, skin: "fair", hair: "neon1", style: "spikes", facial: "goatee", cls: "bruiser" };
+const CARDS = [];
+function axes(cd){
+  if (!cd.focus) return {};
+  if (cd.focus !== "hair") return { x: cd.focus };
+  if (cd.kind === "2d") return { x: "style", y: "hair" };
+  if (cd.kind === "strip") return { x: "style" };
+  return { x: cd.sub };                                             // "again" and "chip": style or colour
+}
+function target(cd){
+  const C = cell(BODIES[cd.look.body]), F = FR[cd.focus || "whole"], ax = axes(cd);
+  const base = cd.H0 || H0, sh = cd.kind === "strip" && cd.focus === "hair" ? base - 38 : base;
+  const px = ax.x ? (cd.PX || PX) : 0, py = ax.y ? (cd.PY || PY) : 0, w = SW - 2 * px, h = sh - 2 * py;
+  const z = Math.min(w / (F.w * 2), h / (F.h * 2));
+  return { x: C.cx + 0.5, y: PAD + F.r * 2, lz: Math.log(z), px, py, sh, f: cd.focus ? 1 : 0 };
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function zoomTo(cd, ms = ZOOM_MS){ cd.anim = { from: { ...cd.cam }, to: target(cd), t0: performance.now(), ms }; }
+const lookFor = (cd, slot) => { const ax = axes(cd), L = { ...cd.look };
+  const k = slot === "l" || slot === "r" ? ax.x : slot === "u" || slot === "d" ? ax.y : null;
+  if (k){ const ids = PART[k].ids, i = ids.indexOf(L[k]), dir = slot === "l" || slot === "u" ? -1 : 1; L[k] = ids[(i + dir + ids.length) % ids.length]; }
+  return L; };
+function redraw(cd){
+  for (const s in cd.box){ const b = cd.box[s], x = b.cv.getContext("2d"); x.clearRect(0, 0, CW, HT); x.drawImage(drawLook(lookFor(cd, s)).cv, 0, 0);
+    if (b.cbar) b.cbar.style.background = hairHex(V, lookFor(cd, s).hair);
+    if (b.mask && cd.focus){ const m = b.mask.getContext("2d"); m.clearRect(0, 0, CW, HT); m.drawImage(maskFor(lookFor(cd, s), cd.focus, 0.5), 0, 0); } }
+}
+/* section 4: a dark veil over every part but the one you change (index px, same size as the drawing) */
+const MASKS = new Map();
+function maskFor(look, part, a){
+  const key = [look.body, look.skin, look.hair, look.style, look.facial, look.cls, part, a].join("|");
+  if (MASKS.has(key)) return MASKS.get(key);
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const c = document.createElement("canvas"); c.width = CW; c.height = HT;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, HT), d = im.data, A = Math.round(a * 255);
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){ const i = y * CW + x;
+    if (!own[i] || partAt0(own, C, x, y) === part) continue; d[i*4] = 18; d[i*4+1] = 6; d[i*4+2] = 31; d[i*4+3] = A; }
+  ctx.putImageData(im, 0, 0); MASKS.set(key, c); return c;
+}
+const NAME = { facial: "BEARD", skin: "SKIN", hair: "HAIR" };
+/* section 4: tags on the other parts while one is zoomed; they follow the camera and stay inside the view */
+function placeTags(cd){
+  const { x, y, lz, px, py, sh, f } = cd.cam, z = Math.exp(lz), S = partSpots(cd.look);
+  const drag = clamp(Math.max(Math.abs(cd.dx), Math.abs(cd.dy)) / 40, 0, 1);
+  for (const k of ["hair", "skin", "facial"]){ const t = cd.tags[k], p = S.rings[k];
+    if (!cd.focus || k === cd.focus || !p){ t.style.display = "none"; continue; }
+    let sx = SW / 2 + (p[0] - x) * z, sy = sh / 2 + (p[1] - y) * z, arr = "";
+    const x0 = px + 40, x1 = SW - px - 40, y0 = py + 26, y1 = sh - py - 44;
+    if (sy < y0){ sy = y0; arr = "▲ "; } else if (sy > y1){ sy = y1; arr = "▼ "; }
+    if (sx < x0){ sx = x0; arr = arr || "◀ "; } else if (sx > x1){ sx = x1; arr = arr || "▶ "; }
+    if (sy < 56 && sx < 124) sy = 56;                                   // keep clear of BACK
+    t.style.display = ""; t.style.left = sx + "px"; t.style.top = sy + "px"; t.firstChild.textContent = arr + NAME[k];
+    t.style.opacity = f * (1 - drag); t.style.pointerEvents = f > 0.9 && drag < 0.2 ? "" : "none";
+  }
+}
+/* section 4: the mini-map (S2c), the head and shoulders with the part you change lit and boxed */
+function drawThumb(cd){
+  const t = cd.thumb, g = t.getContext("2d"), C = cell(BODIES[cd.look.body]), x0 = C.cx - 28, y0 = PAD - 8;
+  g.fillStyle = "#2a1148"; g.fillRect(0, 0, 56, 56);
+  g.drawImage(drawLook(cd.look).cv, x0, y0, 56, 56, 0, 0, 56, 56);
+  if (!cd.focus) return;
+  g.drawImage(maskFor(cd.look, cd.focus, 0.72), x0, y0, 56, 56, 0, 0, 56, 56);
+  const b = partSpots(cd.look).B[cd.focus === "skin" ? "face" : cd.focus];
+  g.strokeStyle = "#ff5fb0"; g.lineWidth = 2;
+  g.strokeRect(clamp(b.x0 - x0 - 1, 1, 54), clamp(b.y0 - y0 - 1, 1, 54), Math.min(b.x1 - b.x0 + 3, 54), Math.min(b.y1 - b.y0 + 3, 54 - clamp(b.y0 - y0 - 1, 1, 54)));
+}
+function apply(cd){
+  const { x, y, lz, px, py, sh, f } = cd.cam, z = Math.exp(lz), w = SW - 2 * px, h = sh - 2 * py;
+  cd.stage.style.height = sh + "px";
+  if (cd.kind === "strip") cd.ex.style.height = (40 + H0 - sh) + "px";
+  cd.strip.style.transform = `translate(${cd.dx}px,${cd.dy}px)`;
+  const pos = { c: [px, py], l: [px - GAP - w, py], r: [px + w + GAP, py], u: [px, py - GAP - h], d: [px, py + h + GAP] };
+  const pX = clamp(cd.dx / (w + GAP), -1, 1), pY = clamp(cd.dy / (h + GAP), -1, 1);
+  for (const s in cd.box){
+    const b = cd.box[s], [L, T] = pos[s], show = s === "c" || ((s === "l" || s === "r") ? px > 0.5 : py > 0.5);
+    b.el.style.display = show ? "" : "none"; if (!show) continue;
+    Object.assign(b.el.style, { left: L + "px", top: T + "px", width: w + "px", height: h + "px" });
+    let ox = 0, oy = 0, p = 0;            // a neighbour shows its middle in the thin peek, and slides to centre as you drag
+    if (s === "l"){ p = clamp(pX, 0, 1); ox = (w / 2 - (px - GAP) / 2) * (1 - p); }
+    if (s === "r"){ p = clamp(-pX, 0, 1); ox = -(w / 2 - (px - GAP) / 2) * (1 - p); }
+    if (s === "u"){ p = clamp(pY, 0, 1); oy = (h / 2 - (py - GAP) / 2) * (1 - p); }
+    if (s === "d"){ p = clamp(-pY, 0, 1); oy = -(h / 2 - (py - GAP) / 2) * (1 - p); }
+    const cs = { width: CW * z + "px", height: HT * z + "px",
+      transform: `translate(${Math.round(w / 2 - x * z + ox)}px,${Math.round(h / 2 - y * z + oy)}px)` };
+    Object.assign(b.cv.style, cs);
+    if (b.mask){ Object.assign(b.mask.style, cs); b.mask.style.opacity = f; }
+    if (b.dim) b.dim.style.opacity = 0.5 * (1 - p);
+    if (b.cbar) b.cbar.style.opacity = 1 - p;          // S2: the colour peeks are solid bars; the lifter shows as you drag
+    if (b.sel) b.sel.style.opacity = f * (1 - Math.max(Math.abs(pX), Math.abs(pY)));
+  }
+  cd.back.style.opacity = f; cd.back.style.pointerEvents = f > 0.5 ? "" : "none";
+  placeRings(cd);
+  if (cd.tags) placeTags(cd);
+}
+
+/* first-time hints */
+function placeRings(cd){
+  const show = !cd.focus && cd.cam.f < 0.05;          // owner: the hints stay visible
+  cd.hints.style.display = show ? "" : "none"; if (!show) return;
+  const { x, y, lz } = cd.cam, z = Math.exp(lz), S = partSpots(cd.look);
+  for (const k of ["hair", "skin", "facial"]){ const r = cd.rings[k], p = S.rings[k]; if (!p){ r.style.display = "none"; continue; }
+    r.style.display = ""; r.style.left = SW / 2 + (p[0] - x) * z + "px"; r.style.top = cd.cam.sh / 2 + (p[1] - y) * z + "px"; }
+}
+function showSwipeHint(cd){
+  const on = !!cd.focus;
+  cd.swh.style.display = on ? "" : "none";
+  cd.swh.classList.toggle("v", !!axes(cd).y);
+  cd.swh.lastChild.textContent = axes(cd).y ? "← → STYLE · ↑ ↓ COLOUR" : "SWIPE ← →";
+}
+
+/* ---------- actions ---------- */
+function focus(cd, part){
+  const first = !cd.tapped; cd.tapped = true;
+  const prev = cd.focus;
+  if (cd.x && cd.slide){ cd.slide = null; cd.dx = cd.dy = 0; }   // section 4: a chip or tag tapped mid-slide drops the slide
+  if (!cd.focus || (cd.x && prev !== part)) cd.saved = { ...cd.look };   // BACK puts this back (section 4: a switch keeps the last part)
+  if (cd.x){ cd.sw = prev && prev !== part ? prev : null;
+    if (cd.sw && cd.x.flash) toast(cd, `${NAME[prev]} → ${NAME[part]}`, "", true); }
+  if (part === "hair" && cd.kind === "again" && cd.focus === "hair"){ cd.sub = cd.sub === "style" ? "hair" : "style"; flash(cd); }
+  else { if (part === "hair" && cd.kind === "again" && cd.focus !== "hair") cd.sub = "style"; cd.focus = part; }
+  redraw(cd); zoomTo(cd); ui(cd);
+  if (!cd.swiped && (first || !cd.nudged)){ cd.nudged = true; cd.nudge = { t0: performance.now() + ZOOM_MS + 150 }; }
+}
+// keep: tap outside, pinch, DONE. undo (the BACK button, Esc): the look as it was before this part was tapped.
+function back(cd, undo = false){
+  if (!cd.focus) return;
+  const changed = undo && cd.saved && JSON.stringify(cd.saved) !== JSON.stringify(cd.look);
+  if (changed){ cd.look = { ...cd.saved }; redraw(cd); toast(cd, "UNDONE", "back to how it was"); }
+  cd.focus = null; cd.nudge = null; zoomTo(cd); ui(cd);
+}
+function toast(cd, big, small, tag = false){                // tag: the small part-switch tag at the top, not the big box over the face
+  cd.toast.classList.toggle("tag", tag);
+  cd.toast.innerHTML = big + (small ? "<small>" + small + "</small>" : ""); cd.toast.style.opacity = 1;
+  clearTimeout(cd.toastT); cd.toastT = setTimeout(() => cd.toast.style.opacity = 0, tag ? 700 : 800);
+}
+function slideStep(cd, axis, dir){                         // dir +1 = next (the strip moves left / up)
+  const ax = axes(cd); if (!ax[axis] || cd.slide) return;
+  const { px, py, sh } = cd.cam, size = axis === "x" ? SW - 2 * px + GAP : sh - 2 * py + GAP;
+  cd.nudge = null;
+  cd.slide = { axis, from: axis === "x" ? cd.dx : cd.dy, to: -dir * size, dir, t0: performance.now(), ms: SLIDE_MS };
+}
+function snapBack(cd, axis){ cd.slide = { axis, from: axis === "x" ? cd.dx : cd.dy, to: 0, dir: 0, t0: performance.now(), ms: 150 }; }
+function commit(cd, axis, dir){
+  const k = axes(cd)[axis]; if (!k){ cd.dx = cd.dy = 0; return; }          // the part closed while the slide ran
+  const ids = PART[k].ids, i = ids.indexOf(cd.look[k]);
+  cd.look[k] = ids[(i + dir + ids.length) % ids.length]; cd.swiped = true; cd.dx = cd.dy = 0; redraw(cd); ui(cd);
+}
+function setHair(cd, id){ cd.look.hair = id; redraw(cd); ui(cd); }
+function flash(cd){ cd.mid.animate([{ transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 220 }); }
+function done(cd){
+  cd.saved = { ...cd.look }; toast(cd, "SAVED", "the editor closes"); setTimeout(() => back(cd), 900);
+}
+
+/* ---------- the name bar and the extra row ---------- */
+const dots = (k, id) => `<div class="dots">${PART[k].ids.map(i => `<i class="${i === id ? "on" : ""}"></i>`).join("")}</div>`;
+const count = (k, id) => `${PART[k].ids.indexOf(id) + 1}/${PART[k].ids.length}`;
+function ui(cd){
+  const ax = axes(cd), L = cd.look;
+  cd.la.style.visibility = cd.ra.style.visibility = ax.x ? "visible" : "hidden";
+  if (!cd.focus){
+    cd.mid.innerHTML = `<div class="tip">TAP THE LIFTER</div><div class="sum">${FN[L.facial]} · ${L.skin.toUpperCase()} · ${PART.hair.nm(L.hair)} · ${L.style.toUpperCase()}</div>`;
+  } else if (ax.y){
+    cd.mid.innerHTML = `<div class="two"><i>↔</i> ${PART.style.nm(L.style)} <span>${count("style", L.style)}</span> &nbsp;<i>↕</i> ${PART.hair.nm(L.hair)} <span>${count("hair", L.hair)}</span></div>` +
+      `<div class="dots c">${PART.hair.ids.map(id => `<i class="${id === L.hair ? "on" : ""}" style="background:${hairHex(V, id)}"></i>`).join("")}</div>`;
+  } else if (cd.kind === "2d"){
+    const k = ax.x;
+    cd.mid.innerHTML = `<div class="nm">${PART[k].nm(L[k])}<span>${count(k, L[k])}</span></div>${dots(k, L[k])}`;
+  } else {
+    const k = ax.x;
+    cd.mid.innerHTML = `<div class="lab">${PART[k].lab}</div><div class="nm">${PART[k].nm(L[k])}<span>${count(k, L[k])}</span></div>${dots(k, L[k])}`;
+  }
+  // the extra row
+  const ex = cd.ex; ex.innerHTML = "";
+  const t = h => ex.appendChild(el("div", "t", h));
+  if (!cd.focus){
+    t({ again: "Tap the <b>beard</b>, the <b>face</b> or the <b>hair</b>.<br>Tap the hair twice for its colour.",
+        "2d": "Tap the <b>beard</b>, the <b>face</b> or the <b>hair</b>.",
+        chip: "Tap the <b>beard</b>, the <b>face</b> or the <b>hair</b>.",
+        strip: "Tap the <b>beard</b>, the <b>face</b> or the <b>hair</b>." }[cd.kind]);
+  } else if (cd.focus !== "hair"){
+    t("Swipe the lifter <b>← →</b> or use the arrows.<br>Tap outside or BACK to see it all.");
+  } else if (cd.kind === "again"){
+    ex.append(el("span", "pill" + (cd.sub === "style" ? " on" : ""), "STYLE"), el("span", "t", "tap the hair<br>to switch"), el("span", "pill" + (cd.sub === "hair" ? " on" : ""), "COLOUR"));
+  } else if (cd.kind === "2d"){
+    const up = el("button", "ud", "▲"), dn = el("button", "ud", "▼");
+    up.onclick = () => slideStep(cd, "y", -1); dn.onclick = () => slideStep(cd, "y", 1);
+    ex.append(up, el("span", "t", "<b>← →</b> style<br><b>↑ ↓</b> colour"), dn);
+  } else if (cd.kind === "chip"){
+    for (const [k, lab] of [["style", "STYLE"], ["hair", "COLOUR"]]){
+      const b = el("button", "seg" + (cd.sub === k ? " on" : ""), lab);
+      b.onclick = () => { if (cd.sub === k) return; cd.sub = k; redraw(cd); ui(cd); flash(cd); }; ex.appendChild(b); }
+  } else if (cd.kind === "strip"){
+    for (const id of HAIRS){ const b = el("button", "csw" + (L.hair === id ? " on" : "")); b.style.background = hairHex(V, id); b.title = PART.hair.nm(id);
+      b.onclick = () => setHair(cd, id); ex.appendChild(b); }
+  }
+  if (cd.x) ui2(cd);
+  showSwipeHint(cd);
+}
+/* section 4: the new bars */
+const cdots = (id, cls = "dots c") => `<div class="${cls}">${HAIRS.map(i => `<i class="${i === id ? "on" : ""}" style="background:${hairHex(V, i)}"></i>`).join("")}</div>`;
+const SKINHEX = id => skinHex(V, id);
+const valOf = (k, L) => k === "facial" ? FN[L.facial] : k === "skin" ? L.skin.toUpperCase() : PART.style.nm(L.style);
+function chipHTML(k, L, on, any){
+  const sw = k === "skin" ? SKINHEX(L.skin) : k === "hair" ? hairHex(V, L.hair) : null;
+  if (!on && any)                                                    // another part is open: a narrow chip
+    return `<s>${NAME[k]}</s>` + (sw ? `<u class="big" style="background:${sw}"></u>` : `<b>${count("facial", L.facial)}</b>`);
+  if (!on) return `<s>${NAME[k]}</s><b>${sw ? `<u style="background:${sw}"></u>` : ""}${valOf(k, L)}</b>`;
+  if (k === "hair") return `<b>${PART.style.nm(L.style)}</b><b><u style="background:${sw}"></u>${PART.hair.nm(L.hair)}</b>`;   // owner: the open chip was too busy
+  return `<b>${sw ? `<u style="background:${sw}"></u>` : ""}${valOf(k, L)}</b>`;
+}
+function ui2(cd){
+  const L = cd.look, f = cd.focus, sw = cd.sw; cd.sw = null;
+  if (cd.x.chips) for (const k of ["facial", "skin", "hair"]){
+    const c = cd.chips[k], on = f === k;
+    c.classList.toggle("on", on); c.innerHTML = chipHTML(k, L, on, !!f);
+    c.setAttribute("aria-pressed", on);
+    if (on && sw) c.animate([{ transform: "translateY(-8px) scale(1.04)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  if (cd.x.crumb){
+    let v;
+    if (!f) v = `<div class="v sm">${FN[L.facial]} · ${L.skin.toUpperCase()} · ${PART.hair.nm(L.hair)} ${PART.style.nm(L.style)}</div>`;
+    else if (f === "hair") v = `<div class="v"><i>↔</i> ${PART.style.nm(L.style)}<span>${count("style", L.style)}</span> <i>↕</i> ${PART.hair.nm(L.hair)}<span>${count("hair", L.hair)}</span></div>${cdots(L.hair)}`;
+    else v = `<div class="v">${valOf(f, L)}<span>${count(f, L[f])}</span></div>${dots(f, L[f])}`;
+    cd.bar.innerHTML = `<div class="bd${f ? "" : " all"}">${f ? NAME[f] : "LOOK"}</div><div class="vals">${v}</div>`;
+    if (sw) cd.bar.firstChild.animate([{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  if (cd.x.map){
+    drawThumb(cd);
+    let h;
+    if (!f) h = `<div class="lab">WHOLE LIFTER</div><div class="sum">${FN[L.facial]} · ${L.skin.toUpperCase()} · ${PART.hair.nm(L.hair)} ${PART.style.nm(L.style)}</div>`;
+    else if (f === "hair") h = `<div class="lab">HAIR</div><div class="two"><i>↔</i> ${PART.style.nm(L.style)} <span>${count("style", L.style)}</span> &nbsp;<i>↕</i> ${PART.hair.nm(L.hair)} <span>${count("hair", L.hair)}</span></div>${cdots(L.hair)}`;
+    else h = `<div class="lab">${NAME[f]}</div><div class="nm">${valOf(f, L)}<span>${count(f, L[f])}</span></div>${dots(f, L[f])}`;
+    cd.mapMid.innerHTML = h;
+    if (sw) cd.thumbBtn.animate([{ transform: "scale(1.25)", boxShadow: "0 0 0 4px #ff5fb0" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+  }
+}
+
+/* ---------- pointer, keys, wheel ---------- */
+function bindStage(cd){
+  const st = cd.stage;
+  st.addEventListener("pointerdown", e => {
+    if (e.target.closest("button") || cd.slide) return;
+    cd.pt = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, v: 0 };
+    try { st.setPointerCapture(e.pointerId); } catch (_) {}
+    cd.el.focus({ preventScroll: true });
+  });
+  st.addEventListener("pointermove", e => {
+    const p = cd.pt; if (!p || p.id !== e.pointerId) return;
+    const ddx = e.clientX - p.x0, ddy = e.clientY - p.y0, ax = axes(cd);
+    const slant = ax.x && ax.y && Math.max(Math.abs(ddx), Math.abs(ddy)) < 1.6 * Math.min(Math.abs(ddx), Math.abs(ddy)) && Math.hypot(ddx, ddy) < 30;
+    if (!p.axis && Math.hypot(ddx, ddy) > 8 && !slant){   // S2: a slanted drag picks nothing until it is clear
+      p.axis = Math.abs(ddx) >= Math.abs(ddy) ? (ax.x ? "x" : ax.y ? "y" : "none") : (ax.y ? "y" : ax.x ? "x" : "none");
+      cd.nudge = null; cd.dx = cd.dy = 0;
+    }
+    const { px, py, sh } = cd.cam;
+    if (p.axis === "x"){ const m = SW - 2 * px + GAP; cd.dx = clamp(ddx, -m, m); p.v = (e.clientX - p.lx) / Math.max(1, e.timeStamp - p.lt); }
+    if (p.axis === "y"){ const m = sh - 2 * py + GAP; cd.dy = clamp(ddy, -m, m); p.v = (e.clientY - p.ly) / Math.max(1, e.timeStamp - p.lt); }
+    p.lx = e.clientX; p.ly = e.clientY; p.lt = e.timeStamp;
+  });
+  const end = (e, cancel) => {
+    const p = cd.pt; if (!p || p.id !== e.pointerId) return; cd.pt = null;
+    if (!p.axis){ if (!cancel && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) <= 8) tap(cd, e); return; }   // a drag that never picked a way is not a tap
+    if (p.axis === "none") return;
+    const d = p.axis === "x" ? cd.dx : cd.dy, size = p.axis === "x" ? SW - 2 * cd.cam.px : cd.cam.sh - 2 * cd.cam.py;
+    if (!cancel && (Math.abs(d) > size * 0.22 || (Math.abs(p.v) > 0.45 && Math.sign(p.v) === Math.sign(d) && Math.abs(d) > 12)))
+      slideStep(cd, p.axis, d < 0 ? 1 : -1);
+    else snapBack(cd, p.axis);
+  };
+  st.addEventListener("pointerup", e => end(e, false));
+  st.addEventListener("pointercancel", e => end(e, true));
+  st.addEventListener("wheel", e => { if (cd.focus && e.deltaY > 0){ e.preventDefault(); back(cd); } }, { passive: false });
+  cd.el.addEventListener("keydown", e => {
+    const k = e.key, ax = axes(cd);
+    if (k === "ArrowLeft" || k === "ArrowRight"){ e.preventDefault(); if (ax.x) slideStep(cd, "x", k === "ArrowRight" ? 1 : -1); }
+    else if (k === "ArrowUp" || k === "ArrowDown"){ e.preventDefault();
+      if (ax.y) slideStep(cd, "y", k === "ArrowDown" ? 1 : -1);
+      else if (cd.focus === "hair" && (cd.kind === "chip" || cd.kind === "again")){ cd.sub = cd.sub === "style" ? "hair" : "style"; redraw(cd); ui(cd); flash(cd); } }
+    else if (k === "Escape" || k === "Backspace"){ e.preventDefault(); back(cd, true); }
+    else if (k === "1") focus(cd, "facial"); else if (k === "2") focus(cd, "skin"); else if (k === "3") focus(cd, "hair");
+    else if (k === "Enter") done(cd);
+  });
+}
+function tap(cd, e){
+  const r = cd.stage.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const { x, y, lz, px, py, sh } = cd.cam, z = Math.exp(lz), w = SW - 2 * px, h = sh - 2 * py, ax = axes(cd);
+  if (cd.focus){                                    // a tap on a peeking neighbour steps to it (S2: a 36 dp edge zone round its thin peeks)
+    const ex = Math.max(px, cd.EDGE || 0), ey = Math.max(py, cd.EDGE || 0);
+    if (ax.x && sx < ex) return slideStep(cd, "x", -1);
+    if (ax.x && sx > SW - ex) return slideStep(cd, "x", 1);
+    if (ax.y && sy < ey && sx > 84) return slideStep(cd, "y", -1);
+    if (ax.y && sy > sh - ey) return slideStep(cd, "y", 1);
+  }
+  const ix = (sx - px - (w / 2 - x * z)) / z, iy = (sy - py - (h / 2 - y * z)) / z;
+  const part = partAt(cd.look, ix, iy);
+  if (!part){ if (cd.focus) back(cd); return; }
+  focus(cd, part);
+}
+
+/* ---------- the animation clock ---------- */
+function tick(now){
+  for (const cd of CARDS){
+    if (cd.anim){ const a = cd.anim, t = clamp((now - a.t0) / a.ms, 0, 1), e = ease(t);
+      for (const k in a.to) cd.cam[k] = a.from[k] + (a.to[k] - a.from[k]) * e;
+      if (t >= 1) cd.anim = null; }
+    if (cd.slide){ const s = cd.slide, t = clamp((now - s.t0) / s.ms, 0, 1), v = s.from + (s.to - s.from) * (1 - Math.pow(1 - t, 3));
+      if (s.axis === "x") cd.dx = v; else cd.dy = v;
+      if (t >= 1){ cd.slide = null; if (s.dir) commit(cd, s.axis, s.dir); else cd.dx = cd.dy = 0; } }
+    if (cd.nudge && !cd.pt && !cd.slide && !cd.anim){ const t = now - cd.nudge.t0;
+      if (t > 0){ const ax = axes(cd), a = ax.y && t > 900 ? "y" : "x", tt = a === "y" ? t - 900 : t;
+        const v = -24 * Math.sin(Math.PI * tt / 450);
+        if (a === "x"){ cd.dx = t < 900 ? v : 0; } else cd.dy = tt < 900 ? v : 0;
+        if (t >= (ax.y ? 1800 : 900)){ cd.dx = cd.dy = 0; cd.nudge = null; } } }
+    apply(cd);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- build ---------- */
+const VERS = [
+  { v: "S1", kind: "again", title: "Tap again",
+    sub: "Tap the hair: you change the style. Tap the hair again: you change the colour. A small STYLE / COLOUR tag shows which one is on.",
+    note: "<b>Good:</b> no extra buttons. One place to tap for everything about the hair. <em>Not good:</em> the colour is hidden behind a second tap. A tap meant to \"zoom again\" flips the mode by surprise, and the tag is small.",
+    targets: "Hair 2nd tap: the hair itself. No other extra target." },
+  { v: "S2", kind: "2d", title: "Two directions",
+    sub: "Tap the hair. Swipe left or right for the style, up or down for the colour. The style neighbours peek at the sides, the colour neighbours at the top and bottom.",
+    note: "<b>Good:</b> both hair things without leaving the view, and both names show. <em>Not good:</em> up / down is hard to find. On the phone an up / down drag can fight the page scroll, and a slanted swipe could pick the wrong one (now it waits until the drag is clearly sideways or up / down). Hair works differently from beard and skin. On the phone, an up / down drag on the lifter does not scroll the page: the lifter takes it.",
+    targets: "No arrow buttons and no hint row: the lifter gets 64 dp more. Peeks are thin (style 10 dp at the sides, colour 12 dp at the top and bottom, solid bars of the last and next colour), but a tap within 36 dp of an edge steps to that neighbour." },
+  { v: "S3", kind: "chip", title: "Style / colour chip",
+    sub: "Tap the hair. A STYLE | COLOUR toggle shows under the lifter. Swipe left or right changes the one that is pink.",
+    note: "<b>Good:</b> you always see what a swipe changes. The same left / right swipe for all four. The toggle is big and easy to hit. <em>Not good:</em> one more tap to get to the colour. For beard and skin the row only holds a hint.",
+    targets: "STYLE and COLOUR 144 × 40 dp each." },
+  { v: "S4", kind: "strip", title: "Colour strip",
+    sub: "Tap the hair. Swipe left or right for the style. All 12 hair colours show as swatches under the lifter: tap one.",
+    note: "<b>Good:</b> every colour at once, one tap, no counting. Swipe stays for the style. <em>Not good:</em> the colour does not swipe, so it is not quite what you asked. The lifter view shrinks by 38 dp to make room.",
+    targets: "12 swatches 44 × 36 dp (6 a row, 2 rows)." },
+];
+/* section 4: S2 with a new way to switch parts and a new bar */
+const VERS2 = [
+  { v: "S2a", kind: "2d", x: { chips: 1 }, title: "Part chips",
+    sub: "The bar is three chips: BEARD · SKIN · HAIR, each with its value. The open part is pink and wide. Tap a chip or the lifter to switch.",
+    note: "<b>Good:</b> the bar says what you can change and what each one is now, at a glance. A tap on the skin makes the SKIN chip grow pink and the HAIR chip shrink: you see the switch. The chips are a second way to switch. <em>Not good:</em> on the lifter itself nothing says the skin is tappable. The bar is 18 dp taller than S2's, so the lifter is 18 dp shorter.",
+    targets: "Chips 52 dp tall: the open one 160 wide, the others 61. In the whole view 94 each." },
+  { v: "S2b", kind: "2d", x: { spot: 1, crumb: 1 }, title: "Spotlight + tags",
+    sub: "The part you change is lit. The rest is dimmed and carries a small tag: SKIN, BEARD. Tap a tag or the part. The bar is one line: part, value, count.",
+    note: "<b>Good:</b> the lifter itself shows where the other parts are and that you can tap them. The switch shows: the light jumps and the pink badge slides in. The bar is short and has no sentences. <em>Not good:</em> the tags and the dim cover a bit of the face, so you see less of how the new colour sits with the rest. A part out of view gets its tag at the edge, with an arrow.",
+    targets: "Tags: a 44 × 44 hit area (the label is 20 dp tall). The bar is 40 dp tall and only shows; it is not a button." },
+  { v: "S2c", kind: "2d", x: { map: 1 }, title: "Mini-map",
+    sub: "A small picture of the head sits in the bar, with the open part lit and boxed in pink. Tap the map to see the whole lifter.",
+    note: "<b>Good:</b> you always see where you are. On a switch the pink box jumps to the skin. The bar has the name, the count and the dots. <em>Not good:</em> the map is small: each part in it is about 10 dp, too small to tap. It does not say that the skin on the big lifter is tappable.",
+    targets: "Map 52 × 52 (tap: the whole lifter, keeps the change). The name box only shows." },
+  { v: "S2d", kind: "2d", x: { chips: 1, spot: 1 }, title: "Chips + spotlight",
+    sub: "S2a and S2b together. The dimmed parts carry tags on the lifter, and the chips show all three values. Both move when you switch.",
+    note: "<b>Good:</b> both questions are answered twice: on the lifter (tags) and in the bar (chips). A switch moves the light and the chips at once, so you can't miss it. Three ways to switch: the part, its tag, its chip. <em>Not good:</em> the most on screen at once. The lifter is 18 dp shorter than in S2.",
+    targets: "Chips 52 dp tall (160 / 61 wide, 94 in the whole view). Tags 44 × 44 hit area." },
+];
+function build(V0){
+  const cd = { ...V0, look: { ...START }, focus: null, sub: "style", dx: 0, dy: 0, tapped: false, swiped: false, nudged: false };
+  const o = el("div", "opt"); o.appendChild(el("h3", "", `<i>${V0.v}</i> · ${V0.title}`)); o.appendChild(el("div", "sub", V0.sub));
+  const card = el("div", "card"); card.tabIndex = 0; card.dataset.v = V0.v; cd.el = card;
+  if (cd.kind === "2d"){ cd.H0 = H0 + 64; cd.PX = 14; cd.PY = 16; cd.EDGE = 36; card.classList.add("s2"); }   // S2: no arrow row, the lifter gets the room
+  if (cd.x) cd.H0 = 461 - 44 - 16 - (cd.x.chips || cd.x.map ? 52 : 40);   // section 4: inside 461, DONE 44, two 8 dp gaps, the bar
+  const st = el("div", "stage"); st.style.height = (cd.H0 || H0) + "px"; cd.stage = st;
+  const strip = el("div", "strip"); cd.strip = strip; st.appendChild(strip);
+  cd.box = {};
+  for (const s of ["l", "r", "u", "d", "c"]){
+    const b = el("div", "box"), cv = el("canvas"); cv.width = CW; cv.height = HT; b.appendChild(cv);
+    const B = { el: b, cv };
+    if (cd.x && cd.x.spot){ B.mask = el("canvas"); B.mask.width = CW; B.mask.height = HT; b.appendChild(B.mask); }
+    if (s !== "c"){ B.dim = el("div", "dim"); b.appendChild(B.dim); if (s === "u" || s === "d"){ B.cbar = el("div", "cbar"); b.appendChild(B.cbar); } } else { B.sel = el("div", "sel"); b.appendChild(B.sel); }
+    b.dataset.slot = s; strip.appendChild(b); cd.box[s] = B;
+  }
+  cd.back = el("button", "back", "◀ BACK"); cd.back.onclick = () => back(cd, true); st.appendChild(cd.back);
+  cd.hints = el("div", "hints"); cd.rings = {};
+  for (const [k, lab] of [["hair", "HAIR"], ["skin", "SKIN"], ["facial", "BEARD"]]){ const r = el("div", "ring" + (k === "hair" ? " up" : ""), `<b>${lab}</b>`); cd.hints.appendChild(r); cd.rings[k] = r; }
+  st.appendChild(cd.hints);
+  cd.swh = el("div", "swh", `<span class="finger"></span><span>SWIPE ← →</span>`); st.appendChild(cd.swh);
+  cd.toast = el("div", "toast", "SAVED<small>the editor closes</small>"); st.appendChild(cd.toast);
+  if (cd.x && cd.x.spot){ cd.tags = {};
+    for (const k of ["hair", "skin", "facial"]){ const t = el("button", "ptag", `<span>${NAME[k]}</span>`); t.dataset.part = k; t.style.display = "none";
+      t.onclick = () => focus(cd, k); st.appendChild(t); cd.tags[k] = t; } }
+  st.appendChild(el("div", "frame"));
+  let nb = el("div", "nb" + (cd.kind === "2d" ? " slim" : "")); cd.la = el("button", "arr", "◀"); cd.ra = el("button", "arr", "▶"); cd.mid = el("div", "mid");
+  cd.la.onclick = () => slideStep(cd, "x", -1); cd.ra.onclick = () => slideStep(cd, "x", 1);
+  nb.append(cd.la, cd.mid, cd.ra);
+  if (cd.x){                                     // section 4: a new bar instead; the old one stays off the card
+    if (cd.x.chips){ nb = el("div", "pbar"); cd.chips = {};
+      for (const k of ["facial", "skin", "hair"]){ const c = el("button", "pc"); c.dataset.part = k; c.onclick = () => { if (cd.focus !== k) focus(cd, k); }; nb.appendChild(c); cd.chips[k] = c; } }
+    else if (cd.x.crumb){ nb = el("div", "crumb"); cd.bar = nb; }
+    else if (cd.x.map){ nb = el("div", "mapbar"); cd.thumbBtn = el("button", "thumb"); cd.thumb = el("canvas"); cd.thumb.width = cd.thumb.height = 56;
+      cd.thumbBtn.appendChild(cd.thumb); cd.thumbBtn.onclick = () => { if (cd.focus) back(cd); };
+      cd.mapMid = el("div", "mid"); nb.append(cd.thumbBtn, cd.mapMid); }
+  }
+  cd.ex = el("div", "ex");
+  const dn = el("div", "done", "DONE"); dn.onclick = () => done(cd);
+  card.append(st, nb, cd.ex, dn);
+  o.appendChild(card); o.appendChild(el("div", "note", V0.note)); cd.meas = el("div", "meas"); o.appendChild(cd.meas);
+  cd.cam = target(cd);
+  bindStage(cd); CARDS.push(cd); redraw(cd); ui(cd);
+  return o;
+}
+/* the touch-target sizes of the parts in the whole view (dp), measured from the drawing */
+function measureParts(){
+  for (const cd of CARDS){
+    const whole = { ...cd, focus: null }, T = target(whole), z = Math.exp(T.lz), S = partSpots(cd.look).B;
+    const sz = k => S[k].n ? `${Math.round((S[k].x1 - S[k].x0 + 1) * z)} × ${Math.round((S[k].y1 - S[k].y0 + 1) * z)}` : "none";
+    const F = { ...cd, focus: "facial" }, TF = target(F);
+    cd.meas.innerHTML = `Touch targets in dp. Whole view: beard area ${sz("facial")}, hair ${sz("hair")}, face skin ${sz("face")} (neck and arms count too). ` +
+      `BACK 76 × 40, ${cd.kind === "2d" ? "no ◀ ▶" : "◀ ▶ 44 × 50"}, DONE 290 × 44. Zoomed part: ${SW - 2 * TF.px} × ${TF.sh - 2 * TF.py}, neighbour peeks ${(cd.PX || PX) - GAP} dp. ${cd.targets}`;
+  }
+}
+
+(async () => {
+  try {
+    const A = "../../../assets/body/index/";
+    const [b, bd, p, ...outs] = await Promise.all([...["body.png", "beard.png", "palette.png"].map(f => A + f),
+      ...CLASSES.map(c => `../../../assets/outfits/${c}.png`)].map(f => loadImg(f).then(pixels)));
+    init(b, bd, p); CLASSES.forEach((c, i) => OUT[c] = outs[i]);
+    const host = document.getElementById("opts");
+    for (const V0 of VERS) host.appendChild(build(V0));
+    const host2 = document.getElementById("opts2");
+    for (const V0 of VERS2) host2.appendChild(build(V0));
+    const everyone = fn => { for (const cd of CARDS){ fn(cd); cd.cam = cd.anim ? cd.cam : target(cd); redraw(cd); ui(cd); } measureParts(); };
+    const pick = bm => { document.getElementById("bM").className = bm ? "on" : ""; document.getElementById("bF").className = bm ? "" : "on";
+      everyone(cd => cd.look.body = bm ? 1 : 6); };
+    document.getElementById("bM").onclick = () => pick(true);
+    document.getElementById("bF").onclick = () => pick(false);
+    const cr = document.getElementById("clsRow");
+    for (const c of [...CLASSES, "none"]){ const bt = el("button", c === START.cls ? "on" : "", c.toUpperCase()); bt.dataset.c = c;
+      bt.onclick = () => { everyone(cd => cd.look.cls = c); cr.querySelectorAll("button").forEach(x => x.className = x.dataset.c === c ? "on" : ""); }; cr.appendChild(bt); }
+    document.getElementById("rHint").onclick = () => everyone(cd => { cd.tapped = cd.swiped = cd.nudged = false; cd.focus = null; cd.anim = null; });
+    document.getElementById("rLook").onclick = () => everyone(cd => { const { body, cls } = cd.look; cd.look = { ...START, body, cls }; });
+    await document.fonts.ready;
+    measureParts();
+    requestAnimationFrame(tick);
+    window.__cards = CARDS; window.__spots = partSpots;
+    window.__ready = true;
+  } catch (e) { document.getElementById("err").textContent = "Error: " + e.message + " (open through the repo server, http://localhost:8139/docs/moodboard/head-editor/swipe.html)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

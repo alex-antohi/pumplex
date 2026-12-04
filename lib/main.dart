@@ -23,6 +23,7 @@ import 'views/profile.dart';
 import 'views/plan_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
+import 'views/head_editor.dart';
 import 'views/setup.dart';
 import 'views/sprite.dart';
 import 'views/stage.dart';
@@ -116,8 +117,8 @@ class _GameShellState extends State<GameShell> {
     super.didChangeDependencies();
     if (_precached) return;
     _precached = true;
-    for (final a in allSpriteAssets) {
-      precacheImage(AssetImage(a), context);
+    for (final image in spriteImages(_store.profile?.character ?? const Character(), _store.profile?.classId ?? _classId)) {
+      precacheImage(image, context);
     }
   }
 
@@ -346,7 +347,8 @@ class _GameShellState extends State<GameShell> {
     if (_inSessions) {
       setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
     } else if (_head) {
-      setState(() => _head = false);
+      // An open part first goes back to the whole lifter (D175).
+      if (!HeadEditor.back()) setState(() => _head = false);
     } else {
       _closeLifter();
     }
@@ -611,6 +613,7 @@ class _GameShellState extends State<GameShell> {
         Scene.create => CreateView(
             stage: stage,
             character: _char,
+            classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
             onNext: () => _go(_editing ? Scene.summary : Scene.classSelect),
             headOpen: _head,
@@ -705,7 +708,10 @@ class _GameShellState extends State<GameShell> {
                     curve: Curves.easeInOutCubic,
                     child: IgnorePointer(
                       // Frozen in greyscale while the intro card shows.
-                      child: ColorFiltered(
+                      child: Opacity(
+                        // The head editor draws its own lifter (D174).
+                        opacity: _scene == Scene.create && _head ? 0 : 1,
+                        child: ColorFiltered(
                         colorFilter: _intro == null
                             ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
                             : freezeFilter,
@@ -714,9 +720,9 @@ class _GameShellState extends State<GameShell> {
                           classId: classId,
                           // In an area scene the scene has its own ground.
                           pedestal: _scene != Scene.workout && _scene != Scene.area,
-                          zoomHead: _scene == Scene.create && _head,
                           pixelScale: pixelScale,
                         ),
+                      ),
                       ),
                     ),
                   ),
@@ -732,9 +738,15 @@ class _GameShellState extends State<GameShell> {
   // app (D60).
   @override
   Widget build(BuildContext context) => PopScope(
-        canPop: !_lifter,
+        // The head editor takes the back first, in setup too (D175).
+        canPop: !_lifter && !_head,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _profileBack();
+          if (didPop) return;
+          if (_head && !_lifter) {
+            if (!HeadEditor.back()) setState(() => _head = false);
+            return;
+          }
+          _profileBack();
         },
         child: _screen(context),
       );

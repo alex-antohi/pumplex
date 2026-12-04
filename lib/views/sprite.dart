@@ -1,7 +1,8 @@
 // The 2D character: the mood board's body atlas (docs/moodboard/creator,
 // 5 fat × 5 muscle steps per sex), nearest cell for the slider values,
-// drawn with more or fewer pixel rows for height (D64). Skin, hair and facial hair come from
-// tools/moodboard/looks.mjs (docs/moodboard/looks). Pixel art only scales with
+// drawn with more or fewer pixel rows for height (D64). Skin, hair colour, hair style and facial
+// hair are paper-doll layers in index colours (D171, tools/art/lifter_looks.mjs, picked on
+// docs/moodboard/lifter-looks). Pixel art only scales with
 // nearest-neighbour sampling (FilterQuality.none).
 
 import 'dart:async';
@@ -14,10 +15,11 @@ import '../game/model.dart';
 import '../game/rules.dart';
 import '../pumplex.dart';
 import 'area_life.dart';
+import 'palette_atlas.dart';
 
-/// The body atlas: 260×640 px, 52×64 cells. Column = fat (0, 25, 50, 75,
+/// The body atlas: 260×640 art px, 52×64 cells. Column = fat (0, 25, 50, 75,
 /// 100). Rows 0-4 = male muscle 0..100, rows 5-9 = female, same order.
-const bodyAtlas = 'assets/body/body_atlas.png';
+/// Shipped in index colours and coloured per look (palette_atlas.dart).
 
 /// Nearest slider stop that has a drawn cell (0, 25, 50, 75 or 100).
 int nearestStop(int v) =>
@@ -37,27 +39,40 @@ String spriteFrame(Character c) =>
 /// Class outfit overlay (docs/moodboard/outfits): same cells as the body.
 String outfitAtlas(String classId) => 'assets/outfits/$classId.png';
 
-/// The body atlas in [skin] and [hair] (the drawn atlas is light + brown).
-String bodyAtlasFor(String skin, String hair) =>
-    skin == defaultSkin && hair == defaultHair ? bodyAtlas : 'assets/body/looks/body_${skin}_$hair.png';
+/// The bald body in [skin]: one index atlas, coloured by the palette shader.
+/// With a [cell], only that body (D173).
+ImageProvider bodyImage(String skin, {(int, int)? cell}) => PaletteAtlas.body(skin, cell: cell);
 
-/// Beard overlay in the hair colour: same cells as the body.
-String beardAtlas(String hair) => 'assets/body/looks/beard_$hair.png';
+/// A hair style in [hair] colour; [back]: its part behind the body.
+ImageProvider hairImage(String style, String hair, {bool back = false, (int, int)? cell}) =>
+    PaletteAtlas.hair('$lifterDir/hair_$style${back ? '_back' : ''}.png', hair, cell: cell);
 
-/// The atlas layers of [c], bottom to top: body, facial hair, outfit.
-List<String> spriteLayers(Character c, String classId) => [
-  bodyAtlasFor(c.skin, c.hair),
-  if (c.facialHair == 'beard') beardAtlas(c.hair),
-  outfitAtlas(classId),
-];
+/// A facial hair style in [hair] colour.
+ImageProvider faceImage(String facial, String hair, {(int, int)? cell}) =>
+    PaletteAtlas.hair('$lifterDir/face_$facial.png', hair, cell: cell);
 
-/// Every image the character needs, to load before the first frame.
-List<String> get allSpriteAssets => [
-  for (final s in skinIds)
-    for (final h in hairIds) bodyAtlasFor(s, h),
-  for (final h in hairIds) beardAtlas(h),
-  for (final c in gameClasses) outfitAtlas(c.id),
-];
+/// One layer of the lifter: an image, the art rows it has above each cell
+/// ([headroomRows] for hair and facial hair), and [single]: the image is the
+/// lifter's one cell (the coloured layers, D173), not the 5 × 10 sheet (the outfit).
+typedef SpriteLayer = ({ImageProvider image, int top, bool single});
+
+/// The layers of [c], bottom to top: hair behind the body, body, outfit,
+/// facial hair, hair (D171). No [classId]: no outfit. The coloured layers
+/// are only [c]'s own cell (D173).
+List<SpriteLayer> spriteLayers(Character c, String? classId) {
+  final at = spriteCell(c);
+  return [
+    if (hairStylesWithBack.contains(c.hairStyle))
+      (image: hairImage(c.hairStyle, c.hair, back: true, cell: at), top: headroomRows, single: true),
+    (image: bodyImage(c.skin, cell: at), top: 0, single: true),
+    if (classId != null) (image: AssetImage(outfitAtlas(classId)), top: 0, single: false),
+    if (c.facialHair != 'none') (image: faceImage(c.facialHair, c.beardColour, cell: at), top: headroomRows, single: true),
+    (image: hairImage(c.hairStyle, c.hair, cell: at), top: headroomRows, single: true),
+  ];
+}
+
+/// The images [c] needs in [classId] (only its outfit, D173), to load before the first frame.
+List<ImageProvider> spriteImages(Character c, String classId) => [for (final l in spriteLayers(c, classId)) l.image];
 
 /// The source rows of the body cell for [height] (0..100), top to bottom:
 /// the height model of the nearest slider stop (D64).
@@ -72,7 +87,9 @@ List<int> heightRows(int height) {
 
 /// One atlas cell drawn at [width] × [height] (nearest-neighbour). With
 /// [rows], the cell is drawn row by row from those source rows (the height
-/// models, D64); [height] is then [rows].length pixels.
+/// models, D64); [height] is then ([rows].length + [top]) pixels. [top]: the
+/// atlas has that many extra rows above each cell (hair layers); they are
+/// drawn first, unchanged.
 class AtlasSprite extends StatelessWidget {
   const AtlasSprite({
     super.key,
@@ -80,22 +97,34 @@ class AtlasSprite extends StatelessWidget {
     required this.cell,
     required this.width,
     required this.height,
-    this.asset = bodyAtlas,
+    required this.image,
     this.rows,
+    this.top = 0,
+    this.single = false,
+    this.veil,
   });
+
+  /// Painted over the layer's own pixels only (BlendMode.srcATop): the head
+  /// editor's spotlight dims the parts not being changed (D174).
+  final Color? veil;
+
+  /// The image is one cell, not the 5 × 10 sheet ([cell] is then ignored).
+  final bool single;
 
   final String frame;
 
-  /// The atlas image: the body or a class outfit (same layout).
-  final String asset;
+  /// The atlas image: the body, the beard or a class outfit (same layout).
+  final ImageProvider image;
   final (int, int) cell;
   final double width, height;
   final List<int>? rows;
+  final int top;
 
   @override
   Widget build(BuildContext context) {
-    final cols = spriteStops.length, rows = spriteStops.length * 2;
-    final src = this.rows;
+    final cols = single ? 1 : spriteStops.length, rows = single ? 1 : spriteStops.length * 2, cellRows = spriteHeight + top;
+    final cell = single ? (0, 0) : this.cell;
+    final src = this.rows == null ? null : [for (var y = 0; y < top; y++) y, for (final y in this.rows!) y + top];
     if (src != null) {
       // Runs of consecutive source rows, each cut out of the atlas.
       final px = width / spriteWidth;
@@ -107,14 +136,16 @@ class AtlasSprite extends StatelessWidget {
           runs.add((y, 1));
         }
       }
-      final image = Image.asset(
-        asset,
+      final image = Image(
+        image: this.image,
         width: width * cols,
-        height: spriteHeight * px * rows,
+        height: cellRows * px * rows,
         fit: BoxFit.fill,
         filterQuality: FilterQuality.none,
         isAntiAlias: false,
         gaplessPlayback: true,
+        color: veil,
+        colorBlendMode: veil == null ? null : BlendMode.srcATop,
       );
       return SizedBox(
         width: width,
@@ -130,10 +161,10 @@ class AtlasSprite extends StatelessWidget {
                     alignment: Alignment.topLeft,
                     minWidth: width * cols,
                     maxWidth: width * cols,
-                    minHeight: spriteHeight * px * rows,
-                    maxHeight: spriteHeight * px * rows,
+                    minHeight: cellRows * px * rows,
+                    maxHeight: cellRows * px * rows,
                     child: Transform.translate(
-                      offset: Offset(-cell.$1 * width, -(cell.$2 * spriteHeight + from) * px),
+                      offset: Offset(-cell.$1 * width, -(cell.$2 * cellRows + from) * px),
                       child: image,
                     ),
                   ),
@@ -149,21 +180,23 @@ class AtlasSprite extends StatelessWidget {
       child: ClipRect(
         child: OverflowBox(
           alignment: FractionalOffset(
-            cell.$1 / (cols - 1),
-            cell.$2 / (rows - 1),
+            cols == 1 ? 0 : cell.$1 / (cols - 1),
+            rows == 1 ? 0 : cell.$2 / (rows - 1),
           ),
           minWidth: width * cols,
           maxWidth: width * cols,
           minHeight: height * rows,
           maxHeight: height * rows,
-          child: Image.asset(
-            asset,
+          child: Image(
+            image: image,
             width: width * cols,
             height: height * rows,
             fit: BoxFit.fill,
             filterQuality: FilterQuality.none,
             isAntiAlias: false,
             gaplessPlayback: true,
+            color: veil,
+            colorBlendMode: veil == null ? null : BlendMode.srcATop,
           ),
         ),
       ),
@@ -206,7 +239,6 @@ class CharacterSprite extends StatefulWidget {
     required this.character,
     required this.classId,
     this.pedestal = true,
-    this.zoomHead = false,
     this.pixelScale,
   });
 
@@ -215,9 +247,6 @@ class CharacterSprite extends StatefulWidget {
 
   /// False in an area scene: the scene has its own ground shadow.
   final bool pedestal;
-
-  /// The camera zooms onto the head (the creator's head looks).
-  final bool zoomHead;
 
   /// Forces the pixel scale (an area scene draws at a fractional scale and
   /// the lifter must match it). Null: the biggest whole number that fits.
@@ -307,29 +336,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
         final g = spriteGeometry(box.biggest, widget.character.height, pedestal: widget.pedestal, pixelScale: widget.pixelScale);
         final pedestal = g.pedestal, s = g.scale;
         final w = spriteWidth * s;
-        // Head zoom: the head grows to most of the box height and moves to
-        // its middle. Pixels stay square (FilterQuality.none).
-        final head = headRect(g.sprite);
-        final zoom = box.maxHeight * 0.8 / head.height;
-        final to = Offset(box.maxWidth / 2, box.maxHeight / 2);
-        return TweenAnimationBuilder<double>(
-          tween: Tween(end: widget.zoomHead ? 1 : 0),
-          duration: const Duration(milliseconds: 420),
-          curve: Curves.easeInOutCubic,
-          builder: (context, t, child) {
-            if (t == 0) return child!;
-            final at = Offset.lerp(head.center, to, t)!;
-            final k = 1 + (zoom - 1) * t;
-            return ClipRect(
-              child: Transform(
-                transform: Matrix4.translationValues(at.dx, at.dy, 0)
-                    .multiplied(Matrix4.diagonal3Values(k, k, 1))
-                    .multiplied(Matrix4.translationValues(-head.center.dx, -head.center.dy, 0)),
-                child: child,
-              ),
-            );
-          },
-          child: Stack(
+        return Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.bottomCenter,
           children: [
@@ -375,18 +382,36 @@ class _CharacterSpriteState extends State<CharacterSprite>
                     child: child,
                   );
                 },
-                // The height model: rows added or taken out (D64).
+                // The height model: rows added or taken out (D64). Hair
+                // layers have room above the cell: each sits in a box of
+                // the body's size and reaches up out of it (not clipped).
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    for (final (i, asset) in layers.indexed)
-                      AtlasSprite(
-                        key: i == 0 ? const ValueKey('character-sprite') : null,
-                        asset: asset,
-                        frame: spriteFrame(widget.character),
-                        cell: spriteCell(widget.character),
+                    for (final l in layers)
+                      SizedBox(
                         width: w,
                         height: heightRows(widget.character.height).length * s,
-                        rows: heightRows(widget.character.height),
+                        child: OverflowBox(
+                          alignment: Alignment.bottomCenter,
+                          minWidth: w,
+                          maxWidth: w,
+                          minHeight: (heightRows(widget.character.height).length + l.top) * s,
+                          maxHeight: (heightRows(widget.character.height).length + l.top) * s,
+                          child: AtlasSprite(
+                            key: l.image is PaletteAtlas && (l.image as PaletteAtlas).asset.endsWith('/body.png')
+                                ? const ValueKey('character-sprite')
+                                : null,
+                            image: l.image,
+                            frame: spriteFrame(widget.character),
+                            cell: spriteCell(widget.character),
+                            width: w,
+                            height: (heightRows(widget.character.height).length + l.top) * s,
+                            rows: heightRows(widget.character.height),
+                            top: l.top,
+                            single: l.single,
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -408,7 +433,6 @@ class _CharacterSpriteState extends State<CharacterSprite>
               ),
             ),
           ],
-          ),
         );
       },
     );

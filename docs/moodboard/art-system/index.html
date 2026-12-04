@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX art system: mockup</title>
+<style>
+:root{--bg:#12061f;--surface:#1f0d36;--raised:#2a1148;--ink:#0b0414;--text:#f6eeff;--muted:#c9b8e8;--border:#4b2a7a;
+--pink:#ff5fb0;--lime:#c6ff3d;--orange:#ffa033;--violet:#a77bff;--sky:#3fd2ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 "Space Mono",ui-monospace,Consolas,monospace}
+h1,h2,h3{font-family:Anton,Impact,"Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:1px;font-weight:400;margin:0}
+h1{font-size:34px;color:var(--lime)}
+h2{font-size:22px;margin-bottom:6px}
+h2 b{color:var(--lime);font-weight:400}
+h3{font-size:15px;color:var(--muted);margin:14px 0 6px}
+p{margin:4px 0 8px;color:var(--muted);max-width:760px}
+p strong{color:var(--text)}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+header{padding:22px 24px 8px}
+.wrap{display:grid;grid-template-columns:360px 1fr;gap:20px;padding:0 24px 40px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.side{position:static!important}}
+.side{position:sticky;top:12px;background:var(--surface);border:2px solid var(--border);padding:12px}
+section{background:var(--surface);border:2px solid var(--border);padding:14px 16px;margin-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.card{background:var(--raised);border:2px solid var(--border);padding:8px}
+.cap{font-size:11px;color:var(--muted);margin-top:4px;text-align:center}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.sw button{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--raised);border:2px solid var(--border);padding:4px;cursor:pointer;color:var(--muted);font:inherit;font-size:10px}
+.sw button.on{border-color:var(--lime);color:var(--text)}
+.sw canvas{width:40px;height:8px}
+.lbl{font-size:11px;color:var(--muted);width:60px;flex:none;padding-top:8px}
+.btn{background:var(--lime);color:var(--ink);border:0;padding:8px 12px;font:16px Anton,Impact,sans-serif;letter-spacing:1px;cursor:pointer;text-transform:uppercase}
+.btn.alt{background:var(--raised);color:var(--text);border:2px solid var(--border)}
+label.chk{display:inline-flex;gap:6px;align-items:center;margin-right:12px;color:var(--muted);cursor:pointer}
+table.cos{border-collapse:collapse}
+table.cos td,table.cos th{padding:4px;text-align:center;vertical-align:middle}
+table.cos th{font:13px Anton,Impact,sans-serif;letter-spacing:1px;color:var(--muted);font-weight:400}
+table.cos td.it{text-align:left;font:15px Anton,Impact,sans-serif;letter-spacing:1px;white-space:nowrap}
+table.cos canvas{cursor:pointer;border:2px solid transparent;background:#1a0b2e}
+table.cos canvas.on{border-color:var(--lime)}
+pre{background:var(--ink);border:2px solid var(--border);padding:8px;margin:0;font-size:11px;line-height:1.15;color:var(--muted);overflow:auto}
+.num{color:var(--lime);font-size:18px;font-family:Anton,Impact,sans-serif;letter-spacing:1px}
+.tag{display:inline-block;font-size:10px;padding:1px 5px;border:1px solid var(--border);color:var(--muted);margin-left:6px;vertical-align:middle}
+.ok{color:var(--lime)}.warn{color:var(--orange)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;font-size:11px}
+.legend span{display:inline-flex;align-items:center;gap:4px;background:var(--raised);padding:2px 6px}
+.legend i{display:inline-block;width:30px;height:8px}
+#err{color:var(--pink);padding:0 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Art system mockup</h1>
+  <p>A working example of <strong>docs/moodboard/pixel-art-production.md</strong>. Everything here is drawn live from the
+  app's <strong>real art</strong> (<code>assets/body/body_atlas.png</code>, two look sheets, the Rustbelt and Frostbite
+  area files, the 23 move icons). The page converts the art to index colours once, then a small JavaScript loop does the job
+  the Flutter fragment shader would do. Nothing here is wired into the app yet.</p>
+</header>
+<div id="err"></div>
+<div class="wrap">
+  <aside class="side">
+    <h2>Your lifter</h2>
+    <canvas id="hero" width="104" height="140" style="width:312px;height:420px;background:#1a0b2e"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="logSet">Log a set</button>
+      <button class="btn alt" id="randomOne">Random look</button>
+    </div>
+    <div style="margin-top:10px">
+      <label class="chk"><input type="checkbox" id="reduced"> reduced motion</label>
+    </div>
+    <p style="margin-top:8px" id="lookLine"></p>
+  </aside>
+
+  <main>
+    <section>
+      <h2><b>1</b> · One drawing in index colours</h2>
+      <p>The real lifter cell is split into <strong>slots</strong> (ink, skin, hair, top, shorts, shoes, visor) and <strong>tones</strong>
+      (0 dark to 4 light). No pixel is redrawn. Skin and hair are found by comparing <code>body_atlas.png</code> with two look sheets;
+      the rest by its colour rows. This is solution 1 of the proposal: the source stores <em>which ramp and tone</em>, the shader
+      picks the colour.</p>
+      <div class="row">
+        <div class="card"><canvas id="cOrig" width="104" height="128" style="width:208px;height:256px"></canvas><div class="cap">original (from the atlas)</div></div>
+        <div class="card"><canvas id="cIdx" width="104" height="128" style="width:208px;height:256px"></canvas><div class="cap">index view: slot × tone</div></div>
+        <div class="card"><canvas id="cBack" width="104" height="128" style="width:208px;height:256px"></canvas><div class="cap">index → base ramps again</div></div>
+      </div>
+      <div class="legend" id="legend" style="margin-top:8px"></div>
+      <p id="lossless" style="margin-top:8px"></p>
+    </section>
+
+    <section>
+      <h2><b>2</b> · Every look from that one drawing</h2>
+      <p>Each swatch is <strong>one palette row of 5 tones</strong>. The real skin and hair rows come from the app's look sheets; the others
+      are made by one rule (hue-shifted ramps: cooler shadows, warmer lights). A new colour is one row, never a new drawing.</p>
+      <div id="pickers"></div>
+      <h3>The same look on 10 bodies <span class="tag">tap one to use it</span></h3>
+      <div class="row" id="bodies"></div>
+      <p style="margin-top:10px">Looks possible here: <span class="num" id="count"></span></p>
+      <h3>16 random lifters <button class="btn alt" id="reroll" style="font-size:12px;padding:3px 8px;margin-left:8px">reroll</button></h3>
+      <div class="row" id="randoms"></div>
+    </section>
+
+    <section>
+      <h2><b>3</b> · Cosmetics: layers in tiers</h2>
+      <p>Each cosmetic is <strong>one small source</strong> placed at a socket (head, neck, wrists, waist, back), found on every body by
+      code. Tiers are palette rows: common, rare, epic, legendary (legendary gets a shine band). <strong>Locked</strong> is the same pixels
+      as a silhouette. Tap a tile to put it on your lifter. Headband, wraps and belt stretch to any body by repeating their middle column;
+      the cape is fitted to the shoulders. <span class="tag">D170: planning only; D38 still says nothing goes on the character</span></p>
+      <table class="cos" id="cos"></table>
+      <h3>Source of the chain, as an agent writes it (<code>chain.px</code>)</h3>
+      <div class="row">
+        <pre id="pxSrc"></pre>
+        <p style="max-width:320px">One character per pixel: <strong>0-4</strong> = tone of the item's main ramp, <strong>v-z</strong> = tone 0-4 of its
+        second ramp, <strong>k</strong> = ink, <strong>.</strong> = empty. Rows are centred. The engine turns this into the PNG that ships;
+        the tier only changes which rows the two ramps point at.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2><b>4</b> · Motion from code, not frames</h2>
+      <p>Your lifter (left) runs on one shared clock, in <strong>whole pixels only</strong>. None of this motion has a drawn frame:</p>
+      <div>
+        <label class="chk"><input type="checkbox" id="mBreath" checked> breathing (torso drops 1 px, held)</label>
+        <label class="chk"><input type="checkbox" id="mHair" checked> hair follows 1 step late</label>
+        <label class="chk"><input type="checkbox" id="mCape" checked> cape sways 1 px</label>
+        <label class="chk"><input type="checkbox" id="mVisor" checked> visor glint (colour sweep)</label>
+        <label class="chk"><input type="checkbox" id="mShine" checked> legendary shine</label>
+      </div>
+      <p><strong>LOG A SET</strong> plays a squash, a hop and confetti from 5 short timing steps. <strong>Reduced motion</strong> stops all idle
+      motion and keeps only a still key pose. The lifts themselves come from the rig (animation-pipeline.md, route B): every cosmetic above
+      would follow the body parts the same way, with no extra drawing.</p>
+    </section>
+
+    <section>
+      <h2><b>5</b> · An area that moves, with no new frames</h2>
+      <p>The real Rustbelt scene plus motion: <strong>colour cycling</strong> on a neon sign (one drawing, tones rotate), <strong>parallax</strong>
+      clouds at two speeds, <strong>particles</strong> made in code (dust, or snow in Frostbite) that fade by palette steps, the area object's real
+      tap and hit frames, and a <strong>dither dissolve</strong> to the next area. The area itself always looks the same (D168).</p>
+      <canvas id="scene" width="350" height="300" style="width:700px;max-width:100%;aspect-ratio:350/300;height:auto;cursor:pointer"></canvas>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="tapObj">Tap the object</button>
+        <button class="btn alt" id="dissolve">Dissolve to Frostbite</button>
+        <label class="chk"><input type="checkbox" id="aSign" checked> neon cycling</label>
+        <label class="chk"><input type="checkbox" id="aCloud" checked> parallax clouds</label>
+        <label class="chk"><input type="checkbox" id="aDust" checked> particles</label>
+      </div>
+    </section>
+
+    <section>
+      <h2><b>6</b> · Badges from parts</h2>
+      <p>A badge is <strong>frame + tier plate + symbol</strong>. The symbols are the app's real move icons. 3 frames × 4 tiers × 23 moves here;
+      with 10 frames that is <span class="num">920</span> badges from 33 drawings. Cosmetic thumbnails would be made the same way from the item.</p>
+      <div class="row" id="badges"></div>
+    </section>
+
+    <section>
+      <h2>What is real and what is not</h2>
+      <p><strong>Real:</strong> the lifter, the look ramps for light/deep skin and brown/blonde hair, the area scenes, the object frames, burst and fx,
+      the move icons. <strong>Made for this mockup:</strong> the other colour rows, the six cosmetics, the neon sign, the clouds, the particles and
+      the badge frames, each from a few lines of source. <strong>Not done:</strong> the Flutter shader, the catalog, the rig and the lifts, the free art
+      pipeline.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const BASE = "../../../assets/";
+const CW = 104, CH = 128;                 // one body cell at the shipped (2x) grid
+const S = {none:0, ink:1, skin:2, hair:3, top:4, shorts:5, shoes:6, visor:7, fixed:8, acc:9, acc2:10};
+const INK = [11,4,20];
+
+/* ---------- colour helpers ---------- */
+const parse = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const hex = (d,i) => "#" + [0,1,2].map(k => d[i+k].toString(16).padStart(2,"0")).join("");
+const lum = ([r,g,b]) => 0.299*r + 0.587*g + 0.114*b;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function rgb2hsl([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s=0,l=(mx+mn)/2;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s,l]}
+function hsl2rgb([h,s,l]){h=(((h%360)+360)%360)/360;if(!s)return[l,l,l].map(v=>Math.round(v*255));
+  const f=(p,q,t)=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};
+  const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;return[f(p,q,h+1/3),f(p,q,h),f(p,q,h-1/3)].map(v=>Math.round(v*255))}
+function toward(h,t,amt){const d=((t-h+540)%360)-180;return h+Math.sign(d)*Math.min(Math.abs(d),amt)}
+// The ramp rule: 5 tones, shadows shift toward blue-violet, lights toward warm yellow.
+function makeRamp(base){
+  const [h,s,l] = rgb2hsl(parse(base));
+  const dl=[-.32,-.16,0,.12,.22], hs=[[250,24],[250,11],[0,0],[55,8],[55,16]], ds=[.06,.04,0,-.04,-.12];
+  return dl.map((d,i)=>hsl2rgb([i===2?h:toward(h,hs[i][0],hs[i][1]), clamp(s+ds[i],0,1), clamp(l+d,.05,.96)]));
+}
+const R = {};                               // palette texture: name -> 5 tones
+const rampOf = list => { const r = list.map(parse); while (r.length < 5) { const [hh,ss,ll] = rgb2hsl(r[r.length-1]); r.push(hsl2rgb([toward(hh,55,10), ss, clamp(ll+.1,0,.96)])); } return r; };
+
+/* ---------- loading ---------- */
+const loadImg = src => new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("could not load "+src));i.src=src;});
+const imgData = img => {const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const x=c.getContext("2d");x.drawImage(img,0,0);return x.getImageData(0,0,img.width,img.height);};
+
+/* ---------- 1. convert the atlas to index colours ---------- */
+// Colour rows that are not skin or hair (read from the atlas: each sits in its own band of rows).
+const TABLE = {
+  "#0b0414":[S.ink,0],
+  "#4f4164":[S.top,0],"#8672a5":[S.top,1],"#c9b8e8":[S.top,2],"#cab6e4":[S.top,2],"#decfe5":[S.top,3],"#eae0ee":[S.top,4],
+  "#361f5c":[S.shorts,0],"#593597":[S.shorts,1],"#7b4fd0":[S.shorts,2],"#ad8ed6":[S.shorts,3],
+  "#211334":[S.shoes,0],"#33204e":[S.shoes,1],"#3a2a52":[S.shoes,2],"#857788":[S.shoes,3],"#b0a7b2":[S.shoes,4],
+  "#1a1033":[S.visor,0],"#3681b2":[S.visor,1],"#3fd2ff":[S.visor,2],"#88dff3":[S.visor,3],"#ffffff":[S.visor,4],
+};
+let ATLAS, SKIN_TONES, HAIR_TONES;
+function analyse(A, LB, DB){
+  const skin = new Map(), hair = new Map();
+  for (let i = 0; i < A.data.length; i += 4){
+    if (!A.data[i+3]) continue;
+    const a = hex(A.data,i), b = hex(LB.data,i), d = hex(DB.data,i);
+    if (b !== a) { if (!hair.has(a)) hair.set(a, b); }
+    else if (d !== a) { if (!skin.has(a)) skin.set(a, d); }
+  }
+  const byLum = m => [...m.keys()].sort((x,y)=>lum(parse(x))-lum(parse(y)));
+  SKIN_TONES = byLum(skin); HAIR_TONES = byLum(hair);
+  R.skin_light = rampOf(SKIN_TONES); R.skin_deep = rampOf(SKIN_TONES.map(c=>skin.get(c)));
+  R.hair_brown = rampOf(HAIR_TONES); R.hair_blonde = rampOf(HAIR_TONES.map(c=>hair.get(c)));
+  const base = slot => Object.entries(TABLE).filter(([,v])=>v[0]===slot).sort((a,b)=>a[1][1]-b[1][1]).filter((e,i,arr)=>!i||arr[i-1][1][1]!==e[1][1]).map(e=>e[0]);
+  R.top_base = rampOf(base(S.top)); R.shorts_base = rampOf(base(S.shorts)); R.shoes_base = rampOf(base(S.shoes)); R.visor_base = rampOf(base(S.visor));
+}
+function cellSprite(cx, cy){
+  const sp = {w:CW, h:CH, slot:new Uint8Array(CW*CH), tone:new Uint8Array(CW*CH), rgb:new Array(CW*CH)};
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){
+    const i = ((cy*CH+y)*ATLAS.width + cx*CW + x)*4, k = y*CW + x;
+    if (!ATLAS.data[i+3]) continue;
+    const c = hex(ATLAS.data,i);
+    let t;
+    if ((t = HAIR_TONES.indexOf(c)) >= 0) { sp.slot[k]=S.hair; sp.tone[k]=t; }
+    else if ((t = SKIN_TONES.indexOf(c)) >= 0) { sp.slot[k]=S.skin; sp.tone[k]=t; }
+    else if (TABLE[c]) { sp.slot[k]=TABLE[c][0]; sp.tone[k]=TABLE[c][1]; }
+    else { sp.slot[k]=S.fixed; sp.rgb[k]=parse(c); }       // mouth, glints, soles: kept as they are
+  }
+  sp.sock = sockets(sp);
+  return sp;
+}
+
+/* ---------- sockets, found by code on every body ---------- */
+function sockets(sp){
+  const W = sp.w, H = sp.h, at = (x,y)=>sp.slot[y*W+x];
+  let hx0=W,hx1=-1,hy0=H;
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++) if (at(x,y)===S.hair){hx0=Math.min(hx0,x);hx1=Math.max(hx1,x);hy0=Math.min(hy0,y);}
+  const firstRow = (slot, from=0) => { for (let y=from;y<H;y++) for (let x=0;x<W;x++) if (at(x,y)===slot) return y; return -1; };
+  const range = (y, test) => { let a=W,b=-1; for (let x=0;x<W;x++) if (test(at(x,y),x)){a=Math.min(a,x);b=Math.max(b,x);} return [a,b]; };
+  const shoulder = firstRow(S.top, hy0+10), waist = firstRow(S.shorts), feet = firstRow(S.shoes);
+  const [tx0,tx1] = range(waist-2, s=>s===S.top);
+  const [sx0,sx1] = range(shoulder+4, s=>s!==S.none);
+  const [bx0,bx1] = range(waist+1, s=>s===S.shorts);
+  const hand = side => {
+    let bottom = -1;
+    // only above the shorts' hem: the legs are skin too
+    for (let y=shoulder; y<waist+14; y++) for (let x=0;x<W;x++){ const out = side<0 ? x<tx0 : x>tx1; if (out && at(x,y)===S.skin) bottom = Math.max(bottom,y); }
+    const y = bottom - 9; const [a,b] = range(y, (s,x)=> (side<0 ? x<tx0 : x>tx1) && s===S.skin);
+    return {y, x0:a-1, x1:b+1};
+  };
+  return {head:{x0:hx0,x1:hx1,top:hy0,cx:(hx0+hx1)/2}, shoulder, waist, feet, torso:[tx0,tx1], shoulders:[sx0,sx1], hips:[bx0,bx1], handL:hand(-1), handR:hand(1)};
+}
+
+/* ---------- .px sources (agent-written) ---------- */
+function px(rows){                          // rows are centred; returns an index sprite
+  const w = Math.max(...rows.map(r=>r.length)), h = rows.length;
+  const sp = {w, h, slot:new Uint8Array(w*h), tone:new Uint8Array(w*h), rgb:[]};
+  rows.forEach((r,y)=>{ const off = Math.floor((w-r.length)/2); [...r].forEach((ch,i)=>{ const k=y*w+off+i;
+    if (ch==="k") sp.slot[k]=S.ink; else if (ch>="0"&&ch<="4"){sp.slot[k]=S.acc;sp.tone[k]=+ch;} else if (ch>="v"&&ch<="z"){sp.slot[k]=S.acc2;sp.tone[k]=ch.charCodeAt(0)-118;} }); });
+  return sp;
+}
+function stretch(rows, width){              // first column left, last column right, middle repeats
+  return px(rows.map(r => r[0] + r[1].repeat(Math.max(0,width-2)) + r[2]));
+}
+const SRC = {
+  cap: ["kkkkkkkkkkkk","kkk333333333333kkk","kk3444433333333332kk","k344443333333333333221k","k3443333333zz3333332211k","k3333333333zz3333332211k","k2222222222222222222111k","k44444444444444444444443k","k00000000000000000000000k","kkkkkkkkkkkkkkkkkkkkkkkkk"],
+  headband: ["kkk","k4k","k3k","k2k","kkk"],
+  chain: ["3..............3","4..............4",".3............3.",".4............4.","..3..........3..","...4........4...","....34....43....","......kyyk......","......kzxk......",".......kk......."],
+  wraps: ["kkk","k4k","k3k","k3k","k2k","kkk"],
+  belt: ["kkk","k1k","k2k","k2k","k1k","kkk"],
+  buckle: ["kkkkkkk","kzzzzyk","kz222xk","kz222xk","kyyyxxk","kkkkkkk"],
+};
+const SP = {};
+const CHAIN_TEXT = SRC.chain.join("\n");
+
+/* ---------- ramps ---------- */
+const GEN = {
+  skin: {sand:"#e8b88a", olive:"#b9895a", umber:"#8a5a3c", ebony:"#5e3a2c"},
+  hair: {black:"#2e2638", ginger:"#c8582c", silver:"#b4b0c8", pink:"#ff5fb0", lime:"#a8e030"},
+  cloth:{pink:"#ff5fb0", lime:"#c6ff3d", orange:"#ffa033", violet:"#a77bff", sky:"#3fd2ff", red:"#e8473f", teal:"#2fc4a2", gold:"#f2b632", ink:"#3b3352", white:"#e6def0"},
+};
+const TIERS = ["common","rare","epic","legendary"];
+const TIER_RAMP = {common:["#8e86a0","#c9c3d6"], rare:["#3fd2ff","#e6def0"], epic:["#a77bff","#f2b632"], legendary:["#f2b632","#ff5fb0"]};
+function buildRamps(){
+  for (const [k,v] of Object.entries(GEN.skin)) R["skin_"+k] = makeRamp(v);
+  for (const [k,v] of Object.entries(GEN.hair)) R["hair_"+k] = makeRamp(v);
+  for (const [k,v] of Object.entries(GEN.cloth)) R["cloth_"+k] = makeRamp(v);
+  for (const t of TIERS){ R["tier_"+t] = makeRamp(TIER_RAMP[t][0]); R["tier2_"+t] = makeRamp(TIER_RAMP[t][1]); }
+}
+const OPT = {
+  skin:   ["light","deep","sand","olive","umber","ebony"],
+  hair:   ["brown","blonde","black","ginger","silver","pink","lime"],
+  top:    ["base","pink","lime","orange","violet","sky","red","teal","ink","white"],
+  shorts: ["base","violet","ink","sky","red","lime","orange","teal","pink","white"],
+  shoes:  ["base","white","red","lime","sky","ink"],
+  visor:  ["base","pink","lime","orange","violet","gold"],
+};
+const rampName = (part, v) => part==="skin" ? "skin_"+v : part==="hair" ? "hair_"+v : v==="base" ? part+"_base" : "cloth_"+v;
+
+/* ---------- the "shader": index pixel -> colour ---------- */
+function paint(sp, map, out, ox, oy, o = {}){
+  const W = out.width, H = out.height, d = out.data;
+  for (let y = o.y0||0; y < (o.y1 ?? sp.h); y++) for (let x = 0; x < sp.w; x++){
+    const k = y*sp.w + x, s = sp.slot[k];
+    if (!s || (o.only && s!==o.only) || (o.skip && s===o.skip)) continue;
+    if (o.hide && o.hide(x,y,s)) continue;
+    const X = x + ox + (o.dx ? o.dx(y) : 0), Y = y + oy;
+    if (X<0||Y<0||X>=W||Y>=H) continue;
+    let c;
+    if (o.silhouette) c = o.silhouette;
+    else if (s===S.ink) c = INK;
+    else if (s===S.fixed) c = sp.rgb[k];
+    else {
+      let t = sp.tone[k];
+      if (o.shine && o.shine(x+ox, y+oy, s)) t = Math.min(4, t+2);
+      c = (R[map[s]] || R.top_base)[t];
+    }
+    const i = (Y*W+X)*4; d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255;
+  }
+}
+
+/* ---------- the lifter, layer by layer ---------- */
+const ITEMS = ["cap","headband","chain","wraps","belt","cape"];
+function bodyMap(look){ return {[S.skin]:rampName("skin",look.skin),[S.hair]:rampName("hair",look.hair),[S.top]:rampName("top",look.top),[S.shorts]:rampName("shorts",look.shorts),[S.shoes]:rampName("shoes",look.shoes),[S.visor]:rampName("visor",look.visor)}; }
+const tierMap = t => ({[S.acc]:"tier_"+t, [S.acc2]:"tier2_"+t});
+
+function capeSprite(sock){
+  const top = sock.shoulder + 2, bottom = sock.feet - 3, h = bottom - top;
+  const cx = (sock.shoulders[0]+sock.shoulders[1])/2, half0 = (sock.shoulders[1]-sock.shoulders[0])/2 + 1;
+  const w = CW, sp = {w, h:CH, slot:new Uint8Array(w*CH), tone:new Uint8Array(w*CH), rgb:[]};
+  for (let y = top; y <= bottom; y++){
+    const half = Math.round(half0 + (y-top)/h*7), x0 = Math.round(cx-half), x1 = Math.round(cx+half);
+    for (let x = x0; x <= x1; x++){
+      if (x<0||x>=w) continue; const k = y*w+x;
+      const edge = x===x0||x===x1||y===bottom;
+      sp.slot[k] = edge ? S.ink : S.acc;
+      const c = (x - x0) % 8; sp.tone[k] = x===x0+1 ? 1 : x===x1-1 ? 0 : c<2 ? 1 : c===4 ? 3 : 2;
+    }
+  }
+  return sp;
+}
+// Each item: its sprite and where its sockets put it on this body.
+function placeItem(id, sock){
+  const h = sock.head;
+  switch(id){
+    case "cap": { const sp = SP.cap; return [{sp, x:Math.round(h.cx - (sp.w-1)/2), y:h.top-2, part:"head"}]; }
+    case "headband": { const sp = stretch(SRC.headband, h.x1-h.x0+3); return [{sp, x:h.x0-1, y:h.top+5, part:"head"}]; }
+    case "chain": { const sp = SP.chain; return [{sp, x:Math.round(h.cx - (sp.w-1)/2), y:sock.shoulder-2, part:"upper"}]; }
+    case "wraps": return [sock.handL, sock.handR].map(hd => ({sp:stretch(SRC.wraps, hd.x1-hd.x0+1), x:hd.x0, y:hd.y, part:"upper"}));
+    case "belt": { const [a,b] = sock.hips; const sp = stretch(SRC.belt, b-a+3), bk = SP.buckle;
+      return [{sp, x:a-1, y:sock.waist-2, part:"lower"}, {sp:bk, x:Math.round((a+b)/2 - (bk.w-1)/2), y:sock.waist-2, part:"lower"}]; }
+    case "cape": return [{sp:capeSprite(sock), x:0, y:0, part:"back"}];
+  }
+}
+
+// motion state, set by the clock
+const M = {breath:0, breathLate:0, sway:0, visorX:-99, shineP:0, squash:0};
+function composeLifter(out, sp, look, o = {}){
+  const sock = sp.sock, map = bodyMap(look), mo = o.still ? {breath:0,breathLate:0,sway:0,visorX:-99,shineP:-99,squash:0} : M;
+  const b = mo.breath + mo.squash, bl = mo.breathLate + mo.squash;
+  const items = []; for (const id of ITEMS){ const t = look.items[id]; if (t) for (const p of placeItem(id, sock)) items.push({...p, id, tier:t}); }
+  const capOn = !!look.items.cap, capBottom = sock.head.top + 7;
+  const shineFn = t => t==="legendary" && !o.still && FLAGS.shine ? (x,y,s)=> s===S.acc && ((x + y - mo.shineP) % 46 + 46) % 46 < 3 : null;
+  const itemPaint = (it, dy) => {
+    const m = tierMap(it.tier === "locked" ? "common" : it.tier);
+    paint(it.sp, m, out, it.x, it.y + dy, {silhouette: it.tier==="locked" ? [75,42,122] : null, shine: shineFn(it.tier),
+      dx: it.part==="back" ? (y => y > sock.waist + 6 ? mo.sway * (y > sock.waist + 22 ? 1 : 0) : 0) : null});
+  };
+  items.filter(i=>i.part==="back").forEach(i=>itemPaint(i, 0));
+  const visorShine = (x,y,s) => s===S.visor && Math.abs(x - mo.visorX - (y%3)) < 2;
+  paint(sp, map, out, 0, 0, {y0:sock.waist, skip:S.hair});                       // legs and shorts
+  paint(sp, map, out, 0, b, {y1:sock.waist, skip:S.hair, shine:visorShine});        // torso, head, arms
+  paint(sp, map, out, 0, bl, {only:S.hair, hide:(x,y)=> capOn && y < capBottom});   // hair, one step late
+  items.filter(i=>i.part==="lower").forEach(i=>itemPaint(i, 0));
+  items.filter(i=>i.part==="upper"||i.part==="head").forEach(i=>itemPaint(i, b));
+}
+
+/* ---------- state ---------- */
+const BODIES = [[0,2],[1,2],[2,2],[3,2],[4,2],[0,7],[1,7],[2,7],[3,7],[4,7]];
+const CELLS = {};
+const cell = ([cx,cy]) => CELLS[cx+","+cy] || (CELLS[cx+","+cy] = cellSprite(cx,cy));
+const look = {body:1, skin:"light", hair:"brown", top:"base", shorts:"base", shoes:"base", visor:"base", items:{cap:null,headband:null,chain:null,wraps:null,belt:null,cape:null}};
+const FLAGS = {breath:true, hair:true, cape:true, visor:true, shine:true, sign:true, cloud:true, dust:true, reduced:false};
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function randomLook(){
+  const l = {body:Math.floor(Math.random()*BODIES.length), items:{}};
+  for (const k of Object.keys(OPT)) l[k] = pick(OPT[k]);
+  for (const id of ITEMS) l.items[id] = Math.random() < (id==="cape"||id==="cap" ? .25 : .3) ? pick(TIERS) : null;
+  if (l.items.cap && l.items.headband) l.items.headband = null;
+  return l;
+}
+
+/* ---------- UI: section 1 ---------- */
+function drawSection1(){
+  const sp = cell(BODIES[1]);
+  const put = (id, fill) => { const c = document.getElementById(id), x = c.getContext("2d"), im = x.createImageData(CW,CH); fill(im); x.putImageData(im,0,0); return im; };
+  const [cx,cy] = BODIES[1];
+  const orig = put("cOrig", im => { for (let y=0;y<CH;y++) for (let xx=0;xx<CW;xx++){ const i=((cy*CH+y)*ATLAS.width+cx*CW+xx)*4, o=(y*CW+xx)*4; for(let k=0;k<4;k++) im.data[o+k]=ATLAS.data[i+k]; } });
+  const HUE = {[S.skin]:28,[S.hair]:12,[S.top]:270,[S.shorts]:230,[S.shoes]:200,[S.visor]:185,[S.fixed]:0};
+  put("cIdx", im => { for (let k=0;k<CW*CH;k++){ const s=sp.slot[k]; if(!s) continue; let c;
+    if (s===S.ink) c=[0,0,0]; else if (s===S.fixed) c=[255,255,255]; else c=hsl2rgb([HUE[s], .75, .16 + sp.tone[k]*.16]);
+    im.data.set([...c,255], k*4); } });
+  const back = put("cBack", im => paint(sp, bodyMap({skin:"light",hair:"brown",top:"base",shorts:"base",shoes:"base",visor:"base"}), im, 0, 0));
+  let diff = 0, total = 0; for (let k=0;k<CW*CH;k++){ if (!orig.data[k*4+3]) continue; total++; for (let j=0;j<3;j++) if (orig.data[k*4+j]!==back.data[k*4+j]){diff++;break;} }
+  document.getElementById("lossless").innerHTML = diff === 0
+    ? `<span class="ok">Round trip: 0 of ${total} pixels changed.</span> The index version is the same picture.`
+    : `<span class="warn">Round trip: ${diff} of ${total} pixels changed</span> (a hem shade #cab6e4 was merged into top tone 2; a palette pass on the sources removes it).`;
+  const names = {ink:"ink · 1 tone",skin:"skin · 5 tones",hair:"hair · 4 tones",top:"top · 5 tones",shorts:"shorts · 4 tones",shoes:"shoes · 5 tones",visor:"visor · 5 tones",fixed:"fixed · mouth, glints, soles"};
+  document.getElementById("legend").innerHTML = Object.entries(names).map(([k,v])=>{ const s=S[k];
+    const g = s===S.ink ? "#000" : s===S.fixed ? "#fff" : `linear-gradient(90deg,${[0,1,2,3,4].map(t=>`rgb(${hsl2rgb([HUE[s],.75,.16+t*.16])})`).join(",")})`;
+    return `<span><i style="background:${g}"></i>${v}</span>`; }).join("");
+}
+
+/* ---------- UI: section 2 ---------- */
+function rampCanvas(name){ const c=document.createElement("canvas"); c.width=5; c.height=1; const x=c.getContext("2d"); R[name].forEach((col,i)=>{x.fillStyle=`rgb(${col})`;x.fillRect(i,0,1,1);}); return c; }
+function buildPickers(){
+  const host = document.getElementById("pickers"); host.innerHTML = "";
+  for (const part of Object.keys(OPT)){
+    const row = document.createElement("div"); row.className = "row"; row.style.gap = "4px";
+    row.innerHTML = `<div class="lbl">${part.toUpperCase()}</div>`;
+    const sw = document.createElement("div"); sw.className = "sw";
+    for (const v of OPT[part]){
+      const b = document.createElement("button"); b.appendChild(rampCanvas(rampName(part,v)));
+      b.appendChild(Object.assign(document.createElement("span"),{textContent:v}));
+      b.className = look[part]===v ? "on" : ""; b.onclick = () => { look[part]=v; refresh(); };
+      sw.appendChild(b);
+    }
+    row.appendChild(sw); host.appendChild(row);
+  }
+}
+function staticLifter(canvas, l){
+  const x = canvas.getContext("2d"), im = x.createImageData(canvas.width, canvas.height);
+  composeLifter(im, cell(BODIES[l.body]), l, {still:true}); x.putImageData(im,0,0);
+}
+function buildBodies(){
+  const host = document.getElementById("bodies"); host.innerHTML = "";
+  BODIES.forEach((b,i)=>{
+    const c = document.createElement("canvas"); c.width=CW; c.height=CH; c.style.cssText = `width:${CW*.75}px;height:${CH*.75}px;cursor:pointer;background:#1a0b2e;border:2px solid ${i===look.body?"var(--lime)":"transparent"}`;
+    staticLifter(c, {...look, body:i}); c.onclick = () => { look.body = i; refresh(); };
+    host.appendChild(c);
+  });
+}
+function buildRandoms(){
+  const host = document.getElementById("randoms"); host.innerHTML = "";
+  for (let i=0;i<16;i++){ const l = randomLook(); const c = document.createElement("canvas"); c.width=CW; c.height=CH;
+    c.style.cssText = `width:${CW*.75}px;height:${CH*.75}px;background:#1a0b2e;cursor:pointer`; c.title = "use this look";
+    staticLifter(c, l); c.onclick = () => { Object.assign(look, l, {items:{...l.items}}); refresh(); }; host.appendChild(c); }
+}
+function countLooks(){
+  let n = 50;                                  // the atlas has 50 bodies (10 shown here)
+  for (const k of Object.keys(OPT)) n *= OPT[k].length;
+  n *= Math.pow(TIERS.length + 1, ITEMS.length); // each cosmetic: off or one of 4 tiers
+  document.getElementById("count").textContent = n.toLocaleString("en");
+  document.getElementById("count").insertAdjacentHTML("afterend", " <span style='color:var(--muted)'>(50 bodies × the swatches above × 6 cosmetics in 5 states), from 1 body drawing and 6 small item sources.</span>");
+}
+
+/* ---------- UI: section 3 ---------- */
+function buildCosmetics(){
+  const t = document.getElementById("cos");
+  t.innerHTML = "<tr><th></th>" + [...TIERS,"locked"].map(x=>`<th>${x}</th>`).join("") + "</tr>";
+  const base = {...look, items:{}};
+  for (const id of ITEMS){
+    const tr = document.createElement("tr"); tr.innerHTML = `<td class="it">${id}</td>`;
+    for (const tier of [...TIERS,"locked"]){
+      const td = document.createElement("td"), c = document.createElement("canvas"); c.width=CW; c.height=CH;
+      c.style.cssText = `width:${CW*.75}px;height:${CH*.75}px`;
+      const l = {...base, items:{[id]:tier}}; staticLifter(c, l);
+      if (look.items[id]===tier) c.className = "on";
+      if (tier==="locked") { c.style.cursor = "default"; c.title = "locked: unlocks at a level (example)"; }
+      else c.onclick = () => { look.items[id] = look.items[id]===tier ? null : tier; if (id==="cap"&&look.items.cap) look.items.headband=null; if (id==="headband"&&look.items.headband) look.items.cap=null; refresh(); };
+      td.appendChild(c); tr.appendChild(td);
+    }
+    t.appendChild(tr);
+  }
+  document.getElementById("pxSrc").textContent = CHAIN_TEXT;
+}
+
+/* ---------- the hero lifter and the clock ---------- */
+const hero = document.getElementById("hero"), hctx = hero.getContext("2d");
+let hop = null, confetti = [];
+const HOP = [{ms:80,dy:0,sq:1},{ms:110,dy:-4,sq:0},{ms:120,dy:-7,sq:0},{ms:100,dy:-4,sq:0},{ms:90,dy:0,sq:2},{ms:120,dy:0,sq:1}];
+function startHop(){
+  hop = {t0:performance.now()};
+  if (FLAGS.reduced) return;
+  const cols = ["cloth_pink","cloth_lime","cloth_orange","cloth_sky","cloth_violet"];
+  for (let i=0;i<22;i++) confetti.push({x:52+(Math.random()*20-10), y:20, vx:(Math.random()*2-1)*1.6, vy:-1.5-Math.random()*2, r:pick(cols), t:3, life:900+Math.random()*500, born:performance.now()});
+}
+function hopState(now){
+  if (!hop) return {dy:0,sq:0};
+  let t = now - hop.t0;
+  if (FLAGS.reduced){ if (t < 400) return {dy:0,sq:1}; hop=null; return {dy:0,sq:0}; }
+  for (const f of HOP){ if (t < f.ms) return f; t -= f.ms; }
+  hop = null; return {dy:0,sq:0};
+}
+let lastBreath = 0, breathHist = [];
+function tick(now){
+  const red = FLAGS.reduced;
+  // breathing: 1.6 s cycle, two held steps
+  const br = !red && FLAGS.breath ? (Math.floor(now/800) % 2) : 0;
+  breathHist.push([now, br]); while (breathHist.length > 2 && now - breathHist[1][0] > 150) breathHist.shift();
+  M.breath = br; M.breathLate = FLAGS.hair && !red ? breathHist[0][1] : br;
+  const ph = Math.floor(now/260) % 4; M.sway = !red && FLAGS.cape ? [0,1,0,-1][ph] : 0;
+  M.visorX = !red && FLAGS.visor ? 30 + (Math.floor(now/40) % 110) : -99;
+  M.shineP = Math.floor(now/35);
+  const h = hopState(now); M.squash = h.sq;
+  // hero
+  const im = hctx.createImageData(hero.width, hero.height);
+  const tmp = new ImageData(CW, CH); composeLifter(tmp, cell(BODIES[look.body]), look);
+  hctx.clearRect(0,0,hero.width,hero.height);
+  const off = heroOff.getContext("2d"); off.putImageData(tmp,0,0);
+  hctx.imageSmoothingEnabled = false; hctx.drawImage(heroOff, 0, 10 + h.dy);
+  // confetti, whole pixels, fading by palette steps
+  confetti = confetti.filter(p => now - p.born < p.life);
+  for (const p of confetti){ const a = (now - p.born)/16; const x = Math.round(p.x + p.vx*a), y = Math.round(p.y + p.vy*a + .045*a*a);
+    const t = Math.max(0, 4 - Math.floor((now-p.born)/p.life*4)); hctx.fillStyle = `rgb(${R[p.r][t]})`; hctx.fillRect(x, y+10, 2, 2); }
+  drawScene(now);
+  requestAnimationFrame(tick);
+}
+const heroOff = Object.assign(document.createElement("canvas"), {width:CW, height:CH});
+
+/* ---------- section 5: the area ---------- */
+const AREAS = {};
+async function loadArea(id){
+  const j = await (await fetch(BASE+`areas/${id}/anim.json`)).json();
+  const f = async n => loadImg(BASE+`areas/${id}/${n}`);
+  const a = {j, layers:[], obj:{}, burst:[], fx:[]};
+  for (const l of j.layers) a.layers.push({img:await f(l.file), pos:l.pos});
+  for (const [k,v] of Object.entries(j.object.frames)) a.obj[k] = {img:await f(v.file), pos:v.pos};
+  for (const b of j.burst.frames) a.burst.push(await f(b.file));
+  for (const e of j.effects.fx.frames) a.fx.push(await f(e.file));
+  a.color = j.color; return a;
+}
+const scene = document.getElementById("scene"), sctx = scene.getContext("2d");
+const sceneA = Object.assign(document.createElement("canvas"),{width:350,height:300}), sceneB = Object.assign(document.createElement("canvas"),{width:350,height:300});
+let area = "rustbelt", tap = null, diss = null, parts = [];
+const SIGN = (() => {                        // neon sign: a ring of tones that rotate + lit letters
+  const F = {G:["111","100","101","101","111"], Y:["101","101","111","010","010"], M:["10001","11011","10101","10001","10001"]};
+  const w = 34, h = 15, ring = [], let_ = [];
+  for (let x=0;x<w;x++){ ring.push([x,0]); } for (let y=1;y<h;y++) ring.push([w-1,y]); for (let x=w-2;x>=0;x--) ring.push([x,h-1]); for (let y=h-2;y>0;y--) ring.push([0,y]);
+  let cx = 5; for (const ch of "GYM"){ F[ch].forEach((r,y)=>[...r].forEach((v,x)=>{ if (v==="1") { let_.push([cx+x*2,4+y]); let_.push([cx+x*2+1,4+y]); } })); cx += F[ch][0].length*2 + 2; }
+  return {w, h, ring, let_};
+})();
+const CLOUD = ["2333","2344443","123444443","1223333332","11122222211"];
+function drawCloud(ctx, x0, y0, ramp){
+  CLOUD.forEach((r,y)=>{ const off = Math.floor((11 - r.length)/2); [...r].forEach((ch,i)=>{ ctx.fillStyle=`rgb(${R[ramp][+ch]})`; ctx.fillRect((x0+(off+i)*2)%370-10, y0+y*2, 2, 2); }); });
+}
+function renderArea(ctx, id, now){
+  const a = AREAS[id]; if (!a) return;
+  const L = (img,pos) => ctx.drawImage(img, pos[0]*2, pos[1]*2);
+  ctx.clearRect(0,0,350,300);
+  L(a.layers[0].img, a.layers[0].pos);
+  const red = FLAGS.reduced;
+  if (FLAGS.cloud){ const t = red ? 0 : now;
+    drawCloud(ctx, Math.floor(t/700), 22, id==="frostbite"?"cloth_white":"tier_common");
+    drawCloud(ctx, Math.floor(t/300)+180, 46, id==="frostbite"?"cloth_white":"cloth_white"); }
+  for (const l of a.layers.slice(1)) L(l.img, l.pos);
+  // neon sign on a pole: colour cycling, no frames
+  const sx = 262, sy = 92, neon = id==="frostbite" ? "cloth_sky" : "cloth_pink";
+  ctx.fillStyle = `rgb(${INK})`; ctx.fillRect(sx+15, sy+SIGN.h, 4, 228-sy-SIGN.h); ctx.fillStyle = `rgb(${R.cloth_ink[2]})`; ctx.fillRect(sx+16, sy+SIGN.h, 2, 228-sy-SIGN.h);
+  ctx.fillStyle = "#0b0414"; ctx.fillRect(sx-1, sy-1, SIGN.w+2, SIGN.h+2); ctx.fillStyle = "#1f0d36"; ctx.fillRect(sx+1, sy+1, SIGN.w-2, SIGN.h-2);
+  const p = FLAGS.sign && !red ? Math.floor(now/90) : 0;
+  SIGN.ring.forEach(([x,y],i)=>{ ctx.fillStyle = `rgb(${R[neon][(Math.floor(i/2) + p) % 5]})`; ctx.fillRect(sx+x, sy+y, 1, 1); });
+  const flick = FLAGS.sign && !red && (Math.floor(now/120) % 37 === 0);
+  SIGN.let_.forEach(([x,y])=>{ ctx.fillStyle = `rgb(${R.cloth_lime[flick?1:4]})`; ctx.fillRect(sx+x, sy+y, 1, 1); });
+  // object: real idle / tap / hit frames
+  let fr = "idle"; if (tap && id===area){ const t = now - tap; fr = t < 80 ? "tap" : t < 530 ? "hit" : "idle"; }
+  L(a.obj[fr].img, a.obj[fr].pos);
+  // lifter (current look) on its spot
+  const tmp = new ImageData(CW, CH); composeLifter(tmp, cell(BODIES[look.body]), look);
+  const lc = sceneLifter.getContext("2d"); lc.putImageData(tmp,0,0);
+  ctx.drawImage(sceneLifter, a.j.lifter.pos[0]*2, a.j.lifter.pos[1]*2 + hopState(now).dy);
+  // particles: dust drifts, snow falls; they fade by palette steps
+  if (FLAGS.dust && !red && id===area){
+    if (parts.length < 26 && Math.random() < .25) parts.push(id==="frostbite"
+      ? {x:Math.random()*350, y:-2, vx:(Math.random()-.5)*.15, vy:.25+Math.random()*.25, born:now, life:9000, r:"cloth_white", s:2}
+      : {x:-4, y:150+Math.random()*120, vx:.35+Math.random()*.4, vy:-.05-Math.random()*.08, born:now, life:6000+Math.random()*3000, r:"cloth_orange", s:2});
+  }
+  parts = parts.filter(q => now - q.born < q.life && q.y < 300 && q.x < 360);
+  for (const q of parts){ const a2 = (now-q.born)/16; const x = Math.round(q.x + q.vx*a2), y = Math.round(q.y + q.vy*a2 + (q.r==="cloth_white"?Math.sin(a2/40)*3:0));
+    const t = clamp(4 - Math.floor((now-q.born)/q.life*5), 0, 4); ctx.fillStyle = `rgb(${R[q.r][t]})`; ctx.fillRect(x - x%2, y - y%2, q.s, q.s); }
+  // burst + fx from the area files
+  if (tap && id===area){ const t = now - tap;
+    const bi = Math.floor(t/100); if (bi < a.burst.length + 3) ctx.drawImage(a.burst[Math.min(bi, a.burst.length-1)], a.j.burst.pos[0]*2, a.j.burst.pos[1]*2);
+    const fi = Math.floor(t/100); if (fi < a.fx.length) ctx.drawImage(a.fx[fi], 0, 0);
+    if (t > 1200) tap = null; }
+}
+const sceneLifter = Object.assign(document.createElement("canvas"), {width:CW, height:CH});
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function drawScene(now){
+  const sh = tap && !FLAGS.reduced && now - tap < 320 ? [2,-2,1,-1,1,0][Math.floor((now-tap)/54)] || 0 : 0;
+  if (!diss){ renderArea(sctx, area, now); if (sh){ const c = sctx.getImageData(0,0,350,300); sctx.clearRect(0,0,350,300); sctx.putImageData(c, sh*2, 0); } return; }
+  const t = now - diss.t0, step = FLAGS.reduced ? 16 : Math.min(16, Math.floor(t/45));
+  renderArea(sceneA.getContext("2d"), diss.from, now); renderArea(sceneB.getContext("2d"), diss.to, now);
+  sctx.drawImage(sceneA, 0, 0);
+  const b = sceneB.getContext("2d").getImageData(0,0,350,300), out = sctx.getImageData(0,0,350,300);
+  for (let y=0;y<300;y++) for (let x=0;x<350;x++){ const lx = x>>1, ly = y>>1; if (BAYER[(ly%4)*4 + lx%4] < step){ const i=(y*350+x)*4; out.data[i]=b.data[i];out.data[i+1]=b.data[i+1];out.data[i+2]=b.data[i+2];out.data[i+3]=255; } }
+  sctx.putImageData(out,0,0);
+  if (step >= 16){ area = diss.to; diss = null; document.getElementById("dissolve").textContent = "Dissolve to " + (area==="rustbelt"?"Frostbite":"Rustbelt"); parts = []; }
+}
+
+/* ---------- section 6: badges ---------- */
+function frameSprite(kind, n){
+  const sp = {w:n, h:n, slot:new Uint8Array(n*n), tone:new Uint8Array(n*n), rgb:[]}, c = (n-1)/2;
+  const inside = (x,y) => {
+    const dx = x-c, dy = y-c;
+    if (kind==="round") return dx*dx+dy*dy <= (c+.3)*(c+.3);
+    if (kind==="shield") return y < n*.55 ? Math.abs(dx) <= c-1 && y>=1 : Math.abs(dx) <= (c-1) * (1 - (y-n*.55)/(n*.47));
+    const a = Math.atan2(dy,dx), r = Math.hypot(dx,dy), k = .78 + .22*Math.cos(5*(a+Math.PI/2)); return r <= c*k + .3;   // star-ish
+  };
+  for (let y=0;y<n;y++) for (let x=0;x<n;x++){ if (!inside(x,y)) continue; const k=y*n+x;
+    const edge = !inside(x-1,y)||!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1);
+    const edge2 = !inside(x-2,y)||!inside(x+2,y)||!inside(x,y-2)||!inside(x,y+2);
+    const edge3 = !inside(x-4,y)||!inside(x+4,y)||!inside(x,y-4)||!inside(x,y+4);
+    if (edge) sp.slot[k]=S.ink;
+    else if (edge2) { sp.slot[k]=S.acc; sp.tone[k] = (x+y < n) ? 4 : 1; }          // bevel, light from the top left
+    else if (edge3) { sp.slot[k]=S.acc; sp.tone[k] = (x+y < n) ? 3 : 2; }
+    else { sp.slot[k]=S.fixed; sp.rgb[k] = [31,13,54]; }                          // dark socket for the symbol
+  }
+  return sp;
+}
+async function buildBadges(){
+  const host = document.getElementById("badges");
+  const moves = ["squat","bench","deadlift","curl","press","pullup","row","plank"];
+  const icons = {}; for (const m of moves) icons[m] = await loadImg(BASE+`icons/moves/${m}.png`);
+  const frames = {round:frameSprite("round",40), shield:frameSprite("shield",40), star:frameSprite("star",44)};
+  const mk = (fk, tier, m) => { const fr = frames[fk], c = document.createElement("canvas"); c.width = fr.w; c.height = fr.h;
+    c.style.cssText = `width:${fr.w*2}px;height:${fr.h*2}px`; const x = c.getContext("2d"), im = x.createImageData(fr.w, fr.h);
+    paint(fr, tierMap(tier), im, 0, 0); x.putImageData(im,0,0); x.imageSmoothingEnabled = false;
+    x.drawImage(icons[m], Math.round((fr.w-24)/2), Math.round((fr.h-24)/2) + (fk==="shield"?-2:0)); c.title = `${fk} · ${tier} · ${m}`; return c; };
+  for (const fk of Object.keys(frames)){
+    const card = document.createElement("div"); card.className = "card";
+    const r = document.createElement("div"); r.className = "row"; r.style.gap = "4px";
+    TIERS.forEach((t,i) => r.appendChild(mk(fk, t, moves[i])));
+    card.appendChild(r); card.insertAdjacentHTML("beforeend", `<div class="cap">${fk} frame × 4 tiers</div>`); host.appendChild(card);
+  }
+  const card = document.createElement("div"); card.className = "card"; const r = document.createElement("div"); r.className="row"; r.style.gap="4px";
+  moves.forEach(m => r.appendChild(mk("round","legendary",m))); card.appendChild(r);
+  card.insertAdjacentHTML("beforeend", `<div class="cap">one frame + one tier × 8 move symbols</div>`); host.appendChild(card);
+}
+
+/* ---------- wiring ---------- */
+function lookLine(){
+  const it = ITEMS.filter(i=>look.items[i]).map(i=>`${i} (${look.items[i]})`).join(", ") || "no cosmetics";
+  document.getElementById("lookLine").innerHTML = `Body ${look.body+1} · skin ${look.skin} · hair ${look.hair} · top ${look.top} · shorts ${look.shorts} · shoes ${look.shoes} · visor ${look.visor}<br>${it}`;
+}
+function refresh(){ buildPickers(); buildBodies(); buildCosmetics(); lookLine(); }
+function bind(){
+  const flag = (id, k) => { const el = document.getElementById(id); el.checked = FLAGS[k]; el.onchange = () => { FLAGS[k] = el.checked; }; };
+  flag("mBreath","breath"); flag("mHair","hair"); flag("mCape","cape"); flag("mVisor","visor"); flag("mShine","shine");
+  flag("aSign","sign"); flag("aCloud","cloud"); flag("aDust","dust");
+  FLAGS.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches; flag("reduced","reduced");
+  document.getElementById("logSet").onclick = startHop;
+  document.getElementById("randomOne").onclick = () => { const l = randomLook(); Object.assign(look, l, {items:{...l.items}}); refresh(); };
+  document.getElementById("reroll").onclick = buildRandoms;
+  const doTap = () => { tap = performance.now(); startHop(); };
+  document.getElementById("tapObj").onclick = doTap;
+  scene.onclick = e => { const r = scene.getBoundingClientRect(), x = (e.clientX-r.left)/r.width*175, y = (e.clientY-r.top)/r.height*150;
+    const hb = AREAS[area].j.object.hitBox; if (x>=hb[0]&&x<=hb[0]+hb[2]&&y>=hb[1]&&y<=hb[1]+hb[3]) doTap(); };
+  document.getElementById("dissolve").onclick = () => { if (!diss) diss = {from:area, to: area==="rustbelt"?"frostbite":"rustbelt", t0:performance.now()}; };
+}
+(async function main(){
+  try{
+    const [A, LB, DB] = await Promise.all(["body/body_atlas.png","body/looks/body_light_blonde.png","body/looks/body_deep_brown.png"].map(p=>loadImg(BASE+p).then(imgData)));
+    ATLAS = A; analyse(A, LB, DB); buildRamps();
+    for (const k of ["cap","chain","buckle"]) SP[k] = px(SRC[k]);
+    drawSection1(); countLooks(); refresh(); buildRandoms(); bind();
+    AREAS.rustbelt = await loadArea("rustbelt"); AREAS.frostbite = await loadArea("frostbite");
+    requestAnimationFrame(tick);
+    await buildBadges();
+    window.__ready = true;
+    window.__dbg = {look, refresh, cell, BODIES, FLAGS};      // for checking the page from a console
+  } catch(e){ document.getElementById("err").textContent = "Error: " + e.message + " (open this page through the repo server, e.g. http://localhost:8139/docs/moodboard/art-system/)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

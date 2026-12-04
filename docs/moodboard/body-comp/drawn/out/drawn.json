@@ -1,0 +1,1811 @@
+{
+ "cell": {
+  "w": 104,
+  "h": 128
+ },
+ "bodies": {
+  "M00": {
+   "cell": [
+    0,
+    0
+   ],
+   "sex": "M",
+   "fat": 0,
+   "muscle": 0,
+   "arm": "S",
+   "leg": "L16",
+   "pivots": {
+    "thigh": [
+     43.5,
+     85
+    ],
+    "shin": [
+     44,
+     95
+    ],
+    "shoe": [
+     44,
+     107
+    ],
+    "upper": [
+     32,
+     39
+    ],
+    "fore": [
+     32.5,
+     59
+    ],
+    "hand": [
+     32,
+     76
+    ]
+   },
+   "inkedAtRest": 6,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 32,
+     "h": 36,
+     "x0": 36,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 34,
+     "h": 16,
+     "x0": 35,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 16,
+     "h": 12,
+     "x0": 36,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 15,
+     "h": 12,
+     "x0": 37,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 19,
+     "h": 19,
+     "x0": 33,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 9,
+     "h": 29,
+     "x0": 28,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 8,
+     "h": 18,
+     "x0": 29,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 9,
+     "h": 11,
+     "x0": 28,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 9,
+     "h": 13,
+     "x0": 28,
+     "y0": 33
+    }
+   ]
+  },
+  "M04": {
+   "cell": [
+    0,
+    4
+   ],
+   "sex": "M",
+   "fat": 0,
+   "muscle": 4,
+   "arm": "XL",
+   "leg": "L22",
+   "pivots": {
+    "thigh": [
+     40.5,
+     85
+    ],
+    "shin": [
+     41,
+     95
+    ],
+    "shoe": [
+     41,
+     107
+    ],
+    "upper": [
+     16.5,
+     39
+    ],
+    "fore": [
+     16,
+     59
+    ],
+    "hand": [
+     16,
+     76
+    ]
+   },
+   "inkedAtRest": 162,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 52,
+     "h": 36,
+     "x0": 26,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 46,
+     "h": 16,
+     "x0": 29,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 22,
+     "h": 12,
+     "x0": 30,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 21,
+     "h": 12,
+     "x0": 31,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 25,
+     "h": 19,
+     "x0": 27,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 20,
+     "h": 29,
+     "x0": 7,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 17,
+     "h": 18,
+     "x0": 8,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 15,
+     "h": 11,
+     "x0": 9,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 20,
+     "h": 13,
+     "x0": 7,
+     "y0": 33
+    }
+   ]
+  },
+  "M40": {
+   "cell": [
+    4,
+    0
+   ],
+   "sex": "M",
+   "fat": 4,
+   "muscle": 0,
+   "arm": "SOFT",
+   "leg": "L28",
+   "pivots": {
+    "thigh": [
+     37.5,
+     85
+    ],
+    "shin": [
+     38,
+     95
+    ],
+    "shoe": [
+     38,
+     107
+    ],
+    "upper": [
+     19,
+     39
+    ],
+    "fore": [
+     18.5,
+     59
+    ],
+    "hand": [
+     19,
+     76
+    ]
+   },
+   "inkedAtRest": 6,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 60,
+     "h": 36,
+     "x0": 22,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 58,
+     "h": 16,
+     "x0": 23,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 28,
+     "h": 12,
+     "x0": 24,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 27,
+     "h": 12,
+     "x0": 25,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 31,
+     "h": 19,
+     "x0": 21,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 13,
+     "h": 29,
+     "x0": 13,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 12,
+     "h": 18,
+     "x0": 13,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 11,
+     "h": 11,
+     "x0": 14,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 13,
+     "h": 13,
+     "x0": 13,
+     "y0": 33
+    }
+   ]
+  },
+  "M44": {
+   "cell": [
+    4,
+    4
+   ],
+   "sex": "M",
+   "fat": 4,
+   "muscle": 4,
+   "arm": "XL",
+   "leg": "L34",
+   "pivots": {
+    "thigh": [
+     34.5,
+     85
+    ],
+    "shin": [
+     35,
+     95
+    ],
+    "shoe": [
+     35,
+     107
+    ],
+    "upper": [
+     11.5,
+     39
+    ],
+    "fore": [
+     11,
+     59
+    ],
+    "hand": [
+     11,
+     76
+    ]
+   },
+   "inkedAtRest": 6,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 64,
+     "h": 36,
+     "x0": 20,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 70,
+     "h": 16,
+     "x0": 17,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 34,
+     "h": 12,
+     "x0": 18,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 33,
+     "h": 12,
+     "x0": 19,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 37,
+     "h": 19,
+     "x0": 15,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 20,
+     "h": 29,
+     "x0": 2,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 17,
+     "h": 18,
+     "x0": 3,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 15,
+     "h": 11,
+     "x0": 4,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 20,
+     "h": 13,
+     "x0": 2,
+     "y0": 33
+    }
+   ]
+  },
+  "F00": {
+   "cell": [
+    0,
+    5
+   ],
+   "sex": "F",
+   "fat": 0,
+   "muscle": 0,
+   "arm": "S",
+   "leg": "L16",
+   "pivots": {
+    "thigh": [
+     43.5,
+     85
+    ],
+    "shin": [
+     44,
+     95
+    ],
+    "shoe": [
+     44,
+     107
+    ],
+    "upper": [
+     33,
+     39
+    ],
+    "fore": [
+     33.5,
+     59
+    ],
+    "hand": [
+     33,
+     76
+    ]
+   },
+   "inkedAtRest": 2,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 30,
+     "h": 36,
+     "x0": 37,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 34,
+     "h": 16,
+     "x0": 35,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 16,
+     "h": 12,
+     "x0": 36,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 15,
+     "h": 12,
+     "x0": 37,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 19,
+     "h": 19,
+     "x0": 33,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 9,
+     "h": 29,
+     "x0": 29,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 8,
+     "h": 18,
+     "x0": 30,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 9,
+     "h": 11,
+     "x0": 29,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 9,
+     "h": 13,
+     "x0": 29,
+     "y0": 33
+    }
+   ]
+  },
+  "F04": {
+   "cell": [
+    0,
+    9
+   ],
+   "sex": "F",
+   "fat": 0,
+   "muscle": 4,
+   "arm": "L",
+   "leg": "L22",
+   "pivots": {
+    "thigh": [
+     40.5,
+     85
+    ],
+    "shin": [
+     41,
+     95
+    ],
+    "shoe": [
+     41,
+     107
+    ],
+    "upper": [
+     23.5,
+     39
+    ],
+    "fore": [
+     23.5,
+     59
+    ],
+    "hand": [
+     23,
+     76
+    ]
+   },
+   "inkedAtRest": 116,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 42,
+     "h": 36,
+     "x0": 31,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 52,
+     "h": 16,
+     "x0": 26,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 22,
+     "h": 12,
+     "x0": 30,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 21,
+     "h": 12,
+     "x0": 31,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 25,
+     "h": 19,
+     "x0": 27,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 16,
+     "h": 29,
+     "x0": 16,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 14,
+     "h": 18,
+     "x0": 17,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 13,
+     "h": 11,
+     "x0": 17,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 16,
+     "h": 13,
+     "x0": 16,
+     "y0": 33
+    }
+   ]
+  },
+  "F40": {
+   "cell": [
+    4,
+    5
+   ],
+   "sex": "F",
+   "fat": 4,
+   "muscle": 0,
+   "arm": "SOFT",
+   "leg": "L28",
+   "pivots": {
+    "thigh": [
+     37.5,
+     85
+    ],
+    "shin": [
+     38,
+     95
+    ],
+    "shoe": [
+     38,
+     107
+    ],
+    "upper": [
+     24,
+     39
+    ],
+    "fore": [
+     23.5,
+     59
+    ],
+    "hand": [
+     24,
+     76
+    ]
+   },
+   "inkedAtRest": 2,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 52,
+     "h": 36,
+     "x0": 26,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 58,
+     "h": 16,
+     "x0": 23,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 28,
+     "h": 12,
+     "x0": 24,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 27,
+     "h": 12,
+     "x0": 25,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 31,
+     "h": 19,
+     "x0": 21,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 13,
+     "h": 29,
+     "x0": 18,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 12,
+     "h": 18,
+     "x0": 18,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 11,
+     "h": 11,
+     "x0": 19,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 13,
+     "h": 13,
+     "x0": 18,
+     "y0": 33
+    }
+   ]
+  },
+  "F44": {
+   "cell": [
+    4,
+    9
+   ],
+   "sex": "F",
+   "fat": 4,
+   "muscle": 4,
+   "arm": "XL",
+   "leg": "L34",
+   "pivots": {
+    "thigh": [
+     34.5,
+     85
+    ],
+    "shin": [
+     35,
+     95
+    ],
+    "shoe": [
+     35,
+     107
+    ],
+    "upper": [
+     15.5,
+     39
+    ],
+    "fore": [
+     15,
+     59
+    ],
+    "hand": [
+     15,
+     76
+    ]
+   },
+   "inkedAtRest": 2,
+   "checks": {
+    "gaps1": 0,
+    "gapAt": [],
+    "mirror": true,
+    "edge": false,
+    "nicks": 0
+   },
+   "parts": [
+    {
+     "id": "torso",
+     "w": 56,
+     "h": 36,
+     "x0": 24,
+     "y0": 32
+    },
+    {
+     "id": "shorts",
+     "w": 70,
+     "h": 16,
+     "x0": 17,
+     "y0": 68
+    },
+    {
+     "id": "thighL",
+     "w": 34,
+     "h": 12,
+     "x0": 18,
+     "y0": 84
+    },
+    {
+     "id": "shinL",
+     "w": 33,
+     "h": 12,
+     "x0": 19,
+     "y0": 95
+    },
+    {
+     "id": "shoeL",
+     "w": 37,
+     "h": 19,
+     "x0": 15,
+     "y0": 107
+    },
+    {
+     "id": "upperL",
+     "w": 20,
+     "h": 29,
+     "x0": 6,
+     "y0": 33
+    },
+    {
+     "id": "foreL",
+     "w": 17,
+     "h": 18,
+     "x0": 7,
+     "y0": 59
+    },
+    {
+     "id": "handL",
+     "w": 15,
+     "h": 11,
+     "x0": 8,
+     "y0": 75
+    },
+    {
+     "id": "capL",
+     "w": 20,
+     "h": 13,
+     "x0": 6,
+     "y0": 33
+    }
+   ]
+  }
+ },
+ "exploded": {
+  "w": 208,
+  "h": 176,
+  "ox": 52,
+  "oy": 24,
+  "pivots": {
+   "M00": [
+    [
+     89.5,
+     125,
+     "thigh"
+    ],
+    [
+     117.5,
+     125,
+     "thigh"
+    ],
+    [
+     86,
+     143,
+     "shin"
+    ],
+    [
+     121,
+     143,
+     "shin"
+    ],
+    [
+     82,
+     163,
+     "shoe"
+    ],
+    [
+     125,
+     163,
+     "shoe"
+    ],
+    [
+     68,
+     61,
+     "upper"
+    ],
+    [
+     139,
+     61,
+     "upper"
+    ],
+    [
+     62.5,
+     89,
+     "fore"
+    ],
+    [
+     144.5,
+     89,
+     "fore"
+    ],
+    [
+     58,
+     114,
+     "hand"
+    ],
+    [
+     149,
+     114,
+     "hand"
+    ]
+   ],
+   "M04": [
+    [
+     86.5,
+     125,
+     "thigh"
+    ],
+    [
+     120.5,
+     125,
+     "thigh"
+    ],
+    [
+     83,
+     143,
+     "shin"
+    ],
+    [
+     124,
+     143,
+     "shin"
+    ],
+    [
+     79,
+     163,
+     "shoe"
+    ],
+    [
+     128,
+     163,
+     "shoe"
+    ],
+    [
+     52.5,
+     61,
+     "upper"
+    ],
+    [
+     154.5,
+     61,
+     "upper"
+    ],
+    [
+     46,
+     89,
+     "fore"
+    ],
+    [
+     161,
+     89,
+     "fore"
+    ],
+    [
+     42,
+     114,
+     "hand"
+    ],
+    [
+     165,
+     114,
+     "hand"
+    ]
+   ],
+   "M40": [
+    [
+     83.5,
+     125,
+     "thigh"
+    ],
+    [
+     123.5,
+     125,
+     "thigh"
+    ],
+    [
+     80,
+     143,
+     "shin"
+    ],
+    [
+     127,
+     143,
+     "shin"
+    ],
+    [
+     76,
+     163,
+     "shoe"
+    ],
+    [
+     131,
+     163,
+     "shoe"
+    ],
+    [
+     55,
+     61,
+     "upper"
+    ],
+    [
+     152,
+     61,
+     "upper"
+    ],
+    [
+     48.5,
+     89,
+     "fore"
+    ],
+    [
+     158.5,
+     89,
+     "fore"
+    ],
+    [
+     45,
+     114,
+     "hand"
+    ],
+    [
+     162,
+     114,
+     "hand"
+    ]
+   ],
+   "M44": [
+    [
+     80.5,
+     125,
+     "thigh"
+    ],
+    [
+     126.5,
+     125,
+     "thigh"
+    ],
+    [
+     77,
+     143,
+     "shin"
+    ],
+    [
+     130,
+     143,
+     "shin"
+    ],
+    [
+     73,
+     163,
+     "shoe"
+    ],
+    [
+     134,
+     163,
+     "shoe"
+    ],
+    [
+     47.5,
+     61,
+     "upper"
+    ],
+    [
+     159.5,
+     61,
+     "upper"
+    ],
+    [
+     41,
+     89,
+     "fore"
+    ],
+    [
+     166,
+     89,
+     "fore"
+    ],
+    [
+     37,
+     114,
+     "hand"
+    ],
+    [
+     170,
+     114,
+     "hand"
+    ]
+   ],
+   "F00": [
+    [
+     89.5,
+     125,
+     "thigh"
+    ],
+    [
+     117.5,
+     125,
+     "thigh"
+    ],
+    [
+     86,
+     143,
+     "shin"
+    ],
+    [
+     121,
+     143,
+     "shin"
+    ],
+    [
+     82,
+     163,
+     "shoe"
+    ],
+    [
+     125,
+     163,
+     "shoe"
+    ],
+    [
+     69,
+     61,
+     "upper"
+    ],
+    [
+     138,
+     61,
+     "upper"
+    ],
+    [
+     63.5,
+     89,
+     "fore"
+    ],
+    [
+     143.5,
+     89,
+     "fore"
+    ],
+    [
+     59,
+     114,
+     "hand"
+    ],
+    [
+     148,
+     114,
+     "hand"
+    ]
+   ],
+   "F04": [
+    [
+     86.5,
+     125,
+     "thigh"
+    ],
+    [
+     120.5,
+     125,
+     "thigh"
+    ],
+    [
+     83,
+     143,
+     "shin"
+    ],
+    [
+     124,
+     143,
+     "shin"
+    ],
+    [
+     79,
+     163,
+     "shoe"
+    ],
+    [
+     128,
+     163,
+     "shoe"
+    ],
+    [
+     59.5,
+     61,
+     "upper"
+    ],
+    [
+     147.5,
+     61,
+     "upper"
+    ],
+    [
+     53.5,
+     89,
+     "fore"
+    ],
+    [
+     153.5,
+     89,
+     "fore"
+    ],
+    [
+     49,
+     114,
+     "hand"
+    ],
+    [
+     158,
+     114,
+     "hand"
+    ]
+   ],
+   "F40": [
+    [
+     83.5,
+     125,
+     "thigh"
+    ],
+    [
+     123.5,
+     125,
+     "thigh"
+    ],
+    [
+     80,
+     143,
+     "shin"
+    ],
+    [
+     127,
+     143,
+     "shin"
+    ],
+    [
+     76,
+     163,
+     "shoe"
+    ],
+    [
+     131,
+     163,
+     "shoe"
+    ],
+    [
+     60,
+     61,
+     "upper"
+    ],
+    [
+     147,
+     61,
+     "upper"
+    ],
+    [
+     53.5,
+     89,
+     "fore"
+    ],
+    [
+     153.5,
+     89,
+     "fore"
+    ],
+    [
+     50,
+     114,
+     "hand"
+    ],
+    [
+     157,
+     114,
+     "hand"
+    ]
+   ],
+   "F44": [
+    [
+     80.5,
+     125,
+     "thigh"
+    ],
+    [
+     126.5,
+     125,
+     "thigh"
+    ],
+    [
+     77,
+     143,
+     "shin"
+    ],
+    [
+     130,
+     143,
+     "shin"
+    ],
+    [
+     73,
+     163,
+     "shoe"
+    ],
+    [
+     134,
+     163,
+     "shoe"
+    ],
+    [
+     51.5,
+     61,
+     "upper"
+    ],
+    [
+     155.5,
+     61,
+     "upper"
+    ],
+    [
+     45,
+     89,
+     "fore"
+    ],
+    [
+     162,
+     89,
+     "fore"
+    ],
+    [
+     41,
+     114,
+     "hand"
+    ],
+    [
+     166,
+     114,
+     "hand"
+    ]
+   ]
+  },
+  "order": [
+   "M00",
+   "M04",
+   "M40",
+   "M44",
+   "F00",
+   "F04",
+   "F40",
+   "F44"
+  ]
+ },
+ "poses": [
+  {
+   "name": "raise 0",
+   "body": "M04",
+   "pose": {
+    "upperL": 0,
+    "upperR": 0,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "raise 30",
+   "body": "M04",
+   "pose": {
+    "upperL": 30,
+    "upperR": -30,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "raise 60",
+   "body": "M04",
+   "pose": {
+    "upperL": 60,
+    "upperR": -60,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "raise 90",
+   "body": "M04",
+   "pose": {
+    "upperL": 90,
+    "upperR": -90,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "raise 120",
+   "body": "M04",
+   "pose": {
+    "upperL": 120,
+    "upperR": -120,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "raise 150",
+   "body": "M04",
+   "pose": {
+    "upperL": 150,
+    "upperR": -150,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "raise 165",
+   "body": "M04",
+   "pose": {
+    "upperL": 165,
+    "upperR": -165,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "raise"
+  },
+  {
+   "name": "curl 0",
+   "body": "M04",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "curl"
+  },
+  {
+   "name": "curl 30",
+   "body": "M04",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -30,
+    "foreR": 30
+   },
+   "group": "curl"
+  },
+  {
+   "name": "curl 60",
+   "body": "M04",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -60,
+    "foreR": 60
+   },
+   "group": "curl"
+  },
+  {
+   "name": "curl 90",
+   "body": "M04",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -90,
+    "foreR": 90
+   },
+   "group": "curl"
+  },
+  {
+   "name": "curl 120",
+   "body": "M04",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -120,
+    "foreR": 120
+   },
+   "group": "curl"
+  },
+  {
+   "name": "flex",
+   "body": "M04",
+   "pose": {
+    "upperL": 95,
+    "upperR": -95,
+    "foreL": 85,
+    "foreR": -85
+   },
+   "group": "more"
+  },
+  {
+   "name": "raise 90",
+   "body": "F04",
+   "pose": {
+    "upperL": 90,
+    "upperR": -90,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "more"
+  },
+  {
+   "name": "curl 90",
+   "body": "F04",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -90,
+    "foreR": 90
+   },
+   "group": "more"
+  },
+  {
+   "name": "curl 90",
+   "body": "F00",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -90,
+    "foreR": 90
+   },
+   "group": "more"
+  },
+  {
+   "name": "curl 120",
+   "body": "M44",
+   "pose": {
+    "upperL": 10,
+    "upperR": -10,
+    "foreL": -120,
+    "foreR": 120
+   },
+   "group": "more"
+  },
+  {
+   "name": "press lockout",
+   "body": "M44",
+   "pose": {
+    "upperL": 165,
+    "upperR": -165,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "more"
+  },
+  {
+   "name": "raise 90",
+   "body": "M00",
+   "pose": {
+    "upperL": 90,
+    "upperR": -90,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "more"
+  },
+  {
+   "name": "raise 120",
+   "body": "F40",
+   "pose": {
+    "upperL": 120,
+    "upperR": -120,
+    "foreL": 0,
+    "foreR": 0
+   },
+   "group": "more"
+  },
+  {
+   "name": "flex",
+   "body": "F44",
+   "pose": {
+    "upperL": 95,
+    "upperR": -95,
+    "foreL": 85,
+    "foreR": -85
+   },
+   "group": "more"
+  }
+ ],
+ "frame": {
+  "w": 160,
+  "h": 176,
+  "ox": 28,
+  "oy": 40
+ },
+ "poseStats": [
+  {
+   "name": "raise 0",
+   "body": "M04",
+   "relit": 0,
+   "holes": 0,
+   "strays": 0,
+   "inked": 162
+  },
+  {
+   "name": "raise 30",
+   "body": "M04",
+   "relit": 0,
+   "holes": 6,
+   "strays": 12,
+   "inked": 194
+  },
+  {
+   "name": "raise 60",
+   "body": "M04",
+   "relit": 3,
+   "holes": 0,
+   "strays": 6,
+   "inked": 198
+  },
+  {
+   "name": "raise 90",
+   "body": "M04",
+   "relit": 3,
+   "holes": 0,
+   "strays": 2,
+   "inked": 218
+  },
+  {
+   "name": "raise 120",
+   "body": "M04",
+   "relit": 3,
+   "holes": 6,
+   "strays": 11,
+   "inked": 199
+  },
+  {
+   "name": "raise 150",
+   "body": "M04",
+   "relit": 3,
+   "holes": 0,
+   "strays": 6,
+   "inked": 190
+  },
+  {
+   "name": "raise 165",
+   "body": "M04",
+   "relit": 6,
+   "holes": 4,
+   "strays": 7,
+   "inked": 198
+  },
+  {
+   "name": "curl 0",
+   "body": "M04",
+   "relit": 0,
+   "holes": 0,
+   "strays": 10,
+   "inked": 176
+  },
+  {
+   "name": "curl 30",
+   "body": "M04",
+   "relit": 0,
+   "holes": 2,
+   "strays": 10,
+   "inked": 182
+  },
+  {
+   "name": "curl 60",
+   "body": "M04",
+   "relit": 2,
+   "holes": 0,
+   "strays": 10,
+   "inked": 126
+  },
+  {
+   "name": "curl 90",
+   "body": "M04",
+   "relit": 2,
+   "holes": 2,
+   "strays": 6,
+   "inked": 104
+  },
+  {
+   "name": "curl 120",
+   "body": "M04",
+   "relit": 2,
+   "holes": 0,
+   "strays": 8,
+   "inked": 80
+  },
+  {
+   "name": "flex",
+   "body": "M04",
+   "relit": 5,
+   "holes": 0,
+   "strays": 4,
+   "inked": 224
+  },
+  {
+   "name": "raise 90",
+   "body": "F04",
+   "relit": 3,
+   "holes": 0,
+   "strays": 2,
+   "inked": 198
+  },
+  {
+   "name": "curl 90",
+   "body": "F04",
+   "relit": 2,
+   "holes": 2,
+   "strays": 6,
+   "inked": 122
+  },
+  {
+   "name": "curl 90",
+   "body": "F00",
+   "relit": 2,
+   "holes": 0,
+   "strays": 4,
+   "inked": 90
+  },
+  {
+   "name": "curl 120",
+   "body": "M44",
+   "relit": 2,
+   "holes": 0,
+   "strays": 6,
+   "inked": 68
+  },
+  {
+   "name": "press lockout",
+   "body": "M44",
+   "relit": 6,
+   "holes": 4,
+   "strays": 7,
+   "inked": 192
+  },
+  {
+   "name": "raise 90",
+   "body": "M00",
+   "relit": 3,
+   "holes": 0,
+   "strays": 2,
+   "inked": 176
+  },
+  {
+   "name": "raise 120",
+   "body": "F40",
+   "relit": 3,
+   "holes": 4,
+   "strays": 9,
+   "inked": 181
+  },
+  {
+   "name": "flex",
+   "body": "F44",
+   "relit": 5,
+   "holes": 0,
+   "strays": 4,
+   "inked": 224
+  }
+ ]
+}

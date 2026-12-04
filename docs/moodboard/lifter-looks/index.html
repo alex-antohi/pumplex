@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX lifter looks: starting set</title>
+<style>
+:root{--bg:#12061f;--surface:#1f0d36;--raised:#2a1148;--ink:#0b0414;--text:#f6eeff;--muted:#c9b8e8;--border:#4b2a7a;--lime:#c6ff3d;--orange:#ffa033}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.5 "Space Mono",ui-monospace,Consolas,monospace}
+h1,h2{font-family:Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:1px;font-weight:400;margin:0}
+h1{font-size:34px;color:var(--lime)}
+h2{font-size:22px;margin:0 0 6px}
+h2 b{color:var(--lime);font-weight:400}
+p{margin:4px 0 10px;color:var(--muted);max-width:900px}
+p strong{color:var(--text)}
+canvas{image-rendering:pixelated;display:block}
+header{padding:20px 24px 4px}
+main{padding:0 24px 40px}
+section{background:var(--surface);border:2px solid var(--border);padding:14px 16px;margin-bottom:16px}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.count{background:var(--raised);border:2px solid var(--border);padding:6px 10px}
+.count b{font:24px Anton,Impact,sans-serif;color:var(--lime);font-weight:400;margin-right:6px}
+.stage{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.ver{background:#1a0b2e;border:2px solid var(--border);padding:8px;text-align:center}
+.ver h3{font:16px Anton,Impact,sans-serif;letter-spacing:1px;margin:0 0 4px;font-weight:400}
+.ver small{color:var(--muted);font-size:10px}
+.pick{flex:1;min-width:320px}
+.prow{display:flex;gap:6px;margin-bottom:8px;align-items:flex-start}
+.prow .l{width:78px;flex:none;font-size:11px;color:var(--muted);padding-top:6px}
+.sw{display:flex;flex-wrap:wrap;gap:5px}
+.sw button{background:var(--raised);border:2px solid var(--border);color:var(--muted);font:10px "Space Mono",monospace;padding:3px 5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.sw button.on{border-color:var(--lime);color:var(--text)}
+.dual{display:flex;flex-direction:column;width:34px;height:16px;border:1px solid var(--ink)}
+.dual i{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.tile{background:#1a0b2e;border:2px solid transparent;padding:4px;text-align:center;font-size:10px;color:var(--muted);cursor:pointer}
+.tile.on{border-color:var(--lime)}
+.tile b{display:block;color:var(--text);font-weight:400}
+.vl{font:14px Anton,Impact,sans-serif;letter-spacing:1px;color:var(--muted);margin:10px 0 4px}
+.vl span{color:var(--lime)}
+table.why{border-collapse:collapse;margin-top:6px}
+table.why td{padding:3px 10px 3px 0;vertical-align:top;color:var(--muted)}
+table.why td:first-child{color:var(--text);white-space:nowrap}
+#err{color:#ff5fb0;padding:0 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lifter looks: starting set</h1>
+  <p>Skins, hair colours, hair styles and facial hair, drawn on the app's <strong>real lifter</strong> (the index atlas in
+  <code>assets/body/index/</code>, coloured the same way the app's shader does). <strong>Colours are decided:</strong> skins from the colour book (scan tint removed), hair from the first picks (natural tones plus the app's own neons).
+  Today's light and deep skin and brown and blonde hair stay as they are.</p>
+  <div class="counts">
+    <div class="count"><b>8</b>skins</div>
+    <div class="count"><b>12</b>hair colours (8 natural + 4 neon)</div>
+    <div class="count"><b>8</b>hair styles</div>
+    <div class="count"><b>6</b>facial hair</div>
+    <div class="count"><b>4,608</b>heads × 50 bodies</div>
+  </div>
+</header>
+<div id="err"></div>
+<main>
+  <section>
+    <h2><b>1</b> · Build one</h2>
+    <div class="stage">
+      <div class="ver"><h3>LIFTER</h3><canvas id="bigA" width="104" height="140" style="width:312px;height:420px"></canvas><small id="capA"></small></div>
+      <div class="ver" style="display:none"><h3>B</h3><canvas id="bigB" width="104" height="140" style="width:312px;height:420px"></canvas><small id="capB"></small></div>
+      <div class="pick" id="pickers"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><b>2</b> · 8 skins</h2>
+    <p>Light to dark. <strong>LIGHT</strong> and <strong>DEEP</strong> are today's skins. <strong>Chosen: book tones</strong>: each new tone is the nearest
+    colour the book prints (scan tint removed, nothing else).</p>
+    <div class="row" id="skinsA"></div>
+  </section>
+
+  <section>
+    <h2><b>3</b> · 12 hair colours</h2>
+    <p><strong>Chosen: first picks.</strong> 8 natural (black to silver, with today's <strong>BROWN</strong> and <strong>BLONDE</strong>) and 4 neon:
+    the app's pink, violet, sky and lime. The beard takes the same colour (its 3 tones are hair tones 1-3, as today).</p>
+    <div class="row" id="hairB"></div>
+  </section>
+
+  <section>
+    <h2><b>4</b> · 8 hair styles</h2>
+    <p>On a male and a female body. <strong>CROP</strong> is today's drawn hair, cut out of the atlas; the code fits it
+    to any head width. The others are shapes shaded and outlined by one rule (light from the top left, ink only against the background;
+    <strong>BUZZ</strong>, <strong>LONG</strong> and the long beard follow common pixel-art practice: big clumps instead of strands, few tones, one light direction, 1 px outline only against the background). Bald is no longer a choice, but it is still the hidden base every style sits on
+    (the code turns today's hair into scalp by mirroring the face). Sweep is gone; <strong>BUN</strong> and <strong>PIGTAILS</strong> (tied high, long and wavy, chosen from eight) are new; braids were dropped for pigtails. <strong>LONG</strong> is wavy with curtain bangs (chosen from six options), drawn for the front view: a rounded top, curtains over the shoulders and the back of the hair behind the body.</p>
+    <div class="row" id="styles"></div>
+  </section>
+
+
+  <section>
+    <h2><b>4c</b> · More feminine styles (proposals)</h2>
+    <p>Eight more styles to choose from. The names come from the free LPC sprite sets on OpenGameArt, where they are the common feminine
+    styles (ponytail, bob and lob, pixie, bunches, princess, shoulder ponytail, buns); each is drawn here with this page's own rules
+    (clumps, light from the top left, pink ties), not copied. Shown on a female and a male body; click one to try it on the lifter above.</p>
+    <div class="row" id="femOpts"></div>
+  </section>
+
+  <section>
+    <h2><b>5</b> · 6 facial hair</h2>
+    <p><strong>FULL</strong> is today's beard. The others are made from the mouth and jaw found on each body. <strong>LONG</strong> grows from the whole jaw
+    from the beard's own chin width, so the outline carries on, and tapers to one rounded point; lit left, shadow right. <strong>STUBBLE</strong> is a shadow
+    (the skin tinted toward the hair colour, stronger on the chin) with a few sparse hairs, not a dot pattern.</p>
+    <div class="row" id="facial"></div>
+  </section>
+
+  <section>
+    <h2><b>6</b> · 12 random lifters</h2>
+    <p><button id="reroll" style="font:14px Anton,Impact,sans-serif;letter-spacing:1px;background:#c6ff3d;border:0;padding:4px 10px;cursor:pointer">REROLL</button></p>
+    <div class="row" id="randA"></div>
+  </section>
+
+  <section>
+    <h2>Why these numbers</h2>
+    <table class="why">
+      <tr><td>8 skins</td><td>Covers light to dark in even steps, with room between neighbours so each reads on a phone at real size. More steps look the same at 52 × 64 px.</td></tr>
+      <tr><td>12 hair colours</td><td>8 natural colours (every common one) plus 4 neon for the PUMPLEX vibe. Neons are where later colours come cheapest (one palette row each, good reward colourways).</td></tr>
+      <tr><td>8 hair styles</td><td>Short, shaved, long, pigtails, tied up, big and spiky: every body type and both sexes have real choice. Each style is one small source; more come later as rewards.</td></tr>
+      <tr><td>6 facial hair</td><td>None to long: the common kinds. They also work on any body (D-free: nothing ties a style to a sex).</td></tr>
+      <tr><td>4,608 heads</td><td>8 × 12 × 8 × 6. With 50 bodies and the class outfits that is over a million lifters, from one body atlas and 14 small shape sources.</td></tr>
+    </table>
+  </section>
+</main>
+
+<script type="module">
+import { init, pal, CW, CH, PAD, COL, NEON_NAMES, SKINS, HAIRS, STYLES, FACIAL, BODIES, INK,
+  skinRamp, hairRamp, hairHex, skinHex, hairName, cell, STYLE, FACE, FEM_OPTS } from "../../../tools/art/lifter_looks_draw.mjs";
+// The drawing rules live in tools/art/lifter_looks_draw.mjs (shared with the app export tool).
+const ASSET = "../../../assets/body/index/";
+const loadImg = src => new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("could not load "+src));i.src=src;});
+const pixels = img => {const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const x=c.getContext("2d");x.drawImage(img,0,0);return x.getImageData(0,0,img.width,img.height);};
+
+/* ---------- draw one lifter ---------- */
+function drawLifter(ctx, body, look, v){
+  const C = cell(BODIES[body]), sk = skinRamp(v, look.skin), hr = hairRamp(v, look.hair);
+  const im = ctx.createImageData(CW, CH+PAD), d = im.data;
+  const put = (x,y,col) => { const Y=y+PAD; if (x<0||x>=CW||Y<0||Y>=CH+PAD) return; const i=(Y*CW+x)*4; d[i]=col[0]; d[i+1]=col[1]; d[i+2]=col[2]; d[i+3]=255; };
+  for (let k=0;k<CW*CH;k++){ const g=C.bg[k]; if (g<0) continue; const x=k%CW, y=Math.floor(k/CW);
+    const q=C.bc[k]*4; put(x,y, g===1 ? sk[C.bc[k]] : [pal().data[q],pal().data[q+1],pal().data[q+2]]); }
+  const under = (x,y) => { const i=((y+PAD)*CW+x)*4; return [d[i],d[i+1],d[i+2]]; };
+  const layer = mp => { for (const [k,p] of mp){ const x=((k%CW)+CW)%CW, y=Math.floor(k/CW);
+    if (p.behind && k >= 0 && k < CW*CH && C.bg[k] >= 0) continue;
+    if (p.mix){ const a=under(x,y), b=hr[p.mix[0]], w=p.mix[1]; put(x,y, a.map((v,j)=>Math.round(v*(1-w)+b[j]*w))); continue; }
+    put(x,y, p.ink ? INK : p.col ? p.col : hr[p.t]); } };
+  const hairMap = STYLE[look.style](C), split = b => new Map([...hairMap].filter(([,p]) => !!p.behind === b));
+  layer(split(true));                 // the hair behind the body first: it never covers the body or the beard
+  layer(FACE[look.facial](C));
+  layer(split(false));
+  ctx.putImageData(im,0,0);
+}
+function headCrop(body, look, v, scale=3, h=50){
+  const C = cell(BODIES[body]), full = document.createElement("canvas"); full.width=CW; full.height=CH+PAD;
+  drawLifter(full.getContext("2d"), body, look, v);
+  const x0 = Math.round(C.cx-24), y0 = C.top+PAD-(h>50?6:12), w=48;
+  const c = document.createElement("canvas"); c.width=w; c.height=h; c.style.width=w*scale+"px"; c.style.height=h*scale+"px";
+  c.getContext("2d").drawImage(full, x0, y0, w, h, 0, 0, w, h); return c;
+}
+function fullCanvas(body, look, v, scale=1){
+  const c = document.createElement("canvas"); c.width=CW; c.height=CH+PAD; c.style.width=CW*scale+"px"; c.style.height=(CH+PAD)*scale+"px";
+  drawLifter(c.getContext("2d"), body, look, v); return c;
+}
+
+/* ---------- UI ---------- */
+const look = {body:1, skin:"light", hair:"brown", style:"crop", facial:"none"};
+const OPT = {body:BODIES.map((_,i)=>i), skin:SKINS, hair:HAIRS, style:STYLES, facial:FACIAL};
+function tile(canvas, label, on, click){ const t=document.createElement("div"); t.className="tile"+(on?" on":""); t.appendChild(canvas); t.insertAdjacentHTML("beforeend", `<b>${label}</b>`); if (click) t.onclick=click; return t; }
+function drawBig(){
+  for (const v of ["A","B"]){ const c=document.getElementById("big"+v); drawLifter(c.getContext("2d"), look.body, look, v);
+    document.getElementById("cap"+v).textContent = `${look.skin} · ${hairName(v,look.hair)} · ${look.style} · ${look.facial}`; }
+}
+function buildPickers(){
+  const host = document.getElementById("pickers"); host.innerHTML="";
+  const add = (label, key, items, swatch) => {
+    const row = document.createElement("div"); row.className="prow"; row.innerHTML=`<div class="l">${label}</div>`;
+    const sw = document.createElement("div"); sw.className="sw";
+    items.forEach(it=>{ const b=document.createElement("button"); if (look[key]===it) b.className="on";
+      b.innerHTML = (swatch && key==="hair" ? `<span class="dual" style="height:10px"><i style="background:${swatch("B",it)}"></i></span>` : swatch ? `<span class="dual" style="height:10px"><i style="background:${swatch("A",it)}"></i><i style="background:${swatch("B",it)}"></i></span>` : "") +
+        `<span>${key==="body" ? (it<5?"M":"F")+(it%5+1) : key==="hair" ? hairName("B",it).replace("dark brown","dk brown") : it}</span>`;
+      b.title = "";
+      b.onclick=()=>{ look[key]=it; refresh(); }; sw.appendChild(b); });
+    row.appendChild(sw); host.appendChild(row);
+  };
+  add("BODY","body",OPT.body);
+  add("SKIN","skin",SKINS,(v,id)=>skinHex(v,id));
+  add("HAIR","hair",HAIRS,(v,id)=>hairHex(v,id));
+  add("STYLE","style",STYLES);
+  add("FACIAL","facial",FACIAL);
+  host.insertAdjacentHTML("beforeend", `<p style="font-size:11px">Book skins, first-pick hair.</p>`);
+}
+function buildGrids(){
+  for (const v of ["A","B"]){
+    const s = document.getElementById("skins"+v); if (s) { s.innerHTML="";
+    SKINS.forEach(id => s.appendChild(tile(headCrop(look.body,{...look,skin:id},v), id + (id==="light"||id==="deep"?" ·today":""), look.skin===id, ()=>{look.skin=id;refresh();}))); }
+    const h = document.getElementById("hair"+v); if (!h) continue; h.innerHTML="";
+    HAIRS.forEach(id => h.appendChild(tile(headCrop(look.body,{...look,hair:id,facial:look.facial==="none"?"full":look.facial},v), hairName(v,id) + (id==="brown"||id==="blonde"?" ·today":""), look.hair===id, ()=>{look.hair=id;refresh();})));
+  }
+  const st = document.getElementById("styles"); st.innerHTML="";
+  STYLES.forEach(id => { const w=document.createElement("div"); w.className="tile"+(look.style===id?" on":""); w.onclick=()=>{look.style=id;refresh();};
+    const r=document.createElement("div"); r.style.display="flex"; r.style.gap="4px";
+    r.appendChild(headCrop(1,{...look,style:id},"B",2.5)); r.appendChild(headCrop(6,{...look,style:id},"B",2.5));
+    w.appendChild(r); w.insertAdjacentHTML("beforeend",`<b>${id}${id==="crop"?" ·today":id==="bun"||id==="pigtails"?" ·new":""}</b>`); st.appendChild(w); });
+  const fo = document.getElementById("femOpts"); fo.innerHTML="";
+  FEM_OPTS.forEach(o => { const id = "fem_"+o.id, w=document.createElement("div"); w.className="tile"+(look.style===id?" on":"");
+    w.onclick=()=>{look.style=id;refresh();};
+    const r=document.createElement("div"); r.style.display="flex"; r.style.gap="4px";
+    r.appendChild(headCrop(6,{...look,style:id,facial:"none"},"A",2.5,62)); r.appendChild(headCrop(1,{...look,style:id,facial:"none"},"A",2.5,62));
+    w.appendChild(r); w.insertAdjacentHTML("beforeend",`<b>${o.name}</b>`); fo.appendChild(w); });
+  const fa = document.getElementById("facial"); fa.innerHTML="";
+  FACIAL.forEach(id => fa.appendChild(tile(headCrop(look.body,{...look,facial:id},"B"), id + (id==="full"?" ·today":""), look.facial===id, ()=>{look.facial=id;refresh();})));
+}
+const pick = a => a[Math.floor(Math.random()*a.length)];
+function buildRandom(){
+  const looks = Array.from({length:12}, () => ({body:Math.floor(Math.random()*10), skin:pick(SKINS), hair:pick(HAIRS), style:pick(STYLES), facial:Math.random()<.5?"none":pick(FACIAL)}));
+  for (const v of ["A"]){ const host=document.getElementById("rand"+v); host.innerHTML="";
+    looks.forEach(l => host.appendChild(tile(fullCanvas(l.body,l,v,1), `${hairName(v,l.hair)}`, false, ()=>{Object.assign(look,l);refresh();}))); }
+}
+function refresh(){ drawBig(); buildPickers(); buildGrids(); }
+(async function(){
+  try {
+    const [b, bd, p] = await Promise.all(["body.png","beard.png","palette.png"].map(f=>loadImg(ASSET+f).then(pixels)));
+    init(b, bd, p);
+    refresh(); buildRandom();
+    document.getElementById("reroll").onclick = buildRandom;
+    window.__ready = true;
+    window.__dbg = {cell, look, refresh, FACE, STYLE};
+  } catch(e){ document.getElementById("err").textContent = "Error: "+e.message+" (open through the repo server: http://localhost:8139/docs/moodboard/lifter-looks/)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

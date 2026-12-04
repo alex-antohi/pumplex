@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX head editor: a beard colour of its own</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --orange:#ffa033; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:38px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:24px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:30px 0 8px; }
+  h2 b { color:var(--pink); font-weight:400; }
+  p, li { color:var(--dim); max-width:1050px; }
+  strong { color:var(--text); }
+  kbd { font:12px "Space Mono"; border:1px solid var(--dim); padding:0 4px; color:var(--text); }
+  .row { display:flex; gap:34px; flex-wrap:wrap; align-items:flex-start; }
+  .opt { flex:none; width:330px; }
+  .opt h3 { font:21px Anton,Impact,sans-serif; letter-spacing:1px; margin:0 0 2px; text-transform:uppercase; }
+  .opt h3 i { font-style:normal; color:var(--lime); }
+  .opt .sub { font-size:12px; color:var(--dim); margin:0 0 10px; min-height:70px; width:322px; }
+  /* the real card: 322 x 489 dp on the 360 x 780 dp phone, 4 dp border, 8 dp pink shadow; 294 x 461 inside */
+  .card { width:322px; height:489px; background:var(--surface); border:4px solid var(--text); box-shadow:8px 8px 0 var(--pink);
+          position:relative; overflow:hidden; padding:10px; display:flex; flex-direction:column; gap:8px; outline:none; user-select:none; }
+  .card:focus-visible { border-color:var(--lime); }
+  canvas { image-rendering:pixelated; display:block; }
+
+  .stage { position:relative; width:294px; flex:none; overflow:hidden; background:#170a29; touch-action:none; cursor:pointer; }
+  .stage .frame { position:absolute; inset:0; box-shadow:inset 0 0 0 2px var(--ink); pointer-events:none; z-index:6; }
+  .strip { position:absolute; left:0; top:0; width:0; height:0; }
+  .box { position:absolute; overflow:hidden; background:var(--raised); }
+  .box canvas { position:absolute; left:0; top:0; transform-origin:0 0; }
+  .box .dim { position:absolute; inset:0; background:#12061f; pointer-events:none; }
+  .box .sel { position:absolute; inset:0; border:3px solid var(--pink); pointer-events:none; }
+  .box .cbar { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 0 2px var(--ink); }
+  .back { position:absolute; left:6px; top:6px; z-index:7; width:76px; height:40px; font:14px Anton,Impact,sans-serif; letter-spacing:1px;
+          background:var(--text); color:var(--ink); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--pink); cursor:pointer; }
+  .mt { position:absolute; right:6px; top:6px; z-index:7; width:124px; height:40px; font:13px Anton,Impact,sans-serif; letter-spacing:1px;
+        background:var(--raised); color:var(--text); border:3px solid var(--text); box-shadow:3px 3px 0 var(--ink); cursor:pointer; padding:0;
+        display:flex; align-items:center; justify-content:center; gap:6px; }
+  .mt.on { background:var(--lime); color:var(--ink); border-color:var(--ink); box-shadow:3px 3px 0 var(--pink); }
+  .mt u { width:14px; height:14px; border:2px solid var(--ink); outline:1px solid var(--text); display:inline-block; }
+  .toast { position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); z-index:9; font:22px Anton,Impact,sans-serif; letter-spacing:1px;
+           background:var(--lime); color:var(--ink); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--pink); padding:6px 16px; pointer-events:none;
+           opacity:0; transition:opacity .15s; text-align:center; }
+  .toast small { display:block; font:10px "Space Mono"; font-weight:700; letter-spacing:0; }
+  .hints { position:absolute; inset:0; z-index:5; pointer-events:none; }
+  .ring { position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; border:3px solid var(--lime); border-radius:50%;
+          animation:pulse 1.2s ease-out infinite; box-shadow:0 0 0 2px var(--ink); }
+  .ring b { position:absolute; left:50%; top:100%; transform:translate(-50%,4px); font:11px Anton,Impact,sans-serif; letter-spacing:1px;
+            background:var(--lime); color:var(--ink); padding:0 5px; border:2px solid var(--ink); white-space:nowrap; }
+  .ring.up b { top:auto; bottom:100%; transform:translate(-50%,-4px); }
+  @keyframes pulse { 0% { transform:scale(.7); opacity:1 } 80% { transform:scale(1.25); opacity:.35 } 100% { transform:scale(1.25); opacity:0 } }
+  .swh { position:absolute; left:50%; bottom:6px; transform:translateX(-50%); z-index:7; pointer-events:none; text-align:center;
+         font:11px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--lime); border:1px solid var(--ink); padding:1px 6px 2px; white-space:nowrap; }
+  .swh .finger { display:none; }
+
+  /* the extra row (B3 only): the beard colour strip */
+  .ex { display:none; flex:none; overflow:hidden; gap:4px; grid-template-columns:54px repeat(6, 1fr); grid-template-rows:36px 36px; align-content:start; }
+  .ex.off { opacity:.35; }
+  .csw { width:100%; height:36px; padding:0; border:2px solid var(--ink); cursor:pointer; }
+  .csw.on { outline:3px solid var(--pink); outline-offset:-1px; box-shadow:inset 0 0 0 3px var(--ink); }
+  .mch { grid-row:1 / span 2; width:54px; height:76px; padding:0; font:12px/1.1 Anton,Impact,sans-serif; letter-spacing:1px; background:var(--raised); color:var(--text);
+         border:2px solid var(--text); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; }
+  .mch u { width:24px; height:18px; border:2px solid var(--ink); outline:1px solid var(--text); }
+  .mch.on { background:var(--lime); color:var(--ink); border-color:var(--ink); box-shadow:3px 3px 0 var(--pink); }
+  .done { font:17px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--ink); background:var(--pink); border:3px solid var(--text);
+          box-shadow:3px 3px 0 var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; height:44px; width:290px; }
+
+  /* the chips bar */
+  .pbar { flex:none; display:flex; gap:6px; height:52px; }
+  .pc { flex:1 1 0; min-width:0; height:52px; padding:2px 4px; transition:flex-grow .28s ease; background:var(--raised); color:var(--text);
+        border:2px solid var(--text); box-shadow:3px 3px 0 var(--ink); cursor:pointer; display:flex; flex-direction:column; align-items:center;
+        justify-content:center; gap:3px; overflow:hidden; font:inherit; }
+  .pc.on { flex-grow:3; background:var(--pink); color:var(--ink); box-shadow:3px 3px 0 var(--text); }
+  .pc s { text-decoration:none; font:9px/1 "Space Mono"; font-weight:700; letter-spacing:1px; color:var(--pink); }
+  .pc.on s { color:var(--ink); margin-right:3px; }
+  .pc b { display:block; font:13px/1.1 Anton,Impact,sans-serif; font-weight:400; letter-spacing:1px; color:var(--lime); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .pc.on b { color:var(--ink); font-size:14px; }
+  .pc u { display:inline-block; width:10px; height:10px; border:1px solid var(--ink); vertical-align:-1px; margin-right:4px; }
+  .pc u.big { width:24px; height:12px; margin:0; border:2px solid var(--ink); }
+  .ptag { position:absolute; z-index:6; transform:translate(-50%,-50%); min-width:44px; height:44px; padding:0 2px; background:transparent; border:0;
+          cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .ptag span { font:12px/1 Anton,Impact,sans-serif; letter-spacing:1px; background:var(--ink); color:var(--lime); border:2px solid var(--lime);
+               padding:3px 6px; white-space:nowrap; box-shadow:2px 2px 0 var(--ink); }
+
+  .note { font-size:12px; color:var(--dim); margin-top:16px; width:322px; }
+  .note b { color:var(--lime); font-weight:400; }
+  .note em { color:var(--orange); font-style:normal; }
+  .meas { font-size:11px; color:#8d7bb0; margin-top:6px; width:322px; }
+  .try { display:flex; gap:8px; align-items:center; margin:4px 0 10px; font-size:12px; flex-wrap:wrap; }
+  .try span { width:92px; }
+  .try button { font:13px Anton,Impact; letter-spacing:1px; background:var(--raised); color:var(--text); border:2px solid var(--text); padding:3px 12px; cursor:pointer; }
+  .try button.on { background:var(--pink); color:var(--ink); }
+  table.cmp { border-collapse:collapse; margin-top:10px; max-width:1150px; }
+  table.cmp td, table.cmp th { border:1px solid #4b2a7a; padding:6px 10px; text-align:left; vertical-align:top; font-size:13px; color:var(--dim); }
+  table.cmp th { color:var(--text); }
+  table.cmp td.best { color:var(--lime); }
+  #err { color:var(--orange); }
+</style>
+</head>
+<body>
+<h1>Head editor: a beard colour of its own</h1>
+<p>Today the beard always has the hair colour. Here the <strong>beard can have its own colour</strong>, picked from the same 12 hair colours.
+All three cards are the picked <strong>S2d · Chips + spotlight</strong> editor, the real size on your phone: <strong>322 × 489 dp</strong>.
+The only new thing is the beard colour.</p>
+<p><strong>Try it with the mouse.</strong> Click the beard, drag left or right on the lifter. Click or drag the beard again up or down (B1, B2) or use the strip (B3).
+Click a card and use the arrow keys (<kbd>Esc</kbd> is BACK, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> open beard, skin, hair, <kbd>Enter</kbd> is DONE).
+Change the hair colour too, and see what the beard does.</p>
+<div id="err"></div>
+
+<div class="try"><span>Body:</span><button id="bM" class="on">MALE</button><button id="bF">FEMALE</button></div>
+<div class="try" id="clsRow"><span>Class:</span></div>
+<div class="try"><span>Reset:</span><button id="rLook">RESET THE LOOKS</button></div>
+
+<h2><b>1</b> · Three versions</h2>
+<p>What all three share (as S2d, nothing else changed):</p>
+<ul>
+  <li>Tap a part to zoom on it. Swipe left or right for its option. The hair also uses up and down for its colour.</li>
+  <li>Thin peeks at the edges. The colour neighbours are solid colour bars.</li>
+  <li>The spotlight dims the other parts. They carry tags.</li>
+  <li>The chips bar: BEARD · SKIN · HAIR. The open chip shows only the pick. The <strong>BEARD chip now shows a colour square and the beard name</strong>, like the HAIR chip. With no beard it shows the name only.</li>
+  <li>BACK undoes the open part. DONE keeps. The hints always show. No switch flash.</li>
+  <li><strong>No beard:</strong> there is nothing to colour. The colour swipe is off (no bars at the top and bottom) and the tag says so. The beard colour is kept for when you pick a beard again.</li>
+</ul>
+<div class="row" id="opts"></div>
+
+<h2><b>2</b> · Side by side</h2>
+<table class="cmp" id="cmp">
+  <tr><th></th><th>B1 · Mirror the hair</th><th>B2 · Match by default</th><th>B3 · Colour strip</th></tr>
+  <tr><th>Beard style</th><td>swipe ← →</td><td>swipe ← →</td><td>swipe ← →</td></tr>
+  <tr><th>Beard colour</th><td>swipe ↑ ↓</td><td>swipe ↑ ↓ (back to the hair colour: follows again)</td><td>tap a swatch, or the MATCH HAIR cell</td></tr>
+  <tr><th>Starts as</th><td>the hair colour, then on its own</td><td>follows the hair until you change it</td><td>follows the hair until you pick a swatch</td></tr>
+  <tr><th>Hair colour changes later</th><td>beard stays</td><td>beard follows while it matches</td><td>beard follows while MATCH is on</td></tr>
+  <tr><th>New things on screen</th><td>none (bars only)</td><td>one 124 × 40 dp toggle</td><td>a strip, the lifter is 84 dp shorter</td></tr>
+  <tr><th>Same as the hair gesture?</th><td class="best">yes, exactly</td><td class="best">yes, plus one toggle</td><td>no: the colour is a tap</td></tr>
+  <tr><th>Hidden?</th><td>the up / down is found by the tag and the bars</td><td>same, but the toggle explains the link</td><td>nothing hidden</td></tr>
+  <tr><th>Touch targets</th><td>edges 36 dp</td><td>edges 36 dp</td><td>swatches 36 × 36, MATCH 54 × 76</td></tr>
+</table>
+<p id="rec"><strong>Chosen (4 Dec 2026): B1 · the beard has its own colour.</strong> On the beard, left / right is the style and up / down the colour, like the hair. The beard never follows the hair and there is no MATCH HAIR. A new lifter and an old save start with the beard in the hair colour; after that the two are separate.</p>
+
+<h2><b>3</b> · Questions for the owner</h2>
+<ul>
+  <li>Should a new lifter start with the beard following the hair (B2 and B3), or with a fixed colour that is only the same today (B1)?</li>
+  <li>When the beard has its own colour and you change the hair, should the beard stay (as built in B2 and B3 once MATCH is off)?</li>
+  <li>For "no beard": is it fine that the colour swipe is simply off? The other idea is to show stubble when you swipe the colour. That changes what "no beard" means.</li>
+  <li>Should the saved look keep one extra field (beard colour, empty = follows the hair), so old saves still work?</li>
+</ul>
+
+<script type="module">
+import { init, pal, CW, CH, PAD, SKINS, HAIRS, STYLES, FACIAL, BODIES, INK, skinRamp, hairRamp, cell, STYLE, FACE, hairHex, hairName, skinHex }
+  from "../../../tools/art/lifter_looks_draw.mjs";
+const V = "B";
+const CLASSES = ["bruiser", "cablemancer", "paladin", "scrapper"];
+const HT = CH + PAD;
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("could not load " + src)); i.src = src; });
+const pixels = img => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const OUT = {};
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lookKey = look => [look.body, look.skin, look.hair, look.fhair, look.style, look.facial, look.cls].join("|");
+
+/* ---------- drawing: as swipe.html. The face layer (facial hair) now has its OWN colour id (look.fhair). ---------- */
+// owner: 0 nothing, 1 body (not skin), 2 skin, 3 outfit, 4 hair, 5 facial hair
+const CACHE = new Map();
+function drawLook(look){
+  const key = lookKey(look);
+  if (CACHE.has(key)) return CACHE.get(key);
+  const [ccx, ccy] = BODIES[look.body];
+  const C = cell(BODIES[look.body]), sk = skinRamp(V, look.skin), hr = hairRamp(V, look.hair), fr = hairRamp(V, look.fhair), P = pal();
+  const c = document.createElement("canvas"); c.width = CW; c.height = HT;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, HT), d = im.data, own = new Uint8Array(CW * HT);
+  const put = (x, y, col, o) => { const Y = y + PAD; if (x < 0 || x >= CW || Y < 0 || Y >= HT) return; const i = (Y * CW + x) * 4;
+    d[i] = col[0]; d[i+1] = col[1]; d[i+2] = col[2]; d[i+3] = 255; if (o) own[Y * CW + x] = o; };
+  for (let k = 0; k < CW * CH; k++){ const g = C.bg[k]; if (g < 0) continue; const q = C.bc[k] * 4;
+    put(k % CW, Math.floor(k / CW), g === 1 ? sk[C.bc[k]] : [P.data[q], P.data[q+1], P.data[q+2]], g === 1 ? 2 : 1); }
+  const under = (x, y) => { const i = ((y + PAD) * CW + x) * 4; return [d[i], d[i+1], d[i+2]]; };
+  const layer = (mp, o, ramp) => { for (const [k, p] of mp){ const x = ((k % CW) + CW) % CW, y = Math.floor(k / CW);
+    if (p.behind && k >= 0 && k < CW * CH && C.bg[k] >= 0) continue;
+    if (p.mix){ const a = under(x, y), b = ramp[p.mix[0]], w = p.mix[1]; put(x, y, a.map((v, j) => Math.round(v * (1 - w) + b[j] * w)), o); continue; }
+    put(x, y, p.ink ? INK : p.col ? p.col : ramp[p.t], o); } };
+  const outfit = () => { const O = OUT[look.cls]; if (!O) return;
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++){ const i = ((ccy * CH + y) * O.width + ccx * CW + x) * 4, a = O.data[i+3] / 255;
+      if (!a) continue; const u = under(x, y); put(x, y, [0, 1, 2].map(j => Math.round(u[j] * (1 - a) + O.data[i+j] * a)), a > 0.5 ? 3 : 0); } };
+  const m = STYLE[look.style](C), split = b => new Map([...m].filter(([, p]) => !!p.behind === b));
+  layer(split(true), 4, hr); outfit(); layer(FACE[look.facial](C), 5, fr); layer(split(false), 4, hr);   // the face layer uses fr, the beard colour
+  ctx.putImageData(im, 0, 0);
+  const r = { cv: c, own }; CACHE.set(key, r); return r;
+}
+
+/* ---------- the parts ---------- */
+const FN = { none: "NO BEARD", stubble: "STUBBLE", moustache: "MOUSTACHE", goatee: "GOATEE", full: "FULL BEARD", long: "LONG BEARD" };
+const PART = {
+  facial: { ids: FACIAL, nm: id => FN[id] },
+  skin:   { ids: SKINS, nm: id => id.toUpperCase() },
+  hair:   { ids: HAIRS, nm: id => hairName(V, id).toUpperCase() },
+  fhair:  { ids: HAIRS, nm: id => hairName(V, id).toUpperCase() },
+  style:  { ids: STYLES, nm: id => id.toUpperCase() },
+};
+const FR = { whole: { r: 17, w: 34, h: 47 }, facial: { r: 15.5, w: 16, h: 12.5 }, skin: { r: 12.5, w: 24, h: 25 }, hair: { r: 8.5, w: 27, h: 30 } };
+const SW = 294, PX = 14, PY = 16, GAP = 4, ZOOM_MS = 300, SLIDE_MS = 190, STRIP_H = 76;
+const NAME = { facial: "BEARD", skin: "SKIN", hair: "HAIR" };
+
+function partAt(look, ix, iy){
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const at = (x, y) => (x < 0 || y < 0 || x >= CW || y >= HT) ? 0 : own[y * CW + x];
+  const kind = (x, y) => { const o = at(x, y), col = x / 2, row = (y - PAD) / 2;
+    if (o === 5) return "facial";
+    if (o !== 4 && Math.abs(col - C.cx / 2) <= 6.5 && row >= 11 && row <= 20.5) return "facial";   // the chin, beard or not
+    return o === 4 ? "hair" : o === 2 ? "skin" : null; };
+  const x0 = Math.floor(ix), y0 = Math.floor(iy);
+  for (let r = 0; r <= 3; r++){
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const k = kind(x0 + dx, y0 + dy); if (k) return k; } }
+  return null;
+}
+const SPOTS = new Map();
+function partSpots(look){ const key = lookKey(look); if (!SPOTS.has(key)) SPOTS.set(key, partSpots1(look)); return SPOTS.get(key); }
+function partSpots1(look){
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const bb = () => ({ x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, n: 0, sx: 0, sy: 0 });
+  const B = { hair: bb(), facial: bb(), skin: bb(), face: bb() };
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){
+    const k = partAt0(own, C, x, y); if (!k) continue; const kk = k === "skin" && (y - PAD) / 2 <= 11 && Math.abs(x - C.cx) <= 20 ? ["skin", "face"] : [k];
+    for (const q of kk){ const b = B[q];
+    b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y); b.n++; b.sx += x; b.sy += y; } }
+  let best = null, bd = 1e9; const tx = C.L + (C.cx - C.L) * 0.45, ty = C.vy + 4 + PAD;
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){ if (partAt0(own, C, x, y) !== "skin" || (y - PAD) / 2 > 20) continue;
+    const dd = (x - tx) ** 2 + (y - ty) ** 2; if (dd < bd){ bd = dd; best = [x, y]; } }
+  return { B, rings: { hair: [B.hair.sx / B.hair.n, B.hair.sy / B.hair.n], facial: [C.cx, PAD + 2 * 16], skin: best } };
+}
+function partAt0(own, C, x, y){ const o = own[y * CW + x], col = x / 2, row = (y - PAD) / 2;
+  if (o === 5) return "facial"; if (o !== 4 && Math.abs(col - C.cx / 2) <= 6.5 && row >= 11 && row <= 20.5) return "facial";
+  return o === 4 ? "hair" : o === 2 ? "skin" : null; }
+
+/* ---------- one card = one phone ---------- */
+const START = { body: 1, skin: "fair", hair: "neon1", fhair: "neon1", style: "spikes", facial: "goatee", cls: "bruiser" };
+const CARDS = [];
+const newLook = (cd, body, cls) => ({ ...START, body, cls, match: !!cd.link, auto: cd.link === "auto" });   // match: the beard follows the hair colour
+/* what a swipe changes. The beard has a colour axis (up / down) only in B1 and B2, and only with a beard to colour. */
+function axes(cd){
+  if (!cd.focus) return {};
+  if (cd.focus === "hair") return { x: "style", y: "hair" };
+  if (cd.focus === "facial") return cd.look.facial !== "none" && !cd.bsw && cd.ymode ? { x: "facial", y: "fhair" } : { x: "facial" };
+  return { x: cd.focus };
+}
+function target(cd){
+  const C = cell(BODIES[cd.look.body]), F = FR[cd.focus || "whole"], ax = axes(cd);
+  const base = cd.H0, sh = cd.bsw && cd.focus === "facial" ? base - STRIP_H - 8 : base;
+  const px = ax.x ? PX : 0, py = ax.y ? PY : 0, w = SW - 2 * px, h = sh - 2 * py;
+  const z = Math.min(w / (F.w * 2), h / (F.h * 2));
+  return { x: C.cx + 0.5, y: PAD + F.r * 2, lz: Math.log(z), px, py, sh, f: cd.focus ? 1 : 0 };
+}
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function zoomTo(cd, ms = ZOOM_MS){ cd.anim = { from: { ...cd.cam }, to: target(cd), t0: performance.now(), ms }; }
+/* one change to a look. Hair colour moves the beard too while it matches. A beard colour of its own turns the match off. */
+function setKey(L, k, id){ const was = L[k]; L[k] = id;
+  if (k === "hair" && L.auto && !L.match && L.fhair === id) L.match = true;   // B2: the hair lands on the beard colour: they follow again
+  else if (k === "hair" && L.match) L.fhair = id; if (k === "fhair") L.match = !!L.auto && id === L.hair; }   // B2: swipe the beard back to the hair colour and it follows again
+const lookFor = (cd, slot) => { const ax = axes(cd), L = { ...cd.look };
+  const k = slot === "l" || slot === "r" ? ax.x : slot === "u" || slot === "d" ? ax.y : null;
+  if (k){ const ids = PART[k].ids, i = ids.indexOf(L[k]), dir = slot === "l" || slot === "u" ? -1 : 1; setKey(L, k, ids[(i + dir + ids.length) % ids.length]); }
+  return L; };
+function redraw(cd){
+  const ay = axes(cd).y;
+  for (const s in cd.box){ const b = cd.box[s], x = b.cv.getContext("2d"), L = lookFor(cd, s); x.clearRect(0, 0, CW, HT); x.drawImage(drawLook(L).cv, 0, 0);
+    if (b.cbar) b.cbar.style.background = hairHex(V, L[ay || "hair"]);
+    if (b.mask && cd.focus){ const m = b.mask.getContext("2d"); m.clearRect(0, 0, CW, HT); m.drawImage(maskFor(L, cd.focus), 0, 0); } }
+}
+const MASKS = new Map();
+function maskFor(look, part){
+  const key = lookKey(look) + "|" + part;
+  if (MASKS.has(key)) return MASKS.get(key);
+  const { own } = drawLook(look), C = cell(BODIES[look.body]);
+  const c = document.createElement("canvas"); c.width = CW; c.height = HT;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(CW, HT), d = im.data, A = 128;
+  for (let y = 0; y < HT; y++) for (let x = 0; x < CW; x++){ const i = y * CW + x;
+    if (!own[i] || partAt0(own, C, x, y) === part) continue; d[i*4] = 18; d[i*4+1] = 6; d[i*4+2] = 31; d[i*4+3] = A; }
+  ctx.putImageData(im, 0, 0); MASKS.set(key, c); return c;
+}
+function placeTags(cd){
+  const { x, y, lz, px, py, sh, f } = cd.cam, z = Math.exp(lz), S = partSpots(cd.look);
+  const drag = clamp(Math.max(Math.abs(cd.dx), Math.abs(cd.dy)) / 40, 0, 1);
+  for (const k of ["hair", "skin", "facial"]){ const t = cd.tags[k], p = S.rings[k];
+    if (!cd.focus || k === cd.focus || !p){ t.style.display = "none"; continue; }
+    let sx = SW / 2 + (p[0] - x) * z, sy = sh / 2 + (p[1] - y) * z, arr = "";
+    const x0 = px + 40, x1 = SW - px - 40, y0 = py + 26, y1 = sh - py - 44;
+    if (sy < y0){ sy = y0; arr = "▲ "; } else if (sy > y1){ sy = y1; arr = "▼ "; }
+    if (sx < x0){ sx = x0; arr = arr || "◀ "; } else if (sx > x1){ sx = x1; arr = arr || "▶ "; }
+    if (sy < 56 && (sx < 124 || (cd.focus === "facial" && cd.link === "toggle" && sx > SW - 140))) sy = 56;   // keep clear of BACK and the MATCH toggle
+    t.style.display = ""; t.style.left = sx + "px"; t.style.top = sy + "px"; t.firstChild.textContent = arr + NAME[k];
+    t.style.opacity = f * (1 - drag); t.style.pointerEvents = f > 0.9 && drag < 0.2 ? "" : "none";
+  }
+}
+function apply(cd){
+  const { x, y, lz, px, py, sh, f } = cd.cam, z = Math.exp(lz), w = SW - 2 * px, h = sh - 2 * py;
+  cd.stage.style.height = sh + "px";
+  if (cd.bsw){ const eh = Math.max(0, Math.round(cd.H0 - sh - 8)); cd.ex.style.display = eh >= 1 ? "grid" : "none"; cd.ex.style.height = eh + "px"; }   // B3: the strip takes what the lifter gives up
+  cd.strip.style.transform = `translate(${cd.dx}px,${cd.dy}px)`;
+  const pos = { c: [px, py], l: [px - GAP - w, py], r: [px + w + GAP, py], u: [px, py - GAP - h], d: [px, py + h + GAP] };
+  const pX = clamp(cd.dx / (w + GAP), -1, 1), pY = clamp(cd.dy / (h + GAP), -1, 1);
+  for (const s in cd.box){
+    const b = cd.box[s], [L, T] = pos[s], show = s === "c" || ((s === "l" || s === "r") ? px > 0.5 : py > 0.5);
+    b.el.style.display = show ? "" : "none"; if (!show) continue;
+    Object.assign(b.el.style, { left: L + "px", top: T + "px", width: w + "px", height: h + "px" });
+    let ox = 0, oy = 0, p = 0;
+    if (s === "l"){ p = clamp(pX, 0, 1); ox = (w / 2 - (px - GAP) / 2) * (1 - p); }
+    if (s === "r"){ p = clamp(-pX, 0, 1); ox = -(w / 2 - (px - GAP) / 2) * (1 - p); }
+    if (s === "u"){ p = clamp(pY, 0, 1); oy = (h / 2 - (py - GAP) / 2) * (1 - p); }
+    if (s === "d"){ p = clamp(-pY, 0, 1); oy = -(h / 2 - (py - GAP) / 2) * (1 - p); }
+    const cs = { width: CW * z + "px", height: HT * z + "px", transform: `translate(${Math.round(w / 2 - x * z + ox)}px,${Math.round(h / 2 - y * z + oy)}px)` };
+    Object.assign(b.cv.style, cs);
+    if (b.mask){ Object.assign(b.mask.style, cs); b.mask.style.opacity = f; }
+    if (b.dim) b.dim.style.opacity = 0.5 * (1 - p);
+    if (b.cbar) b.cbar.style.opacity = 1 - p;
+    if (b.sel) b.sel.style.opacity = f * (1 - Math.max(Math.abs(pX), Math.abs(pY)));
+  }
+  cd.back.style.opacity = f; cd.back.style.pointerEvents = f > 0.5 ? "" : "none";
+  if (cd.mt){ cd.mt.style.opacity = f; cd.mt.style.pointerEvents = f > 0.5 ? "" : "none"; }
+  placeRings(cd); placeTags(cd);
+}
+function placeRings(cd){
+  const show = !cd.focus && cd.cam.f < 0.05;
+  cd.hints.style.display = show ? "" : "none"; if (!show) return;
+  const { x, y, lz } = cd.cam, z = Math.exp(lz), S = partSpots(cd.look);
+  for (const k of ["hair", "skin", "facial"]){ const r = cd.rings[k], p = S.rings[k]; if (!p){ r.style.display = "none"; continue; }
+    r.style.display = ""; r.style.left = SW / 2 + (p[0] - x) * z + "px"; r.style.top = cd.cam.sh / 2 + (p[1] - y) * z + "px"; }
+}
+function showSwipeHint(cd){
+  const ax = axes(cd), on = !!cd.focus, none = cd.look.facial === "none";
+  cd.swh.style.display = on ? "" : "none";
+  cd.swh.lastChild.textContent = cd.focus === "hair" ? "← → STYLE · ↑ ↓ COLOUR"
+    : cd.focus === "facial" ? (none ? "SWIPE ← → · PICK A BEARD TO COLOUR IT" : ax.y ? "← → BEARD · ↑ ↓ COLOUR" : "SWIPE ← → · COLOUR BELOW") : "SWIPE ← →";
+}
+
+/* ---------- actions ---------- */
+function focus(cd, part){
+  const first = !cd.tapped; cd.tapped = true;
+  const prev = cd.focus;
+  if (cd.slide){ cd.slide = null; cd.dx = cd.dy = 0; }
+  if (!cd.focus || prev !== part) cd.saved = { ...cd.look };          // BACK puts this back; a switch keeps the last part
+  cd.sw = prev && prev !== part ? prev : null;
+  cd.focus = part;
+  redraw(cd); zoomTo(cd); ui(cd);
+  if (!cd.swiped && (first || !cd.nudged)){ cd.nudged = true; cd.nudge = { t0: performance.now() + ZOOM_MS + 150 }; }
+}
+// keep: tap outside, pinch, DONE. undo (the BACK button, Esc): the look as it was before this part was tapped.
+function back(cd, undo = false){
+  if (!cd.focus) return;
+  const changed = undo && cd.saved && JSON.stringify(cd.saved) !== JSON.stringify(cd.look);
+  if (changed){ cd.look = { ...cd.saved }; redraw(cd); toast(cd, "UNDONE", "back to how it was"); }
+  cd.focus = null; cd.nudge = null; zoomTo(cd); ui(cd);
+}
+function toast(cd, big, small){
+  cd.toast.innerHTML = big + (small ? "<small>" + small + "</small>" : ""); cd.toast.style.opacity = 1;
+  clearTimeout(cd.toastT); cd.toastT = setTimeout(() => cd.toast.style.opacity = 0, 800);
+}
+function slideStep(cd, axis, dir){
+  const ax = axes(cd); if (!ax[axis] || cd.slide) return;
+  const { px, py, sh } = cd.cam, size = axis === "x" ? SW - 2 * px + GAP : sh - 2 * py + GAP;
+  cd.nudge = null;
+  cd.slide = { axis, from: axis === "x" ? cd.dx : cd.dy, to: -dir * size, dir, t0: performance.now(), ms: SLIDE_MS };
+}
+function snapBack(cd, axis){ cd.slide = { axis, from: axis === "x" ? cd.dx : cd.dy, to: 0, dir: 0, t0: performance.now(), ms: 150 }; }
+function commit(cd, axis, dir){
+  const k = axes(cd)[axis]; if (!k){ cd.dx = cd.dy = 0; return; }
+  const ids = PART[k].ids, i = ids.indexOf(cd.look[k]);
+  setKey(cd.look, k, ids[(i + dir + ids.length) % ids.length]); cd.swiped = true; cd.dx = cd.dy = 0;
+  redraw(cd); ui(cd);
+  if (cd.focus === "facial") zoomTo(cd, 200);                          // a beard picked or dropped changes the axes: the colour bars come or go
+}
+function setBeardColour(cd, id){ setKey(cd.look, "fhair", id); redraw(cd); ui(cd); }
+function setMatch(cd){ cd.look.match = true; cd.look.fhair = cd.look.hair; redraw(cd); ui(cd); }   // snap the beard back to the hair colour
+function done(cd){ cd.saved = { ...cd.look }; toast(cd, "SAVED", "the editor closes"); setTimeout(() => back(cd), 900); }
+
+/* ---------- the chips bar and the beard colour controls ---------- */
+const beardHex = L => L.facial === "none" ? null : hairHex(V, L.fhair);
+function chipHTML(k, L, on, any){
+  const sw = k === "skin" ? skinHex(V, L.skin) : k === "hair" ? hairHex(V, L.hair) : beardHex(L);
+  const val = k === "facial" ? FN[L.facial] : k === "skin" ? L.skin.toUpperCase() : PART.style.nm(L.style);
+  if (!on && any) return `<s>${NAME[k]}</s>` + (sw ? `<u class="big" style="background:${sw}"></u>` : `<b>NONE</b>`);
+  if (!on) return `<s>${NAME[k]}</s><b>${sw ? `<u style="background:${sw}"></u>` : ""}${val}</b>`;
+  if (k === "hair") return `<b>${PART.style.nm(L.style)}</b><b><u style="background:${sw}"></u>${PART.hair.nm(L.hair)}</b>`;
+  return `<b>${sw ? `<u style="background:${sw}"></u>` : ""}${val}</b>`;           // the beard chip: colour square + beard name
+}
+function ui(cd){
+  const L = cd.look, f = cd.focus, sw = cd.sw; cd.sw = null;
+  for (const k of ["facial", "skin", "hair"]){
+    const c = cd.chips[k], on = f === k;
+    c.classList.toggle("on", on); c.innerHTML = chipHTML(k, L, on, !!f); c.setAttribute("aria-pressed", on);
+    if (on && sw) c.animate([{ transform: "translateY(-8px) scale(1.04)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  if (cd.mt){                                                          // B2: the MATCH HAIR toggle on the beard view
+    cd.mt.style.display = f === "facial" ? "" : "none";
+    cd.mt.classList.toggle("on", !!L.match); cd.mt.setAttribute("aria-pressed", !!L.match);
+    cd.mt.innerHTML = L.match ? "✓ MATCH HAIR" : `<u style="background:${hairHex(V, L.hair)}"></u>MATCH HAIR`;
+  }
+  if (cd.bsw){                                                         // B3: the strip under the lifter
+    const ex = cd.ex, none = L.facial === "none"; ex.innerHTML = ""; ex.classList.toggle("off", none);
+    const m = el("button", "mch" + (L.match && !none ? " on" : ""), L.match && !none ? "✓<br>MATCH<br>HAIR" : `<u style="background:${hairHex(V, L.hair)}"></u>MATCH<br>HAIR`);
+    m.dataset.match = "1"; m.disabled = none; m.onclick = () => setMatch(cd); ex.appendChild(m);
+    for (const id of HAIRS){ const b = el("button", "csw" + (!L.match && L.fhair === id ? " on" : "")); b.style.background = hairHex(V, id);
+      b.title = PART.hair.nm(id); b.dataset.id = id; b.disabled = none; b.onclick = () => setBeardColour(cd, id); ex.appendChild(b); }
+  }
+  showSwipeHint(cd);
+}
+
+/* ---------- pointer, keys, wheel ---------- */
+function bindStage(cd){
+  const st = cd.stage;
+  st.addEventListener("pointerdown", e => {
+    if (e.target.closest("button") || cd.slide) return;
+    cd.pt = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: null, lx: e.clientX, ly: e.clientY, lt: e.timeStamp, v: 0 };
+    try { st.setPointerCapture(e.pointerId); } catch (_) {}
+    cd.el.focus({ preventScroll: true });
+  });
+  st.addEventListener("pointermove", e => {
+    const p = cd.pt; if (!p || p.id !== e.pointerId) return;
+    const ddx = e.clientX - p.x0, ddy = e.clientY - p.y0, ax = axes(cd);
+    const slant = ax.x && ax.y && Math.max(Math.abs(ddx), Math.abs(ddy)) < 1.6 * Math.min(Math.abs(ddx), Math.abs(ddy)) && Math.hypot(ddx, ddy) < 30;
+    if (!p.axis && Math.hypot(ddx, ddy) > 8 && !slant){
+      p.axis = Math.abs(ddx) >= Math.abs(ddy) ? (ax.x ? "x" : ax.y ? "y" : "none") : (ax.y ? "y" : ax.x ? "x" : "none");
+      cd.nudge = null; cd.dx = cd.dy = 0;
+    }
+    const { px, py, sh } = cd.cam;
+    if (p.axis === "x"){ const m = SW - 2 * px + GAP; cd.dx = clamp(ddx, -m, m); p.v = (e.clientX - p.lx) / Math.max(1, e.timeStamp - p.lt); }
+    if (p.axis === "y"){ const m = sh - 2 * py + GAP; cd.dy = clamp(ddy, -m, m); p.v = (e.clientY - p.ly) / Math.max(1, e.timeStamp - p.lt); }
+    p.lx = e.clientX; p.ly = e.clientY; p.lt = e.timeStamp;
+  });
+  const end = (e, cancel) => {
+    const p = cd.pt; if (!p || p.id !== e.pointerId) return; cd.pt = null;
+    if (!p.axis){ if (!cancel && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) <= 8) tap(cd, e); return; }
+    if (p.axis === "none") return;
+    const d = p.axis === "x" ? cd.dx : cd.dy, size = p.axis === "x" ? SW - 2 * cd.cam.px : cd.cam.sh - 2 * cd.cam.py;
+    if (!cancel && (Math.abs(d) > size * 0.22 || (Math.abs(p.v) > 0.45 && Math.sign(p.v) === Math.sign(d) && Math.abs(d) > 12)))
+      slideStep(cd, p.axis, d < 0 ? 1 : -1);
+    else snapBack(cd, p.axis);
+  };
+  st.addEventListener("pointerup", e => end(e, false));
+  st.addEventListener("pointercancel", e => end(e, true));
+  st.addEventListener("wheel", e => { if (cd.focus && e.deltaY > 0){ e.preventDefault(); back(cd); } }, { passive: false });
+  cd.el.addEventListener("keydown", e => {
+    const k = e.key, ax = axes(cd);
+    if (k === "ArrowLeft" || k === "ArrowRight"){ e.preventDefault(); if (ax.x) slideStep(cd, "x", k === "ArrowRight" ? 1 : -1); }
+    else if (k === "ArrowUp" || k === "ArrowDown"){ e.preventDefault(); if (ax.y) slideStep(cd, "y", k === "ArrowDown" ? 1 : -1); }
+    else if (k === "Escape" || k === "Backspace"){ e.preventDefault(); back(cd, true); }
+    else if (k === "1") focus(cd, "facial"); else if (k === "2") focus(cd, "skin"); else if (k === "3") focus(cd, "hair");
+    else if (k === "Enter") done(cd);
+  });
+}
+function tap(cd, e){
+  const r = cd.stage.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const { x, y, px, py, sh, lz } = cd.cam, z = Math.exp(lz), w = SW - 2 * px, h = sh - 2 * py, ax = axes(cd);
+  if (cd.focus){                                    // a tap on a peeking neighbour steps to it (a 36 dp edge zone)
+    const ex = Math.max(px, 36), ey = Math.max(py, 36);
+    if (ax.x && sx < ex) return slideStep(cd, "x", -1);
+    if (ax.x && sx > SW - ex) return slideStep(cd, "x", 1);
+    if (ax.y && sy < ey && sx > 84 && !(cd.mt && cd.focus === "facial" && sx > SW - 134 && sy < 50)) return slideStep(cd, "y", -1);
+    if (ax.y && sy > sh - ey) return slideStep(cd, "y", 1);
+  }
+  const ix = (sx - px - (w / 2 - x * z)) / z, iy = (sy - py - (h / 2 - y * z)) / z;
+  const part = partAt(cd.look, ix, iy);
+  if (!part){ if (cd.focus) back(cd); return; }
+  focus(cd, part);
+}
+
+/* ---------- the animation clock ---------- */
+function tick(now){
+  for (const cd of CARDS){
+    if (cd.anim){ const a = cd.anim, t = clamp((now - a.t0) / a.ms, 0, 1), e = ease(t);
+      for (const k in a.to) cd.cam[k] = a.from[k] + (a.to[k] - a.from[k]) * e;
+      if (t >= 1) cd.anim = null; }
+    if (cd.slide){ const s = cd.slide, t = clamp((now - s.t0) / s.ms, 0, 1), v = s.from + (s.to - s.from) * (1 - Math.pow(1 - t, 3));
+      if (s.axis === "x") cd.dx = v; else cd.dy = v;
+      if (t >= 1){ cd.slide = null; if (s.dir) commit(cd, s.axis, s.dir); else cd.dx = cd.dy = 0; } }
+    if (cd.nudge && !cd.pt && !cd.slide && !cd.anim){ const t = now - cd.nudge.t0;
+      if (t > 0){ const ax = axes(cd), a = ax.y && t > 900 ? "y" : "x", tt = a === "y" ? t - 900 : t;
+        const v = -24 * Math.sin(Math.PI * tt / 450);
+        if (a === "x"){ cd.dx = t < 900 ? v : 0; } else cd.dy = tt < 900 ? v : 0;
+        if (t >= (ax.y ? 1800 : 900)){ cd.dx = cd.dy = 0; cd.nudge = null; } } }
+    apply(cd);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- build ---------- */
+const VERS = [
+  { v: "B1", title: "Mirror the hair", ymode: true, link: null,
+    sub: "On the beard: left / right is the beard style, up / down is the beard colour. Colour bars peek at the top and bottom, exactly like the hair. The beard starts with the hair colour and then stands on its own.",
+    note: "<b>Good:</b> one gesture for all of it: the beard works like the hair, nothing new to learn. No extra button. <em>Not good:</em> the beard forgets the hair. Change the hair colour later and the beard stays behind, which looks like a bug. There is no way back to \"same as the hair\" except swiping to the same colour. The up / down is hidden until you see the bars or the tag.",
+    targets: "Edge zones 36 dp (colour bars 12 dp thick, style peeks 10 dp). No new button." },
+  { v: "B2", title: "Match by default", ymode: true, link: "auto",
+    sub: "The beard follows the hair until you swipe its colour up / down. Then it keeps its own colour. Swipe it back to the hair colour and it follows the hair again. No toggle.",
+    note: "<b>Good:</b> the common case needs no work: the beard matches and stays in step with the hair. The own colour is the same swipe as the hair. Nothing extra on the beard view. <em>Not good:</em> the way back to \"follow the hair\" is hidden: you swipe to the hair colour. Nothing says the beard follows the hair.",
+    targets: "No extra control. Edge zones 36 dp." },
+  { v: "B3", title: "Colour strip, beard only", ymode: false, bsw: true, link: "strip",
+    sub: "My own idea. On the beard view, a strip under the lifter: a big MATCH HAIR cell and the 12 colours. Swipe left / right is only the beard style. You see every colour at once.",
+    note: "<b>Good:</b> all 12 colours in one tap, no counting, no hidden gesture. Swipe stays simple (style only). MATCH HAIR is a big cell. <em>Not good:</em> the lifter view is 84 dp shorter on the beard. The colour is a tap, not a swipe like the hair. The swatches are smaller than 44 dp. With no beard the strip is dimmed.",
+    targets: "Swatches 36 × 36 dp, MATCH HAIR 54 × 76 dp. The strip is 76 dp tall. Beard view 266 × 265 dp." },
+];
+function build(V0){
+  const cd = { ...V0, focus: null, dx: 0, dy: 0, tapped: false, swiped: false, nudged: false, H0: 461 - 44 - 16 - 52 };
+  cd.look = newLook(cd, START.body, START.cls);
+  const o = el("div", "opt"); o.appendChild(el("h3", "", `<i>${V0.v}</i> · ${V0.title}`)); o.appendChild(el("div", "sub", V0.sub));
+  const card = el("div", "card"); card.tabIndex = 0; card.dataset.v = V0.v; cd.el = card;
+  const st = el("div", "stage"); st.style.height = cd.H0 + "px"; cd.stage = st;
+  const strip = el("div", "strip"); cd.strip = strip; st.appendChild(strip);
+  cd.box = {};
+  for (const s of ["l", "r", "u", "d", "c"]){
+    const b = el("div", "box"), cv = el("canvas"); cv.width = CW; cv.height = HT; b.appendChild(cv);
+    const B = { el: b, cv, mask: el("canvas") }; B.mask.width = CW; B.mask.height = HT; b.appendChild(B.mask);
+    if (s !== "c"){ B.dim = el("div", "dim"); b.appendChild(B.dim); if (s === "u" || s === "d"){ B.cbar = el("div", "cbar"); b.appendChild(B.cbar); } } else { B.sel = el("div", "sel"); b.appendChild(B.sel); }
+    b.dataset.slot = s; strip.appendChild(b); cd.box[s] = B;
+  }
+  cd.back = el("button", "back", "◀ BACK"); cd.back.onclick = () => back(cd, true); st.appendChild(cd.back);
+  if (cd.link === "toggle"){ cd.mt = el("button", "mt"); cd.mt.onclick = () => setMatch(cd); st.appendChild(cd.mt); }
+  cd.hints = el("div", "hints"); cd.rings = {};
+  for (const [k, lab] of [["hair", "HAIR"], ["skin", "SKIN"], ["facial", "BEARD"]]){ const r = el("div", "ring" + (k === "hair" ? " up" : ""), `<b>${lab}</b>`); cd.hints.appendChild(r); cd.rings[k] = r; }
+  st.appendChild(cd.hints);
+  cd.swh = el("div", "swh", `<span class="finger"></span><span>SWIPE ← →</span>`); st.appendChild(cd.swh);
+  cd.toast = el("div", "toast", "SAVED<small>the editor closes</small>"); st.appendChild(cd.toast);
+  cd.tags = {};
+  for (const k of ["hair", "skin", "facial"]){ const t = el("button", "ptag", `<span>${NAME[k]}</span>`); t.dataset.part = k; t.style.display = "none";
+    t.onclick = () => focus(cd, k); st.appendChild(t); cd.tags[k] = t; }
+  st.appendChild(el("div", "frame"));
+  const nb = el("div", "pbar"); cd.chips = {};
+  for (const k of ["facial", "skin", "hair"]){ const c = el("button", "pc"); c.dataset.part = k; c.onclick = () => { if (cd.focus !== k) focus(cd, k); }; nb.appendChild(c); cd.chips[k] = c; }
+  cd.ex = el("div", "ex");
+  const dn = el("div", "done", "DONE"); dn.onclick = () => done(cd);
+  card.append(st, cd.ex, nb, dn);
+  o.appendChild(card); o.appendChild(el("div", "note", V0.note)); cd.meas = el("div", "meas"); o.appendChild(cd.meas);
+  cd.cam = target(cd);
+  bindStage(cd); CARDS.push(cd); redraw(cd); ui(cd);
+  return o;
+}
+function measureParts(){
+  for (const cd of CARDS){
+    const T = target({ ...cd, focus: null }), z = Math.exp(T.lz), S = partSpots(cd.look).B;
+    const sz = k => S[k].n ? `${Math.round((S[k].x1 - S[k].x0 + 1) * z)} × ${Math.round((S[k].y1 - S[k].y0 + 1) * z)}` : "none";
+    const TF = target({ ...cd, focus: "facial" });
+    cd.meas.innerHTML = `Touch targets in dp. Whole view: beard area ${sz("facial")}, hair ${sz("hair")}, face skin ${sz("face")}. ` +
+      `BACK 76 × 40, DONE 290 × 44, chips 52 tall. Beard view: ${SW - 2 * TF.px} × ${Math.round(TF.sh - 2 * TF.py)}. ${cd.targets}`;
+  }
+}
+
+(async () => {
+  try {
+    const A = "../../../assets/body/index/";
+    const [b, bd, p, ...outs] = await Promise.all([...["body.png", "beard.png", "palette.png"].map(f => A + f),
+      ...CLASSES.map(c => `../../../assets/outfits/${c}.png`)].map(f => loadImg(f).then(pixels)));
+    init(b, bd, p); CLASSES.forEach((c, i) => OUT[c] = outs[i]);
+    const host = document.getElementById("opts");
+    for (const V0 of VERS) host.appendChild(build(V0));
+    const everyone = fn => { for (const cd of CARDS){ fn(cd); cd.cam = cd.anim ? cd.cam : target(cd); redraw(cd); ui(cd); } measureParts(); };
+    const pick = bm => { document.getElementById("bM").className = bm ? "on" : ""; document.getElementById("bF").className = bm ? "" : "on";
+      everyone(cd => cd.look.body = bm ? 1 : 6); };
+    document.getElementById("bM").onclick = () => pick(true);
+    document.getElementById("bF").onclick = () => pick(false);
+    const cr = document.getElementById("clsRow");
+    for (const c of [...CLASSES, "none"]){ const bt = el("button", c === START.cls ? "on" : "", c.toUpperCase()); bt.dataset.c = c;
+      bt.onclick = () => { everyone(cd => cd.look.cls = c); cr.querySelectorAll("button").forEach(x => x.className = x.dataset.c === c ? "on" : ""); }; cr.appendChild(bt); }
+    document.getElementById("rLook").onclick = () => everyone(cd => { cd.look = newLook(cd, cd.look.body, cd.look.cls); cd.tapped = cd.swiped = cd.nudged = false; cd.focus = null; cd.anim = null; });
+    await document.fonts.ready;
+    measureParts();
+    requestAnimationFrame(tick);
+    window.__cards = CARDS; window.__spots = partSpots;
+    window.__ready = true;
+  } catch (e) { document.getElementById("err").textContent = "Error: " + e.message + " (open through the repo server, http://localhost:8139/docs/moodboard/head-editor/beard-colour.html)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

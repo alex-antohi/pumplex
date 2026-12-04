@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX: free pixel art finds</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root {
+    --bg: #12061f; --surface: #1f0d36; --raised: #2a1148; --ink: #0b0414;
+    --text: #f6eeff; --muted: #c9b8e8; --line: #4b2a7a;
+    --pink: #ff5fb0; --lime: #c6ff3d; --orange: #ffa033; --violet: #a77bff; --sky: #3fd2ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Space Mono", monospace; }
+  header, main { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 32px; }
+  h1, h2 { font-family: Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 1px; font-weight: 400; margin: 0; }
+  h1 { font-size: 44px; color: var(--lime); text-shadow: 3px 3px 0 var(--pink); }
+  h2 { font-size: 28px; margin: 40px 0 6px; color: var(--sky); }
+  .lead { color: var(--muted); max-width: 820px; }
+  .section-note { color: var(--muted); margin: 0 0 16px; max-width: 820px; }
+  img { image-rendering: pixelated; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
+  .badge { display: inline-block; font-weight: 700; font-size: 11px; padding: 2px 8px; border: 2px solid var(--ink); text-transform: uppercase; }
+  .cc0 { background: var(--lime); color: var(--ink); }
+  .check { background: var(--orange); color: var(--ink); }
+  .paid { background: var(--pink); color: var(--ink); }
+  .ok { background: var(--violet); color: var(--ink); }
+  .credit { background: var(--sky); color: var(--ink); }
+  .nc { background: #6b5a85; color: var(--text); }
+
+  .ours { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; background: var(--surface); border: 2px solid var(--line); padding: 14px; margin-top: 12px; }
+  .ours img { height: 48px; }
+  .ours .bg { height: 160px; }
+  .ours span { color: var(--muted); font-size: 12px; width: 100%; }
+
+  .filters { display: flex; gap: 8px; margin: 20px 0 0; flex-wrap: wrap; }
+  .filters button { font: 700 12px "Space Mono", monospace; text-transform: uppercase; background: var(--raised); color: var(--text); border: 2px solid var(--line); padding: 6px 12px; cursor: pointer; }
+  .filters button.on { background: var(--orange); color: var(--ink); border-color: var(--ink); box-shadow: 3px 3px 0 var(--pink); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .card { background: var(--surface); border: 2px solid var(--line); display: flex; flex-direction: column; }
+  .card .shot { background: var(--ink); height: 220px; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; position: relative; }
+  .card .shot img { max-width: 100%; max-height: 100%; }
+  .card .shot.tint img { filter: invert(1) sepia(1) saturate(6) hue-rotate(40deg) brightness(1.05); }
+  .card .shot .fail { color: var(--muted); font-size: 12px; padding: 20px; text-align: center; }
+  .card .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card h3 { margin: 0; font: 700 16px "Space Mono", monospace; }
+  .card .by { color: var(--muted); font-size: 12px; }
+  .card .what { font-size: 13px; }
+  .card .fit { font-size: 13px; border-left: 3px solid var(--violet); padding-left: 8px; color: var(--muted); }
+  .card .fit b { color: var(--text); }
+  .card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 8px; gap: 8px; }
+  .card a { color: var(--sky); font-weight: 700; text-decoration: none; }
+  .card a:hover { text-decoration: underline; }
+  .tintbtn { font: 700 11px "Space Mono", monospace; background: var(--raised); color: var(--lime); border: 2px solid var(--line); padding: 2px 8px; cursor: pointer; }
+
+  .gap { background: var(--raised); border: 2px dashed var(--pink); padding: 14px 16px; margin-top: 16px; }
+  .gap b { color: var(--pink); }
+  footer { max-width: 1180px; margin: 48px auto 32px; padding: 0 20px; color: var(--muted); font-size: 12px; }
+
+  #zoom { position: fixed; inset: 0; background: rgba(11,4,20,.94); display: none; align-items: center; justify-content: center; z-index: 9; cursor: zoom-out; padding: 20px; }
+  #zoom.on { display: flex; }
+  #zoom img { max-width: 100%; max-height: 100%; min-width: 50%; object-fit: contain; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Free pixel art finds</h1>
+  <p class="lead">Free packs that could fit the PUMPLEX look: dark violet ground, neon pink, lime, orange, violet and sky, small cel-shaded sprites.
+  I read each license on the pack's own page on 4 Dec 2026. Tap a picture to see it big. Pictures load from the original sites.</p>
+  <div class="legend">
+    <span class="badge cc0">CC0</span><span class="lead" style="margin:0">free for any use, no credit needed</span>
+    <span class="badge ok">free use</span><span class="lead" style="margin:0">free, commercial use allowed under the author's own terms (no resale)</span>
+    <span class="badge credit">credit</span><span class="lead" style="margin:0">free, but you must credit the authors</span>
+    <span class="badge check">check</span><span class="lead" style="margin:0">free download, but the license is missing or unclear</span>
+    <span class="badge paid">paid</span><span class="lead" style="margin:0">costs money</span>
+    <span class="badge nc">no</span><span class="lead" style="margin:0">not allowed in a commercial app</span>
+  </div>
+
+  <h2>Our art now, for comparison</h2>
+  <div class="ours">
+    <img src="../../../assets/icons/moves/squat.png" alt="squat"><img src="../../../assets/icons/moves/bench.png" alt="bench"><img src="../../../assets/icons/moves/deadlift.png" alt="deadlift"><img src="../../../assets/icons/moves/curl.png" alt="curl"><img src="../../../assets/icons/moves/pullup.png" alt="pullup">
+    <img src="../../../assets/icons/bolt.png" alt="bolt"><img src="../../../assets/icons/crown.png" alt="crown"><img src="../../../assets/icons/gem.png" alt="gem"><img src="../../../assets/icons/fire.png" alt="fire">
+    <div style="width:100%"></div>
+    <img class="bg" src="../../../assets/areas/rustbelt/background.png" alt="rustbelt"><img class="bg" src="../../../assets/areas/arcade/background.png" alt="arcade"><img class="bg" src="../../../assets/areas/frostbite/background.png" alt="frostbite">
+    <div style="width:100%"></div>
+    <img src="../animation/male_fat50_muscle50/front_squat_sheet.png" alt="our front squat frames" style="height:144px">
+    <span>Move icons 24 px, app icons, area backgrounds, and our lifter's front squat frames (80 x 72 each), all shown 2x.</span>
+  </div>
+
+  <div class="filters" id="filters">
+    <button class="on" data-f="all">All</button>
+    <button data-f="cc0">CC0 only</button>
+    <button data-f="icons">Icons and UI</button>
+    <button data-f="areas">Area backgrounds</button>
+    <button data-f="fx">Effects</button>
+    <button data-f="loot">Loot and rewards</button>
+    <button data-f="workout">Workout moves</button>
+    <button data-f="creator">Character creator</button>
+    <button data-f="gym">Gym</button>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>
+  Before an asset goes into <code>assets/</code>: download the pack from its page, check the license file inside the zip, and keep its size a whole-number multiple of our base sizes (see <code>assets/ART.md</code>).
+  CC0 needs no credit, but a line in the credits is a kind thanks.
+</footer>
+
+<div id="zoom"><img alt=""></div>
+
+<script>
+const packs = [
+  // ICONS AND UI
+  { cat: 'icons', lic: 'cc0', title: '1-bit Pixel Icons', by: 'Nikoichu (itch.io)',
+    url: 'https://nikoichu.itch.io/pixel-icons',
+    img: 'https://img.itch.zone/aW1hZ2UvMzY0Mjc1Ni8yMjExNzk1OC5wbmc=/original/gJiXTg.png', tint: true,
+    what: 'About 1,476 icons, 16 x 16, black and white. RPG weapons, gear, stats, spells, loot, UI, emoji. Pay what you want ($0 is fine).',
+    fit: '<b>Good fit for UI icons.</b> One colour, so we can paint them any neon (try TINT). 16 px is smaller than our 24 px move icons: use them at 3x where we use the 24 px set at 2x, or redraw at 24.' },
+  { cat: 'icons', lic: 'cc0', title: '1-Bit Pack', by: 'Kenney',
+    url: 'https://kenney.nl/assets/1-bit-pack',
+    img: 'https://kenney.nl/media/pages/assets/1-bit-pack/b6c4007d67-1677578505/preview.png', tint: true,
+    what: '1,078 tiles, 16 x 16, 1-bit: characters, items, weapons, map tiles, UI. Free, donation optional.',
+    fit: '<b>Same idea as Nikoichu</b>, more tiles and characters, fewer UI symbols. Good for small markers on the map (AREA) and quest items.' },
+  { cat: 'icons', lic: 'cc0', title: 'Pixel UI Pack', by: 'Kenney',
+    url: 'https://www.kenney.nl/assets/pixel-ui-pack',
+    img: 'https://kenney.nl/media/pages/assets/pixel-ui-pack/0ac499be0d-1677661504/preview.png',
+    what: '750 pixel UI pieces: panels, buttons, sliders, checkboxes, bars. Free.',
+    fit: '<b>Use for shapes, not colours.</b> Its colours are soft and bright, not ours. The 9-slice panel and button frames could be recoloured to violet with a pink hard shadow.' },
+
+  // AREA BACKGROUNDS
+  { cat: 'areas', lic: 'cc0', title: 'Warped City', by: 'ansimuz (OpenGameArt)',
+    url: 'https://opengameart.org/content/warped-city',
+    img: 'https://opengameart.org/sites/default/files/cover_21.png',
+    what: 'Cyberpunk city: 3-layer parallax background, tiles, a player and enemies. Pink and blue neon.',
+    fit: '<b>Closest to our palette.</b> A strong reference or base for ARCADE: neon signs on a dark violet night.' },
+  { cat: 'areas', lic: 'cc0', title: 'neon city', by: 'cottonball (OpenGameArt)',
+    url: 'https://opengameart.org/content/neon-city-0',
+    img: 'https://opengameart.org/sites/default/files/neon_city.gif',
+    what: 'One animated neon city picture (GIF), with the Aseprite file.',
+    fit: '<b>A wallpaper, not a kit.</b> Good mood reference for ARCADE; the animated signs show how little motion is needed.' },
+  { cat: 'areas', lic: 'cc0', title: 'Gothicvania Junk Wasteland', by: 'ansimuz (OpenGameArt)',
+    url: 'https://opengameart.org/content/gothicvania-junk-wasteland-environment',
+    img: 'https://opengameart.org/sites/default/files/cover_63.png',
+    what: 'Junkyard wasteland: 3-layer looping parallax background (240 px high), platform tiles.',
+    fit: '<b>Matches RUSTBELT</b> (scrap, rust, dust). Colours are dull: needs a push to orange and violet.' },
+  { cat: 'areas', lic: 'cc0', title: "blaze's Platformer Pack (3 environments)", by: 'blaze (OpenGameArt)',
+    url: 'https://opengameart.org/node/179262',
+    img: 'https://opengameart.org/sites/default/files/snow_bg.png',
+    img2: 'https://opengameart.org/sites/default/files/image_81_4.png',
+    what: 'Tiles and backgrounds, 16 x 16 tiles. Snow, desert/sand and sea/beach sets.',
+    fit: '<b>Covers FROSTBITE and RIPTIDE</b> in one pack. Simpler style than ours; good for tiles and props more than full scenes.' },
+  { cat: 'areas', lic: 'check', title: 'Free Pixel Futuristic City Backgrounds', by: 'Free Game Assets / CraftPix (itch.io)',
+    url: 'https://free-game-assets.itch.io/free-futuristic-city-pixel-art-backgrounds',
+    img: 'https://img.itch.zone/aW1hZ2UvMjk3NjcyMS8xNzgwNTcxMi5wbmc=/original/MDIK06.png',
+    img2: 'https://img.itch.zone/aW1hZ2UvMjk3NjcyMS8xNzgwNTcwOC5wbmc=/original/FXiNzg.png',
+    what: '4 city backgrounds, 576 x 324, layered PNG and PSD. Pay what you want.',
+    fit: '<b>Nice look, unclear license.</b> The page states none. CraftPix packs usually come with their own license file in the zip: read it before use.' },
+
+  // EFFECTS
+  { cat: 'fx', lic: 'cc0', title: 'Explosions - Pixel Art', by: 'Aim studios (itch.io)',
+    url: 'https://aim-studios.itch.io/explosions-pixel-art',
+    img: 'https://img.itch.zone/aW1nLzIwNDQ0NjcxLmdpZg==/original/Q6%2Fa0p.gif',
+    what: '9 sprite sheets, 5 types, some in blue. 32 x 32 and 64 x 64. Pay what you want.',
+    fit: '<b>For the set burst and the PR pop.</b> Small and punchy, near our area bursts. Recolour to pink or lime per area.' },
+  { cat: 'fx', lic: 'cc0', title: 'Free VFX asset pack', by: 'CodeManu (OpenGameArt)',
+    url: 'https://opengameart.org/content/free-vfx-asset-pack',
+    img: 'https://opengameart.org/sites/default/files/cover_122.png',
+    what: '22 effects at 30 and 60 fps: sheets, single frames, GIF.',
+    fit: '<b>For level-up and XP pops.</b> Many shapes in one pack; pick the ones that read at phone size.' },
+  { cat: 'fx', lic: 'cc0', title: 'Free Pixel Effects', by: 'cs5475 (Godot Asset Store)',
+    url: 'https://store.godotengine.org/asset/cs5475/free-pixel-effects/',
+    img: 'https://asset-store-prod.fra1.digitaloceanspaces.com/assets/3561/scene-1280-a.png',
+    what: '30 one-shot effects: 12 explosions, 10 hit sparks, 8 magic bursts. 16 to 64 px, six colour sets. PNG sheets with JSON frame maps.',
+    fit: '<b>Hit sparks fit the barrel tap.</b> The PNG sheets work outside Godot. The author marks version 1.0 as unstable.' },
+  { cat: 'fx', lic: 'cc0', title: 'explosion animations', by: 'Jetrel (OpenGameArt)',
+    url: 'https://opengameart.org/content/explosion-animations',
+    img: 'https://opengameart.org/sites/default/files/explosion3.png',
+    what: 'Three round explosion animations, from the game Frogatto.',
+    fit: '<b>Classic look, warm colours.</b> Fits RUSTBELT bursts as they are.' },
+  { cat: 'fx', lic: 'check', title: 'ExplosionEffect - PixelArt', by: 'DibbelGames (itch.io)',
+    url: 'https://dibbelgames.itch.io/explosioneffect-pixelart',
+    img: 'https://img.itch.zone/aW1nLzU2MzU0NTkucG5n/original/Y3CKL%2F.png',
+    what: 'One 10-frame explosion, 32 x 32, PNG and SVG sheets.',
+    fit: '<b>License conflict on the page:</b> the text says CC0, the sidebar says CC-BY 4.0 (credit needed). Give credit if you use it.' },
+  { cat: 'fx', lic: 'check', title: 'Explosions VFX Pixel Art Asset Pack', by: 'a_klingon (itch.io)',
+    url: 'https://aklingon.itch.io/explosions-vfx',
+    img: 'https://img.itch.zone/aW1hZ2UvNDQ0MTMwOC8yNjQ2NjkzNS5naWY=/original/ySbtwa.gif',
+    what: '14 looping magic explosions, packed sheets with PLIST frame data.',
+    fit: '<b>Pretty, but only "Royalty Free" is stated</b>, no named license. Ask the author first.' },
+
+  // LOOT
+  { cat: 'loot', lic: 'cc0', title: '16x16 RPG items', by: 'OpenGameArt',
+    url: 'https://opengameart.org/content/16x16-rpg-items',
+    img: 'https://opengameart.org/sites/default/files/items.png.preview.jpg',
+    what: 'Classic JRPG items: potions, weapons, armour, rings, 16 x 16.',
+    fit: '<b>For rewards and drops</b> (gems, potions, chests). Colourful; some will need a neon pass.' },
+
+  // WORKOUT MOVES
+  { cat: 'workout', lic: 'ok', title: 'Bench Pressing Animations Pack', by: 'Paranoid Studios (itch.io)',
+    url: 'https://paranoidstudios.itch.io/bench-pressing-light-heavy',
+    img: 'https://img.itch.zone/aW1hZ2UvMzE3Nzk4OC8xOTA2MDQyOC5wbmc=/original/WZr6P%2F.png',
+    img2: 'https://img.itch.zone/aW1hZ2UvMzE3Nzk4OC8xOTA2MDQzMC5wbmc=/original/XbZ5W8.png',
+    what: '6 pixel animations, 3 characters, light and heavy bench press. Pay what you want ($0 is fine).',
+    fit: '<b>The only free pixel lifting animation found.</b> "Any commercial usage is allowed"; credit asked, not required. Use it to study timing (how the bar bends, the strain on a heavy rep), then redraw on our body grid.' },
+  { cat: 'workout', lic: 'credit', title: 'LPC Muscular base + Swing, and the LPC generator', by: 'dalonedrau and others (OpenGameArt, Liberated Pixel Cup)',
+    url: 'https://opengameart.org/content/lpc-muscular-swing-animation',
+    img: 'https://opengameart.org/sites/default/files/SwingPreview.png',
+    img2: 'https://opengameart.org/sites/default/files/Swing%2C%20v1_0.png',
+    what: 'A big muscular body with a heavy two-hand swing (like a kettlebell or sledge swing). Part of the huge LPC set: bodies, hair, clothes, 15+ animations, in the free <a href="https://liberatedpixelcup.github.io/Universal-LPC-Spritesheet-Character-Generator/" target="_blank" rel="noopener">LPC character generator</a>.',
+    fit: '<b>CC-BY-SA / GPL: credit every author, and changed art must stay under the same license.</b> Top-down RPG angle, not our side view. Good reference for a heavy swing; hard to ship as is.' },
+  { cat: 'workout', lic: 'paid', title: 'Workout Animations Part 1 and Part 2', by: "Wolff's Studio (itch.io)",
+    url: 'https://wolffs-studio.itch.io/workout-animations-part-2',
+    img: 'https://img.itch.zone/aW1hZ2UvNDE1ODUwNC8yNDc4NDAwNS5qcGc=/original/I3SUAa.jpg',
+    img2: 'https://img.itch.zone/aW1hZ2UvNDE1ODE1OC8yNDc4MjI0My5qcGc=/original/LcOZfI.jpg',
+    what: '3D, not pixel art. Part 1 ($10): 48 lifts (curls, pull-ups, dips, squats, bench press). Part 2 ($20): 300 moves (push-ups, squats, sit-ups, planks, dumbbell, kettlebell). FBX for Unity and Unreal. No license on the page.',
+    fit: '<b>Reference only.</b> The widest move list found anywhere. A 3D clip can be rendered side-on and traced into pixel frames, but check the license with the author first.' },
+
+  // CHARACTER CREATOR
+  { cat: 'creator', lic: 'ok', title: 'FREE 2D Pixel Art Male and Female Character', by: 'GandalfHardcore (itch.io)',
+    url: 'https://gandalfhardcore.itch.io/2d-pixel-art-male-and-female-character',
+    img: 'https://img.itch.zone/aW1nLzE1MjE0ODI1LmdpZg==/original/1Lyvjt.gif',
+    img2: 'https://img.itch.zone/aW1nLzE1MjE0NTc4LnBuZw==/original/WsVnRU.png',
+    what: 'Side view, male and female, 6 skin colours each. Layers: hair, clothes, hats, masks, arms, hand items, back items. Idle, walk, run, jump, fall, attack, death. 80 x 64 frames. Pay what you want; "No generative AI".',
+    fit: '<b>Best fit for the creator.</b> Same side view and close to our 80 x 72 frames. The layer order is how our creator could stack hair and outfits. Commercial games OK; no resale, no use inside game-making tools.' },
+  { cat: 'creator', lic: 'cc0', title: '2D Pixel-Art Character Template', by: 'GiMiCkO (itch.io)',
+    url: 'https://gimicko.itch.io/2d-pixel-art-character-template',
+    img: 'https://img.itch.zone/aW1nLzI4NTYxNTc3LmdpZg==/original/BzjooV.gif',
+    img2: 'https://img.itch.zone/aW1nLzI4NTgxNDI0LnBuZw==/original/5cP6rL.png',
+    what: 'One 16 x 16 side-view body, 12 states (idle, walk, jog, run, dash, jump, crouch...). Aseprite files. Pay what you want.',
+    fit: '<b>CC0, but tiny.</b> Too small for our lifter; useful as a timing guide for idle and run loops.' },
+  { cat: 'creator', lic: 'ok', title: 'Character Templates Pack', by: 'ErisEsra (itch.io)',
+    url: 'https://erisesra.itch.io/character-templates-pack',
+    img: 'https://img.itch.zone/aW1nLzI0MTYxNzI3LmdpZg==/original/nlOdBf.gif',
+    img2: 'https://img.itch.zone/aW1nLzI1Mzg3Nzk5LmdpZg==/original/w0uOIz.gif',
+    what: '16 x 16 and 16 x 32 bodies, 8 directions: walk, run, idle, jump, attack, hit, mining, gardening and more. Pay what you want.',
+    fit: '<b>Top-down blank bodies</b> to draw over. Commercial use OK, credit optional, no repackaging.' },
+  { cat: 'creator', lic: 'ok', title: 'Heroloom Free', by: 'ljs0218 (itch.io)',
+    url: 'https://ljs0218.itch.io/heroloom-free',
+    img: 'https://img.itch.zone/aW1hZ2UvNTMzOTY3Ny8zMjExMzQ1MC5naWY=/original/X3H2H2.gif',
+    img2: 'https://img.itch.zone/aW1hZ2UvNTMzOTY3Ny8zMjExMzQ1NC5wbmc=/original/rU%2BgLh.png',
+    what: 'A side-view character builder that runs in the browser: 23 parts (hair, hats, tops, bottoms, shoes, capes), colour per slot, 8 animations, exports a sheet + JSON.',
+    fit: '<b>Good to study the creator screen</b>: slots, colour swaps, live preview. Commercial OK. Made with AI help (says the page).' },
+  { cat: 'creator', lic: 'check', title: 'Hero Creator: Modular Characters (FREE 16x16 Paper-Doll)', by: 'michelclauwaert (itch.io)',
+    url: 'https://michelclauwaertgmailcom.itch.io/hero-creator-modular-characters-equipment-free-16x16-paper-doll',
+    img: 'https://img.itch.zone/aW1nLzMxNzc5Mjc3LnBuZw==/original/ll1SOW.png',
+    img2: 'https://img.itch.zone/aW1hZ2UvNTI5NDQ0NC8zMTc3OTA5MS5wbmc=/original/j6SK41.png',
+    what: '4 bodies (male, female, broad, kid) x 6 skin tones, 24 hairstyles, 12 outfits, beards, hats, capes. 16 animations incl. cheer and wave. Top-down.',
+    fit: '<b>Rich, but the page has no license</b>, only "free forever", and it was made with AI help. The "broad" body is the only bigger build found in a free set.' },
+  { cat: 'creator', lic: 'credit', title: 'Free sidescroller female paperdoll character', by: 'Purrfect Pixels (itch.io)',
+    url: 'https://purrfect-pixels.itch.io/free-sidescroller-paperdoll-character',
+    img: 'https://img.itch.zone/aW1nLzIzMDIyNDgxLnBuZw==/original/%2Bnxlep.png',
+    what: 'One side-view female base for dressing up. CC BY 4.0. Pay what you want.',
+    fit: '<b>Side view like ours; credit needed</b> ("base character by purrfect-pixels").' },
+  { cat: 'creator', lic: 'paid', title: 'Three Realms Character Creator', by: 'Crom170 (itch.io)',
+    url: 'https://crom170.itch.io/three-realms-character-creator',
+    img: 'https://img.itch.zone/aW1hZ2UvNTEzOTU2NS8zMTAyNzU2OC5wbmc=/original/vvF%2B0k.png',
+    img2: 'https://img.itch.zone/aW1hZ2UvNTEzOTU2NS8zMTAyNzU3MS5naWY=/original/rlq0O%2F.gif',
+    what: '$3. Goblin, elf, human; 75 outfits; body, head, skin, hair parts. Free sample zip. AI-assisted.',
+    fit: '<b>Cheap and big</b>, fantasy look. Its builder screen is a good reference for our CLASS and BODY steps.' },
+  { cat: 'creator', lic: 'paid', title: 'Mana Seed Character Base', by: 'Seliel the Shaper (itch.io)',
+    url: 'https://seliel-the-shaper.itch.io/character-base',
+    img: 'https://img.itch.zone/aW1nLzY2MzY4MzEucG5n/original/MZfmHo.png',
+    what: '$19.98 (free demo). Paper-doll sheets, 10 skin tones, many farm/RPG animations, 64 x 64 cells.',
+    fit: '<b>Probably not usable for PUMPLEX.</b> The license has a no-AI rule, and the author wrote in the comments that this covers games with Claude-generated code.' },
+  { cat: 'creator', lic: 'nc', title: 'Pixel Character Creator (tool)', by: 'Pixel no Okoku (itch.io)',
+    url: 'https://pixel-no-okoku.itch.io/pixel-character-creator',
+    img: 'https://img.itch.zone/aW1nLzE5MjQ3MDYxLmdpZg==/original/EJm1NC.gif',
+    what: 'Browser prototype: top-down characters with matching portraits, ears, beards.',
+    fit: '<b>CC BY-NC-SA: not for a commercial app.</b> Only as a look reference for portraits.' },
+
+  // GYM
+  { cat: 'gym', lic: 'paid', title: 'Modern Gym & Fitness Tileset', by: 'Chucky Assets (itch.io)',
+    url: 'https://chuckyassets.itch.io/modern-gym-fitness-tileset',
+    img: 'https://img.itch.zone/aW1hZ2UvNTI2MzkxOS8zMjQ3MjYwNi5wbmc=/original/thnyyK.png',
+    img2: 'https://img.itch.zone/aW1hZ2UvNTI2MzkxOS8zMjQ3MjYwNy5wbmc=/original/z554oG.png',
+    what: '$4.99 (free sample exists). Top-down 16/32/48 px: dumbbell rack, kettlebells, barbell, bench press, squat rack, cable machine, leg press, dip station; animated treadmill, bikes, rower. AI-assisted.',
+    fit: '<b>The most complete gym props found.</b> Commercial OK, credit optional. Top-down, so props only, no lifter on them.' },
+  { cat: 'gym', lic: 'ok', title: 'Isometric Gym Starter', by: 'ThirdAngle (itch.io)',
+    url: 'https://thirdangle.itch.io/gym-starter',
+    img: 'https://img.itch.zone/aW1nLzMwODAwMzg0LnBuZw==/original/1n9n0b.png',
+    what: '13 free 64 x 64 isometric sprites: bleachers, trophy case, fountain, ball cart, vaulting box. No weights. AI-assisted.',
+    fit: '<b>School gym, not a weight room.</b> The trophy case could be a reward shelf.' },
+  { cat: 'gym', lic: 'check', title: 'Pixel Gym - Character - Assets Pack', by: 'Cold Mind Studio (itch.io)',
+    url: 'https://whitesticker.itch.io/projectgym',
+    img: 'https://img.itch.zone/aW1nLzIwMTE3MDUyLnBuZw==/original/pL55ZT.png',
+    img2: 'https://img.itch.zone/aW1nLzI0MDE0OTY0LnBuZw==/original/nGO%2FuW.png',
+    what: 'Top-down gym tileset (32 px, 76 tiles) and a character with idle, run, sit animations. Pay what you want.',
+    fit: '<b>The only free gym set found, but no license on the page</b>, and the question about commercial use has no answer. Pastel and top-down: not our angle. Reference only.' },
+];
+
+const main = document.getElementById('main');
+const sections = [
+  ['icons', 'Icons and UI', 'Small symbols and frames.'],
+  ['areas', 'Area backgrounds', 'Scenes for ARCADE, RUSTBELT, FROSTBITE and RIPTIDE. Nothing free and CC0 found for GAINSGARD (Viking).'],
+  ['fx', 'Effects', 'Bursts for a set, a PR, a level-up.'],
+  ['loot', 'Loot and rewards', 'Items to drop or award.'],
+  ['workout', 'Workout moves', 'Sprites doing a lift. Searched itch.io and OpenGameArt for squat, bench, deadlift, push-up, curl, workout, weightlifting.'],
+  ['creator', 'Character creator', 'Bodies, skins, hair and outfits in layers, like our BODY and look steps.'],
+  ['gym', 'Gym', 'Weights, benches, racks.'],
+];
+const badgeText = { cc0: 'CC0', ok: 'free use', credit: 'credit', check: 'check', paid: 'paid', nc: 'no' };
+const badge = l => `<span class="badge ${l}">${badgeText[l]}</span>`;
+
+function render(filter) {
+  main.innerHTML = '';
+  for (const [cat, name, note] of sections) {
+    let list = packs.filter(p => p.cat === cat);
+    if (filter === 'cc0') list = list.filter(p => p.lic === 'cc0');
+    else if (filter !== 'all' && filter !== cat) continue;
+    if (!list.length) continue;
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h2>${name}</h2><p class="section-note">${note}</p><div class="grid"></div>`;
+    const grid = sec.querySelector('.grid');
+    for (const p of list) {
+      const c = document.createElement('article');
+      c.className = 'card';
+      c.innerHTML = `
+        <div class="shot"><img src="${p.img}" alt="${p.title} preview"></div>
+        ${p.img2 ? `<div class="shot" style="height:140px;border-top:2px solid var(--line)"><img src="${p.img2}" alt="${p.title} second preview"></div>` : ''}
+        <div class="body">
+          <h3>${p.title}</h3>
+          <div class="by">${p.by}</div>
+          <div class="what">${p.what}</div>
+          <div class="fit">${p.fit}</div>
+          <div class="foot">${badge(p.lic)}
+            ${p.tint ? '<button class="tintbtn">TINT</button>' : ''}
+            <a href="${p.url}" target="_blank" rel="noopener">Open page →</a></div>
+        </div>`;
+      c.querySelectorAll('.shot img').forEach(img => {
+        img.onload = () => {
+          const box = img.parentElement, k = Math.floor(Math.min(box.clientWidth / img.naturalWidth, box.clientHeight / img.naturalHeight));
+          if (k >= 2) img.style.width = img.naturalWidth * k + 'px';
+        };
+        img.onerror = () => { img.parentElement.innerHTML = '<div class="fail">The site did not let this picture load here. Open the page to see it.</div>'; };
+        img.parentElement.onclick = () => { const z = document.getElementById('zoom'); z.querySelector('img').src = img.src; z.classList.add('on'); };
+      });
+      const t = c.querySelector('.tintbtn');
+      if (t) t.onclick = () => c.querySelector('.shot').classList.toggle('tint');
+      grid.appendChild(c);
+    }
+    const gaps = {
+      workout: '<b>Gap: no free pixel sprites doing squats, deadlifts, push-ups or curls.</b> Only one bench press pack is free. Every wide move set is 3D and paid. Our own lifter frames (the front squat above, made by <code>tools/moodboard/animate.mjs</code>) remain the way to get our moves; the packs here are timing references.',
+      creator: '<b>Gap: no free creator has body sliders for fat and muscle</b> like ours. Free sets give skin tones, hair and outfits on one or two body shapes. The layer idea (body, then outfit, then hair, then hat) carries over; the body shapes stay ours.',
+      gym: '<b>Gap: no free, clearly licensed weight-room art.</b> OpenGameArt has no CC0 dumbbell or gym sets. The full pixel gym prop sets are paid ($2 to $7) or state no license. Our own move icons stay the best source for gym things.',
+    };
+    if (gaps[cat] && filter !== 'cc0') {
+      const g = document.createElement('div');
+      g.className = 'gap';
+      g.innerHTML = gaps[cat];
+      sec.appendChild(g);
+    }
+    main.appendChild(sec);
+  }
+}
+
+document.getElementById('filters').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#filters button').forEach(x => x.classList.toggle('on', x === b));
+  render(b.dataset.f);
+};
+document.getElementById('zoom').onclick = e => e.currentTarget.classList.remove('on');
+render('all');
+</script>
+</body>
+</html>

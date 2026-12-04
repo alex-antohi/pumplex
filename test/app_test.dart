@@ -20,6 +20,7 @@ import 'fixtures/started.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
+import 'package:gym_app/views/palette_atlas.dart';
 import 'package:gym_app/views/sprite.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
@@ -657,21 +658,53 @@ void main() {
     expect(spriteFrame(c), 'female/fat100_muscle0');
     expect(spriteCell(c), (4, 5)); // atlas column 4, row 5 (first female row)
     expect(spriteCell(const Character(fat: 50, muscle: 75)), (2, 3));
-    expect(allSpriteAssets.first, bodyAtlas);
-    expect(allSpriteAssets, contains('assets/outfits/paladin.png'));
-    expect(allSpriteAssets.where((a) => a.contains('gear')), isEmpty); // no gear (D38)
+    final images = spriteImages(const Character(), 'paladin');
+    expect(images.first, const PaletteAtlas.body('light', cell: (2, 2)));
+    // Only the class's own outfit is loaded (D173).
+    expect(images.whereType<AssetImage>().map((a) => a.assetName), ['assets/outfits/paladin.png']);
   });
 
-  test('head looks: saved, old data gets the defaults, layers pick the atlases', () {
-    const c = Character(skin: 'deep', hair: 'blonde', facialHair: 'beard');
+  test('head looks: saved, old data gets the defaults, layers pick the atlases (D171)', () {
+    const c = Character(skin: 'ebony', hair: 'lime', hairStyle: 'long', facialHair: 'goatee', beardColour: 'ginger');
     expect(Character.fromJson(c.toJson()), c);
     final old = Character.fromJson({'sex': 'male', 'height': 10, 'muscle': 20, 'fat': 30});
-    expect((old.skin, old.hair, old.facialHair), ('light', 'brown', 'none'));
+    expect((old.skin, old.hair, old.hairStyle, old.facialHair), ('light', 'brown', 'crop', 'none'));
+    // Before D171: the drawn hair stays (female: swept, now long) and 'beard' is the full beard.
+    final oldF = Character.fromJson({'sex': 'female', 'skin': 'deep', 'hair': 'blonde', 'facialHair': 'beard'});
+    expect((oldF.skin, oldF.hair, oldF.hairStyle, oldF.facialHair), ('deep', 'blonde', 'long', 'full'));
     expect(Character.fromJson({'skin': 'green', 'hair': 7}).skin, 'light'); // unknown ids fall back
-    expect(spriteLayers(const Character(), 'paladin'), [bodyAtlas, 'assets/outfits/paladin.png']);
-    expect(spriteLayers(c, 'paladin'),
-        ['assets/body/looks/body_deep_blonde.png', 'assets/body/looks/beard_blonde.png', 'assets/outfits/paladin.png']);
-    expect(allSpriteAssets, containsAll(['assets/body/looks/body_light_blonde.png', 'assets/body/looks/beard_brown.png']));
+    // The beard colour (D177): saved on its own; before D177 it is the hair colour.
+    const b = Character(hair: 'black', facialHair: 'full', beardColour: 'ginger');
+    expect(Character.fromJson(b.toJson()).beardColour, 'ginger');
+    expect(oldF.beardColour, 'blonde');
+    expect(const Character().beardColour, const Character().hair);
+    // The coloured layers are the lifter's own cell only (D173); the outfit is the whole sheet.
+    const at = (2, 2);
+    expect(spriteLayers(const Character(), 'paladin'), [
+      (image: const PaletteAtlas.body('light', cell: at), top: 0, single: true),
+      (image: const AssetImage('assets/outfits/paladin.png'), top: 0, single: false),
+      (image: const PaletteAtlas.hair('assets/body/lifter/hair_crop.png', 'brown', cell: at), top: headroomRows, single: true),
+    ]);
+    // Bottom to top: hair behind the body, body, outfit, facial hair, hair.
+    expect(spriteLayers(c, 'paladin'), [
+      (image: const PaletteAtlas.hair('assets/body/lifter/hair_long_back.png', 'lime', cell: at), top: headroomRows, single: true),
+      (image: const PaletteAtlas.body('ebony', cell: at), top: 0, single: true),
+      (image: const AssetImage('assets/outfits/paladin.png'), top: 0, single: false),
+      (image: const PaletteAtlas.hair('assets/body/lifter/face_goatee.png', 'ginger', cell: at), top: headroomRows, single: true),
+      (image: const PaletteAtlas.hair('assets/body/lifter/hair_long.png', 'lime', cell: at), top: headroomRows, single: true),
+    ]);
+    expect(const PaletteAtlas.body('ebony', cell: at), isNot(const PaletteAtlas.body('ebony', cell: (3, 2))));
+    // A layer leaves out the colour it does not use: every look is one image-cache key.
+    expect(const PaletteAtlas.body('deep'), const PaletteAtlas('assets/body/lifter/body.png', skin: 'deep'));
+    expect(const PaletteAtlas.hair('assets/body/lifter/hair_bun.png', 'pink'),
+        isNot(const PaletteAtlas('assets/body/lifter/hair_bun.png', skin: 'deep', hair: 'pink')));
+    expect(spriteImages(c, 'scrapper'),
+        containsAll([const PaletteAtlas.body('ebony', cell: at), const AssetImage('assets/outfits/scrapper.png')]));
+    // Every id has a name in both languages and a swatch row in the editor.
+    expect([skinLooks.length, hairLooks.length, hairStyleLooks.length, facialHairLooks.length],
+        [skinIds.length, hairIds.length, hairStyleIds.length, facialHairIds.length]);
+    expect([for (final l in [...skinLooks, ...hairLooks, ...hairStyleLooks, ...facialHairLooks]) l.id],
+        [...skinIds, ...hairIds, ...hairStyleIds, ...facialHairIds]);
     expect((heightMetres(0), heightMetres(100), weightKg(0), weightKg(100)), (1.5, 2.0, 50, 200));
   });
 
@@ -1066,19 +1099,39 @@ void main() {
     expect(heightRows(0).length, spriteHeight - 4);
     expect(heightRows(100).where((y) => y == 19).length, 2); // the chest row repeated
 
-    // Tap the head: the camera zooms in, the panel has skin, hair and facial hair.
+    // Tap the head: the head editor (D174, S2d of docs/moodboard/head-editor/swipe.html).
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 30);
-    expect(find.text('YOUR HEAD'), findsOneWidget);
+    expect(find.byKey(const ValueKey('head-stage')), findsOneWidget);
     expect(find.byKey(const ValueKey('head-outline')), findsNothing);
     expect(find.text('BUILD YOUR LIFTER'), findsNothing);
-    for (final k in ['look-skin-deep', 'look-hair-blonde', 'look-facial-beard']) {
-      await t.tap(find.byKey(ValueKey(k)));
-      await _frames(t, 4);
+    // The whole lifter with a ring on each part; the chips show the three picks.
+    for (final k in ['beard', 'skin', 'hair']) {
+      expect(find.byKey(ValueKey('head-ring-$k')), findsOneWidget);
+      expect(find.byKey(ValueKey('head-chip-$k')), findsOneWidget);
     }
-    final layers = t.widgetList<AtlasSprite>(find.byType(AtlasSprite)).map((a) => a.asset).toList();
-    expect(layers, containsAll(['assets/body/looks/body_deep_blonde.png', 'assets/body/looks/beard_blonde.png']));
-    await t.tap(find.text('DONE'));
+    expect(find.text('CROP'), findsOneWidget);
+    // The editor draws its own lifter, only its own cell coloured (D173).
+    final layers = t.widgetList<AtlasSprite>(find.byType(AtlasSprite)).map((a) => a.image).toList();
+    expect(layers.whereType<PaletteAtlas>().every((a) => a.cell != null), isTrue);
+    // Tap the hair, swipe: the next style, live.
+    await t.tapAt(t.getCenter(find.byKey(const ValueKey('head-ring-hair'))));
+    await _frames(t, 10);
+    // No hint text (the SWIPE tag is gone); the hair chip is open.
+    expect(find.byKey(const ValueKey('head-back')), findsOneWidget);
+    await t.dragFrom(t.getCenter(find.byKey(const ValueKey('head-stage'))), const Offset(-150, 0));
+    await _frames(t, 10);
+    expect(find.text('MOHAWK'), findsOneWidget);
+    expect(
+        t.widgetList<AtlasSprite>(find.byType(AtlasSprite)).map((a) => a.image).whereType<PaletteAtlas>().map((a) => a.asset.split('/').last),
+        contains('hair_mohawk.png'));
+    // The whole card fits on the screen: nothing scrolls.
+    final card = t.getRect(find.byKey(const ValueKey('body-card')));
+    expect(card.bottom, lessThanOrEqualTo(t.view.physicalSize.height / t.view.devicePixelRatio));
+    // BACK twice: the hair, the whole lifter, then the body card (D175).
+    await t.tap(find.byKey(const ValueKey('head-back')));
+    await _frames(t, 30);
+    await t.tap(find.byKey(const ValueKey('head-back')));
     await _frames(t, 30);
     expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
 
@@ -1172,7 +1225,7 @@ void main() {
 
     final saved = Profile.fromJson(jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>);
     expect(saved.character,
-        const Character(sex: 'female', height: 100, muscle: 100, fat: 0, skin: 'deep', hair: 'blonde', facialHair: 'beard'));
+        const Character(sex: 'female', height: 100, muscle: 100, fat: 0, hairStyle: 'mohawk')); // one swipe in the head editor
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
     // The workout is home (D49). After LET'S GO!!! no workout is started
     // (D147): HOME shows NEXT UP with START WORKOUT; no FINISH, no CANCEL.
@@ -1893,6 +1946,284 @@ void main() {
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)
   });
 
+  testWidgets('new character: the head editor fits a 360 x 780 dp phone, shadow included; no DONE, only BACK (D174, D175)', (t) async {
+    t.view.physicalSize = const Size(1080, 2340);
+    t.view.devicePixelRatio = 3.0;
+    addTearDown(t.view.reset);
+    final (store, _) = await _store();
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    final bodyCard = t.getRect(find.byKey(const ValueKey('body-card')));
+    await t.tap(find.byKey(const ValueKey('creator-head')));
+    await _frames(t, 20);
+    for (final part in [null, 'hair']) {
+      if (part != null) {
+        await t.tap(find.byKey(ValueKey('head-chip-$part')));
+        await _frames(t, 10);
+      }
+      final card = t.getRect(find.byKey(const ValueKey('body-card')));
+      expect(card.bottom + 8, lessThanOrEqualTo(780), reason: '$part: card $card');
+      // Where the body card was, and all the height down to the bottom (owner, 4 Dec 2026).
+      expect(card.top, bodyCard.top, reason: '$part');
+      expect(card.height, greaterThan(bodyCard.height), reason: '$part');
+      expect(card.bottom + 16, moreOrLessEquals(780, epsilon: 2), reason: '$part: card $card');
+      expect(find.widgetWithText(BrutalButton, 'DONE'), findsNothing);
+      for (final k in ['head-back', 'head-stage', 'head-chip-beard', 'head-chip-skin', 'head-chip-hair']) {
+        final r = t.getRect(find.byKey(ValueKey(k)));
+        expect(card.contains(r.topLeft) && card.contains(r.bottomRight - const Offset(0.01, 0.01)), isTrue, reason: '$part: $k at $r');
+      }
+      expect(find.byKey(const ValueKey('head-done')), findsNothing);
+    }
+    // The phone's back: the hair -> the whole lifter -> the setup body card, not out of the app (D175).
+    await t.binding.handlePopRoute();
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('head-stage')), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('head-stage')), findsNothing);
+    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  group('head editor, S2d chips + spotlight (D174)', () {
+    Future<LogStore> openHead(WidgetTester t) async {
+      final (store, _) = await _openApp(t);
+      await t.tap(find.byKey(const ValueKey('top-level')));
+      await _frames(t);
+      await t.tap(find.byKey(const ValueKey('creator-head')));
+      await _frames(t, 20);
+      return store;
+    }
+
+    Character me(LogStore s) => s.profile!.character;
+    final stage = find.byKey(const ValueKey('head-stage'));
+    Future<void> swipe(WidgetTester t, Offset by) async {
+      await t.dragFrom(t.getCenter(stage), by);
+      await _frames(t, 10);
+    }
+
+    Future<void> tapKey(WidgetTester t, String key, [bool at = false]) async {
+      final f = find.byKey(ValueKey(key));
+      // Rings let taps through to the lifter: tap the spot.
+      at ? await t.tapAt(t.getCenter(f)) : await t.tap(f);
+      await _frames(t, 10);
+    }
+
+    /// The open part: no tag on it, a tag on each other part.
+    void isOpen(String? part) {
+      for (final k in ['beard', 'skin', 'hair']) {
+        expect(find.byKey(ValueKey('head-tag-$k')), part == null || k == part ? findsNothing : findsOneWidget, reason: '$k tag');
+        expect(find.byKey(ValueKey('head-ring-$k')), part == null ? findsOneWidget : findsNothing, reason: '$k ring');
+      }
+      expect(find.byKey(const ValueKey('head-swipe')), findsNothing); // the owner: it looked tappable
+    }
+
+    testWidgets('tap the hair, swipe left / right: the style changes, round and round', (t) async {
+      final store = await openHead(t);
+      isOpen(null);
+      expect(me(store).hairStyle, 'crop');
+      await tapKey(t, 'head-ring-hair', true);
+      isOpen('hair');
+      await swipe(t, const Offset(-150, 0));
+      expect(me(store).hairStyle, 'mohawk');
+      expect(find.text('MOHAWK'), findsOneWidget); // the open chip: the style, then the colour
+      expect(find.text('BROWN'), findsOneWidget);
+      await swipe(t, const Offset(150, 0));
+      await swipe(t, const Offset(150, 0));
+      expect(me(store).hairStyle, 'buzz');
+      await swipe(t, const Offset(150, 0));
+      expect(me(store).hairStyle, 'pigtails'); // wraps round
+      // A short, slow drag snaps back; a tap near the right edge steps to the next style.
+      await t.timedDragFrom(t.getCenter(stage), const Offset(-30, 0), const Duration(milliseconds: 600));
+      await _frames(t, 10);
+      expect(me(store).hairStyle, 'pigtails');
+      final r = t.getRect(stage);
+      await t.tapAt(Offset(r.right - 10, r.center.dy));
+      await _frames(t, 10);
+      expect(me(store).hairStyle, 'buzz');
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('on the hair, an up / down swipe changes the colour; a slanted drag picks nothing', (t) async {
+      final store = await openHead(t);
+      await tapKey(t, 'head-chip-hair');
+      isOpen('hair');
+      await swipe(t, const Offset(0, -200));
+      expect(me(store).hair, 'ginger');
+      expect(me(store).hairStyle, 'crop');
+      await swipe(t, const Offset(0, 200));
+      await swipe(t, const Offset(0, 200));
+      expect(me(store).hair, 'black');
+      // Slanted and short: no direction yet, and not a tap either.
+      await swipe(t, const Offset(20, 18));
+      expect((me(store).hair, me(store).hairStyle), ('black', 'crop'));
+      isOpen('hair');
+      // The skin has no up / down: the swipe goes sideways.
+      await tapKey(t, 'head-chip-skin');
+      await swipe(t, const Offset(0, -200));
+      expect(me(store).hair, 'black');
+    });
+
+    testWidgets('the beard has its own colour: up / down on a beard, never following the hair (D177)', (t) async {
+      final store = await openHead(t);
+      await tapKey(t, 'head-chip-beard');
+      isOpen('beard');
+      // No beard: nothing to colour, an up swipe picks nothing.
+      while (me(store).facialHair != 'none') {
+        await swipe(t, const Offset(150, 0));
+      }
+      final colour = me(store).beardColour;
+      await swipe(t, const Offset(0, -200));
+      expect((me(store).facialHair, me(store).beardColour), ('none', colour));
+      // A beard: up / down is its colour, the hair stays.
+      await swipe(t, const Offset(-150, 0));
+      expect(me(store).facialHair, 'stubble');
+      final hair = me(store).hair;
+      await swipe(t, const Offset(0, -200));
+      final beard = me(store).beardColour;
+      expect(beard, hairIds[(hairIds.indexOf(colour) + 1) % hairIds.length]); // up is the next colour, as on the hair
+      expect(me(store).hair, hair);
+      expect(find.text(_tr('look.hair.$beard')), findsOneWidget); // the open chip: the beard, then its colour
+      // The hair colour does not move the beard.
+      await tapKey(t, 'head-tag-hair');
+      await swipe(t, const Offset(0, 200));
+      expect(me(store).hair, isNot(hair));
+      expect(me(store).beardColour, beard);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('every tag opens its part, the HAIR tag too (from the beard and from the skin)', (t) async {
+      await openHead(t);
+      // The HAIR tag sits on the hair (no circle, D180): a tap on it opens the hair.
+      await t.tapAt(t.getCenter(find.byKey(const ValueKey('head-ring-hair'))));
+      await _frames(t, 10);
+      isOpen('hair');
+      await t.tap(find.byKey(const ValueKey('head-back')));
+      await _frames(t, 20);
+      isOpen(null);
+      for (final (from, to) in [('beard', 'hair'), ('skin', 'hair'), ('hair', 'beard'), ('hair', 'skin'), ('beard', 'skin'), ('skin', 'beard')]) {
+        await tapKey(t, 'head-chip-$from');
+        isOpen(from);
+        await t.tap(find.byKey(ValueKey('head-tag-$to')), warnIfMissed: false);
+        await _frames(t, 10);
+        isOpen(to);
+      }
+    });
+
+    testWidgets('tapping the skin while on the hair moves to the skin and keeps the hair', (t) async {
+      final store = await openHead(t);
+      // In the whole view a tap on the cheek opens the skin.
+      await tapKey(t, 'head-ring-skin', true);
+      isOpen('skin');
+      await tapKey(t, 'head-chip-hair');
+      await swipe(t, const Offset(-150, 0));
+      expect(me(store).hairStyle, 'mohawk');
+      await tapKey(t, 'head-tag-skin');
+      isOpen('skin');
+      expect(me(store).hairStyle, 'mohawk');
+      await swipe(t, const Offset(-150, 0));
+      expect(me(store).skin, 'tan');
+      // BACK keeps the skin too (D175).
+      await tapKey(t, 'head-back');
+      isOpen(null);
+      expect((me(store).skin, me(store).hairStyle), ('tan', 'mohawk'));
+    });
+
+    testWidgets('BACK keeps the open part, and so does a tap on the background (D175)', (t) async {
+      final store = await openHead(t);
+      await tapKey(t, 'head-chip-beard');
+      isOpen('beard');
+      expect(find.text('NO BEARD'), findsOneWidget);
+      await swipe(t, const Offset(-150, 0));
+      await swipe(t, const Offset(-150, 0));
+      expect(me(store).facialHair, 'moustache');
+      expect(find.text('MOUSTACHE'), findsOneWidget);
+      await tapKey(t, 'head-back');
+      isOpen(null);
+      expect(me(store).facialHair, 'moustache');
+      // Keep: the empty background above the hair.
+      await tapKey(t, 'head-chip-hair');
+      await swipe(t, const Offset(-150, 0));
+      final r = t.getRect(stage);
+      await t.tapAt(Offset(r.right - 50, r.top + 40));
+      await _frames(t, 10);
+      isOpen(null);
+      expect(me(store).hairStyle, 'mohawk');
+    });
+
+    testWidgets('BACK steps back: a part, the whole lifter, then out; every change kept (D175)', (t) async {
+      final store = await openHead(t);
+      await tapKey(t, 'head-chip-hair');
+      await swipe(t, const Offset(0, -200));
+      await tapKey(t, 'head-chip-beard');
+      await swipe(t, const Offset(150, 0));
+      expect(me(store).facialHair, 'long'); // round from none
+      expect(find.byKey(const ValueKey('head-done')), findsNothing);
+      await tapKey(t, 'head-back');
+      isOpen(null);
+      await tapKey(t, 'head-back');
+      expect(stage, findsNothing);
+      expect(find.byKey(const ValueKey('head-outline')), findsOneWidget);
+      expect((me(store).hair, me(store).facialHair), ('ginger', 'long'));
+    });
+
+    testWidgets('the chips switch parts; the open chip is wide', (t) async {
+      await openHead(t);
+      final whole = t.getSize(find.byKey(const ValueKey('head-chip-skin'))).width;
+      for (final k in ['beard', 'skin', 'hair', 'beard']) {
+        await tapKey(t, 'head-chip-$k');
+        isOpen(k);
+      }
+      final open = t.getSize(find.byKey(const ValueKey('head-chip-beard'))).width;
+      final closed = t.getSize(find.byKey(const ValueKey('head-chip-skin'))).width;
+      expect(open, greaterThan(whole));
+      expect(closed, lessThan(whole));
+      expect(find.text('1/6'), findsNothing); // the beard chip is open: no count
+      await tapKey(t, 'head-chip-skin');
+      expect(find.text('1/6'), findsOneWidget); // the narrow beard chip
+    });
+  });
+
+  for (final (w, dpr) in [(1080.0, 3.0), (1080.0, 2.75), (1440.0, 3.5)]) {
+    testWidgets('the body card fits on a ${(w / dpr).round()} dp phone: sliders and head editor, shadow included (D174)',
+        (t) async {
+      await _openApp(t);
+      t.view.physicalSize = Size(w, 2340 * w / 1080);
+      t.view.devicePixelRatio = dpr;
+      await _frames(t);
+      await t.tap(find.byKey(const ValueKey('top-level')));
+      await _frames(t);
+      final screen = t.view.physicalSize.height / dpr;
+      void fits(String what) {
+        final card = t.getRect(find.byKey(const ValueKey('body-card')));
+        expect(card.bottom + 8, lessThanOrEqualTo(screen), reason: '$what: card $card, screen $screen dp');
+        for (final k in ['head-stage', 'head-chip-beard', 'head-chip-skin', 'head-chip-hair', 'head-back']) {
+          final r = t.getRect(find.byKey(ValueKey(k)));
+          expect(card.contains(r.topLeft) && card.contains(r.bottomRight - const Offset(0.01, 0.01)), isTrue, reason: '$what: $k at $r, card $card');
+        }
+      }
+
+      final sliders = t.getRect(find.byKey(const ValueKey('body-card')));
+      expect(sliders.bottom + 8, lessThanOrEqualTo(screen), reason: 'sliders: card $sliders, screen $screen dp');
+      await t.tap(find.byKey(const ValueKey('creator-head')));
+      await _frames(t, 30);
+      fits('whole lifter');
+      // The lifter view is big: about 294 x 349 dp on a 360 dp phone.
+      final stage = t.getSize(find.byKey(const ValueKey('head-stage')));
+      expect(stage.width, greaterThanOrEqualTo(290));
+      expect(stage.height, greaterThanOrEqualTo(300), reason: 'stage $stage');
+      expect(t.getSize(find.byKey(const ValueKey('head-chip-skin'))).height, greaterThanOrEqualTo(48));
+      await t.tap(find.byKey(const ValueKey('head-chip-hair')));
+      await _frames(t, 10);
+      fits('hair');
+      for (final k in ['beard', 'skin']) {
+        final tag = t.getSize(find.byKey(ValueKey('head-tag-$k')));
+        expect(tag.width >= 44 && tag.height >= 44, isTrue, reason: '$k tag $tag');
+      }
+    });
+  }
+
   testWidgets('the phone back button goes one level up in the lifter profile; on the workout it leaves the app (D105)',
       (t) async {
     // What the app asks the phone: SystemNavigator.pop = leave the app.
@@ -1913,10 +2244,18 @@ void main() {
     // The head panel is one level under the editor: back closes it first.
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t);
-    expect(find.byKey(const ValueKey('head-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('head-back')), findsOneWidget);
+    // An open part first goes back to the whole lifter, then out (D175).
+    await t.tap(find.byKey(const ValueKey('head-chip-hair')));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('head-tag-skin')), findsOneWidget);
     await t.binding.handlePopRoute();
     await _frames(t);
-    expect(find.byKey(const ValueKey('head-done')), findsNothing);
+    expect(find.byKey(const ValueKey('head-tag-skin')), findsNothing);
+    expect(find.byKey(const ValueKey('head-back')), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await _frames(t);
+    expect(find.byKey(const ValueKey('head-back')), findsNothing);
     expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
     expect(left(), isFalse);
 
@@ -2155,3 +2494,6 @@ void main() {
     expect(find.text('BACKUP LOADED.'), findsOneWidget);
   });
 }
+
+/// The i18n lookup, for tests whose WidgetTester is named t.
+String _tr(String key) => t(key);

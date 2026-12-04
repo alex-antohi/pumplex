@@ -32,7 +32,9 @@ class Character {
     this.fat = defaultFat,
     this.skin = defaultSkin,
     this.hair = defaultHair,
+    this.hairStyle = defaultHairStyle,
     this.facialHair = defaultFacialHair,
+    this.beardColour = defaultHair,
     this.name,
   });
 
@@ -43,13 +45,17 @@ class Character {
   /// body weight in kg (rules.dart); the saved value stays 0..100.
   final int height, muscle, fat;
 
-  /// Head looks (ids in rules.dart: skinIds, hairIds, facialHairIds).
-  final String skin, hair, facialHair;
+  /// Head looks (ids in rules.dart: skinIds, hairIds, hairStyleIds, facialHairIds).
+  final String skin, hair, hairStyle, facialHair;
+
+  /// The beard's colour, a hair colour id. Its own pick: it never follows the
+  /// hair (D177). A new lifter and an old save start with the hair colour.
+  final String beardColour;
   final String? name;
 
   bool get female => sex == 'female';
 
-  Character copyWith({String? sex, int? height, int? muscle, int? fat, String? skin, String? hair, String? facialHair}) =>
+  Character copyWith({String? sex, int? height, int? muscle, int? fat, String? skin, String? hair, String? hairStyle, String? facialHair, String? beardColour}) =>
       Character(
         sex: sex ?? this.sex,
         height: height ?? this.height,
@@ -57,7 +63,9 @@ class Character {
         fat: fat ?? this.fat,
         skin: skin ?? this.skin,
         hair: hair ?? this.hair,
+        hairStyle: hairStyle ?? this.hairStyle,
         facialHair: facialHair ?? this.facialHair,
+        beardColour: beardColour ?? this.beardColour,
         name: name,
       );
 
@@ -69,7 +77,9 @@ class Character {
       o.fat == fat &&
       o.skin == skin &&
       o.hair == hair &&
-      o.facialHair == facialHair;
+      o.hairStyle == hairStyle &&
+      o.facialHair == facialHair &&
+      o.beardColour == beardColour;
 
   Map<String, dynamic> toJson() => {
         'sex': sex,
@@ -78,30 +88,43 @@ class Character {
         'fat': fat,
         'skin': skin,
         'hair': hair,
+        'hairStyle': hairStyle,
         'facialHair': facialHair,
+        'beardColour': beardColour,
         if (name != null) 'name': name,
       };
 
-  /// Saved data from before the head looks gets the default looks.
-  factory Character.fromJson(Map<String, dynamic> j) => Character(
-        sex: j['sex'] == 'female' ? 'female' : 'male',
+  /// Saved data from before the head looks gets the default looks; from
+  /// before D171 it keeps the hair the atlas drew and its beard ('beard' is 'full').
+  factory Character.fromJson(Map<String, dynamic> j) {
+    final sex = j['sex'] == 'female' ? 'female' : 'male';
+    final hair = _id(_brown(j['hair']), hairIds, defaultHair);
+    return Character(
+        sex: sex,
         height: _pct(j['height'], defaultHeight),
         muscle: _pct(j['muscle'], defaultMuscle),
         fat: _pct(j['fat'], defaultFat),
         skin: _id(j['skin'], skinIds, defaultSkin),
-        hair: _id(j['hair'], hairIds, defaultHair),
-        facialHair: _id(j['facialHair'], facialHairIds, defaultFacialHair),
+        hair: hair,
+        hairStyle: _id(j['hairStyle'], hairStyleIds, oldHairStyle(sex)),
+        facialHair: j['facialHair'] == 'beard' ? 'full' : _id(j['facialHair'], facialHairIds, defaultFacialHair),
+        // Saved before D177: the beard was drawn in the hair colour.
+        beardColour: _id(_brown(j['beardColour']), hairIds, hair),
         name: j['name'] as String?,
       );
+  }
 
   @override
   bool operator ==(Object other) => other is Character && sameBody(other) && other.name == name;
 
   @override
-  int get hashCode => Object.hash(sex, height, muscle, fat, skin, hair, facialHair, name);
+  int get hashCode => Object.hash(sex, height, muscle, fat, skin, hair, hairStyle, facialHair, beardColour, name);
 }
 
 int _pct(Object? v, int fallback) => v is num ? v.toInt().clamp(0, 100) : fallback;
+
+/// Dark brown and auburn were too close to brown: saved ones are brown now (D181).
+Object? _brown(Object? v) => v == 'darkbrown' || v == 'auburn' ? 'brown' : v;
 
 String _id(Object? v, List<String> ids, String fallback) => ids.contains(v) ? v as String : fallback;
 

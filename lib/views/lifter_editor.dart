@@ -73,14 +73,17 @@ class LifterEditor extends StatelessWidget {
       Scene.create => CreateView(
           stage: stage,
           character: character,
+          classId: classId,
           buttons: false,
           onCharacter: (c) {
-            // A tap (sex, skin, hair, facial hair) saves at once; a slider
+            // A tap (sex, skin, hair, hair style, facial hair) saves at once; a slider
             // saves when it is let go.
             final tapped = c.sex != character.sex ||
                 c.skin != character.skin ||
                 c.hair != character.hair ||
-                c.facialHair != character.facialHair;
+                c.hairStyle != character.hairStyle ||
+                c.facialHair != character.facialHair ||
+                c.beardColour != character.beardColour;
             onCharacter(c);
             if (tapped) onSave();
           },
@@ -123,16 +126,21 @@ class LifterEditor extends StatelessWidget {
       children: [
         Positioned.fill(child: view),
         // The screen's own lifter (the small workout window has its own).
-        Positioned.fromRect(
+        // Hidden while the head editor draws its own (D174).
+        AnimatedPositioned.fromRect(
           rect: stage,
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeInOutCubic,
           child: IgnorePointer(
-            child: CharacterSprite(
+            child: Opacity(
+              opacity: scene == Scene.create && headOpen ? 0 : 1,
+              child: CharacterSprite(
               key: const ValueKey('edit-lifter'),
               character: character,
               classId: classId,
               pedestal: scene != Scene.area,
-              zoomHead: scene == Scene.create && headOpen,
               pixelScale: scene == Scene.area ? areaLayout(size, inset, buttons: false).scale : null,
+            ),
             ),
           ),
         ),
