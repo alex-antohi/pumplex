@@ -20,6 +20,7 @@
 // results; a long-press on a rack tool adds it to my gear or removes it.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../game/chalk.dart';
 import '../game/exercises.dart';
@@ -1289,6 +1290,23 @@ class _PartRowState extends State<_PartRow> {
 
   int get _count => widget.row.cards.length;
 
+  /// The measured height of each card; the row is as tall as the current one.
+  late List<double?> _heights = List<double?>.filled(_count, null);
+
+  void _setHeight(int i, double h) {
+    if (i >= _heights.length || _heights[i] == h) return;
+    _heights[i] = h;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void didUpdateWidget(_PartRow old) {
+    super.didUpdateWidget(old);
+    if (_heights.length != _count) _heights = List<double?>.filled(_count, null);
+  }
+
   int _indexAt(double offset) {
     if (!_controller.hasClients) return 0;
     final end = _controller.position.maxScrollExtent;
@@ -1336,6 +1354,11 @@ class _PartRowState extends State<_PartRow> {
                   if (n.metrics.axis == Axis.horizontal) _from = n.metrics.pixels;
                   return false;
                 },
+                child: AnimatedContainer(
+                key: ValueKey('chalk-row-height-$id'),
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                height: _heights[at] == null ? null : _heights[at]! + 6,
                 child: SingleChildScrollView(
                 key: ValueKey('chalk-row-strip-$id'),
                 controller: _controller,
@@ -1345,13 +1368,21 @@ class _PartRowState extends State<_PartRow> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final g in widget.row.cards)
+                    for (var i = 0; i < _count; i++)
                       Padding(
                         padding: const EdgeInsets.only(right: _gap),
-                        child: SizedBox(width: _width, child: _LootCard(store: widget.store, card: g, index: widget.index)),
+                        // Top-aligned; a card taller than the row is clipped.
+                        child: SizedBox(
+                          width: _width,
+                          child: _SizeReporter(
+                            onHeight: (h) => _setHeight(i, h),
+                            child: SizedBox(width: _width, child: _LootCard(store: widget.store, card: widget.row.cards[i], index: widget.index)),
+                          ),
+                        ),
                       ),
                   ],
                 ),
+              ),
               ),
               );
             },
@@ -1359,5 +1390,37 @@ class _PartRowState extends State<_PartRow> {
         ],
       ),
     );
+  }
+}
+
+/// Reports the height its child takes, at each layout.
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const _SizeReporter({required this.onHeight, required super.child});
+
+  final void Function(double) onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSizeReporter(onHeight);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSizeReporter r) => r.onHeight = onHeight;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  _RenderSizeReporter(this.onHeight);
+
+  void Function(double) onHeight;
+
+  @override
+  void performLayout() {
+    final c = child;
+    if (c == null) {
+      size = constraints.smallest;
+      return;
+    }
+    // The child takes its own height; a tight parent height only clips it.
+    c.layout(constraints.copyWith(minHeight: 0, maxHeight: double.infinity), parentUsesSize: true);
+    onHeight(c.size.height);
+    size = constraints.constrain(c.size);
   }
 }

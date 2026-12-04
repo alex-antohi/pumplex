@@ -288,6 +288,28 @@ void main() {
     expect(find.text('EDIT PLAN'), findsOneWidget);
   });
 
+  testWidgets('the row is as tall as its current card and follows it on a swipe', (t) async {
+    await _open(t);
+    final strip = find.byKey(const ValueKey('chalk-row-strip-legs'));
+    final box = find.byKey(const ValueKey('chalk-row-height-legs'));
+    double h() => t.getSize(box).height;
+    final n = int.parse(_pager(t, 'legs').split('/').last.trim());
+    final heights = <double>[h()];
+    for (var i = 1; i < n && i < 8; i++) {
+      await t.fling(strip, const Offset(-400, 0), 3000);
+      await _frames(t, 30);
+      heights.add(h());
+    }
+    // The row height follows the card: it is not the same for every card.
+    expect(heights.reduce((a, b) => a < b ? a : b), lessThan(heights.reduce((a, b) => a > b ? a : b)));
+    // Going back to the first card gives its height again.
+    for (var i = 1; i < heights.length; i++) {
+      await t.fling(strip, const Offset(400, 0), 3000);
+      await _frames(t, 30);
+    }
+    expect(h(), closeTo(heights.first, 0.5));
+  });
+
   testWidgets('a swipe moves exactly one card and stops with it in place', (t) async {
     await _open(t);
     final strip = find.byKey(const ValueKey('chalk-row-strip-legs'));
