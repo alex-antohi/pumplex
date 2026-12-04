@@ -70,11 +70,11 @@ void main() {
     expect(n, greaterThan(0));
     expect(find.text("WHAT'S TODAY?"), findsNothing);
     expect(dim(), findsNothing);
-    expect(_bar(t), 'PUSH DAY  0/$n');
+    expect(_bar(t), 'DAY 1  0/$n');
 
     logSet(store, store.todayIds.first);
     await _frames(t, 4);
-    expect(_bar(t), 'PUSH DAY  1/$n');
+    expect(_bar(t), 'DAY 1  1/$n');
 
     for (final id in [...store.todayIds]) {
       store.removeFromToday(id);

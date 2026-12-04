@@ -408,12 +408,6 @@ Future<void> _quest(WidgetTester t) async {
     await _tap(t, _k('plan-preset-ppl'), 20);
     await _tap(t, _k('plan-add'), 20);
     await shot(t, 'plan-4days');
-    if (await _tap(t, _k('plan-paste'), 30)) {
-      await t.enterText(_k('paste-field'), 'PUSH\nBench press 3x8\nOHP 3x10\nTriceps pushdown\nflibbertigibbet machine\nPULL\nBarbell row\nPull-ups\nDB curl\nLEGS\nSquat\nRDL\nZzzz nonsense');
-      await _frames(t, 6);
-      await _tap(t, _k('paste-read'), 20);
-      await shot(t, 'paste-preview');
-    }
   }
 
   // Empty Today with a plan: NEXT UP, other days, SIDE QUEST.

@@ -1,15 +1,14 @@
 // The PLAN sheet: the lifter's training cycle. The days (an optional kind,
-// a label only, and the moves the lifter adds), ADD DAY, and PASTE MY LIST
-// (lib/game/paste.dart). A day's ADD EXERCISE is CHALK (lib/views/chalk.dart)
+// a label only, and the moves the lifter adds), ADD DAY, and BUILD A PLAN
+// (the plan builder). A day's ADD EXERCISE is CHALK (lib/views/chalk.dart)
 // and a move's edit icon is the Today EDIT sheet (lib/views/exercise_edit.dart).
 // Used by the setup summary (GOT A PLAN?) and by Today ([editPlan]).
-
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../game/exercises.dart';
-import '../game/paste.dart';
+import '../game/chalk.dart' show fitsGear;
+import '../game/content.dart' show difficultyIndex;
 import '../game/plan.dart';
 import '../i18n.dart';
 import '../labels.dart';
@@ -17,6 +16,7 @@ import '../pumplex.dart';
 import '../store.dart';
 import 'chalk.dart' show ChalkPick, chalkWordsOfExercise, showChalkSheet;
 import 'exercise_edit.dart';
+import 'forge.dart' show ArcadeKeyboard;
 import 'workout.dart' show cardIconInk;
 
 /// Opens the PLAN sheet. [initial] (default: the store's plan) is the start.
@@ -25,7 +25,8 @@ import 'workout.dart' show cardIconInk;
 /// when the lifter removes every day (the caller turns it into
 /// `setPlan(null)`, D129); null when nothing changed. It never saves: the
 /// caller does.
-Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial, String? openDay}) async {
+Future<Plan?> showPlanSheet(BuildContext context, LogStore store,
+    {Plan? initial, String? openDay, bool autoBuild = false, String? classId, String? difficultyId}) async {
   final p = Pal.of(context);
   Plan? changed; // the last change, kept for a close without DONE
   final done = await showModalBottomSheet<Plan>(
@@ -33,7 +34,15 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store, {Plan? initial
     isScrollControlled: true,
     backgroundColor: p.bg,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
-    builder: (_) => PlanSheet(store: store, initial: initial ?? store.plan, openDay: openDay, onChanged: (plan) => changed = plan),
+    builder: (_) => PlanSheet(
+      store: store,
+      initial: initial ?? store.plan,
+      openDay: openDay,
+      autoBuild: autoBuild,
+      classId: classId,
+      difficultyId: difficultyId,
+      onChanged: (plan) => changed = plan,
+    ),
   );
   return done ?? changed;
 }
@@ -47,6 +56,9 @@ Future<void> editPlan(BuildContext context, LogStore store, {String? openDay}) a
   store.setPlan(plan.days.isEmpty ? null : plan);
 }
 
+/// The most letters in a plan day name.
+const maxDayNameLength = 16;
+
 /// The most moves a plan day holds.
 const maxDayMoves = 12;
 
@@ -59,7 +71,7 @@ String? _lastOpenDay;
 void forgetPlanOpenDay() => _lastOpenDay = null;
 
 class PlanSheet extends StatefulWidget {
-  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.onChanged});
+  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.onChanged, this.autoBuild = false, this.classId, this.difficultyId});
 
   final LogStore store;
   final Plan? initial;
@@ -67,6 +79,13 @@ class PlanSheet extends StatefulWidget {
   /// The plan day to open expanded (D149: from a HOME card); the others
   /// stay collapsed. Null: the day that was open last.
   final String? openDay;
+
+  /// Presses BUILD A PLAN once the sheet is open (BUILD ME ONE, D168).
+  final bool autoBuild;
+
+  /// The class and mode to build for, before the profile is saved (setup);
+  /// null: the profile's.
+  final String? classId, difficultyId;
 
   /// Gets the plan after each change.
   final ValueChanged<Plan>? onChanged;
@@ -92,6 +111,7 @@ class _PlanSheetState extends State<PlanSheet> {
       final want = widget.openDay ?? _lastOpenDay;
       if (d.any((x) => x.id == want)) _openId = want;
     }
+    if (widget.autoBuild) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _buildPlan() : null);
   }
 
   @override
@@ -138,19 +158,60 @@ class _PlanSheetState extends State<PlanSheet> {
         _openId = d.id;
       });
 
-  Future<void> _paste() async {
-    final p = Pal.of(context);
-    final days = await showModalBottomSheet<List<PlanDay>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: p.bg,
-      shape: Border(top: BorderSide(color: p.ink, width: 4)),
-      builder: (_) => _PasteSheet(store: widget.store),
-    );
-    if (days == null || days.isEmpty || !mounted) return;
+  /// True when the plan has something to lose: a move, or more than the
+  /// one blank day the sheet opens with.
+  bool get _hasDays => _days.length > 1 || _days.any((d) => _ids(d).isNotEmpty);
+
+  /// True when no gear tool is lit: nothing can be built.
+  bool get _noGear => widget.classId == null && widget.store.litTools.isEmpty;
+
+  /// The plan builder call (one place to change).
+  List<PlanDay> _buildDays() {
+    final classId = widget.classId ?? widget.store.profile?.classId ?? widget.store.gameClass.id;
+    final di = widget.difficultyId != null ? difficultyIndex(widget.difficultyId) : widget.store.difficulty;
+    final fits = widget.classId == null ? widget.store.fitsMyGear : (CatalogExercise e) => fitsGear(e, widget.store.myGear.lit(classId));
+    return starterCycle(classId, di, fits: fits);
+  }
+
+  /// BUILD A PLAN: the days of the plan are built now (D168). A plan with
+  /// days asks first with the shared dialog; KEEP changes nothing.
+  Future<void> _buildPlan() async {
+    if (_hasDays) {
+      final ok = await confirmRemove(context,
+          title: t('summary.planReplace'),
+          detail: t('summary.planReplaceDetail'),
+          yes: t('summary.planReplaceYes'),
+          keep: t('summary.planReplaceNo'),
+          keyPrefix: 'plan-confirm');
+      if (!ok || !mounted) return;
+    }
+    final days = _buildDays();
+    if (days.isEmpty) return;
     _edit(() {
       _days = days.take(maxPlanDays).toList();
       _openId = null;
+    });
+  }
+
+  /// The name shown for day [i]: its own name, else DAY n by place (D173).
+  String _dayName(int i, PlanDay d) => planDayLabel(d, _plan);
+
+  /// A tap on the day name: the app keyboard in a bottom sheet. OK saves; an
+  /// empty name goes back to the default.
+  Future<void> _rename(int i, PlanDay d) async {
+    final p = Pal.of(context);
+    final name = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      shape: Border(top: BorderSide(color: p.ink, width: 4)),
+      builder: (_) => _NameSheet(start: d.name?.trim() ?? ''),
+    );
+    if (name == null || !mounted) return;
+    _edit(() {
+      _days = [
+        for (final x in _days)
+          x.id != d.id ? x : PlanDay(id: x.id, kind: x.kind, name: name.isEmpty ? null : name, exercises: x.exercises),
+      ];
     });
   }
 
@@ -169,7 +230,7 @@ class _PlanSheetState extends State<PlanSheet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // YOUR PLAN, and PASTE MY LIST on its right.
+              // YOUR PLAN, and BUILD A PLAN on its right (off while a workout is open or no tool is lit).
               Row(
                 children: [
                   Tag(t('summary.planTitle'), bg: p.lime, fg: p.on, size: 18),
@@ -177,12 +238,22 @@ class _PlanSheetState extends State<PlanSheet> {
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: _Chip(key: const ValueKey('plan-paste'), label: t('summary.planPaste'), color: p.violet, onTap: _paste, compact: true, fit: true),
+                      child: _Chip(
+                        key: const ValueKey('plan-build'),
+                        label: t('summary.planBuildPlan'),
+                        color: p.violet,
+                        onTap: widget.store.started || _noGear ? null : _buildPlan,
+                        compact: true,
+                        fit: true,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
+              Text(t('summary.planNoWeekdays'),
+                  key: const ValueKey('plan-no-weekdays'), style: TextStyle(color: p.inkSoft, fontWeight: FontWeight.w800, fontSize: 13, height: 1.3)),
+              const SizedBox(height: 10),
               for (final (i, d) in _days.indexed) ...[
                 _dayRow(p, i, d),
                 const SizedBox(height: 8),
@@ -384,12 +455,33 @@ class _PlanSheetState extends State<PlanSheet> {
                       alignment: Alignment.centerLeft,
                       child: Row(
                         children: [
+                          // The name: a little translucent, with a pencil; a tap types it (D173).
                           Flexible(
-                            child: Text(planDayLabel(d, _plan).toUpperCase(),
-                                key: ValueKey('plan-label-$i'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: display(15, p.ink).copyWith(height: 1.3)),
+                            child: Semantics(
+                              button: true,
+                              label: t('today.edit'),
+                              child: Pressable(
+                                key: ValueKey('plan-name-$i'),
+                                onTap: () => _rename(i, d),
+                                child: Opacity(
+                                  opacity: 0.65,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(_dayName(i, d).toUpperCase(),
+                                            key: ValueKey('plan-label-$i'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: display(15, p.ink).copyWith(height: 1.3)),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Icon(Icons.edit, size: 14, color: p.ink),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Flexible(child: Text(n == 1 ? t('summary.planMove1') : t('summary.planMoves', {'n': n}),
@@ -453,7 +545,7 @@ class _Chip extends StatelessWidget {
 
   final String label;
   final Color color;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool wide;
 
   /// Smaller text and padding (the kind picker): the chips share a line.
@@ -462,7 +554,7 @@ class _Chip extends StatelessWidget {
   /// For screen readers: a kind chip that is picked.
   final bool? selected;
 
-  /// The label shrinks to fit a narrow place (PASTE MY LIST in the title row).
+  /// The label shrinks to fit a narrow place (BUILD A PLAN in the title row).
   final bool fit;
 
   @override
@@ -470,8 +562,11 @@ class _Chip extends StatelessWidget {
     final p = Pal.of(context);
     return Semantics(
       button: true,
+      enabled: onTap != null,
       selected: selected,
-      child: Pressable(
+      child: Opacity(
+        opacity: onTap == null ? 0.4 : 1,
+        child: Pressable(
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
@@ -494,169 +589,52 @@ class _Chip extends StatelessWidget {
         ),
         ),
       ),
+      ),
     );
   }
 }
 
-/// PASTE MY LIST: a text field, READ IT, a preview, USE THIS PLAN. Pops a
-/// list of days (with templates).
-class _PasteSheet extends StatefulWidget {
-  const _PasteSheet({required this.store});
+/// The day name sheet: the name so far and the app keyboard. OK pops the
+/// name (empty: back to the default).
+class _NameSheet extends StatefulWidget {
+  const _NameSheet({required this.start});
 
-  final LogStore store;
+  final String start;
 
   @override
-  State<_PasteSheet> createState() => _PasteSheetState();
+  State<_NameSheet> createState() => _NameSheetState();
 }
 
-class _PasteSheetState extends State<_PasteSheet> {
-  final _ctl = TextEditingController();
-  List<PastedDay>? _read;
-
-  @override
-  void dispose() {
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  /// USE THIS PLAN (D146): the shared confirm dialog asks every time (also
-  /// with an empty plan). No: this sheet stays open and nothing changes.
-  Future<void> _use(List<PlanDay> days) async {
-    final ok = await confirmRemove(context,
-        title: t('summary.planReplace'),
-        detail: t('summary.planReplaceDetail'),
-        yes: t('summary.planReplaceYes'),
-        keep: t('summary.planReplaceNo'),
-        keyPrefix: 'plan-confirm');
-    if (!ok || !mounted) return;
-    Navigator.pop(context, days);
-  }
-
-  void _readIt() => setState(() => _read = parsePlanText(_ctl.text, fits: widget.store.fitsMyGear));
-
-  List<PlanDay> _toDays(List<PastedDay> read) {
-    final out = <PlanDay>[];
-    final taken = <String>{};
-    for (final d in read) {
-      if (d.ids.isEmpty || out.length >= maxPlanDays) continue;
-      final moves = [for (final id in d.ids) if (exerciseCatalog.byId[id] != null) exerciseCatalog.byId[id]!];
-      out.add(PlanDay(
-        id: _freshId(widget.store, taken),
-        kind: dayKindOf(moves),
-        name: d.title?.toUpperCase(),
-        exercises: d.ids,
-      ));
-    }
-    return out;
-  }
+class _NameSheetState extends State<_NameSheet> {
+  late String _text = widget.start.length > maxDayNameLength ? widget.start.substring(0, maxDayNameLength) : widget.start;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final read = _read;
-    final days = read == null ? const <PlanDay>[] : _toDays(read);
-    OutlineInputBorder border(double w) =>
-        OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: p.ink, width: w));
-    final mq = MediaQuery.of(context);
-    final keyboard = mq.viewInsets.bottom;
-    // The big-sheet height (never past the screen above the keyboard); the
-    // whole sheet scrolls as one, above the keyboard.
-    return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: SizedBox(
-        key: const ValueKey('paste-sheet'),
-        height: math.min(mq.size.height * kChalkSheetFraction, mq.size.height - keyboard - mq.padding.top),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            key: const ValueKey('paste-scroll'),
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                  Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(alignment: Alignment.centerLeft, child: Tag(t('summary.planPaste'), bg: p.lime, fg: p.on, size: 18)),
-            const SizedBox(height: 12),
-            TextField(
-              key: const ValueKey('paste-field'),
-              controller: _ctl,
-              minLines: 5,
-              maxLines: 10,
-              keyboardType: TextInputType.multiline,
-              style: mono(14, p.ink),
-              onChanged: (_) {
-                if (_read != null) setState(() => _read = null);
-              },
-              decoration: InputDecoration(
-                hintText: t('summary.planPasteHint'),
-                hintStyle: mono(14, p.inkQuiet),
-                filled: true,
-                fillColor: p.panel,
-                border: border(3),
-                enabledBorder: border(3),
-                focusedBorder: border(4),
-              ),
-            ),
-            if (read != null) ...[
-              const SizedBox(height: 14),
-              if (days.isEmpty) Text(t('summary.planNothing'), key: const ValueKey('paste-nothing'), style: display(15, p.pink)),
-              for (final (i, d) in read.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    key: ValueKey('paste-day-$i'),
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text((d.title ?? t('summary.planDay', {'n': i + 1})).toUpperCase(), style: display(16, p.ink)),
-                      Text(
-                        d.ids.length == 1 ? t('summary.planFound1') : t('summary.planFound', {'n': d.ids.length}),
-                        style: mono(13, p.inkSoft),
-                      ),
-                      if (d.unmatched.isNotEmpty) ...[
-                        Shout(t('summary.planNotFound'), color: p.pink, size: 12),
-                        for (final u in d.unmatched) Text(u, style: mono(13, p.inkSoft)),
-                      ],
-                    ],
-                  ),
-                ),
-            ],
-          ],
-        ),
-                const SizedBox(height: 6),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    BrutalButton(
-                      key: const ValueKey('paste-read'),
-                      color: p.sky,
-                      onTap: _readIt,
-                      child: Text(t('summary.planRead'), textAlign: TextAlign.center),
-                    ),
-                    if (days.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      BrutalButton(
-                        key: const ValueKey('paste-use'),
-                        onTap: () => _use(days),
-                        child: Text(t('summary.planUse'), textAlign: TextAlign.center),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    BrutalButton(
-                      key: const ValueKey('paste-back'),
-                      color: p.violet,
-                      onTap: () => Navigator.pop(context),
-                      child: Text(t('nav.back'), textAlign: TextAlign.center),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            key: const ValueKey('plan-name-field'),
+            margin: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            constraints: const BoxConstraints(minHeight: 48),
+            decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 3)),
+            child: Text(_text.toUpperCase(), style: display(18, p.ink).copyWith(height: 1.3)),
           ),
-        ),
+          ArcadeKeyboard(
+            onKey: (k) => setState(() {
+              if (_text.length < maxDayNameLength) _text += k;
+            }),
+            onDelete: () => setState(() {
+              if (_text.isNotEmpty) _text = _text.substring(0, _text.length - 1);
+            }),
+            onOk: () => Navigator.pop(context, _text.trim()),
+          ),
+        ],
       ),
     );
   }

@@ -285,7 +285,7 @@ void main() {
     expect(Plan([for (var i = 0; i < 9; i++) PlanDay(id: 'd$i', kind: 'full')]).days.length, maxPlanDays);
     expect(p.newDayId(), 'd3');
     expect(planDayLabel(p.days.first), 'Chest');
-    expect(planDayLabel(p.days.last), 'LEG DAY');
+    expect(planDayLabel(p.days.last, p), 'DAY ${p.days.length}');
   });
 
   test('nextPlanDay: a trained quest day moves on; a missed week and an untrained quest do not', () async {

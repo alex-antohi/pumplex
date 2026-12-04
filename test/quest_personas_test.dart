@@ -1,4 +1,4 @@
-// Simulated users over 21 days: plan cycle, quests, paste, backup.
+// Simulated users over 21 days: plan cycle, quests, backup.
 
 import 'dart:convert';
 import 'dart:io';
@@ -8,8 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
 import 'fixtures/started.dart';
+import 'package:gym_app/game/content.dart' show difficultyIndex;
 import 'package:gym_app/game/model.dart';
-import 'package:gym_app/game/paste.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/store.dart';
@@ -101,47 +101,15 @@ void main() {
     expect(sim.day(21).nextPlanDay!.id, 'd2'); // 5 trained days: d1 d2 d1 d2 d1 -> d2
   });
 
-  test('Radu: Paladin Pain, pasted upper/lower plan, off-plan day, swap + KEEP, backup', () async {
+  test('Radu: Paladin Pain, upper/lower plan, off-plan day, swap + KEEP, backup', () async {
     final sim = await Sim.create('paladin', 'pain');
     var s = sim.s;
-    const text = '''
-Upper A
-Bench Press 4x8
-Barbell Row 4x8
-Overhead Press 3x10
-Lat Pulldown 3x10
-Bicep Curl 3x12
-Tricep Pushdown 3x12
-
-Lower A
-Back Squat 4x6
-Romanian Deadlift 3x8
-Lunges 3x10
-Leg Curl 3x12
-Calf Raise 4x15
-Plank 3x60s
-
-Upper B
-Incline Dumbbell Press 4x10
-Pull Up 4x8
-Dumbbell Shoulder Press 3x10
-Seated Cable Row 3x10
-Lateral Raise 3x15
-Hammer Curl 3x12
-
-Lower B
-Deadlift 3x5
-Front Squat 3x8
-Bulgarian Split Squat 3x10
-Hip Thrust 3x10
-Seated Calf Raise 4x15
-Hanging Leg Raise 3x12
-''';
-    final parsed = parsePlanText(text, fits: s.fitsMyGear);
-    expect(parsed.map((p) => p.title), ['Upper A', 'Lower A', 'Upper B', 'Lower B']);
-    for (final p in parsed) {
-      expect(p.unmatched, isEmpty, reason: '${p.title} ${p.unmatched}');
-      expect(p.ids.length, 6, reason: '${p.title}');
+    // The plan, built by hand: 4 days.
+    final parsed = <({String title, List<String> ids})>[];
+    for (final (title, kind) in [('Upper A', 'upper'), ('Lower A', 'lower'), ('Upper B', 'upper'), ('Lower B', 'lower')]) {
+      final ids = buildDay(kind, difficulty: difficultyIndex('pain'), fits: s.fitsMyGear);
+      expect(ids.length, greaterThanOrEqualTo(4), reason: title);
+      parsed.add((title: title, ids: ids));
     }
     s.setPlan(Plan([
       for (final (i, p) in parsed.indexed)

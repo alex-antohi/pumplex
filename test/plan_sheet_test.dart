@@ -1,4 +1,4 @@
-// The PLAN sheet (kinds, add / remove, moves by CHALK and the EDIT sheet, PASTE MY LIST) and the setup
+// The PLAN sheet (kinds, add / remove, moves by CHALK and the EDIT sheet, BUILD A PLAN) and the setup
 // summary's GOT A PLAN? choice.
 
 import 'dart:convert';
@@ -20,7 +20,8 @@ import 'package:gym_app/views/chalk.dart' show chalkWordsOfExercise;
 import 'package:gym_app/views/plan_sheet.dart';
 import 'open_chalk_helper.dart';
 import 'package:gym_app/views/exercise_edit.dart';
-import 'package:gym_app/views/forge.dart' show showForge;
+import 'package:gym_app/views/forge.dart' show ArcadeKeyboard, showForge;
+import 'fixtures/started.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -155,7 +156,7 @@ void main() {
     expect(find.text('NO PLAN'), findsNothing);
   });
 
-  testWidgets('every day can go: hint shows, DONE gives 0 days, ADD DAY and PASTE work from 0', (t) async {
+  testWidgets('every day can go: hint shows, DONE gives 0 days, ADD DAY and BUILD A PLAN work from 0', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
@@ -168,98 +169,131 @@ void main() {
     expect(find.byKey(const ValueKey('plan-day-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('plan-no-days')), findsNothing);
     await _trash(t, 'plan-remove-0');
-    await _tap(t, 'plan-paste');
-    await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
-    await _tap(t, 'paste-read');
-    await _tap(t, 'paste-use');
-    // D146: the confirm shows also with an empty plan.
-    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('plan-confirm-confirm')));
-    await _frames(t, 6);
+    await _tap(t, 'plan-build');
+    // No days: no dialog; the days are built.
+    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
     expect(find.byKey(const ValueKey('plan-day-0')), findsOneWidget);
-    await _trash(t, 'plan-remove-0');
+    for (var i = 0; i < 2; i++) {
+      await _trash(t, 'plan-remove-0');
+    }
     await _done(t);
     expect(got, isNotNull);
     expect(got!.days, isEmpty);
   });
 
-  testWidgets('paste: a 2-day text makes 2 days with templates', (t) async {
-    _phone(t);
-    final store = await _store();
-    Plan? got;
-    await _open(t, store, result: (p) => got = p);
-    await _tap(t, 'plan-paste');
-    await t.enterText(
-      find.byKey(const ValueKey('paste-field')),
-      'Push day\nBench press 3x8\nOverhead press 3x10\nxyzzy nonsense move\n\nPull day\nLat pulldown 3x10\nBicep curl 3x12\n',
-    );
-    await _tap(t, 'paste-read');
-    expect(find.descendant(of: find.byKey(const ValueKey('paste-day-0')), matching: find.text('PUSH DAY')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('paste-day-1')), matching: find.text('PULL DAY')), findsOneWidget);
-    expect(find.text('2 MOVES FOUND'), findsNWidgets(2));
-    expect(find.text('NOT FOUND:'), findsOneWidget);
-    expect(find.text('xyzzy nonsense move'), findsOneWidget);
-    await _tap(t, 'paste-use');
-    await _tap(t, 'plan-confirm-confirm');
-    expect(find.text('2 MOVES'), findsNWidgets(2));
-    await _done(t);
-    expect(got!.days, hasLength(2));
-    expect(got!.days.map((d) => d.exercises!.length), [2, 2]);
-    expect(got!.days.map((d) => d.name), ['PUSH DAY', 'PULL DAY']);
-    expect(got!.days.map((d) => d.kind), ['push', 'pull']);
-    expect(got!.days.map((d) => d.id).toSet(), hasLength(2));
-  });
+  group('BUILD A PLAN and day names (D166-D173)', () {
+    final two = Plan(const [
+      PlanDay(id: 'a', kind: 'push', exercises: ['Barbell_Squat']),
+      PlanDay(id: 'b', kind: 'pull', exercises: ['Barbell_Squat']),
+    ]);
 
-  testWidgets('paste: USE THIS PLAN asks first; NO keeps the paste sheet open and the plan as it was (D146)', (t) async {
-    _phone(t);
-    final store = await _store();
-    Plan? got;
-    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'full')]), result: (p) => got = p);
-    await _tap(t, 'plan-paste');
-    await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
-    await _tap(t, 'paste-read');
-    await _tap(t, 'paste-use');
-    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsOneWidget);
-    expect(find.text('THIS REPLACES YOUR PLAN.'), findsOneWidget);
-    await _tap(t, 'plan-confirm-cancel');
-    expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
-    expect(find.byKey(const ValueKey('paste-sheet')), findsOneWidget);
-    expect(find.byKey(const ValueKey('paste-use')), findsOneWidget);
-    await _tap(t, 'paste-use');
-    await _tap(t, 'plan-confirm-confirm');
-    expect(find.byKey(const ValueKey('paste-sheet')), findsNothing);
-    await _done(t);
-    expect(got!.days, hasLength(1));
-    expect(got!.days.first.name, 'PUSH DAY');
-  });
+    testWidgets('BUILD A PLAN is in the title row, no paste chip; the weekdays line shows', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store, initial: two);
+      expect(find.byKey(const ValueKey('plan-paste')), findsNothing);
+      expect(find.text('PASTE MY LIST'), findsNothing);
+      final build = find.byKey(const ValueKey('plan-build'));
+      expect(build, findsOneWidget);
+      expect(find.descendant(of: build, matching: find.text('BUILD A PLAN')), findsOneWidget);
+      expect((t.getCenter(build).dy - t.getCenter(find.text('YOUR PLAN')).dy).abs(), lessThan(1));
+      expect(find.text('NO WEEKDAYS. TRAIN AS OFTEN AS YOU CAN.'), findsOneWidget);
+    });
 
-  testWidgets('paste: BACK closes the paste sheet, the unsaved changes stay (D146)', (t) async {
-    _phone(t);
-    final store = await _store();
-    Plan? got;
-    await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'full')]), result: (p) => got = p);
-    await _tap(t, 'plan-add');
-    await _tap(t, 'plan-paste');
-    await t.enterText(find.byKey(const ValueKey('paste-field')), 'Push day\nBench press 3x8\n');
-    await _tap(t, 'paste-read');
-    await _tap(t, 'paste-back');
-    expect(find.byKey(const ValueKey('paste-sheet')), findsNothing);
-    expect(find.byKey(const ValueKey('plan-day-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('plan-day-2')), findsNothing);
-    await _done(t);
-    expect(got!.days, hasLength(2));
-    expect(got!.days.first.kind, 'full');
-  });
+    testWidgets('with days: the dialog asks; KEEP keeps them; REPLACE builds days', (t) async {
+      _phone(t);
+      final store = await _store();
+      Plan? got;
+      await _open(t, store, initial: two, result: (p) => got = p);
+      await _tap(t, 'plan-build');
+      expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsOneWidget);
+      expect(find.text('REPLACE YOUR PLAN?'), findsOneWidget);
+      expect(find.text('ALL DAYS GO.'), findsOneWidget);
+      await _tap(t, 'plan-confirm-cancel');
+      expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
+      expect([for (final d in (store.plan ?? two).days) d.id], ['a', 'b']);
+      expect(find.byKey(const ValueKey('plan-day-1')), findsOneWidget);
+      await _tap(t, 'plan-build');
+      await _tap(t, 'plan-confirm-confirm');
+      await _done(t);
+      final want = starterCycle('paladin', difficultyIndex('sweat'), fits: store.fitsMyGear);
+      expect([for (final d in got!.days) d.exercises], [for (final d in want) d.exercises]);
+      expect(got!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
+    });
 
-  testWidgets('paste: READ IT with random text still says nothing was found', (t) async {
-    _phone(t);
-    final store = await _store();
-    await _open(t, store);
-    await _tap(t, 'plan-paste');
-    await t.enterText(find.byKey(const ValueKey('paste-field')), 'qwerty zxcvb\nasdfgh\n');
-    await _tap(t, 'paste-read');
-    expect(find.byKey(const ValueKey('paste-nothing')), findsOneWidget);
-    expect(find.byKey(const ValueKey('paste-use')), findsNothing);
+    testWidgets('with no days: no dialog, the days are built', (t) async {
+      _phone(t);
+      final store = await _store();
+      Plan? got;
+      await _open(t, store, result: (p) => got = p);
+      await _tap(t, 'plan-build');
+      expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
+      await _done(t);
+      expect(got!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
+      expect(got!.days.length, greaterThanOrEqualTo(2));
+    });
+
+    testWidgets('autoBuild presses BUILD A PLAN at once', (t) async {
+      _phone(t);
+      final store = await _store();
+      await t.pumpWidget(MaterialApp(
+        theme: pumplexTheme(Brightness.light),
+        home: Scaffold(body: PlanSheet(store: store, initial: Plan(const []), autoBuild: true)),
+      ));
+      await _frames(t, 6);
+      expect(find.byKey(const ValueKey('plan-day-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
+    });
+
+    testWidgets('BUILD A PLAN is off while a workout is open', (t) async {
+      _phone(t);
+      final store = await _store();
+      startWorkout(store, ['Barbell_Squat']);
+      expect(store.started, isTrue);
+      await _open(t, store, initial: two);
+      await t.tap(find.byKey(const ValueKey('plan-build')), warnIfMissed: false);
+      await _frames(t, 6);
+      expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
+      expect(find.byKey(const ValueKey('plan-day-1')), findsOneWidget);
+      expect(t.widget<Opacity>(find.descendant(of: find.byKey(const ValueKey('plan-build')), matching: find.byType(Opacity)).first).opacity, lessThan(1));
+    });
+
+    testWidgets('a day with no name shows DAY n by place', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store, initial: two);
+      expect(find.byKey(const ValueKey('plan-label-0')), findsOneWidget);
+      expect(t.widget<Text>(find.byKey(const ValueKey('plan-label-0'))).data, 'DAY 1');
+      expect(t.widget<Text>(find.byKey(const ValueKey('plan-label-1'))).data, 'DAY 2');
+    });
+
+    testWidgets('a tap on the name opens the app keyboard; OK saves; empty goes back to DAY n', (t) async {
+      _phone(t);
+      final store = await _store();
+      Plan? got;
+      await _open(t, store, initial: two, result: (p) => got = p);
+      await _tap(t, 'plan-name-0');
+      expect(find.byType(ArcadeKeyboard), findsOneWidget);
+      for (final k in ['A', 'B']) {
+        await t.tap(find.byKey(ValueKey('key-$k')));
+        await _frames(t, 2);
+      }
+      await t.tap(find.byKey(const ValueKey('key-ok')));
+      await _frames(t, 12);
+      expect(find.byType(ArcadeKeyboard), findsNothing);
+      expect(t.widget<Text>(find.byKey(const ValueKey('plan-label-0'))).data, 'AB');
+      // Empty: back to the default.
+      await _tap(t, 'plan-name-0');
+      for (var i = 0; i < 2; i++) {
+        await t.tap(find.byKey(const ValueKey('key-del')));
+        await _frames(t, 2);
+      }
+      await t.tap(find.byKey(const ValueKey('key-ok')));
+      await _frames(t, 12);
+      expect(t.widget<Text>(find.byKey(const ValueKey('plan-label-0'))).data, 'DAY 1');
+      await _done(t);
+      expect(got!.days.first.name, isNull);
+    });
   });
 
   testWidgets('openDay: only that day shows its moves, the others are collapsed (D149)', (t) async {
@@ -589,17 +623,17 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D1
   group('PLAN sheet rows and height', () {
     double centreY(WidgetTester t, String key) => t.getCenter(find.byKey(ValueKey(key))).dy;
 
-    testWidgets('no NO PLAN; PASTE MY LIST on the YOUR PLAN row; the count on the title row', (t) async {
+    testWidgets('no NO PLAN; BUILD A PLAN on the YOUR PLAN row; the count on the title row', (t) async {
       _phone(t);
       final store = await _store();
       await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: ['Barbell_Squat', 'Barbell_Deadlift'])]));
       expect(find.byKey(const ValueKey('plan-none')), findsNothing);
       final tag = find.text('YOUR PLAN');
       expect(tag, findsOneWidget);
-      final paste = find.byKey(const ValueKey('plan-paste'));
-      expect((t.getCenter(paste).dy - t.getCenter(tag).dy).abs(), lessThan(1));
-      expect(t.getSize(paste).height, greaterThanOrEqualTo(44));
-      expect(t.getTopLeft(paste).dy, lessThan(t.getTopLeft(find.byKey(const ValueKey('plan-day-0'))).dy));
+      final build = find.byKey(const ValueKey('plan-build'));
+      expect((t.getCenter(build).dy - t.getCenter(tag).dy).abs(), lessThan(1));
+      expect(t.getSize(build).height, greaterThanOrEqualTo(44));
+      expect(t.getTopLeft(build).dy, lessThan(t.getTopLeft(find.byKey(const ValueKey('plan-day-0'))).dy));
       expect((centreY(t, 'plan-count-0') - centreY(t, 'plan-label-0')).abs(), lessThan(2));
       expect(find.text('2 MOVES'), findsOneWidget);
     });
@@ -637,10 +671,6 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D1
       final store = await _store();
       await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', exercises: [])]));
       final plan = t.getSize(find.byKey(const ValueKey('plan-sheet'))).height;
-      await _tap(t, 'plan-paste');
-      final paste = t.getSize(find.byKey(const ValueKey('paste-sheet'))).height;
-      Navigator.of(t.element(find.byKey(const ValueKey('paste-sheet')))).pop();
-      await _frames(t, 12);
       await _tap(t, 'plan-kind-0');
       await _tap(t, 'plan-add-move-0');
       final chalk = t.getSize(find.byKey(const ValueKey('chalk-sheet'))).height;
@@ -652,7 +682,6 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D1
       final forge = t.getSize(find.byKey(const ValueKey('forge-sheet'))).height;
       expect((chalk - plan).abs(), lessThan(1));
       expect((forge - plan).abs(), lessThan(1));
-      expect((paste - plan).abs(), lessThan(1));
       expect(t.takeException(), isNull);
     });
 
@@ -662,12 +691,10 @@ testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D1
       final store = await _store();
       await _open(t, store, scale: 1.6, initial: Plan(starterCycle('paladin', 5)));
       expect(t.takeException(), isNull);
-      final paste = find.byKey(const ValueKey('plan-paste'));
-      expect(t.getSize(paste).height, greaterThanOrEqualTo(44));
-      expect(t.getTopRight(paste).dx, lessThanOrEqualTo(360));
+      final build = find.byKey(const ValueKey('plan-build'));
+      expect(t.getSize(build).height, greaterThanOrEqualTo(44));
+      expect(t.getTopRight(build).dx, lessThanOrEqualTo(360));
       await _tap(t, 'plan-day-edit-0');
-      expect(t.takeException(), isNull);
-      await _tap(t, 'plan-paste');
       expect(t.takeException(), isNull);
     });
   });

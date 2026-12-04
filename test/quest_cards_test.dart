@@ -77,7 +77,7 @@ void main() {
     final store = await open(t, past: true);
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
     expect(_kicker(t), 'NEXT UP');
-    expect(find.text('PUSH DAY'), findsWidgets);
+    expect(find.text('DAY 1'), findsWidgets);
     expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('quest-accept'))).height, greaterThanOrEqualTo(44));
     await _next(t);
