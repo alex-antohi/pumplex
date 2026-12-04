@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HOME WITH NO PLAN AND DAY NAMES (MOCKUP)</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+ h1 { font-family:var(--display); font-weight:400; letter-spacing:1.5px; font-size:30px; color:var(--chalk); text-transform:uppercase; }
+ p.sub { font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:1px; color:var(--muted); margin:6px 0 20px; text-transform:uppercase; }
+ .board { display:flex; gap:28px; align-items:flex-start; width:max-content; }
+ .cell { width:360px; }
+ .num { font:700 12px var(--mono); color:var(--lime); margin-bottom:6px; }
+ .cap { margin-top:10px; font:700 12px/1.5 var(--mono); color:var(--chalk); letter-spacing:.5px; text-transform:uppercase; }
+ .mark { position:absolute; width:26px; height:26px; border-radius:50%; background:var(--pink); color:var(--on); border:3px solid var(--chalk); font-family:var(--display); font-size:15px; line-height:20px; text-align:center; z-index:5; }
+
+ /* HOME cards */
+ .htitle { padding:16px 16px 6px; }
+ .qc { margin:14px 20px 0 16px; background:var(--panel); border:4px solid var(--chalk); box-shadow:8px 8px 0 var(--muted); padding:12px 14px 14px; }
+ .qc .top { display:flex; justify-content:space-between; align-items:center; min-height:30px; }
+ .qc .tag2 { display:inline-block; background:var(--orange); color:var(--on); font-family:var(--display); font-size:13px; letter-spacing:1px; padding:5px 8px 2px; transform:rotate(-2deg); }
+ .qc .tag2.pk { background:var(--pink); }
+ .qc .title { font-family:var(--display); font-size:28px; line-height:1.1; letter-spacing:1px; color:var(--chalk); text-shadow:3px 3px 0 var(--orange); margin-top:4px; }
+ .qc .title.pk { text-shadow:3px 3px 0 var(--pink); }
+ .qc .note { font:700 11.5px/1.4 var(--mono); color:var(--chalk); margin:6px 0 12px; text-transform:none; letter-spacing:0; }
+ .qc .btn { min-height:44px; }
+
+ /* plan screen */
+ .sheet { top:66px; }
+ .sheet-head { padding:8px 16px 8px 14px; }
+ .bp { min-height:40px; font-size:17px; margin-right:4px; }
+ .cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:2px 16px 10px 14px; }
+ .gc { height:62px; background:var(--panel2); border:3px solid var(--chalk); padding:5px 8px 0 10px; min-width:0; }
+ .gt { display:flex; justify-content:space-between; align-items:center; font-family:var(--display); font-size:19px; letter-spacing:2px; color:var(--chalk); line-height:24px; }
+ .cv { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:3; }
+ .gb { display:flex; gap:6px; align-items:center; height:26px; margin-top:2px; }
+ .mt { width:24px; height:24px; background:#fff; display:grid; place-items:center; }
+ .mt img { width:20px; height:20px; image-rendering:pixelated; }
+ .fv { font-family:var(--display); font-size:18px; color:var(--muted); }
+ .line { margin:0 14px 8px; font:700 10.5px/1.3 var(--mono); letter-spacing:.3px; color:var(--chalk); white-space:nowrap; }
+ .day-head .name { font-size:18px; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
+ .day-head .nt { opacity:.65; }
+ .pen { width:13px; height:13px; fill:none; stroke:var(--muted); stroke-width:2.5; stroke-linecap:square; opacity:.65; flex:none; }
+ .day-head .count { white-space:nowrap; }
+ .day-head .ico { margin-left:9px; }
+ .edit { display:flex; align-items:center; height:40px; width:150px; padding:0 10px; background:var(--bg); border:3px solid var(--lime); box-shadow:3px 3px 0 var(--lime); font-family:var(--display); font-size:22px; letter-spacing:1px; color:var(--chalk); }
+ .edit .caret { width:3px; height:24px; background:var(--lime); margin-left:3px; }
+
+ /* ArcadeKeyboard (lib/views/forge.dart) */
+ .kb { position:absolute; left:0; right:0; bottom:0; background:var(--night); border-top:4px solid var(--chalk); padding:6px 4px 8px; }
+ .kb .r { display:flex; }
+ .kb .k { flex:1; margin:2px; height:40px; display:flex; align-items:center; justify-content:center; background:var(--panel); border:2px solid var(--chalk); font-family:var(--display); font-size:16px; color:var(--chalk); }
+ .kb .k.del { flex:2; background:var(--orange); color:var(--on); }
+ .kb .k.sp { flex:5; }
+ .kb .k.ok { flex:2; background:var(--lime); color:var(--on); }
+</style></head>
+<body class="kit-page">
+<svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 21V4M5 11l7-7 7 7"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></symbol>
+ <symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3l4 4L9 19zM14 6l4 4"/></symbol>
+ <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v8M14 10v8"/></symbol>
+ <symbol id="cdown" viewBox="0 0 24 24"><path d="M4 8l8 8 8-8"/></symbol>
+</defs></svg>
+<h1>HOME WITH NO PLAN AND DAY NAMES (MOCKUP)</h1>
+<p class="sub">SAMPLE DATA: SCRAPPER, SOFA.</p>
+<div class="board">
+
+<div class="cell"><div class="num">1 · HOME, NO PLAN</div>
+<div class="phone plain"><div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead"></span></div><div class="appbar-rule"></div>
+ <div class="htitle"><span class="screen-title" style="font-size:24px">WHAT'S TODAY?</span></div>
+ <div class="qc"><div class="top"><span class="tag2">NO PLAN</span></div><div class="title">FREE WORKOUT</div><div class="note">Pick each exercise yourself.</div><div class="btn orange wide">ADD EXERCISE</div></div>
+ <div class="qc" style="position:relative"><div class="top"><span class="tag2 pk">NO PLAN</span></div><div class="title pk">MAKE A PLAN</div><div style="height:12px"></div><div class="btn pink wide">MAKE A PLAN</div><span class="mark" style="right:-12px;top:-14px">1</span></div>
+</div>
+<div class="cap">D172: UNDER THE FREE WORKOUT CARD THERE IS A SECOND CARD IN THE SAME STYLE. TAP 1: MAKE A PLAN OPENS THE PLAN SCREEN.</div></div>
+
+<div class="cell"><div class="num">2 · PLAN SCREEN, DAY NAME TAPPED</div>
+<div class="phone plain"><div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead"></span></div><div class="appbar-rule"></div>
+ <div class="sheet"><div class="sheet-head"><span class="sticker" style="font-size:21px">YOUR PLAN</span><div class="btn small violet bp">BUILD A PLAN</div></div>
+ <div class="cards"><div class="gc"><div class="gt"><span>GEAR</span><svg class="cv" viewBox="0 0 24 24"><use href="#cdown"/></svg></div><div class="gb"><span class="mt"><img src="../../../assets/icons/tools/bodyweight.png" alt=""></span><span class="mt"><img src="../../../assets/icons/tools/rings.png" alt=""></span></div></div><div class="gc"><div class="gt"><span>FOCUS</span><svg class="cv" viewBox="0 0 24 24"><use href="#cdown"/></svg></div><div class="gb"><span class="fv">NONE</span></div></div></div>
+ <div class="line">NO WEEKDAYS. TRAIN AS OFTEN AS YOU CAN.</div>
+ <div class="day collapsed" style="height:46px"><div class="day-head"><span class="name"><span class="nt">DAY 1</span><svg class="pen" viewBox="0 0 24 24"><use href="#pencil"/></svg></span><span class="count">4 MOVES</span><span class="sp"></span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div></div>
+ <div class="day collapsed" style="height:50px;border-color:var(--lime)"><div class="day-head" style="height:44px"><div class="edit">DAY 2<span class="caret"></span></div><span class="sp"></span><svg class="ico"><use href="#up"/></svg><svg class="ico"><use href="#down"/></svg><svg class="ico"><use href="#pencil"/></svg><svg class="ico"><use href="#trash"/></svg></div></div>
+ </div>
+ <div class="kb">
+  <div class="r"><span class="k">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Y</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span></div>
+  <div class="r" style="padding:0 10px"><span class="k">A</span><span class="k">S</span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k">K</span><span class="k">L</span></div>
+  <div class="r" style="padding:0 20px"><span class="k">Z</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span></div>
+  <div class="r" style="padding:0 30px"><span class="k">Ă</span><span class="k">Â</span><span class="k">Î</span><span class="k">Ș</span><span class="k">Ț</span></div>
+  <div class="r"><span class="k del">DEL</span><span class="k sp">SPACE</span><span class="k ok">OK</span></div>
+ </div>
+</div>
+<div class="cap">D173: A TAP ON A DAY NAME OPENS THE APP KEYBOARD (FORGE ARCADEKEYBOARD). THE FIELD SHOWS DAY 2 BEING EDITED. OK SAVES. AN EMPTY NAME GOES BACK TO DAY 2.</div></div>
+
+</div></body></html>

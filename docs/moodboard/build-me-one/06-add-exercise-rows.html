@@ -20,8 +20,7 @@
  .prow { flex:none; padding-bottom:16px; }
  .rhead { display:flex; align-items:baseline; gap:10px; padding:0 16px 0 14px; height:28px; }
  .rhead .pn { font-family:var(--display); font-size:22px; letter-spacing:1.5px; color:var(--chalk); }
- .rhead .ct { font:700 11px var(--mono); letter-spacing:1px; color:var(--muted); }
- .rhead .pg { margin-left:auto; font:700 12px var(--mono); letter-spacing:1px; color:var(--sky); }
+ .rhead .pg { font:700 12px var(--mono); letter-spacing:1px; color:var(--sky); }
  .strip { display:flex; gap:10px; padding:8px 0 8px 14px; overflow:hidden; }
  .mc { position:relative; flex:none; width:300px; align-self:flex-start; background:var(--panel); border:3px solid var(--chalk); box-shadow:5px 5px 0 var(--muted); padding:8px 12px 12px; }
  .mc.inday { border-color:var(--lime); }
@@ -65,7 +64,7 @@ function card(n,o={}){
   return h+'</div>';
 }
 function row(r){
-  return '<div class="prow"><div class="rhead"><span class="pn">'+r.p+'</span><span class="ct">'+r.n+' MOVES</span><span class="pg">'+r.pg+'</span></div><div class="strip">'+r.cards+'</div></div>';
+  return '<div class="prow"><div class="rhead"><span class="pn">'+r.p+'</span><span class="pg">'+r.pg+'</span></div><div class="strip">'+r.cards+'</div></div>';
 }
 function phone(num, cap, rows, extra){
   return '<div class="cell"><div class="num">'+num+'</div><div class="phone plain"><div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead"></span></div><div class="appbar-rule"></div>'
@@ -78,7 +77,7 @@ const core1 = {p:'CORE',n:20,pg:'1 / 20',cards:'<div class="cut">'+card('CRUNCH'
 document.getElementById('board').innerHTML =
  phone('1 · OPEN','ARMS ROW: PUSH-UP CARD, DIP PEEKS AT THE RIGHT. THE ROW SWIPES SIDEWAYS, THE LIST SCROLLS DOWN. TAP ADD TO DAY ON PUSH-UP.',
   [{p:'ARMS',n:6,pg:'1 / 6',cards:card('PUSH-UP',{mark:1})+card('DIP')}, core1]) +
- phone('2 · SWIPED TO CARD 2','ARMS ROW SWIPED: DIP CARD, PAGER 2 / 6. DEAD HANG PEEKS AT THE RIGHT.',
+ phone('2 · SWIPED TO CARD 2','ARMS ROW SWIPED: DIP CARD, PLACE 2 / 6. DEAD HANG PEEKS AT THE RIGHT.',
   [{p:'ARMS',n:6,pg:'2 / 6',cards:card('DIP')+card('DEAD HANG')}, core1]) +
  phone('3 · SCROLLED DOWN','CORE ROW: CRUNCH IS IN THE DAY, PLANK PEEKS AT THE RIGHT. END OF THE LIST, THEN DONE.',
   [{p:'CORE',n:20,pg:'1 / 20',cards:card('CRUNCH',{inday:1})+card('PLANK')}],'<div class="end">END OF LIST</div>');

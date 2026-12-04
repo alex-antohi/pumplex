@@ -4,7 +4,7 @@ A proposal only. Nothing is built, and no decision is added yet. The owner answe
 
 - The owner's request: [debate/BRIEF.md](debate/BRIEF.md).
 - The debate: three Fable advisors (UX designer, strength coach, rules keeper), two rounds: [debate/](debate/).
-- Mockups (current, section 9): [05-plan-cards.html](05-plan-cards.html) (YOUR PLAN with the GEAR and FOCUS cards) and [06-add-exercise-rows.html](06-add-exercise-rows.html) (the grouped ADD EXERCISE rows). Older: [03-plan-strip.html](03-plan-strip.html) and [04-build-and-suggest.html](04-build-and-suggest.html) (section 8), [01-setup-build.html](01-setup-build.html) and [02-make-another.html](02-make-another.html) (section 2). All built on [kit.css](kit.css) (the real app colours, fonts and controls).
+- Mockups (current, sections 9-11): [05-plan-cards.html](05-plan-cards.html) (YOUR PLAN with the GEAR and FOCUS cards, DAY n names), [06-add-exercise-rows.html](06-add-exercise-rows.html) (the grouped ADD EXERCISE rows) and [07-home-and-day-names.html](07-home-and-day-names.html) (HOME with MAKE A PLAN, the day-name keyboard). Older: [03-plan-strip.html](03-plan-strip.html) and [04-build-and-suggest.html](04-build-and-suggest.html) (section 8), [01-setup-build.html](01-setup-build.html) and [02-make-another.html](02-make-another.html) (section 2). All built on [kit.css](kit.css) (the real app colours, fonts and controls).
 
 ## 1. What the advisors agree on
 
