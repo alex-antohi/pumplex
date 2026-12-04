@@ -394,8 +394,8 @@ const chalkRowOrder = ['legs', 'chest', 'back', 'shoulders', 'core', 'arms'];
 const chalkWholeBodyIds = ['jump', 'carry', 'cardio'];
 
 /// One row of the grouped screen: a body part or a WHOLE BODY word and
-/// its [cards], one per move. A card holds only the variants of this part
-/// that use a lit tool.
+/// its [cards], one per move. A card holds all its variants that use a lit
+/// tool (D184) and opens on the rack default among the variants of this part.
 class ChalkRowData {
   const ChalkRowData(this.id, this.cards);
 
@@ -426,11 +426,13 @@ List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit
     final words = [chalkWholeBodyIds.contains(id) ? 'pattern.$id' : 'body.$id'];
     final cards = <ExerciseGroup>[];
     for (final g in all) {
-      final keep = [
-        for (final e in g.variants)
-          if (!e.made && fitsGear(e, lit) && words.any((w) => index.words[e.id]?.contains(w) ?? false)) e,
-      ];
-      if (keep.isNotEmpty) cards.add(g.only(keep));
+      final fit = [for (final e in g.variants) if (!e.made && fitsGear(e, lit)) e];
+      final part = [for (final e in fit) if (words.any((w) => index.words[e.id]?.contains(w) ?? false)) e];
+      if (part.isEmpty) continue;
+      // D184: the full card (all variants that fit the gear), opened on the
+      // rack default among the variants of this part.
+      final home = rackDefault(g.only(part), lit);
+      cards.add(g.only([home, for (final e in fit) if (e != home) e]));
     }
     if (cards.isNotEmpty) out.add(ChalkRowData(id, cards));
   }
