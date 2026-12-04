@@ -95,7 +95,8 @@ CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required 
 
 /// The move of a pattern (D169): the most common move not in [used] whose
 /// variant is not HARD for the mode; else the first one at most one step
-/// HARD (score <= mode + 2); else null (the slot is left out). [pattern]
+/// HARD (score <= mode + 2), when it is common (rank <= 60: a niche move
+/// that is not HARD does not beat it); else null (the slot is left out). [pattern]
 /// null: any pattern. [part]: only variants that train that body part.
 /// Returns the variant and its move.
 (CatalogExercise, ExerciseGroup)? _pick(List<ExerciseGroup> pool, String? pattern, Set<String> used,
@@ -110,6 +111,8 @@ CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required 
     final v = dayVariant(g, difficulty: difficulty, fits: f);
     if (v == null || (reject != null && reject(v, g))) continue;
     if (!isHardFor(v, difficulty)) return (v, g);
+    // A common move one step HARD beats a niche move (rank > 60) that is not HARD.
+    if (soft != null && g.rank > 60) break;
     if (soft == null && (v.score ?? 0) <= difficulty.clamp(0, 5) + 2) soft = (v, g);
   }
   return soft;
@@ -178,6 +181,11 @@ List<String> buildFromPatterns(List<String> patterns,
         final alt = _pickSwap(pool, p == 'flex' ? 'antiext' : 'flex', used, shunned, difficulty: difficulty, fits: fits);
         if (alt != null && !isHardFor(alt.$1, difficulty)) m = alt;
       }
+      // A vertical pull that is missing or a HARD niche drill gives way to a row.
+      if (p == 'vpull' && (m == null || (m.$2.rank > 60 && isHardFor(m.$1, difficulty)))) {
+        final alt = _pickSwap(pool, 'hpull', used, shunned, difficulty: difficulty, fits: fits);
+        if (alt != null) m = alt;
+      }
       if (m == null) continue;
       used.add(m.$2.key);
       out.add(m.$1.id);
@@ -225,7 +233,13 @@ const focusPatterns = <String, List<String>>{
   'back': ['hpull', 'vpull', 'rear'],
   'shoulders': ['raise', 'vpush', 'rear'],
   'legs': ['single', 'hamcurl', 'calves', 'squat', 'hinge'],
+  'jump': ['plyo', 'power'],
+  'carry': ['carry'],
+  'cardio': ['cardio'],
 };
+
+/// Whole-body focus words (D178): patterns, not body parts.
+const planWholeBodyWords = ['jump', 'carry', 'cardio'];
 
 /// The focus move of [part] for a [day]: the part's patterns, the one the
 /// day has least first; no move of the same pattern and muscle as a move
@@ -241,7 +255,7 @@ const focusPatterns = <String, List<String>>{
   bool dup(CatalogExercise v, ExerciseGroup g) => moves.any((m) => m.pattern == g.pattern && m.muscle == v.muscle);
   for (final reject in <bool Function(CatalogExercise, ExerciseGroup)?>[dup, null]) {
     for (final p in pats) {
-      final m = _pickSwap(pool, p, used, shun, difficulty: difficulty, fits: fits, part: part, reject: reject);
+      final m = _pickSwap(pool, p, used, shun, difficulty: difficulty, fits: fits, part: bodyPartById(part) == null ? null : part, reject: reject);
       if (m != null) return m;
     }
   }
@@ -264,7 +278,10 @@ List<PlanDay> buildPlan(
   final kinds = cycleKinds(classId, difficulty);
   final keep = difficulty <= 2 ? 1 : 2;
   final cat = exerciseCatalog;
-  final parts = [for (final b in bodyParts) if (focus.contains(b.id)) b.id];
+  final parts = [
+    for (final b in bodyParts) if (focus.contains(b.id)) b.id,
+    for (final w in planWholeBodyWords) if (focus.contains(w)) w,
+  ];
   final pool = parts.isEmpty ? const <ExerciseGroup>[] : _pool(cat);
   final days = <List<String>>[];
   // P10: the moves of the earlier days after their first K are shunned in

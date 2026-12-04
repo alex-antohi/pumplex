@@ -214,6 +214,8 @@ const FIX = {
   // A trap bar is a barbell; a back extension bench is gym gear (a machine).
   Trap_Bar_Deadlift: { equipment: 'barbell' }, Hyperextensions_Back_Extensions: { equipment: 'machine' },
   One_Arm_Floor_Press: { equipment: 'dumbbell' }, Cable_Hip_Adduction: { primaryMuscles: ['adductors'] },
+  // A squeeze press is a chest move (round 6, Q7), not the old Close-Grip triceps press.
+  'Close-Grip_Dumbbell_Press': { primaryMuscles: ['chest'] },
   // A glute-ham bench is gym gear, not only powerlifting. The lift is a
   // bodyweight lift on the GHD (owner, Q6: its own card).
   Glute_Ham_Raise: { category: 'strength', equipment: 'body only' },
@@ -694,7 +696,7 @@ const GRID = [
 const CARDS = {
   'Bench Press': {
     score: 3, // the barbell bench press: a staple, but a loaded bar over the chest
-    change: { 'Smith Machine': -1, Squeeze: -1, 'One Arm': 1, 'load.Bands': 1, Chains: 1 },
+    change: { 'Smith Machine': -1, 'One Arm': 1, 'load.Bands': 1, Chains: 1 },
     none: { load: 'Straight Weight' },
     tools: {
       Barbell: {
