@@ -16,6 +16,14 @@
  .back { display:flex; align-items:center; gap:8px; font-family:var(--display); font-size:17px; letter-spacing:2px; color:var(--chalk); }
  .back svg { width:10px; height:16px; }
  .line { flex:none; padding:0 16px 4px; font:700 11px/1.3 var(--mono); letter-spacing:1px; color:var(--muted); }
+ .cards { flex:none; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:2px 16px 10px 14px; }
+ .gc { height:62px; background:var(--panel2); border:3px solid var(--chalk); padding:5px 8px 0 10px; min-width:0; box-sizing:border-box; }
+ .gt { display:flex; justify-content:space-between; align-items:center; font-family:var(--display); font-size:19px; letter-spacing:2px; color:var(--chalk); line-height:24px; }
+ .cv { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:3; }
+ .gb { display:flex; gap:6px; align-items:center; height:26px; margin-top:2px; }
+ .mt { width:24px; height:24px; background:#fff; display:grid; place-items:center; }
+ .mt img { width:20px; height:20px; image-rendering:pixelated; }
+ .fv { font-family:var(--display); font-size:18px; letter-spacing:.5px; color:var(--chalk); white-space:nowrap; }
  .rows { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding-top:8px; }
  .prow { flex:none; padding-bottom:16px; }
  .rhead { display:flex; align-items:baseline; gap:10px; padding:0 16px 0 14px; height:28px; }
@@ -41,6 +49,7 @@
 </style></head>
 <body class="kit-page">
 <svg width="0" height="0" style="position:absolute"><defs>
+ <symbol id="cdown" viewBox="0 0 24 24"><path d="M4 8l8 8 8-8"/></symbol>
  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l5 5 9-10"/></symbol>
 </defs></svg>
 <h1>ADD EXERCISE · GROUPED ROWS (MOCKUP)</h1>
@@ -63,23 +72,24 @@ function card(n,o={}){
   if(o.mark) h+='<span class="mark" style="left:128px;bottom:6px">1</span>';
   return h+'</div>';
 }
+const IMG='../../../assets/icons/tools/';
+const TOP='<div class="cards"><div class="gc"><div class="gt"><span>GEAR</span><svg class="cv" viewBox="0 0 24 24"><use href="#cdown"/></svg></div><div class="gb"><span class="mt"><img src="'+IMG+'bodyweight.png" alt=""></span><span class="mt"><img src="'+IMG+'rings.png" alt=""></span></div></div><div class="gc"><div class="gt"><span>FOCUS</span><svg class="cv" viewBox="0 0 24 24"><use href="#cdown"/></svg></div><div class="gb"><span class="fv">ARMS + CORE</span></div></div></div>';
 function row(r){
   return '<div class="prow"><div class="rhead"><span class="pn">'+r.p+'</span><span class="pg">'+r.pg+'</span></div><div class="strip">'+r.cards+'</div></div>';
 }
 function phone(num, cap, rows, extra){
   return '<div class="cell"><div class="num">'+num+'</div><div class="phone plain"><div class="appbar"><span class="logo">PUMPLEX</span><span class="stephead"></span></div><div class="appbar-rule"></div>'
-   +'<div class="sheet"><div class="sheet-head"><span class="screen-title">ADD EXERCISE</span><span class="back"><svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 1L2 8l7 7"/></svg>FILTERS</span></div>'
-   +'<div class="line">GEAR: BODYWEIGHT, RINGS · FOCUS: ARMS + CORE</div>'
-   +'<div class="rows">'+rows.map(row).join('')+(extra||'')+'</div>'
+   +'<div class="sheet"><div class="sheet-head"><span class="screen-title">ADD EXERCISE</span></div>'
+   +'<div class="rows">'+TOP+rows.map(row).join('')+(extra||'')+'</div>'
    +'<div class="foot"><div class="btn sky wide">DONE</div></div></div></div><div class="cap">'+cap+'</div></div>';
 }
 const core1 = {p:'CORE',n:20,pg:'1 / 20',cards:'<div class="cut">'+card('CRUNCH')+'</div>'};
 document.getElementById('board').innerHTML =
- phone('1 · OPEN','ARMS ROW: PUSH-UP CARD, DIP PEEKS AT THE RIGHT. THE ROW SWIPES SIDEWAYS, THE LIST SCROLLS DOWN. TAP ADD TO DAY ON PUSH-UP.',
+ phone('1 · OPEN','ARMS ROW: PUSH-UP CARD, DIP PEEKS AT THE RIGHT. THE GEAR AND FOCUS CARDS SIT AT THE TOP OF THE ROWS. A SWIPE MOVES ONE CARD AND SNAPS. TAP ADD TO DAY ON PUSH-UP.',
   [{p:'ARMS',n:6,pg:'1 / 6',cards:card('PUSH-UP',{mark:1})+card('DIP')}, core1]) +
- phone('2 · SWIPED TO CARD 2','ARMS ROW SWIPED: DIP CARD, PLACE 2 / 6. DEAD HANG PEEKS AT THE RIGHT.',
+ phone('2 · SWIPED TO CARD 2','ARMS ROW SWIPED: DIP CARD, PLACE 2 / 6. THE SWIPE MOVED ONE CARD AND SNAPPED. DEAD HANG PEEKS AT THE RIGHT.',
   [{p:'ARMS',n:6,pg:'2 / 6',cards:card('DIP')+card('DEAD HANG')}, core1]) +
- phone('3 · SCROLLED DOWN','CORE ROW: CRUNCH IS IN THE DAY, PLANK PEEKS AT THE RIGHT. END OF THE LIST, THEN DONE.',
-  [{p:'CORE',n:20,pg:'1 / 20',cards:card('CRUNCH',{inday:1})+card('PLANK')}],'<div class="end">END OF LIST</div>');
+ phone('3 · SCROLLED DOWN','CORE ROW: CRUNCH IS IN THE DAY, PLANK PEEKS AT THE RIGHT. END OF THE LIST: FORGE IT, THEN DONE.',
+  [{p:'CORE',n:20,pg:'1 / 20',cards:card('CRUNCH',{inday:1})+card('PLANK')}],'<div class="end">END OF LIST</div><div class="mc" style="width:300px;margin:6px 0 0 14px"><div class="nm">FORGE IT</div></div>');
 </script>
 </body></html>

@@ -235,3 +235,18 @@ These close the open questions of sections 9 and 10. The decisions are D166–D1
 6. **Day names:** a new day is named DAY 1, DAY 2 … in order. The name is a little translucent and shows a pencil, so it reads as editable. A tap opens our keyboard (the FORGE ArcadeKeyboard). An empty name goes back to DAY n. Mockup 07.
 
 Build order (branch `planV2`, from Anca's `world-buttons-c`): builder rules, PASTE MY LIST out and BUILD A PLAN in, day names, grouped rows in CHALK, HOME card, then the GEAR and FOCUS cards on the plan screen.
+
+## 12. Owner round 2 (4 Dec 2026)
+
+The decisions are D174–D181 in `docs/decisions.md`.
+
+- **D174:** HOME with no plan has one card. It is FREE WORKOUT with ADD EXERCISE. Under it sits a MAKE A PLAN button. There is no second card.
+- **D175:** The plan screen has no day type picker. A day shows only DAY n or the name the lifter typed.
+- **D176:** In ADD EXERCISE, a sideways swipe moves exactly one card and snaps.
+- **D177:** The line NO WEEKDAYS. TRAIN AS OFTEN AS YOU CAN. is removed.
+- **D178:** FOCUS shows JUMP, CARRY and CARDIO under the six body tags. Each picked word gives its own row in ADD EXERCISE.
+- **D179:** ADD EXERCISE has no FILTERS and no map. The GEAR and FOCUS cards sit at the top of the rows. FORGE IT stays at the end.
+- **D180:** A plan day header shows no move count.
+- **D181:** The HOME workout card lists all its moves above START WORKOUT. There is no "+N MORE".
+
+Q7 bench press default and Q9 Scapular Pull-Up: see debate/round6-coach-picks.md (being written).
