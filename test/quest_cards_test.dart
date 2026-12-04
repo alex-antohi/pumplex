@@ -103,7 +103,7 @@ void main() {
     await open(t, past: true);
     // No navigation bar (the phone's bars are hidden, D81): with it, the
     // card (64 dp shorter since the sign strip and the stage front, D163,
-    // D164) has no room for one move name and "+n MORE", so the plan day's
+    // D164) has little room, so the plan day's
     // texts shrink a little.
     t.view.padding = const FakeViewPadding(top: 110);
     await _frames(t);
@@ -119,6 +119,15 @@ void main() {
     expect(_kicker(t), 'NO PLAN');
     final noPlan = titleSize();
     expect(noPlan.dy, day.dy);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the plan day card lists all its moves, no "+N MORE" (D181)', (t) async {
+    final store = await open(t, past: true);
+    final n = store.questTemplate(store.questOptions.first).length;
+    expect(n, greaterThan(0));
+    expect(find.textContaining('▪', skipOffstage: false), findsNWidgets(n));
+    expect(find.textContaining('MORE', skipOffstage: false), findsNothing);
     expect(t.takeException(), isNull);
   });
 

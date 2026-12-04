@@ -97,7 +97,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The cards of HOME (NOT STARTED, D150): a plan day ([_questPrefix] +
   /// its id), LAST TIME, NO PLAN, and the card with the picked moves that
   /// takes the place of NO PLAN (D152).
-  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__', _pickedKey = '__picked__', _makePlanKey = '__makeplan__';
+  static const _questPrefix = '__quest__:', _noPlanKey = '__noplan__', _lastKey = '__last__', _pickedKey = '__picked__';
 
   /// The cards of HOME.
   List<String> _lead = const [];
@@ -350,18 +350,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // A plan with only empty days: the same cards, the link stays EDIT PLAN.
     final makePlan = store.questOptions.isEmpty && widget.onEditPlan != null ? () => widget.onEditPlan!(null) : null;
     final makeLabel = store.plan == null ? t('today.quest.makePlan') : null;
-    // MAKE A PLAN (D172): the card after FREE WORKOUT when there is no plan;
-    // its button opens the plan screen, as EDIT PLAN does.
-    if (key == _makePlanKey) {
-      return _QuestCard(
-        kicker: t('today.quest.noPlan'),
-        title: t('today.quest.makePlan'),
-        moves: const [],
-        acceptLabel: t('today.quest.makePlan'),
-        acceptKey: 'quest-make-plan',
-        onAccept: () => widget.onEditPlan?.call(null),
-      );
-    }
     // NO PLAN (D142): no moves; its button opens ADD EXERCISE.
     if (key == _noPlanKey) {
       return _QuestCard(
@@ -373,8 +361,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         acceptKey: 'today-open-chalk',
         onAccept: () => _openChalk(context),
         // A plan whose days are all empty: the link EDIT PLAN stays. With no
-        // plan, MAKE A PLAN has its own card after this one (D172).
+        // plan, a MAKE A PLAN button is under ADD EXERCISE (D174).
         onEditPlan: store.plan != null ? makePlan : null,
+        secondaryLabel: store.plan == null && widget.onEditPlan != null ? t('today.quest.makePlan') : null,
+        secondaryKey: 'quest-make-plan',
+        onSecondary: () => widget.onEditPlan?.call(null),
       );
     }
     // The picked moves (D152): only START WORKOUT; more are added in CHALK
@@ -433,7 +424,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         for (final d in store.questOptions) '$_questPrefix${d.id}',
         if (last != null) _lastKey,
         store.pickedMoves.isEmpty ? _noPlanKey : _pickedKey,
-        if (store.plan == null && widget.onEditPlan != null) _makePlanKey,
       ],
     ];
     // The ADD EXERCISE card is not a dot of the selection (D142): NO PLAN
@@ -1375,8 +1365,8 @@ class _TodayDots extends StatelessWidget {
   }
 }
 
-/// A quest card before an empty Today: kicker, title, the moves that fit,
-/// a "+n MORE" line and START WORKOUT (and EDIT PLAN on plan days). All
+/// A quest card before an empty Today: kicker, title, all the moves
+/// and START WORKOUT (and EDIT PLAN on plan days). All
 /// cards have the same text sizes. It does not scroll (D65); the texts
 /// shrink only on very large fonts.
 class _QuestCard extends StatelessWidget {
@@ -1390,7 +1380,15 @@ class _QuestCard extends StatelessWidget {
     this.acceptLabel,
     this.acceptKey = 'quest-accept',
     this.note,
+    this.secondaryLabel,
+    this.secondaryKey = 'quest-secondary',
+    this.onSecondary,
   });
+
+  /// A second button under the main one (MAKE A PLAN, D174).
+  final String? secondaryLabel;
+  final String secondaryKey;
+  final VoidCallback? onSecondary;
 
   /// The button's key (NO PLAN keeps the ADD EXERCISE button's key).
   final String acceptKey;
@@ -1414,7 +1412,7 @@ class _QuestCard extends StatelessWidget {
     final p = Pal.of(context);
     // No scroll (D65: only left / right): on a short card or with large
     // fonts the texts shrink to fit; ACCEPT keeps its 44 dp under them.
-    Widget infoFor(int names) => Column(
+    Widget info() => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1461,52 +1459,66 @@ class _QuestCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           if (note != null) Text(note!, style: mono(11.5, p.ink)),
-          for (final m in moves.take(names))
+          for (final m in moves)
             Text('▪ ${displayName(m).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
-          if (moves.length > names) Text(t('today.quest.more', {'n': moves.length - names}), style: mono(11, p.inkQuiet)),
         ],
       );
+    final buttons = <Widget>[
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: BrutalButton(
+          key: ValueKey(acceptKey),
+          color: p.lime,
+          onTap: onAccept,
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(acceptLabel ?? t('today.quest.accept'))),
+        ),
+      ),
+      if (secondaryLabel != null) ...[
+        const SizedBox(height: 8),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: BrutalButton(
+            key: ValueKey(secondaryKey),
+            color: p.sky,
+            onTap: onSecondary,
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(secondaryLabel!)),
+          ),
+        ),
+      ],
+    ];
     return Padding(
       key: const ValueKey('quest-card'),
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Flexible(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                // Every card has the same layout: the names that fit at full
-                // size (one line each, at least 1); the rest is in "+n MORE",
-                // which has its own row.
-                final ts = MediaQuery.textScalerOf(context).scale(1);
-                final line = 11.5 * ts * 1.4;
-                final fixed = 44 + (28 + 10.5) * ts * 1.4 + 4;
-                final rows = ((box.maxHeight - fixed) / line).floor();
-                // NO PLAN has no moves (D142): nothing to fit.
-                final names = moves.isEmpty
-                    ? 0
-                    : moves.length <= rows
-                        ? moves.length
-                        : (rows - 1).clamp(1, moves.length);
-                return FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.topLeft,
-                  child: SizedBox(width: box.maxWidth, child: infoFor(names)),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: BrutalButton(
-              key: ValueKey(acceptKey),
-              color: p.lime,
-              onTap: onAccept,
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(acceptLabel ?? t('today.quest.accept'))),
-            ),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // All the moves (D181). A long list scrolls inside the card; the
+          // buttons stay in view. On a card too short for the buttons and a
+          // few lines (large fonts), the whole card scrolls.
+          final buttonsH = secondaryLabel != null ? 96.0 : 44.0;
+          if (box.maxHeight < buttonsH + 8 + 36) {
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 36,
+                    child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: SizedBox(width: box.maxWidth, child: info())),
+                  ),
+                  const SizedBox(height: 8),
+                  ...buttons,
+                ],
+              ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(child: SingleChildScrollView(child: info())),
+              const SizedBox(height: 8),
+              ...buttons,
+            ],
+          );
+        },
       ),
     );
   }
