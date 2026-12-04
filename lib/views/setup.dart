@@ -9,13 +9,10 @@ import 'package:flutter/material.dart';
 import '../game/area_art.dart';
 import '../game/content.dart';
 import '../game/model.dart';
-import '../game/plan.dart';
 import '../game/rules.dart';
 import '../i18n.dart';
-import '../labels.dart' show planDayLabel;
 import '../pumplex.dart';
 import '../store.dart';
-import 'plan_sheet.dart';
 import 'area_scene.dart';
 import 'carousel.dart';
 import 'sprite.dart';
@@ -1040,68 +1037,14 @@ class SummaryView extends StatefulWidget {
   final ValueChanged<int> onEdit;
   final VoidCallback onBack;
 
-  /// GO. On the first setup it gets the lifter's own plan, or null for
-  /// BUILD ME ONE; then the second value is the built plan as edited in the
-  /// plan sheet, or null when the sheet was not opened (the caller builds
-  /// the starter cycle).
-  final void Function(Plan? own, Plan? built) onGo;
+  /// GO (D185: no plan choice here).
+  final VoidCallback onGo;
 
   @override
   State<SummaryView> createState() => _SummaryViewState();
 }
 
 class _SummaryViewState extends State<SummaryView> {
-  /// The plan from I HAVE MY OWN; null: BUILD ME ONE.
-  Plan? _own;
-
-  /// The plan sheet of I HAVE MY OWN returned a plan (DONE or a change); the
-  /// button then tells it. Opened and closed, it keeps its own label.
-  bool _ownSaid = false;
-
-  /// BUILD ME ONE's plan after the plan sheet (D141); null: not opened yet.
-  Plan? _built;
-
-  /// A plan choice was made (D147): BUILD ME ONE opened, or I HAVE MY OWN
-  /// answered (also with no exercise). LET'S GO!!! needs it.
-  bool _chose = false;
-
-  /// LET'S GO!!! was tapped with no choice: the message shows.
-  bool _needChoice = false;
-
-  /// BUILD ME ONE opens the plan sheet with the built plan (D141), the same
-  /// sheet as I HAVE MY OWN.
-  Future<void> _pickBuilt() async {
-    final first = _built == null; // the first time: the sheet presses BUILD A PLAN
-    setState(() {
-      _own = null;
-      _ownSaid = false;
-      _chose = true;
-      _needChoice = false;
-    });
-    final plan = await showPlanSheet(context, widget.store,
-        initial: _built ?? Plan(const []), autoBuild: first, classId: widget.classId, difficultyId: widget.difficultyId);
-    if (!mounted) return;
-    setState(() => _built = plan ?? _built ?? Plan(const []));
-  }
-
-  Future<void> _pickOwn() async {
-    // Opening the sheet is the choice (D147, owner Q49): closing it with
-    // no DONE keeps the plan as it was, an empty one at first (NO PLAN card).
-    setState(() {
-      _own ??= Plan(const []);
-      _chose = true;
-      _needChoice = false;
-    });
-    final plan = await showPlanSheet(context, widget.store, initial: _ownSaid ? _own : null);
-    if (!mounted) return;
-    if (plan != null) {
-      setState(() {
-        _own = plan;
-        _ownSaid = true;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -1109,7 +1052,6 @@ class _SummaryViewState extends State<SummaryView> {
     final d = difficulties[difficultyIndex(widget.difficultyId)];
     final a = areaById(widget.areaId);
     final color = classColor(p, cls.id);
-    final plan = widget.store.plan;
     return Column(
       children: [
         SizedBox(height: widget.stage.bottom + 10),
@@ -1119,52 +1061,6 @@ class _SummaryViewState extends State<SummaryView> {
             children: [
               Center(child: Tag(t('summary.tag'), bg: p.lime, fg: p.on, size: 18)),
               const SizedBox(height: 14),
-              // GOT A PLAN? first, side by side, so it is above the fold on
-              // every phone: it is the one choice left on this screen.
-              if (!widget.editing) ...[
-                Center(child: Shout(t('summary.planAsk'), color: p.ink, size: 15)),
-                const SizedBox(height: 8),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _PlanChoice(
-                          key: const ValueKey('plan-build'),
-                          label: t('summary.planBuild'),
-                          selected: _chose && _own == null,
-                          color: p.lime,
-                          onTap: _pickBuilt,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _PlanChoice(
-                          key: const ValueKey('plan-own'),
-                          label: _own == null || !_ownSaid
-                              ? t('summary.planOwn')
-                              : _own!.days.isEmpty
-                                  ? t('summary.planNoDays')
-                                  : _own!.days.length == 1
-                                  ? t('summary.planMineOne')
-                                  : t('summary.planMine', {'n': _own!.days.length}),
-                          selected: _own != null,
-                          color: p.sky,
-                          onTap: _pickOwn,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_needChoice) ...[
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Text(t('summary.planNeed'),
-                        key: const ValueKey('summary-need-choice'), textAlign: TextAlign.center, style: display(15, p.pink)),
-                  ),
-                ],
-                const SizedBox(height: 18),
-              ],
               Brutal(
                 color: kNight,
                 shadow: color,
@@ -1177,17 +1073,6 @@ class _SummaryViewState extends State<SummaryView> {
                       _SummaryRow(label: t('label.gear'), value: cls.equipment, color: p.sky),
                       _SummaryRow(label: t('label.difficulty'), value: d.name, color: p.pink),
                       _SummaryRow(label: t('label.area'), value: a.name, color: p.orange),
-                      if (widget.editing)
-                        _SummaryRow(
-                          key: const ValueKey('summary-plan'),
-                          label: t('summary.planRow'),
-                          value: plan == null ? t('summary.planNone') : plan.days.map((d) => planDayLabel(d, plan)).join(' / '),
-                          color: p.lime,
-                          onTap: () async {
-                            await editPlan(context, widget.store);
-                            if (mounted) setState(() {});
-                          },
-                        ),
                     ],
                   ),
                 ),
@@ -1198,79 +1083,31 @@ class _SummaryViewState extends State<SummaryView> {
         _Nav(
           onBack: widget.onBack,
           next: widget.editing ? t('nav.save') : t('nav.go'),
-          onNext: () {
-            // D147: the first setup needs a plan choice.
-            if (!widget.editing && !_chose) {
-              setState(() => _needChoice = true);
-              return;
-            }
-            widget.onGo(_own, _own == null ? _built : null);
-          },
+          onNext: widget.onGo,
         ),
       ],
     );
   }
 }
 
-/// One of the two big plan choices of the setup summary (at least 56 dp).
-class _PlanChoice extends StatelessWidget {
-  const _PlanChoice({super.key, required this.label, required this.selected, required this.color, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: Pressable(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? color : p.panel,
-            border: Border.all(color: p.ink, width: selected ? 4 : 3),
-            boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(5, 5))] : null,
-          ),
-          child: Text(
-            label.toUpperCase(),
-            textAlign: TextAlign.center,
-            style: display(18, selected ? buttonText(p, color) : p.ink).copyWith(letterSpacing: 1),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One summary line: the label and the value. With [onTap] (the editing
-/// PLAN row) it shows the edit icon and a tap opens that.
+/// One summary line: the label and the value.
 class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({super.key, required this.label, required this.value, required this.color, this.onTap});
+  const _SummaryRow({required this.label, required this.value, required this.color});
 
   final String label, value;
   final Color color;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final row = Padding(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
           SizedBox(width: 92, child: Shout(label, color: color, size: 12)),
           Expanded(child: Text(value.toUpperCase(), style: display(19, Pal.of(context).onNight))),
-          if (onTap != null) PxIcon('edit', size: 18, color: color),
         ],
       ),
     );
-    return onTap == null ? row : Pressable(shift: 2, onTap: onTap!, child: row);
   }
 }
 

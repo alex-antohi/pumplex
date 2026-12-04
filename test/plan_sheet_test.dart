@@ -1,5 +1,5 @@
 // The PLAN sheet (kinds, add / remove, moves by CHALK and the EDIT sheet, BUILD A PLAN) and the setup
-// summary's GOT A PLAN? choice.
+// summary (D185: no plan choice).
 
 import 'dart:convert';
 import 'dart:io';
@@ -226,18 +226,6 @@ void main() {
       await _done(t);
       expect(got!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
       expect(got!.days.length, greaterThanOrEqualTo(2));
-    });
-
-    testWidgets('autoBuild presses BUILD A PLAN at once', (t) async {
-      _phone(t);
-      final store = await _store();
-      await t.pumpWidget(MaterialApp(
-        theme: pumplexTheme(Brightness.light),
-        home: Scaffold(body: PlanSheet(store: store, initial: Plan(const []), autoBuild: true)),
-      ));
-      await _frames(t, 6);
-      expect(find.byKey(const ValueKey('plan-day-1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('plan-confirm-dialog')), findsNothing);
     });
 
     testWidgets('BUILD A PLAN is off while a workout is open', (t) async {
@@ -493,7 +481,7 @@ void main() {
       return store;
     }
 
-    testWidgets('READY rows have no pencil and no tap; the four rows show (D158)', (t) async {
+    testWidgets('READY rows have no pencil and no tap; the four rows show; no plan choice (D158, D185)', (t) async {
       await toSummary(t);
       for (final l in ['CLASS', 'GEAR', 'DIFFICULTY', 'AREA']) {
         expect(find.text(l), findsOneWidget);
@@ -503,112 +491,28 @@ void main() {
       await t.tap(find.text('CLASS'));
       await _frames(t, 12);
       expect(before, findsOneWidget); // still on READY
-      expect(find.text('GOT A PLAN?'), findsOneWidget);
+      expect(find.text('GOT A PLAN?'), findsNothing);
+      expect(find.text('BUILD ME ONE'), findsNothing);
+      expect(find.text('I HAVE MY OWN'), findsNothing);
+      expect(find.byKey(const ValueKey('plan-build')), findsNothing);
+      expect(find.byKey(const ValueKey('plan-own')), findsNothing);
     });
 
-    testWidgets("LET'S GO!!! with no plan choice stays on READY and says so; BUILD ME ONE then leaves (D147)", (t) async {
+    testWidgets("LET'S GO!!! leads to HOME with FREE WORKOUT and MAKE A PLAN, no plan, no workout (D185)", (t) async {
       final store = await toSummary(t);
-      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 20);
-      expect(find.text('GOT A PLAN?'), findsOneWidget);
-      expect(find.byKey(const ValueKey('summary-need-choice')), findsOneWidget);
-      expect(find.text('PICK BUILD ME ONE OR I HAVE MY OWN FIRST.'), findsOneWidget);
-      expect(store.profile, isNull);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('profile_v1'), isNull);
-      await _tap(t, 'plan-build');
-      await _done(t);
-      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
       await t.tap(find.text("LET'S GO!!!"));
       await _frames(t, 40);
       expect(store.profile, isNotNull);
-    });
-
-    testWidgets("LET'S GO!!! needs a plan choice, then lands on HOME with no workout started (D147, D150)", (t) async {
-      final store = await toSummary(t);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 20);
-      expect(find.byKey(const ValueKey('summary-need-choice')), findsOneWidget);
-      expect(store.profile, isNull);
-      await _tap(t, 'plan-own');
-      await _done(t);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      expect(store.profile, isNotNull);
+      expect(store.plan, isNull);
       expect(store.started, isFalse);
       expect(store.pickedMoves, isEmpty);
       expect(store.todayIds, isEmpty);
       expect(find.text("LET'S GO!!!"), findsNothing);
+      expect(find.text('FREE WORKOUT'), findsOneWidget);
+      expect(find.text('ADD EXERCISE'), findsWidgets);
+      expect(find.text('MAKE A PLAN'), findsOneWidget);
       expect(find.byKey(const ValueKey('complete-quest')), findsNothing); // no workout card
       expect(t.takeException(), isNull);
-    });
-
-    testWidgets('I HAVE MY OWN with no exercise counts as a choice (D147)', (t) async {
-      final store = await toSummary(t);
-      await _tap(t, 'plan-own');
-      await _done(t);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      expect(store.profile, isNotNull);
-      expect(store.todayIds, isEmpty);
-    });
-
-    testWidgets("I HAVE MY OWN opened and closed with no DONE is the plan choice: GO lands on HOME, no workout, NO PLAN card (D147, Q49)", (t) async {
-      final store = await toSummary(t);
-      await _tap(t, 'plan-own');
-      await _frames(t, 12);
-      await t.tapAt(const Offset(10, 10)); // the barrier: no DONE, no change
-      await _frames(t, 12);
-      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      expect(find.byKey(const ValueKey('summary-need-choice')), findsNothing);
-      expect(store.profile, isNotNull);
-      expect(store.started, isFalse);
-      expect(store.todayIds, isEmpty);
-      expect(store.plan, isNull);
-      expect(find.text('NO PLAN'), findsWidgets);
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('BUILD ME ONE: GO saves the starter cycle, no workout starts (D147)', (t) async {
-      final store = await toSummary(t);
-      expect(find.text('GOT A PLAN?'), findsOneWidget);
-      expect(t.getSize(find.byKey(const ValueKey('plan-build'))).height, greaterThanOrEqualTo(44));
-      await _tap(t, 'plan-build');
-      await _done(t);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      final prof = store.profile!;
-      final want = starterCycle(prof.classId, difficultyIndex(prof.difficultyId));
-      expect(store.plan!.days.map((d) => d.kind), want.map((d) => d.kind));
-      expect(store.planAsked, isTrue);
-      expect(store.todayIds, isEmpty);
-      expect(store.started, isFalse);
-    });
-
-testWidgets('I HAVE MY OWN with 0 days: GO gives no plan, Today starts empty (D138)', (t) async {      final store = await toSummary(t);      await _tap(t, 'plan-own');      await _frames(t, 12);      await _trash(t, 'plan-remove-0');      await _done(t);      expect(find.text('NO DAYS'), findsOneWidget);      expect(t.takeException(), isNull);      await t.tap(find.text("LET'S GO!!!"));      await _frames(t, 40);      expect(store.plan, isNull);      expect(store.planAsked, isTrue);      expect(store.todayIds, isEmpty);    });
-    testWidgets('I HAVE MY OWN: the sheet plan is saved; closing the sheet with no DONE keeps the button label', (t) async {
-      final store = await toSummary(t);
-      await _tap(t, 'plan-own');
-      await _frames(t, 12);
-      await t.tapAt(const Offset(10, 10)); // the barrier: dismiss the sheet
-      await _frames(t, 12);
-      expect(find.text('I HAVE MY OWN'), findsOneWidget);
-      await _tap(t, 'plan-own');
-      await _frames(t, 12);
-      // Three days: the first is open; ADD DAY gives two more, open, no kind.
-      await _tap(t, 'plan-add');
-      await _tap(t, 'plan-add');
-      await _done(t);
-      expect(find.text('MY PLAN · 3 DAYS ✓'), findsOneWidget);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      expect(store.plan!.days.map((d) => d.kind), [null, null, null]);
-      expect(store.planAsked, isTrue);
-      // The days have no moves: Today starts empty (D138).
-      expect(store.todayIds, isEmpty);
     });
   });
 

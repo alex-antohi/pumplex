@@ -10,7 +10,6 @@ import 'files.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
-import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
@@ -389,18 +388,14 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
-  void _finishSetup(Plan? own, [Plan? built]) {
+  void _finishSetup() {
     _saveDraft();
     final first = !_editing;
     _editing = false;
     if (first) {
-      // BUILD ME ONE: the starter cycle of the class and mode; else the lifter's own plan.
-      // BUILD ME ONE opened the plan sheet (D141): its plan, as edited there.
-      final plan = own ?? built ?? Plan(starterCycle(_classId, difficultyIndex(_difficultyId), fits: _store.fitsMyGear));
-      _store.setPlan(plan.days.isEmpty ? null : plan);
+      // D185: no plan and no starter day; HOME shows FREE WORKOUT and MAKE A PLAN.
+      _store.setPlan(null);
       _store.setPlanAsked();
-      // No workout starts and nothing is picked (D147): HOME shows NEXT UP,
-      // or the NO PLAN card when the plan has no moves.
     }
     _go(Scene.workout);
     if (first) {

@@ -61,7 +61,7 @@ void main() {
     I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()});
   });
 
-  test('Ioana: Scrapper, Sofa, BUILD ME ONE, trains 1 4 6, skips 10 days, 17 20', () async {
+  test('Ioana: Scrapper, Sofa, starter plan, trains 1 4 6, skips 10 days, 17 20', () async {
     final sim = await Sim.create('scrapper', 'sofa');
     var s = sim.s;
     s.setPlan(Plan(starterCycle('scrapper', 0)));
