@@ -7,8 +7,6 @@
 import 'package:flutter/material.dart';
 
 import '../game/exercises.dart';
-import '../game/chalk.dart' show fitsGear;
-import '../game/content.dart' show difficultyIndex;
 import '../game/plan.dart';
 import '../i18n.dart';
 import '../labels.dart';
@@ -26,7 +24,7 @@ import 'workout.dart' show cardIconInk;
 /// `setPlan(null)`, D129); null when nothing changed. It never saves: the
 /// caller does.
 Future<Plan?> showPlanSheet(BuildContext context, LogStore store,
-    {Plan? initial, String? openDay, bool autoBuild = false, String? classId, String? difficultyId}) async {
+    {Plan? initial, String? openDay}) async {
   final p = Pal.of(context);
   Plan? changed; // the last change, kept for a close without DONE
   final done = await showModalBottomSheet<Plan>(
@@ -38,9 +36,6 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store,
       store: store,
       initial: initial ?? store.plan,
       openDay: openDay,
-      autoBuild: autoBuild,
-      classId: classId,
-      difficultyId: difficultyId,
       onChanged: (plan) => changed = plan,
     ),
   );
@@ -71,7 +66,7 @@ String? _lastOpenDay;
 void forgetPlanOpenDay() => _lastOpenDay = null;
 
 class PlanSheet extends StatefulWidget {
-  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.onChanged, this.autoBuild = false, this.classId, this.difficultyId});
+  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.onChanged});
 
   final LogStore store;
   final Plan? initial;
@@ -79,13 +74,6 @@ class PlanSheet extends StatefulWidget {
   /// The plan day to open expanded (D149: from a HOME card); the others
   /// stay collapsed. Null: the day that was open last.
   final String? openDay;
-
-  /// Presses BUILD A PLAN once the sheet is open (BUILD ME ONE, D168).
-  final bool autoBuild;
-
-  /// The class and mode to build for, before the profile is saved (setup);
-  /// null: the profile's.
-  final String? classId, difficultyId;
 
   /// Gets the plan after each change.
   final ValueChanged<Plan>? onChanged;
@@ -111,7 +99,6 @@ class _PlanSheetState extends State<PlanSheet> {
       final want = widget.openDay ?? _lastOpenDay;
       if (d.any((x) => x.id == want)) _openId = want;
     }
-    if (widget.autoBuild) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _buildPlan() : null);
   }
 
   @override
@@ -154,13 +141,13 @@ class _PlanSheetState extends State<PlanSheet> {
   bool get _hasDays => _days.length > 1 || _days.any((d) => _ids(d).isNotEmpty);
 
   /// True when no gear tool is lit: nothing can be built.
-  bool get _noGear => widget.classId == null && widget.store.litTools.isEmpty;
+  bool get _noGear => widget.store.litTools.isEmpty;
 
   /// The plan builder call (one place to change).
   List<PlanDay> _buildDays() {
-    final classId = widget.classId ?? widget.store.profile?.classId ?? widget.store.gameClass.id;
-    final di = widget.difficultyId != null ? difficultyIndex(widget.difficultyId) : widget.store.difficulty;
-    final fits = widget.classId == null ? widget.store.fitsMyGear : (CatalogExercise e) => fitsGear(e, widget.store.myGear.lit(classId));
+    final classId = widget.store.profile?.classId ?? widget.store.gameClass.id;
+    final di = widget.store.difficulty;
+    final fits = widget.store.fitsMyGear;
     // A plan with moves goes in as previous, so a new build varies (D168).
     final built = _days.any((d) => _ids(d).isNotEmpty);
     return buildPlan(classId: classId, difficulty: di, fits: fits, focus: widget.store.planFocus, previous: built ? _days : null);

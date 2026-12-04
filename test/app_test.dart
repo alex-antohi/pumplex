@@ -1159,11 +1159,7 @@ void main() {
     expect(find.text('GAINSGARD KEEP'), findsWidgets);
     await t.tap(find.text('NEXT: READY?'));
     await _frames(t);
-    // A plan choice first (D147): BUILD ME ONE, then DONE in its sheet.
-    await t.tap(find.byKey(const ValueKey('plan-build')));
-    await _frames(t, 12);
-    await t.tap(find.byKey(const ValueKey('plan-done')));
-    await _frames(t, 12);
+    expect(find.byKey(const ValueKey('plan-build')), findsNothing); // no plan choice (D185)
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)
@@ -1174,18 +1170,18 @@ void main() {
     expect(saved.character,
         const Character(sex: 'female', height: 100, muscle: 100, fat: 0, skin: 'deep', hair: 'blonde', facialHair: 'beard'));
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
-    // The workout is home (D49). After LET'S GO!!! no workout is started
-    // (D147): HOME shows NEXT UP with START WORKOUT; no FINISH, no CANCEL.
+    // The workout is home (D49). After LET'S GO!!! no workout is started and
+    // there is no plan (D185): HOME shows FREE WORKOUT and MAKE A PLAN.
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    expect(find.text('NEXT UP'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(store.plan, isNull);
+    expect(find.text('FREE WORKOUT'), findsOneWidget);
+    expect(find.text('MAKE A PLAN'), findsOneWidget);
     expect(find.byKey(const ValueKey('world-object')), findsNothing);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
-    expect(pushes.pushes, 2); // the home route and the BUILD ME ONE plan sheet (D147)
+    expect(pushes.pushes, 1); // the home route
   });
 
   testWidgets('workout: tap adds a working set, long-press takes one away', (t) async {

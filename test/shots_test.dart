@@ -232,8 +232,6 @@ Future<void> _setup(WidgetTester t) async {
   await _tap(t, _k('area-dot-gainsgard'), 12);
   await _tap(t, _text('nav.nextReady'), 30);
   await shot(t, 'summary');
-  await _tap(t, _k('plan-build'), 12);
-  await _tap(t, _k('plan-done'), 12);
   await _tap(t, _text('nav.go'), 10);
   await shot(t, 'go-burst');
   await _frames(t, 60);
@@ -389,21 +387,13 @@ Future<void> _intro(WidgetTester t) async {
 }
 
 Future<void> _quest(WidgetTester t) async {
-  // Setup summary: GOT A PLAN?, the plan sheet, PASTE MY LIST.
+  // Setup summary.
   final s0 = await _store({});
   await _pumpApp(t, s0);
   await _tap(t, _text('nav.nextClass'), 30);
   await _tap(t, _text('nav.nextArea'), 30);
   await _tap(t, _text('nav.nextReady'), 30);
-  await shot(t, 'summary-gotplan');
-  if (await _tap(t, _k('plan-own'), 30)) {
-    await shot(t, 'plan-sheet');
-    await _tap(t, _k('plan-day-edit-0'), 20);
-    await shot(t, 'plan-day-open');
-    await _tap(t, _k('plan-preset-ppl'), 20);
-    await _tap(t, _k('plan-add'), 20);
-    await shot(t, 'plan-4days');
-  }
+  await shot(t, 'summary');
 
   // Empty Today with a plan: NEXT UP, other days, SIDE QUEST.
   final withPlan = await _questStore(plan: true);
