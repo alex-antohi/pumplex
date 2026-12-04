@@ -100,7 +100,7 @@
   "summary.planRow": "PLAN",
   "summary.planNone": "NICIUNUL",
   "summary.planNoDays": "FĂRĂ ZILE",
-  "plan.noDays": "NICIO ZI. ADAUGĂ O ZI SAU LIPEȘTE LISTA, SAU APASĂ GATA PENTRU FĂRĂ PLAN.",
+  "plan.noDays": "NICIO ZI. ADAUGĂ O ZI, APASĂ FĂ UN PLAN SAU APASĂ GATA PENTRU FĂRĂ PLAN.",
   "plan.removeDay": "ȘTERGI ZIUA?",
   "plan.removeMove": "SCOȚI DIN ZI?",
   "plan.moves": "EXERCIȚII",
