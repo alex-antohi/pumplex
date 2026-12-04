@@ -796,6 +796,30 @@ class LogStore extends ChangeNotifier {
   void setChalkHiddenMoves(Set<String> ids) => _prefs.setString(chalkHiddenMovesKey, jsonEncode(ids.toList()..sort()));
 
 
+  /// FOCUS (D170): the body parts (ids of [bodyParts]) the lifter trains,
+  /// one value for the whole app, not per day. Empty: all six parts. Kept
+  /// on the phone only: not in the backup.
+  static const planFocusKey = 'plan_focus_v1';
+  Set<String> get planFocus {
+    final raw = _prefs.getString(planFocusKey);
+    if (raw == null) return const {};
+    try {
+      final j = jsonDecode(raw);
+      if (j is List) return {for (final e in j) if (e is String && bodyPartById(e) != null) e};
+    } catch (_) {}
+    return const {};
+  }
+
+  void setPlanFocus(Set<String> parts) {
+    final ids = [for (final b in bodyParts) if (parts.contains(b.id)) b.id];
+    if (ids.isEmpty) {
+      _prefs.remove(planFocusKey);
+    } else {
+      _prefs.setString(planFocusKey, jsonEncode(ids));
+    }
+    notifyListeners();
+  }
+
   /// The CHALK line (D72): the words picked in the search, one per row
   /// (`<row>.<id>`, lib/game/chalk.dart). While it has words, the cards are
   /// the search results over ALL exercises (no class, no filters). In
