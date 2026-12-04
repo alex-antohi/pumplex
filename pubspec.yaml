@@ -26,6 +26,7 @@ flutter:
     - assets/i18n/
     - assets/icons/
     - assets/icons/tools/
+    - assets/icons/moves/
     - assets/outfits/
     - assets/areas/riptide/
     - assets/areas/gainsgard/

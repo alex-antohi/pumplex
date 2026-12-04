@@ -1,5 +1,6 @@
-// The CHALK move tiles: a grid of equal tiles (4 columns, 3 when narrow), the
-// EDIT mode that removes tiles (HIDDEN group, saved) and adds them back.
+// The CHALK move tiles: lanes by body zone with equal picture tiles (D166; 5
+// columns, 4 when narrow, 3 with big text), the EDIT mode that removes tiles
+// (HIDDEN group, saved) and adds them back.
 
 import 'open_chalk_helper.dart';
 import 'dart:convert';
@@ -15,7 +16,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/chalk.dart' show kChalkTap, kChalkTileHeight;
+import 'package:gym_app/views/chalk.dart' show kChalkTap, kChalkTileHeight, kChalkTileMinWidth;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -68,16 +69,16 @@ void main() {
       if (find.descendant(of: group, matching: _tile(w.id)).evaluate().isNotEmpty) _tile(w.id),
   ];
 
-  /// How many tiles of the first row share the top of the first tile.
+  /// How many tiles of the ARMS lane (6 moves) share the top of its first tile.
   int columns(WidgetTester t) {
-    final tiles = tilesOf(_shown);
+    final tiles = tilesOf(find.byKey(const ValueKey('chalk-lane-arms')));
     final top = t.getTopLeft(tiles.first).dy;
     return tiles.where((f) => (t.getTopLeft(f).dy - top).abs() < 1).length;
   }
 
-  testWidgets('the grid has 4 columns at 360 dp and 3 at 320 dp; the tiles are equal', (t) async {
+  testWidgets('the lanes have 5 columns at 360 dp and 4 at 320 dp; the tiles are equal', (t) async {
     await _open(t, width: 360);
-    expect(columns(t), 4);
+    expect(columns(t), 5);
     final tiles = tilesOf(_shown);
     expect(tiles.length, greaterThan(10));
     final first = t.getSize(tiles.first);
@@ -85,10 +86,10 @@ void main() {
     for (final f in tiles) {
       expect(t.getSize(f), first, reason: 'equal tiles');
     }
-    expect(first.width, greaterThan(50));
+    expect(first.width, greaterThanOrEqualTo(kChalkTileMinWidth));
     await t.pumpWidget(const SizedBox());
     await _open(t, width: 320);
-    expect(columns(t), 3);
+    expect(columns(t), 4);
     expect(t.getSize(tilesOf(_shown).first).height, kChalkTileHeight);
     expect(t.takeException(), isNull);
   });
@@ -176,12 +177,11 @@ void main() {
     await _tapIn(t, _tile('press'));
     expect(again.chalkHiddenMoves, isEmpty);
     expect(find.descendant(of: _gone, matching: _tile('press')), findsNothing);
-    // The last tile of the grid: the lowest row, then the rightmost.
-    final shown = tilesOf(_shown)..sort((a, b) {
-      final pa = t.getTopLeft(a), pb = t.getTopLeft(b);
-      return pa.dy != pb.dy ? pa.dy.compareTo(pb.dy) : pa.dx.compareTo(pb.dx);
-    });
-    expect(shown.last.evaluate().single.widget.key, const ValueKey('chalk-move.press'));
+    // It is back in its lane (SHOULDERS), after RAISE.
+    final lane = find.byKey(const ValueKey('chalk-lane-shoulders'));
+    expect(find.descendant(of: lane, matching: _tile('press')), findsOneWidget);
+    expect(t.getTopLeft(_tile('press')).dy, t.getTopLeft(_tile('raise')).dy);
+    expect(t.getTopLeft(_tile('press')).dx, greaterThan(t.getTopLeft(_tile('raise')).dx));
     expect(t.takeException(), isNull);
   });
 
@@ -195,5 +195,46 @@ void main() {
     final bad = await _open(t, prefs: {LogStore.chalkHiddenMovesKey: 'nope'});
     expect(bad.chalkHiddenMoves, isEmpty);
     expect(_tile('press'), findsOneWidget);
+  });
+
+  test('each move has a zone from the data and a picture', () {
+    final index = ChalkIndex.of(exerciseCatalog);
+    final moves = chalkWords.where((w) => w.row == 'move').toList();
+    expect(chalkMoveOrder.toSet(), {for (final w in moves) w.id});
+    for (final w in moves) {
+      expect(chalkZones, contains(index.zoneOf(w.id)), reason: w.id);
+      expect(File(chalkMoveIcon(w.id)).existsSync(), isTrue, reason: w.id);
+    }
+    // A bench press counts as BENCH, so PRESS is a shoulder move.
+    expect(index.zoneOf('bench'), 'chest');
+    expect(index.zoneOf('press'), 'shoulders');
+    expect(index.zoneOf('squat'), 'legs');
+    expect(index.zoneOf('crunch'), 'core');
+  });
+
+  testWidgets('the lanes: in zone order, every move once, SHOULDERS and CORE share a row at 360 dp', (t) async {
+    await _open(t);
+    final index = ChalkIndex.of(exerciseCatalog);
+    double top(String z) => t.getTopLeft(find.byKey(ValueKey('chalk-lane-$z'))).dy;
+    for (var i = 1; i < 5; i++) {
+      expect(top(chalkZones[i]), greaterThan(top(chalkZones[i - 1])), reason: chalkZones[i]);
+    }
+    expect(top('core'), top('shoulders'));
+    for (final w in chalkWords.where((w) => w.row == 'move')) {
+      final lane = find.byKey(ValueKey('chalk-lane-${index.zoneOf(w.id)}'));
+      expect(find.descendant(of: lane, matching: _tile(w.id)), findsOneWidget, reason: w.id);
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a picked BODY word lights its lane up', (t) async {
+    final store = await _open(t);
+    final bar = find.byKey(const ValueKey('chalk-lane-legs-bar'));
+    final thin = t.getSize(bar).width;
+    store.setChalk({'body.legs'});
+    await _frames(t, 10);
+    expect(t.getSize(bar).width, greaterThan(thin));
+    expect(t.getSize(find.byKey(const ValueKey('chalk-lane-arms-bar'))).width, thin);
+    expect(t.takeException(), isNull);
   });
 }

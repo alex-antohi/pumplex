@@ -204,7 +204,7 @@ def('push-up', 'pink', (c, T) => {
 });
 // DIP: front view, top position. The two parallel bars seen end-on (round bar ends on posts) beside the hips,
 // arms straight down onto them, knees bent with the feet tucked behind, white space down to the floor.
-def('dip', 'pink', (c, T) => {
+def('dip', 'sky', (c, T) => {
   const cx = 11.5;
   for (const x of [5.2, 17.8]) { c.box(x - 0.7, 12.8, x + 0.7, 22.9, MET); c.box(x - 1.8, 21.9, x + 1.8, 22.9, MET); c.disc(x, 12.6, 1.6, MET); }
   shoeF(c, 9.4, 16.8); shoeF(c, 13.6, 16.8);
@@ -320,7 +320,7 @@ def('pulldown', 'violet', (c, T) => {
   c.box(10.8, 19.5, 13.2, 22.9, MET); c.box(6.5, 21.4, 17.5, 22.9, MET);
   c.box(5, 17.8, 19, 19.8, PAD);
 });
-def('deadlift', 'violet', (c, T) => {
+def('deadlift', 'orange', (c, T) => {
   c.limb([[5.6, 13.6], [10.2, 15.6], [10.8, 21.2]], LEG, B.body); shoeR(c, 10.8, 21);
   c.cap(4.6, 12.8, 7.4, 14.2, 4.8, B.shorts);
   c.cap(5.4, 12.6, 12.6, 6.8, 5, T);
@@ -439,8 +439,8 @@ const bigSheet = (suffix, n, k, name) => {
 bigSheet('-32', 32, 10, 'big.png'); bigSheet('', 24, 10, 'big24.png');
 // ---------- preview: by zone, each move as 24 @4x and 32 @3x on white; then all at 2x on white and lime ----------
 const WHITE = [255, 255, 255], LIME = hex('#C6FF3D'), BG = [60, 60, 60];
-const GROUPS = [['bench', 'fly', 'push-up', 'dip', 'pullover'], ['curl', 'wrist-curl', 'extension', 'pushdown', 'kickback'],
-  ['row', 'pull-up', 'pulldown', 'deadlift', 'shrug'], ['squat', 'lunge', 'hip-thrust', 'bridge', 'press'], ['raise', 'crunch', 'plank']];
+const GROUPS = [['bench', 'fly', 'push-up', 'pullover'], ['curl', 'wrist-curl', 'extension', 'pushdown', 'kickback', 'dip'],
+  ['row', 'pull-up', 'pulldown', 'shrug'], ['squat', 'lunge', 'deadlift', 'hip-thrust', 'bridge', 'press'], ['raise', 'crunch', 'plank']];
 const GAP = 8, S = 96 + 4, PS = 2 * S + 12;
 const WW = Math.max(GAP + 5 * PS, GAP + 23 * 52), y2 = GAP + GROUPS.length * (S + GAP), HH = y2 + 2 * (52 + 6) + GAP;
 const cvs = Array.from({ length: HH }, () => Array.from({ length: WW }, () => BG));

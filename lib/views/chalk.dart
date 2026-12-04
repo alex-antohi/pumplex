@@ -7,11 +7,11 @@
 //   LEGS / CHEST, CORE, BACK), the WHOLE BODY words under it (JUMP, CARRY,
 //   CARDIO), and the GEAR RACK (one pixel icon slot per tool; the lit tools
 //   first, D89).
-//   MOVE SELECTION: the moves as a grid of equal tiles (4 columns, 3 when the
-//   sheet is narrow or the text is big). A move that gives 0 exercises with
-//   the picked words is hidden; a picked move stays. The EDIT button in the
-//   header turns on edit mode: all moves show, a tap removes a tile (it goes
-//   to HIDDEN) or adds it back, and a tap never picks. The removed moves are
+//   MOVE SELECTION: the moves in lanes by body zone (D166), each move a tile
+//   with its picture and name (5 columns; 4 or 3 when the sheet is narrow
+//   or the text is big). The picked words never hide a move. The EDIT button
+//   in the header turns on edit mode: a tap removes a tile (it goes to
+//   HIDDEN) or adds it back, and a tap never picks. The removed moves are
 //   saved (LogStore.chalkHiddenMoves).
 // One section is always open; both may be. A tap on the header of the last
 // open section does nothing. With ONE section open, the headers stay on the
@@ -251,7 +251,6 @@ class _ChalkSheetState extends State<ChalkSheet> {
         // never hidden or greyed by a picked word.
         final vibeLine = {for (final k in line) if (!k.startsWith('move.')) k};
         bool off(ChalkWord w) => !line.contains(w.key) && index.count(chalkToggle(vibeLine, w)) == 0;
-        bool never(ChalkWord w) => false;
         // The two headers always show. The difficulty sets the order. One
         // open fold: its content has its own scroll under its header. Both
         // open: one scroll for the whole picker, so the top fold shows
@@ -274,7 +273,6 @@ class _ChalkSheetState extends State<ChalkSheet> {
               )
             : _SayMove(
                 line: line,
-                hidden: never,
                 removed: _removed,
                 addedBack: _addedBack,
                 editing: _edit,
@@ -762,27 +760,57 @@ class _ToolSlot extends StatelessWidget {
   }
 }
 
-/// The columns of the move grid: 4, or 3 when the sheet is narrower than 340
-/// dp or the text scale is above 1.3.
-int chalkMoveColumns(BuildContext context) {
+/// The columns of a move lane (D166): 5, 4 when the sheet is narrower than
+/// 340 dp, 3 with a text scale above 1.3. Never so many that a tile gets
+/// narrower than [kChalkTileMinWidth] in [width].
+int chalkMoveColumns(BuildContext context, [double? width]) {
   final narrow = MediaQuery.sizeOf(context).width < 340;
   final big = MediaQuery.textScalerOf(context).scale(10) > 13;
-  return narrow || big ? 3 : 4;
+  var cols = big ? 3 : narrow ? 4 : 5;
+  if (width != null) {
+    while (cols > 2 && (width - _laneGap * (cols - 1)) / cols < kChalkTileMinWidth) {
+      cols--;
+    }
+  }
+  return cols;
 }
 
-/// The height of a move tile.
-const kChalkTileHeight = 56.0;
+/// The white picture window of a move tile: the 24 px icon at 2x (48 dp), a
+/// 1 dp dark edge and 1 dp of white around it.
+const _picture = 48.0, _window = _picture + 4;
 
-/// MOVE SELECTION: the moves as a grid of equal tiles, like the quick
-/// settings of a phone (4 columns, 3 when narrow or with a big text scale),
-/// gap 6. A move that would give 0 exercises with the picked body / pattern
-/// / tool words is [hidden]; a removed move is [removed]; a picked move
-/// always shows. In edit mode all moves show in two groups, the shown tiles
-/// and then HIDDEN; a tap removes or adds back and never picks.
+/// The narrowest move tile: the picture window and the 2 dp border.
+const kChalkTileMinWidth = _window + 4;
+
+/// The height of a move tile: border, top room (the zone strip), picture,
+/// name, border.
+const kChalkTileHeight = 2 + 7 + _window + 2 + 15 + 2 + 2.0;
+
+/// The gap between tiles, the zone bar width and the room before the tiles.
+const _laneGap = 4.0, _laneBar = 4.0, _laneIndent = 8.0;
+
+/// The colour of body zone [zone] (D166): the tank tops of the pictures.
+Color chalkZoneColor(Pal p, String zone) => switch (zone) {
+      'chest' => p.pink,
+      'arms' => p.sky,
+      'back' => p.violet,
+      'legs' => p.orange,
+      'shoulders' => p.lime,
+      _ => p.ink,
+    };
+
+/// MOVE SELECTION (D166, docs/moodboard/move-picker, version A): the moves in
+/// lanes by body zone (CHEST, ARMS, BACK, LEGS, SHOULDERS, CORE), each lane a
+/// bar and a label in the zone colour and its tiles (5 columns; 4 or 3 when
+/// narrow or with big text; a long lane wraps). Two short lanes that fit one
+/// row with a free cell between share it (SHOULDERS and CORE). A lane with
+/// no tile is not shown. A picked BODY word lights its lane up. A removed
+/// move is [removed]; a picked move always shows. In edit mode the lanes
+/// show every move that is not removed and HIDDEN follows; a tap removes or
+/// adds back and never picks. A move added back goes to the end of its lane.
 class _SayMove extends StatelessWidget {
   const _SayMove({
     required this.line,
-    required this.hidden,
     required this.removed,
     required this.addedBack,
     required this.editing,
@@ -793,48 +821,78 @@ class _SayMove extends StatelessWidget {
   final Set<String> line, removed;
   final List<String> addedBack;
   final bool editing;
-  final bool Function(ChalkWord) hidden;
   final ValueChanged<ChalkWord> onPick, onToggleRemoved;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final all = chalkWords.where((w) => w.row == 'move').toList();
-    // The shown tiles first; the ones added back in this sheet go last.
-    final base = all.where((w) => !addedBack.contains(w.id)).toList();
-    final ordered = [...base, for (final id in addedBack) ...all.where((w) => w.id == id)];
-    final shown = editing
-        ? ordered.where((w) => !removed.contains(w.id)).toList()
-        : ordered.where((w) => line.contains(w.key) || (!removed.contains(w.id) && !hidden(w))).toList();
-    final gone = editing ? all.where((w) => removed.contains(w.id)).toList() : const <ChalkWord>[];
+    final index = ChalkIndex.of(exerciseCatalog);
+    int rank(ChalkWord w) {
+      final i = chalkMoveOrder.indexOf(w.id);
+      return (addedBack.contains(w.id) ? 1000 + addedBack.indexOf(w.id) : 0) + (i < 0 ? chalkMoveOrder.length : i);
+    }
+
+    final all = chalkWords.where((w) => w.row == 'move').toList()..sort((a, b) => rank(a) - rank(b));
+    bool shows(ChalkWord w) => editing ? !removed.contains(w.id) : line.contains(w.key) || !removed.contains(w.id);
+    final lanes = [
+      for (final z in chalkZones)
+        (zone: z, moves: [for (final w in all) if (index.zoneOf(w.id) == z && shows(w)) w]),
+    ].where((l) => l.moves.isNotEmpty).toList();
+    final gone = editing ? [for (final w in all) if (removed.contains(w.id)) w] : const <ChalkWord>[];
     return LayoutBuilder(
       builder: (context, box) {
-        const gap = 6.0;
-        final cols = chalkMoveColumns(context);
-        final w = ((box.maxWidth - gap * (cols - 1)) / cols).floorToDouble();
-        final size = _tileLabelSize(context, all, w);
-        Widget grid(Key key, List<ChalkWord> list, {required bool dim}) => Wrap(
-          key: key,
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final m in list)
-              _MoveTile(
-                id: 'chalk-${m.key}',
-                label: chalkLabel(m),
-                width: w,
-                labelSize: size,
-                selected: !editing && line.contains(m.key),
-                edit: editing,
-                dim: dim,
-                onTap: () => editing ? onToggleRemoved(m) : onPick(m),
-              ),
-          ],
+        final room = box.maxWidth - _laneIndent;
+        final cols = chalkMoveColumns(context, room);
+        final w = ((room - _laneGap * (cols - 1)) / cols).floorToDouble();
+        Widget tile(ChalkWord m, {required bool dim}) => _MoveTile(
+          word: m,
+          zone: index.zoneOf(m.id),
+          width: w,
+          selected: !editing && line.contains(m.key),
+          edit: editing,
+          dim: dim,
+          onTap: () => editing ? onToggleRemoved(m) : onPick(m),
         );
+        Widget lane(String zone, List<ChalkWord> moves) => _Lane(
+          zone: zone,
+          lit: line.contains('body.$zone'),
+          child: Wrap(
+            spacing: _laneGap,
+            runSpacing: _laneGap,
+            children: [for (final m in moves) tile(m, dim: false)],
+          ),
+        );
+        // The rows: a lane, or two short lanes side by side with one free
+        // cell between them (the second one's bar sits in that cell).
+        final rows = <Widget>[];
+        for (var i = 0; i < lanes.length; i++) {
+          final a = lanes[i];
+          final b = i + 1 < lanes.length ? lanes[i + 1] : null;
+          if (b != null && a.moves.length + 1 + b.moves.length <= cols) {
+            final aWidth = _laneIndent + a.moves.length * (w + _laneGap) - _laneGap;
+            rows.add(Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: aWidth, child: lane(a.zone, a.moves)),
+                SizedBox(width: w + 2 * _laneGap - _laneIndent),
+                Expanded(child: lane(b.zone, b.moves)),
+              ],
+            ));
+            i++;
+          } else {
+            rows.add(lane(a.zone, a.moves));
+          }
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            grid(const ValueKey('chalk-moves'), shown, dim: false),
+            Column(
+              key: const ValueKey('chalk-moves'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (k, r) in rows.indexed) ...[if (k > 0) const SizedBox(height: 10), r],
+              ],
+            ),
             if (editing) ...[
               const SizedBox(height: 12),
               Row(
@@ -846,7 +904,15 @@ class _SayMove extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              grid(const ValueKey('chalk-moves-hidden'), gone, dim: true),
+              Padding(
+                padding: const EdgeInsets.only(left: _laneIndent),
+                child: Wrap(
+                  key: const ValueKey('chalk-moves-hidden'),
+                  spacing: _laneGap,
+                  runSpacing: _laneGap,
+                  children: [for (final m in gone) tile(m, dim: true)],
+                ),
+              ),
             ],
           ],
         );
@@ -855,56 +921,81 @@ class _SayMove extends StatelessWidget {
   }
 }
 
-/// The one font size of the move tiles: 15, or smaller so that the longest
-/// word fits the tile width [w] and two lines fit the tile height.
-double _tileLabelSize(BuildContext context, List<ChalkWord> moves, double w) {
-  const max = 15.0;
-  final scaler = MediaQuery.textScalerOf(context);
-  final room = w - 6 - 8; // the border and the padding
-  var widest = 0.0;
-  for (final m in moves) {
-    for (final word in chalkLabel(m).toUpperCase().split(RegExp(r'\s+'))) {
-      final tp = TextPainter(
-        text: TextSpan(text: word, style: display(max, kChalk)),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      if (tp.width > widest) widest = tp.width;
-      tp.dispose();
-    }
+/// One lane of MOVE SELECTION: a bar in the zone colour down the left, the
+/// zone's name above the tiles. [lit] (its BODY word is picked): a wider bar
+/// and a bright name.
+class _Lane extends StatelessWidget {
+  const _Lane({required this.zone, required this.lit, required this.child});
+
+  final String zone;
+  final bool lit;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final c = chalkZoneColor(p, zone);
+    final label = chalkLabel(chalkWordByKey('body.$zone')!).toUpperCase();
+    return Stack(
+      key: ValueKey('chalk-lane-$zone'),
+      children: [
+        Positioned(
+          left: 0,
+          top: 0,
+          bottom: 0,
+          child: Container(key: ValueKey('chalk-lane-$zone-bar'), width: lit ? _laneIndent : _laneBar, color: c),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: _laneIndent),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ExcludeSemantics(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.visible,
+                  style: display(12, p.accentText(c).withValues(alpha: lit ? 1 : 0.8))
+                      .copyWith(letterSpacing: 1.5, height: 14 / 12, decoration: lit ? TextDecoration.underline : null, decorationColor: p.accentText(c)),
+                ),
+              ),
+              const SizedBox(height: 5),
+              child,
+            ],
+          ),
+        ),
+      ],
+    );
   }
-  var size = widest <= room ? max : (max * room / widest * 10).floorToDouble() / 10;
-  // Two lines of 1.15 line height inside the tile.
-  final tall = scaler.scale(size) * 1.15 * 2;
-  const inner = kChalkTileHeight - 6 - 4;
-  if (tall > inner) size = (size * inner / tall * 10).floorToDouble() / 10;
-  return size;
 }
 
-/// A move tile: [kChalkTileHeight] tall, the name centred (up to 2 lines),
-/// lime when picked. In edit mode a corner badge shows "-" (shown tile) or
-/// "+" (hidden tile, [dim]).
+/// A move tile (D166): the move's picture in a white window, its name under
+/// it (one line; a long name gets smaller), a strip in the zone colour along
+/// the top. Lime when picked. In edit mode a corner badge shows "-" (shown
+/// tile) or "+" (hidden tile, [dim]).
 class _MoveTile extends StatelessWidget {
   const _MoveTile({
-    required this.id,
-    required this.label,
+    required this.word,
+    required this.zone,
     required this.width,
-    required this.labelSize,
     required this.selected,
     required this.edit,
     required this.dim,
     required this.onTap,
   });
 
-  final String id, label;
-  final double width, labelSize;
+  final ChalkWord word;
+  final String zone;
+  final double width;
   final bool selected, edit, dim;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
+    final id = 'chalk-${word.key}';
+    final label = chalkLabel(word);
     return Semantics(
       button: true,
       selected: selected,
@@ -912,6 +1003,7 @@ class _MoveTile extends StatelessWidget {
       child: Pressable(
         key: ValueKey(id),
         onTap: onTap,
+        shift: 2,
         child: ExcludeSemantics(
           child: Opacity(
             opacity: dim ? 0.45 : 1,
@@ -922,21 +1014,51 @@ class _MoveTile extends StatelessWidget {
                 children: [
                   Positioned.fill(
                     child: Container(
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                       decoration: BoxDecoration(
                         color: selected ? p.lime : p.panel,
-                        border: Border.all(color: selected ? p.on : p.ink, width: 3),
-                        boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
+                        border: Border.all(color: selected ? p.on : p.ink, width: 2),
+                        boxShadow: [BoxShadow(color: selected ? p.ink : p.inkFaint, offset: const Offset(2, 2))],
                       ),
-                      child: Text(
-                        label.toUpperCase(),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: display(labelSize, selected ? p.on : p.ink).copyWith(height: 1.15),
+                      padding: const EdgeInsets.fromLTRB(2, 7, 2, 2),
+                      child: Column(
+                        children: [
+                          Container(
+                            width: _window,
+                            height: _window,
+                            padding: const EdgeInsets.all(1),
+                            decoration: BoxDecoration(color: _slotBg, border: Border.all(color: kNight, width: 1)),
+                            child: Image.asset(
+                              chalkMoveIcon(word.id),
+                              width: _picture,
+                              height: _picture,
+                              filterQuality: FilterQuality.none,
+                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          SizedBox(
+                            height: 15,
+                            width: double.infinity,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label.toUpperCase(),
+                                maxLines: 1,
+                                softWrap: false,
+                                style: display(12, selected ? p.on : p.ink).copyWith(letterSpacing: 0.3),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
+                  ),
+                  // The zone strip, inside the border.
+                  Positioned(
+                    left: 2,
+                    right: 2,
+                    top: 2,
+                    child: Container(height: 4, color: chalkZoneColor(p, zone)),
                   ),
                   if (edit)
                     Positioned(
