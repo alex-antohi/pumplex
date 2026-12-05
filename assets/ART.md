@@ -24,6 +24,7 @@ lifter-looks moodboard (`tools/art/lifter_looks_draw.mjs`, shared with
 `docs/moodboard/lifter-looks/`); the tool fails unless the files rebuild the
 page's drawing. `body/body_atlas.png` and `body/looks/` are the sources of
 `body/index/` (`node tools/art/palette_index.mjs`); neither is shipped.
+The bodies (D208) are the boxy NEW bodies: `body.png` is the rest picture of `assets/body/parts-new/` (`tools/art/lifter_fix.mjs --src new --split --hidden` writes `rest.png`; the waist line of F02 F03 F04 F12 is in it); `palette.png` is 30 x 37.
 A new skin or hair colour is one more palette row: add it to SKINS or HAIRS in
 `tools/art/lifter_looks_draw.mjs` and to `skinIds` or `hairIds` in
 `lib/game/rules.dart` (same order), its look in `lib/game/content.dart` and its

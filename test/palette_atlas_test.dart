@@ -172,6 +172,41 @@ void main() {
     });
   });
 
+  testWidgets('a press arm cell (D207): coloured with a skin row, the CPU and the shader path give the same pixels', (t) async {
+    await t.runAsync(() async {
+      final (pal, palPx) = await _file(paletteAsset);
+      const asset = 'assets/body/anim/press/arms_3.png';
+      final (idxImage, idx) = await _file(asset);
+      expect((idxImage.width, idxImage.height), (800, 1440), reason: 'a 5 x 10 sheet of 160 x 144 cells');
+      final cpu = recolour(idx, palPx, pal.width, skin: 'tan', hair: defaultHair);
+      expect(cpu.where((v) => v != 0).length, greaterThan(1000), reason: 'the arms have colour');
+      // One cell, on the CPU path: the same pixels as that cell of the coloured sheet.
+      PaletteAtlas.useShader = false;
+      addTearDown(() => PaletteAtlas.useShader = true);
+      final one = await _rgba(await _load(const PaletteAtlas(asset, skin: 'tan', cell: (2, 2))));
+      expect(one.length, 160 * 144 * 4);
+      var diff = 0;
+      for (var y = 0; y < 144; y++) {
+        for (var x = 0; x < 160; x++) {
+          final i = ((2 * 144 + y) * 800 + 2 * 160 + x) * 4, j = (y * 160 + x) * 4;
+          for (var k = 0; k < 4; k++) {
+            if (cpu[i + k] != one[j + k]) diff++;
+          }
+        }
+      }
+      expect(diff, 0);
+      // The shader path (not every test engine can load shaders).
+      try {
+        await ui.FragmentProgram.fromAsset(paletteShader);
+      } catch (e) {
+        markTestSkipped('this test engine cannot load shaders: $e');
+        return;
+      }
+      PaletteAtlas.useShader = true;
+      expect(_diff(await _rgba(await _load(const PaletteAtlas(asset, skin: 'tan'))), cpu, tolerance: 2), 0);
+    });
+  });
+
   testWidgets('one cell: the same pixels as that cell of the whole sheet, at a 50th of the size (D193)', (t) async {
     await t.runAsync(() async {
       PaletteAtlas.useShader = false; // the CPU path: the same colours as the shader (test above)

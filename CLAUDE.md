@@ -17,6 +17,9 @@
   and nothing is clipped or overlaps.
 - Check both flows when a screen exists in both: a new character (first setup)
   and editing an existing character (profile -> BODY).
+- On the phone, reach the screen you need with the app's own features: the
+  workout FOCUS filter (e.g. ARMS for the curl cards), the exercise filters,
+  search, ADD EXERCISE. Do not swipe through cards hunting for one.
 - Only `com.alex.pumplex` (test data, free to use). NEVER touch
   `com.alex.gym_app.anca`: it holds the owner's real data.
 - Install with `adb install -r`. Never uninstall, never clear app data.

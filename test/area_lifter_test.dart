@@ -83,6 +83,7 @@ void main() {
       await _frames(t, 20);
     }
     _checkLifterMatchesScene(t, 'editor', find.byKey(const ValueKey('edit-lifter')));
+    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: 'no press outside the workout (D207)');
     expect(t.takeException(), isNull);
   });
 
@@ -96,6 +97,7 @@ void main() {
     await t.tap(find.textContaining('NEXT'));
     await _frames(t, 30);
     _checkLifterMatchesScene(t, 'setup', find.byType(CharacterSprite));
+    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: 'no press in the setup (D207)');
     expect(t.takeException(), isNull);
   });
 }

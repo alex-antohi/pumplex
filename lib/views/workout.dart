@@ -36,7 +36,7 @@ import 'package:flutter/services.dart';
 
 import '../dates.dart';
 import '../game/area_art.dart';
-import '../game/chalk.dart' show ChalkIndex;
+import '../game/chalk.dart' show ChalkIndex, lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
 import '../game/model.dart' show SessionFrom, SetLog;
@@ -46,6 +46,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'area_life.dart' show LifterFx;
 import 'area_scene.dart';
 import 'area_signs.dart';
 import 'carousel.dart';
@@ -402,6 +403,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   @override
+  void dispose() {
+    // After the frame: the sprite may still be mounted while the tree is torn down.
+    if (!widget.mini && LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final store = _store;
     final pick = store.pickedCard;
@@ -432,6 +440,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     _todayCount = todayIds.length;
     _todayStart = _lead.length;
     final e = _current;
+    // The lifter does the move of the card in front (D207), not in the minimised tile.
+    if (!widget.mini) {
+      final move = e == null ? null : lifterMoveOf(e.exercise);
+      if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
+    }
     // A HOME card: no Today dot, no weight strip.
     final onCopy = index < _todayStart;
     // The CHALK preview (not in Today, D82) gets a thin line on top.

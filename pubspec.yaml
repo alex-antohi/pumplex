@@ -27,6 +27,8 @@ flutter:
     # (tools/art/lifter_looks.mjs, D191). body_atlas.png, looks/ and index/ stay in the
     # repo as the tools' sources; they are not shipped.
     - assets/body/lifter/
+    - assets/body/anim/press/
+    - assets/body/anim/curl/
     - assets/exercises/
     - assets/i18n/
     - assets/icons/

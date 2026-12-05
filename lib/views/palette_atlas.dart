@@ -64,10 +64,10 @@ Uint8List recolour(Uint8List index, Uint8List palette, int palWidth, {required S
 /// sheet, about 48 times less. Without one, the whole sheet (tests, tools).
 @immutable
 class PaletteAtlas extends ImageProvider<PaletteAtlas> {
-  const PaletteAtlas(this.asset, {this.skin = defaultSkin, this.hair = defaultHair, this.outfit = defaultOutfit, this.cell});
+  const PaletteAtlas(this.asset, {this.skin = defaultSkin, this.hair = defaultHair, this.outfit = defaultOutfit, this.cell, this.delta});
 
   /// The bald body: skin colours only.
-  const PaletteAtlas.body(String skin, {(int, int)? cell}) : this('$lifterDir/body.png', skin: skin, cell: cell);
+  const PaletteAtlas.body(String skin, {(int, int)? cell, String? delta}) : this('$lifterDir/body.png', skin: skin, cell: cell, delta: delta);
 
   /// A hair or facial-hair layer: hair colours only.
   const PaletteAtlas.hair(String asset, String hair, {(int, int)? cell}) : this(asset, hair: hair, cell: cell);
@@ -80,6 +80,11 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
 
   /// The one cell to colour (null: the whole sheet).
   final (int, int)? cell;
+
+  /// A same-grid index sheet laid over the cut cell before colouring (only with a [cell]): alpha 255 puts its
+  /// index colour on the pixel, alpha 1 clears the pixel, anything else leaves it. The curl's arms_off.png (D209)
+  /// takes the rest arms off the body this way, so the still body is always the app's own body.png.
+  final String? delta;
 
   /// Cells of every lifter atlas (rules.dart): 5 fat steps × 10 rows.
   static const gridColumns = 5, gridRows = 10;
@@ -159,7 +164,8 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
 
   Future<ImageInfo> _render() async {
     // Our own handles: freed below, whatever the caches do meanwhile.
-    final index = cell == null ? await _decode(asset) : await _cell(asset, cell!);
+    var index = cell == null ? await _decode(asset) : await _cell(asset, cell!);
+    if (delta != null && cell != null) index = await _withDelta(index, delta!, cell!);
     final palette = (await (_palette ??= _decode(paletteAsset))).clone();
     ui.FragmentProgram? program;
     if (useShader) {
@@ -173,6 +179,29 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
     index.dispose();
     palette.dispose();
     return ImageInfo(image: image, debugLabel: toString());
+  }
+
+  /// [index] with the cell [at] of the [delta] sheet laid over it. Frees [index], returns a new image.
+  static Future<ui.Image> _withDelta(ui.Image index, String delta, (int, int) at) async {
+    final d = await _cell(delta, at);
+    final base = Uint8List.fromList((await index.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!.buffer.asUint8List());
+    final over = (await d.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!.buffer.asUint8List();
+    final w = index.width, h = index.height;
+    index.dispose();
+    d.dispose();
+    for (var i = 0; i < base.length && i < over.length; i += 4) {
+      if (over[i + 3] == 255) {
+        base[i] = over[i];
+        base[i + 1] = over[i + 1];
+        base[i + 2] = over[i + 2];
+        base[i + 3] = 255;
+      } else if (over[i + 3] == 1) {
+        base[i] = base[i + 1] = base[i + 2] = base[i + 3] = 0;
+      }
+    }
+    final done = Completer<ui.Image>();
+    ui.decodeImageFromPixels(base, w, h, ui.PixelFormat.rgba8888, done.complete);
+    return done.future;
   }
 
   /// The one cell [at] of a 5 × 10 [sheet], as its own image (pixel for pixel).
@@ -229,11 +258,11 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
 
   @override
   bool operator ==(Object other) =>
-      other is PaletteAtlas && other.asset == asset && other.skin == skin && other.hair == hair && other.outfit == outfit && other.cell == cell;
+      other is PaletteAtlas && other.asset == asset && other.skin == skin && other.hair == hair && other.outfit == outfit && other.cell == cell && other.delta == delta;
 
   @override
-  int get hashCode => Object.hash(asset, skin, hair, outfit, cell);
+  int get hashCode => Object.hash(asset, skin, hair, outfit, cell, delta);
 
   @override
-  String toString() => 'PaletteAtlas(${asset.split('/').last}, $skin, $hair, $outfit${cell == null ? '' : ', cell $cell'})';
+  String toString() => 'PaletteAtlas(${asset.split('/').last}, $skin, $hair, $outfit${cell == null ? '' : ', cell $cell'}${delta == null ? '' : ', delta ${delta!.split('/').last}'})';
 }

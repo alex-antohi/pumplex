@@ -279,6 +279,15 @@ CatalogExercise rackDefault(ExerciseGroup g, List<String> lit) {
 /// Variation [e] fits the [lit] gear (D89): the class mark, no XP effect.
 bool fitsGear(CatalogExercise e, List<String> lit) => lit.contains(chalkToolOf(e));
 
+/// The cards whose move the lifter's art matches (D207, D209): standing, both arms together, with that gear
+/// (not seated, incline, preacher, alternating, one-arm, cable, band, machine or kettlebell cards).
+// The press is OFF (D208) until the NEW-body press is built (then 'Standing_Military_Press': 'press'). The curl (D209): the barbell
+// curl plays 'curl' (a barbell), the dumbbell curl 'curl-db' (two dumbbells): the same arm frames, the app draws the gear.
+const lifterMoveCards = <String, String>{'Barbell_Curl': 'curl', 'Dumbbell_Bicep_Curl': 'curl-db'};
+
+/// The move the lifter does on the card of [e] (D207): from [lifterMoveCards], else null.
+String? lifterMoveOf(CatalogExercise e) => lifterMoveCards[e.id];
+
 /// The words of exercise [e].
 Set<String> _wordsOf(CatalogExercise e) {
   final w = <String>{};

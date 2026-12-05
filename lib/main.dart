@@ -716,6 +716,8 @@ class _GameShellState extends State<GameShell> {
                           // In an area scene the scene has its own ground.
                           pedestal: _scene != Scene.workout && _scene != Scene.area,
                           pixelScale: pixelScale,
+                          // The press plays on a press card of the workout (D207).
+                          move: _scene == Scene.workout && !_lifter && _intro == null ? LifterFx.move : null,
                         ),
                       ),
                       ),
