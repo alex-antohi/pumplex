@@ -10,13 +10,14 @@ LogStore chalkStoreOf(WidgetTester t) => t.widget<GymApp>(find.byType(GymApp)).s
 /// open clears the picked words. To test the RESULTS view, the words in
 /// `store.chalk` before the tap ([words]; null: none) are put back right
 /// after the tap, before CHALK builds, so it starts on its results as it
-/// would after the lifter picked them. With [words] null or empty CHALK
-/// starts on the picker, whatever `store.chalk` held.
+/// would after a swap. With [words] null or empty CHALK starts on the rows.
 Future<void> tapOpeningChalk(WidgetTester t, Finder target, {Set<String>? words, LogStore? store}) async {
   final s = store ?? chalkStoreOf(t);
   final keep = {...(words ?? const <String>{})};
   await t.tap(target);
-  if (keep.isNotEmpty) s.setChalk(keep);
+  if (keep.isNotEmpty) {
+    s.setChalk(keep);
+  }
 }
 
 /// Opens the CHALK sheet from the Today carousel: goes to the ADD EXERCISE

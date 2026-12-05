@@ -1,4 +1,4 @@
-// The head editor (D174): card S2d "Chips + spotlight" of
+// The head editor (D194): card S2d "Chips + spotlight" of
 // docs/moodboard/head-editor/swipe.html. The lifter is big in the card. Tap
 // the beard (the chin, beard or not), the skin (any bare skin) or the hair:
 // the view zooms there (300 ms). Swipe left / right for the next beard (6),
@@ -6,7 +6,7 @@
 // Thin peeks at the edges show the neighbours. The open part is lit and the
 // rest dimmed, with a tag on each other part. Three chips under the view show
 // the three picks and switch parts. Every change is kept as you make it: no
-// undo, no DONE (D175). One BACK, top left, steps back one level: from a part
+// undo, no DONE (D195). One BACK, top left, steps back one level: from a part
 // to the whole lifter, from the whole lifter out of the head editor. The
 // phone's back does the same ([HeadEditor.back]). A tap on the empty
 // background (or a pinch) also shows the whole lifter.
@@ -112,7 +112,7 @@ String _idOf(Character c, HeadPart p) => switch (p) {
     };
 
 /// [c] with the look [dir] steps on (round and round): [vertical] is the
-/// colour (the hair's, or the beard's: D177), else the left / right look of [p].
+/// colour (the hair's, or the beard's: D197), else the left / right look of [p].
 Character headStep(Character c, HeadPart p, int dir, {bool vertical = false}) {
   if (vertical && p == HeadPart.beard) {
     return c.copyWith(beardColour: hairIds[(hairIds.indexOf(c.beardColour) + dir) % hairIds.length]);
@@ -244,7 +244,7 @@ class HeadParts {
           sx += x;
           sy += y;
         } else if ((o == _skin || o == _beard) && !_chin(x / 2, y / 2 - headroomRows) && y / 2 - headroomRows <= 20) {
-          // A beard counts as skin here, so the SKIN tag stays put whatever the beard (D180).
+          // A beard counts as skin here, so the SKIN tag stays put whatever the beard (D200).
           final d = (x - tx) * (x - tx) + (y - ty) * (y - ty);
           if (d < best) {
             best = d;
@@ -323,7 +323,7 @@ class HeadEditor extends StatefulWidget {
   const HeadEditor({super.key, required this.character, required this.onCharacter, this.classId, required this.onBack, this.from});
 
   /// Where the body card's lifter is (global): the editor opens by zooming in
-  /// from there and BACK zooms out to it before [onBack] (D181).
+  /// from there and BACK zooms out to it before [onBack] (D201).
   final Rect? Function()? from;
 
   /// How far the editor is in (0: the body card's lifter, 1: the whole view):
@@ -395,7 +395,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
     }
   }
 
-  /// Opening and leaving (D181): 0 is the body card's lifter, 1 the whole view.
+  /// Opening and leaving (D201): 0 is the body card's lifter, 1 the whole view.
   late final _enter = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))
     ..addListener(() => HeadEditor.entered.value = _e)
     ..addStatusListener((s) {
@@ -440,12 +440,12 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
   }
 
   /// The look a finished swipe picked, shown until the shell hands it back,
-  /// so the old look never flashes in between (D180).
+  /// so the old look never flashes in between (D200).
   Character? _pending;
   Character get _shown => _pending ?? widget.character;
 
   /// Loads the cards two steps away, so the peeks that slide in after a
-  /// swipe are ready and do not pop in (D180).
+  /// swipe are ready and do not pop in (D200).
   void _preload() {
     final part = _part;
     if (part == null) return;
@@ -517,7 +517,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
   }
 
   bool get _hasX => _part != null;
-  /// Up / down is the colour: the hair's, and the beard's when there is a beard (D177).
+  /// Up / down is the colour: the hair's, and the beard's when there is a beard (D197).
   bool get _hasY => _part == HeadPart.hair || (_part == HeadPart.beard && _shown.facialHair != 'none');
 
   // ------------------------------------------------------------- actions
@@ -716,7 +716,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
       children: [
         Expanded(child: LayoutBuilder(builder: (context, box) => KeyedSubtree(key: _stageKey, child: _stage(context, p, box.biggest)))),
         const SizedBox(height: headGap),
-        // The chips come in as the zoom ends, and go first when it zooms out (D181).
+        // The chips come in as the zoom ends, and go first when it zooms out (D201).
         AnimatedBuilder(
           animation: _enter,
           builder: (context, child) => Opacity(opacity: ((_e - 0.55) / 0.45).clamp(0.0, 1.0), child: child),
@@ -734,7 +734,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
           final to = _target(_part, size, dpr);
           final from = _from;
           var cam = from == null || !_zoom.isAnimating ? to : _lerp(from, to, Curves.easeInOutCubic.transform(_zoom.value));
-          // Opening and leaving: from the body card's lifter to the whole view (D181).
+          // Opening and leaving: from the body card's lifter to the whole view (D201).
           final r = _fromRect;
           if (r != null && _enter.value < 1) cam = _lerp(_camAt(r, size), cam, _e);
           _cam = cam;
@@ -768,7 +768,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
             alignment: al,
             child: ClipRect(
             child: ColoredBox(
-              // The view's colour comes in with the zoom: it starts as the body card (D181).
+              // The view's colour comes in with the zoom: it starts as the body card (D201).
               color: Color.lerp(p.panel, p.panel2, _e)!,
               child: Stack(
                 clipBehavior: Clip.none,
@@ -795,7 +795,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
     // The cards are a grid: across the styles, down the colours. Every card a
     // swipe brings in is drawn in its place before the swipe (the ones two
     // steps away, and the next card's own colour peeks), so nothing pops in
-    // when the swipe ends (D180).
+    // when the swipe ends (D200).
     // The cards beside the open one are smaller, further back; one grows to
     // full size as a swipe brings it in (owner, 4 Dec 2026).
     final boxes = <Widget>[];
@@ -840,7 +840,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
     Offset onStage(Offset art) => Offset(size.width / 2 + (art.dx - cam.x) * z, size.height / 2 + (art.dy - cam.y) * z);
     final names = {HeadPart.beard: t('head.beard'), HeadPart.skin: t('head.skin'), HeadPart.hair: t('head.hair')};
     // Each card carries its own tags: they slide, shrink and fade with it,
-    // so none jumps or pops in when a swipe ends (D180).
+    // so none jumps or pops in when a swipe ends (D200).
     List<Widget> tags(HeadPart open) {
       final out = <Widget>[];
       for (final k in cards) {
@@ -907,8 +907,8 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
             top: 6,
             width: 76,
             height: 44,
-            // Always there: a part -> the whole lifter -> out of the head editor (D175).
-            // It fades in at the end of the opening zoom (D181).
+            // Always there: a part -> the whole lifter -> out of the head editor (D195).
+            // It fades in at the end of the opening zoom (D201).
             child: Opacity(
               opacity: ((_e - 0.6) / 0.4).clamp(0.0, 1.0),
               child: BrutalButton(
@@ -929,7 +929,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
   }
 
   /// [look] with art point (0, 0) (the body cell's top left) at [origin], at
-  /// [z] dp per art px. Every part in full colour: no spotlight (D180).
+  /// [z] dp per art px. Every part in full colour: no spotlight (D200).
   Widget _lifter(Character look, double z, Offset origin) {
     final rows = heightRows(look.height);
     final w = spriteWidth * z, h = (rows.length + headroomRows) * z;
@@ -962,7 +962,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
   }
 
   /// The whole view's tag for part [k]: the label right on the part (no
-  /// circle, D180). A tap on it opens the part ([_tap] reads [_labelAt]).
+  /// circle, D200). A tap on it opens the part ([_tap] reads [_labelAt]).
   List<Widget> _ring(Pal p, HeadPart k, String label, Offset at, double opacity) {
     _labelAt[k] = Rect.fromCenter(center: at, width: 88, height: 36);
     return [

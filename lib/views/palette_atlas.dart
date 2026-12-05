@@ -48,7 +48,7 @@ Uint8List recolour(Uint8List index, Uint8List palette, int palWidth, {required S
 /// image-cache entry: build them with [PaletteAtlas.body] and [PaletteAtlas.hair],
 /// which leave out the colour a layer does not use.
 ///
-/// Memory (D173): with a [cell] (column, row of the 5 × 10 grid) only that one
+/// Memory (D193): with a [cell] (column, row of the 5 × 10 grid) only that one
 /// body is cut out and coloured: 104 × 144 px instead of the whole 520 × 1440
 /// sheet, about 48 times less. Without one, the whole sheet (tests, tools).
 @immutable
@@ -76,7 +76,7 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
 
   static Future<ui.FragmentProgram>? _program;
 
-  // Memory (D173). A whole index sheet (520 × 1440 px, 2.9 MB on the GPU) is
+  // Memory (D193). A whole index sheet (520 × 1440 px, 2.9 MB on the GPU) is
   // never kept: it is decoded from its small file (a few KB, a few ms), the
   // one cell is cut out and the sheet is freed at once. Only the cut cells are
   // kept (104 × 144 px, 60 KB each), the last [_keepCells] used, and a cell
@@ -114,7 +114,7 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
 
   /// The uncoloured cell [at] of [asset] (an index atlas, or any 5 × 10 sheet such
   /// as an outfit) as straight RGBA bytes, and its width in px. The head editor
-  /// reads which part each pixel is (D174). Uses the same kept cells.
+  /// reads which part each pixel is (D194). Uses the same kept cells.
   static Future<(Uint8List, int)> cellPixels(String asset, (int, int) at) async {
     final image = await _cell(asset, at);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);

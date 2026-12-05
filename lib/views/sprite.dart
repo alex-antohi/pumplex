@@ -1,7 +1,7 @@
 // The 2D character: the mood board's body atlas (docs/moodboard/creator,
 // 5 fat × 5 muscle steps per sex), nearest cell for the slider values,
 // drawn with more or fewer pixel rows for height (D64). Skin, hair colour, hair style and facial
-// hair are paper-doll layers in index colours (D171, tools/art/lifter_looks.mjs, picked on
+// hair are paper-doll layers in index colours (D191, tools/art/lifter_looks.mjs, picked on
 // docs/moodboard/lifter-looks). Pixel art only scales with
 // nearest-neighbour sampling (FilterQuality.none).
 
@@ -40,7 +40,7 @@ String spriteFrame(Character c) =>
 String outfitAtlas(String classId) => 'assets/outfits/$classId.png';
 
 /// The bald body in [skin]: one index atlas, coloured by the palette shader.
-/// With a [cell], only that body (D173).
+/// With a [cell], only that body (D193).
 ImageProvider bodyImage(String skin, {(int, int)? cell}) => PaletteAtlas.body(skin, cell: cell);
 
 /// A hair style in [hair] colour; [back]: its part behind the body.
@@ -53,12 +53,12 @@ ImageProvider faceImage(String facial, String hair, {(int, int)? cell}) =>
 
 /// One layer of the lifter: an image, the art rows it has above each cell
 /// ([headroomRows] for hair and facial hair), and [single]: the image is the
-/// lifter's one cell (the coloured layers, D173), not the 5 × 10 sheet (the outfit).
+/// lifter's one cell (the coloured layers, D193), not the 5 × 10 sheet (the outfit).
 typedef SpriteLayer = ({ImageProvider image, int top, bool single});
 
 /// The layers of [c], bottom to top: hair behind the body, body, outfit,
-/// facial hair, hair (D171). No [classId]: no outfit. The coloured layers
-/// are only [c]'s own cell (D173).
+/// facial hair, hair (D191). No [classId]: no outfit. The coloured layers
+/// are only [c]'s own cell (D193).
 List<SpriteLayer> spriteLayers(Character c, String? classId) {
   final at = spriteCell(c);
   return [
@@ -71,7 +71,7 @@ List<SpriteLayer> spriteLayers(Character c, String? classId) {
   ];
 }
 
-/// The images [c] needs in [classId] (only its outfit, D173), to load before the first frame.
+/// The images [c] needs in [classId] (only its outfit, D193), to load before the first frame.
 List<ImageProvider> spriteImages(Character c, String classId) => [for (final l in spriteLayers(c, classId)) l.image];
 
 /// The source rows of the body cell for [height] (0..100), top to bottom:
@@ -105,7 +105,7 @@ class AtlasSprite extends StatelessWidget {
   });
 
   /// Painted over the layer's own pixels only (BlendMode.srcATop): the head
-  /// editor's spotlight dims the parts not being changed (D174).
+  /// editor's spotlight dims the parts not being changed (D194).
   final Color? veil;
 
   /// The image is one cell, not the 5 × 10 sheet ([cell] is then ignored).

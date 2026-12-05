@@ -2,7 +2,7 @@
 
 The owner asked: "investigate if back and done on edit head are the best solutions".
 Mockup: `back-done.html` (same folder), five working cards at 322 × 489 dp.
-Read for this: `lib/views/head_editor.dart`, `lib/views/setup.dart`, `lib/main.dart` (`_profileBack`, `PopScope`), D174, `swipe.html` sections 3 and 4, `beard-colour.html`, and the phone shots `app_s2d_edit_whole.png`, `app_s2d_edit_hair.png`, `app_s2d_new_whole.png`.
+Read for this: `lib/views/head_editor.dart`, `lib/views/setup.dart`, `lib/main.dart` (`_profileBack`, `PopScope`), D194, `swipe.html` sections 3 and 4, `beard-colour.html`, and the phone shots `app_s2d_edit_whole.png`, `app_s2d_edit_hair.png`, `app_s2d_new_whole.png`.
 
 ## How it works today (from the code)
 

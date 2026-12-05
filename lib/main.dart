@@ -10,7 +10,6 @@ import 'files.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
-import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
@@ -347,7 +346,7 @@ class _GameShellState extends State<GameShell> {
     if (_inSessions) {
       setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
     } else if (_head) {
-      // An open part first goes back to the whole lifter (D175).
+      // An open part first goes back to the whole lifter (D195).
       if (!HeadEditor.back()) setState(() => _head = false);
     } else {
       _closeLifter();
@@ -391,18 +390,14 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
-  void _finishSetup(Plan? own, [Plan? built]) {
+  void _finishSetup() {
     _saveDraft();
     final first = !_editing;
     _editing = false;
     if (first) {
-      // BUILD ME ONE: the starter cycle of the class and mode; else the lifter's own plan.
-      // BUILD ME ONE opened the plan sheet (D141): its plan, as edited there.
-      final plan = own ?? built ?? Plan(starterCycle(_classId, difficultyIndex(_difficultyId), fits: _store.fitsMyGear));
-      _store.setPlan(plan.days.isEmpty ? null : plan);
+      // D185: no plan and no starter day; HOME shows FREE WORKOUT and MAKE A PLAN.
+      _store.setPlan(null);
       _store.setPlanAsked();
-      // No workout starts and nothing is picked (D147): HOME shows NEXT UP,
-      // or the NO PLAN card when the plan has no moves.
     }
     _go(Scene.workout);
     if (first) {
@@ -709,7 +704,7 @@ class _GameShellState extends State<GameShell> {
                     child: IgnorePointer(
                       // Frozen in greyscale while the intro card shows.
                       child: Opacity(
-                        // The head editor draws its own lifter (D174).
+                        // The head editor draws its own lifter (D194).
                         opacity: _scene == Scene.create && _head ? 0 : 1,
                         child: ColorFiltered(
                         colorFilter: _intro == null
@@ -738,7 +733,7 @@ class _GameShellState extends State<GameShell> {
   // app (D60).
   @override
   Widget build(BuildContext context) => PopScope(
-        // The head editor takes the back first, in setup too (D175).
+        // The head editor takes the back first, in setup too (D195).
         canPop: !_lifter && !_head,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;

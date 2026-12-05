@@ -38,10 +38,8 @@ String chipLabel(ModifierAxis axis, String? value, [CatalogExercise? v]) {
 /// A plan day kind's text (FULL BODY, PUSH DAY ...): `plan.kind.<kind>`.
 String planKindLabel(String kind) => tOr('plan.kind.$kind', kind.toUpperCase());
 
-/// A plan day's text: the lifter's name for it, else its kind's text,
-/// else DAY n (its place in [plan]; 1 when not found).
+/// A plan day's text (D173): the lifter's name for it, else DAY n (its
+/// place in [plan]; 1 when not found). The kind is not the label.
 String planDayLabel(PlanDay d, [Plan? plan]) => (d.name?.trim().isNotEmpty ?? false)
     ? d.name!
-    : d.kind != null
-        ? planKindLabel(d.kind!)
-        : t('plan.dayN', {'n': ((plan?.days.indexWhere((x) => x.id == d.id) ?? -1) + 1).clamp(1, 99)});
+    : t('plan.dayN', {'n': ((plan?.days.indexWhere((x) => x.id == d.id) ?? -1) + 1).clamp(1, 99)});

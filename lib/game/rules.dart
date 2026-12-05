@@ -139,12 +139,12 @@ const defaultHeight = 50;
 const defaultMuscle = 50;
 const defaultFat = 50;
 
-/// Head looks (D171): picked on docs/moodboard/lifter-looks, drawn by
+/// Head looks (D191): picked on docs/moodboard/lifter-looks, drawn by
 /// tools/art/lifter_looks.mjs. The order of [skinIds] and [hairIds] is the
 /// row order of assets/body/lifter/palette.png (the tool's SKINS and HAIRS;
 /// its neon1..neon4 are pink, violet, sky and lime).
 const skinIds = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'];
-/// The rows of palette.png, in its order: dark brown and auburn stay in the art, but are no longer picked (D181).
+/// The rows of palette.png, in its order: dark brown and auburn stay in the art, but are no longer picked (D201).
 const paletteHairIds = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
 const hairIds = ['black', 'brown', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
 const hairStyleIds = ['buzz', 'crop', 'mohawk', 'spikes', 'afro', 'long', 'bun', 'pigtails'];
@@ -154,7 +154,7 @@ const defaultSkin = 'light', defaultHair = 'brown', defaultHairStyle = 'crop', d
 /// Hair styles with a layer behind the body (assets/body/lifter/hair_ID_back.png).
 const hairStylesWithBack = ['long'];
 
-/// Hair style for saved data from before D171: the hair the atlas drew
+/// Hair style for saved data from before D191: the hair the atlas drew
 /// (a crop on the male bodies, swept hair on the female ones, now long).
 String oldHairStyle(String sex) => sex == 'female' ? 'long' : 'crop';
 

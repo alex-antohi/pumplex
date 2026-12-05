@@ -126,7 +126,7 @@ class LifterEditor extends StatelessWidget {
       children: [
         Positioned.fill(child: view),
         // The screen's own lifter (the small workout window has its own).
-        // Hidden while the head editor draws its own (D174).
+        // Hidden while the head editor draws its own (D194).
         AnimatedPositioned.fromRect(
           rect: stage,
           duration: const Duration(milliseconds: 420),

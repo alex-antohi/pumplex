@@ -1,4 +1,4 @@
-// The lifter's paper-doll layers (D171, assets/body/lifter/, tools/art/lifter_looks.mjs):
+// The lifter's paper-doll layers (D191, assets/body/lifter/, tools/art/lifter_looks.mjs):
 // one file per look, every index pixel has a colour in every look, today's colours stay,
 // and the shader gives the same pixels as the CPU path.
 // (The export tool itself proves the files rebuild the moodboard page's drawing.)
@@ -117,7 +117,7 @@ void main() {
     });
   });
 
-  testWidgets('one cell: the same pixels as that cell of the whole sheet, at a 50th of the size (D173)', (t) async {
+  testWidgets('one cell: the same pixels as that cell of the whole sheet, at a 50th of the size (D193)', (t) async {
     await t.runAsync(() async {
       PaletteAtlas.useShader = false; // the CPU path: the same colours as the shader (test above)
       addTearDown(() => PaletteAtlas.useShader = true);
@@ -144,7 +144,7 @@ void main() {
     });
   });
 
-  testWidgets('only cut cells are kept, at most 64, never whole sheets (D173)', (t) async {
+  testWidgets('only cut cells are kept, at most 64, never whole sheets (D193)', (t) async {
     await t.runAsync(() async {
       PaletteAtlas.useShader = false;
       addTearDown(() => PaletteAtlas.useShader = true);

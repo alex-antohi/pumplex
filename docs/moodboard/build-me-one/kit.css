@@ -1,0 +1,133 @@
+/* PUMPLEX mockup style kit (dark theme, as on the phone).
+   Source: Pal.dark in lib/pumplex.dart, docs/moodboard/palette.json, screenmap/shots/*.png.
+   Screenshots are 1080 px wide = 360 dp at 3x. All sizes below are dp = CSS px at 1x.
+   Use: <link rel="stylesheet" href="kit.css"> from docs/moodboard/build-me-one/ . Add text in CAPS (Anton and
+   mono labels are uppercase in the app; the kit also forces it). */
+@font-face { font-family:'Anton'; font-weight:400; src:url('../../../assets/fonts/Anton-Regular.ttf'); }
+@font-face { font-family:'Space Mono'; font-weight:400; src:url('../../../assets/fonts/SpaceMono-Regular.ttf'); }
+@font-face { font-family:'Space Mono'; font-weight:700; src:url('../../../assets/fonts/SpaceMono-Bold.ttf'); }
+
+:root {
+  --bg:#12061F; --panel:#1F0D36; --panel2:#2A1148; --night:#1A0B3B;
+  --ink:#F6EEFF;          /* in the dark theme "ink" is the light border colour */
+  --chalk:#F4F1FF; --muted:#C9B8E8; --on:#1A0B3B;   /* --on = text on bright fills */
+  --pink:#FF5FB0; --lime:#C6FF3D; --orange:#FFA033; --violet:#A77BFF; --sky:#3FD2FF;
+  --pink-sh:#A63E84; --lime-sh:#849B42; --orange-sh:#A6643C; --violet-sh:#724EB2; --sky-sh:#3681B2;
+  --dot:rgba(255,95,176,.22);
+  --tile:#A99FC4;         /* gear tile that is not lit */
+  --display:'Anton',Impact,sans-serif; --mono:'Space Mono',monospace;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body.kit-page { background:#2b2440; color:var(--ink); font-family:var(--mono); padding:20px; }
+
+/* ---------- phone frame: 360x790 dp at 1x ---------- */
+.phone { position:relative; width:360px; height:790px; overflow:hidden; background:var(--bg); color:var(--ink);
+  font-family:var(--mono); font-weight:700; text-transform:uppercase;
+  background-image:radial-gradient(circle,var(--dot) 3px,transparent 3.5px); background-size:24px 24px; background-position:12px 12px; }
+.phone.plain { background-image:none; }
+.phone .scroll { position:absolute; left:0; right:0; top:63px; bottom:0; overflow:hidden; }
+
+/* ---------- app bar + step header (03, 06) ---------- */
+.appbar { height:52px; padding:10px 15px 0; background:var(--panel); display:flex; justify-content:space-between; align-items:flex-start; }
+.logo { font-family:var(--display); font-weight:400; font-size:40px; line-height:1; letter-spacing:-1px; width:max-content;
+  background:linear-gradient(90deg,var(--sky),var(--violet),var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.stephead { font-family:var(--mono); font-weight:700; font-size:14px; letter-spacing:1.5px; padding-top:6px; color:var(--chalk); white-space:nowrap; }
+.appbar-rule { height:11px; border-top:5px solid var(--chalk); background:var(--violet); }   /* chalk line + violet bar under the app bar */
+
+/* ---------- titles ---------- */
+.screen-title { font-family:var(--display); font-weight:400; font-size:30px; line-height:1; letter-spacing:2px; color:var(--chalk); text-transform:uppercase; }  /* ADD EXERCISE (09) */
+.subtitle { font-family:var(--display); font-size:17px; letter-spacing:2.5px; text-align:center; text-transform:uppercase; }                                     /* GOT A PLAN? (06) */
+.sticker { display:inline-block; background:var(--lime); color:var(--on); font-family:var(--display); font-size:24px; line-height:1; letter-spacing:1.5px;
+  padding:9px 11px 5px; transform:rotate(-2deg); text-transform:uppercase; }                                                                                     /* YOUR PLAN (14), STEP 4 OF 4 (06) */
+.label { font-family:var(--display); font-size:20px; letter-spacing:2.5px; text-transform:uppercase; }                                                           /* GEAR RACK (09) */
+.hint { font-family:var(--mono); font-weight:700; font-size:12px; letter-spacing:1.5px; color:var(--muted); text-transform:uppercase; }                          /* TAP A TOOL */
+.eyebrow { font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:3px; color:var(--muted); opacity:.8; text-transform:uppercase; }              /* MOVES (14) */
+
+/* ---------- buttons (03, 06, 14) ---------- */
+.btn { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 14px; cursor:pointer;
+  font-family:var(--display); font-weight:400; font-size:22px; line-height:1; letter-spacing:0; white-space:nowrap; text-transform:uppercase; color:var(--on);
+  background:var(--lime); border:4px solid var(--chalk); box-shadow:6px 6px 0 var(--chalk); }
+.btn.pink { background:var(--pink); }   .btn.sky { background:var(--sky); }   .btn.orange { background:var(--orange); }   .btn.violet { background:var(--violet); }
+.btn.lime { background:var(--lime); }
+.btn.primary { background:var(--pink); }                                     /* NEXT / LETS GO (03, 06) */
+.btn.secondary { background:var(--sky); }                                    /* BACK / KEEP (03, 06, 16) */
+.btn.secondary .chev { width:10px; height:16px; }
+.btn.ghost { background:var(--panel); color:var(--chalk); box-shadow:none; }  /* I HAVE MY OWN (06) */
+.btn.small { min-height:30px; font-size:16px; border-width:3px; box-shadow:4px 4px 0 var(--chalk); padding:0 10px; letter-spacing:.5px; }   /* PASTE MY LIST, KEEP, REMOVE (14, 16) */
+.btn.wide { width:100%; }
+.btn-row { display:flex; gap:14px; align-items:center; padding:0 18px 0 16px; }
+.btn-row .btn.primary { flex:1; }
+
+/* ---------- card (03, 06) ---------- */
+.card { background:var(--panel); border:4px solid var(--chalk); box-shadow:8px 8px 0 var(--muted); padding:12px 16px; margin:0 24px 0 16px; }
+.card.violet { box-shadow:8px 8px 0 var(--violet); }    /* summary card (06) */
+.card.orange { box-shadow:8px 8px 0 var(--orange); }    /* class card (03) */
+.card .row { display:flex; justify-content:space-between; align-items:baseline; }
+.card .k { font-family:var(--display); font-size:20px; letter-spacing:2px; }
+.card .v { font-family:var(--display); font-size:20px; letter-spacing:.5px; color:var(--muted); }
+.card .txt { font-family:var(--mono); font-weight:700; font-size:14px; line-height:1.4; letter-spacing:.3px; text-transform:none; margin-top:6px; }
+.summary { display:grid; grid-template-columns:84px 1fr 20px; row-gap:10px; align-items:center; }                /* CLASS / GEAR / DIFFICULTY / AREA (06) */
+.summary .k { font-family:var(--mono); font-weight:700; font-size:12px; letter-spacing:1.5px; }
+.summary .k.violet { color:var(--violet); } .summary .k.sky { color:var(--sky); } .summary .k.pink { color:var(--pink); } .summary .k.orange { color:var(--orange); }
+.summary .v { font-size:22px; white-space:nowrap; line-height:1; color:var(--chalk); letter-spacing:0; }
+
+/* ---------- chips (13, 14, 18) ---------- */
+.chip { display:inline-flex; align-items:center; height:40px; padding:0 14px; font-family:var(--display); font-size:17px; letter-spacing:.5px; text-transform:uppercase;
+  background:var(--panel); color:var(--chalk); border:3px solid var(--chalk); cursor:pointer; white-space:nowrap; }                                   /* off */
+.chip.on { background:var(--lime); color:var(--on); box-shadow:4px 4px 0 var(--chalk); }                                                              /* on (selected) */
+.chip.sky { background:var(--sky); color:var(--on); border-color:var(--chalk); box-shadow:3px 3px 0 var(--chalk); }                                  /* day-name chip in an open day (14, 18) */
+.chips { display:flex; flex-wrap:wrap; gap:5px 8px; }
+
+/* ---------- plan day row (14, 18) ---------- */
+.day { margin:0 14px 8px; background:var(--panel); border:3px solid var(--chalk); padding:0 10px 10px; }
+.day-head { display:flex; align-items:center; height:60px; gap:0; }
+.day-head .name { font-family:var(--display); font-size:21px; letter-spacing:.3px; color:var(--chalk); }
+.day-head .count { font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:1px; color:var(--muted); margin-left:9px; align-self:center; position:relative; top:1px; }
+.day-head .sp { flex:1; }
+.day.collapsed { padding-bottom:0; height:62px; }                                                     /* collapsed: only the head, pencil icon */
+.ico { width:24px; height:24px; margin-left:14px; color:var(--muted); fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:square; flex:none; }   /* arrow up/down, check, pencil, trash */
+.ico.dim { opacity:.55; }
+.ico.on { color:var(--chalk); }
+.day .chips { margin:0 0 8px 0; padding:0 0 0 0; }
+.move { display:flex; align-items:center; min-height:50px; margin-top:6px; padding:0 10px; background:var(--bg); border:3px solid var(--chalk); }
+.move .nm { flex:1; font-family:var(--display); font-size:17px; line-height:1.05; letter-spacing:.3px; color:var(--chalk); padding-right:8px; }
+.move .ico { margin-left:12px; }
+.day .btn.orange { margin-top:10px; box-shadow:5px 5px 0 var(--chalk); }                            /* ADD EXERCISE */
+
+/* ---------- gear rack slot (09, 13) ---------- */
+.rack { display:grid; grid-template-columns:repeat(6,41px); gap:8px 10px; padding:12px 12px 0; background:var(--panel); border:3px solid var(--chalk); box-shadow:6px 6px 0 var(--panel2); margin:0 12px 0 16px; }
+.slot { width:51px; margin:0 -5px; text-align:center; cursor:pointer; }
+.slot .tile { width:41px; height:41px; margin:0 5px; background:var(--tile); display:grid; place-items:center; }
+.slot .tile img { width:34px; height:34px; image-rendering:pixelated; opacity:.9; }
+.slot .nm { margin-top:4px; font-family:var(--mono); font-weight:400; font-size:9px; line-height:1.15; letter-spacing:1px; color:var(--muted); text-transform:uppercase; min-height:30px; }
+.slot.lit .tile { background:#fff; }  .slot.lit .tile img { opacity:1; }  .slot.lit .nm { color:var(--chalk); }                    /* lit = bright white tile (class tool) */
+.slot.picked .tile { background:#8AA83C; outline:3px solid var(--pink); outline-offset:0; }  .slot.picked .nm { color:var(--lime); }   /* selected (13) */
+
+/* ---------- body-part tag (09, 13) ---------- */
+.tag { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 12px 0 11px; font-family:var(--display); font-size:19px; letter-spacing:.3px; text-transform:uppercase;
+  background:var(--panel); color:var(--chalk); border:3px solid var(--chalk); cursor:pointer; }
+.tag::before { content:''; width:8px; height:8px; background:var(--pink); flex:none; }
+.tag.on { background:var(--lime); color:var(--on); box-shadow:3px 3px 0 var(--chalk); }  .tag.on::before { background:var(--on); }       /* CHEST selected (10) */
+.tag.dim { opacity:.4; }                                                                                                              /* whole-body tags in 13 */
+.tags-wrap { margin:0 6px 0 16px; background:var(--panel); border:3px solid var(--chalk); box-shadow:5px 5px 0 var(--panel2); }
+.tags-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 0; padding:17px 11px 14px; }
+.tags-grid .tag:nth-child(even) { justify-self:end; }
+.tags-ground { display:flex; align-items:center; gap:8px; padding:8px 11px; background:var(--panel2); border-top:3px solid var(--chalk); }
+.tags-ground .hint { letter-spacing:1px; margin-right:auto; font-weight:400; }
+
+/* ---------- picker row (VIBE SELECTION / MOVE SELECTION, 09) ---------- */
+.picker { display:flex; align-items:center; justify-content:space-between; height:50px; margin:0 6px 0 16px; padding:0 14px 0 14px; background:var(--panel2); border:3px solid var(--chalk);
+  font-family:var(--display); font-size:21px; letter-spacing:2px; text-transform:uppercase; color:var(--chalk); }
+
+/* ---------- bottom sheet (09, 14) ---------- */
+.barrier { position:absolute; inset:0; background:rgba(0,0,0,.6); }
+.sheet { position:absolute; left:0; right:0; bottom:0; top:142px; background:var(--bg); border-top:4px solid var(--chalk); overflow:hidden; }   /* leaves the hero/avatar visible above, dimmed */
+.sheet.tall { top:142px; }
+.sheet-head { display:flex; justify-content:space-between; align-items:center; padding:10px 16px 6px; }
+
+/* ---------- confirm dialog (16): KEEP is sky and safe, the delete word is pink ---------- */
+.dialog { position:absolute; left:40px; right:40px; top:367px; background:var(--bg); border:4px solid var(--chalk); padding:14px 16px 14px; }
+.dialog h3 { font-family:var(--display); font-weight:400; font-size:24px; line-height:1; letter-spacing:1.5px; white-space:nowrap; text-transform:uppercase; color:var(--chalk); margin-bottom:12px; }   /* REMOVE FROM THE DAY? */
+.dialog .btns { display:flex; gap:6px; }
+.dialog .btn { flex:1; justify-content:flex-start; padding:0 10px; min-height:34px; font-size:20px; letter-spacing:1.5px; border-width:3px; box-shadow:4px 4px 0 var(--chalk); }
+.dialog .btn.keep { background:var(--sky); }  .dialog .btn.del { background:var(--pink); }

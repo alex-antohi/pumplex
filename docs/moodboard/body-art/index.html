@@ -386,7 +386,7 @@ async function main() {
   {
     const { row } = section('fixes', '1-2', 'New skin ramps', '',
       `One fix for problems 1 and 2: change the ramp rule, rebuild <code>palette.png</code>. No pixel of any atlas moves.
-      Keep the hand-made light and deep rows (D171 says they stay); rebuild the other six.`, true);
+      Keep the hand-made light and deep rows (D191 says they stay); rebuild the other six.`, true);
     const box = document.createElement('div'); box.className = 'box'; row.appendChild(box);
     box.appendChild(rampTable(s => skinNow(s), 'today'));
     box.appendChild(rampTable(s => (s === 'light' || s === 'deep') ? skinNow(s) : rampA(BASE[s]), '<span class="good">A (recommended)</span>: mauve shadows, relative steps, a floor above the ink'));

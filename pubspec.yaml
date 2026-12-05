@@ -24,7 +24,7 @@ flutter:
     - shaders/palette.frag
   assets:
     # The lifter as paper-doll layers in index colours + its colour table
-    # (tools/art/lifter_looks.mjs, D171). body_atlas.png, looks/ and index/ stay in the
+    # (tools/art/lifter_looks.mjs, D191). body_atlas.png, looks/ and index/ stay in the
     # repo as the tools' sources; they are not shipped.
     - assets/body/lifter/
     - assets/exercises/

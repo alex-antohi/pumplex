@@ -48,8 +48,8 @@ Future<LogStore> _openForge(WidgetTester t, Set<String> words) async {
   await t.pump();
   await openChalkSheet(t);
   await _frames(t, 10);
-  await t.ensureVisible(find.byKey(const ValueKey('chalk-forge')));
-  await t.tap(find.byKey(const ValueKey('chalk-forge')));
+  await t.ensureVisible(find.byKey(const ValueKey('chalk-forge-it')));
+  await t.tap(find.byKey(const ValueKey('chalk-forge-it')));
   await _frames(t, 20);
   expect(find.byKey(const ValueKey('forge-card')), findsOneWidget);
   return store;

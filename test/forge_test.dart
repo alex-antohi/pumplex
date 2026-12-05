@@ -274,8 +274,8 @@ void main() {
       await t.pump();
       await openChalkSheet(t);
       await _frames(t, 10);
-      await t.ensureVisible(find.byKey(const ValueKey('chalk-forge')));
-      await t.tap(find.byKey(const ValueKey('chalk-forge')));
+      await t.ensureVisible(find.byKey(const ValueKey('chalk-forge-it')));
+      await t.tap(find.byKey(const ValueKey('chalk-forge-it')));
       await _frames(t, 20);
       await t.tap(find.byKey(const ValueKey('forge-it')));
       await _frames(t, 40);

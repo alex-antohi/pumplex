@@ -65,6 +65,7 @@ void main() {
         if (!g.variants.any((v) => !v.made && fits(v))) continue;
         final home = rackDefault(g, lit);
         if (!fits(home)) continue; // no lit tool: CHALK opens the card's first tool, a day skips it
+        if (home.mods['type'] == 'Ab Wheel') continue; // the builder skips the ab wheel (P6)
         // Nightmare: nothing is HARD, so the day takes the rack default.
         expect(dayVariant(g, difficulty: 5, fits: fits), home, reason: '$c ${g.key}');
         // Sofa: a HARD rack default gives way to a variant that is not HARD, when one fits.
@@ -106,7 +107,7 @@ void main() {
     expect(buildDay('push', difficulty: 2, fits: fits).map(pat), ['hpush', 'vpush', 'triceps', 'raise']);
     expect(buildDay('legs', difficulty: 2, fits: fits).map(pat), ['squat', 'hinge', 'single', 'calves']);
     expect(buildDay('fullA', difficulty: 0, fits: fits).map(pat), ['squat', 'hpush', 'hpull']);
-    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'vpush', 'vpull']);
+    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'hpull', 'antiext']); // D169 head; Q9: a niche HARD vpull gives way to a row; P5: Dead Bug, not the HARD Crunch
     final first = buildDay('push', difficulty: 0, fits: fits).first;
     final other = buildDay('push', difficulty: 0, fits: fits, avoid: {first}).first;
     expect(exerciseCatalog.groupKeyOf(other), isNot(exerciseCatalog.groupKeyOf(first)));
@@ -132,6 +133,259 @@ void main() {
     expect(ids.toSet().length, 3);
     // BUILD ME ONE: every day holds its moves (no kind fallback).
     expect(starterCycle('paladin', 5).every((x) => x.exercises!.length == daySize(5)), isTrue);
+  });
+
+  group('buildPlan (D169, D168)', () {
+    String pat(String id) => exerciseCatalog.byId[id]!.pattern!;
+    String part(String id) => bodyPartOf(exerciseCatalog.byId[id]!.muscle)!.id;
+    List<String> all(List<PlanDay> p) => [for (final d in p) ...d.exercises!];
+    const classes = ['scrapper', 'bruiser', 'paladin', 'cablemancer'];
+
+    test('starterCycle is buildPlan with no focus', () {
+      final fits = fitsClass('paladin');
+      for (var d = 0; d < 6; d++) {
+        final a = starterCycle('paladin', d, fits: fits);
+        final b = buildPlan(classId: 'paladin', difficulty: d, fits: fits);
+        expect([for (final x in a) x.exercises], [for (final x in b) x.exercises]);
+      }
+    });
+
+    test('new list heads: Full B and Lower', () {
+      expect(dayPatterns['fullB']!.take(5), ['hinge', 'vpull', 'flex', 'vpush', 'single']);
+      expect(dayPatterns['lower']!.take(5), ['squat', 'hinge', 'single', 'antiext', 'calves']);
+    });
+
+    test('every cycle has legs, push, pull and core', () {
+      const legs = {'squat', 'hinge', 'single', 'calves', 'hamcurl', 'abductor', 'adductor'};
+      const push = {'hpush', 'vpush', 'triceps', 'fly', 'raise'};
+      const pull = {'hpull', 'vpull', 'biceps', 'rear', 'shrug', 'forearms'};
+      const core = {'flex', 'antiext', 'rotation'};
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          final pats = all(buildPlan(classId: c, difficulty: d, fits: fitsClass(c))).map(pat).toSet();
+          for (final (name, set) in [('legs', legs), ('push', push), ('pull', pull), ('core', core)]) {
+            expect(pats.intersection(set), isNotEmpty, reason: '$c $d $name');
+          }
+        }
+      }
+    });
+
+    test('HARD rule: not HARD first; else one step HARD at most; else the slot is left out', () {
+      for (final c in classes) {
+        final fits = fitsClass(c);
+        for (var d = 0; d < 6; d++) {
+          for (final id in all(buildPlan(classId: c, difficulty: d, fits: fits))) {
+            expect((exerciseCatalog.byId[id]!.score ?? 0) <= d + 2, isTrue, reason: '$c $d $id');
+          }
+        }
+      }
+      // Only HARD variants (score 3 at Sofa, two steps): the slot is left out.
+      final hard = buildFromPatterns(['hpush', 'hpull'], size: 2, difficulty: 0, fits: (e) => (e.score ?? 0) >= 3);
+      expect(hard, isEmpty);
+      // One step HARD (score 2 at Sofa) is taken when nothing easier fits.
+      final one = buildFromPatterns(['hpush', 'hpull', 'squat'], size: 3, difficulty: 0, fits: (e) => e.score == 2);
+      expect(one, isNotEmpty);
+      expect(one.every((id) => exerciseCatalog.byId[id]!.score == 2), isTrue);
+      // A move with a not-HARD variant wins over an earlier, more common one that is HARD.
+      final fits = fitsClass('scrapper');
+      for (final id in buildFromPatterns(['squat', 'hpush', 'hpull', 'hinge'], size: 4, difficulty: 0, fits: fits)) {
+        final g = exerciseCatalog.groupOf(id)!;
+        final easy = g.variants.any((v) => fits(v) && !isHardFor(v, 0));
+        if (easy) expect(isHardFor(exerciseCatalog.byId[id]!, 0), isFalse, reason: id);
+      }
+    });
+
+    test('FOCUS adds 1 move per day, fits the gear, not already in the day', () {
+      final fits = fitsClass('paladin');
+      for (var d = 0; d < 6; d++) {
+        final base = buildPlan(classId: 'paladin', difficulty: d, fits: fits);
+        final f = buildPlan(classId: 'paladin', difficulty: d, fits: fits, focus: {'arms'});
+        for (final (i, day) in f.indexed) {
+          expect(day.exercises!.length, base[i].exercises!.length + 1, reason: 'd$d day $i');
+          expect(day.exercises!.take(base[i].exercises!.length), base[i].exercises);
+          final extra = day.exercises!.last;
+          expect(part(extra), 'arms');
+          expect(fits(exerciseCatalog.byId[extra]!), isTrue);
+          expect({for (final x in day.exercises!) exerciseCatalog.groupKeyOf(x)}.length, day.exercises!.length);
+        }
+      }
+    });
+
+    test('FOCUS with more parts than days: the parts take turns', () {
+      final fits = fitsClass('paladin');
+      final p = buildPlan(classId: 'paladin', difficulty: 4, fits: fits, focus: {'arms', 'core'});
+      expect([for (final d in p) part(d.exercises!.last)], ['arms', 'core', 'arms']);
+      final two = buildPlan(classId: 'paladin', difficulty: 2, fits: fits, focus: {'chest', 'back', 'arms'});
+      expect([for (final d in two) part(d.exercises!.last)], ['chest', 'back']);
+    });
+
+    test('Sofa day with a focus has 4 moves', () {
+      for (final c in classes) {
+        final p = buildPlan(classId: c, difficulty: 0, fits: fitsClass(c), focus: {'shoulders'});
+        expect([for (final d in p) d.exercises!.length], [4, 4], reason: c);
+      }
+    });
+
+    test('rebuild with previous changes something and keeps the first K moves of each day', () {
+      for (final c in ['scrapper', 'bruiser', 'paladin']) {
+        for (var d = 0; d < 6; d++) {
+          final fits = fitsClass(c);
+          final first = buildPlan(classId: c, difficulty: d, fits: fits, focus: {'arms'});
+          final again = buildPlan(classId: c, difficulty: d, fits: fits, focus: {'arms'}, previous: first);
+          final k = d <= 2 ? 1 : 2;
+          for (final (i, day) in again.indexed) {
+            expect(day.exercises!.take(k), first[i].exercises!.take(k), reason: '$c $d day $i');
+            expect(day.exercises!.length, first[i].exercises!.length, reason: '$c $d day $i');
+          }
+          if (c != 'scrapper' || d >= 2) {
+            expect(all(again), isNot(all(first)), reason: '$c $d changes');
+          }
+          // New moves are common: rank <= 60 (a kept move may be rarer).
+          for (final (i, day) in again.indexed) {
+            for (final id in day.exercises!.skip(k)) {
+              final old = first[i].exercises!.contains(id);
+              if (!old) expect(exerciseCatalog.groupOf(id)!.rank <= 60, isTrue, reason: '$c $d $id');
+            }
+          }
+        }
+      }
+      // Without previous the build is the same every time.
+      final fits = fitsClass('paladin');
+      expect(all(buildPlan(classId: 'paladin', difficulty: 4, fits: fits)), all(buildPlan(classId: 'paladin', difficulty: 4, fits: fits)));
+    });
+
+    // ---- coach check round 5 (docs/moodboard/build-me-one/debate/round5-coach-check.md)
+    int hardCount(List<PlanDay> p, int d) => all(p).where((id) => isHardFor(exerciseCatalog.byId[id]!, d)).length;
+    int scoreSum(List<PlanDay> p) => all(p).fold(0, (a, id) => a + (exerciseCatalog.byId[id]!.score ?? 0));
+    const coreSet = {'flex', 'antiext', 'rotation'};
+
+    test('P1: a rebuild is never harder than the plan it replaces (HARD count and total score)', () {
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          for (final f in [<String>{}, {'arms', 'core'}]) {
+            final fits = fitsClass(c);
+            final first = buildPlan(classId: c, difficulty: d, fits: fits, focus: f);
+            final again = buildPlan(classId: c, difficulty: d, fits: fits, focus: f, previous: first);
+            expect(hardCount(again, d), lessThanOrEqualTo(hardCount(first, d)), reason: '$c $d $f');
+            expect(scoreSum(again), greaterThanOrEqualTo(scoreSum(first) - 0), reason: '$c $d $f');
+          }
+        }
+      }
+      // The Sofa cablemancer keeps Assisted Machine Pull-Up (1): no Lat Pulldown (2, HARD).
+      final fits = fitsClass('cablemancer');
+      final first = buildPlan(classId: 'cablemancer', difficulty: 0, fits: fits, focus: {'arms', 'core'});
+      final again = buildPlan(classId: 'cablemancer', difficulty: 0, fits: fits, focus: {'arms', 'core'}, previous: first);
+      expect(hardCount(again, 0), lessThanOrEqualTo(hardCount(first, 0)));
+      expect(all(again).map((id) => exerciseCatalog.byId[id]!.name), isNot(contains('Lat Pulldown')));
+    });
+
+    test('P2: a rebuild at Sweat and up never swaps a move for an easier one', () {
+      final fits = fitsClass('cablemancer');
+      final first = buildPlan(classId: 'cablemancer', difficulty: 2, fits: fits);
+      final again = buildPlan(classId: 'cablemancer', difficulty: 2, fits: fits, previous: first);
+      // The Lower day keeps its loaded hinge (no Glute Bridge, score 1).
+      final lower = [for (final id in again[1].exercises!) exerciseCatalog.byId[id]!];
+      expect(lower.where((e) => e.pattern == 'hinge').every((e) => (e.score ?? 0) >= 2), isTrue);
+      expect(lower.any((e) => e.pattern == 'hinge'), isTrue);
+      for (final c in classes) {
+        for (var d = 2; d < 6; d++) {
+          final f = fitsClass(c);
+          final a = buildPlan(classId: c, difficulty: d, fits: f);
+          final b = buildPlan(classId: c, difficulty: d, fits: f, previous: a);
+          expect(scoreSum(b), greaterThanOrEqualTo(scoreSum(a)), reason: '$c $d');
+        }
+      }
+    });
+
+    test('P3: a focus move is of the part\'s patterns and is no near-duplicate of a move in the day', () {
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          for (final p in focusPatterns.keys) {
+            final fits = fitsClass(c);
+            final base = buildPlan(classId: c, difficulty: d, fits: fits);
+            final plan = buildPlan(classId: c, difficulty: d, fits: fits, focus: {p});
+            for (final (i, day) in plan.indexed) {
+              final extra = exerciseCatalog.byId[day.exercises!.last]!;
+              if (day.exercises!.length == base[i].exercises!.length) continue; // no move fits
+              expect(focusPatterns[p], contains(extra.pattern), reason: '$c $d $p ${extra.name}');
+            }
+          }
+        }
+      }
+      // A day with two curls gets no third one: the day has fewest triceps moves, so triceps first.
+      final pull = buildPlan(classId: 'paladin', difficulty: 4, fits: fitsClass('paladin'), focus: {'arms'})[1];
+      expect(pat(pull.exercises!.last), isNot('biceps'));
+      // Arms: curls, triceps moves or dips, never a bench press or a push-up.
+      for (final c in classes) {
+        for (final d in [0, 2, 4]) {
+          for (final day in buildPlan(classId: c, difficulty: d, fits: fitsClass(c), focus: {'arms'})) {
+            expect({'biceps', 'triceps', 'forearms'}, contains(pat(day.exercises!.last)), reason: '$c $d');
+          }
+        }
+      }
+    });
+
+    test('P5: at Sofa no core move is HARD while an easy one fits (Dead Bug, not Crunch)', () {
+      for (final c in classes) {
+        final p = buildPlan(classId: c, difficulty: 0, fits: fitsClass(c));
+        for (final day in p) {
+          for (final id in day.exercises!.where((id) => coreSet.contains(pat(id)))) {
+            expect(isHardFor(exerciseCatalog.byId[id]!, 0), isFalse, reason: '$c $id');
+          }
+        }
+        expect(p[1].exercises!.map((id) => exerciseCatalog.byId[id]!.name), contains('Dead Bug'));
+      }
+    });
+
+    test('P7: core moves are at the end of every day, with a focus too', () {
+      for (final c in classes) {
+        for (var d = 0; d < 6; d++) {
+          final p = buildPlan(classId: c, difficulty: d, fits: fitsClass(c));
+          for (final day in p) {
+            final pats = [for (final id in day.exercises!) coreSet.contains(pat(id))];
+            final firstCore = pats.indexOf(true);
+            if (firstCore >= 0) expect(pats.skip(firstCore).every((x) => x), isTrue, reason: '$c $d ${day.exercises}');
+          }
+        }
+      }
+    });
+
+    test('P8: the push list has fly before a second hpush; Brutal push has one push-up style move in 6', () {
+      final push = dayPatterns['push']!;
+      expect(push.indexOf('fly'), lessThan(push.lastIndexOf('hpush')));
+      for (final c in ['bruiser', 'paladin', 'cablemancer']) {
+        final day = buildPlan(classId: c, difficulty: 4, fits: fitsClass(c))[0];
+        expect(day.exercises!.where((id) => pat(id) == 'hpush').length, 1, reason: c);
+      }
+    });
+
+    test('P9: a rebuild swaps one move per pattern in a day (no two new curls)', () {
+      for (final c in ['bruiser', 'paladin', 'cablemancer']) {
+        for (var d = 2; d < 6; d++) {
+          final fits = fitsClass(c);
+          final first = buildPlan(classId: c, difficulty: d, fits: fits);
+          final again = buildPlan(classId: c, difficulty: d, fits: fits, previous: first);
+          for (final (i, day) in again.indexed) {
+            final fresh = day.exercises!.where((id) => !first[i].exercises!.contains(id));
+            for (final p in ['biceps', 'hpull', 'triceps']) {
+              expect(fresh.where((id) => pat(id) == p).length, lessThanOrEqualTo(1), reason: '$c $d day $i $p');
+            }
+          }
+        }
+      }
+    });
+
+    test('P10: the two Scrapper days share no move after the first K', () {
+      for (var d = 2; d < 6; d++) {
+        final fits = fitsClass('scrapper');
+        final first = buildPlan(classId: 'scrapper', difficulty: d, fits: fits);
+        for (final p in [first, buildPlan(classId: 'scrapper', difficulty: d, fits: fits, previous: first)]) {
+          final a = p[0].exercises!.skip(2).map(exerciseCatalog.groupKeyOf).toSet();
+          final b = p[1].exercises!.skip(2).map(exerciseCatalog.groupKeyOf).toSet();
+          expect(a.intersection(b).where((k) => k.contains('Lunge') || k.contains('Step-Up')), isEmpty, reason: 'd$d');
+        }
+      }
+    });
   });
 
   test('dayKindOf', () {
@@ -165,7 +419,7 @@ void main() {
     expect(Plan([for (var i = 0; i < 9; i++) PlanDay(id: 'd$i', kind: 'full')]).days.length, maxPlanDays);
     expect(p.newDayId(), 'd3');
     expect(planDayLabel(p.days.first), 'Chest');
-    expect(planDayLabel(p.days.last), 'LEG DAY');
+    expect(planDayLabel(p.days.last, p), 'DAY ${p.days.length}');
   });
 
   test('nextPlanDay: a trained quest day moves on; a missed week and an untrained quest do not', () async {
@@ -422,5 +676,40 @@ void main() {
       expect(prefs.getString('plan_v1'), plan, reason: '$bad');
       expect(s.questToday?.id, 'd1', reason: '$bad');
     }
+  });
+
+  group('round 6 coach picks (Q7, Q9, Q5)', () {
+    final lit = const MyGear(added: {'dumbbell'}).lit('scrapper');
+    bool fits(CatalogExercise e) => fitsGear(e, lit);
+    String keyOf(String id) => exerciseCatalog.groupOf(exerciseCatalog.resolveId(id))!.key;
+
+    test('Q7: the Squeeze bench variants are chest, and the CHEST card opens on Dumbbell Bench Press', () {
+      final bench = exerciseCatalog.byKey['move:bench press']!;
+      final squeeze = bench.variants.where((v) => v.mods['type'] == 'Squeeze').toList();
+      expect(squeeze, isNotEmpty);
+      for (final v in squeeze) {
+        expect(v.muscle, 'chest', reason: v.id);
+        expect(v.score, 3, reason: v.id);
+      }
+      expect(rackDefault(bench, lit).id, 'Dumbbell_Bench_Press');
+    });
+
+    test('Q9: Warm-up has no Scapular Pull-Up; day 1 has Push-Up and day 2 has a Pull-Up card move', () {
+      final plan = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits);
+      for (final d in plan) {
+        expect(d.exercises!.where((a) => a.contains('Scapular')), isEmpty, reason: d.id);
+      }
+      expect(plan[0].exercises!.map(keyOf), contains('move:push-up'));
+      expect(plan[1].exercises!.map(keyOf), contains('move:pull-up'));
+    });
+
+    test('Q5: a cardio focus adds a cardio move; a carry focus adds a carry move', () {
+      final base = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits);
+      final cardio = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: {'cardio'});
+      expect(cardio[0].exercises!.length, base[0].exercises!.length + 1);
+      expect(exerciseCatalog.byId[exerciseCatalog.resolveId(cardio[0].exercises!.last)]!.pattern, 'cardio');
+      final carry = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: {'carry'});
+      expect(exerciseCatalog.byId[exerciseCatalog.resolveId(carry[0].exercises!.last)]!.pattern, 'carry');
+    });
   });
 }

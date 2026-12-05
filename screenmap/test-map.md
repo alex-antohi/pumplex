@@ -62,7 +62,7 @@ New tests:
 - `chalk_test.dart`: add from HOME. `chalk-results-view` still shows, `store.chalk` still has the words, the card shows IN TODAY (`chalk-result-today-<id>`), a second card can be added.
 - `plan_sheet_test.dart`: the same in a plan day with IN THE DAY; DONE then returns to EDIT PLAN with the move in the day.
 
-### Item 4. PASTE MY LIST: BACK and a confirm (D146)
+### Item 4. PASTE MY LIST: BACK and a confirm (D146) (REMOVED by D166: PASTE MY LIST and its tests are gone)
 
 Breaks:
 - `plan_sheet_test.dart:179` (195): taps `paste-use` and expects 2 days at once. It must confirm the dialog first (`plan-confirm-confirm`).

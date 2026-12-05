@@ -74,10 +74,10 @@ final chalkMoveWords = <String, RegExp>{
   'shrug': RegExp(r'shrug', caseSensitive: false),
 };
 
-/// The body zones of MOVE SELECTION, one lane each, top to bottom (D166).
+/// The body zones of MOVE SELECTION, one lane each, top to bottom (D186).
 const chalkZones = ['chest', 'arms', 'back', 'legs', 'shoulders', 'core'];
 
-/// The order of the moves inside their lane (D166, the mockup's order). A
+/// The order of the moves inside their lane (D186, the mockup's order). A
 /// move's lane comes from the data ([ChalkIndex.zoneOf]), not from here.
 const chalkMoveOrder = [
   'bench', 'fly', 'pushup', 'pullover',
@@ -259,6 +259,8 @@ List<ChalkWord> rackOrder(List<String> lit) => [
 String? chalkToolOf(CatalogExercise e) {
   // No equipment in the database (null, or empty) is Bodyweight.
   final equipment = e.equipment.isEmpty ? 'body only' : e.equipment;
+  // Band-assisted moves need a band (P6).
+  if (e.mods['load'] == 'Band Assisted') return 'bands';
   return e.mods['equip'] != null ? chalkToolOfMod[e.mods['equip']] : chalkToolOfEquipment[equipment];
 }
 
@@ -320,7 +322,7 @@ class ChalkIndex {
 
   late final Map<String, String> _zones = _zonesOf(words);
 
-  /// The body zone of move word id [move] (D166): the BODY word most of its
+  /// The body zone of move word id [move] (D186): the BODY word most of its
   /// exercises have. An exercise counts once, under its most exact move: a
   /// bench press is BENCH, not PRESS. A tie goes to the zone that comes first
   /// in [chalkZones]; a move with no exercise is CORE.
@@ -427,4 +429,57 @@ class ChalkResult {
 Set<String> chalkToggle(Set<String> line, ChalkWord word) {
   if (line.contains(word.key)) return {...line}..remove(word.key);
   return {for (final k in line) if (!k.startsWith('${word.row}.')) k, word.key};
+}
+
+/// The order of the body-part rows of the grouped ADD EXERCISE screen (D171).
+const chalkRowOrder = ['legs', 'chest', 'back', 'shoulders', 'core', 'arms'];
+
+/// The WHOLE BODY words (D178), each its own row after the body parts: the
+/// ids of the pattern words JUMP, CARRY and CARDIO.
+const chalkWholeBodyIds = ['jump', 'carry', 'cardio'];
+
+/// One row of the grouped screen: a body part or a WHOLE BODY word and
+/// its [cards], one per move. A card holds all its variants that use a lit
+/// tool (D184) and opens on the rack default among the variants of this part.
+class ChalkRowData {
+  const ChalkRowData(this.id, this.cards);
+
+  final String id;
+  final List<ExerciseGroup> cards;
+}
+
+/// The rows of the grouped ADD EXERCISE screen (D171, D178). [focus] empty:
+/// the six parts in [chalkRowOrder], then the three WHOLE BODY rows. [focus]
+/// set: the picked parts in the same order, then the picked WHOLE BODY words
+/// (JUMP, CARRY, CARDIO), and nothing else. GEAR filters: only variants of a
+/// [lit] tool show, and a move with none in a row is not in it. A move can be
+/// in two rows when its variants train different parts. A row with no move is
+/// left out.
+List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit, Set<String> focus = const {}}) {
+  final wanted = focus.where((id) => chalkRowOrder.contains(id) || chalkWholeBodyIds.contains(id)).toSet();
+  final ids = [
+    for (final id in [...chalkRowOrder, ...chalkWholeBodyIds]) if (wanted.isEmpty || wanted.contains(id)) id,
+  ];
+  // Every card once, in the search order (the lit gear first, then the most
+  // common); the rows keep that order.
+  // The cards go by the commonness rank (D67), most common first, then by
+  // name; inside a card the search order stays (the rack default first).
+  final all = index.search(const <String>[], lit: lit)
+    ..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name));
+  final out = <ChalkRowData>[];
+  for (final id in ids) {
+    final words = [chalkWholeBodyIds.contains(id) ? 'pattern.$id' : 'body.$id'];
+    final cards = <ExerciseGroup>[];
+    for (final g in all) {
+      final fit = [for (final e in g.variants) if (!e.made && fitsGear(e, lit)) e];
+      final part = [for (final e in fit) if (words.any((w) => index.words[e.id]?.contains(w) ?? false)) e];
+      if (part.isEmpty) continue;
+      // D184: the full card (all variants that fit the gear), opened on the
+      // rack default among the variants of this part.
+      final home = rackDefault(g.only(part), lit);
+      cards.add(g.only([home, for (final e in fit) if (e != home) e]));
+    }
+    if (cards.isNotEmpty) out.add(ChalkRowData(id, cards));
+  }
+  return out;
 }

@@ -14,7 +14,7 @@ into a fixed box in logical art pixels (BoxFit.fill, nearest neighbour). So:
 5. Run `node tools/app/art_check.mjs`. It fails on a wrong size.
 6. Run the app (hot restart). No code change is needed.
 
-The lifter (D171): the app ships `body/lifter/`, paper-doll layers in index
+The lifter (D191): the app ships `body/lifter/`, paper-doll layers in index
 colours: `body.png` (bald), `hair_<style>.png` (+ `hair_long_back.png`),
 `face_<facial>.png` and `palette.png` (the colour table: fixed, then one row
 per skin, then one per hair colour). Hair and face cells are 52 x 72 at 1x:

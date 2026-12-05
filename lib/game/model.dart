@@ -49,7 +49,7 @@ class Character {
   final String skin, hair, hairStyle, facialHair;
 
   /// The beard's colour, a hair colour id. Its own pick: it never follows the
-  /// hair (D177). A new lifter and an old save start with the hair colour.
+  /// hair (D197). A new lifter and an old save start with the hair colour.
   final String beardColour;
   final String? name;
 
@@ -95,7 +95,7 @@ class Character {
       };
 
   /// Saved data from before the head looks gets the default looks; from
-  /// before D171 it keeps the hair the atlas drew and its beard ('beard' is 'full').
+  /// before D191 it keeps the hair the atlas drew and its beard ('beard' is 'full').
   factory Character.fromJson(Map<String, dynamic> j) {
     final sex = j['sex'] == 'female' ? 'female' : 'male';
     final hair = _id(_brown(j['hair']), hairIds, defaultHair);
@@ -108,7 +108,7 @@ class Character {
         hair: hair,
         hairStyle: _id(j['hairStyle'], hairStyleIds, oldHairStyle(sex)),
         facialHair: j['facialHair'] == 'beard' ? 'full' : _id(j['facialHair'], facialHairIds, defaultFacialHair),
-        // Saved before D177: the beard was drawn in the hair colour.
+        // Saved before D197: the beard was drawn in the hair colour.
         beardColour: _id(_brown(j['beardColour']), hairIds, hair),
         name: j['name'] as String?,
       );
@@ -123,7 +123,7 @@ class Character {
 
 int _pct(Object? v, int fallback) => v is num ? v.toInt().clamp(0, 100) : fallback;
 
-/// Dark brown and auburn were too close to brown: saved ones are brown now (D181).
+/// Dark brown and auburn were too close to brown: saved ones are brown now (D201).
 Object? _brown(Object? v) => v == 'darkbrown' || v == 'auburn' ? 'brown' : v;
 
 String _id(Object? v, List<String> ids, String fallback) => ids.contains(v) ? v as String : fallback;

@@ -8,7 +8,7 @@ The art it covers:
 
 1. **Lifter customisation:** hair styles, accessories, clothes (plus skins, beards, class outfits).
 2. **Areas:** the 5 today and new ones.
-3. **Move cards:** the 23 move pictures of MOVE SELECTION (D166) and new moves.
+3. **Move cards:** the 23 move pictures of MOVE SELECTION (D186) and new moves.
 
 The main requirement: **adding new art must not need new code.** A new hair, shirt, hat, area or move is a few
 files and one catalog line.
@@ -137,7 +137,7 @@ An area is a **recipe** over shared kits, not a script.
 
 ## 5. Move cards
 
-A move card is **the lifter in the move's key pose, holding the tool, tank top in the zone colour** (D166).
+A move card is **the lifter in the move's key pose, holding the tool, tank top in the zone colour** (D186).
 Make it with the same engine instead of a separate script:
 
 - **Pose:** the key pose of the move's motion family, from the same `poses/<family>.json` the animation uses

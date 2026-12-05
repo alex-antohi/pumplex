@@ -185,7 +185,7 @@ class Look {
   final int swatch;
 }
 
-// Head looks (D171): swatches are the base colours of docs/moodboard/lifter-looks.
+// Head looks (D191): swatches are the base colours of docs/moodboard/lifter-looks.
 const skinLooks = [
   Look('skin', 'porcelain', 0xFFEDD4C3), Look('skin', 'fair', 0xFFE7C79A), Look('skin', 'light', 0xFFD39A6A),
   Look('skin', 'tan', 0xFFBE7A5A), Look('skin', 'olive', 0xFFBB9759), Look('skin', 'deep', 0xFF8A5534),
@@ -202,7 +202,7 @@ const hairStyleLooks = [
   Look('style', 'afro', 0), Look('style', 'long', 0), Look('style', 'bun', 0), Look('style', 'pigtails', 0),
 ];
 // Hair styles and facial hair have no swatch: the head looks show them as
-// pictures of the lifter (D172).
+// pictures of the lifter (D192).
 const facialHairLooks = [
   Look('facial', 'none', 0), Look('facial', 'stubble', 0), Look('facial', 'moustache', 0),
   Look('facial', 'goatee', 0), Look('facial', 'full', 0), Look('facial', 'long', 0),

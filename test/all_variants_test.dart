@@ -285,10 +285,7 @@ void main() {
     await _frames(t);
     await openChalkSheet(t);
     await _frames(t, 10);
-    final word = find.byKey(const ValueKey('chalk-move.extension'));
-    await t.ensureVisible(word);
-    await t.pump();
-    await t.tap(word);
+    store.setChalk({'move.extension'});
     await _frames(t, 20);
     final inCard = find.byKey(const ValueKey('chalk-card-$key'));
     final list = find.descendant(of: find.byKey(const ValueKey('chalk-results-scroll')), matching: find.byType(Scrollable));

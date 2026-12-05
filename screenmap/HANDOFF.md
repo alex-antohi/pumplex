@@ -55,7 +55,7 @@ This list merges `flowchart.md` ("NEW work for agents") with `check-results.md`.
 | 1 | READY rows have no pencils | wanted, not built | check-results C1 |
 | 2 | CHALK opens fresh, with no state kept | wanted, new rule | check-results C2 |
 | 3 | After an add, CHALK stays on the exercise selection | wanted, new rule | check-results C3 |
-| 4 | PASTE MY LIST: keep the found / not found preview and USE THIS PLAN; add a CANCEL or BACK button; confirm before USE THIS PLAN overwrites | wanted | check-results C4 |
+| 4 | (REMOVED by D166) PASTE MY LIST: keep the found / not found preview and USE THIS PLAN; add a CANCEL or BACK button; confirm before USE THIS PLAN overwrites | wanted | check-results C4 |
 | 5 | After LET'S GO no workout is started (HOME, Today empty) | wanted; changes D98 | check-results C5 |
 | 6 | Remove the COPY A PAST DAY card | wanted | check-results C6 |
 | 7 | EDIT PLAN from a HOME card opens with that card's day expanded | wanted, not built | check-results C7 |
@@ -139,6 +139,6 @@ Second phone walk of 1 Dec 2026: the owner said the night app (`com.alex.pumplex
 
 ## 9. What was verified, and what was not
 
-- Verified in the code at `df7923d`: the reuse audit, the profile edit, the class / difficulty effects, the FORGE exits, the HOME cards, the paste sheet.
+- Verified in the code at `df7923d`: the reuse audit, the profile edit, the class / difficulty effects, the FORGE exits, the HOME cards, the paste sheet (removed later, D166).
 - Verified in a browser: the 6 diagrams render; the check page (boxes, counter, notes, saved state, RESET, COPY RESULTS).
 - Not verified: each link of the 6 diagrams against the notes (only D1 and D3 were looked at); the as-is links of `flow-notes.md` section 6 on a phone; the cause of item 5 (`seedStarterToday` in `lib/main.dart` is the guess); the check page at phone width.

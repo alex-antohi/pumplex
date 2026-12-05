@@ -207,7 +207,7 @@ Future<void> _setup(WidgetTester t) async {
   await shot(t, 'create-edited');
   await _tap(t, _k('creator-head'), 30);
   await shot(t, 'head');
-  // The head editor (D174): the hair, two colours on (blonde), one style back (pigtails).
+  // The head editor (D194): the hair, two colours on (blonde), one style back (pigtails).
   await _tap(t, _k('head-chip-hair'), 10);
   for (final by in const [Offset(0, -200), Offset(0, -200), Offset(0, -200), Offset(150, 0), Offset(150, 0)]) {
     await t.dragFrom(t.getCenter(_k('head-stage')), by);
@@ -236,8 +236,6 @@ Future<void> _setup(WidgetTester t) async {
   await _tap(t, _k('area-dot-gainsgard'), 12);
   await _tap(t, _text('nav.nextReady'), 30);
   await shot(t, 'summary');
-  await _tap(t, _k('plan-build'), 12);
-  await _tap(t, _k('plan-done'), 12);
   await _tap(t, _text('nav.go'), 10);
   await shot(t, 'go-burst');
   await _frames(t, 60);
@@ -330,15 +328,10 @@ Future<void> _app(WidgetTester t) async {
   await _tap(t, _k('sessions-back'), 20);
   await _tap(t, _k('mini-workout'), 30);
 
-  // CHALK: the start, then results (a word tap opens them; FILTERS goes back
-  // to the picker; no word shows the picker again).
+  // CHALK: the rows, then results (words set as a swap does).
   Future<void> words(List<String> keys) async {
-    store.setChalk(const {});
-    await _frames(t, 6);
-    for (final (i, k) in keys.indexed) {
-      if (i > 0) await _tap(t, _k('chalk-filters'), 10);
-      await _tap(t, _k('chalk-$k'), 20);
-    }
+    store.setChalk({...keys});
+    await _frames(t, 10);
   }
 
   store.setChalk(const {});
@@ -364,7 +357,7 @@ Future<void> _app(WidgetTester t) async {
   await _frames(t, 4);
   if (await openChalkSheet(t).then((_) => true)) {
     await shot(t, 'chalk-nomatch');
-    if (await _tap(t, _k('chalk-forge'), 30)) await shot(t, 'forge');
+    if (await _tap(t, _k('chalk-forge-it'), 30)) await shot(t, 'forge');
   }
 }
 
@@ -398,27 +391,13 @@ Future<void> _intro(WidgetTester t) async {
 }
 
 Future<void> _quest(WidgetTester t) async {
-  // Setup summary: GOT A PLAN?, the plan sheet, PASTE MY LIST.
+  // Setup summary.
   final s0 = await _store({});
   await _pumpApp(t, s0);
   await _tap(t, _text('nav.nextClass'), 30);
   await _tap(t, _text('nav.nextArea'), 30);
   await _tap(t, _text('nav.nextReady'), 30);
-  await shot(t, 'summary-gotplan');
-  if (await _tap(t, _k('plan-own'), 30)) {
-    await shot(t, 'plan-sheet');
-    await _tap(t, _k('plan-kind-0'), 20);
-    await shot(t, 'plan-kinds-open');
-    await _tap(t, _k('plan-preset-ppl'), 20);
-    await _tap(t, _k('plan-add'), 20);
-    await shot(t, 'plan-4days');
-    if (await _tap(t, _k('plan-paste'), 30)) {
-      await t.enterText(_k('paste-field'), 'PUSH\nBench press 3x8\nOHP 3x10\nTriceps pushdown\nflibbertigibbet machine\nPULL\nBarbell row\nPull-ups\nDB curl\nLEGS\nSquat\nRDL\nZzzz nonsense');
-      await _frames(t, 6);
-      await _tap(t, _k('paste-read'), 20);
-      await shot(t, 'paste-preview');
-    }
-  }
+  await shot(t, 'summary');
 
   // Empty Today with a plan: NEXT UP, other days, SIDE QUEST.
   final withPlan = await _questStore(plan: true);

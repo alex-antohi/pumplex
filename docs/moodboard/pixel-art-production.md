@@ -1,6 +1,6 @@
 # PUMPLEX pixel art production: how to make many variants with little drawing (proposal)
 
-Date: 4 Dec 2026, reworked the same day after the owner's answers (D167–D170). Status: proposal, nothing built.
+Date: 4 Dec 2026, reworked the same day after the owner's answers (D187–D190). Status: proposal, nothing built.
 `docs/decisions.md` wins.
 
 Written from a pixel art production view. It **adds to** three earlier proposals and does not replace them:
@@ -13,10 +13,10 @@ lifter and area animation, cosmetic rewards and icons.
 
 | # | answer | decision | what it changes here |
 |---|---|---|---|
-| Q1 | All art comes from agents, or from free art online that may be used and is revamped to the app's style. | D167 | No paid tools, no hired artist. Section 3 (sources) is built for agents; section 4 is a revamp pipeline for free art. |
-| Q2 | Areas do not change with time of day or seasons. | D168 | No time, season or weather variants. Areas still move inside (loops, particles, colour cycling). |
-| Q3 | The lifter has animations. | D169 | Idle motion and lifts are in scope (section 5). |
-| Q4 | Cosmetics are discussed as rewards. | D170 | The system plans for cosmetic rewards (section 7). **D38 still holds** (no items, no unlocks, nothing on the character) until the owner changes it. |
+| Q1 | All art comes from agents, or from free art online that may be used and is revamped to the app's style. | D187 | No paid tools, no hired artist. Section 3 (sources) is built for agents; section 4 is a revamp pipeline for free art. |
+| Q2 | Areas do not change with time of day or seasons. | D188 | No time, season or weather variants. Areas still move inside (loops, particles, colour cycling). |
+| Q3 | The lifter has animations. | D189 | Idle motion and lifts are in scope (section 5). |
+| Q4 | Cosmetics are discussed as rewards. | D190 | The system plans for cosmetic rewards (section 7). **D38 still holds** (no items, no unlocks, nothing on the character) until the owner changes it. |
 
 Fixed points it also respects: Flutter with no new packages without the owner's OK (D26), whole-number scale and
 nearest neighbour, the 52 × 64 body cell (104 × 128 at 2x), 175 × 150 area scenes, 5 heights by row cut (D64),
@@ -35,7 +35,7 @@ Every variant should come from one of four **multipliers**. New drawing is only 
 
 Example of what this gives for the lifter: 8 skins × 10 hair colours × 12 hair styles × 6 beards × 20 tops ×
 12 colourways × 15 bottoms × 30 accessories is far over a billion looks, from about 120 small drawings plus a
-palette file. For an agent-only team (D167) this matters most: agents are good at systems and repetition, so the
+palette file. For an agent-only team (D187) this matters most: agents are good at systems and repetition, so the
 art should be few originals and many rules.
 
 ## 2. Solution 1: one colour system for everything (palette-index shader)
@@ -56,7 +56,7 @@ The most useful single piece. It makes colour variants **and** a class of animat
 
 - **Lifter looks:** skin, hair, beard and every clothing colourway are rows. A red shirt and a lime shirt are one
   drawing. The per-look body sheets (`body_<skin>_<hair>.png`) go away.
-- **Zone colours** on move cards (D166): the top's slot maps to the zone's ramp.
+- **Zone colours** on move cards (D186): the top's slot maps to the zone's ramp.
 - **Cosmetic tiers** (section 7): a common, rare and legendary version of one item are three rows.
 - **Free art in our colours** (section 4): imported art is snapped into index colours once, then it obeys the same
   palette as everything else.
@@ -74,7 +74,7 @@ The most useful single piece. It makes colour variants **and** a class of animat
 
 ## 3. Solution 2: source files made for agents
 
-D167 makes agents the main artists. Agents cannot use a pixel editor, so the source format must be plain files
+D187 makes agents the main artists. Agents cannot use a pixel editor, so the source format must be plain files
 an agent can read, write and check, and that git can show as changes.
 
 ### The source format (the truth)
@@ -122,7 +122,7 @@ next to each sprite. Nothing in the pipeline needs an editor.
 
 ## 4. Solution 3: free art, revamped to the PUMPLEX look
 
-D167 allows free online art if it may be used and is revamped to match. A repeatable pipeline, so imported art
+D187 allows free online art if it may be used and is revamped to match. A repeatable pipeline, so imported art
 looks like ours and stays legal:
 
 ### Licence gate (first, always)
@@ -153,7 +153,7 @@ missing or unknown licence, and writes `assets/CREDITS.md` from the sources. The
 Good uses: effects (sparks, smoke, dust), small props, area kit pieces, item ideas for cosmetics. Weak use: the
 lifter itself (no free pack matches the front view with fat and muscle sliders), so the lifter stays agent-made.
 
-## 5. Solution 4: lifter animation (D169)
+## 5. Solution 4: lifter animation (D189)
 
 Pixel animation reads through **timing and holds**, not frame count. Stack cheap motion; draw frames only where
 nothing else works.
@@ -182,7 +182,7 @@ How it is built:
 - **Reduced motion:** idle motion and fidgets stop; lifts and feedback show only their key pose.
 - **Pose library:** poses are JSON files any agent can write. A new fidget or celebration is a JSON, never new code.
 
-## 6. Solution 5: areas that move but always look the same (D168)
+## 6. Solution 5: areas that move but always look the same (D188)
 
 No time, season or weather variants. Areas stay one fixed look and get life from motion inside the scene:
 
@@ -204,7 +204,7 @@ A recipe may say `"props": { "pick": 4, "from": ["crate", "tire", "drum", "sign"
 sees the same area. A biome kit is about 5 back pieces, 1 floor tile with edges, 4-6 props, 2 ambient loops and 1
 object with idle, tap and hit frames. Free kits (section 4) are the fastest seed for a new biome.
 
-## 7. Solution 6: cosmetics as rewards (D170)
+## 7. Solution 6: cosmetics as rewards (D190)
 
 What the art system needs so cosmetics can become rewards, without deciding the reward rules (D38 still holds;
 D110 mark colours are today's only reward of this kind).
@@ -253,7 +253,7 @@ About 60 icons, 23 move pictures and 13 tool pictures today, plus badges, reward
 
 ### Grid and craft rules
 
-- **Fixed sizes** at the base grid: 16 × 16 (inline, lists), 24 × 24 (buttons, move tiles; D166 shows them at
+- **Fixed sizes** at the base grid: 16 × 16 (inline, lists), 24 × 24 (buttons, move tiles; D186 shows them at
   48 dp), 32 × 32 (rewards, cards). Never scale one icon to another size: each size is its own drawing or its own
   icon-pass output.
 - **One keyline template per size**: safe area, circle, square and tall-shape limits, light from the top left, 1 px
@@ -300,7 +300,7 @@ Fits around the order in `art-kit-proposal.md`:
    one area with a colour-cycled band. Proves the biggest multiplier first.
 2. **Source folder format, `.px` grids, templates and checks** (3 days): port 5 icons and the reference body;
    the style rules of section 3 become `check.mjs` checks.
-3. **Lifter idle motion** (2 days): breathe, blink, look, secondary lag, reduced motion (D169).
+3. **Lifter idle motion** (2 days): breathe, blink, look, secondary lag, reduced motion (D189).
 4. **Free art pipeline** (2 days): licence gate, `CREDITS.md`, palette snap and re-outline; test it on 3 finds.
 5. **Area motion kit** (3 days): parallax split of one area, colour cycling, 2 particle kinds, dither transition.
 6. **Icon templates + badge composer** (2 days).
