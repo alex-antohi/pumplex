@@ -50,14 +50,14 @@ List<(String, int)> get _layers => [
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('palette rows follow skinIds and hairIds', () {
+  test('palette rows follow paletteSkinIds and paletteHairIds', () {
     expect([skinRow('porcelain'), skinRow('ebony'), hairRow('black'), hairRow('lime')], [1, 8, 9, 20]);
   });
 
   testWidgets('every layer: right size, every pixel has a colour in every look', (t) async {
     await t.runAsync(() async {
       final (pal, palPx) = await _file(paletteAsset);
-      expect(pal.height, 1 + skinIds.length + paletteHairIds.length);
+      expect(pal.height, 1 + paletteSkinIds.length + paletteHairIds.length);
       // Only long hair has a part behind the body.
       expect(File(_asset(hairImage('pigtails', defaultHair, back: true))).existsSync(), isFalse);
       for (final (path, cellRows) in _layers) {
@@ -68,7 +68,7 @@ void main() {
           if (idx[i + 3] == 0) continue;
           final g = idx[i], c = idx[i + 1];
           groups.add(g);
-          final rows = g == 0 ? [0] : g == 1 ? [for (final s in skinIds) skinRow(s)] : [for (final h in paletteHairIds) hairRow(h)];
+          final rows = g == 0 ? [0] : g == 1 ? [for (final s in paletteSkinIds) skinRow(s)] : [for (final h in paletteHairIds) hairRow(h)];
           for (final r in rows) {
             expect(palPx[(r * pal.width + c) * 4 + 3], 255, reason: '$path: group $g column $c has no colour in row $r');
           }

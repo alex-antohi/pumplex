@@ -673,6 +673,8 @@ void main() {
     final oldF = Character.fromJson({'sex': 'female', 'skin': 'deep', 'hair': 'blonde', 'facialHair': 'beard'});
     expect((oldF.skin, oldF.hair, oldF.hairStyle, oldF.facialHair), ('deep', 'blonde', 'long', 'full'));
     expect(Character.fromJson({'skin': 'green', 'hair': 7}).skin, 'light'); // unknown ids fall back
+    // Five skins (D204): the removed ones take the nearest kept skin.
+    expect([for (final s in ['porcelain', 'olive', 'brown']) Character.fromJson({'skin': s}).skin], ['fair', 'light', 'deep']);
     // The beard colour (D197): saved on its own; before D197 it is the hair colour.
     const b = Character(hair: 'black', facialHair: 'full', beardColour: 'ginger');
     expect(Character.fromJson(b.toJson()).beardColour, 'ginger');

@@ -140,10 +140,12 @@ const defaultMuscle = 50;
 const defaultFat = 50;
 
 /// Head looks (D191): picked on docs/moodboard/lifter-looks, drawn by
-/// tools/art/lifter_looks.mjs. The order of [skinIds] and [hairIds] is the
-/// row order of assets/body/lifter/palette.png (the tool's SKINS and HAIRS;
-/// its neon1..neon4 are pink, violet, sky and lime).
-const skinIds = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'];
+/// tools/art/lifter_looks.mjs. The order of [paletteSkinIds] and [paletteHairIds]
+/// is the row order of assets/body/lifter/palette.png (the tool's SKINS and
+/// HAIRS; its neon1..neon4 are pink, violet, sky and lime).
+/// The rows of palette.png, in its order: porcelain, olive and brown stay in the art, but are no longer picked (D204).
+const paletteSkinIds = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'];
+const skinIds = ['fair', 'light', 'tan', 'deep', 'ebony'];
 /// The rows of palette.png, in its order: dark brown and auburn stay in the art, but are no longer picked (D201).
 const paletteHairIds = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
 const hairIds = ['black', 'brown', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];

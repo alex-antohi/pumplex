@@ -104,7 +104,7 @@ class Character {
         height: _pct(j['height'], defaultHeight),
         muscle: _pct(j['muscle'], defaultMuscle),
         fat: _pct(j['fat'], defaultFat),
-        skin: _id(j['skin'], skinIds, defaultSkin),
+        skin: _id(_keptSkin(j['skin']), skinIds, defaultSkin),
         hair: hair,
         hairStyle: _id(j['hairStyle'], hairStyleIds, oldHairStyle(sex)),
         facialHair: j['facialHair'] == 'beard' ? 'full' : _id(j['facialHair'], facialHairIds, defaultFacialHair),
@@ -125,6 +125,10 @@ int _pct(Object? v, int fallback) => v is num ? v.toInt().clamp(0, 100) : fallba
 
 /// Dark brown and auburn were too close to brown: saved ones are brown now (D201).
 Object? _brown(Object? v) => v == 'darkbrown' || v == 'auburn' ? 'brown' : v;
+
+/// Porcelain, olive and brown were too close to a neighbour: saved ones take
+/// the nearest kept skin (D204).
+Object? _keptSkin(Object? v) => switch (v) { 'porcelain' => 'fair', 'olive' => 'light', 'brown' => 'deep', _ => v };
 
 String _id(Object? v, List<String> ids, String fallback) => ids.contains(v) ? v as String : fallback;
 

@@ -23,10 +23,10 @@ const paletteAsset = '$lifterDir/palette.png';
 const paletteShader = 'shaders/palette.frag';
 
 /// Palette rows (tools/art/lifter_looks.mjs): 0 fixed colours, then one row per
-/// skin and one per hair colour, in the order of [skinIds] and [paletteHairIds].
+/// skin and one per hair colour, in the order of [paletteSkinIds] and [paletteHairIds].
 /// Facial hair uses the hair rows.
-int skinRow(String skin) => 1 + skinIds.indexOf(skin);
-int hairRow(String hair) => 1 + skinIds.length + paletteHairIds.indexOf(hair);
+int skinRow(String skin) => 1 + paletteSkinIds.indexOf(skin);
+int hairRow(String hair) => 1 + paletteSkinIds.length + paletteHairIds.indexOf(hair);
 
 /// The palette lookup on the CPU, the same as shaders/palette.frag: [index] and
 /// [palette] are straight RGBA bytes; [palWidth] is the palette's width in px.
