@@ -11,7 +11,9 @@
  *   hair_<style>_back.png  the part of a style behind the body (long, pigtails)  same
  *   face_<facial>.png   one facial hair style                                    same
  *   palette.png         row 0 fixed colours, then one row per skin, then one row per hair colour
- *                       (order of SKINS and HAIRS here = skinIds and hairIds in lib/game/rules.dart)
+ *                       (order of SKINS and HAIRS here = paletteSkinIds and paletteHairIds in lib/game/rules.dart)
+ *   outfit_<class>_<piece>.png and the clothes rows of palette.png: made by tools/art/lifter_outfits.mjs,
+ *                       which this tool runs last (D203; skipped when that file is not beside this one)
  * The hair and face cells have HEAD extra rows on top: tall styles (bun, spikes, mohawk, afro)
  * rise above the body cell. The app draws those layers HEAD rows higher.
  * Blue in an index pixel = opacity of that pixel (0 = opaque): stubble is the hair colour laid
@@ -22,6 +24,7 @@
  * style and facial hair. No npm packages.
  */
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { png, decode } from '../moodboard/png.mjs';
@@ -140,6 +143,11 @@ for (let cy = 0; cy < ROWS; cy++) for (let cx = 0; cx < COLS; cx++)
   }
 for (const skin of SKINS) for (const hairId of HAIRS)
   sameLook(appLook(1, 2, skin, hairId, 'long', 'full'), pageLook(1, 2, skin, hairId, 'long', 'full'), `colours ${skin}/${hairId}`);
+
+// the clothes: layers and palette rows from the body, proved against the outfit drawing (D203)
+const outfitTool = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lifter_outfits.mjs');
+if (fs.existsSync(outfitTool)) process.stdout.write(execFileSync(process.execPath, [outfitTool], { env: { ...process.env, ART_OUT: ROOT }, encoding: 'utf8' }));
+else console.log('no lifter_outfits.mjs beside this tool: outfits not made');
 
 const kb = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(1);
 const list = fs.readdirSync(OUT).filter(f => f.endsWith('.png')).sort();

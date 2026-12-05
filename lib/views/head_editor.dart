@@ -194,7 +194,11 @@ class HeadParts {
     }
     // Index colours: red is the group (1 = skin).
     await layer('$lifterDir/body.png', 0, (px, i) => px[i] == 1 ? _skin : _body);
-    if (classId != null) await layer(outfitAtlas(classId), 0, (_, _) => _outfit);
+    if (classId != null) {
+      for (final piece in outfitPieces) {
+        await layer(asset(outfitImage(classId, piece)), 0, (_, _) => _outfit);
+      }
+    }
     if (c.facialHair != 'none') await layer(asset(faceImage(c.facialHair, c.hair)), headroomRows, (_, _) => _beard);
     await layer(asset(hairImage(c.hairStyle, c.hair)), headroomRows, (_, _) => _hair);
     return HeadParts._(own, h);

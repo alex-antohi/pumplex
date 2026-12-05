@@ -36,8 +36,9 @@ int nearestStop(int v) =>
 String spriteFrame(Character c) =>
     '${c.female ? 'female' : 'male'}/fat${nearestStop(c.fat)}_muscle${nearestStop(c.muscle)}';
 
-/// Class outfit overlay (docs/moodboard/outfits): same cells as the body.
-String outfitAtlas(String classId) => 'assets/outfits/$classId.png';
+/// The outfit layer of [piece] (top, bottom or shoes) for [classId] (D203): index colours like the
+/// body, same cells, coloured by the outfit's palette rows. With a [cell], only that body (D193).
+ImageProvider outfitImage(String classId, String piece, {(int, int)? cell}) => PaletteAtlas.outfit(classId, piece, cell: cell);
 
 /// The bald body in [skin]: one index atlas, coloured by the palette shader.
 /// With a [cell], only that body (D193).
@@ -53,25 +54,26 @@ ImageProvider faceImage(String facial, String hair, {(int, int)? cell}) =>
 
 /// One layer of the lifter: an image, the art rows it has above each cell
 /// ([headroomRows] for hair and facial hair), and [single]: the image is the
-/// lifter's one cell (the coloured layers, D193), not the 5 × 10 sheet (the outfit).
+/// lifter's one cell (every layer, D193), not the 5 × 10 sheet.
 typedef SpriteLayer = ({ImageProvider image, int top, bool single});
 
 /// The layers of [c], bottom to top: hair behind the body, body, outfit,
-/// facial hair, hair (D191). No [classId]: no outfit. The coloured layers
-/// are only [c]'s own cell (D193).
+/// facial hair, hair (D191). No [classId]: no outfit. The outfit is a top, bottom and shoes
+/// layer (D203). Every layer is only [c]'s own cell (D193).
 List<SpriteLayer> spriteLayers(Character c, String? classId) {
   final at = spriteCell(c);
   return [
     if (hairStylesWithBack.contains(c.hairStyle))
       (image: hairImage(c.hairStyle, c.hair, back: true, cell: at), top: headroomRows, single: true),
     (image: bodyImage(c.skin, cell: at), top: 0, single: true),
-    if (classId != null) (image: AssetImage(outfitAtlas(classId)), top: 0, single: false),
+    if (classId != null)
+      for (final piece in outfitPieces) (image: outfitImage(classId, piece, cell: at), top: 0, single: true),
     if (c.facialHair != 'none') (image: faceImage(c.facialHair, c.beardColour, cell: at), top: headroomRows, single: true),
     (image: hairImage(c.hairStyle, c.hair, cell: at), top: headroomRows, single: true),
   ];
 }
 
-/// The images [c] needs in [classId] (only its outfit, D193), to load before the first frame.
+/// The images [c] needs in [classId] (only its own outfit, D193), to load before the first frame.
 List<ImageProvider> spriteImages(Character c, String classId) => [for (final l in spriteLayers(c, classId)) l.image];
 
 /// The source rows of the body cell for [height] (0..100), top to bottom:

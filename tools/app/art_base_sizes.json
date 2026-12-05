@@ -191,4 +191,16 @@
 "assets/body/lifter/hair_mohawk.png":[260,720],
 "assets/body/lifter/hair_pigtails.png":[260,720],
 "assets/body/lifter/hair_spikes.png":[260,720],
-"assets/body/lifter/palette.png":[28,21]}
+"assets/body/lifter/outfit_scrapper_top.png":[260,640],
+"assets/body/lifter/outfit_scrapper_bottom.png":[260,640],
+"assets/body/lifter/outfit_scrapper_shoes.png":[260,640],
+"assets/body/lifter/outfit_bruiser_top.png":[260,640],
+"assets/body/lifter/outfit_bruiser_bottom.png":[260,640],
+"assets/body/lifter/outfit_bruiser_shoes.png":[260,640],
+"assets/body/lifter/outfit_paladin_top.png":[260,640],
+"assets/body/lifter/outfit_paladin_bottom.png":[260,640],
+"assets/body/lifter/outfit_paladin_shoes.png":[260,640],
+"assets/body/lifter/outfit_cablemancer_top.png":[260,640],
+"assets/body/lifter/outfit_cablemancer_bottom.png":[260,640],
+"assets/body/lifter/outfit_cablemancer_shoes.png":[260,640],
+"assets/body/lifter/palette.png":[28,37]}

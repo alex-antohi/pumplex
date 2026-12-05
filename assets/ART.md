@@ -30,6 +30,16 @@ A new skin or hair colour is one more palette row: add it to SKINS or HAIRS in
 names in `assets/i18n/`, then run the tool. A new style is one more function
 in the drawing rules, the same steps.
 
+The clothes (D203) are layers of the same kind: `outfit_<class>_top.png`, `_bottom.png`
+and `_shoes.png` (5 x 10 cells of 52 x 64 at 1x, no room above), coloured by the palette rows
+of groups 4 top, 5 bottom, 6 shoes and 7 trim. `node tools/art/lifter_outfits.mjs` makes them
+from `body/index/` (the body's shirt, shorts and shoes colours say which piece and tone each
+pixel is) and adds the clothes rows to `palette.png`; `lifter_looks.mjs` runs it last, so one
+command rebuilds the lifter. It fails unless the layers rebuild the outfits that
+`tools/art_hd/characters.mjs` draws into `assets/outfits/` (a reference, not shipped). A new
+outfit colour is one more palette row per group; a new outfit is one more entry of OUTFITS in
+the tool and of `outfitIds` in `lib/game/rules.dart`.
+
 Icons: also put the new PNG in `assets/icons/2.0x/` and `assets/icons/3.0x/`
 (the same file in all three), or Flutter shows the old variant on dense screens.
 

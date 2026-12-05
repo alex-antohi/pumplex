@@ -68,7 +68,7 @@ class LifterEditor extends StatelessWidget {
 
   Widget _page(BuildContext context, Size size) {
     final scene = lifterProps[prop];
-    final stage = stageRect(scene, size, bottomInset: inset, buttons: false);
+    final stage = stageRect(scene, size, bottomInset: inset, buttons: false, textScale: MediaQuery.textScalerOf(context).scale(1));
     final view = switch (scene) {
       Scene.create => CreateView(
           stage: stage,

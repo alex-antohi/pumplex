@@ -27,7 +27,7 @@ import { png, decode } from '../moodboard/png.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BODY = path.join(ROOT, 'assets/body');
 const OUT = path.join(BODY, 'index');
-// Same order as skinIds and hairIds in lib/game/rules.dart: the rows follow it.
+// Same order as paletteSkinIds and paletteHairIds in lib/game/rules.dart: the rows follow it.
 const SKINS = ['light', 'deep'], HAIRS = ['brown', 'blonde'];
 const G = { fixed: 0, skin: 1, hair: 2, beard: 3 };
 

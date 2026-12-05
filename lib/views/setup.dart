@@ -137,6 +137,30 @@ class _SideToggle extends StatelessWidget {
 
 // ------------------------------------------------------ character creation
 
+/// Where the shell draws the lifter on the body card (D63, D202): the first
+/// setup (with NEXT) gives it 40% of the view, the lifter editor 35%, as the
+/// whole-number scale for that height was. Then the lifter grows by half
+/// again (3 -> 4, 4 -> 6 at most), taller as the stage needs, as far as the
+/// card still fits above the NEXT bar (or the phone's bar) with the sliders:
+/// the card is the stage plus a panel of a known height at [textScale].
+/// A bigger text takes room from the lifter, never from the sliders.
+Rect bodyStage(Size a, {double bottomInset = 0, bool buttons = true, double textScale = 1}) {
+  final base = Rect.fromLTWH(20, buttons ? 16 : 12, a.width - 42, a.height * (buttons ? 0.40 : 0.35));
+  final s0 = spriteGeometry(base.size, 0).scale.round();
+  // The card minus the stage, and the room under the card: the NEXT bar or
+  // the phone's bar, plus the card's 8 dp above and below it. Measured.
+  final k = textScale - 1;
+  final panel = buttons ? 240.5 + 118 * k : 279.0 + 203 * k;
+  final under = (buttons ? 74 + bottomInset + 4 * k : bottomInset) + (buttons ? 16 : 12);
+  final room = a.height - under - panel;
+  for (var s = min(s0 + max(1, s0 ~/ 2), (base.width / spriteWidth).floor()); s > s0; s--) {
+    // The stage height the sprite needs at scale s (pedestal: 10%, at least 10 dp).
+    final need = (spriteHeight * maxHeightScale * s / 0.945).ceilToDouble();
+    if (need <= room) return Rect.fromLTWH(base.left, base.top, base.width, max(base.height, need));
+  }
+  return base;
+}
+
 /// WoW-style character screen (setup step 1): the character large in the
 /// centre, the options around it, everything changes live. Tap the head:
 /// the card shows the head editor (D194).
@@ -247,9 +271,10 @@ class CreateView extends StatelessWidget {
     _bodyFadeIn = false;
     final head = headRect(spriteGeometry(stage.size, character.height).sprite).shift(stage.topLeft);
     // Inside the card: its border starts at (20, 12) in the view.
-    const o = Offset(-20, -12);
+    final oy = buttons ? 12.0 : 8.0;
+    final o = Offset(-20, -oy);
     final card = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 22, 8),
+      padding: EdgeInsets.fromLTRB(16, buttons ? 8 : 4, 22, 8),
       // The body editor is a card (D63) as tall as its content (D64). Its
       // height is kept: the head editor's card grows from it (D201).
       child: _OnHeight(
@@ -263,9 +288,9 @@ class CreateView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(height: stage.bottom - 12),
+                  SizedBox(height: stage.bottom - oy),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 18, 14),
+                    padding: const EdgeInsets.fromLTRB(12, 4, 18, 10),
                     child: _FadeIn(
                       on: fade,
                       delay: 0.2,
@@ -280,7 +305,7 @@ class CreateView extends StatelessWidget {
               ),
               Positioned(
                 left: 10,
-                top: stage.top - 6,
+                top: stage.top - oy + 6,
                 child: _FadeIn(on: fade, child: Column(children: [
                   for (final sex in ['male', 'female'])
                     _SideToggle(
@@ -296,7 +321,7 @@ class CreateView extends StatelessWidget {
             
               Positioned(
                 right: 10,
-                top: stage.top - 6,
+                top: stage.top - oy + 6,
                 // The language (D68): EN / RO on the right, like the sex
                 // buttons on the left.
                 child: _FadeIn(on: fade, child: Semantics(
@@ -386,7 +411,7 @@ class CreateView extends StatelessWidget {
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
         if (onDelete != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           SizedBox(
             width: double.infinity,
             child: BrutalButton(

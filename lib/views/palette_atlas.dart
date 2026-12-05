@@ -3,13 +3,16 @@
 // table (assets/body/lifter/, made by tools/art/lifter_looks.mjs): a bald body,
 // one layer per hair style (and a back layer where a style has one) and one per
 // facial hair. Each pixel of an index atlas says which colour it is: red = group
-// (0 fixed, 1 skin, 2 hair), green = column of palette.png, blue = opacity
+// (0 fixed, 1 skin, 2 hair, 3 beard, 4 top, 5 bottom, 6 shoes, 7 trim of the outfit), green = column of palette.png, blue = opacity
 // (0 = opaque). A look (skin + hair colour) is a row of palette.png per group.
 // shaders/palette.frag colours an atlas for a look once; the image cache keeps
 // it, so it is drawn like any other image.
-// A new skin or hair colour is one more row of palette.png: no new atlas.
+// The clothes (D203) are layers of the same kind: outfit_<class>_top, _bottom and
+// _shoes, made by tools/art/lifter_outfits.mjs, coloured by the outfit's rows.
+// A new skin, hair colour or outfit colour is one more row of palette.png: no new atlas.
 
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -24,15 +27,23 @@ const paletteShader = 'shaders/palette.frag';
 
 /// Palette rows (tools/art/lifter_looks.mjs): 0 fixed colours, then one row per
 /// skin and one per hair colour, in the order of [paletteSkinIds] and [paletteHairIds].
-/// Facial hair uses the hair rows.
+/// Facial hair uses the hair rows. After them come the clothes rows (D203): the top
+/// rows (one per outfit, in the order of [outfitIds]), then the bottom, shoes and trim rows.
 int skinRow(String skin) => 1 + paletteSkinIds.indexOf(skin);
 int hairRow(String hair) => 1 + paletteSkinIds.length + paletteHairIds.indexOf(hair);
 
+/// The clothes groups of an index pixel (its red value).
+const groupTop = 4, groupBottom = 5, groupShoes = 6, groupTrim = 7;
+
+/// The palette row of [group] (4 top .. 7 trim) in [outfit].
+int outfitRow(int group, String outfit) =>
+    1 + paletteSkinIds.length + paletteHairIds.length + (group - groupTop) * outfitIds.length + max(0, outfitIds.indexOf(outfit));
+
 /// The palette lookup on the CPU, the same as shaders/palette.frag: [index] and
 /// [palette] are straight RGBA bytes; [palWidth] is the palette's width in px.
-Uint8List recolour(Uint8List index, Uint8List palette, int palWidth, {required String skin, required String hair}) {
+Uint8List recolour(Uint8List index, Uint8List palette, int palWidth, {required String skin, required String hair, String outfit = defaultOutfit}) {
   final out = Uint8List(index.length);
-  final rows = [0, skinRow(skin), hairRow(hair), hairRow(hair)];
+  final rows = [0, skinRow(skin), hairRow(hair), hairRow(hair), for (var g = groupTop; g <= groupTrim; g++) outfitRow(g, outfit)];
   for (var i = 0; i < index.length; i += 4) {
     if (index[i + 3] < 128) continue;
     final q = (rows[index[i]] * palWidth + index[i + 1]) * 4;
@@ -45,15 +56,15 @@ Uint8List recolour(Uint8List index, Uint8List palette, int palWidth, {required S
 }
 
 /// One index atlas ([asset]) coloured for a look. Equal looks are one
-/// image-cache entry: build them with [PaletteAtlas.body] and [PaletteAtlas.hair],
-/// which leave out the colour a layer does not use.
+/// image-cache entry: build them with [PaletteAtlas.body], [PaletteAtlas.hair] and
+/// [PaletteAtlas.outfit], which leave out the colours a layer does not use.
 ///
 /// Memory (D193): with a [cell] (column, row of the 5 × 10 grid) only that one
 /// body is cut out and coloured: 104 × 144 px instead of the whole 520 × 1440
 /// sheet, about 48 times less. Without one, the whole sheet (tests, tools).
 @immutable
 class PaletteAtlas extends ImageProvider<PaletteAtlas> {
-  const PaletteAtlas(this.asset, {this.skin = defaultSkin, this.hair = defaultHair, this.cell});
+  const PaletteAtlas(this.asset, {this.skin = defaultSkin, this.hair = defaultHair, this.outfit = defaultOutfit, this.cell});
 
   /// The bald body: skin colours only.
   const PaletteAtlas.body(String skin, {(int, int)? cell}) : this('$lifterDir/body.png', skin: skin, cell: cell);
@@ -61,8 +72,11 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
   /// A hair or facial-hair layer: hair colours only.
   const PaletteAtlas.hair(String asset, String hair, {(int, int)? cell}) : this(asset, hair: hair, cell: cell);
 
+  /// A piece ([outfitPieces]) of the [outfit] (a class id): top, bottom or shoes, with its trim.
+  const PaletteAtlas.outfit(String outfit, String piece, {(int, int)? cell}) : this('$lifterDir/outfit_${outfit}_$piece.png', outfit: outfit, cell: cell);
+
   final String asset;
-  final String skin, hair;
+  final String skin, hair, outfit;
 
   /// The one cell to colour (null: the whole sheet).
   final (int, int)? cell;
@@ -189,6 +203,10 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
       ..setFloat(4, skinRow(skin).toDouble())
       ..setFloat(5, hairRow(hair).toDouble())
       ..setFloat(6, hairRow(hair).toDouble())
+      ..setFloat(7, outfitRow(groupTop, outfit).toDouble())
+      ..setFloat(8, outfitRow(groupBottom, outfit).toDouble())
+      ..setFloat(9, outfitRow(groupShoes, outfit).toDouble())
+      ..setFloat(10, outfitRow(groupTrim, outfit).toDouble())
       ..setImageSampler(0, index)
       ..setImageSampler(1, palette);
     final recorder = ui.PictureRecorder();
@@ -203,7 +221,7 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
   Future<ui.Image> _onCpu(ui.Image index, ui.Image palette) async {
     final ib = await index.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
     final pb = await palette.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-    final px = recolour(ib!.buffer.asUint8List(), pb!.buffer.asUint8List(), palette.width, skin: skin, hair: hair);
+    final px = recolour(ib!.buffer.asUint8List(), pb!.buffer.asUint8List(), palette.width, skin: skin, hair: hair, outfit: outfit);
     final done = Completer<ui.Image>();
     ui.decodeImageFromPixels(px, index.width, index.height, ui.PixelFormat.rgba8888, done.complete);
     return done.future;
@@ -211,11 +229,11 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
 
   @override
   bool operator ==(Object other) =>
-      other is PaletteAtlas && other.asset == asset && other.skin == skin && other.hair == hair && other.cell == cell;
+      other is PaletteAtlas && other.asset == asset && other.skin == skin && other.hair == hair && other.outfit == outfit && other.cell == cell;
 
   @override
-  int get hashCode => Object.hash(asset, skin, hair, cell);
+  int get hashCode => Object.hash(asset, skin, hair, outfit, cell);
 
   @override
-  String toString() => 'PaletteAtlas(${asset.split('/').last}, $skin, $hair${cell == null ? '' : ', cell $cell'})';
+  String toString() => 'PaletteAtlas(${asset.split('/').last}, $skin, $hair, $outfit${cell == null ? '' : ', cell $cell'})';
 }

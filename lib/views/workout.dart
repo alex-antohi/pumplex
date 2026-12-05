@@ -518,9 +518,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                   ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom + (tip ? tipBox.height : 0))
                   : (tip ? tipBox : Rect.zero),
             ),
-          // Tap the lifter to open the lifter profile (D59).
+          // Tap the lifter to open the lifter profile (D59). The bigger lifter
+          // (D202) stops where the object to hit starts: a tap there is a set.
           Positioned.fromRect(
-            rect: widget.stage,
+            rect: Rect.fromLTRB(widget.stage.left, widget.stage.top, max(widget.stage.left + 1, min(widget.stage.right, scene.left + art.hitBox.left * scale)), widget.stage.bottom),
             child: GestureDetector(
               key: const ValueKey('workout-character'),
               behavior: HitTestBehavior.opaque,

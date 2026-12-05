@@ -293,7 +293,7 @@ class _GameShellState extends State<GameShell> {
   /// lifter card, 2 the last session.
   static Rect _tileRect(Size size, int i) {
     final side = (size.width - 16 - 22 - 2 * 10) / 3;
-    return Rect.fromLTWH(16 + i * (side + 10), 10, side, side);
+    return Rect.fromLTWH(16 + i * (side + 10), 4, side, side);
   }
 
   /// The lifter editor (D60) for property [prop]: every change saves.
@@ -771,7 +771,7 @@ class _GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  final stage = stageRect(_scene, box.biggest, bottomInset: inset);
+                  final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1));
                   final full = Offset.zero & box.biggest;
                   final mini = _tileRect(box.biggest, 0);
                   // The arena (a square of the workout) lands on the mini window.
@@ -798,7 +798,7 @@ class _GameShellState extends State<GameShell> {
                             Positioned(
                               left: 0,
                               right: 0,
-                              top: mini.bottom + 14,
+                              top: mini.bottom + 4,
                               bottom: 0,
                               child: Opacity(
                                 opacity: t,

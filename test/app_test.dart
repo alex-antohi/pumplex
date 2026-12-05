@@ -660,8 +660,10 @@ void main() {
     expect(spriteCell(const Character(fat: 50, muscle: 75)), (2, 3));
     final images = spriteImages(const Character(), 'paladin');
     expect(images.first, const PaletteAtlas.body('light', cell: (2, 2)));
-    // Only the class's own outfit is loaded (D193).
-    expect(images.whereType<AssetImage>().map((a) => a.assetName), ['assets/outfits/paladin.png']);
+    // Only the class's own outfit is loaded (D193), as three layers of the lifter's cell (D203).
+    expect(images.whereType<PaletteAtlas>().where((a) => a.asset.contains('/outfit_')).map((a) => a.asset),
+        [for (final p in outfitPieces) 'assets/body/lifter/outfit_paladin_$p.png']);
+    expect(images.any((i) => i is AssetImage), isFalse);
   });
 
   test('head looks: saved, old data gets the defaults, layers pick the atlases (D191)', () {
@@ -680,28 +682,35 @@ void main() {
     expect(Character.fromJson(b.toJson()).beardColour, 'ginger');
     expect(oldF.beardColour, 'blonde');
     expect(const Character().beardColour, const Character().hair);
-    // The coloured layers are the lifter's own cell only (D193); the outfit is the whole sheet.
+    // The coloured layers are the lifter's own cell only (D193); the outfit is three pieces of it (D203).
     const at = (2, 2);
     expect(spriteLayers(const Character(), 'paladin'), [
       (image: const PaletteAtlas.body('light', cell: at), top: 0, single: true),
-      (image: const AssetImage('assets/outfits/paladin.png'), top: 0, single: false),
+      (image: const PaletteAtlas.outfit('paladin', 'top', cell: at), top: 0, single: true),
+      (image: const PaletteAtlas.outfit('paladin', 'bottom', cell: at), top: 0, single: true),
+      (image: const PaletteAtlas.outfit('paladin', 'shoes', cell: at), top: 0, single: true),
       (image: const PaletteAtlas.hair('assets/body/lifter/hair_crop.png', 'brown', cell: at), top: headroomRows, single: true),
     ]);
     // Bottom to top: hair behind the body, body, outfit, facial hair, hair.
     expect(spriteLayers(c, 'paladin'), [
       (image: const PaletteAtlas.hair('assets/body/lifter/hair_long_back.png', 'lime', cell: at), top: headroomRows, single: true),
       (image: const PaletteAtlas.body('ebony', cell: at), top: 0, single: true),
-      (image: const AssetImage('assets/outfits/paladin.png'), top: 0, single: false),
+      (image: const PaletteAtlas.outfit('paladin', 'top', cell: at), top: 0, single: true),
+      (image: const PaletteAtlas.outfit('paladin', 'bottom', cell: at), top: 0, single: true),
+      (image: const PaletteAtlas.outfit('paladin', 'shoes', cell: at), top: 0, single: true),
       (image: const PaletteAtlas.hair('assets/body/lifter/face_goatee.png', 'ginger', cell: at), top: headroomRows, single: true),
       (image: const PaletteAtlas.hair('assets/body/lifter/hair_long.png', 'lime', cell: at), top: headroomRows, single: true),
     ]);
     expect(const PaletteAtlas.body('ebony', cell: at), isNot(const PaletteAtlas.body('ebony', cell: (3, 2))));
+    // The outfit's look is its class only: skin and hair do not make a new image (D203).
+    expect(const PaletteAtlas.outfit('paladin', 'top', cell: at), isNot(const PaletteAtlas.outfit('bruiser', 'top', cell: at)));
+    expect(const PaletteAtlas.outfit('paladin', 'top'), const PaletteAtlas('assets/body/lifter/outfit_paladin_top.png', outfit: 'paladin'));
     // A layer leaves out the colour it does not use: every look is one image-cache key.
     expect(const PaletteAtlas.body('deep'), const PaletteAtlas('assets/body/lifter/body.png', skin: 'deep'));
     expect(const PaletteAtlas.hair('assets/body/lifter/hair_bun.png', 'pink'),
         isNot(const PaletteAtlas('assets/body/lifter/hair_bun.png', skin: 'deep', hair: 'pink')));
     expect(spriteImages(c, 'scrapper'),
-        containsAll([const PaletteAtlas.body('ebony', cell: at), const AssetImage('assets/outfits/scrapper.png')]));
+        containsAll([const PaletteAtlas.body('ebony', cell: at), const PaletteAtlas.outfit('scrapper', 'top', cell: at)]));
     // Every id has a name in both languages and a swatch row in the editor.
     expect([skinLooks.length, hairLooks.length, hairStyleLooks.length, facialHairLooks.length],
         [skinIds.length, hairIds.length, hairStyleIds.length, facialHairIds.length]);

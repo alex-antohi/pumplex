@@ -1,6 +1,7 @@
 // The lifter's paper-doll layers (D191, assets/body/lifter/, tools/art/lifter_looks.mjs):
 // one file per look, every index pixel has a colour in every look, today's colours stay,
-// and the shader gives the same pixels as the CPU path.
+// the clothes are layers of the same kind (D203) and look as the outfit drawing, and the shader
+// gives the same pixels as the CPU path.
 // (The export tool itself proves the files rebuild the moodboard page's drawing.)
 import 'dart:async';
 import 'dart:io';
@@ -45,6 +46,7 @@ List<(String, int)> get _layers => [
       for (final s in hairStyleIds) (_asset(hairImage(s, defaultHair)), spriteHeight + headroomRows),
       for (final s in hairStylesWithBack) (_asset(hairImage(s, defaultHair, back: true)), spriteHeight + headroomRows),
       for (final f in facialHairIds.skip(1)) (_asset(faceImage(f, defaultHair)), spriteHeight + headroomRows),
+      for (final o in outfitIds) for (final p in outfitPieces) (_asset(outfitImage(o, p)), spriteHeight),
     ];
 
 void main() {
@@ -52,12 +54,14 @@ void main() {
 
   test('palette rows follow paletteSkinIds and paletteHairIds', () {
     expect([skinRow('porcelain'), skinRow('ebony'), hairRow('black'), hairRow('lime')], [1, 8, 9, 20]);
+    // The clothes rows follow the hair rows: top rows, bottom rows, shoes rows, trim rows (D203).
+    expect([outfitRow(groupTop, 'scrapper'), outfitRow(groupTop, 'cablemancer'), outfitRow(groupBottom, 'scrapper'), outfitRow(groupTrim, 'cablemancer')], [21, 24, 25, 36]);
   });
 
   testWidgets('every layer: right size, every pixel has a colour in every look', (t) async {
     await t.runAsync(() async {
       final (pal, palPx) = await _file(paletteAsset);
-      expect(pal.height, 1 + paletteSkinIds.length + paletteHairIds.length);
+      expect(pal.height, 1 + paletteSkinIds.length + paletteHairIds.length + 4 * outfitIds.length);
       // Only long hair has a part behind the body.
       expect(File(_asset(hairImage('pigtails', defaultHair, back: true))).existsSync(), isFalse);
       for (final (path, cellRows) in _layers) {
@@ -68,12 +72,24 @@ void main() {
           if (idx[i + 3] == 0) continue;
           final g = idx[i], c = idx[i + 1];
           groups.add(g);
-          final rows = g == 0 ? [0] : g == 1 ? [for (final s in paletteSkinIds) skinRow(s)] : [for (final h in paletteHairIds) hairRow(h)];
+          final rows = g == 0
+              ? [0]
+              : g == 1
+                  ? [for (final s in paletteSkinIds) skinRow(s)]
+                  : g == 2
+                      ? [for (final h in paletteHairIds) hairRow(h)]
+                      : [for (final o in outfitIds.where(path.contains)) outfitRow(g, o)]; // an outfit layer needs its own outfit's rows
           for (final r in rows) {
             expect(palPx[(r * pal.width + c) * 4 + 3], 255, reason: '$path: group $g column $c has no colour in row $r');
           }
         }
-        expect(groups.difference({0, 1, 2}), isEmpty, reason: path);
+        final clothes = path.contains('/outfit_');
+        expect(groups.difference(clothes ? {groupTop, groupBottom, groupShoes, groupTrim} : {0, 1, 2}), isEmpty, reason: path);
+        if (clothes) {
+          // A piece uses its own cloth group and the trim, nothing else.
+          final own = path.endsWith('_top.png') ? groupTop : path.endsWith('_bottom.png') ? groupBottom : groupShoes;
+          expect(groups.difference({own, groupTrim}), isEmpty, reason: path);
+        }
         if (path.endsWith('/body.png')) expect(groups.contains(2), isFalse, reason: 'the body is bald');
       }
     });
@@ -94,6 +110,42 @@ void main() {
     });
   });
 
+  testWidgets('every outfit looks as its drawing (tools/art_hd/characters.mjs): the three pieces, pixel for pixel (D203)', (t) async {
+    await t.runAsync(() async {
+      final (pal, palPx) = await _file(paletteAsset);
+      for (final o in outfitIds) {
+        final (ref, refPx) = await _file('assets/outfits/$o.png'); // the drawn reference, not shipped
+        final drawn = Uint8List(refPx.length);
+        for (final p in outfitPieces) {
+          final (_, idx) = await _file(_asset(outfitImage(o, p)));
+          final px = recolour(idx, palPx, pal.width, skin: defaultSkin, hair: defaultHair, outfit: o);
+          for (var i = 0; i < px.length; i += 4) {
+            if (px[i + 3] == 0) continue;
+            expect(drawn[i + 3], 0, reason: '$o: a pixel is in two pieces');
+            drawn.setRange(i, i + 4, px, i);
+          }
+        }
+        expect(ref.width, spriteWidth * 5 * 2);
+        expect(_diff(drawn, refPx), 0, reason: o);
+        var covered = 0;
+        for (var i = 3; i < refPx.length; i += 4) {
+          if (refPx[i] != 0) covered++;
+        }
+        expect(covered, greaterThan(20000), reason: o);
+      }
+    });
+  });
+
+  testWidgets('a new outfit colour is a palette row: every outfit has its own colours in every piece', (t) async {
+    await t.runAsync(() async {
+      final (pal, palPx) = await _file(paletteAsset);
+      int rgb(int row, int c) => (palPx[(row * pal.width + c) * 4] << 16) | (palPx[(row * pal.width + c) * 4 + 1] << 8) | palPx[(row * pal.width + c) * 4 + 2];
+      for (final g in [groupTop, groupBottom, groupShoes]) {
+        expect({for (final o in outfitIds) rgb(outfitRow(g, o), 2)}.length, outfitIds.length, reason: 'group $g');
+      }
+    });
+  });
+
   testWidgets('the shader gives the same pixels as the CPU', (t) async {
     await t.runAsync(() async {
       ui.FragmentProgram? program;
@@ -109,9 +161,12 @@ void main() {
         bodyImage('ebony') as PaletteAtlas,
         hairImage('bun', 'pink') as PaletteAtlas,
         faceImage('stubble', 'auburn') as PaletteAtlas,
+        outfitImage('paladin', 'top') as PaletteAtlas,
+        outfitImage('cablemancer', 'bottom') as PaletteAtlas,
+        outfitImage('bruiser', 'shoes') as PaletteAtlas,
       ]) {
         final (_, idx) = await _file(p.asset);
-        final cpu = recolour(idx, palPx, pal.width, skin: p.skin, hair: p.hair);
+        final cpu = recolour(idx, palPx, pal.width, skin: p.skin, hair: p.hair, outfit: p.outfit);
         expect(_diff(await _rgba(await _load(p)), cpu, tolerance: 2), 0, reason: '$p');
       }
     });
@@ -124,9 +179,10 @@ void main() {
       for (final (sheet, at) in [
         (hairImage('bun', 'pink') as PaletteAtlas, (3, 7)),
         (bodyImage('ebony') as PaletteAtlas, (1, 2)),
+        (outfitImage('paladin', 'top') as PaletteAtlas, (4, 6)),
       ]) {
         final whole = await _load(sheet);
-        final one = await _load(PaletteAtlas(sheet.asset, skin: sheet.skin, hair: sheet.hair, cell: at));
+        final one = await _load(PaletteAtlas(sheet.asset, skin: sheet.skin, hair: sheet.hair, outfit: sheet.outfit, cell: at));
         final w = whole.width ~/ 5, h = whole.height ~/ 10;
         expect((one.width, one.height), (w, h));
         final a = await _rgba(whole), b = await _rgba(one);

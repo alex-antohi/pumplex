@@ -149,6 +149,12 @@ const skinIds = ['fair', 'light', 'tan', 'deep', 'ebony'];
 /// The rows of palette.png, in its order: dark brown and auburn stay in the art, but are no longer picked (D201).
 const paletteHairIds = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
 const hairIds = ['black', 'brown', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
+/// The outfits (D203), one per class (the class id is the outfit id): the order of the clothes rows
+/// of palette.png (OUTFITS in tools/art/lifter_outfits.mjs). Each outfit is a top, a bottom and shoes
+/// layer ([outfitPieces]) whose colours are palette rows, like the skin and the hair.
+const outfitIds = ['scrapper', 'bruiser', 'paladin', 'cablemancer'];
+const outfitPieces = ['top', 'bottom', 'shoes'];
+const defaultOutfit = 'scrapper';
 const hairStyleIds = ['buzz', 'crop', 'mohawk', 'spikes', 'afro', 'long', 'bun', 'pigtails'];
 const facialHairIds = ['none', 'stubble', 'moustache', 'goatee', 'full', 'long'];
 const defaultSkin = 'light', defaultHair = 'brown', defaultHairStyle = 'crop', defaultFacialHair = 'none';

@@ -19,6 +19,8 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
+import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
+import 'package:gym_app/views/sprite.dart' show spriteGeometry;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -342,6 +344,32 @@ void main() {
     expect(pipText(a), '62.5×6');
     expect(pipText(b), '×12');
     expect(pipText(const SetLog(kg: 0)), '×—');
+  });
+
+  // D202: the lifter is half as big again as the scene's own pixels; the body
+  // card's lifter grows too, as far as the card and its sliders still fit.
+  test('workout lifter: whole-number scale, half as big again, feet on the shadow, inside the scene', () {
+    expect([for (final s in [1, 2, 3, 4]) workoutLifterScale(s)], [2, 3, 4, 6]);
+    for (final size in const [Size(360, 690), Size(411, 770)]) {
+      final (scene, scale) = workoutLayout(size);
+      final stage = workoutStage(size);
+      expect(stage.width, 52.0 * workoutLifterScale(scale));
+      expect(stage.left, scene.left + 2 * scale);
+      expect(stage.bottom, closeTo(scene.top + (areaArt.values.first.lifterPos.dy + 64) * scale, 0.01));
+      expect(stage.top, greaterThanOrEqualTo(scene.top));
+    }
+  });
+
+  test('body card lifter: bigger than before on a 360 and a 411 dp phone, text 1.0 and 1.3', () {
+    for (final (w, h) in const [(360.0, 682.0), (411.0, 792.0)]) {
+      for (final ts in const [1.0, 1.3]) {
+        final old = Rect.fromLTWH(20, 16, w - 42, h * 0.40);
+        final now = stageRect(Scene.create, Size(w, h), bottomInset: 16, textScale: ts);
+        final before = spriteGeometry(old.size, 100).scale, after = spriteGeometry(now.size, 100).scale;
+        expect(after, greaterThan(before), reason: '$w x $h at text $ts');
+        expect(after, lessThanOrEqualTo(before * 1.5));
+      }
+    }
   });
 
   for (final weighted in [true, false]) {

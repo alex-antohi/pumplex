@@ -98,7 +98,7 @@ Rect workoutArena(Size area, [double bottomInset = 0]) {
 /// in every area), feet on the shadow.
 Rect workoutStage(Size area, [double bottomInset = 0]) {
   final (scene, scale) = workoutLayout(area, bottomInset);
-  return sceneLifterRect(areaArt.values.first, scene, scale);
+  return workoutLifterRect(areaArt.values.first, scene, scale);
 }
 
 /// Where the set-count badge goes (size [badge]) for a scene at [scene],
