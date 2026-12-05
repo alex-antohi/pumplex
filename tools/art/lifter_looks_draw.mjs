@@ -27,9 +27,11 @@ const toward=(h,t,a)=>{const d=((t-h+540)%360)-180;return h+Math.sign(d)*Math.mi
 function ramp(hex){const [h,s,l]=rgb2hsl(parse(hex));return [-.3,-.15,0,.12,.22].map((d,i)=>hsl2rgb([i===2?h:toward(h,i<2?250:55,[24,11,0,8,16][i]),clamp(s+[.06,.04,0,-.04,-.12][i],0,1),clamp(l+d,.05,.96)]))}
 
 /* ---------- the app's index files ---------- */
-let BODY, BEARD, PAL;
-/** Give the module the app's index files (decoded RGBA: {width, height, data}). */
-export function init(body, beard, pal){ BODY = body; BEARD = beard; PAL = pal; for (const k in CELLS) delete CELLS[k]; }
+let BODY, BEARD, PAL, SRC = null;
+/** Give the module the app's index files (decoded RGBA: {width, height, data}).
+ *  hairSource (optional {body, beard, pal}): the atlas whose DRAWN hair the cut-out styles (crop, sweep) copy; the default is the
+ *  same atlas. The generated bodies (assets/body/parts/) are bald, so tools/art/lifter_looks.mjs gives assets/body/index/ here. */
+export function init(body, beard, pal, hairSource){ BODY = body; BEARD = beard; PAL = pal; SRC = hairSource || null; for (const k in CELLS) delete CELLS[k]; for (const k in SCELLS) delete SCELLS[k]; }
 export const pal = () => PAL;
 const palRow = r => { const out=[]; for (let x=0;x<PAL.width;x++){ const i=(r*PAL.width+x)*4; if (PAL.data[i+3]) out.push([PAL.data[i],PAL.data[i+1],PAL.data[i+2]]); } return out; };
 
@@ -45,8 +47,13 @@ const skinHex = (v,id) => id==="light" ? "#d39a6a" : id==="deep" ? "#8a5534" : C
 const hairName = (v,id) => id.startsWith("neon") ? NEON_NAMES[v][+id.slice(4)-1] : id==="darkbrown" ? "dark brown" : id;
 
 /* ---------- one body cell: index pixels + head geometry ---------- */
-const CELLS = {};
-function cell([cx,cy]){
+const CELLS = {}, SCELLS = {};
+// The mouth: the dark mouth colour of the male face, or the lips (#A83C66, fixed colour, 4 x 2 px) of the female face of lifter_heads.mjs.
+const MOUTH = ["#2a0e1f", "#a83c66"];
+function cell(pos){ return build(pos, BODY, BEARD, PAL, CELLS); }
+// a cell of the hair source (see init): the drawn hair that crop and sweep copy
+function srcCell(pos){ return SRC ? build(pos, SRC.body, SRC.beard, SRC.pal, SCELLS) : cell(pos); }
+function build([cx,cy], BODY, BEARD, PAL, CELLS){
   const key = cx+","+cy; if (CELLS[key]) return CELLS[key];
   const g = new Int16Array(CW*CH).fill(-1), c = new Uint8Array(CW*CH), beard = new Int8Array(CW*CH).fill(-1);
   for (let y=0;y<CH;y++) for (let x=0;x<CW;x++){
@@ -63,8 +70,14 @@ function cell([cx,cy]){
   const cxm = (px0+px1)/2;
   let L=0; for (let x=0;x<CW;x++) if (at(x,vy)>=0){ L=x; break; }
   const R = Math.round(2*cxm - L);
-  let my=-1, mx0=CW, mx1=-1;
-  for (let y=vy;y<vy+16;y++) for (let x=L;x<=R;x++){ const k=y*CW+x; if (g[k]===0 && fixedHex(k)==="#2a0e1f"){ my=y; mx0=Math.min(mx0,x); mx1=Math.max(mx1,x); } }
+  // my = the mouth's row (the lowest row of the dark mouth pixels; for the lips, which are two rows high, their upper row: that is
+  // the row the male mouth has, so moustache, goatee and stubble sit on the same rows); mx0 / mx1 = the mouth's / the lips' ends
+  let my=-1, mx0=CW, mx1=-1, lipY=-1, lipY2=-1;
+  for (let y=vy;y<vy+16;y++) for (let x=L;x<=R;x++){ const k=y*CW+x; if (g[k]!==0) continue; const h=fixedHex(k);
+    if (h===MOUTH[0]){ my=y; mx0=Math.min(mx0,x); mx1=Math.max(mx1,x); }
+    else if (h===MOUTH[1]){ if (lipY<0) lipY=y; lipY2=y; mx0=Math.min(mx0,x); mx1=Math.max(mx1,x); } }
+  let myLow = my;                                      // the mouth's lowest row (= my, except for the 2 row high lips)
+  if (my<0){ my=lipY; myLow=lipY2; }
   let chin = my; for (let y=my;y<my+10;y++){ let l=-1; for (let x=0;x<CW;x++) if (at(x,y)>=0){ l=x; break; } if (l>=0 && l<=L+1) chin=y; }
   // BALD base: hair becomes the mirrored face, or scalp where the mirror is hair too, or nothing outside the head
   const bg = g.slice(), bc = c.slice();
@@ -81,7 +94,7 @@ function cell([cx,cy]){
     const k=y*CW+x; if (g[k]!==0 || (x>=L && x<=R)) continue;
     if ([1,-1,CW,-CW].some(d => gone(k+d))) bg[k]=-1;
   }
-  return CELLS[key] = {g, c, bg, bc, beard, top, L, R, cx:cxm, hw:(R-L)/2, my, mx0, mx1, chin, vy};
+  return CELLS[key] = {g, c, bg, bc, beard, top, L, R, cx:cxm, hw:(R-L)/2, my, myLow, mx0, mx1, chin, vy};
 }
 
 /* ---------- styles: each returns a Map pixelKey -> {t: tone 0-3} or {ink:1} ---------- */
@@ -112,12 +125,16 @@ function cutOut(C, src, isHair){             // today's drawn hair, fitted to th
   const out = new Map();
   const mapX = xt => { const dl = xt - C.L, dr = C.R - xt;
     if (dl <= dr) return Math.min(src.L + dl, Math.floor(src.cx)); return Math.max(src.R - dr, Math.ceil(src.cx)); };
-  for (let y=0;y<CH;y++) for (let xt=Math.max(0,C.L-12); xt<=Math.min(CW-1,C.R+12); xt++){
+  // The female head is the male head with 2 rows taken out of the top half (lifter_heads.mjs SHORT: source rows 10-11 are deleted,
+  // rows above move down 2, rows from 12 stay): the hair copies the same rows, so its top follows the lower head top.
+  const shift = C.top - src.top;
+  for (let yt=0;yt<CH;yt++) for (let xt=Math.max(0,C.L-12); xt<=Math.min(CW-1,C.R+12); xt++){
+    const y = yt >= 12 ? yt : yt - shift; if (y < 0) continue;
     const xs = mapX(xt); if (xs<0||xs>=CW) continue; const k = y*CW+xs;
-    if (src.g[k]===2) out.set(y*CW+xt, {t: src.c[k]});
+    if (src.g[k]===2) out.set(yt*CW+xt, {t: src.c[k]});
     // the hair's own outline only: ink outside the head that touches hair (not the body's ink)
     else if (src.g[k]===0 && (xs > src.R || xs < src.L) && y > src.top && y <= src.chin &&
-      [1,-1,CW,-CW].some(d => src.g[k+d]===2)) out.set(y*CW+xt, {ink:1});
+      [1,-1,CW,-CW].some(d => src.g[k+d]===2)) out.set(yt*CW+xt, {ink:1});
   }
   return out;
 }
@@ -550,8 +567,8 @@ function femHair(C, o){
 const STYLE = {
   bald: () => new Map(),
   buzz: C => buzz(C, new Map()),
-  crop: C => cutOut(C, cell([1,2])),
-  sweep: C => cutOut(C, cell([1,7])),
+  crop: C => cutOut(C, srcCell([1,2])),
+  sweep: C => cutOut(C, srcCell([1,7])),
   mohawk: C => { const m = buzz(C, new Map(), 5); for (const [k,v] of femHair(C, {id:"mohawk"})) m.set(k,v); return m; },
   spikes: C => femHair(C, {id:"spiky"}),
   afro: C => femHair(C, {id:"afro"}),
@@ -581,8 +598,8 @@ const FACE = {
   goatee: C => { const m = moustache(C, new Map());
     let yb = -1; for (let k=0;k<CW*CH;k++) if (C.beard[k]>=0) yb = Math.max(yb, Math.floor(k/CW));
     const cx = (C.mx0 + C.mx1)/2, w0 = (C.mx1 - C.mx0)/2;
-    for (const x of [C.mx0-1, C.mx1+1]) m.set((C.my+2)*CW+x, {t: x < cx ? 1 : 0});      // round the mouth corners
-    const y0 = C.my + 1, yEnd = yb + 2;                                                 // right under the lip, to a point below the chin
+    for (const x of [C.mx0-1, C.mx1+1]) m.set((C.myLow+2)*CW+x, {t: x < cx ? 1 : 0});  // round the mouth corners
+    const y0 = C.myLow + 1, yEnd = yb + 2;                                              // right under the lip (the lips are 2 rows high), to a point below the chin
     for (let y=y0; y<=yEnd; y++){
       const half = y <= yb ? Math.max(1.6, w0 - 1 - (y - y0) * 0.5) : y === yb + 1 ? 1.2 : 0.5;
       for (let x=Math.round(cx-half); x<=Math.round(cx+half); x++){
@@ -621,7 +638,7 @@ const FACE = {
 };
 function moustache(C, m){
   for (let x=C.mx0-1;x<=C.mx1+1;x++){ m.set((C.my-2)*CW+x,{t:2}); m.set((C.my-1)*CW+x,{t:1}); }
-  for (const x of [C.mx0-1, C.mx1+1]){ m.set(C.my*CW+x,{t:1}); m.set((C.my+1)*CW+x,{t:0}); }
+  for (const x of [C.mx0-1, C.mx1+1]){ m.set(C.my*CW+x,{t:1}); if (C.myLow === C.my) m.set((C.my+1)*CW+x,{t:0}); }   // 2 row high lips: only the upper end pixel, not a frame round them
   return m;
 }
 

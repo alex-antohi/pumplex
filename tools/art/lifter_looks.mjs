@@ -2,8 +2,10 @@
  *
  *   node tools/art/lifter_looks.mjs
  *
- * Draws the looks the owner picked on docs/moodboard/lifter-looks/ with the page's own rules
- * (tools/art/lifter_looks_draw.mjs) for every cell of the body atlas and writes what the app
+ * ONE COMMAND for everything the app ships for the lifter: it first runs tools/art/lifter_bodies.mjs
+ * (the 50 rule-made bodies -> assets/body/parts/; stops here when a must check of the generator fails),
+ * then draws the looks the owner picked on docs/moodboard/lifter-looks/ with the page's own rules
+ * (tools/art/lifter_looks_draw.mjs) for every cell of assets/body/parts/ and writes what the app
  * ships (assets/body/lifter/), all in index colours (red = group, green = column, see
  * shaders/palette.frag):
  *   body.png            the body with its drawn hair taken off (bald base)       5 x 10 cells of 104 x 128
@@ -13,13 +15,16 @@
  *   palette.png         row 0 fixed colours, then one row per skin, then one row per hair colour
  *                       (order of SKINS and HAIRS here = paletteSkinIds and paletteHairIds in lib/game/rules.dart)
  *   outfit_<class>_<piece>.png and the clothes rows of palette.png: made by tools/art/lifter_outfits.mjs,
- *                       which this tool runs last (D203; skipped when that file is not beside this one)
+ *                       which this tool runs last (D203), on the same assets/body/parts/ (it also writes the reference sheets
+ *                       assets/outfits/<class>.png)
  * The hair and face cells have HEAD extra rows on top: tall styles (bun, spikes, mohawk, afro)
  * rise above the body cell. The app draws those layers HEAD rows higher.
  * Blue in an index pixel = opacity of that pixel (0 = opaque): stubble is the hair colour laid
  * over the skin at that opacity.
  *
- * Reads assets/body/index/ (body.png, beard.png, palette.png: made by tools/art/palette_index.mjs).
+ * Reads assets/body/parts/ (body.png, beard.png, palette.png: made by tools/art/lifter_bodies.mjs, whose palette is the
+ * index palette plus the lips and blush columns). assets/body/index/ (made once by tools/art/palette_index.mjs) is only the
+ * source of the heads for lifter_bodies.mjs and is never written here.
  * Fails unless the files written rebuild the page's drawing for every body, skin, hair colour,
  * style and facial hair. No npm packages.
  */
@@ -31,14 +36,26 @@ import { png, decode } from '../moodboard/png.mjs';
 import { init, pal, CW, CH, SKINS, HAIRS, STYLES, FACIAL, INK, PINK, skinRamp, hairRamp, cell, STYLE, FACE } from './lifter_looks_draw.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC = path.join(ROOT, 'assets/body/index'), OUT = path.join(ROOT, 'assets/body/lifter');
+const SRC = path.join(ROOT, 'assets/body/parts'), OUT = path.join(ROOT, 'assets/body/lifter');
 const COLS = 5, ROWS = 10, HEAD = 16;            // HEAD: index rows above each cell (8 art px)
 const V = 'B';                                   // the page's version B: the owner's picks
+const T0 = Date.now();
 const fail = m => { console.error('FAIL: ' + m); process.exit(1); };
+
+/* ---------- the bodies first: lifter_bodies.mjs writes assets/body/parts/ (and fails when a must check of the generator fails) ---------- */
+{
+  let text;
+  try { text = execFileSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'lifter_bodies.mjs')], { encoding: 'utf8', maxBuffer: 1 << 26 }); }
+  catch (e) { process.stdout.write(String(e.stdout || '')); fail('tools/art/lifter_bodies.mjs failed (a must check of the generator, see above)'); }
+  const keep = text.split('\n').filter(l => /^[a-f]\. (MUST|REPORT)|MUST  female head|shoulders: |^all MUST|MUST CHECKS|cells failing/.test(l));
+  console.log('bodies (tools/art/lifter_bodies.mjs):\n  ' + keep.join('\n  '));
+}
 const read = f => { const im = decode(fs.readFileSync(path.join(SRC, f))); return { width: im.w, height: im.h, data: im.data }; };
 const body = read('body.png'), beard = read('beard.png'), oldPal = read('palette.png');
 if (body.width !== COLS * CW || body.height !== ROWS * CH) fail(`body.png is ${body.width}x${body.height}, not ${COLS * CW}x${ROWS * CH}`);
-init(body, beard, oldPal);
+// crop and sweep copy the drawn hair of two cells of the OLD atlas (the generated bodies are bald): assets/body/index/ is read for that, never written
+const idxRead = f => { const im = decode(fs.readFileSync(path.join(ROOT, 'assets/body/index', f))); return { width: im.w, height: im.h, data: im.data }; };
+init(body, beard, oldPal, { body: idxRead('body.png'), beard: idxRead('beard.png'), pal: idxRead('palette.png') });
 
 /* ---------- palette: fixed row (old row 0), skins, hairs ---------- */
 const fixed = [];
@@ -146,11 +163,14 @@ for (const skin of SKINS) for (const hairId of HAIRS)
 
 // the clothes: layers and palette rows from the body, proved against the outfit drawing (D203)
 const outfitTool = path.join(path.dirname(fileURLToPath(import.meta.url)), 'lifter_outfits.mjs');
-if (fs.existsSync(outfitTool)) process.stdout.write(execFileSync(process.execPath, [outfitTool], { env: { ...process.env, ART_OUT: ROOT }, encoding: 'utf8' }));
-else console.log('no lifter_outfits.mjs beside this tool: outfits not made');
+try { process.stdout.write(execFileSync(process.execPath, [outfitTool], { env: { ...process.env, ART_OUT: ROOT }, encoding: 'utf8', maxBuffer: 1 << 26 })); }
+catch (e) { process.stdout.write(String(e.stdout || '')); process.stderr.write(String(e.stderr || '')); fail('tools/art/lifter_outfits.mjs failed (see above)'); }
 
 const kb = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(1);
 const list = fs.readdirSync(OUT).filter(f => f.endsWith('.png')).sort();
-console.log(`assets/body/lifter: ${list.length} files, ${list.reduce((s, f) => s + +kb(f), 0).toFixed(0)} KB; palette ${PW}x${rows.length} (${fixed.length} fixed, ${SKINS.length} skins, ${HAIRS.length} hair colours)`);
-console.log(`highest hair pixel: ${highest} rows above the cell (room: ${HEAD})`);
+const finalPal = decode(fs.readFileSync(path.join(OUT, 'palette.png')));
+const nHair = list.filter(f => /^hair_/.test(f)).length, nFace = list.filter(f => /^face_/.test(f)).length, nOutfit = list.filter(f => /^outfit_/.test(f)).length;
+console.log(`assets/body/lifter: ${list.length} files, ${list.reduce((s, f) => s + +kb(f), 0).toFixed(0)} KB; looks palette ${PW}x${rows.length} (${fixed.length} fixed, ${SKINS.length} skins, ${HAIRS.length} hair colours); final palette.png ${finalPal.w}x${finalPal.h}`);
+console.log(`highest hair pixel: ${highest} rows above the cell (room: ${HEAD})${highest > HEAD ? '  TOO HIGH' : '  ok'}`);
 console.log(`OK: ${checked} looks rebuild from the files (largest colour difference ${worst.toFixed(1)}, stubble rounding)`);
+console.log(`50 bodies, ${nHair} hair layers, ${nFace} beard layers, ${nOutfit} outfit layers   (${((Date.now() - T0) / 1000).toFixed(1)} s)`);

@@ -1,0 +1,2160 @@
+{
+ "run": {
+  "src": "new",
+  "bodies": 50,
+  "total": 50,
+  "deterministic": true
+ },
+ "bodies": {
+  "M00": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 9,
+     "fore": 8,
+     "hand": 9,
+     "thigh": 16
+    },
+    "R": {
+     "upper": 9,
+     "fore": 8,
+     "hand": 9,
+     "thigh": 16
+    }
+   }
+  },
+  "M01": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 12,
+     "fore": 10,
+     "hand": 11,
+     "thigh": 18
+    },
+    "R": {
+     "upper": 12,
+     "fore": 10,
+     "hand": 11,
+     "thigh": 18
+    }
+   }
+  },
+  "M02": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 19
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 19
+    }
+   }
+  },
+  "M03": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 17,
+     "fore": 15,
+     "hand": 14,
+     "thigh": 21
+    },
+    "R": {
+     "upper": 17,
+     "fore": 15,
+     "hand": 14,
+     "thigh": 21
+    }
+   }
+  },
+  "M04": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 22
+    },
+    "R": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 22
+    }
+   }
+  },
+  "M10": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 10,
+     "fore": 9,
+     "hand": 10,
+     "thigh": 19
+    },
+    "R": {
+     "upper": 10,
+     "fore": 9,
+     "hand": 10,
+     "thigh": 19
+    }
+   }
+  },
+  "M11": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 21
+    },
+    "R": {
+     "upper": 13,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 21
+    }
+   }
+  },
+  "M12": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 22
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 22
+    }
+   }
+  },
+  "M13": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 18,
+     "fore": 15,
+     "hand": 14,
+     "thigh": 24
+    },
+    "R": {
+     "upper": 18,
+     "fore": 15,
+     "hand": 14,
+     "thigh": 24
+    }
+   }
+  },
+  "M14": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 25
+    },
+    "R": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 25
+    }
+   }
+  },
+  "M20": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 11,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 22
+    },
+    "R": {
+     "upper": 11,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 22
+    }
+   }
+  },
+  "M21": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 24
+    },
+    "R": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 24
+    }
+   }
+  },
+  "M22": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 25
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 25
+    }
+   }
+  },
+  "M23": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 18,
+     "fore": 15,
+     "hand": 14,
+     "thigh": 27
+    },
+    "R": {
+     "upper": 18,
+     "fore": 15,
+     "hand": 14,
+     "thigh": 27
+    }
+   }
+  },
+  "M24": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 28
+    },
+    "R": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 28
+    }
+   }
+  },
+  "M30": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 12,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 25
+    },
+    "R": {
+     "upper": 12,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 25
+    }
+   }
+  },
+  "M31": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 27
+    },
+    "R": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 27
+    }
+   }
+  },
+  "M32": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 28
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 28
+    }
+   }
+  },
+  "M33": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 18,
+     "fore": 16,
+     "hand": 14,
+     "thigh": 30
+    },
+    "R": {
+     "upper": 18,
+     "fore": 16,
+     "hand": 14,
+     "thigh": 30
+    }
+   }
+  },
+  "M34": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 31
+    },
+    "R": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 31
+    }
+   }
+  },
+  "M40": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 28
+    },
+    "R": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 28
+    }
+   }
+  },
+  "M41": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 30
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 30
+    }
+   }
+  },
+  "M42": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 17,
+     "fore": 15,
+     "hand": 13,
+     "thigh": 31
+    },
+    "R": {
+     "upper": 17,
+     "fore": 15,
+     "hand": 13,
+     "thigh": 31
+    }
+   }
+  },
+  "M43": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 18,
+     "fore": 16,
+     "hand": 14,
+     "thigh": 33
+    },
+    "R": {
+     "upper": 18,
+     "fore": 16,
+     "hand": 14,
+     "thigh": 33
+    }
+   }
+  },
+  "M44": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 34
+    },
+    "R": {
+     "upper": 20,
+     "fore": 17,
+     "hand": 15,
+     "thigh": 34
+    }
+   }
+  },
+  "F00": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 9,
+     "fore": 8,
+     "hand": 9,
+     "thigh": 16
+    },
+    "R": {
+     "upper": 9,
+     "fore": 8,
+     "hand": 9,
+     "thigh": 16
+    }
+   }
+  },
+  "F01": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 11,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 18
+    },
+    "R": {
+     "upper": 11,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 18
+    }
+   }
+  },
+  "F02": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 19
+    },
+    "R": {
+     "upper": 13,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 19
+    }
+   }
+  },
+  "F03": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 21
+    },
+    "R": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 21
+    }
+   }
+  },
+  "F04": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 22
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 22
+    }
+   }
+  },
+  "F10": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 10,
+     "fore": 9,
+     "hand": 10,
+     "thigh": 19
+    },
+    "R": {
+     "upper": 10,
+     "fore": 9,
+     "hand": 10,
+     "thigh": 19
+    }
+   }
+  },
+  "F11": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 12,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 21
+    },
+    "R": {
+     "upper": 12,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 21
+    }
+   }
+  },
+  "F12": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 22
+    },
+    "R": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 22
+    }
+   }
+  },
+  "F13": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 24
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 24
+    }
+   }
+  },
+  "F14": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 25
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 25
+    }
+   }
+  },
+  "F20": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 11,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 22
+    },
+    "R": {
+     "upper": 11,
+     "fore": 10,
+     "hand": 10,
+     "thigh": 22
+    }
+   }
+  },
+  "F21": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 12,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 24
+    },
+    "R": {
+     "upper": 12,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 24
+    }
+   }
+  },
+  "F22": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 14,
+     "fore": 12,
+     "hand": 12,
+     "thigh": 25
+    },
+    "R": {
+     "upper": 14,
+     "fore": 12,
+     "hand": 12,
+     "thigh": 25
+    }
+   }
+  },
+  "F23": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 27
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 27
+    }
+   }
+  },
+  "F24": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 28
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 28
+    }
+   }
+  },
+  "F30": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 12,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 25
+    },
+    "R": {
+     "upper": 12,
+     "fore": 11,
+     "hand": 11,
+     "thigh": 25
+    }
+   }
+  },
+  "F31": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 27
+    },
+    "R": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 27
+    }
+   }
+  },
+  "F32": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 28
+    },
+    "R": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 28
+    }
+   }
+  },
+  "F33": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 30
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 30
+    }
+   }
+  },
+  "F34": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 31
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 31
+    }
+   }
+  },
+  "F40": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 28
+    },
+    "R": {
+     "upper": 13,
+     "fore": 12,
+     "hand": 11,
+     "thigh": 28
+    }
+   }
+  },
+  "F41": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 30
+    },
+    "R": {
+     "upper": 14,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 30
+    }
+   }
+  },
+  "F42": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 31
+    },
+    "R": {
+     "upper": 15,
+     "fore": 13,
+     "hand": 12,
+     "thigh": 31
+    }
+   }
+  },
+  "F43": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 15,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 33
+    },
+    "R": {
+     "upper": 15,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 33
+    }
+   }
+  },
+  "F44": {
+   "split": true,
+   "P2": {
+    "ok": true,
+    "unlabelled": 0,
+    "emptyParts": []
+   },
+   "P3": {
+    "ok": true,
+    "pieces": {}
+   },
+   "P4": {
+    "ok": true,
+    "openPixels": {},
+    "headReportOnly": false
+   },
+   "P5": {
+    "ok": true,
+    "problems": []
+   },
+   "P7": {
+    "upper": 0,
+    "fore": 0,
+    "hand": 0,
+    "thigh": 0,
+    "shin": 0,
+    "shoe": 0
+   },
+   "P8": {
+    "L": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 34
+    },
+    "R": {
+     "upper": 16,
+     "fore": 14,
+     "hand": 13,
+     "thigh": 34
+    }
+   }
+  }
+ }
+}

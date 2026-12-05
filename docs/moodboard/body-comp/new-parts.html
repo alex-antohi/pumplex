@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NEW bodies as parts (Step N1)</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:18px;margin:0 0 4px} h2{font-size:16px;margin:0 0 6px}
+.note{color:#b9afc9;max-width:1000px;margin:0 0 12px}
+.body{border-top:1px solid #4a3f66;padding:12px 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+figure{margin:0} figcaption{font-size:12px;color:#b9afc9;margin-top:3px;max-width:620px}
+canvas{background:#e8e0f0;image-rendering:pixelated;display:block}
+.ok{color:#7fe08a} .bad{color:#ff6b6b;font-weight:600} .num{color:#ffd54d;font-weight:600}
+pre{margin:6px 0 0;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-width:1100px}
+.marks{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.marks button{font:13px system-ui;padding:3px 10px;border-radius:4px;border:1px solid #6b5c8f;background:#2a2140;color:#eee;cursor:pointer}
+.marks button.on-pass{background:#1f6b36;border-color:#7fe08a} .marks button.on-fail{background:#7a2222;border-color:#ff6b6b}
+.marks textarea{width:420px;height:44px;background:#251d38;color:#eee;border:1px solid #4a3f66;font:12px system-ui}
+.chg{color:#ffb347;font-weight:600}
+.tog{font:12px system-ui;margin-top:3px;cursor:pointer;background:#2a2140;color:#eee;border:1px solid #6b5c8f;border-radius:4px;padding:2px 8px}
+</style></head><body>
+<h1>NEW bodies as parts (Step N1)</h1>
+<p class="note">Per body, 6x, light skin, no hair, no outfit. 1 the NEW picture (assets/body/lifter/body.png); 2 the parts put together at rest (the button shows differing pixels in red); 3 the parts pulled apart: hidden pixels pink, caps pale, pivots as dots; 4 both arms raised 90 degrees with caps (4x, the whole frame with the test margin); 5 the hem fix, rows 70-100 of the left side at 10x: NEW, and the parts without arms with the flare (orange = hidden behind the arm at rest, red = shows at rest); then the numbers. The question for you: are the cuts, the pivots, the cap and the hidden hem right for a moving arm?</p>
+<div id="out">loading...</div>
+<script>
+const CW = 104, CH = 128, S = 6, S4 = 4, SKIN_ROW = 1;
+const BATCHES = { trial: ['M04', 'F44'], M11: ['M11'], hip: ['F40', 'F41'], waist: ['F02', 'F03', 'F04', 'F12'], 'N1.1': ['M00', 'M10', 'M20', 'M30', 'M40'], 'N1.2': ['F00', 'F10', 'F20', 'F30', 'F40'], 'N1.3': ['M01', 'M11', 'M21', 'M31', 'M41'], 'N1.4': ['F01', 'F11', 'F21', 'F31', 'F41'], 'N1.5': ['M02', 'M12', 'M22', 'M32', 'M42'], 'N1.6': ['F02', 'F12', 'F22', 'F32', 'F42'], 'N1.7': ['M03', 'M13', 'M23', 'M33', 'M43'], 'N1.8': ['F03', 'F13', 'F23', 'F33', 'F43'], 'N1.9': ['M14', 'M24', 'M34', 'M44', 'F04'], 'N1.10': ['F14', 'F24', 'F34'] };
+const base = './', A = '../../../assets/body/parts-new/', LIFT = '../../../assets/body/lifter/', MARK_KEY = 'pumplex.newparts.marks.v1';
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot load ' + u)); i.src = u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(); });
+const pix = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const getJson = (u, dflt) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : dflt)).catch(() => dflt);
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    const [json, hid, sheetI, raisedI, newI, palI, fileMarks] = await Promise.all([
+      getJson(A + 'parts.json'), getJson(A + 'checks_hidden.json'), loadImg(A + 'parts.png'), loadImg(A + 'raised.png'), loadImg(LIFT + 'body.png'), loadImg(LIFT + 'palette.png'), getJson(base + 'new-parts-marks.json', {})]);
+    const sheet = pix(sheetI), raisedP = pix(raisedI), pic = pix(newI), pal = pix(palI);
+    const col = (g, c) => { const i = ((g === 0 ? 0 : SKIN_ROW) * pal.width + c) * 4; return [pal.data[i], pal.data[i + 1], pal.data[i + 2]]; };
+    let marks = {}; try { marks = JSON.parse(localStorage.getItem(MARK_KEY) || '{}'); } catch (e) { marks = {}; }
+    const saveMarks = () => { try { localStorage.setItem(MARK_KEY, JSON.stringify(marks)); } catch (e) { /* storage off */ } };
+    const q = new URLSearchParams(location.search).get('batch') || 'trial';
+    const names = Object.keys(json.bodies).filter((n) => q === 'all' || (BATCHES[q] || []).includes(n));
+    out.textContent = ''; let drawn = 0; const errors = [];
+    const mk = (w, h, s = S) => { const c = document.createElement('canvas'); c.width = w * s; c.height = h * s; return c; };
+    const put = (ctx, x, y, rgb, a = 1, s = S) => { ctx.fillStyle = a < 1 ? `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})` : `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; ctx.fillRect(Math.round(x * s), Math.round(y * s), s, s); };
+    const dot = (ctx, x, y) => { ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc((x + 0.5) * S, (y + 0.5) * S, 5, 0, 7); ctx.fill(); ctx.stroke(); };
+    const fig = (row, c, text) => { const f = document.createElement('figure'); f.appendChild(c); const cap = document.createElement('figcaption'); cap.innerHTML = text; f.appendChild(cap); row.appendChild(f); c.dataset.drawn = 1; drawn++; return f; };
+    const rectPx = (r, x0, y0) => { const o = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const i = ((r.y + y) * sheet.width + r.x + x) * 4, a = sheet.data[i + 3]; if (a) o.push({ x: x0 + x, y: y0 + y, g: sheet.data[i], c: sheet.data[i + 1], rgb: col(sheet.data[i], sheet.data[i + 1]), seam: a !== 255 }); } return o; };
+    const isArm = (id) => /^(upper|fore|hand)[LR]$/.test(id);
+    const fmt = (ok) => (ok ? '<span class="ok">ok</span>' : '<span class="bad">FAIL</span>');
+    for (const name of names) {
+      const b = json.bodies[name], H = hid.bodies[name] || hid.forecast[name], [cx, cy] = b.cell;
+      const parts = [...b.parts].sort((a, c) => a.z - c.z);
+      const newAt = (x, y) => { const i = ((cy * CH + y) * pic.width + cx * CW + x) * 4; return pic.data[i + 3] ? [pic.data[i], pic.data[i + 1]] : null; };
+      // 1 NEW, 2 parts put together (shown pixels, z order); diff counted here
+      const comp = new Map(); for (const p of parts) for (const o of rectPx(p.rect, p.x0, p.y0)) if (!o.seam) comp.set(o.y * CW + o.x, [o.g, o.c]);
+      const c1 = mk(CW, CH), x1 = c1.getContext('2d'), c2 = mk(CW, CH), x2 = c2.getContext('2d'); let diff = 0; const dk = [];
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const t = newAt(x, y), r = comp.get(y * CW + x) || null;
+        if (t) put(x1, x, y, col(t[0], t[1])); if (r) put(x2, x, y, col(r[0], r[1]));
+        if (!((!t && !r) || (t && r && t[0] === r[0] && t[1] === r[1]))) { diff++; dk.push([x, y]); }
+      }
+      // 3 parts apart
+      const M3 = 12, c3 = mk(CW + 2 * M3, CH + 2 * M3), x3 = c3.getContext('2d');
+      for (const p of parts) {
+        const px = rectPx(p.rect, p.x0, p.y0), cxp = p.x0 + p.w / 2, cyp = p.y0 + p.h / 2, dx = (cxp - 51.5) * 0.35, dy = (cyp - 64) * 0.35, isCap = p.id.startsWith('cap');
+        for (const o of px) if (o.seam) put(x3, o.x + M3 + dx, o.y + M3 + dy, isCap ? o.rgb : [255, 105, 180], isCap ? 0.55 : 0.8);
+        for (const o of px) if (!o.seam) put(x3, o.x + M3 + dx, o.y + M3 + dy, o.rgb);
+        if (p.pivot) dot(x3, p.pivot[0] + M3 + dx, p.pivot[1] + M3 + dy);
+      }
+      // 4 raised (from raised.png, made by the tool)
+      const rz = b.raised, c4 = mk(rz.w, rz.h, S4), x4 = c4.getContext('2d');
+      for (let y = 0; y < rz.h; y++) for (let x = 0; x < rz.w; x++) { const i = ((rz.y + y) * raisedP.width + rz.x + x) * 4; if (raisedP.data[i + 3]) put(x4, x, y, col(raisedP.data[i], raisedP.data[i + 1]), 1, S4); }
+      x4.strokeStyle = 'rgba(0,0,0,.35)'; x4.strokeRect(rz.m * S4 + 0.5, 0.5, CW * S4 - 1, CH * S4 - 1); // the 104 x 128 cell inside the test margin
+      const touchPx = H && H.N6 && H.N6.touchPx ? H.N6.touchPx : [];
+      x4.lineWidth = 2; x4.strokeStyle = '#ff2020'; for (const [tx, ty] of touchPx) { x4.beginPath(); x4.arc((tx + rz.m + 0.5) * S4, (ty + 0.5) * S4, 14, 0, 7); x4.stroke(); } x4.lineWidth = 1;
+      // 5 hem close-up, left side, rows 70-100, x 0-52
+      const HX0 = 0, HX1 = 52, HY0 = 70, HY1 = 100, S5 = 10, c5 = mk(2 * (HX1 - HX0) + 2, HY1 - HY0 + 1, S5), x5 = c5.getContext('2d');
+      const shorts = parts.find((p) => p.id === 'shorts'), shPx = rectPx(shorts.rect, shorts.x0, shorts.y0), flareKeys = new Set(), shownAtRest = new Set();
+      for (let y = HY0; y <= HY1; y++) for (let x = HX0; x < HX1; x++) { const t = newAt(x, y); if (t) put(x5, x - HX0, y - HY0, col(t[0], t[1]), 1, S5); }
+      const noArm = new Map(); for (const p of parts) if (!isArm(p.id)) for (const o of rectPx(p.rect, p.x0, p.y0)) if (!o.seam) noArm.set(o.y * CW + o.x, o.rgb);
+      const hemPx = H && H.hidden ? H.hidden.hemPx : 0; let hidFlare = 0, showFlare = 0;
+      const ox = HX1 - HX0 + 2;
+      for (const [k, rgb] of noArm) { const x = k % CW, y = (k / CW) | 0; if (x >= HX0 && x < HX1 && y >= HY0 && y <= HY1) put(x5, x - HX0 + ox, y - HY0, rgb, 1, S5); }
+      for (const o of shPx) if (o.x < HX1 && o.y >= HY0 && o.y <= HY1 && o.seam && o.g !== 0 && hemPx) { put(x5, o.x - HX0 + ox, o.y - HY0, [255, 150, 0], 0.9, S5); hidFlare++; } // hidden, not ink: the flare
+      const bodiesH = H && H.hidden;
+      const sig = H ? [H.N1.differ, bodiesH ? bodiesH.hem : '', H.N6 ? H.N6.pixelsTouchingEmpty : '', H.hidden ? H.hidden.pivotRow : ''].join('/') : '';
+      // the numbers
+      const lines = [];
+      if (H) {
+        const hr = H.hidden || {}, n = H;
+        lines.push(`wTop <span class="num">${hr.wTop}</span> (arm top row ${hr.armTop})  shoulder pivot row <span class="num">${hr.pivotRow}</span> x ${hr.pivotX !== undefined ? hr.pivotX : ''}  hem <span class="num">${hr.hem} px</span> over ${hr.hemRows} rows, ${hr.hemPx} px added to the shorts (a side x2), <span class="num">${hr.hemRestPx}</span> of them show at rest`);
+        lines.push(`N-1 rest = NEW outside the hem: ${fmt(n.N1.ok)} (${n.N1.differ} px differ${n.N1.fromFiles !== null && n.N1.fromFiles !== undefined ? ', from the files ' + n.N1.fromFiles : ''}; hem px that change the picture at rest: ${n.N1.hemPxChangedAtRest})   this page counts ${diff} px differ from NEW`);
+        lines.push(`N-2 split ${fmt(n.N2.ok)} (every pixel one part ${n.N2.P2 ? 'ok' : 'FAIL'}; pieces ${JSON.stringify(n.N2.P3pieces)}; open outlines ${JSON.stringify(n.N2.P4open)}; head open ${n.N2.headOpen}; pivots ${n.N2.P5.length ? n.N2.P5.join('; ') : 'ok'})   N-3 symmetry ${fmt(n.N3.ok)} ${JSON.stringify(n.N3.shape)}`);
+        lines.push(`N-4 hand corner ${fmt(n.N4.ok)} (last hand row ${n.N4.lastRow}, ink only ${n.N4.lastRowInkOnly}; inner skin column row 83 ${n.N4.inner83}, row 84 ${n.N4.inner84})   N-5 hem ${fmt(n.N5.ok)} (hem edge ${n.N5.hemLeft}, thigh edge ${n.N5.thighLeft}, thigh px changed ${n.N5.thighPxChanged})`);
+        lines.push(`N-6 raise 90 ${fmt(n.N6.ok)} (px touching empty ${n.N6.pixelsTouchingEmpty}, closed pocket ${n.N6.closedPocketPx}, cap on head ${n.N6.capOnHead}, arm top row ${n.N6.armTopRow}; the raised arm leaves the cell by ${Math.max(0, -n.N6.raisedLeftX)} px at the side; a straight-up arm reaches row ${n.N6.upTipRow})`);
+        const r8 = n.N8; lines.push(`N-8 report: widths top ${r8.widths.top} / elbow ${r8.widths.elbow} / wrist ${r8.widths.wrist} / hand ${r8.widths.hand} (hand wider than wrist ${r8.handWiderThanWristPx} px); outer edge steps out ${r8.outerStepOutPx} px below the elbow, inner edge ${r8.innerStepPx} px; rows with a gap ${r8.gapRows}, widest gap ${r8.widestGap}, rows with a 1 px gap ${r8.gapRows1px}; one-row ticks ${r8.outerTicks}; thigh wider than the hem ${r8.thighWiderThanHemPx} px`);
+      } else lines.push('no numbers for this body in checks_hidden.json');
+      const div = document.createElement('div'); div.className = 'body'; div.dataset.body = name; div.dataset.diff = diff;
+      div.innerHTML = `<h2>${name} (${b.sex === 'M' ? 'male' : 'female'}, fat ${b.fat}, muscle ${b.muscle})</h2>`;
+      const row = document.createElement('div'); row.className = 'row';
+      fig(row, c1, '1. NEW at rest (assets/body/lifter/body.png)');
+      const f2 = fig(row, c2, `2. the parts put together: <span class="num">${diff} px differ</span> from NEW (hem px that show at rest: ${bodiesH ? bodiesH.hemRestPx : '-'})`);
+      const tg = document.createElement('button'); tg.className = 'tog'; tg.textContent = 'show differing pixels'; let on = false;
+      tg.onclick = () => { on = !on; x2.clearRect(0, 0, c2.width, c2.height); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const r = comp.get(y * CW + x); if (r) put(x2, x, y, col(r[0], r[1]), on ? 0.35 : 1); } if (on) for (const [x, y] of dk) put(x2, x, y, [255, 0, 0]); tg.textContent = on ? 'show the picture' : 'show differing pixels'; }; f2.appendChild(tg);
+      fig(row, c3, '3. the parts pulled apart (pink = hidden pixels, pale = caps, dots = pivots)');
+      fig(row, c4, '4. both arms raised 90 degrees, with caps (4x; the frame is the test margin, the box is the 104 x 128 cell)');
+      if (bodiesH && bodiesH.hem > 0) fig(row, c5, `5. the hem, rows 70-100 (10x). Left: NEW. Right: parts without arms; orange = the hidden shorts pixels (the flare, ${bodiesH.hemPx} px with both sides). Behind the arm at rest, so the picture at rest stays the same (${bodiesH.hemRestPx} px show).`);
+      if (bodiesH && bodiesH.hip) { // hip line: NEW vs fixed at rest vs arms lifted, rows 66-96, left side, 10x
+        const GY0 = 66, GY1 = 96, GX1 = 52, S6 = 10, restChg = (H.N1.restChanged || []), rcSet = new Set(restChg.map(([x, y]) => y * CW + x));
+        const cA = mk(GX1, GY1 - GY0 + 1, S6), xA = cA.getContext('2d'), cB = mk(GX1, GY1 - GY0 + 1, S6), xB = cB.getContext('2d'), cC = mk(GX1, GY1 - GY0 + 1, S6), xC = cC.getContext('2d');
+        for (let y = GY0; y <= GY1; y++) for (let x = 0; x < GX1; x++) { const t = newAt(x, y); if (t) put(xA, x, y - GY0, col(t[0], t[1]), 1, S6); const r = comp.get(y * CW + x); if (r) put(xB, x, y - GY0, col(r[0], r[1]), 1, S6); }
+        for (const k of rcSet) { const x = k % CW, y = (k / CW) | 0; if (x < GX1 && y >= GY0 && y <= GY1) { xB.strokeStyle = '#ff2020'; xB.strokeRect(x * S6 + 1, (y - GY0) * S6 + 1, S6 - 2, S6 - 2); } }
+        for (let y = GY0; y <= GY1; y++) for (let x = 0; x < GX1; x++) { const i = ((rz.y + y) * raisedP.width + rz.x + rz.m + x) * 4; if (raisedP.data[i + 3]) put(xC, x, y - GY0, col(raisedP.data[i], raisedP.data[i + 1]), 1, S6); }
+        let hipN = 0; for (const o of shPx) if (o.x < bodiesH.shortsEdgeBefore && o.y >= GY0 && o.y <= GY1 && o.seam) { xC.strokeStyle = '#ff9600'; xC.strokeRect(o.x * S6 + 1, (o.y - GY0) * S6 + 1, S6 - 2, S6 - 2); hipN++; }
+        const r2 = document.createElement('div'); r2.className = 'row';
+        fig(r2, cA, 'HIP A. NEW at rest, rows 66-96, left half (10x)');
+        fig(r2, cB, `HIP B. fixed, at rest: <span class="num">${restChg.length} px changed</span> from NEW (red boxes, none when 0). The hanging arm covers the whole hip at rest.`);
+        fig(r2, cC, `HIP C. fixed, arms lifted (raised picture): the hip line shows. Orange boxes = the ${hipN} hidden shorts px of this side (hip px and their closing ink), not shown at rest. The shorts edge goes from x ${bodiesH.shortsEdgeBefore} to x ${bodiesH.thighEdge} over ${bodiesH.hemRows} rows.`);
+        div.appendChild(row); div.appendChild(r2);
+      } else div.appendChild(row);
+      if (bodiesH && bodiesH.waistWant && bodiesH.waistWant.length) { // waist line: rest BEFORE / AFTER and arms raised AFTER, rows 55-90, left half, 10x
+        const VY0 = 55, VY1 = 90, VX1 = 52, S7 = 10, rc = (H.N1.restChanged || []).filter(([x]) => x < VX1), mkc = () => mk(VX1, VY1 - VY0 + 1, S7);
+        const cV1 = mkc(), xV1 = cV1.getContext('2d'), cV2 = mkc(), xV2 = cV2.getContext('2d'), cV3 = mkc(), xV3 = cV3.getContext('2d');
+        for (let y = VY0; y <= VY1; y++) for (let x = 0; x < VX1; x++) { const t = newAt(x, y); if (t) put(xV1, x, y - VY0, col(t[0], t[1]), 1, S7); const r = comp.get(y * CW + x); if (r) put(xV2, x, y - VY0, col(r[0], r[1]), 1, S7); const i = ((rz.y + y) * raisedP.width + rz.x + rz.m + x) * 4; if (raisedP.data[i + 3]) put(xV3, x, y - VY0, col(raisedP.data[i], raisedP.data[i + 1]), 1, S7); }
+        for (const xx of [xV2, xV3]) { xx.lineWidth = 2; xx.strokeStyle = '#ff2020'; for (const [x, y] of rc) if (y >= VY0 && y <= VY1) xx.strokeRect(x * S7 + 1, (y - VY0) * S7 + 1, S7 - 2, S7 - 2); }
+        const r4 = document.createElement('div'); r4.className = 'row'; div.appendChild(r4);
+        fig(r4, cV1, 'WAIST. BEFORE: NEW at rest, rows 55-90, left half (10x).');
+        fig(r4, cV2, `WAIST. AFTER (applied): at rest, the smooth side line; red boxes = the ${rc.length} px of this side that changed from NEW (the line, and the old step ink turned into cloth). ${H.N1.differ} px differ anywhere else.`);
+        fig(r4, cV3, 'WAIST. AFTER (applied): arms raised, the same rows, same red boxes. BEFORE was a hard step of up to ' + bodiesH.waistDrop + ' px in one row at row ' + bodiesH.waistDropRow + '.');
+      }
+      if (touchPx.length) { // the failing pixels, zoomed 12x around the first one
+        const [tx, ty] = touchPx[0], Z = 12, R = 9, cT = mk(2 * R + 1, 2 * R + 1, Z), xT = cT.getContext('2d');
+        for (let y = ty - R; y <= ty + R; y++) for (let x = tx - R; x <= tx + R; x++) { const i = ((rz.y + y) * raisedP.width + rz.x + rz.m + x) * 4; if (y >= 0 && y < rz.h && rz.m + x >= 0 && rz.m + x < rz.w && raisedP.data[i + 3]) put(xT, x - tx + R, y - ty + R, col(raisedP.data[i], raisedP.data[i + 1]), 1, Z); }
+        xT.lineWidth = 2; xT.strokeStyle = '#ff2020'; xT.strokeRect(R * Z + 1, R * Z + 1, Z - 2, Z - 2);
+        const r3 = document.createElement('div'); r3.className = 'row'; div.appendChild(r3);
+        fig(r3, cT, `<span class="bad">${touchPx.length} px touch empty space (red circles in view 4; one per side). Zoom 12x at x ${tx}, row ${ty}; the other is at x ${CW - 1 - tx}. In plain words: with the arm lifted 90 degrees, this skin pixel of the arm's edge has an empty pixel next to it (${touchPx[0][2]},${touchPx[0][3]}), so the arm edge has a one-pixel notch there. N-6 wants none.</span>`);
+      }
+      const pre = document.createElement('pre'); pre.innerHTML = lines.join('\n'); div.appendChild(pre);
+      const m0 = marks[name] || fileMarks[name] || {}, mk2 = document.createElement('div'); mk2.className = 'marks';
+      const bp = document.createElement('button'), bf = document.createElement('button'), bc = document.createElement('button'), ta = document.createElement('textarea'), chg = document.createElement('span');
+      bp.textContent = 'PASS'; bf.textContent = 'FAIL'; bc.textContent = 'clear'; ta.placeholder = 'note (a PASS with a note is still a wish)'; ta.value = m0.note || '';
+      const paint = () => { const m = marks[name] || {}; bp.className = m.mark === 'pass' ? 'on-pass' : ''; bf.className = m.mark === 'fail' ? 'on-fail' : ''; chg.textContent = m.mark && m.sig && sig && m.sig !== sig ? 'changed since you marked it' : ''; chg.className = 'chg'; };
+      const set = (patch) => { marks[name] = { ...(marks[name] || m0), ...patch, sig: (patch.mark !== undefined || !(marks[name] || m0).sig) ? sig : (marks[name] || m0).sig, at: new Date().toISOString() }; saveMarks(); paint(); };
+      if (!marks[name] && (m0.mark || m0.note)) marks[name] = m0;
+      bp.onclick = () => set({ mark: 'pass' }); bf.onclick = () => set({ mark: 'fail' }); bc.onclick = () => { delete marks[name]; ta.value = ''; saveMarks(); paint(); };
+      ta.oninput = () => set({ note: ta.value });
+      mk2.append(bp, bf, bc, ta, chg); div.appendChild(mk2); paint();
+      out.appendChild(div);
+      if (H && H.N1.differ !== undefined && diff !== H.N1.differ + (H.N1.hemPxChangedAtRest || 0)) errors.push(`${name}: page counts ${diff}, tool says ${H.N1.differ + (H.N1.hemPxChangedAtRest || 0)}`);
+    }
+    const ex = document.createElement('p'); ex.className = 'note';
+    const eb = document.createElement('button'); eb.className = 'tog'; eb.textContent = 'show my marks as JSON (copy it into new-parts-marks.json to keep it in the repo)';
+    const pre = document.createElement('pre'); eb.onclick = () => { pre.textContent = JSON.stringify(marks, null, 1); }; ex.appendChild(eb); ex.appendChild(pre); out.appendChild(ex);
+    document.title += ` - ${drawn} canvases drawn` + (errors.length ? ' - ERRORS: ' + errors.join('; ') : '');
+    if (errors.length) console.error(errors.join('\n'));
+  } catch (e) { out.textContent = 'Error: ' + e.message; console.error(e); }
+})();
+</script></body></html>

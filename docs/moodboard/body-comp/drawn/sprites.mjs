@@ -684,60 +684,60 @@ ippppppppppppppjjjjjjjjjjjjjjjjjjjffjjjjjjjjjjjjiiiiiiiiiiiiiiiiiiiiif
 fjjjjjjjjjjjjjjiiiiiiiiiiiiiiiiiiffffiiiiiiiiiiiffffffffffffffffffffff` },
   },
   F00: { cell: [0,5], sex: 'F', fat: 0, muscle: 0, arm: 'S', armX: 29, leg: 'L16', legX: 36,
-    torso: { x: 37, y0: 32, rows: `
-..##########################..
-.hhhhhhhhhhhhhhhhhhhhhhhhhhhh.
-uxxxxxxwwwwwwwwwwwwwwuuuuuuuum
-uxxxxxxwwwwwwwwwwwwwwuuuuuuuum
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-mwwwwwwuuuuuuummuuuuummmmmmmmh
-mwwwwwwuuuuuuummuuuuummmmmmmmh
-mwwwwwwuuuuuuuhhuuuuummmmmmmmh
-mwwmwwwuuuuuuuuuuuuuummmmmhmmh
-mwwwmwwuuuuuhuuuuhuuummmmhmmmh
-mwwwwhmmmmhmuuuuuumhmhhhhmmmmh
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-mwwwwwwuuuuuuuuuuuuuummmmmmmmh
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuhhuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.mwwwwwwuuuuuuuuuuuummmmmmmmh.
-.huuuuuummmmmmmmmmmmhhhhhhhhh.` },
-    shorts: { x: 35, y0: 68, rows: `
-...jttttttppppppppppppjjjjjjjji...
-...ippppppjjjjjjjjjjjjiiiiiiiif...
-...ippppppjjjjjjijjjjjiiiiiiiif...
-..ippppppjjjjjjjijjjjjiiiiiiiiif..
-..ippppppjjjjjjjijjjjjiiiiiiiiif..
-.ippppppjjjjjjjjijjjjjiiiiiiiiiif.
-.ippppppjjjjjjjjijjjjjiiiiiiiiiif.
-ipppppppjjjjjjjjijjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjijjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjijjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjijjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjijjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjijjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjffjjjjjiiiiiiiiiif
-ipppppppjjjjjjjjffjjjjjiiiiiiiiiif
-fjjjjjjjiiiiiiiffffiiiifffffffffff` },
+    torso: { x: 38, y0: 32, rows: `
+..########################..
+.hhhhhhhhhhhhhhhhhhhhhhhhhh.
+uxxxxxxwwwwwwwwwwwwuuuuuuuum
+uxxxxxxwwwwwwwwwwwwuuuuuuuum
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuummuuuummmmmmmmh
+mwwwwwwuuuuuummuuuummmmmmmmh
+mwwwwwwuuuuuuhhuuuummmmmmmmh
+mwmwwwwuuuuuuuuuuuummmmmmhmh
+mwwmwwwuuuuhuuuuhuummmmmhmmh
+mwwwhmmmmhmuuuuuumhhhhhhmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuhhuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+..mwwwwwuuuuuuuuuummmmmmmh..
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+mwwwwwwuuuuuuuuuuuummmmmmmmh
+huuuuuummmmmmmmmmmmhhhhhhhhh` },
+    shorts: { x: 34, y0: 68, rows: `
+....jttttttppppppppppppjjjjjjjji....
+....ippppppjjjjjjjjjjjjiiiiiiiif....
+..ippppppjjjjjjjjijjjjjiiiiiiiiiif..
+..ippppppjjjjjjjjijjjjjiiiiiiiiiif..
+..ippppppjjjjjjjjijjjjjiiiiiiiiiif..
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjijjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjffjjjjjiiiiiiiiiiif
+ipppppppjjjjjjjjjffjjjjjiiiiiiiiiiif
+fjjjjjjjiiiiiiiiffffiiiiffffffffffff` },
   },
   F04: { cell: [0,9], sex: 'F', fat: 0, muscle: 4, arm: 'L', armX: 16, leg: 'L22', legX: 30,
     torso: { x: 31, y0: 32, rows: `
@@ -851,7 +851,7 @@ ippppppppppppjjjjjjjjjjjjjjjffjjjjjjjjjjiiiiiiiiiiiiiiiiif
 ippppppppppppjjjjjjjjjjjjjjjffjjjjjjjjjjiiiiiiiiiiiiiiiiif
 fjjjjjjjjjjjjiiiiiiiiiiiiiiffffiiiiiiiiiffffffffffffffffff` },
   },
-  F44: { cell: [4,9], sex: 'F', fat: 4, muscle: 4, arm: 'XL', armX: 6, leg: 'L34', legX: 18,
+  F44: { cell: [4,9], sex: 'F', fat: 4, muscle: 4, arm: 'L', armX: 10, leg: 'L34', legX: 18,
     torso: { x: 24, y0: 32, rows: `
 ...##################################################...
 ..hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh..

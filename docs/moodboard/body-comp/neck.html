@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Neck fix, all 50 bodies</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:18px;margin:0 0 4px} .note{color:#b9afc9;max-width:1000px}
+.grid{display:flex;flex-wrap:wrap;gap:10px} .b{border:1px solid #4a3f66;padding:6px}
+.b h3{margin:0 0 4px;font-size:13px} .r{display:flex;gap:4px} canvas{image-rendering:pixelated;background:#e8e0f0;display:block}
+.sw button{font:13px system-ui;padding:4px 14px;margin-right:4px;border-radius:4px;border:1px solid #6b5c8f;background:#2a2140;color:#eee;cursor:pointer} .sw button.on{background:#1f6b36;border-color:#7fe08a}
+.cap{font-size:11px;color:#b9afc9}
+</style></head><body>
+<h1>Neck fix, all 50 bodies (rule neck in lifter_fixes.mjs RULES_NEW)</h1>
+<p class="note">Per body, 6x, no hair: BEFORE | AFTER in light skin, then BEFORE | AFTER in deep skin. The neck skin of the darkest shade (column 0) in rows 28-33 now has the face's main shade (column 1); 1 px directly under the chin keeps the dark shade; outline ink is untouched. Changed pixels are in the AFTER picture, listed by the number under each body. The two males M22 and M44 come first, for comparison, then all females, then all males.</p>
+<p class="note"><b>Jaw variant</b> (applies to the AFTER pictures): <span id="sw" class="sw"></span><br>a as drawn now (shipped) | b straight: the face side runs straight down, one step into the neck | c smooth: 1 px per row diagonal from the face side to the neck | d wider neck: the neck is 1 px wider a side, so the jaw cut-in goes. Heads are shown with no hair or beard.</p>
+<div id="out" class="grid">loading...</div>
+<script>
+const CW=104,CH=128,S=6,X0=32,X1=72,Y0=8,Y1=37, ROWS={light:3,deep:6}, FOLDER='../../../assets/body/';
+const load=(u)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(u));i.src=u+'?v='+Date.now();});
+const pix=(img)=>{const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');x.drawImage(img,0,0);return x.getImageData(0,0,img.width,img.height);};
+(async()=>{
+ const out=document.getElementById('out');
+ try{
+ const V=['a','b','c','d'],JD='./jaw/';
+ const imgs=(await Promise.all([load(FOLDER+'lifter/body.png'),load(FOLDER+'lifter/palette.png'),...V.map(v=>load(JD+v+'/rest.png'))])).map(pix);
+ const b=imgs[0],p=imgs[1],AV={};V.forEach((v,i)=>AV[v]=imgs[2+i]);
+ const CK={};for(const v of V)CK[v]=await fetch(JD+v+'/checks_hidden.json',{cache:'no-store'}).then(r=>r.json());
+ let cur=new URLSearchParams(location.search).get('v')||'a';
+ const draw=(img,cx,cy,row)=>{const c=document.createElement('canvas');c.width=(X1-X0)*S;c.height=(Y1-Y0)*S;const g=c.getContext('2d');let diff=0;
+  for(let y=Y0;y<Y1;y++)for(let x=X0;x<X1;x++){const i=((cy*CH+y)*img.width+cx*CW+x)*4;if(img.data[i+3]<255)continue;const g0=img.data[i],col=img.data[i+1];const pr=(g0===0?0:g0===1?row:null);if(pr===null)continue;const j=(pr*p.width+col)*4;
+   g.fillStyle=`rgb(${p.data[j]},${p.data[j+1]},${p.data[j+2]})`;g.fillRect((x-X0)*S,(y-Y0)*S,S,S);}
+  return c;};
+ const names=['M22','M44'];for(const s of ['F','M'])for(let m=0;m<5;m++)for(let f=0;f<5;f++)names.push(s+f+m);
+ const render=()=>{out.textContent='';const a=AV[cur],chk=CK[cur];let n=0;const seen=new Set();
+ for(const nm of names){if(seen.has(nm))continue;seen.add(nm);n++;
+  const cx=+nm[1],m=+nm[2],cy=(nm[0]==='M'?0:5)+m;const d=document.createElement('div');d.className='b';
+  const bo=chk.bodies[nm]&&chk.bodies[nm].N1,px=bo?bo.neckPx:'?',jx=bo?bo.jawPx:'?';
+  d.innerHTML='<h3>'+nm+(n<=2?' (male, for comparison)':'')+'</h3>';const r=document.createElement('div');r.className='r';
+  for(const k of ['light','deep'])for(const img of [b,a])r.appendChild(draw(img,cx,cy,ROWS[k]));
+  d.appendChild(r);const c=document.createElement('div');c.className='cap';c.textContent='light before | after, deep before | after; neck px '+px+', jaw px '+jx+' (variant '+cur+')';d.appendChild(c);out.appendChild(d);}
+ document.title='Neck fix, jaw '+cur+': '+out.children.length+' bodies';
+ sw.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.textContent===cur));};
+ const sw=document.getElementById('sw');for(const v of V){const bt=document.createElement('button');bt.textContent=v;bt.onclick=()=>{cur=v;render();};sw.appendChild(bt);}
+ render();
+ }catch(e){out.textContent='ERROR '+e.message;}
+})();
+</script></body></html>

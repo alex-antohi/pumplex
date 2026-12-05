@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Body mods trial: M30 and F30</title>
+<style>
+  body { margin:0; padding:16px 20px; background:#1c1a22; color:#e8e4ee; font:14px/1.4 system-ui, sans-serif; }
+  h1 { font-size:18px; margin:0 0 6px; } h2 { font-size:15px; margin:22px 0 6px; }
+  .bar { display:flex; gap:18px; align-items:center; margin:8px 0; }
+  .note { max-width:980px; color:#c9c2d6; margin:6px 0; }
+  .note b { color:#ffd479; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; }
+  .col { text-align:center; } .col h3 { font-size:13px; margin:0 0 4px; color:#b9b0cc; }
+  canvas { image-rendering:pixelated; width:416px; height:512px; background:#2a2733; display:block; }
+  table { border-collapse:collapse; margin:8px 0; font-size:13px; } td, th { border:1px solid #4a455a; padding:3px 9px; text-align:right; } th:first-child, td:first-child { text-align:left; }
+  .err { color:#ff8a8a; }
+</style></head><body>
+<h1>Body mods trial: today's belly and shoulders on the NEW bodies (preview only)</h1>
+<div class="note">Cells M30 and F30 (fat 3, muscle 0), skin "light", no hair, no beard. Each cell is drawn at its stored size (104 x 128) at 4x, which is 8x art px.
+ MODS = the NEW generator's body with the torso edge per row and the arm position taken from TODAY. NEW is the shipped <code>assets/body/lifter/body.png</code>.</div>
+<div class="bar"><label><input type="checkbox" id="outfit"> paladin outfit layer</label>
+ <label><input type="checkbox" id="even"> sample even pixels only (as bodies-50.html does)</label></div>
+<div class="note"><b>Outfit note:</b> the paladin layer is drawn for the NEW body of that cell. It does not fit the modded body exactly (the belly is wider and the arms sit differently), so on NEW + MODS the shirt shows body colour at the edges or the outfit sticks out. The TODAY column uses today's own paladin layer.</div>
+<div id="out"></div><div id="status" class="note">loading ...</div>
+<script>
+const BASE = '../../../../assets/body/lifter/', TODAY = '../grid/today/';
+const SKIN_ROW = 3;                                   // "light"
+const OUTFIT_ROWS = [23, 27, 31, 35];                  // paladin rows for groups 4..7 (as bodies-50.html: 21 + (g - 4) * 4 + 2)
+const CW = 104, CH = 128, errors = [];
+const load = (url) => new Promise((res) => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); res(x.getImageData(0, 0, i.width, i.height)); }; i.onerror = () => { errors.push('missing ' + url); res(null); }; i.src = url; });
+const CASES = [{ name: 'M30', sex: 'M', f: 3, m: 0, row: 0, modCell: 0 }, { name: 'F30', sex: 'F', f: 3, m: 0, row: 5, modCell: 1 }];
+let D;
+function put(out, img, pal, R, cellX, cellY) {
+  if (!img) return;
+  const even = document.getElementById('even').checked;
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+    const sx = even ? x & ~1 : x, sy = even ? y & ~1 : y;
+    const q = ((cellY * CH + sy) * img.width + cellX * CW + sx) * 4, d = img.data;
+    if (d[q + 3] < 128) continue;
+    const g = d[q], c = d[q + 1], a = d[q + 2] > 0 ? d[q + 2] / 255 : 1, pq = (R[g] * pal.width + c) * 4, o = (y * CW + x) * 4, od = out.data;
+    for (let k = 0; k < 3; k++) od[o + k] = Math.round(pal.data[pq + k] * a + od[o + k] * (od[o + 3] ? 1 - a : 0));
+    od[o + 3] = 255;
+  }
+}
+function draw(cv, pal, bodyImg, bx, by, outfit) {
+  cv.width = CW; cv.height = CH;
+  const x = cv.getContext('2d'), out = x.createImageData(CW, CH), R = [0, SKIN_ROW, 0, 0, ...OUTFIT_ROWS];
+  put(out, bodyImg, pal, R, bx, by);
+  if (outfit) for (const l of ['bottom', 'shoes', 'top']) put(out, outfit[l], pal, R, outfit.cx, outfit.cy);
+  x.putImageData(out, 0, 0);
+}
+const art = (v) => (v / 2).toFixed(1).replace(/\.0$/, '');
+function render() {
+  const useOutfit = document.getElementById('outfit').checked;
+  for (const c of CASES) {
+    const cx = c.f, cy = c.row + c.m, o = (set) => (useOutfit ? { ...set, cx, cy } : null);
+    draw(document.getElementById('t-' + c.name), D.palToday, D.today, cx, cy, o(D.outToday));
+    draw(document.getElementById('n-' + c.name), D.palNew, D.new, cx, cy, o(D.outNew));
+    draw(document.getElementById('m-' + c.name), D.palNew, D.mods, c.modCell, 0, o(D.outNew));
+  }
+}
+(async () => {
+  const [palToday, today, palNew, nw, mods, json] = await Promise.all([load(TODAY + 'palette.png'), load(TODAY + 'body.png'), load(BASE + 'palette.png'), load(BASE + 'body.png'), load('mods.png'), fetch('mods.json').then((r) => r.json())]);
+  const lay = async (dir) => { const o = {}; for (const p of ['top', 'bottom', 'shoes']) o[p] = await load(`${dir}outfit_paladin_${p}.png`); return o; };
+  D = { palToday, today, palNew, new: nw, mods, outToday: await lay(TODAY), outNew: await lay(BASE) };
+  const host = document.getElementById('out');
+  for (const c of CASES) {
+    const M = json.cells[c.name].measures, k = json.cells[c.name].checks;
+    const rowsT = [['belly (widest torso row 46-67)', 'belly'], ['torso width, rows 36-44 (chest)', 'upperTorso'], ['torso width at row 56', 'w56'], ['shoulders (outer arm to outer arm, rows 34-44)', 'shoulders']];
+    host.insertAdjacentHTML('beforeend', `<h2>${c.name}: ${c.sex === 'M' ? 'male' : 'female'}, fat ${c.f}, muscle ${c.m}</h2>
+      <div class="row">${[['t', 'TODAY'], ['n', 'NEW'], ['m', 'NEW + MODS']].map(([p, t]) => `<div class="col"><h3>${t}</h3><canvas id="${p}-${c.name}"></canvas></div>`).join('')}</div>
+      <table><tr><th>width in art px (stored px in brackets)</th><th>TODAY</th><th>NEW</th><th>NEW + MODS</th></tr>
+      ${rowsT.map(([l, key]) => `<tr><td>${l}</td>${['today', 'new', 'mod'].map((s) => `<td>${art(M[s][key])} (${M[s][key]})</td>`).join('')}</tr>`).join('')}
+      <tr><td>arm outer / inner edge x at row 40 (stored px)</td>${['today', 'new', 'mod'].map((s) => `<td>${M[s].armOuter40} / ${M[s].armInner40}</td>`).join('')}</tr></table>
+      <div class="note">Checks on the modded cell: mirror ${k.mirror}, head mirror ${k.headMirror}, closed outline ${k.edgeInk}, 1 px slits ${k.slits1px}, nicks ${k.nicks}, gap-rule violations ${k.gapRuleViolations}, smallest outer arm x ${k.outerEdge}.</div>`);
+  }
+  render();
+  document.getElementById('outfit').onchange = render; document.getElementById('even').onchange = render;
+  const st = document.getElementById('status');
+  const drawn = [...document.querySelectorAll('canvas')].filter((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }).length;
+  st.textContent = `canvases drawn: ${drawn} of ${document.querySelectorAll('canvas').length}` + (errors.length ? ' | ' + errors.join(', ') : '');
+  if (errors.length) st.className = 'err';
+})().catch((e) => { document.getElementById('status').textContent = 'ERROR ' + e; document.getElementById('status').className = 'err'; });
+</script></body></html>

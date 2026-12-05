@@ -1,0 +1,2568 @@
+{
+ "must": {
+  "anchors": {
+   "M00": {
+    "differing": 0,
+    "codeNumberOnly": 0,
+    "at": []
+   },
+   "M04": {
+    "differing": 0,
+    "codeNumberOnly": 0,
+    "at": []
+   },
+   "M40": {
+    "differing": 0,
+    "codeNumberOnly": 0,
+    "at": []
+   },
+   "M44": {
+    "differing": 0,
+    "codeNumberOnly": 0,
+    "at": []
+   },
+   "F00": {
+    "differing": 12,
+    "codeNumberOnly": 12,
+    "at": [
+     [
+      48,
+      28
+     ],
+     [
+      49,
+      28
+     ],
+     [
+      48,
+      29
+     ],
+     [
+      49,
+      29
+     ],
+     [
+      48,
+      32
+     ]
+    ]
+   },
+   "F04": {
+    "differing": 4,
+    "codeNumberOnly": 4,
+    "at": [
+     [
+      48,
+      28
+     ],
+     [
+      49,
+      28
+     ],
+     [
+      48,
+      29
+     ],
+     [
+      49,
+      29
+     ]
+    ]
+   },
+   "F40": {
+    "differing": 9,
+    "codeNumberOnly": 9,
+    "at": [
+     [
+      48,
+      28
+     ],
+     [
+      48,
+      29
+     ],
+     [
+      49,
+      29
+     ],
+     [
+      48,
+      32
+     ],
+     [
+      49,
+      32
+     ]
+    ]
+   },
+   "F44": {
+    "differing": 3,
+    "codeNumberOnly": 3,
+    "at": [
+     [
+      48,
+      28
+     ],
+     [
+      48,
+      29
+     ],
+     [
+      49,
+      29
+     ]
+    ]
+   }
+  },
+  "structure": {
+   "M00": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 28,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M10": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 24,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M20": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 21,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M30": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 17,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M40": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 13,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M01": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 23,
+    "gapFixes": 20,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M11": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 20,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M21": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 17,
+    "gapFixes": 4,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M31": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 13,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M41": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 10,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M02": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 18,
+    "gapFixes": 3,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M12": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 15,
+    "gapFixes": 6,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M22": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 13,
+    "gapFixes": 12,
+    "slitRowsClosed": 4,
+    "limbNickFixes": 1
+   },
+   "M32": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 10,
+    "gapFixes": 16,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M42": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 8,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M03": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 12,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M13": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 10,
+    "gapFixes": 3,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M23": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 9,
+    "gapFixes": 10,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M33": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 7,
+    "gapFixes": 16,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M43": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 5,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 1
+   },
+   "M04": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 7,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M14": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 6,
+    "gapFixes": 2,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M24": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 5,
+    "gapFixes": 17,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M34": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 3,
+    "gapFixes": 2,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "M44": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 2,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F00": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 29,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F10": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 26,
+    "gapFixes": 16,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F20": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 24,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F30": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 21,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F40": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 18,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F01": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 26,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F11": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 23,
+    "gapFixes": 13,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F21": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 21,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F31": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 18,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F41": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 16,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F02": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 23,
+    "gapFixes": 7,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F12": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 20,
+    "gapFixes": 9,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F22": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 18,
+    "gapFixes": 3,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F32": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 16,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F42": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 14,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F03": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 19,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F13": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 17,
+    "gapFixes": 9,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F23": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 16,
+    "gapFixes": 3,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F33": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 14,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F43": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 12,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F04": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 16,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F14": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 15,
+    "gapFixes": 3,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F24": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 13,
+    "gapFixes": 11,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F34": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 12,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   },
+   "F44": {
+    "mirror": true,
+    "headMirror": true,
+    "edgeInk": true,
+    "slits1px": 0,
+    "nicks": 0,
+    "gapRuleViolations": 0,
+    "badColumns": 0,
+    "badGroups": 0,
+    "outerEdge": 10,
+    "gapFixes": 0,
+    "slitRowsClosed": 0,
+    "limbNickFixes": 0
+   }
+  },
+  "monotonic": {
+   "lines": 200,
+   "drops": [],
+   "excused": []
+  },
+  "femaleHeadMargin": {
+   "smallest": 4,
+   "bad": []
+  },
+  "clothColours": {
+   "bad": 0,
+   "examples": []
+  }
+ },
+ "report": {
+  "evenness": {
+   "flagged": [
+    {
+     "sex": "M",
+     "measure": "chest",
+     "axis": "fat",
+     "fixed": 3,
+     "steps": [
+      4,
+      4,
+      2,
+      6
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "chest",
+     "axis": "muscle",
+     "fixed": 3,
+     "steps": [
+      2,
+      2,
+      0,
+      4
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "waist",
+     "axis": "fat",
+     "fixed": 1,
+     "steps": [
+      4,
+      8,
+      6,
+      6
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "waist",
+     "axis": "fat",
+     "fixed": 4,
+     "steps": [
+      6,
+      6,
+      8,
+      4
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "waist",
+     "axis": "muscle",
+     "fixed": 0,
+     "steps": [
+      4,
+      0,
+      2,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "waist",
+     "axis": "muscle",
+     "fixed": 2,
+     "steps": [
+      4,
+      2,
+      0,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "hip",
+     "axis": "fat",
+     "fixed": 3,
+     "steps": [
+      6,
+      8,
+      4,
+      6
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "hip",
+     "axis": "fat",
+     "fixed": 4,
+     "steps": [
+      6,
+      8,
+      4,
+      6
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 0,
+     "steps": [
+      0,
+      0,
+      4,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 1,
+     "steps": [
+      0,
+      4,
+      0,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 2,
+     "steps": [
+      0,
+      0,
+      4,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 4,
+     "steps": [
+      0,
+      0,
+      4,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 0,
+     "steps": [
+      0,
+      4,
+      4,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 1,
+     "steps": [
+      0,
+      4,
+      4,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 2,
+     "steps": [
+      4,
+      0,
+      4,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 3,
+     "steps": [
+      0,
+      4,
+      2,
+      4
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "M",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 4,
+     "steps": [
+      0,
+      4,
+      2,
+      4
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "chest",
+     "axis": "fat",
+     "fixed": 0,
+     "steps": [
+      4,
+      6,
+      6,
+      8
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "chest",
+     "axis": "fat",
+     "fixed": 3,
+     "steps": [
+      4,
+      2,
+      4,
+      6
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 0,
+     "steps": [
+      0,
+      0,
+      4,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 1,
+     "steps": [
+      0,
+      4,
+      0,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 2,
+     "steps": [
+      0,
+      0,
+      4,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "fat",
+     "fixed": 4,
+     "steps": [
+      0,
+      0,
+      4,
+      0
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 0,
+     "steps": [
+      0,
+      4,
+      4,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 1,
+     "steps": [
+      0,
+      4,
+      4,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 2,
+     "steps": [
+      4,
+      0,
+      4,
+      2
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 3,
+     "steps": [
+      0,
+      4,
+      2,
+      4
+     ],
+     "spread": 4
+    },
+    {
+     "sex": "F",
+     "measure": "neck",
+     "axis": "muscle",
+     "fixed": 4,
+     "steps": [
+      0,
+      4,
+      2,
+      4
+     ],
+     "spread": 4
+    }
+   ],
+   "total": 200
+  },
+  "perCell": {
+   "M00": {
+    "base": "M00",
+    "shoulders": 48,
+    "chest": 32,
+    "waist": 30,
+    "hip": 34,
+    "upper": 9,
+    "fore": 8,
+    "hand": 9,
+    "thigh": 16,
+    "head": 24,
+    "neck": 16,
+    "shouldersOverHip": 1.412,
+    "cover": 1,
+    "armX": 28,
+    "legX": 36,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "M10": {
+    "base": "M00",
+    "shoulders": 56,
+    "chest": 38,
+    "waist": 36,
+    "hip": 40,
+    "upper": 10,
+    "fore": 9,
+    "hand": 10,
+    "thigh": 19,
+    "head": 24,
+    "neck": 16,
+    "shouldersOverHip": 1.4,
+    "cover": 1,
+    "armX": 24,
+    "legX": 33,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M20": {
+    "base": "M40",
+    "shoulders": 62,
+    "chest": 46,
+    "waist": 42,
+    "hip": 46,
+    "upper": 11,
+    "fore": 10,
+    "hand": 10,
+    "thigh": 22,
+    "head": 24,
+    "neck": 16,
+    "shouldersOverHip": 1.348,
+    "cover": 1,
+    "armX": 21,
+    "legX": 30,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M30": {
+    "base": "M40",
+    "shoulders": 70,
+    "chest": 52,
+    "waist": 50,
+    "hip": 52,
+    "upper": 12,
+    "fore": 11,
+    "hand": 11,
+    "thigh": 25,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.346,
+    "cover": 1,
+    "armX": 17,
+    "legX": 27,
+    "armResized": [
+     "upper",
+     "fore"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M40": {
+    "base": "M40",
+    "shoulders": 78,
+    "chest": 60,
+    "waist": 56,
+    "hip": 58,
+    "upper": 13,
+    "fore": 12,
+    "hand": 11,
+    "thigh": 28,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.345,
+    "cover": 1,
+    "armX": 13,
+    "legX": 24,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "M01": {
+    "base": "M00",
+    "shoulders": 58,
+    "chest": 36,
+    "waist": 34,
+    "hip": 36,
+    "upper": 12,
+    "fore": 10,
+    "hand": 11,
+    "thigh": 18,
+    "head": 24,
+    "neck": 16,
+    "shouldersOverHip": 1.611,
+    "cover": 1,
+    "armX": 23,
+    "legX": 34,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M11": {
+    "base": "M00",
+    "shoulders": 64,
+    "chest": 42,
+    "waist": 38,
+    "hip": 42,
+    "upper": 13,
+    "fore": 11,
+    "hand": 11,
+    "thigh": 21,
+    "head": 24,
+    "neck": 16,
+    "shouldersOverHip": 1.524,
+    "cover": 1,
+    "armX": 20,
+    "legX": 31,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M21": {
+    "base": "M40",
+    "shoulders": 70,
+    "chest": 48,
+    "waist": 46,
+    "hip": 48,
+    "upper": 13,
+    "fore": 12,
+    "hand": 11,
+    "thigh": 24,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.458,
+    "cover": 1,
+    "armX": 17,
+    "legX": 28,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M31": {
+    "base": "M40",
+    "shoulders": 78,
+    "chest": 54,
+    "waist": 52,
+    "hip": 54,
+    "upper": 14,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 27,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.444,
+    "cover": 1,
+    "armX": 13,
+    "legX": 25,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M41": {
+    "base": "M40",
+    "shoulders": 84,
+    "chest": 60,
+    "waist": 58,
+    "hip": 60,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 30,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.4,
+    "cover": 1,
+    "armX": 10,
+    "legX": 22,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M02": {
+    "base": "M04",
+    "shoulders": 68,
+    "chest": 42,
+    "waist": 34,
+    "hip": 40,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 19,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.7,
+    "cover": 1,
+    "armX": 18,
+    "legX": 33,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M12": {
+    "base": "M04",
+    "shoulders": 74,
+    "chest": 46,
+    "waist": 40,
+    "hip": 46,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 22,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.609,
+    "cover": 1,
+    "armX": 15,
+    "legX": 30,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "M22": {
+    "base": "M44",
+    "shoulders": 78,
+    "chest": 50,
+    "waist": 48,
+    "hip": 52,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 25,
+    "head": 24,
+    "neck": 20,
+    "shouldersOverHip": 1.5,
+    "cover": 1,
+    "armX": 13,
+    "legX": 27,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M32": {
+    "base": "M44",
+    "shoulders": 84,
+    "chest": 56,
+    "waist": 54,
+    "hip": 58,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 28,
+    "head": 24,
+    "neck": 24,
+    "shouldersOverHip": 1.448,
+    "cover": 1,
+    "armX": 10,
+    "legX": 24,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M42": {
+    "base": "M44",
+    "shoulders": 88,
+    "chest": 60,
+    "waist": 60,
+    "hip": 64,
+    "upper": 17,
+    "fore": 15,
+    "hand": 13,
+    "thigh": 31,
+    "head": 24,
+    "neck": 24,
+    "shouldersOverHip": 1.375,
+    "cover": 1,
+    "armX": 8,
+    "legX": 21,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M03": {
+    "base": "M04",
+    "shoulders": 80,
+    "chest": 46,
+    "waist": 36,
+    "hip": 42,
+    "upper": 17,
+    "fore": 15,
+    "hand": 14,
+    "thigh": 21,
+    "head": 24,
+    "neck": 24,
+    "shouldersOverHip": 1.905,
+    "cover": 1,
+    "armX": 12,
+    "legX": 31,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M13": {
+    "base": "M04",
+    "shoulders": 84,
+    "chest": 50,
+    "waist": 42,
+    "hip": 48,
+    "upper": 18,
+    "fore": 15,
+    "hand": 14,
+    "thigh": 24,
+    "head": 24,
+    "neck": 24,
+    "shouldersOverHip": 1.75,
+    "cover": 1,
+    "armX": 10,
+    "legX": 28,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M23": {
+    "base": "M44",
+    "shoulders": 86,
+    "chest": 54,
+    "waist": 48,
+    "hip": 56,
+    "upper": 18,
+    "fore": 15,
+    "hand": 14,
+    "thigh": 27,
+    "head": 24,
+    "neck": 24,
+    "shouldersOverHip": 1.536,
+    "cover": 1,
+    "armX": 9,
+    "legX": 25,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M33": {
+    "base": "M44",
+    "shoulders": 90,
+    "chest": 56,
+    "waist": 56,
+    "hip": 60,
+    "upper": 18,
+    "fore": 16,
+    "hand": 14,
+    "thigh": 30,
+    "head": 24,
+    "neck": 26,
+    "shouldersOverHip": 1.5,
+    "cover": 1,
+    "armX": 7,
+    "legX": 22,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M43": {
+    "base": "M44",
+    "shoulders": 94,
+    "chest": 62,
+    "waist": 62,
+    "hip": 66,
+    "upper": 18,
+    "fore": 16,
+    "hand": 14,
+    "thigh": 33,
+    "head": 24,
+    "neck": 26,
+    "shouldersOverHip": 1.424,
+    "cover": 1,
+    "armX": 5,
+    "legX": 19,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M04": {
+    "base": "M04",
+    "shoulders": 90,
+    "chest": 52,
+    "waist": 38,
+    "hip": 46,
+    "upper": 20,
+    "fore": 17,
+    "hand": 15,
+    "thigh": 22,
+    "head": 24,
+    "neck": 26,
+    "shouldersOverHip": 1.957,
+    "cover": 1,
+    "armX": 7,
+    "legX": 30,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "M14": {
+    "base": "M04",
+    "shoulders": 92,
+    "chest": 54,
+    "waist": 44,
+    "hip": 52,
+    "upper": 20,
+    "fore": 17,
+    "hand": 15,
+    "thigh": 25,
+    "head": 24,
+    "neck": 26,
+    "shouldersOverHip": 1.769,
+    "cover": 1,
+    "armX": 6,
+    "legX": 27,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M24": {
+    "base": "M44",
+    "shoulders": 94,
+    "chest": 56,
+    "waist": 50,
+    "hip": 60,
+    "upper": 20,
+    "fore": 17,
+    "hand": 15,
+    "thigh": 28,
+    "head": 24,
+    "neck": 26,
+    "shouldersOverHip": 1.567,
+    "cover": 1,
+    "armX": 5,
+    "legX": 24,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M34": {
+    "base": "M44",
+    "shoulders": 98,
+    "chest": 60,
+    "waist": 58,
+    "hip": 64,
+    "upper": 20,
+    "fore": 17,
+    "hand": 15,
+    "thigh": 31,
+    "head": 24,
+    "neck": 30,
+    "shouldersOverHip": 1.531,
+    "cover": 1,
+    "armX": 3,
+    "legX": 21,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "M44": {
+    "base": "M44",
+    "shoulders": 100,
+    "chest": 62,
+    "waist": 62,
+    "hip": 70,
+    "upper": 20,
+    "fore": 17,
+    "hand": 15,
+    "thigh": 34,
+    "head": 24,
+    "neck": 30,
+    "shouldersOverHip": 1.429,
+    "cover": 1,
+    "armX": 2,
+    "legX": 18,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "F00": {
+    "base": "F00",
+    "shoulders": 46,
+    "chest": 28,
+    "waist": 24,
+    "hip": 36,
+    "upper": 9,
+    "fore": 8,
+    "hand": 9,
+    "thigh": 16,
+    "head": 20,
+    "neck": 12,
+    "shouldersOverHip": 1.278,
+    "cover": 0,
+    "armX": 29,
+    "legX": 36,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "F10": {
+    "base": "F00",
+    "shoulders": 52,
+    "chest": 32,
+    "waist": 32,
+    "hip": 42,
+    "upper": 10,
+    "fore": 9,
+    "hand": 10,
+    "thigh": 19,
+    "head": 20,
+    "neck": 12,
+    "shouldersOverHip": 1.238,
+    "cover": 0,
+    "armX": 26,
+    "legX": 33,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F20": {
+    "base": "F40",
+    "shoulders": 56,
+    "chest": 38,
+    "waist": 38,
+    "hip": 46,
+    "upper": 11,
+    "fore": 10,
+    "hand": 10,
+    "thigh": 22,
+    "head": 20,
+    "neck": 12,
+    "shouldersOverHip": 1.217,
+    "cover": 1,
+    "armX": 24,
+    "legX": 30,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F30": {
+    "base": "F40",
+    "shoulders": 62,
+    "chest": 44,
+    "waist": 44,
+    "hip": 52,
+    "upper": 12,
+    "fore": 11,
+    "hand": 11,
+    "thigh": 25,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.192,
+    "cover": 1,
+    "armX": 21,
+    "legX": 27,
+    "armResized": [
+     "upper",
+     "fore"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F40": {
+    "base": "F40",
+    "shoulders": 68,
+    "chest": 52,
+    "waist": 50,
+    "hip": 58,
+    "upper": 13,
+    "fore": 12,
+    "hand": 11,
+    "thigh": 28,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.172,
+    "cover": 1,
+    "armX": 18,
+    "legX": 24,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "F01": {
+    "base": "F00",
+    "shoulders": 52,
+    "chest": 32,
+    "waist": 26,
+    "hip": 40,
+    "upper": 11,
+    "fore": 10,
+    "hand": 10,
+    "thigh": 18,
+    "head": 20,
+    "neck": 12,
+    "shouldersOverHip": 1.3,
+    "cover": 0,
+    "armX": 26,
+    "legX": 34,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F11": {
+    "base": "F00",
+    "shoulders": 58,
+    "chest": 36,
+    "waist": 34,
+    "hip": 46,
+    "upper": 12,
+    "fore": 10,
+    "hand": 10,
+    "thigh": 21,
+    "head": 20,
+    "neck": 12,
+    "shouldersOverHip": 1.261,
+    "cover": 0,
+    "armX": 23,
+    "legX": 31,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F21": {
+    "base": "F40",
+    "shoulders": 62,
+    "chest": 40,
+    "waist": 40,
+    "hip": 50,
+    "upper": 12,
+    "fore": 11,
+    "hand": 11,
+    "thigh": 24,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.24,
+    "cover": 1,
+    "armX": 21,
+    "legX": 28,
+    "armResized": [
+     "upper",
+     "fore"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F31": {
+    "base": "F40",
+    "shoulders": 68,
+    "chest": 46,
+    "waist": 46,
+    "hip": 56,
+    "upper": 13,
+    "fore": 12,
+    "hand": 11,
+    "thigh": 27,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.214,
+    "cover": 1,
+    "armX": 18,
+    "legX": 25,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F41": {
+    "base": "F40",
+    "shoulders": 72,
+    "chest": 52,
+    "waist": 52,
+    "hip": 60,
+    "upper": 14,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 30,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.2,
+    "cover": 1,
+    "armX": 16,
+    "legX": 22,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F02": {
+    "base": "F04",
+    "shoulders": 58,
+    "chest": 34,
+    "waist": 28,
+    "hip": 44,
+    "upper": 13,
+    "fore": 11,
+    "hand": 11,
+    "thigh": 19,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.318,
+    "cover": 1,
+    "armX": 23,
+    "legX": 33,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F12": {
+    "base": "F04",
+    "shoulders": 64,
+    "chest": 38,
+    "waist": 34,
+    "hip": 48,
+    "upper": 13,
+    "fore": 12,
+    "hand": 11,
+    "thigh": 22,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.333,
+    "cover": 1,
+    "armX": 20,
+    "legX": 30,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "F22": {
+    "base": "F44",
+    "shoulders": 68,
+    "chest": 42,
+    "waist": 40,
+    "hip": 54,
+    "upper": 14,
+    "fore": 12,
+    "hand": 12,
+    "thigh": 25,
+    "head": 20,
+    "neck": 16,
+    "shouldersOverHip": 1.259,
+    "cover": 1,
+    "armX": 18,
+    "legX": 27,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F32": {
+    "base": "F44",
+    "shoulders": 72,
+    "chest": 46,
+    "waist": 46,
+    "hip": 58,
+    "upper": 14,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 28,
+    "head": 20,
+    "neck": 20,
+    "shouldersOverHip": 1.241,
+    "cover": 1,
+    "armX": 16,
+    "legX": 24,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F42": {
+    "base": "F44",
+    "shoulders": 76,
+    "chest": 52,
+    "waist": 52,
+    "hip": 64,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 31,
+    "head": 20,
+    "neck": 20,
+    "shouldersOverHip": 1.188,
+    "cover": 1,
+    "armX": 14,
+    "legX": 21,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F03": {
+    "base": "F04",
+    "shoulders": 66,
+    "chest": 38,
+    "waist": 30,
+    "hip": 48,
+    "upper": 14,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 21,
+    "head": 20,
+    "neck": 20,
+    "shouldersOverHip": 1.375,
+    "cover": 1,
+    "armX": 19,
+    "legX": 31,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F13": {
+    "base": "F04",
+    "shoulders": 70,
+    "chest": 42,
+    "waist": 36,
+    "hip": 52,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 24,
+    "head": 20,
+    "neck": 20,
+    "shouldersOverHip": 1.346,
+    "cover": 1,
+    "armX": 17,
+    "legX": 28,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F23": {
+    "base": "F44",
+    "shoulders": 72,
+    "chest": 44,
+    "waist": 42,
+    "hip": 58,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 27,
+    "head": 20,
+    "neck": 20,
+    "shouldersOverHip": 1.241,
+    "cover": 1,
+    "armX": 16,
+    "legX": 25,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F33": {
+    "base": "F44",
+    "shoulders": 76,
+    "chest": 48,
+    "waist": 48,
+    "hip": 62,
+    "upper": 15,
+    "fore": 13,
+    "hand": 12,
+    "thigh": 30,
+    "head": 20,
+    "neck": 22,
+    "shouldersOverHip": 1.226,
+    "cover": 1,
+    "armX": 14,
+    "legX": 22,
+    "armResized": [
+     "upper",
+     "fore",
+     "hand"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F43": {
+    "base": "F44",
+    "shoulders": 80,
+    "chest": 54,
+    "waist": 54,
+    "hip": 66,
+    "upper": 15,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 33,
+    "head": 20,
+    "neck": 22,
+    "shouldersOverHip": 1.212,
+    "cover": 1,
+    "armX": 12,
+    "legX": 19,
+    "armResized": [
+     "upper"
+    ],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F04": {
+    "base": "F04",
+    "shoulders": 72,
+    "chest": 42,
+    "waist": 32,
+    "hip": 52,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 22,
+    "head": 20,
+    "neck": 22,
+    "shouldersOverHip": 1.385,
+    "cover": 1,
+    "armX": 16,
+    "legX": 30,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   },
+   "F14": {
+    "base": "F04",
+    "shoulders": 74,
+    "chest": 44,
+    "waist": 38,
+    "hip": 56,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 25,
+    "head": 20,
+    "neck": 22,
+    "shouldersOverHip": 1.321,
+    "cover": 1,
+    "armX": 15,
+    "legX": 27,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F24": {
+    "base": "F44",
+    "shoulders": 78,
+    "chest": 48,
+    "waist": 42,
+    "hip": 60,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 28,
+    "head": 20,
+    "neck": 22,
+    "shouldersOverHip": 1.3,
+    "cover": 1,
+    "armX": 13,
+    "legX": 24,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F34": {
+    "base": "F44",
+    "shoulders": 80,
+    "chest": 50,
+    "waist": 48,
+    "hip": 66,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 31,
+    "head": 20,
+    "neck": 26,
+    "shouldersOverHip": 1.212,
+    "cover": 1,
+    "armX": 12,
+    "legX": 21,
+    "armResized": [],
+    "legResized": [
+     "thigh",
+     "shin",
+     "shoe"
+    ],
+    "detailsPulledIn": 0
+   },
+   "F44": {
+    "base": "F44",
+    "shoulders": 84,
+    "chest": 54,
+    "waist": 54,
+    "hip": 70,
+    "upper": 16,
+    "fore": 14,
+    "hand": 13,
+    "thigh": 34,
+    "head": 20,
+    "neck": 26,
+    "shouldersOverHip": 1.2,
+    "cover": 1,
+    "armX": 10,
+    "legX": 18,
+    "armResized": [],
+    "legResized": [],
+    "detailsPulledIn": 0
+   }
+  },
+  "source": {
+   "cells": 25,
+   "diffs": 0,
+   "at": []
+  },
+  "neckCells": [
+   "M30",
+   "M40",
+   "F30",
+   "F40"
+  ],
+  "mouthPixels": {
+   "M00": 2,
+   "M10": 2,
+   "M20": 2,
+   "M30": 2,
+   "M40": 2,
+   "M01": 2,
+   "M11": 2,
+   "M21": 2,
+   "M31": 2,
+   "M41": 2,
+   "M02": 2,
+   "M12": 2,
+   "M22": 2,
+   "M32": 2,
+   "M42": 2,
+   "M03": 2,
+   "M13": 2,
+   "M23": 2,
+   "M33": 2,
+   "M43": 2,
+   "M04": 2,
+   "M14": 2,
+   "M24": 2,
+   "M34": 2,
+   "M44": 2,
+   "F00": 0,
+   "F10": 0,
+   "F20": 0,
+   "F30": 0,
+   "F40": 0,
+   "F01": 0,
+   "F11": 0,
+   "F21": 0,
+   "F31": 0,
+   "F41": 0,
+   "F02": 0,
+   "F12": 0,
+   "F22": 0,
+   "F32": 0,
+   "F42": 0,
+   "F03": 0,
+   "F13": 0,
+   "F23": 0,
+   "F33": 0,
+   "F43": 0,
+   "F04": 0,
+   "F14": 0,
+   "F24": 0,
+   "F34": 0,
+   "F44": 0
+  },
+  "visorMissing": 0
+ },
+ "fails": [
+  "a: anchor F00 differs in 12 px, e.g. [[48,28],[49,28],[48,29],[49,29],[48,32]]",
+  "a: anchor F04 differs in 4 px, e.g. [[48,28],[49,28],[48,29],[49,29]]",
+  "a: anchor F40 differs in 9 px, e.g. [[48,28],[48,29],[49,29],[48,32],[49,32]]",
+  "a: anchor F44 differs in 3 px, e.g. [[48,28],[48,29],[49,29]]"
+ ],
+ "seconds": 1.104
+}

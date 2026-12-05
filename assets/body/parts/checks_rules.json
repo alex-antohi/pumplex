@@ -1,0 +1,2148 @@
+{
+ "run": {
+  "rules": 5,
+  "total": 50,
+  "deterministic": true
+ },
+ "bodies": {
+  "M00": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 5,
+    "elbow": 5,
+    "wrist": 5,
+    "hand": 5
+   },
+   "hem": {
+    "d": 1,
+    "thighEdge": 38,
+    "shortsEdgeBefore": 39,
+    "rows": 4,
+    "pxAdded": 4,
+    "slopePer2Rows": 1
+   },
+   "mirrorPx": 33,
+   "differ": 771,
+   "limit": 850,
+   "outline": 314,
+   "outlineLimit": 320,
+   "failed": [],
+   "mustFailed": [],
+   "checks": {
+    "R2": {
+     "ok": true,
+     "differ": 771,
+     "limit": 850,
+     "outline": 314,
+     "outlineLimit": 320,
+     "byRows": {
+      "34-45": 91,
+      "46-58": 189,
+      "59-75": 329,
+      "76-86": 162,
+      "other": 0
+     },
+     "outlineByRows": {
+      "34-45": 28,
+      "46-58": 72,
+      "59-75": 154,
+      "76-86": 60,
+      "other": 0
+     },
+     "rowsOutsideArea": 0,
+     "w0": 4
+    },
+    "R3": {
+     "ok": true,
+     "cloth": 0,
+     "arms": 0
+    },
+    "R4": {
+     "ok": true,
+     "open": {},
+     "headOpen": 0
+    },
+    "R5": {
+     "ok": true,
+     "px": 0
+    },
+    "R6": {
+     "ok": true,
+     "hangs": true,
+     "gapRows": "35:1 36:1 49:1 50:1 51:2 52:2 53:2 54:2 55:2 56:2 57:3 58:3 59:4 60:4 61:4 62:4 63:4 64:4 65:4 66:4 67:4 68:4 69:4 70:4 71:4 72:4 73:4 74:4 75:4 76:4 77:4 78:4 79:4 80:4 81:4 82:3 83:3",
+     "rowsWithGap1or2": [
+      35,
+      36,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56
+     ],
+     "widestGap": 4,
+     "todayWidestGap": 0,
+     "pockets": [],
+     "gaps": {
+      "35": 1,
+      "36": 1,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0,
+      "45": 0,
+      "46": 0,
+      "47": 0,
+      "48": 0,
+      "49": 1,
+      "50": 1,
+      "51": 2,
+      "52": 2,
+      "53": 2,
+      "54": 2,
+      "55": 2,
+      "56": 2,
+      "57": 3,
+      "58": 3,
+      "59": 4,
+      "60": 4,
+      "61": 4,
+      "62": 4,
+      "63": 4,
+      "64": 4,
+      "65": 4,
+      "66": 4,
+      "67": 4,
+      "68": 4,
+      "69": 4,
+      "70": 4,
+      "71": 4,
+      "72": 4,
+      "73": 4,
+      "74": 4,
+      "75": 4,
+      "76": 4,
+      "77": 4,
+      "78": 4,
+      "79": 4,
+      "80": 4,
+      "81": 4,
+      "82": 3,
+      "83": 3
+     }
+    },
+    "R7": {
+     "ok": true,
+     "t": 0,
+     "foreRowsOver": 0,
+     "outerStepsOver1": 0,
+     "outerTicks": 0,
+     "plannedTicks": 0,
+     "tickRows": [],
+     "taperRows": [],
+     "outerAt": {}
+    },
+    "R8": {
+     "ok": true,
+     "hemLeft": 38,
+     "thighLeft": 38,
+     "hemRight": 65,
+     "thighRight": 65,
+     "rightThighOutPx": 0,
+     "thighPxChanged": 0,
+     "slopePer2Rows": 1,
+     "steep": false
+    },
+    "R9": {
+     "ok": true,
+     "pixelsTouchingEmpty": 0,
+     "closedPocketPx": 0,
+     "capOnHead": 0,
+     "armTopRow": 36
+    },
+    "R10": {
+     "ok": true,
+     "wTop": 5,
+     "widthsNow": {
+      "upper": 5,
+      "fore": 5,
+      "hand": 5
+     },
+     "widthsToday": {
+      "upper": 4,
+      "fore": 8,
+      "hand": 10
+     }
+    },
+    "R12": {
+     "ok": true,
+     "handEnd": 85,
+     "today": 85
+    },
+    "R11": {
+     "ok": true,
+     "skipped": true
+    },
+    "R1": {
+     "ok": true,
+     "differ": 0
+    }
+   },
+   "arm": {
+    "w0": 4,
+    "wTop": 5,
+    "T": 0,
+    "hand0": 10,
+    "handEnd": 85,
+    "pivotRow": 39,
+    "I0": 34,
+    "widths": {
+     "top": 5,
+     "elbow": 5,
+     "wrist": 5,
+     "hand": 5
+    },
+    "taperRows": []
+   },
+   "mirror": {
+    "kept": "left",
+    "torso": 25,
+    "shorts": 8,
+    "px": 33,
+    "bothSides": {
+     "torso": {
+      "left": 25,
+      "right": 25
+     },
+     "shorts": {
+      "left": 8,
+      "right": 8
+     }
+    }
+   },
+   "ringPx": 102,
+   "overrides": null
+  },
+  "M10": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": {
+    "d": 3,
+    "thighEdge": 35,
+    "shortsEdgeBefore": 38,
+    "rows": 6,
+    "pxAdded": 16,
+    "slopePer2Rows": 1
+   },
+   "mirrorPx": 6,
+   "differ": 482,
+   "limit": 850,
+   "outline": 44,
+   "outlineLimit": 320,
+   "failed": [],
+   "mustFailed": [],
+   "checks": {
+    "R2": {
+     "ok": true,
+     "differ": 482,
+     "limit": 850,
+     "outline": 44,
+     "outlineLimit": 320,
+     "byRows": {
+      "34-45": 81,
+      "46-58": 95,
+      "59-75": 167,
+      "76-86": 139,
+      "other": 0
+     },
+     "outlineByRows": {
+      "34-45": 0,
+      "46-58": 2,
+      "59-75": 28,
+      "76-86": 14,
+      "other": 0
+     },
+     "rowsOutsideArea": 0,
+     "w0": 8
+    },
+    "R3": {
+     "ok": true,
+     "cloth": 0,
+     "arms": 0
+    },
+    "R4": {
+     "ok": true,
+     "open": {},
+     "headOpen": 0
+    },
+    "R5": {
+     "ok": true,
+     "px": 0
+    },
+    "R6": {
+     "ok": true,
+     "hangs": true,
+     "gapRows": "73:1 74:1 75:2 76:2 77:2 78:2 79:1 80:1 81:1",
+     "rowsWithGap1or2": [
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81
+     ],
+     "widestGap": 2,
+     "todayWidestGap": 0,
+     "pockets": [],
+     "gaps": {
+      "35": 0,
+      "36": 0,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0,
+      "45": 0,
+      "46": 0,
+      "47": 0,
+      "48": 0,
+      "49": 0,
+      "50": 0,
+      "51": 0,
+      "52": 0,
+      "53": 0,
+      "54": 0,
+      "55": 0,
+      "56": 0,
+      "57": 0,
+      "58": 0,
+      "59": 0,
+      "60": 0,
+      "61": 0,
+      "62": 0,
+      "63": 0,
+      "64": 0,
+      "65": 0,
+      "66": 0,
+      "67": 0,
+      "68": 0,
+      "69": 0,
+      "70": 0,
+      "71": 0,
+      "72": 0,
+      "73": 1,
+      "74": 1,
+      "75": 2,
+      "76": 2,
+      "77": 2,
+      "78": 2,
+      "79": 1,
+      "80": 1,
+      "81": 1,
+      "82": 0,
+      "83": 0
+     }
+    },
+    "R7": {
+     "ok": true,
+     "t": 0,
+     "foreRowsOver": 0,
+     "outerStepsOver1": 0,
+     "outerTicks": 0,
+     "plannedTicks": 0,
+     "tickRows": [],
+     "taperRows": [],
+     "outerAt": {}
+    },
+    "R8": {
+     "ok": true,
+     "hemLeft": 35,
+     "thighLeft": 35,
+     "hemRight": 68,
+     "thighRight": 68,
+     "rightThighOutPx": 0,
+     "thighPxChanged": 0,
+     "slopePer2Rows": 1,
+     "steep": false
+    },
+    "R9": {
+     "ok": true,
+     "pixelsTouchingEmpty": 0,
+     "closedPocketPx": 0,
+     "capOnHead": 0,
+     "armTopRow": 35
+    },
+    "R10": {
+     "ok": true,
+     "wTop": 7,
+     "widthsNow": {
+      "upper": 7,
+      "fore": 7,
+      "hand": 7
+     },
+     "widthsToday": {
+      "upper": 8,
+      "fore": 8,
+      "hand": 10
+     }
+    },
+    "R12": {
+     "ok": true,
+     "handEnd": 85,
+     "today": 85
+    },
+    "R11": {
+     "ok": true,
+     "skipped": true
+    },
+    "R1": {
+     "ok": true,
+     "differ": 0
+    }
+   },
+   "arm": {
+    "w0": 8,
+    "wTop": 7,
+    "T": 0,
+    "hand0": 10,
+    "handEnd": 85,
+    "pivotRow": 39,
+    "I0": 34,
+    "widths": {
+     "top": 7,
+     "elbow": 7,
+     "wrist": 7,
+     "hand": 7
+    },
+    "taperRows": []
+   },
+   "mirror": {
+    "kept": "left",
+    "torso": 5,
+    "shorts": 1,
+    "px": 6,
+    "bothSides": {
+     "torso": {
+      "left": 5,
+      "right": 5
+     },
+     "shorts": {
+      "left": 1,
+      "right": 1
+     }
+    }
+   },
+   "ringPx": 102,
+   "overrides": null
+  },
+  "M20": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 6.2,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": {
+    "d": 1,
+    "thighEdge": 32,
+    "shortsEdgeBefore": 33,
+    "rows": 4,
+    "pxAdded": 4,
+    "slopePer2Rows": 1
+   },
+   "mirrorPx": 8,
+   "differ": 720,
+   "limit": 916,
+   "outline": 204,
+   "outlineLimit": 386,
+   "failed": [],
+   "mustFailed": [],
+   "checks": {
+    "R2": {
+     "ok": true,
+     "differ": 720,
+     "limit": 916,
+     "outline": 204,
+     "outlineLimit": 386,
+     "byRows": {
+      "34-45": 84,
+      "46-58": 183,
+      "59-75": 274,
+      "76-86": 179,
+      "other": 0
+     },
+     "outlineByRows": {
+      "34-45": 0,
+      "46-58": 44,
+      "59-75": 84,
+      "76-86": 76,
+      "other": 0
+     },
+     "rowsOutsideArea": 0,
+     "w0": 8
+    },
+    "R3": {
+     "ok": true,
+     "cloth": 0,
+     "arms": 0
+    },
+    "R4": {
+     "ok": true,
+     "open": {},
+     "headOpen": 0
+    },
+    "R5": {
+     "ok": true,
+     "px": 0
+    },
+    "R6": {
+     "ok": true,
+     "hangs": true,
+     "gapRows": "35:1 36:1 51:1 52:1 53:1 54:1 55:1 56:1 57:1 58:1 59:1 60:1 61:1 62:1 63:1 64:1 65:1 66:1 67:1 68:1 69:1 70:1 71:1 72:1 82:1 83:1",
+     "rowsWithGap1or2": [
+      35,
+      36,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      82,
+      83
+     ],
+     "widestGap": 1,
+     "todayWidestGap": 0,
+     "pockets": [],
+     "gaps": {
+      "35": 1,
+      "36": 1,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0,
+      "45": 0,
+      "46": 0,
+      "47": 0,
+      "48": 0,
+      "49": 0,
+      "50": 0,
+      "51": 1,
+      "52": 1,
+      "53": 1,
+      "54": 1,
+      "55": 1,
+      "56": 1,
+      "57": 1,
+      "58": 1,
+      "59": 1,
+      "60": 1,
+      "61": 1,
+      "62": 1,
+      "63": 1,
+      "64": 1,
+      "65": 1,
+      "66": 1,
+      "67": 1,
+      "68": 1,
+      "69": 1,
+      "70": 1,
+      "71": 1,
+      "72": 1,
+      "73": 0,
+      "74": 0,
+      "75": 0,
+      "76": 0,
+      "77": 0,
+      "78": 0,
+      "79": 0,
+      "80": 0,
+      "81": 0,
+      "82": 1,
+      "83": 1
+     }
+    },
+    "R7": {
+     "ok": true,
+     "t": 0,
+     "foreRowsOver": 0,
+     "outerStepsOver1": 0,
+     "outerTicks": 0,
+     "plannedTicks": 0,
+     "tickRows": [],
+     "taperRows": [],
+     "outerAt": {}
+    },
+    "R8": {
+     "ok": true,
+     "hemLeft": 32,
+     "thighLeft": 32,
+     "hemRight": 71,
+     "thighRight": 71,
+     "rightThighOutPx": 0,
+     "thighPxChanged": 0,
+     "slopePer2Rows": 1,
+     "steep": false
+    },
+    "R9": {
+     "ok": true,
+     "pixelsTouchingEmpty": 0,
+     "closedPocketPx": 0,
+     "capOnHead": 0,
+     "armTopRow": 35
+    },
+    "R10": {
+     "ok": true,
+     "wTop": 7,
+     "widthsNow": {
+      "upper": 7,
+      "fore": 5,
+      "hand": 7
+     },
+     "widthsToday": {
+      "upper": 8,
+      "fore": 8,
+      "hand": 12
+     }
+    },
+    "R12": {
+     "ok": true,
+     "handEnd": 85,
+     "today": 85
+    },
+    "R11": {
+     "ok": true,
+     "skipped": true
+    },
+    "R1": {
+     "ok": true,
+     "differ": 0
+    }
+   },
+   "arm": {
+    "w0": 8,
+    "wTop": 7,
+    "T": 0,
+    "hand0": 12,
+    "handEnd": 85,
+    "pivotRow": 39,
+    "I0": 32,
+    "widths": {
+     "top": 7,
+     "elbow": 7,
+     "wrist": 7,
+     "hand": 7
+    },
+    "taperRows": []
+   },
+   "mirror": {
+    "kept": "left",
+    "torso": 6,
+    "shorts": 2,
+    "px": 8,
+    "bothSides": {
+     "torso": {
+      "left": 6,
+      "right": 6
+     },
+     "shorts": {
+      "left": 2,
+      "right": 2
+     }
+    }
+   },
+   "ringPx": 102,
+   "overrides": null
+  },
+  "M30": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 22.6,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": {
+    "d": 0,
+    "thighEdge": 29,
+    "shortsEdgeBefore": 29,
+    "rows": 0,
+    "pxAdded": 0,
+    "slopePer2Rows": 0
+   },
+   "mirrorPx": 21,
+   "differ": 962,
+   "limit": 1081,
+   "outline": 536,
+   "outlineLimit": 551,
+   "failed": [],
+   "mustFailed": [],
+   "checks": {
+    "R2": {
+     "ok": true,
+     "differ": 962,
+     "limit": 1081,
+     "outline": 536,
+     "outlineLimit": 551,
+     "byRows": {
+      "34-45": 86,
+      "46-58": 247,
+      "59-75": 367,
+      "76-86": 262,
+      "other": 0
+     },
+     "outlineByRows": {
+      "34-45": 2,
+      "46-58": 142,
+      "59-75": 254,
+      "76-86": 138,
+      "other": 0
+     },
+     "rowsOutsideArea": 0,
+     "w0": 10
+    },
+    "R3": {
+     "ok": true,
+     "cloth": 0,
+     "arms": 0
+    },
+    "R4": {
+     "ok": true,
+     "open": {},
+     "headOpen": 0
+    },
+    "R5": {
+     "ok": true,
+     "px": 0
+    },
+    "R6": {
+     "ok": true,
+     "hangs": true,
+     "gapRows": "47:1 48:1 49:1 50:1 51:1 52:1 53:1 54:1 55:1 56:1 57:1 58:1 59:1 60:1 61:1 62:1 63:1 64:1 65:1 66:1 67:2 68:1 69:1 70:1 71:1 72:1 73:1 74:1 75:1 76:1 77:1 78:1 79:1 80:1 81:1 82:1 83:1",
+     "rowsWithGap1or2": [
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83
+     ],
+     "widestGap": 2,
+     "todayWidestGap": 0,
+     "pockets": [],
+     "gaps": {
+      "35": 0,
+      "36": 0,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0,
+      "45": 0,
+      "46": 0,
+      "47": 1,
+      "48": 1,
+      "49": 1,
+      "50": 1,
+      "51": 1,
+      "52": 1,
+      "53": 1,
+      "54": 1,
+      "55": 1,
+      "56": 1,
+      "57": 1,
+      "58": 1,
+      "59": 1,
+      "60": 1,
+      "61": 1,
+      "62": 1,
+      "63": 1,
+      "64": 1,
+      "65": 1,
+      "66": 1,
+      "67": 2,
+      "68": 1,
+      "69": 1,
+      "70": 1,
+      "71": 1,
+      "72": 1,
+      "73": 1,
+      "74": 1,
+      "75": 1,
+      "76": 1,
+      "77": 1,
+      "78": 1,
+      "79": 1,
+      "80": 1,
+      "81": 1,
+      "82": 1,
+      "83": 1
+     }
+    },
+    "R7": {
+     "ok": true,
+     "t": 0,
+     "foreRowsOver": 0,
+     "outerStepsOver1": 0,
+     "outerTicks": 0,
+     "plannedTicks": 0,
+     "tickRows": [],
+     "taperRows": [
+      49,
+      68
+     ],
+     "outerAt": {}
+    },
+    "R8": {
+     "ok": true,
+     "hemLeft": 29,
+     "thighLeft": 29,
+     "hemRight": 74,
+     "thighRight": 75,
+     "rightThighOutPx": 1,
+     "thighPxChanged": 0,
+     "slopePer2Rows": 0,
+     "steep": false
+    },
+    "R9": {
+     "ok": true,
+     "pixelsTouchingEmpty": 0,
+     "closedPocketPx": 0,
+     "capOnHead": 0,
+     "armTopRow": 34
+    },
+    "R10": {
+     "ok": true,
+     "wTop": 9,
+     "widthsNow": {
+      "upper": 9,
+      "fore": 0,
+      "hand": 4
+     },
+     "widthsToday": {
+      "upper": 10,
+      "fore": 8,
+      "hand": 12
+     }
+    },
+    "R12": {
+     "ok": true,
+     "handEnd": 85,
+     "today": 85
+    },
+    "R11": {
+     "ok": true,
+     "rest": {
+      "occupancy": 0,
+      "ink": 0,
+      "shade": 0,
+      "shadeRows": []
+     },
+     "raised": {
+      "occupancy": 0,
+      "ink": 0,
+      "shade": 14,
+      "shadeRows": [
+       37,
+       38,
+       39,
+       40,
+       41
+      ]
+     }
+    },
+    "R1": {
+     "ok": true,
+     "differ": 0
+    }
+   },
+   "arm": {
+    "w0": 10,
+    "wTop": 9,
+    "T": 2,
+    "hand0": 12,
+    "handEnd": 85,
+    "pivotRow": 39,
+    "I0": 32,
+    "widths": {
+     "top": 9,
+     "elbow": 8,
+     "wrist": 7,
+     "hand": 8
+    },
+    "taperRows": [
+     49,
+     68
+    ]
+   },
+   "mirror": {
+    "kept": "left",
+    "torso": 8,
+    "shorts": 13,
+    "px": 21,
+    "bothSides": {
+     "torso": {
+      "left": 8,
+      "right": 8
+     },
+     "shorts": {
+      "left": 13,
+      "right": 13
+     }
+    }
+   },
+   "ringPx": 103,
+   "overrides": null
+  },
+  "M40": {
+   "class": "turn",
+   "smallTurn": false,
+   "turnFound": 32.4,
+   "t": 0.634,
+   "degrees": 32.4,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": {
+    "d": 0,
+    "thighEdge": 27,
+    "shortsEdgeBefore": 27,
+    "rows": 0,
+    "pxAdded": 0,
+    "slopePer2Rows": 0
+   },
+   "mirrorPx": 23,
+   "differ": 974,
+   "limit": 1100,
+   "outline": 388,
+   "outlineLimit": 450,
+   "failed": [],
+   "mustFailed": [],
+   "checks": {
+    "R2": {
+     "ok": true,
+     "differ": 974,
+     "limit": 1100,
+     "outline": 388,
+     "outlineLimit": 450,
+     "byRows": {
+      "34-45": 158,
+      "46-58": 208,
+      "59-75": 302,
+      "76-86": 306,
+      "other": 0
+     },
+     "outlineByRows": {
+      "34-45": 40,
+      "46-58": 56,
+      "59-75": 108,
+      "76-86": 184,
+      "other": 0
+     },
+     "rowsOutsideArea": 0,
+     "w0": 10
+    },
+    "R3": {
+     "ok": true,
+     "cloth": 0,
+     "arms": 0
+    },
+    "R4": {
+     "ok": true,
+     "open": {},
+     "headOpen": 0
+    },
+    "R5": {
+     "ok": true,
+     "px": 0
+    },
+    "R6": {
+     "ok": true,
+     "hangs": false,
+     "gapRows": "43:3 44:3 45:4 46:4 47:4 48:4 49:3",
+     "rowsWithGap1or2": [],
+     "widestGap": 4,
+     "todayWidestGap": 4,
+     "pockets": [],
+     "gaps": {
+      "35": 0,
+      "36": 0,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 3,
+      "44": 3,
+      "45": 4,
+      "46": 4,
+      "47": 4,
+      "48": 4,
+      "49": 3,
+      "50": 0,
+      "51": 0,
+      "52": 0,
+      "53": 0,
+      "54": 0,
+      "55": 0,
+      "56": 0,
+      "57": 0,
+      "58": 0,
+      "59": 0,
+      "60": 0,
+      "61": 0,
+      "62": 0,
+      "63": 0,
+      "64": 0,
+      "65": 0,
+      "66": 0,
+      "67": 0,
+      "68": 0,
+      "69": 0,
+      "70": 0,
+      "71": 0,
+      "72": 0,
+      "73": 0,
+      "74": 0,
+      "75": 0,
+      "76": 0,
+      "77": 0,
+      "78": 0,
+      "79": 0,
+      "80": 0,
+      "81": 0,
+      "82": 0,
+      "83": 0
+     }
+    },
+    "R7": {
+     "ok": true,
+     "t": 0.634,
+     "foreRowsOver": 0,
+     "outerStepsOver1": 0,
+     "outerTicks": 0,
+     "plannedTicks": 0,
+     "tickRows": [],
+     "taperRows": [
+      50,
+      68
+     ],
+     "outerAt": {}
+    },
+    "R8": {
+     "ok": true,
+     "hemLeft": 27,
+     "thighLeft": 27,
+     "hemRight": 76,
+     "thighRight": 76,
+     "rightThighOutPx": 0,
+     "thighPxChanged": 0,
+     "slopePer2Rows": 0,
+     "steep": false
+    },
+    "R9": {
+     "ok": true,
+     "pixelsTouchingEmpty": 0,
+     "closedPocketPx": 0,
+     "capOnHead": 0,
+     "armTopRow": 34
+    },
+    "R10": {
+     "ok": true,
+     "wTop": 9,
+     "widthsNow": {
+      "upper": 9,
+      "fore": 10,
+      "hand": 8
+     },
+     "widthsToday": {
+      "upper": 11,
+      "fore": 10,
+      "hand": 12
+     }
+    },
+    "R12": {
+     "ok": true,
+     "handEnd": 84,
+     "today": 84
+    },
+    "R11": {
+     "ok": true,
+     "skipped": true
+    },
+    "R1": {
+     "ok": true,
+     "differ": 0
+    }
+   },
+   "arm": {
+    "w0": 10,
+    "wTop": 9,
+    "T": 2,
+    "hand0": 12,
+    "handEnd": 84,
+    "pivotRow": 39,
+    "I0": 30,
+    "widths": {
+     "top": 9,
+     "elbow": 8,
+     "wrist": 7,
+     "hand": 8
+    },
+    "taperRows": [
+     50,
+     68
+    ]
+   },
+   "mirror": {
+    "kept": "left",
+    "torso": 8,
+    "shorts": 15,
+    "px": 23,
+    "bothSides": {
+     "torso": {
+      "left": 8,
+      "right": 8
+     },
+     "shorts": {
+      "left": 15,
+      "right": 15
+     }
+    }
+   },
+   "ringPx": 86,
+   "overrides": null
+  }
+ },
+ "forecast": {
+  "M01": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 8,
+    "elbow": 7,
+    "wrist": 6,
+    "hand": 7
+   },
+   "hem": 1,
+   "mirrorPx": 44,
+   "differ": 890,
+   "limit": 850,
+   "outline": 290,
+   "outlineLimit": 320,
+   "failed": [
+    "R2",
+    "R9"
+   ]
+  },
+  "M02": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 11,
+    "elbow": 10,
+    "wrist": 9,
+    "hand": 10
+   },
+   "hem": 1,
+   "mirrorPx": 48,
+   "differ": 910,
+   "limit": 1000,
+   "outline": 282,
+   "outlineLimit": 320,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M03": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 13,
+    "elbow": 12,
+    "wrist": 11,
+    "hand": 12
+   },
+   "hem": 1,
+   "mirrorPx": 49,
+   "differ": 921,
+   "limit": 1600,
+   "outline": 291,
+   "outlineLimit": 320,
+   "failed": []
+  },
+  "M04": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 16,
+    "wrist": 15,
+    "hand": 16
+   },
+   "hem": 1,
+   "mirrorPx": 43,
+   "differ": 1167,
+   "limit": 1900,
+   "outline": 433,
+   "outlineLimit": 320,
+   "failed": [
+    "R2"
+   ]
+  },
+  "M11": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": 1,
+   "mirrorPx": 8,
+   "differ": 622,
+   "limit": 850,
+   "outline": 122,
+   "outlineLimit": 320,
+   "failed": []
+  },
+  "M12": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 10,
+    "elbow": 9,
+    "wrist": 8,
+    "hand": 9
+   },
+   "hem": 1,
+   "mirrorPx": 44,
+   "differ": 830,
+   "limit": 1000,
+   "outline": 240,
+   "outlineLimit": 320,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M13": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 15,
+    "elbow": 14,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 0,
+   "mirrorPx": 31,
+   "differ": 1128,
+   "limit": 1600,
+   "outline": 404,
+   "outlineLimit": 320,
+   "failed": [
+    "R2"
+   ]
+  },
+  "M14": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 16,
+    "wrist": 15,
+    "hand": 16
+   },
+   "hem": 0,
+   "mirrorPx": 25,
+   "differ": 1108,
+   "limit": 1900,
+   "outline": 371,
+   "outlineLimit": 320,
+   "failed": [
+    "R2"
+   ]
+  },
+  "M21": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": 1,
+   "mirrorPx": 6,
+   "differ": 537,
+   "limit": 854,
+   "outline": 86,
+   "outlineLimit": 324,
+   "failed": []
+  },
+  "M22": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 11,
+    "elbow": 10,
+    "wrist": 9,
+    "hand": 10
+   },
+   "hem": 1,
+   "mirrorPx": 6,
+   "differ": 707,
+   "limit": 1004,
+   "outline": 126,
+   "outlineLimit": 324,
+   "failed": []
+  },
+  "M23": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 15,
+    "elbow": 14,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 1,
+   "mirrorPx": 14,
+   "differ": 632,
+   "limit": 1604,
+   "outline": 84,
+   "outlineLimit": 324,
+   "failed": []
+  },
+  "M24": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 16,
+    "wrist": 15,
+    "hand": 16
+   },
+   "hem": 1,
+   "mirrorPx": 42,
+   "differ": 663,
+   "limit": 1904,
+   "outline": 104,
+   "outlineLimit": 324,
+   "failed": []
+  },
+  "M31": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 6.2,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 10,
+    "elbow": 9,
+    "wrist": 8,
+    "hand": 9
+   },
+   "hem": 1,
+   "mirrorPx": 19,
+   "differ": 982,
+   "limit": 1052,
+   "outline": 334,
+   "outlineLimit": 372,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M32": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 15,
+    "elbow": 14,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 1,
+   "mirrorPx": 4,
+   "differ": 661,
+   "limit": 1604,
+   "outline": 92,
+   "outlineLimit": 324,
+   "failed": []
+  },
+  "M33": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 15,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 1,
+   "mirrorPx": 4,
+   "differ": 731,
+   "limit": 1904,
+   "outline": 129,
+   "outlineLimit": 324,
+   "failed": []
+  },
+  "M34": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 19,
+    "elbow": 17,
+    "wrist": 15,
+    "hand": 16
+   },
+   "hem": 0,
+   "mirrorPx": 12,
+   "differ": 773,
+   "limit": 1931,
+   "outline": 131,
+   "outlineLimit": 351,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M41": {
+   "class": "turn",
+   "smallTurn": false,
+   "turnFound": 28.5,
+   "t": 0.542,
+   "degrees": 28.5,
+   "widths": {
+    "top": 13,
+    "elbow": 12,
+    "wrist": 11,
+    "hand": 12
+   },
+   "hem": 1,
+   "mirrorPx": 40,
+   "differ": 796,
+   "limit": 1600,
+   "outline": 217,
+   "outlineLimit": 320,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M42": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 19.1,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 15,
+    "elbow": 14,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 1,
+   "mirrorPx": 17,
+   "differ": 1085,
+   "limit": 1753,
+   "outline": 292,
+   "outlineLimit": 473,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M43": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 11.8,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 15,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 1,
+   "mirrorPx": 14,
+   "differ": 1013,
+   "limit": 2012,
+   "outline": 246,
+   "outlineLimit": 432,
+   "failed": [
+    "R9"
+   ]
+  },
+  "M44": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 19,
+    "elbow": 17,
+    "wrist": 15,
+    "hand": 16
+   },
+   "hem": 4,
+   "mirrorPx": 7,
+   "differ": 758,
+   "limit": 1914,
+   "outline": 109,
+   "outlineLimit": 334,
+   "failed": [
+    "R9"
+   ]
+  },
+  "F00": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 5,
+    "elbow": 5,
+    "wrist": 5,
+    "hand": 5
+   },
+   "hem": 4,
+   "mirrorPx": 21,
+   "differ": 497,
+   "limit": 870,
+   "outline": 60,
+   "outlineLimit": 340,
+   "failed": []
+  },
+  "F01": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": 4,
+   "mirrorPx": 38,
+   "differ": 619,
+   "limit": 864,
+   "outline": 94,
+   "outlineLimit": 334,
+   "failed": []
+  },
+  "F02": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 8,
+    "elbow": 7,
+    "wrist": 6,
+    "hand": 7
+   },
+   "hem": 4,
+   "mirrorPx": 37,
+   "differ": 816,
+   "limit": 852,
+   "outline": 218,
+   "outlineLimit": 322,
+   "failed": [
+    "R9"
+   ]
+  },
+  "F03": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 11,
+    "elbow": 10,
+    "wrist": 9,
+    "hand": 10
+   },
+   "hem": 4,
+   "mirrorPx": 24,
+   "differ": 874,
+   "limit": 1002,
+   "outline": 233,
+   "outlineLimit": 322,
+   "failed": [
+    "R9"
+   ]
+  },
+  "F04": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 13,
+    "elbow": 12,
+    "wrist": 11,
+    "hand": 12
+   },
+   "hem": 1,
+   "mirrorPx": 61,
+   "differ": 881,
+   "limit": 1604,
+   "outline": 231,
+   "outlineLimit": 454,
+   "failed": [
+    "R3"
+   ]
+  },
+  "F10": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 4.3,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 5,
+    "elbow": 5,
+    "wrist": 5,
+    "hand": 5
+   },
+   "hem": 4,
+   "mirrorPx": 9,
+   "differ": 673,
+   "limit": 910,
+   "outline": 204,
+   "outlineLimit": 380,
+   "failed": []
+  },
+  "F11": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": 6,
+   "mirrorPx": 8,
+   "differ": 551,
+   "limit": 878,
+   "outline": 56,
+   "outlineLimit": 348,
+   "failed": []
+  },
+  "F12": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": 4,
+   "mirrorPx": 7,
+   "differ": 701,
+   "limit": 870,
+   "outline": 134,
+   "outlineLimit": 340,
+   "failed": []
+  },
+  "F13": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 11,
+    "elbow": 10,
+    "wrist": 9,
+    "hand": 10
+   },
+   "hem": 4,
+   "mirrorPx": 17,
+   "differ": 848,
+   "limit": 1014,
+   "outline": 182,
+   "outlineLimit": 334,
+   "failed": []
+  },
+  "F14": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 13,
+    "elbow": 12,
+    "wrist": 11,
+    "hand": 12
+   },
+   "hem": 4,
+   "mirrorPx": 45,
+   "differ": 946,
+   "limit": 1602,
+   "outline": 290,
+   "outlineLimit": 322,
+   "failed": []
+  },
+  "F20": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 15.4,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": 4,
+   "mirrorPx": 6,
+   "differ": 769,
+   "limit": 1068,
+   "outline": 356,
+   "outlineLimit": 538,
+   "failed": []
+  },
+  "F21": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 4.8,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 8,
+    "elbow": 7,
+    "wrist": 6,
+    "hand": 7
+   },
+   "hem": 6,
+   "mirrorPx": 6,
+   "differ": 797,
+   "limit": 953,
+   "outline": 190,
+   "outlineLimit": 423,
+   "failed": [
+    "R9"
+   ]
+  },
+  "F22": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 11,
+    "elbow": 10,
+    "wrist": 9,
+    "hand": 10
+   },
+   "hem": 8,
+   "mirrorPx": 5,
+   "differ": 701,
+   "limit": 1054,
+   "outline": 80,
+   "outlineLimit": 374,
+   "failed": [
+    "R9"
+   ]
+  },
+  "F23": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 13,
+    "elbow": 12,
+    "wrist": 11,
+    "hand": 12
+   },
+   "hem": 6,
+   "mirrorPx": 5,
+   "differ": 673,
+   "limit": 1643,
+   "outline": 75,
+   "outlineLimit": 363,
+   "failed": []
+  },
+  "F24": {
+   "class": "V",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 15,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 6,
+   "mirrorPx": 10,
+   "differ": 872,
+   "limit": 1934,
+   "outline": 161,
+   "outlineLimit": 354,
+   "failed": []
+  },
+  "F30": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 19,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": 6,
+   "mirrorPx": 6,
+   "differ": 901,
+   "limit": 1096,
+   "outline": 494,
+   "outlineLimit": 566,
+   "failed": []
+  },
+  "F31": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 12.4,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": 6,
+   "mirrorPx": 8,
+   "differ": 942,
+   "limit": 1037,
+   "outline": 374,
+   "outlineLimit": 507,
+   "failed": []
+  },
+  "F32": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 7.8,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 11,
+    "elbow": 10,
+    "wrist": 9,
+    "hand": 10
+   },
+   "hem": 8,
+   "mirrorPx": 8,
+   "differ": 880,
+   "limit": 1143,
+   "outline": 174,
+   "outlineLimit": 463,
+   "failed": []
+  },
+  "F33": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 15,
+    "elbow": 14,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 8,
+   "mirrorPx": 8,
+   "differ": 941,
+   "limit": 1654,
+   "outline": 232,
+   "outlineLimit": 374,
+   "failed": []
+  },
+  "F34": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 15,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 6,
+   "mirrorPx": 2,
+   "differ": 750,
+   "limit": 1943,
+   "outline": 113,
+   "outlineLimit": 363,
+   "failed": []
+  },
+  "F40": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 22.6,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 7,
+    "elbow": 7,
+    "wrist": 7,
+    "hand": 7
+   },
+   "hem": 4,
+   "mirrorPx": 8,
+   "differ": 969,
+   "limit": 1118,
+   "outline": 662,
+   "outlineLimit": 588,
+   "failed": [
+    "R2"
+   ]
+  },
+  "F41": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 19,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 9,
+    "elbow": 8,
+    "wrist": 7,
+    "hand": 8
+   },
+   "hem": 6,
+   "mirrorPx": 6,
+   "differ": 977,
+   "limit": 1100,
+   "outline": 534,
+   "outlineLimit": 570,
+   "failed": []
+  },
+  "F42": {
+   "class": "straight",
+   "smallTurn": true,
+   "turnFound": 14,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 13,
+    "elbow": 12,
+    "wrist": 11,
+    "hand": 12
+   },
+   "hem": 8,
+   "mirrorPx": 8,
+   "differ": 1010,
+   "limit": 1803,
+   "outline": 250,
+   "outlineLimit": 523,
+   "failed": []
+  },
+  "F43": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 15,
+    "elbow": 14,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 10,
+   "mirrorPx": 5,
+   "differ": 687,
+   "limit": 1687,
+   "outline": 54,
+   "outlineLimit": 407,
+   "failed": []
+  },
+  "F44": {
+   "class": "straight",
+   "smallTurn": false,
+   "turnFound": 0,
+   "t": 0,
+   "degrees": 0,
+   "widths": {
+    "top": 17,
+    "elbow": 15,
+    "wrist": 13,
+    "hand": 14
+   },
+   "hem": 8,
+   "mirrorPx": 15,
+   "differ": 766,
+   "limit": 1987,
+   "outline": 78,
+   "outlineLimit": 407,
+   "failed": []
+  }
+ }
+}

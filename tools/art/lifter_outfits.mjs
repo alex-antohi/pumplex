@@ -2,7 +2,7 @@
  *
  *   node tools/art/lifter_outfits.mjs        (tools/art/lifter_looks.mjs runs it as its last step)
  *
- * Reads the body the lifter ships: assets/body/index/ (body.png, palette.png row 0) and adds to
+ * Reads the bodies tools/art/lifter_bodies.mjs made: assets/body/parts/ (body.png, palette.png row 0) and adds to
  * assets/body/lifter/ (so run lifter_looks.mjs first, or let it call this):
  *   outfit_<class>_top.png | _bottom.png | _shoes.png   one layer per piece, 5 x 10 cells of 104 x 128,
  *                                                       index colours like body.png: red = group,
@@ -16,16 +16,19 @@
  *
  * How a piece is found: the body's shirt, shorts and shoes are fixed colours of palette row 0 (the
  * ramps of tools/art_hd/characters.mjs: SHIRT, SHORTS, FEET), so every body pixel says which piece it
- * is and which tone. The soles are the other fixed colours in the foot rows (not the first and last
- * pixel of a row run: those were outline ink). A piece's rows are the ones with a lit pixel (tone 0-2:
- * the deepest tones also mark the outline), and the shirt's centre is the cell's (52). The trims are drawn with
+ * is and which tone. The soles are the other fixed colours in the foot rows. A piece's rows are the
+ * ones with a lit pixel (tone 0-2), and the shirt's centre is the cell's (52). The trims are drawn with
  * the rules tools/art_hd/characters.mjs always had (stripes, tape, plates, belts by distance from
  * the shape's edges), now on index pixels: the outfit follows any body whose shirt, shorts and
  * shoes keep those colours. ART_OUT=<folder> works on <folder>/assets instead of the repo's.
  *
- * Proof: the layers and the palette rebuild the class outfits that characters.mjs draws
- * (assets/outfits/<class>.png, a reference only, not shipped) pixel for pixel, in every cell.
- * No npm packages.
+ * Proof (the old drawing of characters.mjs is gone: it drew the OLD body shapes): from the body alone, in every cell and for
+ * every outfit: each layer pixel lies on a body pixel of its own piece (top on the shirt, bottom on the shorts, shoes on
+ * the shoes and soles); every cloth pixel of the body is covered by exactly one layer pixel; no pixel is in two layers; every
+ * (group, column) a layer uses has a colour in the outfit's palette row; the layers use only their own group and the trim.
+ * Then this tool WRITES the composed outfit sheets assets/outfits/<class>.png (the three pieces coloured through the
+ * palette rows, 5 x 10 cells, same names and size as before): the reference that test/palette_atlas_test.dart compares the app's
+ * colouring against. They are an output of this tool now, not of characters.mjs. No npm packages.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,7 +37,7 @@ import { png, decode } from '../moodboard/png.mjs';
 import { SKINS, HAIRS } from './lifter_looks_draw.mjs';
 
 const ROOT = process.env.ART_OUT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SRC = path.join(ROOT, 'assets/body/index'), OUT = path.join(ROOT, 'assets/body/lifter'), REF = path.join(ROOT, 'assets/outfits');
+const SRC = path.join(ROOT, 'assets/body/parts'), OUT = path.join(ROOT, 'assets/body/lifter'), REF = path.join(ROOT, 'assets/outfits');
 const COLS = 5, ROWS = 10, W = 104, H = 128;
 const fail = m => { console.error('FAIL: ' + m); process.exit(1); };
 
@@ -79,6 +82,14 @@ for (const [piece, ramp] of [[T, SHIRT], [B, SHORTS], [F, FEET]]) ramp.forEach((
   for (const rgb of toneOf.keys()) if (!have.has(rgb)) fail(`the body has no clothes colour ${rgb.toString(16)} (shirt, shorts or shoes changed: update SHIRT, SHORTS, FEET)`); }
 const SOLE_FROM = 116;                              // the foot rows: other fixed colours here are soles
 
+/* The piece of the body pixel at RGBA index i of body.png (0 = not cloth). */
+function pieceOfBody(i) {
+  if (!body.data[i + 3] || body.data[i] !== 0) return 0;
+  const rgb = fixedRgb(body.data[i + 1]), t = toneOf.get(rgb);
+  if (t) return t[0];
+  return Math.floor(i / 4 / body.width) % H >= SOLE_FROM && rgb !== INK ? X : 0;
+}
+
 /* One cell: piece and tone per pixel (0 = nothing). */
 function readCell(cx, cy) {
   const piece = new Uint8Array(W * H), tone = new Uint8Array(W * H);
@@ -88,11 +99,7 @@ function readCell(cx, cy) {
     const rgb = fixedRgb(body.data[i + 1]), k = y * W + x, t = toneOf.get(rgb);
     if (t) { piece[k] = t[0]; tone[k] = t[1]; } else if (y >= SOLE_FROM && rgb !== INK) piece[k] = X;
   }
-  // The first and last sole pixel of a row run were the body's outline ink (turned into the sole's colour):
-  // the body keeps them, the outfit leaves them out.
-  const ends = [];
-  for (let y = SOLE_FROM; y < H; y++) for (let x = 0; x < W; x++) if (piece[y * W + x] === X && (x === 0 || x === W - 1 || piece[y * W + x - 1] !== X || piece[y * W + x + 1] !== X)) ends.push(y * W + x);
-  for (const k of ends) piece[k] = 0;
+  // (the bodies of lifter_bodies.mjs outline the soles with real ink: no sole pixel is an outline, every one is outfit)
   return { piece, tone, cx, cy };
 }
 
@@ -214,33 +221,42 @@ rows.push(...clothesRows());
 const PW = Math.max(...rows.map(r => r.length));
 fs.writeFileSync(path.join(OUT, 'palette.png'), png(PW, rows.length, (x, y) => { const c = rows[y][x]; return c ? [c[0], c[1], c[2], 255] : [0, 0, 0, 0]; }));
 
-/* ---------- proof: the files rebuild the outfits characters.mjs draws ---------- */
+/* ---------- proof from the body alone, then the reference sheets ---------- */
 const P = read(OUT, 'palette.png');
 const L = {}; for (const key of Object.keys(layers)) L[key] = read(OUT, `outfit_${key}.png`);
+const OWN = { top: G.top, bottom: G.bottom, shoes: G.shoes };
+fs.mkdirSync(REF, { recursive: true });
 let checked = 0, pixels = 0;
 for (const id of IDS) {
-  const ref = read(REF, `${id}.png`);
-  if (ref.width !== COLS * W || ref.height !== ROWS * H) fail(`${id}.png reference has the wrong size`);
-  const mine = new Uint8Array(ref.data.length);
+  const mine = new Uint8Array(COLS * W * ROWS * H * 4);
   for (const pc of PIECES) {
     const im = L[`${id}_${pc}`];
+    if (im.width !== COLS * W || im.height !== ROWS * H) fail(`${id}_${pc}: wrong size`);
     for (let i = 0; i < im.data.length; i += 4) {
       if (!im.data[i + 3]) continue;
-      if (mine[i + 3]) fail(`${id}: pixel ${(i / 4) % im.width},${Math.floor(i / 4 / im.width)} is in two pieces`);
-      const q = (rowOf(im.data[i], id) * P.width + im.data[i + 1]) * 4;
-      if (!P.data[q + 3]) fail(`${id}_${pc}: group ${im.data[i]} column ${im.data[i + 1]} has no colour`);
+      const x = (i / 4) % im.width, y = Math.floor(i / 4 / im.width), cell = `cell ${Math.floor(x / W)},${Math.floor(y / H)} px ${x % W},${y % H}`;
+      const g = im.data[i], c = im.data[i + 1];
+      if (g !== OWN[pc] && g !== G.trim) fail(`${id}_${pc}: group ${g} is not its own group or the trim (${cell})`);
+      if (mine[i + 3]) fail(`${id}: a pixel is in two pieces (${cell})`);
+      const q = (rowOf(g, id) * P.width + c) * 4;
+      if (c >= P.width || !P.data[q + 3]) fail(`${id}_${pc}: group ${g} column ${c} has no colour in its palette row (${cell})`);
+      // the body pixel under it: the right piece
+      const bi = i, bpiece = pieceOfBody(bi);
+      if (!(pc === 'top' ? bpiece === T : pc === 'bottom' ? bpiece === B : bpiece === F || bpiece === X)) fail(`${id}_${pc}: pixel on the wrong body pixel (${cell})`);
       mine[i] = P.data[q]; mine[i + 1] = P.data[q + 1]; mine[i + 2] = P.data[q + 2]; mine[i + 3] = 255;
     }
   }
-  for (let i = 0; i < ref.data.length; i += 4) {
-    const a = ref.data[i + 3] ? 255 : 0;
-    const same = a === mine[i + 3] && (!a || (ref.data[i] === mine[i] && ref.data[i + 1] === mine[i + 1] && ref.data[i + 2] === mine[i + 2]));
-    if (!same) { const x = (i / 4) % ref.width, y = Math.floor(i / 4 / ref.width); fail(`${id}: pixel ${x},${y} (cell ${Math.floor(x / W)},${Math.floor(y / H)}) is ${[...mine.slice(i, i + 4)]} in the layers, ${[...ref.data.slice(i, i + 4)]} in the reference`); }
-    if (a) pixels++;
+  // every cloth pixel of the body is covered, nothing else is
+  let n = 0;
+  for (let i = 0; i < body.data.length; i += 4) {
+    const cloth = pieceOfBody(i) !== 0;
+    if (cloth !== !!mine[i + 3]) { const x = (i / 4) % body.width, y = Math.floor(i / 4 / body.width); fail(`${id}: body pixel ${x % W},${y % H} of cell ${Math.floor(x / W)},${Math.floor(y / H)} is ${cloth ? 'cloth but not covered' : 'not cloth but covered'}`); }
+    if (cloth) n++;
   }
-  checked++;
+  fs.writeFileSync(path.join(REF, `${id}.png`), png(COLS * W, ROWS * H, (x, y) => { const i = (y * COLS * W + x) * 4; return [mine[i], mine[i + 1], mine[i + 2], mine[i + 3]]; }));
+  pixels += n; checked++;
 }
 const kb = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(1);
 const list = fs.readdirSync(OUT).filter(f => f.startsWith('outfit_')).sort();
 console.log(`assets/body/lifter: ${list.length} outfit layers, ${list.reduce((s, f) => s + +kb(f), 0).toFixed(0)} KB; palette ${PW}x${rows.length} (rows ${baseRow}-${rows.length - 1}: top, bottom, shoes, trim x ${IDS.join(', ')})`);
-console.log(`OK: ${checked} outfits rebuild characters.mjs's drawing pixel for pixel (${pixels} pixels)`);
+console.log(`OK: ${checked} outfits: every layer pixel on its own body piece, every cloth pixel covered once (${pixels} cloth pixels in all), palette rows complete, groups valid; reference sheets written to assets/outfits/`);

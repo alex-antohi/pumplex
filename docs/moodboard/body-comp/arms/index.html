@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Arms trial: M30 and F30 (preview)</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:18px;margin:0 0 4px} h2{font-size:16px;margin:0 0 6px}
+.note{color:#b9afc9;max-width:980px;margin:0 0 12px}
+.body{border-top:1px solid #4a3f66;padding:12px 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0} figcaption{font-size:12px;color:#b9afc9;margin-top:3px;max-width:830px}
+canvas{background:#e8e0f0;image-rendering:pixelated;display:block}
+.num{color:#ffd54d;font-weight:600} pre{margin:6px 0 0;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;max-width:980px}
+</style></head><body>
+<h1>Arms trial on two bodies: M30 and F30 (fat 3, muscle 0)</h1>
+<p class="note">Preview only. Skin "light", no hair, no outfit, 8x. (a) today's art; (b) the new rest pose, built from parts: the torso owns its whole belly outline, the arm is a clean arm shape turned out just enough to sit against the belly; the small picture marks the pixels that changed (bright) over a faded body; (c) the torso with its full belly, and the clean arm (the arm is shown straight, the way it is stored; the yellow dot is the shoulder pivot); (d) both arms raised 90 degrees at the shoulders, joined by a rounded skin cap. After the owner's fixes each of (b) and (d) also has a "BEFORE FIXES" picture next to it. The rule and the numbers are in NOTES.md.</p>
+<div id="out">loading...</div>
+<script>
+const CW = 104, CH = 128, MX = 28, AW = CW + 2 * MX, S = 8, SKIN_ROW = 3; // palette row 3 = skin "light"
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot load ' + u)); i.src = u; });
+const pix = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    const [json, jsonB, atI, atBI, todayI, palI] = await Promise.all([fetch('out/arms.json').then((r) => r.json()), fetch('out/arms_before.json').then((r) => r.json()), loadImg('out/arms.png'), loadImg('out/arms_before.png'), loadImg('../grid/today/body.png'), loadImg('../grid/today/palette.png')]);
+    const at = pix(atI), atB = pix(atBI), td = pix(todayI), pal = pix(palI);
+    const rgb = (g, c) => { const i = ((g === 0 ? 0 : SKIN_ROW) * pal.width + c) * 4; return [pal.data[i], pal.data[i + 1], pal.data[i + 2]]; };
+    const BODY = { M30: { cx: 3, cy: 0 }, F30: { cx: 3, cy: 5 } };
+    out.textContent = ''; let drawn = 0;
+    const mk = (w, h, s) => { const c = document.createElement('canvas'); c.width = w * s; c.height = h * s; return c; };
+    const px = (ctx, x, y, col, s, a = 1) => { ctx.fillStyle = a < 1 ? `rgba(${col[0]},${col[1]},${col[2]},${a})` : `rgb(${col[0]},${col[1]},${col[2]})`; ctx.fillRect(x * s, y * s, s, s); };
+    const fig = (row, c, text) => { const f = document.createElement('figure'); f.appendChild(c); const cap = document.createElement('figcaption'); cap.innerHTML = text; f.appendChild(cap); row.appendChild(f); c.dataset.drawn = 1; drawn++; };
+    const atCell = (r, col, x, y, src = at) => { const X = col * AW + MX + x, Y = r * CH + y; if (X < col * AW || X >= (col + 1) * AW || y < 0 || y >= CH) return null; const i = (Y * src.width + X) * 4; return src.data[i + 3] ? [src.data[i], src.data[i + 1]] : null; };
+    const todayAt = (b, x, y) => { const i = ((b.cy * CH + y) * td.width + b.cx * CW + x) * 4; return td.data[i + 3] ? [td.data[i], td.data[i + 1]] : null; };
+    // view col: 0 rest, 1 raised, 2 torso, 3 arms. x0..x1 = body columns shown (raised needs the margin)
+    const view = (r, col, x0, x1, s, extra, src = at) => { const c = mk(x1 - x0, CH, s), x = c.getContext('2d'); for (let y = 0; y < CH; y++) for (let X = x0; X < x1; X++) { const p = atCell(r, col, X, y, src); if (p) px(x, X - x0, y, rgb(p[0], p[1]), s); } if (extra) extra(x, x0, s); return c; };
+    ['M30', 'F30'].forEach((name, r) => {
+      const b = BODY[name], R = json.bodies[name], div = document.createElement('div'); div.className = 'body'; div.dataset.body = name;
+      div.innerHTML = `<h2>${name} (${name[0] === 'M' ? 'male' : 'female'}, fat 3, muscle 0)</h2>`;
+      const row = document.createElement('div'); row.className = 'row';
+      // (a) today
+      const ca = mk(CW, CH, S), xa = ca.getContext('2d'); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const p = todayAt(b, x, y); if (p) px(xa, x, y, rgb(p[0], p[1]), S); }
+      fig(row, ca, '(a) TODAY');
+      // (b) new rest + diff count (counted here from the pictures, not taken from the json)
+      let diff = 0; const dk = [];
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const p = atCell(r, 0, x, y), q = todayAt(b, x, y); const same = (!p && !q) || (p && q && p[0] === q[0] && p[1] === q[1]); if (!same) { diff++; dk.push([x, y]); } }
+      const cb = view(r, 0, 0, CW, S);
+      fig(row, cb, `(b) NEW REST: <span class="num">${diff} px differ from today</span> (json says ${R.pxDiffer})`);
+      fig(row, view(r, 0, 0, CW, S, null, atB), `(b) BEFORE FIXES: ${jsonB.bodies[name].pxDiffer} px differ from today`);
+      // small diff view
+      const cd = mk(CW, CH, 3), xd = cd.getContext('2d');
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const p = todayAt(b, x, y); if (p) px(xd, x, y, rgb(p[0], p[1]), 3, 0.28); }
+      for (const [x, y] of dk) px(xd, x, y, [255, 40, 200], 3);
+      fig(row, cd, 'changed pixels (magenta) over a faded today');
+      // (c) torso and arm, pulled apart
+      fig(row, view(r, 2, 0, CW, S), '(c) TORSO with its full belly: today\'s shirt edge kept, closed by a 1 px ink ring (the ring is hidden under the arm in today\'s art)');
+      fig(row, view(r, 3, 0, CW, S, (x, x0, s) => { for (const px0 of [R.pivot[0], 103 - R.pivot[0]]) { x.fillStyle = '#ffe14d'; x.strokeStyle = '#000'; x.beginPath(); x.arc((px0 + 0.5) * s, (R.pivot[1] + 0.5) * s, 5, 0, 7); x.fill(); x.stroke(); } }), `(c) the CLEAN ARM, as stored (straight), left and right. Skin ${R.armSkinWidth.shoulder} px at the shoulder (today ${R.armSkinWidth.today}), tapering to ${R.armSkinWidth.fore[1]} at the wrist`);
+      // (d) arms raised
+      fig(row, view(r, 1, -MX, CW + MX, S), '(d) ARMS RAISED 90 degrees about the shoulder pivots: the belly\'s own outline and the clean arm. NEW: joined to the shoulder by a rounded skin cap with a closed ink outline.');
+      fig(row, view(r, 1, -MX, CW + MX, S, null, atB), '(d) BEFORE FIXES: arms raised, hard shoulder join');
+      div.appendChild(row);
+      const pre = document.createElement('pre');
+      pre.textContent = `rest pose: shoulder turned out ${R.angleShoulderDeg} degrees (row shear ${R.tanShoulder} px per row), the forearm starts plumb at the elbow, then turns in to hug the belly and the shorts (at most 1 px per 2 rows), so there is no gap. Torso and shorts made symmetric (side kept: ${R.symmetry.torso.chosen}). Shorts hem widened by ${R.hem.widenedBy} px over the last 12 rows (thigh edge at x ${R.hem.thighLeftEdge}). ` +
+        `px differ by region: shoulder rows 34-45: ${R.pxDifferByRegion.shoulderRows34to45}, upper arm 46-58: ${R.pxDifferByRegion.upperArm46to58}, forearm 59-75: ${R.pxDifferByRegion.fore59to75}, hand 76-86: ${R.pxDifferByRegion.hand76to86}, other: ${R.pxDifferByRegion.other}. ` +
+        `Arm pixels over the torso: ${R.armOverTorsoPx}. Torso ring pixels: ${R.ringPx}. Open torso edge pixels: ${R.torsoOutlineClosed}.`;
+      div.appendChild(pre); out.appendChild(div);
+    });
+    document.title += ` - ${drawn} canvases drawn`;
+  } catch (e) { out.textContent = 'Error: ' + e.message; console.error(e); }
+})();
+</script></body></html>

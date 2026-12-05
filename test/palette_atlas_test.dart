@@ -110,11 +110,11 @@ void main() {
     });
   });
 
-  testWidgets('every outfit looks as its drawing (tools/art_hd/characters.mjs): the three pieces, pixel for pixel (D203)', (t) async {
+  testWidgets('every outfit looks as its reference sheet (tools/art/lifter_outfits.mjs writes it): the three pieces, pixel for pixel (D203)', (t) async {
     await t.runAsync(() async {
       final (pal, palPx) = await _file(paletteAsset);
       for (final o in outfitIds) {
-        final (ref, refPx) = await _file('assets/outfits/$o.png'); // the drawn reference, not shipped
+        final (ref, refPx) = await _file('assets/outfits/$o.png'); // the reference sheet of lifter_outfits.mjs, not shipped
         final drawn = Uint8List(refPx.length);
         for (final p in outfitPieces) {
           final (_, idx) = await _file(_asset(outfitImage(o, p)));

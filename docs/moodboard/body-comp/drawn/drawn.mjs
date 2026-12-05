@@ -2,8 +2,9 @@
  *
  *   node docs/moodboard/body-comp/drawn/drawn.mjs
  *
- * Reads the pixel grids in sprites.mjs (drawn by hand, see draft.mjs) and today's head and neck from
- * assets/body/lifter/body.png. Writes into drawn/out/ (nothing in assets/, lib/, test/ or tools/ is touched):
+ * Reads the pixel grids in sprites.mjs (drawn by hand, see draft.mjs) and the head and neck from
+ * heads.mjs (rules on the male head cells of assets/body/lifter/body.png: female narrower, more muscle wider, fat 4 + muscle 0
+ * a thicker neck; head_layers.mjs repairs the hair and face layers to fit). Writes into drawn/out/ (nothing in assets/, lib/, test/ or tools/ is touched):
  *   body.png      520 x 1280 index atlas, same format as assets/body/lifter/body.png, only the 10 drawn cells filled
  *   exploded.png  each drawn body with its parts pulled apart (index colours), one 208 x 176 frame per body
  *   pose_base.png / pose_arms.png  pose frames (160 x 176), arms on their own layer so hair can go between
@@ -24,6 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { png, decode } from '../../../../tools/moodboard/png.mjs';
 import { ARMS, LEGS, BODIES, PIVOT_ROWS } from './sprites.mjs';
+import { headPixelsFor, LIP_COL, BLUSH_COL, LIP_HEX, BLUSH_HEX } from './heads.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..', '..', '..');
@@ -54,19 +56,8 @@ function mirrorKeepLight(g) {
 /* relight: same shape, tones of each row reversed */
 const relit = (g) => g.map((row) => { const t = row.filter(isTone).reverse(); let k = 0; return row.map((ch) => (isTone(ch) ? t[k++] : ch)); });
 
-/* ---------- today's head and neck (bald), so hair and beards fit ---------- */
-const today = decode(fs.readFileSync(path.join(ROOT, 'assets/body/lifter/body.png')));
-function headPixels(cx, cy) {
-  const out = [], at = (x, y) => ((cy * CH + y) * today.w + cx * CW + x) * 4;
-  let nl = CW, nr = -1;
-  for (let x = 0; x < CW; x++) if (today.data[at(x, 31) + 3]) { nl = Math.min(nl, x); nr = x; }
-  for (let y = 0; y <= 33; y++) for (let x = 0; x < CW; x++) {
-    const i = at(x, y); if (!today.data[i + 3]) continue;
-    if (y >= 32 && (x < nl || x > nr || today.data[i] !== 1)) continue;   // rows 32-33: only the neck's skin
-    out.push([x, y, (today.data[i] << 8) | today.data[i + 1]]);
-  }
-  return out;
-}
+/* ---------- the head and neck (bald), so hair and beards fit: rules and data in heads.mjs ---------- */
+const headPixels = headPixelsFor;   // (body key) -> [x, y, code] of the head, neck and the neck's skin in the collar
 
 /* ---------- a body as a list of parts ---------- */
 const ORDER = { thigh: 1, shin: 1.1, shoe: 1.2, shorts: 2, torso: 3, head: 4, cap: 4.5, upper: 5, fore: 6, hand: 7 };
@@ -135,7 +126,7 @@ export function render(key, pose, W, H, ox, oy, opts = {}) {
     }
   }
   // head in front of the torso, behind the arms: draw it, then redraw the arm parts that sit in front of it
-  const head = headPixels(...b.cell);
+  const head = headPixels(key);
   const front = new Set(list.filter(([p]) => p.order > ORDER.head).map(([, i]) => i));
   for (const [x, y, cd] of head) { const X = x + ox, Y = y + oy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const k = Y * W + X; if (owner[k] >= 0 && front.has(owner[k])) continue; owner[k] = headAt; codeA[k] = cd; turned[k] = 0; }
   // clean-up
@@ -192,8 +183,23 @@ function checks(r, W, H) {
 }
 
 /* ---------- build ---------- */
+/* out/palette.png = assets palette + the fixed colours the heads need (lips, blush) in new columns of row 0 */
+function writePalette() {
+  const pal = decode(fs.readFileSync(path.join(ROOT, 'assets/body/lifter/palette.png')));
+  const need = Math.max(LIP_COL, BLUSH_COL) + 1;
+  let free = []; for (let x = 0; x < pal.w; x++) if (!pal.data[x * 4 + 3]) free.push(x);
+  if (pal.w > need - 1 && !(free.includes(LIP_COL) && free.includes(BLUSH_COL))) throw new Error('LIP_COL / BLUSH_COL are not free columns of the assets palette');
+  const W = Math.max(pal.w, need), hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const extra = { [LIP_COL]: hex(LIP_HEX), [BLUSH_COL]: hex(BLUSH_HEX) };
+  fs.writeFileSync(path.join(OUT, 'palette.png'), png(W, pal.h, (x, y) => {
+    if (x < pal.w) { const i = (y * pal.w + x) * 4; return [pal.data[i], pal.data[i + 1], pal.data[i + 2], pal.data[i + 3]]; }
+    return y === 0 && extra[x] ? [...extra[x], 255] : [0, 0, 0, 0];
+  }));
+}
+
 function main() {
   fs.mkdirSync(OUT, { recursive: true });
+  writePalette();
   const AW = 5 * CW, AH = 10 * CH, atlas = new Int32Array(AW * AH).fill(-1), info = {};
   for (const key of Object.keys(BODIES)) {
     const r = render(key, {}, CW, CH, 0, 0), [cx, cy] = r.b.cell;
@@ -219,7 +225,7 @@ function main() {
       const [dx, dy] = off(p); draw(p.g, p.x0 + dx, p.y0 + dy);
       if (p.kind !== 'torso' && p.kind !== 'shorts') piv.push([p.px + dx + EX, p.py + dy + EY, p.kind]);
     }
-    for (const [x, y, cd] of headPixels(...b.cell)) { const X = x + EX, Y = y - 10 + EY; if (Y >= 0) ex[Y * EW * keys.length + i * EW + X] = cd; }
+    for (const [x, y, cd] of headPixels(key)) { const X = x + EX, Y = y - 10 + EY; if (Y >= 0) ex[Y * EW * keys.length + i * EW + X] = cd; }
     exInfo[key] = piv;
   });
   fs.writeFileSync(path.join(OUT, 'exploded.png'), png(EW * keys.length, EH, enc(ex, EW * keys.length)));

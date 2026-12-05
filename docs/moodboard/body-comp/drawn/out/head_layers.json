@@ -1,0 +1,1985 @@
+{
+ "heads": {
+  "M00": {
+   "cell": [
+    0,
+    0
+   ],
+   "sex": "M",
+   "narrow": 0,
+   "widen": 0,
+   "neck": 0,
+   "short": 0
+  },
+  "M04": {
+   "cell": [
+    0,
+    4
+   ],
+   "sex": "M",
+   "narrow": 0,
+   "widen": 0,
+   "neck": 0,
+   "short": 0
+  },
+  "M40": {
+   "cell": [
+    4,
+    0
+   ],
+   "sex": "M",
+   "narrow": 0,
+   "widen": 0,
+   "neck": 1,
+   "short": 0
+  },
+  "M44": {
+   "cell": [
+    4,
+    4
+   ],
+   "sex": "M",
+   "narrow": 0,
+   "widen": 0,
+   "neck": 0,
+   "short": 0
+  },
+  "F00": {
+   "cell": [
+    0,
+    5
+   ],
+   "sex": "F",
+   "narrow": 1,
+   "widen": 0,
+   "neck": 0,
+   "short": 1
+  },
+  "F04": {
+   "cell": [
+    0,
+    9
+   ],
+   "sex": "F",
+   "narrow": 1,
+   "widen": 0,
+   "neck": 0,
+   "short": 1
+  },
+  "F40": {
+   "cell": [
+    4,
+    5
+   ],
+   "sex": "F",
+   "narrow": 1,
+   "widen": 0,
+   "neck": 1,
+   "short": 1
+  },
+  "F44": {
+   "cell": [
+    4,
+    9
+   ],
+   "sex": "F",
+   "narrow": 1,
+   "widen": 0,
+   "neck": 0,
+   "short": 1
+  }
+ },
+ "lipCol": 28,
+ "blushCol": 29,
+ "checks": {
+  "symmetry": {
+   "M00": 0,
+   "M04": 0,
+   "M40": 0,
+   "M44": 0,
+   "F00": 0,
+   "F04": 0,
+   "F40": 0,
+   "F44": 0
+  },
+  "closedOutline": {
+   "M00": {
+    "openSkin": 0,
+    "at": []
+   },
+   "M04": {
+    "openSkin": 0,
+    "at": []
+   },
+   "M40": {
+    "openSkin": 0,
+    "at": []
+   },
+   "M44": {
+    "openSkin": 0,
+    "at": []
+   },
+   "F00": {
+    "openSkin": 0,
+    "at": []
+   },
+   "F04": {
+    "openSkin": 0,
+    "at": []
+   },
+   "F40": {
+    "openSkin": 0,
+    "at": []
+   },
+   "F44": {
+    "openSkin": 0,
+    "at": []
+   }
+  },
+  "widths": {
+   "M00": {
+    "head": 24,
+    "jowl": 24,
+    "topRow": 4,
+    "rows": 26,
+    "neck30": 16,
+    "neck31": 16
+   },
+   "M04": {
+    "head": 24,
+    "jowl": 24,
+    "topRow": 4,
+    "rows": 26,
+    "neck30": 26,
+    "neck31": 30
+   },
+   "M40": {
+    "head": 24,
+    "jowl": 28,
+    "topRow": 4,
+    "rows": 26,
+    "neck30": 24,
+    "neck31": 24
+   },
+   "M44": {
+    "head": 24,
+    "jowl": 28,
+    "topRow": 4,
+    "rows": 26,
+    "neck30": 30,
+    "neck31": 34
+   },
+   "F00": {
+    "head": 20,
+    "jowl": 20,
+    "topRow": 6,
+    "rows": 24,
+    "neck30": 12,
+    "neck31": 12
+   },
+   "F04": {
+    "head": 20,
+    "jowl": 20,
+    "topRow": 6,
+    "rows": 24,
+    "neck30": 22,
+    "neck31": 26
+   },
+   "F40": {
+    "head": 20,
+    "jowl": 24,
+    "topRow": 6,
+    "rows": 24,
+    "neck30": 20,
+    "neck31": 20
+   },
+   "F44": {
+    "head": 20,
+    "jowl": 24,
+    "topRow": 6,
+    "rows": 24,
+    "neck30": 26,
+    "neck31": 30
+   }
+  },
+  "margins": {
+   "40": {
+    "min": 4,
+    "row": 11
+   },
+   "44": {
+    "min": 4,
+    "row": 11
+   },
+   "00": {
+    "min": 4,
+    "row": 11
+   },
+   "04": {
+    "min": 4,
+    "row": 11
+   }
+  },
+  "fit": {
+   "hair_afro": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "hair_bun": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "hair_buzz": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "hair_crop": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "hair_long": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 12
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 26,
+     "rows26to29": 22,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 26,
+     "rows26to29": 20,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 26,
+     "rows26to29": 18,
+     "rows30to33": 10
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 26,
+     "rows26to29": 24,
+     "rows30to33": 0
+    }
+   },
+   "hair_long_back": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "hair_mohawk": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "hair_pigtails": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 34,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 34,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 29,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 33,
+     "rows30to33": 0
+    }
+   },
+   "hair_spikes": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 28,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "face_full": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 22,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 16,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 20,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 16,
+     "rows30to33": 0
+    }
+   },
+   "face_goatee": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 32,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 32,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 28,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 32,
+     "rows30to33": 0
+    }
+   },
+   "face_long": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 22,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 16,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 20,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 16,
+     "rows30to33": 0
+    }
+   },
+   "face_moustache": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 36,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 32,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 25,
+     "rows26to29": 36,
+     "rows30to33": 0
+    }
+   },
+   "face_stubble": {
+    "M00": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M04": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "M40": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 22
+    },
+    "M44": {
+     "above20": 0,
+     "rows20to25": 0,
+     "rows26to29": 0,
+     "rows30to33": 0
+    },
+    "F00": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 22,
+     "rows30to33": 0
+    },
+    "F04": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 16,
+     "rows30to33": 0
+    },
+    "F40": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 20,
+     "rows30to33": 20
+    },
+    "F44": {
+     "above20": 0,
+     "rows20to25": 16,
+     "rows26to29": 16,
+     "rows30to33": 0
+    }
+   }
+  },
+  "overhang": {
+   "face_full": {
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_goatee": {
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_long": {
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_moustache": {
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_stubble": {
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   }
+  },
+  "bald": {
+   "hair_afro": {
+    "M00": {
+     "before": 66,
+     "after": 66,
+     "expectedFromOps": 66
+    },
+    "M04": {
+     "before": 66,
+     "after": 66,
+     "expectedFromOps": 66
+    },
+    "M40": {
+     "before": 66,
+     "after": 66,
+     "expectedFromOps": 66
+    },
+    "M44": {
+     "before": 66,
+     "after": 66,
+     "expectedFromOps": 66
+    },
+    "F00": {
+     "before": 66,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "F04": {
+     "before": 66,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "F40": {
+     "before": 66,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "F44": {
+     "before": 66,
+     "after": 54,
+     "expectedFromOps": 54
+    }
+   },
+   "hair_bun": {
+    "M00": {
+     "before": 78,
+     "after": 78,
+     "expectedFromOps": 78
+    },
+    "M04": {
+     "before": 78,
+     "after": 78,
+     "expectedFromOps": 78
+    },
+    "M40": {
+     "before": 84,
+     "after": 84,
+     "expectedFromOps": 84
+    },
+    "M44": {
+     "before": 84,
+     "after": 84,
+     "expectedFromOps": 84
+    },
+    "F00": {
+     "before": 78,
+     "after": 48,
+     "expectedFromOps": 48
+    },
+    "F04": {
+     "before": 78,
+     "after": 48,
+     "expectedFromOps": 48
+    },
+    "F40": {
+     "before": 84,
+     "after": 52,
+     "expectedFromOps": 52
+    },
+    "F44": {
+     "before": 84,
+     "after": 52,
+     "expectedFromOps": 52
+    }
+   },
+   "hair_buzz": {
+    "M00": {
+     "before": 64,
+     "after": 64,
+     "expectedFromOps": 64
+    },
+    "M04": {
+     "before": 64,
+     "after": 64,
+     "expectedFromOps": 64
+    },
+    "M40": {
+     "before": 70,
+     "after": 70,
+     "expectedFromOps": 70
+    },
+    "M44": {
+     "before": 70,
+     "after": 70,
+     "expectedFromOps": 70
+    },
+    "F00": {
+     "before": 64,
+     "after": 48,
+     "expectedFromOps": 48
+    },
+    "F04": {
+     "before": 64,
+     "after": 48,
+     "expectedFromOps": 48
+    },
+    "F40": {
+     "before": 70,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "F44": {
+     "before": 70,
+     "after": 54,
+     "expectedFromOps": 54
+    }
+   },
+   "hair_crop": {
+    "M00": {
+     "before": 54,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "M04": {
+     "before": 54,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "M40": {
+     "before": 58,
+     "after": 58,
+     "expectedFromOps": 58
+    },
+    "M44": {
+     "before": 58,
+     "after": 58,
+     "expectedFromOps": 58
+    },
+    "F00": {
+     "before": 54,
+     "after": 42,
+     "expectedFromOps": 42
+    },
+    "F04": {
+     "before": 54,
+     "after": 42,
+     "expectedFromOps": 42
+    },
+    "F40": {
+     "before": 58,
+     "after": 46,
+     "expectedFromOps": 46
+    },
+    "F44": {
+     "before": 58,
+     "after": 46,
+     "expectedFromOps": 46
+    }
+   },
+   "hair_long": {
+    "M00": {
+     "before": 24,
+     "after": 24,
+     "expectedFromOps": 24
+    },
+    "M04": {
+     "before": 24,
+     "after": 24,
+     "expectedFromOps": 24
+    },
+    "M40": {
+     "before": 24,
+     "after": 24,
+     "expectedFromOps": 24
+    },
+    "M44": {
+     "before": 24,
+     "after": 24,
+     "expectedFromOps": 24
+    },
+    "F00": {
+     "before": 24,
+     "after": 22,
+     "expectedFromOps": 22
+    },
+    "F04": {
+     "before": 24,
+     "after": 22,
+     "expectedFromOps": 22
+    },
+    "F40": {
+     "before": 24,
+     "after": 22,
+     "expectedFromOps": 22
+    },
+    "F44": {
+     "before": 24,
+     "after": 22,
+     "expectedFromOps": 22
+    }
+   },
+   "hair_mohawk": {
+    "M00": {
+     "before": 100,
+     "after": 100,
+     "expectedFromOps": 100
+    },
+    "M04": {
+     "before": 100,
+     "after": 100,
+     "expectedFromOps": 100
+    },
+    "M40": {
+     "before": 108,
+     "after": 108,
+     "expectedFromOps": 108
+    },
+    "M44": {
+     "before": 108,
+     "after": 108,
+     "expectedFromOps": 108
+    },
+    "F00": {
+     "before": 100,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "F04": {
+     "before": 100,
+     "after": 54,
+     "expectedFromOps": 54
+    },
+    "F40": {
+     "before": 108,
+     "after": 58,
+     "expectedFromOps": 58
+    },
+    "F44": {
+     "before": 108,
+     "after": 58,
+     "expectedFromOps": 58
+    }
+   },
+   "hair_pigtails": {
+    "M00": {
+     "before": 76,
+     "after": 76,
+     "expectedFromOps": 76
+    },
+    "M04": {
+     "before": 76,
+     "after": 76,
+     "expectedFromOps": 76
+    },
+    "M40": {
+     "before": 84,
+     "after": 84,
+     "expectedFromOps": 84
+    },
+    "M44": {
+     "before": 84,
+     "after": 84,
+     "expectedFromOps": 84
+    },
+    "F00": {
+     "before": 76,
+     "after": 46,
+     "expectedFromOps": 46
+    },
+    "F04": {
+     "before": 76,
+     "after": 46,
+     "expectedFromOps": 46
+    },
+    "F40": {
+     "before": 84,
+     "after": 52,
+     "expectedFromOps": 52
+    },
+    "F44": {
+     "before": 84,
+     "after": 52,
+     "expectedFromOps": 52
+    }
+   },
+   "hair_spikes": {
+    "M00": {
+     "before": 70,
+     "after": 70,
+     "expectedFromOps": 70
+    },
+    "M04": {
+     "before": 70,
+     "after": 70,
+     "expectedFromOps": 70
+    },
+    "M40": {
+     "before": 73,
+     "after": 73,
+     "expectedFromOps": 73
+    },
+    "M44": {
+     "before": 73,
+     "after": 73,
+     "expectedFromOps": 73
+    },
+    "F00": {
+     "before": 70,
+     "after": 47,
+     "expectedFromOps": 47
+    },
+    "F04": {
+     "before": 70,
+     "after": 47,
+     "expectedFromOps": 47
+    },
+    "F40": {
+     "before": 73,
+     "after": 50,
+     "expectedFromOps": 50
+    },
+    "F44": {
+     "before": 73,
+     "after": 50,
+     "expectedFromOps": 50
+    }
+   }
+  },
+  "dropped": {
+   "hair_afro": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_bun": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_buzz": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_crop": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_long": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_long_back": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_mohawk": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_pigtails": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_spikes": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_full": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_goatee": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_long": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_moustache": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_stubble": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   }
+  },
+  "lostByRowOp": {
+   "hair_afro": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 58,
+    "F04": 58,
+    "F40": 62,
+    "F44": 62
+   },
+   "hair_bun": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 30,
+    "F04": 30,
+    "F40": 32,
+    "F44": 32
+   },
+   "hair_buzz": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 32,
+    "F04": 32,
+    "F40": 32,
+    "F44": 32
+   },
+   "hair_crop": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 36,
+    "F04": 36,
+    "F40": 40,
+    "F44": 40
+   },
+   "hair_long": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 58,
+    "F04": 58,
+    "F40": 62,
+    "F44": 62
+   },
+   "hair_long_back": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 2,
+    "F04": 2,
+    "F40": 2,
+    "F44": 2
+   },
+   "hair_mohawk": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 10,
+    "F04": 10,
+    "F40": 6,
+    "F44": 6
+   },
+   "hair_pigtails": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 53,
+    "F04": 53,
+    "F40": 55,
+    "F44": 55
+   },
+   "hair_spikes": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 40,
+    "F04": 40,
+    "F40": 42,
+    "F44": 42
+   },
+   "face_full": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_goatee": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_long": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_moustache": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_stubble": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   }
+  },
+  "clipped": {
+   "hair_afro": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_bun": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_buzz": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_crop": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_long": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_long_back": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_mohawk": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_pigtails": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "hair_spikes": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_full": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 10,
+    "F04": 10,
+    "F40": 8,
+    "F44": 10
+   },
+   "face_goatee": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_long": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 10,
+    "F04": 10,
+    "F40": 8,
+    "F44": 10
+   },
+   "face_moustache": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 0,
+    "F04": 0,
+    "F40": 0,
+    "F44": 0
+   },
+   "face_stubble": {
+    "M00": 0,
+    "M04": 0,
+    "M40": 0,
+    "M44": 0,
+    "F00": 10,
+    "F04": 10,
+    "F40": 8,
+    "F44": 10
+   }
+  },
+  "built": {
+   "M00": {
+    "op": "none",
+    "neck": 0,
+    "short": 0,
+    "dropped": 0,
+    "jawInked": 0
+   },
+   "M04": {
+    "op": "none",
+    "neck": 0,
+    "short": 0,
+    "dropped": 0,
+    "jawInked": 0
+   },
+   "M40": {
+    "op": "none",
+    "neck": 1,
+    "short": 0,
+    "dropped": 0,
+    "jawInked": 0
+   },
+   "M44": {
+    "op": "none",
+    "neck": 0,
+    "short": 0,
+    "dropped": 0,
+    "jawInked": 0
+   },
+   "F00": {
+    "op": "narrow",
+    "neck": 0,
+    "short": 1,
+    "dropped": 0,
+    "jawInked": 6
+   },
+   "F04": {
+    "op": "narrow",
+    "neck": 0,
+    "short": 1,
+    "dropped": 0,
+    "jawInked": 12
+   },
+   "F40": {
+    "op": "narrow",
+    "neck": 1,
+    "short": 1,
+    "dropped": 0,
+    "jawInked": 8
+   },
+   "F44": {
+    "op": "narrow",
+    "neck": 0,
+    "short": 1,
+    "dropped": 0,
+    "jawInked": 12
+   }
+  },
+  "lips": {
+   "F00": 8,
+   "F04": 8,
+   "F40": 8,
+   "F44": 8
+  },
+  "lipCovered": {
+   "hair_long_back": {
+    "F00": 8,
+    "F04": 8,
+    "F40": 8,
+    "F44": 8
+   },
+   "face_full": {
+    "F00": 4,
+    "F04": 4,
+    "F40": 4,
+    "F44": 4
+   },
+   "face_goatee": {
+    "F00": 4,
+    "F04": 4,
+    "F40": 4,
+    "F44": 4
+   },
+   "face_long": {
+    "F00": 4,
+    "F04": 4,
+    "F40": 4,
+    "F44": 4
+   },
+   "face_stubble": {
+    "F00": 4,
+    "F04": 4,
+    "F40": 4,
+    "F44": 4
+   }
+  },
+  "contrast": {
+   "lip": {
+    "hex": "#A83C66",
+    "rows": [
+     {
+      "skin": "porcelain",
+      "row": 1,
+      "dE_tone1_2_3": [
+       42.8,
+       62.5,
+       72.4
+      ]
+     },
+     {
+      "skin": "fair",
+      "row": 2,
+      "dE_tone1_2_3": [
+       52.8,
+       64.9,
+       71.3
+      ]
+     },
+     {
+      "skin": "light",
+      "row": 3,
+      "dE_tone1_2_3": [
+       32.5,
+       53.8,
+       59.1
+      ]
+     },
+     {
+      "skin": "tan",
+      "row": 4,
+      "dE_tone1_2_3": [
+       29.8,
+       41.5,
+       53
+      ]
+     },
+     {
+      "skin": "olive",
+      "row": 5,
+      "dE_tone1_2_3": [
+       45.3,
+       61.3,
+       66.7
+      ]
+     },
+     {
+      "skin": "deep",
+      "row": 6,
+      "dE_tone1_2_3": [
+       40.9,
+       41.3,
+       46.3
+      ]
+     },
+     {
+      "skin": "brown",
+      "row": 7,
+      "dE_tone1_2_3": [
+       48.2,
+       40.6,
+       44.5
+      ]
+     },
+     {
+      "skin": "ebony",
+      "row": 8,
+      "dE_tone1_2_3": [
+       59.8,
+       48.3,
+       46.3
+      ]
+     }
+    ]
+   },
+   "blush": {
+    "hex": "#D98A8A",
+    "rows": [
+     {
+      "skin": "porcelain",
+      "row": 1,
+      "dE_tone1_2_3": [
+       11.4,
+       32,
+       43.9
+      ]
+     },
+     {
+      "skin": "fair",
+      "row": 2,
+      "dE_tone1_2_3": [
+       28.2,
+       33.2,
+       40.6
+      ]
+     },
+     {
+      "skin": "light",
+      "row": 3,
+      "dE_tone1_2_3": [
+       24.2,
+       25.5,
+       27.4
+      ]
+     },
+     {
+      "skin": "tan",
+      "row": 4,
+      "dE_tone1_2_3": [
+       29.5,
+       19,
+       23
+      ]
+     },
+     {
+      "skin": "olive",
+      "row": 5,
+      "dE_tone1_2_3": [
+       31.1,
+       34.9,
+       36.9
+      ]
+     },
+     {
+      "skin": "deep",
+      "row": 6,
+      "dE_tone1_2_3": [
+       42.7,
+       30.9,
+       24.3
+      ]
+     },
+     {
+      "skin": "brown",
+      "row": 7,
+      "dE_tone1_2_3": [
+       56.5,
+       38.5,
+       29.3
+      ]
+     },
+     {
+      "skin": "ebony",
+      "row": 8,
+      "dE_tone1_2_3": [
+       69.2,
+       52.4,
+       40
+      ]
+     }
+    ]
+   }
+  },
+  "pass": {
+   "widths": false,
+   "margin4": true,
+   "symmetry": true,
+   "closedOutline": true,
+   "fitAbove20": true,
+   "overhang": true,
+   "bald": true,
+   "lips": true,
+   "noPixelsDropped": true
+  }
+ }
+}

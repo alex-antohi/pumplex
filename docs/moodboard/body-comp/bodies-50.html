@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PUMPLEX: the 50 bodies, today vs new</title>
+<style>
+  :root { --bg:#1b1226; --panel:#251a33; --ink:#f4ecff; --lime:#c6ff3d; --pink:#ff5fa2; --muted:#a99bbd; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 "Space Mono", ui-monospace, monospace; }
+  main { max-width:1500px; margin:0 auto; padding:18px; }
+  h1 { font-size:22px; margin:0 0 6px; color:var(--lime); }
+  p { color:var(--muted); margin:4px 0 12px; max-width:900px; }
+  .bar { display:flex; flex-wrap:wrap; gap:14px; align-items:center; background:var(--panel); padding:10px 12px; border:2px solid #3a2b4d; }
+  .bar label { display:flex; gap:6px; align-items:center; }
+  select, button { background:#120b1a; color:var(--ink); border:2px solid #4a3a60; padding:4px 6px; font:inherit; }
+  .sets { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:14px; }
+  @media (max-width:1100px) { .sets { grid-template-columns:1fr; } }
+  .set { background:var(--panel); padding:10px; border:2px solid #3a2b4d; }
+  .set h2 { margin:0 0 8px; font-size:16px; }
+  .set.new h2 { color:var(--lime); } .set.old h2 { color:var(--pink); }
+  .grid { display:grid; grid-template-columns:28px repeat(5, 1fr); gap:4px; align-items:end; }
+  .grid .h { color:var(--muted); font-size:11px; text-align:center; }
+  .grid .v { color:var(--muted); font-size:11px; writing-mode:vertical-rl; transform:rotate(180deg); text-align:center; }
+  canvas { image-rendering:pixelated; width:100%; background:#2f2240; display:block; }
+  .light canvas { background:#e9e2d6; }
+  .sets.stack { grid-template-columns:1fr; }
+  .grid canvas { cursor:pointer; outline:3px solid transparent; }
+  .grid canvas.on { outline-color:var(--lime); }
+  .big { display:flex; gap:24px; align-items:flex-end; background:var(--panel); border:2px solid #3a2b4d; padding:12px; margin-top:14px; flex-wrap:wrap; }
+  .big figure { margin:0; text-align:center; }
+  .big figcaption { margin-top:6px; font-weight:bold; }
+  .big canvas { width:auto; }
+  .big .note { color:var(--muted); max-width:260px; align-self:center; }
+  .mix { background:var(--panel); border:2px solid var(--lime); padding:10px; margin-top:14px; }
+  .mix h2 { margin:0 0 4px; font-size:16px; color:var(--lime); }
+  .mix .tools { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px; align-items:center; }
+  .mix .cell { position:relative; }
+  .mix .tag { position:absolute; left:4px; top:4px; font-size:11px; font-weight:bold; padding:1px 5px; color:#120b1a; }
+  .tag.today { background:var(--pink); } .tag.new { background:var(--lime); }
+  .pickbtns button.on { background:var(--lime); color:#120b1a; border-color:var(--lime); }
+  #saved { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>The 50 bodies: today vs new, and your pick</h1>
+  <p><b>Pick mode:</b> in YOUR MIX, click a body to switch it between TODAY and NEW (or use the buttons in the big panel). The mix shows your chosen set, so you can check that each row still grows in even steps. Picks are kept in this browser and Claude reads them from here. Pick by body shape: the new heads go on every body later (step 3), whichever you pick.</p>
+  <p>Click any body to see it big, today next to new, in the panel below the bar. Grids: the bodies the app ships today, and the new ones, made by rules from 8 hand-drawn anchor bodies (thin, strong, heavy, heavy+strong, for each sex). Columns: fat 0 to 4. Rows: muscle 0 to 4 (top to bottom). Real atlases, coloured like the app does.</p>
+  <div class="bar">
+    <label>Sex <select id="sex"><option value="m">male</option><option value="f">female</option></select></label>
+    <label>Skin <select id="skin"></select></label>
+    <label>Hair <select id="style"></select></label>
+    <label>Colour <select id="hair"></select></label>
+    <label>Beard <select id="beard"></select></label>
+    <label>Outfit <select id="outfit"></select></label>
+    <label>Big size <select id="zoom"><option>4</option><option>6</option><option selected>8</option><option>10</option></select></label>
+    <label>Grids <select id="lay"><option value="stack" selected>one above the other (bigger)</option><option value="side">side by side</option></select></label>
+    <label><input type="checkbox" id="bgl"> light background</label>
+  </div>
+  <div class="big" id="big">
+    <figure><canvas id="b-old"></canvas><figcaption style="color:var(--pink)">TODAY</figcaption></figure>
+    <figure><canvas id="b-new"></canvas><figcaption style="color:var(--lime)">NEW</figcaption></figure>
+    <div class="note"><div id="bigcap"></div>
+      <div class="pickbtns" style="margin-top:10px">Use for this body: <button id="use-old">TODAY</button> <button id="use-new">NEW</button></div></div>
+  </div>
+  <div class="mix">
+    <h2>YOUR MIX</h2>
+    <div class="tools">
+      <button id="all-old">all TODAY</button>
+      <button id="corners">corners NEW, rest TODAY</button>
+      <button id="all-new">all NEW</button>
+      <span id="saved"></span>
+    </div>
+    <div class="grid" id="g-mix"></div>
+  </div>
+  <div class="sets stack" id="sets">
+    <div class="set old"><h2>TODAY (shipped)</h2><div class="grid" id="g-old"></div></div>
+    <div class="set new"><h2>NEW (generated)</h2><div class="grid" id="g-new"></div></div>
+  </div>
+</main>
+<script>
+const SKINS = ['porcelain','fair','light','tan','olive','deep','brown','ebony'];      // palette rows 1..8
+const PICK_SKINS = ['fair','light','tan','deep','ebony'];
+const HAIRS = ['black','darkbrown','brown','auburn','ginger','blonde','platinum','silver','pink','violet','sky','lime'];
+const PICK_HAIRS = ['black','brown','ginger','blonde','platinum','silver','pink','violet','sky','lime'];
+const STYLES = ['none','crop','buzz','spikes','mohawk','afro','bun','long','pigtails'];
+const BEARDS = ['none','stubble','moustache','goatee','full','long'];
+const OUTFITS = ['none','scrapper','bruiser','paladin','cablemancer'];
+const SRC = { old:'grid/today/', new:'../../../assets/body/lifter/' };
+const $ = (id) => document.getElementById(id);
+const fill = (id, list, def) => { $(id).innerHTML = list.map((v) => `<option${v===def?' selected':''}>${v}</option>`).join(''); };
+fill('skin', PICK_SKINS, 'light'); fill('style', STYLES, 'crop'); fill('hair', PICK_HAIRS, 'brown');
+fill('beard', BEARDS, 'none'); fill('outfit', OUTFITS, 'none');
+
+const cache = {};
+function load(url) {
+  if (!cache[url]) cache[url] = new Promise((res) => {
+    const i = new Image();
+    i.onload = () => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); res(x.getImageData(0, 0, i.width, i.height)); };
+    i.onerror = () => res(null);
+    i.src = url;
+  });
+  return cache[url];
+}
+
+const CW = 52, CH = 64, HEAD = 8;            // art px per body cell; hair layers have 8 rows above
+function rows(o) {
+  const skinRow = 1 + SKINS.indexOf(o.skin), hairRow = 1 + SKINS.length + HAIRS.indexOf(o.hair);
+  const oi = OUTFITS.indexOf(o.outfit) - 1, outRow = (g) => 1 + SKINS.length + HAIRS.length + (g - 4) * 4 + Math.max(0, oi);
+  return [0, skinRow, hairRow, hairRow, outRow(4), outRow(5), outRow(6), outRow(7)];
+}
+/* draws layer [img] (2x atlas, cells of cellH art rows, [top] rows above the body) for cell col,row onto out (52 x 72) */
+function put(out, img, pal, R, col, row, top) {
+  if (!img) return;
+  const cellH = CH + top;
+  for (let y = 0; y < cellH; y++) for (let x = 0; x < CW; x++) {
+    const sx = (col * CW + x) * 2, sy = (row * cellH + y) * 2, q = (sy * img.width + sx) * 4, d = img.data;
+    if (d[q + 3] < 128) continue;
+    const g = d[q], c = d[q + 1], a = d[q + 2] > 0 ? d[q + 2] / 255 : 1;
+    const pq = (R[g] * pal.width + c) * 4, oy = y + (HEAD - top), o = (oy * CW + x) * 4, od = out.data;
+    for (let k = 0; k < 3; k++) od[o + k] = Math.round(pal.data[pq + k] * a + od[o + k] * (od[o + 3] ? 1 - a : 0));
+    od[o + 3] = 255;
+  }
+}
+
+let pick = { f: 2, m: 4 };
+/* the owner's picks: key = sex letter + fat + muscle ('M04' = male, fat 0, muscle 4), value 'today' | 'new' */
+const STORE = 'pumplex-body-picks';
+const key = (sex, f, m) => (sex === 'f' ? 'F' : 'M') + f + m;
+const corner = (f, m) => (f === 0 || f === 4) && (m === 0 || m === 4);
+function preset(kind) { const o = {}; for (const sx of ['m', 'f']) for (let f = 0; f < 5; f++) for (let m = 0; m < 5; m++) o[key(sx, f, m)] = kind === 'new' || (kind === 'corners' && corner(f, m)) ? 'new' : 'today'; return o; }
+let picks = Object.assign(preset('corners'), JSON.parse(localStorage.getItem(STORE) || '{}'));
+function savePicks() {
+  localStorage.setItem(STORE, JSON.stringify(picks));
+  const n = Object.values(picks).filter((v) => v === 'new').length;
+  $('saved').textContent = `saved: ${n} NEW, ${50 - n} TODAY`;
+}
+window.bodyPicks = () => picks;
+function draw(cv, L, o, R, f, m) {
+  const [pal, body, back, hair, beard, top, bottom, shoes] = L;
+  const row = (o.sex === 'f' ? 5 : 0) + m;
+  cv.width = CW; cv.height = CH + HEAD;
+  const x = cv.getContext('2d'), out = x.createImageData(CW, CH + HEAD);
+  for (const [img, t] of [[back, HEAD], [body, 0], [bottom, 0], [shoes, 0], [top, 0], [beard, HEAD], [hair, HEAD]]) put(out, img, pal, R, f, row, t);
+  x.putImageData(out, 0, 0);
+}
+async function render() {
+  const o = { sex:$('sex').value, skin:$('skin').value, hair:$('hair').value, style:$('style').value, beard:$('beard').value, outfit:$('outfit').value };
+  const z = +$('zoom').value, R = rows(o);
+  document.body.classList.toggle('light', $('bgl').checked);
+  $('sets').classList.toggle('stack', $('lay').value === 'stack');
+  $('bigcap').textContent = `${o.sex === 'f' ? 'Female' : 'Male'}, fat ${pick.f}, muscle ${pick.m}, at ${z}x. Click another body in the grids to compare it.`;
+  const all = {};
+  for (const set of ['old', 'new']) {
+    const base = SRC[set], L = (f) => load(base + f);
+    const [pal, body, back, hair, beard, top, bottom, shoes] = await Promise.all([
+      L('palette.png'), L('body.png'),
+      o.style === 'long' ? L('hair_long_back.png') : null,
+      o.style === 'none' ? null : L(`hair_${o.style}.png`),
+      o.beard === 'none' ? null : L(`face_${o.beard}.png`),
+      ...(o.outfit === 'none' ? [null, null, null] : ['top', 'bottom', 'shoes'].map((p) => L(`outfit_${o.outfit}_${p}.png`))),
+    ]);
+    const layers = [pal, body, back, hair, beard, top, bottom, shoes];
+    all[set] = layers;
+    const big = $('b-' + set); draw(big, layers, o, R, pick.f, pick.m); big.style.width = CW * z + 'px';
+    const g = $('g-' + set);
+    g.innerHTML = '<div></div>' + [0,1,2,3,4].map((f) => `<div class="h">fat ${f}</div>`).join('');
+    for (let m = 0; m < 5; m++) {
+      g.insertAdjacentHTML('beforeend', `<div class="v">muscle ${m}</div>`);
+      for (let f = 0; f < 5; f++) {
+        const cv = document.createElement('canvas'); cv.title = `${set} ${o.sex} fat ${f} muscle ${m}`;
+        draw(cv, layers, o, R, f, m);
+        if (f === pick.f && m === pick.m) cv.classList.add('on');
+        cv.onclick = () => { pick = { f, m }; render(); $('big').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+        g.appendChild(cv);
+      }
+    }
+  }
+  // YOUR MIX
+  const k = key(o.sex, pick.f, pick.m);
+  $('use-old').classList.toggle('on', picks[k] === 'today');
+  $('use-new').classList.toggle('on', picks[k] === 'new');
+  const g = $('g-mix');
+  g.innerHTML = '<div></div>' + [0,1,2,3,4].map((f) => `<div class="h">fat ${f}</div>`).join('');
+  for (let m = 0; m < 5; m++) {
+    g.insertAdjacentHTML('beforeend', `<div class="v">muscle ${m}</div>`);
+    for (let f = 0; f < 5; f++) {
+      const kk = key(o.sex, f, m), src = picks[kk] === 'new' ? 'new' : 'old';
+      const box = document.createElement('div'); box.className = 'cell';
+      const cv = document.createElement('canvas'); cv.title = `${kk}: ${picks[kk]} (click to switch)`;
+      draw(cv, all[src], o, R, f, m);
+      if (f === pick.f && m === pick.m) cv.classList.add('on');
+      cv.onclick = () => { picks[kk] = picks[kk] === 'new' ? 'today' : 'new'; pick = { f, m }; savePicks(); render(); };
+      box.appendChild(cv);
+      box.insertAdjacentHTML('beforeend', `<span class="tag ${picks[kk] === 'new' ? 'new' : 'today'}">${picks[kk] === 'new' ? 'NEW' : 'TODAY'}</span>`);
+      g.appendChild(box);
+    }
+  }
+  savePicks();
+}
+$('use-old').onclick = () => { picks[key($('sex').value, pick.f, pick.m)] = 'today'; savePicks(); render(); };
+$('use-new').onclick = () => { picks[key($('sex').value, pick.f, pick.m)] = 'new'; savePicks(); render(); };
+for (const [id, kind] of [['all-old', 'today'], ['corners', 'corners'], ['all-new', 'new']]) $(id).onclick = () => { picks = preset(kind); savePicks(); render(); };
+for (const id of ['sex','skin','style','hair','beard','outfit','zoom','bgl','lay']) $(id).addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

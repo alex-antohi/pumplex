@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lifter bodies in parts (Step 1)</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:18px;margin:0 0 4px} h2{font-size:16px;margin:0 0 6px}
+.note{color:#b9afc9;max-width:900px;margin:0 0 12px}
+.body{border-top:1px solid #4a3f66;padding:12px 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+figure{margin:0} figcaption{font-size:12px;color:#b9afc9;margin-top:3px;max-width:620px}
+canvas{background:#e8e0f0;image-rendering:pixelated;display:block}
+.ok{color:#7fe08a} .bad{color:#ff6b6b;font-weight:600} pre{margin:6px 0 0;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;max-width:900px}
+</style></head><body>
+<h1>Lifter bodies in parts (Step 1)</h1>
+<p class="note">Per body, 6x, light skin: (1) today's picture; (2) the parts pulled apart, hidden seam pixels pink, pivots as dots; (3) the parts put together again at rest, differing pixels red; (4) first proof the parts move: arms raised 90 degrees about their shoulder pivots ("raise 90" of drawn.json), no clean-up yet. Address: <code>?batch=1.1</code>, or <code>?batch=all</code>.</p>
+<div id="out">loading...</div>
+<script>
+const CW = 104, CH = 128, S = 6, M = 16; // M = margin (art px) around the cell in views 2 and 4
+const base = './';
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot load ' + u)); i.src = u; });
+const pix = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const SKIN_ROW = 1; // light skin
+(async () => {
+  const out = document.getElementById('out'), errors = [];
+  try {
+    const [json, checks, sheetI, todayI, palI] = await Promise.all([
+      fetch(base + '../../../assets/body/parts/parts.json').then((r) => r.json()),
+      fetch(base + '../../../assets/body/parts/checks_parts.json').then((r) => r.json()),
+      loadImg(base + '../../../assets/body/parts/parts.png'),
+      loadImg(base + 'grid/today/body.png'),
+      loadImg(base + '../../../assets/body/index/palette.png')]);
+    const sheet = pix(sheetI), today = pix(todayI), pal = pix(palI);
+    const col = (g, c) => { const row = g === 0 ? 0 : SKIN_ROW; const i = (row * pal.width + c) * 4; return [pal.data[i], pal.data[i + 1], pal.data[i + 2]]; };
+    const q = new URLSearchParams(location.search).get('batch') || '1.1';
+    const names = Object.keys(json.bodies); // every body in parts.json = every body with split: true
+    out.textContent = '';
+    for (const name of names) {
+      const b = json.bodies[name], [cx, cy] = b.cell, ck = checks.bodies[name];
+      const parts = [...b.parts].sort((a, c) => a.z - c.z);
+      // shown / seam pixels of a part: [{x, y, rgb, seam}] in cell coordinates
+      const px = (p) => { const o = []; for (let y = 0; y < p.rect.h; y++) for (let x = 0; x < p.rect.w; x++) { const i = ((p.rect.y + y) * sheet.width + p.rect.x + x) * 4, a = sheet.data[i + 3]; if (a) o.push({ x: p.x0 + x, y: p.y0 + y, rgb: col(sheet.data[i], sheet.data[i + 1]), seam: a !== 255 }); } return o; };
+      const cache = new Map(parts.map((p) => [p.id, px(p)]));
+      const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; return c; };
+      const put = (ctx, x, y, rgb, a = 1) => { ctx.fillStyle = a < 1 ? `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})` : `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; ctx.fillRect(Math.round(x * S), Math.round(y * S), S, S); };
+      // 1: today
+      const c1 = mk(CW, CH), x1 = c1.getContext('2d'), tk = new Map();
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const i = ((cy * CH + y) * today.width + cx * CW + x) * 4; if (today.data[i + 3]) { const rgb = col(today.data[i], today.data[i + 1]); tk.set(y * CW + x, rgb); put(x1, x, y, rgb); } }
+      // 3: put together, with the diff
+      const c3 = mk(CW, CH), x3 = c3.getContext('2d'), re = new Map();
+      for (const p of parts) for (const o of cache.get(p.id)) if (!o.seam) re.set(o.y * CW + o.x, o.rgb);
+      let diff = 0;
+      for (let k = 0; k < CW * CH; k++) { const x = k % CW, y = (k / CW) | 0, a = tk.get(k), r = re.get(k); const same = a && r ? a[0] === r[0] && a[1] === r[1] && a[2] === r[2] : !a && !r; if (same) { if (r) put(x3, x, y, r); } else { diff++; put(x3, x, y, [255, 0, 0]); } }
+      // 2: pulled apart
+      const c2 = mk(CW + 2 * M, CH + 2 * M), x2 = c2.getContext('2d');
+      for (const p of parts) {
+        const shown = cache.get(p.id).filter((o) => !o.seam), cxp = p.x0 + p.w / 2, cyp = p.y0 + p.h / 2;
+        const dx = (cxp - 51.5) * 0.35, dy = (cyp - 64) * 0.35;
+        for (const o of cache.get(p.id)) if (o.seam) put(x2, o.x + M + dx, o.y + M + dy, [255, 105, 180], 0.85);
+        for (const o of shown) put(x2, o.x + M + dx, o.y + M + dy, o.rgb);
+        if (p.pivot) { x2.fillStyle = '#ffe14d'; x2.strokeStyle = '#000'; x2.beginPath(); x2.arc((p.pivot[0] + 0.5 + M + dx) * S, (p.pivot[1] + 0.5 + M + dy) * S, 5, 0, 7); x2.fill(); x2.stroke(); }
+      }
+      // 4: raise 90 (upperL +90, upperR -90, fore and hand follow, no extra angle)
+      const c4 = mk(CW + 2 * M, CH + 2 * M), x4 = c4.getContext('2d');
+      const piv = b.pivots, ang = { L: Math.PI / 2, R: -Math.PI / 2 };
+      for (const p of parts) {
+        const side = p.id.slice(-1), arm = /^(upper|fore|hand)[LR]$/.test(p.id);
+        const own = new Map(cache.get(p.id).filter((o) => !o.seam).map((o) => [o.y * CW + o.x, o.rgb]));
+        if (!arm) { for (const [k, rgb] of own) put(x4, (k % CW) + M, ((k / CW) | 0) + M, rgb); continue; }
+        const a = ang[side], [pxv, pyv] = piv['upper' + side], ca = Math.cos(-a), sa = Math.sin(-a); // inverse turn
+        for (let Y = -M; Y < CH + M; Y++) for (let X = -M; X < CW + M; X++) {
+          const u = X + 0.5 - (pxv + 0.5), v = Y + 0.5 - (pyv + 0.5), sx = Math.floor(u * ca - v * sa + pxv + 0.5), sy = Math.floor(u * sa + v * ca + pyv + 0.5);
+          const rgb = own.get(sy * CW + sx); if (rgb) put(x4, X + M, Y + M, rgb);
+        }
+      }
+      // checks
+      const lines = [], mark = (ok) => (ok ? '<span class="ok">ok</span>' : '<span class="bad">FAIL</span>');
+      lines.push(`P1 round trip ${diff === 0 ? '<span class="ok">0 px differ</span>' : `<span class="bad">${diff} px differ</span>`} (tool says ${ck.P1.differ}, from files ${ck.P1.fromFiles})  P2 every pixel has one part ${mark(ck.P2.ok)}  P3 each part one piece ${mark(ck.P3.ok)}  P4 closed outlines ${mark(ck.P4.ok)}  P5 pivots inside ${mark(ck.P5.ok)}  P6 files agree, same bytes twice ${mark(ck.P6.ok)}`);
+      lines.push('P7 left vs mirrored right, px that differ: ' + Object.entries(ck.P7).map(([k, v]) => `${k} ${v}`).join(', '));
+      lines.push('P8 widths  left: ' + Object.entries(ck.P8.L).map(([k, v]) => `${k} ${v}`).join(', ') + '   right: ' + Object.entries(ck.P8.R).map(([k, v]) => `${k} ${v}`).join(', '));
+      if (diff !== 0 || !ck.P1.ok) errors.push(name);
+      const div = document.createElement('div'); div.className = 'body'; div.dataset.body = name; div.dataset.diff = diff;
+      div.innerHTML = `<h2>${name} (${b.sex === 'M' ? 'male' : 'female'}, fat ${b.fat}, muscle ${b.muscle})</h2>`;
+      const row = document.createElement('div'); row.className = 'row';
+      for (const [c, t] of [[c1, "1. today's picture"], [c2, '2. pulled apart (pink = hidden seam, dot = pivot)'], [c3, diff === 0 ? '3. put together: 0 px differ' : `3. put together: ${diff} px differ`], [c4, '4. arms raised 90 degrees about the shoulder pivots']]) { const f = document.createElement('figure'); f.appendChild(c); const cap = document.createElement('figcaption'); cap.textContent = t; f.appendChild(cap); row.appendChild(f); }
+      div.appendChild(row); const pre = document.createElement('pre'); pre.innerHTML = lines.join('\n'); div.appendChild(pre);
+      out.appendChild(div);
+    }
+    document.title += errors.length ? ' - DIFFERENCES' : ' - all 0 px differ';
+  } catch (e) { out.textContent = 'Error: ' + e.message; console.error(e); }
+})();
+</script></body></html>

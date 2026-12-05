@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lifter moves (Step N2 trial)</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:18px;margin:0 0 4px} h2{font-size:16px;margin:0 0 6px}
+.note{color:#b9afc9;max-width:1000px;margin:0 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#251d38;border:1px solid #4a3f66;border-radius:6px;padding:8px 10px;margin-bottom:12px;position:sticky;top:0;z-index:5}
+label{font-size:12px;color:#b9afc9;display:flex;gap:5px;align-items:center}
+select,button{font:13px system-ui;background:#2a2140;color:#eee;border:1px solid #6b5c8f;border-radius:4px;padding:2px 8px;cursor:pointer}
+.move{border-top:1px solid #4a3f66;padding:12px 0 20px}
+.sw{display:flex;flex-wrap:wrap;gap:8px 20px;margin:6px 0 8px;padding:6px 8px;background:#221a33;border-radius:4px}
+.sw b{font-size:12px;color:#ffd54d;font-weight:600}
+.sw .grp{display:flex;gap:4px;align-items:center;font-size:12px;color:#b9afc9} .sw button.on{background:#5b3fa0;border-color:#c9b8e8}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+figure{margin:0} figcaption{font-size:12px;color:#b9afc9;margin-top:3px}
+canvas{background:#e8e0f0;image-rendering:pixelated;display:block}
+.frame canvas{outline:1px dashed #6b5c8f}
+.strip{display:flex;gap:2px;margin-top:6px;flex-wrap:nowrap;overflow-x:auto} .strip div{font-size:11px;color:#b9afc9;text-align:center}
+.ctl{display:flex;gap:6px;align-items:center;margin:6px 0;font-size:12px;color:#b9afc9}
+.ok{color:#7fe08a} .bad{color:#ff6b6b;font-weight:600} .dim{color:#8e84a3}
+pre{margin:4px 0 0;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-width:700px}
+.marks{display:flex;gap:6px;align-items:flex-start;margin-top:6px} .marks textarea{width:300px;height:38px;background:#251d38;color:#eee;border:1px solid #4a3f66;font:12px system-ui}
+.marks button.on-pass{background:#1f6b36;border-color:#7fe08a} .marks button.on-fail{background:#7a2222;border-color:#ff6b6b}
+</style></head><body>
+<h1>Lifter moves, Step N2 trial (M04 and F44)</h1>
+<p class="note">Four moves from the NEW parts, side by side, playing. Under each switch bar: the variants to compare (pick one per question, plain words). Gear is drawn by the page at the hands, not part of the frames. Checks and marks are under each body. Nothing here is in the app.</p>
+<div class="bar" id="bar"></div>
+<div id="out">loading...</div>
+<script>window.addEventListener("unhandledrejection",(e)=>{const o=document.getElementById("out");if(o&&o.textContent.startsWith("loading"))o.textContent="Page error: "+(e.reason&&e.reason.message||e.reason)});window.addEventListener("error",(e)=>{const o=document.getElementById("out");if(o&&o.textContent.startsWith("loading"))o.textContent="Page error: "+e.message});</script>
+<script type="module">
+import { drawGear } from './moves_gear.mjs';
+const A = '../../../assets/body/lifter/', M = new URLSearchParams(location.search).get('bodies') === 'all' ? './moves/all/' : './moves/', ALLMODE = M.endsWith('/all/'), BODIES = ['M04', 'F44'], FW = 168, FH = 144, CW = 104, CH = 128, HEAD = 16, MARK_KEY = 'pumplex.moves.marks.v1';
+const SKINS = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'], HAIRC = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'];
+const OUTF = ['scrapper', 'bruiser', 'paladin', 'cablemancer'];
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot load ' + u)); i.src = u + '?v=' + Date.now(); });
+const pix = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const getJson = (u, d) => fetch(u + '?v=' + Date.now(), { cache: 'no-store' }).then((r) => (r.ok ? r.json() : d)).catch(() => d);
+const look = { skin: 'light', style: 'crop', hair: 'brown', beard: 'none', outfit: 'none', zoom: 4, cap: true };
+const sel = { curl: { how: 'fold', gear: 'bar' }, raise: { pos: 'behind', h: 90, gear: 'dumbbell_end', room: 'wide' }, flex: { speed: '1.4', path: 'plan', pos: 'front', elbow: 'plan' }, press: { reach: 'P2', gear: 'bar', elbow: 'tuck' } };
+const out = document.getElementById('out'); out.textContent = '';
+const pal = pix(await loadImg(A + 'palette.png')), atl = {}, dataCache = {};
+const atlas = async (f) => (atl[f] ||= pix(await loadImg(A + f)));
+const checks = await getJson(M + 'checks_moves.json', null);
+const fileMarks = await getJson('./moves-marks.json', {});
+let marks = {}; try { marks = JSON.parse(localStorage.getItem(MARK_KEY) || '{}'); } catch (e) { marks = {}; }
+const getMark = (k) => marks[k] || fileMarks[k] || {};
+const setMark = (k, m) => { marks[k] = { ...getMark(k), ...m }; try { localStorage.setItem(MARK_KEY, JSON.stringify(marks)); } catch (e) { /* off */ } };
+const col = (g, c) => { const row = g === 0 ? 0 : g === 1 ? 1 + SKINS.indexOf(look.skin) : g < 4 ? 1 + 8 + HAIRC.indexOf(look.hair) : 1 + 8 + 12 + (g - 4) * 4 + Math.max(0, OUTF.indexOf(look.outfit === 'none' ? 'scrapper' : look.outfit)); const i = (row * pal.width + c) * 4; return [pal.data[i], pal.data[i + 1], pal.data[i + 2]]; };
+
+// per-variant data: json, the 8 arm images, still
+async function variantData(id, move) {
+  if (dataCache[id]) return dataCache[id];
+  const json = await getJson(M + id + '/' + move + '.json', null); if (!json) throw new Error('missing ' + id);
+  const arms = await Promise.all([...Array(8).keys()].map(async (f) => pix(await loadImg(M + id + '/arms_' + f + '.png'))));
+  return (dataCache[id] = { json, arms });
+}
+const still = pix(await loadImg(M + 'still.png')), restBody = pix(await loadImg('../../../assets/body/parts-new/rest.png'));
+const cellPx = (img, cx, cy, w, h) => { const o = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((cy * h + y) * img.width + cx * w + x) * 4; if (img.data[i + 3]) o.push([x, y, img.data[i], img.data[i + 1], img.data[i + 2]]); } return o; };
+const LC = {};
+const layer = async (file, cx, cy, h) => { const k = file + cx + cy; if (!LC[k]) LC[k] = cellPx(await atlas(file), cx, cy, CW, h); return LC[k]; };
+
+// render one frame of one body into ImageData of W x FH; ox = x of the body cell in the image
+async function render(name, vid, move, f, tick, W, ox, o = {}) {
+  const { json, arms } = await variantData(vid, move), b = json.bodies[name], [cx, cy] = b.cell;
+  const buf = new Uint8ClampedArray(W * FH * 4);
+  const put = (x, y, rgb) => { if (x < 0 || y < 0 || x >= W || y >= FH) return; const i = (y * W + x) * 4; buf[i] = rgb[0]; buf[i + 1] = rgb[1]; buf[i + 2] = rgb[2]; buf[i + 3] = 255; };
+  const lay = (px, dx, dy) => { for (const [x, y, g, c] of px) put(x + dx, y + dy, col(g, c)); };
+  const bx = ox, by = HEAD, hy = b.hy[f], hx = b.hx[f];
+  const hxr = Math.round(hx), hands = [[bx + hxr, by + hy], [bx + CW - 1 - hxr, by + hy]];
+  const gear = o.gear, behind = b.behind ? b.behind[f] : false, gopt = { lag: tick && tick.lag, hw: Math.round(b.hw), gap: move === 'curl' };
+  if (gear && move === 'press' && behind) drawGear(put, gear, hands, gopt);
+  if (look.style === 'long') lay(await layer('hair_long_back.png', cx, cy, CH + HEAD), bx, 0);
+  const armPx = o.rest ? [] : cellPx(arms[f], cx, cy, FW, FH);
+  lay(armPx.filter((p) => p[4] === 1), bx - 32, 0);                      // blue 1: under the body (shoulder, upper arm, cap)
+  lay(o.rest ? cellPx(restBody, cx, cy, CW, CH) : await layer('__still', cx, cy, CH), bx, by);
+  if (look.outfit !== 'none') for (const p of ['bottom', 'shoes', 'top']) lay(await layer(`outfit_${look.outfit}_${p}.png`, cx, cy, CH), bx, by);
+  if (look.beard !== 'none') lay(await layer(`face_${look.beard}.png`, cx, cy, CH + HEAD), bx, 0);
+  lay(await layer(`hair_${look.style}.png`, cx, cy, CH + HEAD), bx, 0);
+  if (gear && move === 'press' && !behind) drawGear(put, gear, hands, gopt);
+  lay(armPx.filter((p) => p[4] !== 1), bx - 32, 0);                      // forearms and hands: over the bar
+  if (gear && move !== 'press') drawGear(put, gear, hands, gopt);
+  if (tick && tick.dip) { const cut = by + 88; buf.copyWithin(W * 4, 0, (cut - 1) * W * 4); buf.fill(0, 0, W * 4); }
+  return new ImageData(buf, W, FH);
+}
+atl['__still'] = still;
+const drawTo = (cv, img) => { cv.width = img.width; cv.height = img.height; cv.getContext('2d').putImageData(img, 0, 0); };
+const setZoom = (cv) => { cv.style.width = cv.width * look.zoom / 2 + 'px'; cv.style.height = cv.height * look.zoom / 2 + 'px'; };
+
+// ---------- the controls ----------
+const bar = document.getElementById('bar'), blocks = [], refresh = () => blocks.forEach((b) => b.redraw());
+const mkSel = (label, opts, key, fmt) => { const l = document.createElement('label'); l.textContent = label; const s = document.createElement('select'); for (const o of opts) { const e = document.createElement('option'); e.value = o; e.textContent = fmt ? fmt(o) : o; s.appendChild(e); } s.value = look[key]; s.onchange = () => { look[key] = isNaN(s.value) || s.value === '' ? s.value : +s.value; refresh(); }; l.appendChild(s); bar.appendChild(l); };
+mkSel('skin', ['fair', 'light', 'tan', 'deep', 'ebony'], 'skin'); mkSel('hair style', ['buzz', 'crop', 'mohawk', 'spikes', 'afro', 'long', 'bun', 'pigtails'], 'style'); mkSel('hair colour', ['black', 'brown', 'ginger', 'blonde', 'platinum', 'silver', 'pink', 'violet', 'sky', 'lime'], 'hair');
+mkSel('beard', ['none', 'stubble', 'moustache', 'goatee', 'full', 'long'], 'beard'); mkSel('outfit', ['none', ...OUTF], 'outfit'); mkSel('zoom', [3, 4, 6], 'zoom', (z) => z + 'x');
+{ const l = document.createElement('label'); l.textContent = 'shoulder cap (raise, flex, press; shows best with an outfit)'; const s = document.createElement('select'); for (const [v, t] of [[1, 'skin cap over the outfit (plan)'], [0, 'no cap (to compare)']]) { const e = document.createElement('option'); e.value = v; e.textContent = t; s.appendChild(e); } s.onchange = () => { look.cap = s.value === '1'; refresh(); }; l.appendChild(s); bar.appendChild(l); }
+let playing = true; const pb = document.createElement('button'); pb.textContent = 'pause all'; pb.onclick = () => { playing = !playing; pb.textContent = playing ? 'pause all' : 'play all'; blocks.forEach((b) => (b.playing = playing)); }; bar.appendChild(pb);
+
+// ---------- blocks ----------
+function vid(move) {
+  const s = sel[move], nc = look.cap ? '' : '_nocap';
+  if (move === 'curl') return s.how === 'fold' ? 'curl' : 'curl_side';
+  if (move === 'raise') return 'raise' + (s.h === 84 ? '' : '_' + s.h) + (s.pos === 'behind' ? '_behind' : nc);
+  if (move === 'flex') return s.path !== 'plan' ? 'flex_' + s.path + (s.pos === 'behind' ? '_behind' : '') : 'flex' + (s.elbow !== 'plan' ? '_' + s.elbow : nc);
+  return 'press' + (s.reach === 'P1' ? '' : '_' + s.reach.toLowerCase()) + (s.elbow !== 'plan' ? '_' + s.elbow : nc);
+}
+const gearOf = (move) => { const s = sel[move]; return move === 'curl' ? (s.gear === 'none' ? null : s.gear) : move === 'raise' ? (s.gear === 'none' ? null : s.gear) : move === 'press' ? (s.gear === 'none' ? null : s.gear) : null; };
+const SW = {
+  curl: [['Forearm motion', 'how', [['fold', 'fold toward the viewer'], ['side', 'swing out to the side (dumbbells only)']]], ['Curl gear', 'gear', [['bar', 'barbell'], ['dumbbell', 'two dumbbells'], ['none', 'no gear']]]],
+  raise: [['Arm position (behind: no shoulder cap needed, the torso outline covers the arm root)', 'pos', [['front', 'arm in front (plan)'], ['behind', 'arm behind the body']]], ['Lifting height', 'h', [[70, '70 degrees'], [84, '84 degrees (plan)'], [90, '90 degrees']]], ['Dumbbells', 'gear', [['dumbbell_end', 'on'], ['none', 'off']]], ['Room in the scene', 'room', [['wide', 'wider lifter area (no clipping) (picked)'], ['stays', 'lifter stays (frame = the scene lifter area)'], ['aside', 'lifter steps aside (to the right)']]]],
+  flex: [['Flex path', 'path', [['plan', 'plan (forearm swings out)'], ['a', '(a) fold first: forearm folds up, then the elbow rises'], ['b', '(b) together: elbow rises and forearm folds, hand always above the elbow']]], ['Arm position (for a and b)', 'pos', [['front', 'arm in front'], ['behind', 'arm behind the body (no cap)']]], ['Elbow (bent-elbow frames)', 'elbow', [['plan', 'plan (as now)'], ['round', 'rounded: diagonal cut of the upper arm corner'], ['tuck', 'tucked: upper arm ends at the elbow']]], ['Flex speed', 'speed', [['1.0', '1.0 s'], ['1.4', '1.4 s (plan)'], ['2.0', '2.0 s']]]],
+  press: [['Elbow (bent-elbow frames)', 'elbow', [['plan', 'plan (as now)'], ['round', 'rounded: diagonal cut of the upper arm corner'], ['tuck', 'tucked: upper arm ends at the elbow']]], ['Press reach', 'reach', [['P1', 'P1 arm stretches 6 px at most, bar behind the top of the head'], ['P2', 'P2 prototype rule: bar 6 px above the head, long stretch'], ['P3', 'P3 narrower grip']]], ['Press gear', 'gear', [['bar', 'barbell'], ['dumbbell', 'two dumbbells'], ['none', 'no gear']]]],
+};
+const TITLES = { curl: 'Curl (biceps)', raise: 'Lateral raise', flex: 'Flex (double biceps) - SKIPPED for now', press: 'Overhead press' };
+const NOTES = { curl: 'Cards: Barbell_Curl (bar), Dumbbell_Bicep_Curl (dumbbells).', raise: 'Card: Side_Lateral_Raise. "Arm behind the body" is only built for this move (curl, flex and press got no behind variant: it would fix none of their failing checks).', flex: 'Elbow switch works on the plan path only; the curl got no elbow switch (owner: curls look good). Plays after a logged set (where: asked in open-questions.md).', press: 'Cards: Standing_Military_Press (bar), Standing_Dumbbell_Press (dumbbells, if wanted).' };
+const fmtC = (b, v, name, move) => {
+  const c = checks && checks.variants[v] && checks.variants[v][name]; if (!c) return '<span class="bad">no check data for ' + v + '</span>';
+  const L = (m, ok, t) => `<span class="${ok === null ? 'dim' : ok ? 'ok' : 'bad'}">${m} ${ok === null ? 'n/a' : ok ? 'PASS' : 'FAIL'}</span> ${t || ''}`;
+  const rest = checks.rest[name], r = [];
+  if (c.V1) r.push(L('V-1 rest', c.V1.ok, c.V1.diff + ' px differ ' + JSON.stringify(c.V1.at.map((a) => a.slice(0, 2)))));
+  r.push(L('V-2 no holes', c.V2ok, c.V2.map((q) => `f${q.f}: ${q.tiny} tiny pocket(s) at ${JSON.stringify(q.at)}`).join('; ')));
+  r.push(L('V-3 no stray px', c.V3ok, c.V3.map((q) => `f${q.f}: ${q.probs.join(', ')}`).join('; ')));
+  r.push(L('V-4 symmetric', c.V4.ok, 'mirror diff/frame ' + c.V4.mirrorDiff.join(',') + ' (limit ' + c.V4.limit + ')'));
+  r.push(L('V-5 steady', c.V5.ok, `px ${c.V5.counts.join(',')}; jump>12% after f${c.V5.ratioBadAt.join(',f') || '-'}; hand stops after f${c.V5.stopsAt.join(',f') || '-'}; turns back at f${c.V5.turnsBackAt.join(',f') || '-'}`));
+  r.push(L('V-6 colours/frame', c.V6.ok, ''));
+  if (c.V7) r.push(L('V-7 curl exact', c.V7.ok, c.V7.note || (c.V7.diff + ' px')));
+  const x = c.V10, nl = [`U ${x.U.join(' ')}`, `F ${x.F.join(' ')}`, `hand row ${x.hy.join(' ')}`, `leftmost arm px ${x.left}`]; if (x.press) nl.push(`grip ${x.press.grip} stretch ${x.press.extra} (up ${x.press.repU}, fore ${x.press.repF}) lockout row ${x.press.lockY}`);
+  if (c.V9) { const o = c.V9, s = (a) => a.join(' '); nl.push('V-9 per outfit (still px seen / cap over outfit px): ' + OUTF.map((q) => q + ' ' + s(o[q].map((e) => e.seen + '/' + e.capOver))).join(' | ')); nl.push('arm px over hair: ' + Object.entries(o.hair).map(([h, a]) => h + ' ' + s(a)).join(' | ')); }
+  return r.join('\n') + '\n<span class="dim">' + nl.join('\n') + '</span>';
+};
+for (const move of (ALLMODE ? [] : ['curl', 'raise', 'flex', 'press'])) {
+  const el = document.createElement('div'); el.className = 'move'; el.innerHTML = `<h2>${TITLES[move]}</h2><div class="note">${NOTES[move]}</div>`;
+  const sw = document.createElement('div'); sw.className = 'sw';
+  for (const [t, key, opts] of SW[move]) { const g = document.createElement('div'); g.className = 'grp'; g.innerHTML = `<b>${t}</b>`; for (const [v, lab] of opts) { const bt = document.createElement('button'); bt.textContent = lab; bt.dataset.v = v; bt.onclick = () => { sel[move][key] = typeof opts[0][0] === 'number' ? +v : v; g.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === bt)); blk.state.tick = 0; blk.redraw(); }; if (String(sel[move][key]) === String(v)) bt.classList.add('on'); g.appendChild(bt); } sw.appendChild(g); }
+  const restL = document.createElement('label'); const restC = document.createElement('input'); restC.type = 'checkbox'; restL.append(restC, 'show rest: the NEW rest picture next to frame 0'); sw.appendChild(restL);
+  el.appendChild(sw);
+  const ctl = document.createElement('div'); ctl.className = 'ctl'; const lab = document.createElement('span');
+  const mkb = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; ctl.appendChild(b); return b; };
+  const row = document.createElement('div'); row.className = 'row'; const strips = document.createElement('div'); const info = document.createElement('div');
+  el.append(ctl, row, strips, info); out.appendChild(el);
+  const blk = { state: { tick: 0 }, playing: true, redraw: null }; blocks.push(blk);
+  const canv = {}, caps = {};
+  for (const n of BODIES) { const f = document.createElement('figure'); f.className = move === 'raise' ? 'frame' : ''; const c = document.createElement('canvas'); canv[n] = c; const cp = document.createElement('figcaption'); caps[n] = cp; f.append(c, cp); row.appendChild(f); }
+  let restCv = {}; restC.onchange = () => blk.redraw();
+  const ticksOf = async () => { const { json } = await variantData(vid(move), move); if (move === 'flex') return [...json.ticks[sel.flex.speed], ...Array(json.flexRest).fill({ f: 0 })]; return json.ticks; };
+  const frameGeom = async (n) => { const { json } = await variantData(vid(move), move); if (move !== 'raise') return [FW, 32]; const W = 240, left = json.bodies[n].left - 6; if (sel.raise.room === 'wide') return [300, 80]; return [W, sel.raise.room === 'stays' ? 0 : Math.max(0, 2 * Math.ceil((1 - left) / 2) - 0)]; };
+  let lastBodyPrinted = '';
+  blk.redraw = async () => {
+    const id = vid(move), ticks = await ticksOf(), t = blk.state.tick % ticks.length, tk = ticks[t], f = tk.f, { json } = await variantData(id, move);
+    lab.textContent = `tick ${t + 1}/${ticks.length}: frame ${f}`;
+    for (const n of BODIES) {
+      const [W, ox] = await frameGeom(n), b = json.bodies[n], img = await render(n, id, move, f, tk, W, ox, { gear: gearOf(move) });
+      drawTo(canv[n], img); setZoom(canv[n]);
+      caps[n].textContent = `${n}: frame ${f}, U ${b.U[f]}, F ${b.F[f]}, hand row ${b.hy[f]}${tk.dip ? ' (dip)' : ''}`;
+    }
+    // strips and per-body info are rebuilt only when the variant or look changes
+    const key = JSON.stringify([id, look, sel[move], restC.checked]); if (key === lastBodyPrinted) return; lastBodyPrinted = key;
+    strips.innerHTML = '';
+    for (const n of BODIES) { const rw = document.createElement('div'); rw.className = 'strip'; const [W, ox] = await frameGeom(n);
+      for (let k = 0; k < 8; k++) { const d = document.createElement('div'), c = document.createElement('canvas'); drawTo(c, await render(n, id, move, k, null, W, ox, { gear: gearOf(move) })); c.style.width = W + 'px'; c.style.height = FH + 'px'; d.append(c, `${n} f${k}`); rw.appendChild(d); }
+      strips.appendChild(rw); }
+    if (restC.checked) { const rw = document.createElement('div'); rw.className = 'strip'; for (const n of BODIES) { const d = document.createElement('div'), c = document.createElement('canvas'); drawTo(c, await render(n, id, move, 0, null, FW, 32, { rest: true })); c.style.width = FW * 2 + 'px'; c.style.height = FH * 2 + 'px'; d.append(c, `${n}: the NEW rest picture (assets/body/parts-new/rest.png), ${checks && checks.rest[n] ? checks.rest[n].diff + ' px differ from still + rest arms' : ''}`); rw.appendChild(d); } strips.appendChild(rw); }
+    info.innerHTML = ''; for (const n of BODIES) { const d = document.createElement('div'); d.innerHTML = `<b>${n}</b>`; const pre = document.createElement('pre'); pre.innerHTML = fmtC(null, id, n, move); d.appendChild(pre);
+      const mk = `${move}|${n}`, m = document.createElement('div'); m.className = 'marks'; const pass = document.createElement('button'), fail = document.createElement('button'), ta = document.createElement('textarea'); pass.textContent = 'PASS'; fail.textContent = 'FAIL'; ta.placeholder = 'note (a PASS with a note is still a wish)'; ta.value = getMark(mk).note || '';
+      const paint = () => { pass.className = getMark(mk).v === 'pass' ? 'on-pass' : ''; fail.className = getMark(mk).v === 'fail' ? 'on-fail' : ''; };
+      pass.onclick = () => { setMark(mk, { v: 'pass' }); paint(); }; fail.onclick = () => { setMark(mk, { v: 'fail' }); paint(); }; ta.oninput = () => setMark(mk, { note: ta.value }); paint(); m.append(pass, fail, ta); d.appendChild(m); info.appendChild(d); }
+  };
+  mkb('play / pause', () => { blk.playing = !blk.playing; }); mkb('tick back', () => { blk.playing = false; blk.state.tick = (blk.state.tick + 4095) % 4096; blk.redraw(); }); mkb('tick forward', () => { blk.playing = false; blk.state.tick++; blk.redraw(); }); ctl.appendChild(lab);
+  await blk.redraw();
+}
+if (ALLMODE) {                                   // moves.html?move=curl&bodies=all : the curl on all 50 bodies
+  document.querySelector('h1').textContent = 'Curl on all 50 bodies (fold, arm-only frames)';
+  const { json } = await variantData('curl', 'curl'), names = Object.keys(json.bodies), gs = { gear: 'bar' }, st = { tick: 0, playing: true, busy: false };
+  const gdiv = document.createElement('div'); gdiv.className = 'sw'; gdiv.innerHTML = '<b>Curl gear</b>';
+  for (const [v, t] of [['bar', 'barbell'], ['dumbbell', 'two dumbbells'], ['none', 'no gear']]) { const b = document.createElement('button'); b.textContent = t; if (v === gs.gear) b.className = 'on'; b.onclick = () => { gs.gear = v; gdiv.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); redrawAll(); }; gdiv.appendChild(b); }
+  for (const [t, fn] of [['play / pause', () => { st.playing = !st.playing; }], ['tick back', () => { st.playing = false; st.tick = (st.tick + 4095) % 4096; redrawAll(); }], ['tick forward', () => { st.playing = false; st.tick++; redrawAll(); }]]) { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; gdiv.appendChild(b); }
+  const grid = document.createElement('div'); grid.style.cssText = 'display:grid;grid-template-columns:repeat(5,max-content);gap:8px'; out.append(gdiv, grid);
+  const cv = {}; for (const n of names) { const fg = document.createElement('figure'), c = document.createElement('canvas'), cp = document.createElement('figcaption'); cp.textContent = n; fg.append(c, cp); grid.appendChild(fg); cv[n] = c; }
+  const redrawAll = async () => { if (st.busy) return; st.busy = true; const tk = json.ticks[st.tick % json.ticks.length];
+    for (const n of names) { drawTo(cv[n], await render(n, 'curl', 'curl', tk.f, tk, FW, 32, { gear: gs.gear === 'none' ? null : gs.gear })); cv[n].style.width = FW * look.zoom / 4 + 'px'; cv[n].style.height = FH * look.zoom / 4 + 'px'; }
+    st.busy = false; };
+  blocks.push({ redraw: redrawAll, get playing() { return false; }, set playing(v) { st.playing = v; }, state: st });
+  setInterval(() => { if (st.playing) { st.tick++; redrawAll(); } }, 100);
+  await redrawAll();
+}
+setInterval(() => { for (const b of blocks) if (b.playing) { b.state.tick++; b.redraw(); } }, 100);
+window.__moves = { ready: true };
+</script></body></html>
