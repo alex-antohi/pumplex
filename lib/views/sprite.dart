@@ -21,10 +21,6 @@ import 'palette_atlas.dart';
 /// 100). Rows 0-4 = male muscle 0..100, rows 5-9 = female, same order.
 /// Shipped in index colours and coloured per look (palette_atlas.dart).
 
-/// Nearest slider stop that has a drawn cell (0, 25, 50, 75 or 100).
-int nearestStop(int v) =>
-    spriteStops.reduce((a, b) => (v - a).abs() <= (v - b).abs() ? a : b);
-
 /// Atlas cell (column, row) for [c]'s nearest frame.
 (int, int) spriteCell(Character c) => (
   spriteStops.indexOf(nearestStop(c.fat)),

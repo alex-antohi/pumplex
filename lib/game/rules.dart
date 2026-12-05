@@ -134,6 +134,10 @@ int xpToNext(int level) {
 /// Slider stops that have drawn cells (docs/moodboard/creator/body_atlas.png).
 const spriteStops = [0, 25, 50, 75, 100];
 
+/// Nearest slider stop that has a drawn cell (0, 25, 50, 75 or 100).
+int nearestStop(int v) =>
+    spriteStops.reduce((a, b) => (v - a).abs() <= (v - b).abs() ? a : b);
+
 /// Default slider values for a new character (0..100).
 const defaultHeight = 50;
 const defaultMuscle = 50;
@@ -177,6 +181,9 @@ double heightMetres(int v) => minHeightM + (maxHeightM - minHeightM) * v / 100;
 /// The fat slider 0..100 is shown as body weight, 50 kg .. 200 kg.
 const minWeightKg = 50, maxWeightKg = 200;
 int weightKg(int fat) => (minWeightKg + (maxWeightKg - minWeightKg) * fat / 100).round();
+
+/// The fat value 0..100 that a body weight in kg draws (D206).
+int fatFor(int kg) => ((kg.clamp(minWeightKg, maxWeightKg) - minWeightKg) * 100 / (maxWeightKg - minWeightKg)).round();
 
 /// Height models (D64): five heights, one per slider stop. Each removes
 /// (negative) or repeats (positive) pixel rows of the 52x64 body cell, the

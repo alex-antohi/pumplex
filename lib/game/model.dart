@@ -30,6 +30,7 @@ class Character {
     this.height = defaultHeight,
     this.muscle = defaultMuscle,
     this.fat = defaultFat,
+    this.bodyKg,
     this.skin = defaultSkin,
     this.hair = defaultHair,
     this.hairStyle = defaultHairStyle,
@@ -45,6 +46,13 @@ class Character {
   /// body weight in kg (rules.dart); the saved value stays 0..100.
   final int height, muscle, fat;
 
+  /// The body weight picked on the WEIGHT slider, in 1 kg steps (D206); [fat]
+  /// follows it for the picture. Null for older saves: the weight comes from [fat].
+  final int? bodyKg;
+
+  /// The body weight shown, in kg.
+  int get weight => bodyKg ?? weightKg(fat);
+
   /// Head looks (ids in rules.dart: skinIds, hairIds, hairStyleIds, facialHairIds).
   final String skin, hair, hairStyle, facialHair;
 
@@ -55,12 +63,14 @@ class Character {
 
   bool get female => sex == 'female';
 
-  Character copyWith({String? sex, int? height, int? muscle, int? fat, String? skin, String? hair, String? hairStyle, String? facialHair, String? beardColour}) =>
+  Character copyWith({String? sex, int? height, int? muscle, int? fat, int? bodyKg, String? skin, String? hair, String? hairStyle, String? facialHair, String? beardColour}) =>
       Character(
         sex: sex ?? this.sex,
         height: height ?? this.height,
         muscle: muscle ?? this.muscle,
-        fat: fat ?? this.fat,
+        fat: bodyKg != null ? fatFor(bodyKg) : fat ?? this.fat,
+        // A new fat without a weight drops the old weight.
+        bodyKg: bodyKg ?? (fat != null ? null : this.bodyKg),
         skin: skin ?? this.skin,
         hair: hair ?? this.hair,
         hairStyle: hairStyle ?? this.hairStyle,
@@ -75,6 +85,7 @@ class Character {
       o.height == height &&
       o.muscle == muscle &&
       o.fat == fat &&
+      o.bodyKg == bodyKg &&
       o.skin == skin &&
       o.hair == hair &&
       o.hairStyle == hairStyle &&
@@ -86,6 +97,7 @@ class Character {
         'height': height,
         'muscle': muscle,
         'fat': fat,
+        if (bodyKg != null) 'kg': bodyKg,
         'skin': skin,
         'hair': hair,
         'hairStyle': hairStyle,
@@ -99,11 +111,13 @@ class Character {
   factory Character.fromJson(Map<String, dynamic> j) {
     final sex = j['sex'] == 'female' ? 'female' : 'male';
     final hair = _id(_brown(j['hair']), hairIds, defaultHair);
+    final kg = j['kg'] is num ? (j['kg'] as num).round().clamp(minWeightKg, maxWeightKg) : null;
     return Character(
         sex: sex,
         height: _pct(j['height'], defaultHeight),
-        muscle: _pct(j['muscle'], defaultMuscle),
-        fat: _pct(j['fat'], defaultFat),
+        muscle: _stop(j['muscle'], defaultMuscle),
+        fat: kg != null ? fatFor(kg) : _pct(j['fat'], defaultFat),
+        bodyKg: kg,
         skin: _id(_keptSkin(j['skin']), skinIds, defaultSkin),
         hair: hair,
         hairStyle: _id(j['hairStyle'], hairStyleIds, oldHairStyle(sex)),
@@ -118,10 +132,13 @@ class Character {
   bool operator ==(Object other) => other is Character && sameBody(other) && other.name == name;
 
   @override
-  int get hashCode => Object.hash(sex, height, muscle, fat, skin, hair, hairStyle, facialHair, beardColour, name);
+  int get hashCode => Object.hash(sex, height, muscle, fat, bodyKg, skin, hair, hairStyle, facialHair, beardColour, name);
 }
 
 int _pct(Object? v, int fallback) => v is num ? v.toInt().clamp(0, 100) : fallback;
+
+/// MUSCLE goes in the 5 art stops (D205): a saved in-between value takes the nearest stop.
+int _stop(Object? v, int fallback) => nearestStop(_pct(v, fallback));
 
 /// Dark brown and auburn were too close to brown: saved ones are brown now (D201).
 Object? _brown(Object? v) => v == 'darkbrown' || v == 'auburn' ? 'brown' : v;

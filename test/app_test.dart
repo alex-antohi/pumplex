@@ -47,7 +47,7 @@ const _oldLogs = '{"S00001":{"lu1":{"name":"Bench","sets":[{"kg":100.0,"reps":5}
 const _oldSwaps = '{"hu1":{"S00004":"Floor Press"}}';
 
 const _profile = Profile(
-  character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+  character: Character(sex: 'female', height: 75, muscle: 100, fat: 0),
   classId: 'paladin',
   difficultyId: 'sweat', // ×1.4, up to intermediate exercises
   areaId: 'gainsgard',
@@ -1232,7 +1232,7 @@ void main() {
 
     final saved = Profile.fromJson(jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>);
     expect(saved.character,
-        const Character(sex: 'female', height: 100, muscle: 100, fat: 0, hairStyle: 'mohawk')); // one swipe in the head editor
+        const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk').copyWith(bodyKg: 50)); // one swipe in the head editor; WEIGHT saves kg (D206)
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
     // The workout is home (D49). After LET'S GO!!! no workout is started and
     // there is no plan (D185): HOME shows FREE WORKOUT and MAKE A PLAN.

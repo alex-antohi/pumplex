@@ -13,6 +13,7 @@ import 'fixtures/started.dart';
 import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/rules.dart' show spriteWidth;
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show MegaText, PickChip;
 import 'package:gym_app/store.dart';
@@ -360,14 +361,18 @@ void main() {
     }
   });
 
-  test('body card lifter: bigger than before on a 360 and a 411 dp phone, text 1.0 and 1.3', () {
+  test('body card lifter: the widest body fits between the sex and language buttons (D202), setup and edit', () {
     for (final (w, h) in const [(360.0, 682.0), (411.0, 792.0)]) {
-      for (final ts in const [1.0, 1.3]) {
-        final old = Rect.fromLTWH(20, 16, w - 42, h * 0.40);
-        final now = stageRect(Scene.create, Size(w, h), bottomInset: 16, textScale: ts);
-        final before = spriteGeometry(old.size, 100).scale, after = spriteGeometry(now.size, 100).scale;
-        expect(after, greaterThan(before), reason: '$w x $h at text $ts');
-        expect(after, lessThanOrEqualTo(before * 1.5));
+      for (final buttons in const [true, false]) {
+        for (final ts in const [1.0, 1.3]) {
+          final old = Rect.fromLTWH(20, buttons ? 16 : 12, w - 42, h * (buttons ? 0.40 : 0.35));
+          final now = stageRect(Scene.create, Size(w, h), bottomInset: 16, buttons: buttons, textScale: ts);
+          final before = spriteGeometry(old.size, 100).scale, after = spriteGeometry(now.size, 100).scale;
+          final why = '$w x $h, ${buttons ? 'setup' : 'edit'}, text $ts';
+          expect(after, greaterThanOrEqualTo(before), reason: why);
+          // The columns: 16 + 10 dp in and 64 dp wide on the left, 22 + 10 dp in and 60 dp on the right.
+          expect(spriteWidth * after, lessThanOrEqualTo(w - 90 - 92), reason: why);
+        }
       }
     }
   });

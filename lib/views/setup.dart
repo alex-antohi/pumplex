@@ -137,28 +137,41 @@ class _SideToggle extends StatelessWidget {
 
 // ------------------------------------------------------ character creation
 
-/// Where the shell draws the lifter on the body card (D63, D202): the first
-/// setup (with NEXT) gives it 40% of the view, the lifter editor 35%, as the
-/// whole-number scale for that height was. Then the lifter grows by half
-/// again (3 -> 4, 4 -> 6 at most), taller as the stage needs, as far as the
-/// card still fits above the NEXT bar (or the phone's bar) with the sliders:
-/// the card is the stage plus a panel of a known height at [textScale].
-/// A bigger text takes room from the lifter, never from the sliders.
+/// Art rows kept free above the lifter's body cell on the body card: the
+/// tallest hair (mohawk) is 4 rows above the cell, plus 2 rows of air.
+/// ([headroomRows] is the hair image's full headroom, not this.)
+const bodyHairRows = 6;
+
+/// Where the shell draws the lifter on the body card (D63, D202): the SAME
+/// stage in the first setup (with NEXT) and in the lifter editor. Its height
+/// is exactly what the lifter needs at its whole-number scale, with
+/// [bodyHairRows] of air above the head. The scale is the biggest one (10 at
+/// most) whose card still fits: the card is the stage plus a panel of a known
+/// height at [textScale], above the NEXT bar (setup) or the phone's bar (edit).
+/// A bigger text takes room from the lifter, never from the sliders; the
+/// smallest lifter is 2x.
 Rect bodyStage(Size a, {double bottomInset = 0, bool buttons = true, double textScale = 1}) {
-  final base = Rect.fromLTWH(20, buttons ? 16 : 12, a.width - 42, a.height * (buttons ? 0.40 : 0.35));
-  final s0 = spriteGeometry(base.size, 0).scale.round();
-  // The card minus the stage, and the room under the card: the NEXT bar or
-  // the phone's bar, plus the card's 8 dp above and below it. Measured.
+  // The card's inner top: its padding (8 in the setup, 0 in the edit) and its 4 dp border.
+  final top = buttons ? 12.0 : 4.0;
   final k = textScale - 1;
-  final panel = buttons ? 240.5 + 118 * k : 279.0 + 203 * k;
-  final under = (buttons ? 74 + bottomInset + 4 * k : bottomInset) + (buttons ? 16 : 12);
-  final room = a.height - under - panel;
-  for (var s = min(s0 + max(1, s0 ~/ 2), (base.width / spriteWidth).floor()); s > s0; s--) {
-    // The stage height the sprite needs at scale s (pedestal: 10%, at least 10 dp).
-    final need = (spriteHeight * maxHeightScale * s / 0.945).ceilToDouble();
-    if (need <= room) return Rect.fromLTWH(base.left, base.top, base.width, max(base.height, need));
+  // The card minus the stage, borders included. Measured (test/body_card_scale_test.dart).
+  final panel = buttons ? 236 + 64 * k : 275 + 80 * k;
+  // The stage height the lifter needs at scale s: the sprite's top is at
+  // height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
+  // the stage keeps bodyHairRows * s above the sprite.
+  double need(int s) => ((spriteHeight * maxHeightScale + bodyHairRows) * s / 0.955).ceilToDouble();
+  // The room under the stage besides the panel: the card's 8 dp shadow, and
+  // the NEXT bar with the card's 8 dp padding above (setup) or the 4 dp margin (edit).
+  final under = buttons ? 8 + 8 + 74 + bottomInset + 4 * k : 8 + 4 + bottomInset;
+  // The widest lifter (a full cell, spriteWidth art px) must fit between the
+  // ♂ / ♀ and EN / RO columns: each is 10 dp in from the card (16 dp left,
+  // 22 dp right of the view) and 64 dp wide with its shadow.
+  final between = a.width - (16 + 10 + 64) - (22 + 10 + 60);
+  var s = min(10, (between / spriteWidth).floor());
+  while (s > 2 && need(s) + panel + under > a.height) {
+    s--;
   }
-  return base;
+  return Rect.fromLTWH(20, top, a.width - 42, need(max(2, s)));
 }
 
 /// WoW-style character screen (setup step 1): the character large in the
@@ -270,11 +283,11 @@ class CreateView extends StatelessWidget {
     final fade = _bodyFadeIn;
     _bodyFadeIn = false;
     final head = headRect(spriteGeometry(stage.size, character.height).sprite).shift(stage.topLeft);
-    // Inside the card: its border starts at (20, 12) in the view.
-    final oy = buttons ? 12.0 : 8.0;
+    // Inside the card: its border starts at (20, 12) in the setup view, (20, 4) in the edit: the stage top.
+    final oy = buttons ? 12.0 : 4.0;
     final o = Offset(-20, -oy);
     final card = Padding(
-      padding: EdgeInsets.fromLTRB(16, buttons ? 8 : 4, 22, 8),
+      padding: EdgeInsets.fromLTRB(16, buttons ? 8 : 0, 22, 8),
       // The body editor is a card (D63) as tall as its content (D64). Its
       // height is kept: the head editor's card grows from it (D201).
       child: _OnHeight(
@@ -305,7 +318,7 @@ class CreateView extends StatelessWidget {
               ),
               Positioned(
                 left: 10,
-                top: stage.top - oy + 6,
+                top: 10,
                 child: _FadeIn(on: fade, child: Column(children: [
                   for (final sex in ['male', 'female'])
                     _SideToggle(
@@ -321,7 +334,7 @@ class CreateView extends StatelessWidget {
             
               Positioned(
                 right: 10,
-                top: stage.top - oy + 6,
+                top: 10,
                 // The language (D68): EN / RO on the right, like the sex
                 // buttons on the left.
                 child: _FadeIn(on: fade, child: Semantics(
@@ -392,21 +405,25 @@ class CreateView extends StatelessWidget {
           label: t('body.height'),
           shown: t('body.heightValue', {'m': decimal(heightMetres(character.height), 2)}),
           value: character.height,
+          step: 2, // 1 cm
           onChanged: (v) => onCharacter(character.copyWith(height: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
         _BodySlider(
           id: 'WEIGHT',
           label: t('body.weight'),
-          shown: t('body.weightValue', {'kg': weightKg(character.fat)}),
-          value: character.fat,
-          onChanged: (v) => onCharacter(character.copyWith(fat: v)),
+          shown: t('body.weightValue', {'kg': character.weight}),
+          value: character.weight,
+          min: minWeightKg,
+          max: maxWeightKg,
+          onChanged: (v) => onCharacter(character.copyWith(bodyKg: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
         _BodySlider(
           id: 'MUSCLE',
           label: t('body.muscle'),
           value: character.muscle,
+          step: spriteStops[1],
           onChanged: (v) => onCharacter(character.copyWith(muscle: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
@@ -788,7 +805,10 @@ class _StopMarks extends SliderTickMarkShape {
   }
 }
 
-/// A body slider (0..100). [shown] is the current value, above the slider
+/// A body slider from [min] to [max] in steps of [step]. HEIGHT (1 cm) and
+/// WEIGHT (1 kg) move freely, so a player can set their own (D206); MUSCLE
+/// snaps to the five stops the lifter art has, with the stop marks of the
+/// difficulty slider (D205). [shown] is the current value, above the slider
 /// on the right.
 class _BodySlider extends StatelessWidget {
   const _BodySlider({
@@ -796,6 +816,9 @@ class _BodySlider extends StatelessWidget {
     required this.label,
     this.shown,
     required this.value,
+    this.min = 0,
+    this.max = 100,
+    this.step = 1,
     required this.onChanged,
     this.onChangeEnd,
   });
@@ -804,11 +827,16 @@ class _BodySlider extends StatelessWidget {
   final String id;
   final String label;
   final String? shown;
-  final int value;
+  final int value, min, max, step;
   final ValueChanged<int> onChanged;
 
   /// The drag ended (the editors save then, D60).
   final ValueChanged<int>? onChangeEnd;
+
+  int get divisions => (max - min) ~/ step;
+
+  /// [v] on the nearest step, inside min..max.
+  int _snap(num v) => (min + ((v - min) / step).round() * step).clamp(min, max);
 
   @override
   Widget build(BuildContext context) {
@@ -831,13 +859,19 @@ class _BodySlider extends StatelessWidget {
             thumbColor: p.lime,
             overlayColor: p.pink.withValues(alpha: 0.2),
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
+            // Marks only where they are few: the 5 MUSCLE stops.
+            tickMarkShape: divisions <= 10 ? const _StopMarks() : SliderTickMarkShape.noTickMark,
+            activeTickMarkColor: p.on,
+            inactiveTickMarkColor: p.ink,
           ),
           child: Slider(
             key: ValueKey('slider-$id'),
-            value: value.toDouble(),
-            max: 100,
-            onChanged: (v) => onChanged(v.round()),
-            onChangeEnd: onChangeEnd == null ? null : (v) => onChangeEnd!(v.round()),
+            value: _snap(value).toDouble(),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            divisions: divisions,
+            onChanged: (v) => onChanged(_snap(v)),
+            onChangeEnd: onChangeEnd == null ? null : (v) => onChangeEnd!(_snap(v)),
           ),
         ),
       ],
