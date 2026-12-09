@@ -234,7 +234,7 @@ These close the open questions of sections 9 and 10. The decisions are D166–D1
 5. **HOME with no plan:** under the FREE WORKOUT card with ADD EXERCISE, a second card of the same style, MAKE A PLAN. It opens the plan screen. Mockup 07.
 6. **Day names:** a new day is named DAY 1, DAY 2 … in order. The name is a little translucent and shows a pencil, so it reads as editable. A tap opens our keyboard (the FORGE ArcadeKeyboard). An empty name goes back to DAY n. Mockup 07.
 
-Build order (branch `planV2`, from Anca's `world-buttons-c`): builder rules, PASTE MY LIST out and BUILD A PLAN in, day names, grouped rows in CHALK, HOME card, then the GEAR and FOCUS cards on the plan screen.
+Build order (branch `planV2`, from the co-designer's `world-buttons-c`): builder rules, PASTE MY LIST out and BUILD A PLAN in, day names, grouped rows in CHALK, HOME card, then the GEAR and FOCUS cards on the plan screen.
 
 ## 12. Owner round 2 (4 Dec 2026)
 
