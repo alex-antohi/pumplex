@@ -460,6 +460,7 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
                 Expanded(
                   child: swipe(
                     key: const ValueKey('class-card'),
+                    label: t('a11y.classCard', {'name': cls.name}),
                     child: Brutal(
                       shadow: color,
                       child: Column(
@@ -880,6 +881,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
             rect: l.card,
             child: swipe(
               key: const ValueKey('area-card'),
+              label: t('a11y.areaCard', {'name': a.name}),
               child: Brutal(
                 shadow: accent,
                 child: slide(

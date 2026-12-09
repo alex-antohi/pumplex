@@ -1006,7 +1006,7 @@ class _ExercisePanel extends StatelessWidget {
   });
 
   final double maxHeight, inset;
-  final Widget Function({required Key key, required Widget child}) swipe;
+  final Widget Function({required Key key, required Widget child, String? label}) swipe;
   final Widget card, dots;
 
   /// The weight and reps strip (D84), between the card and the dots.
@@ -1038,6 +1038,7 @@ class _ExercisePanel extends StatelessWidget {
               Expanded(
                 child: swipe(
                   key: const ValueKey('exercise-card'),
+                  label: t('a11y.exerciseCarousel'),
                   // The card at the top, the dots at the bottom.
                   child: Column(
                     mainAxisSize: MainAxisSize.max,

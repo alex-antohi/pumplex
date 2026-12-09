@@ -1055,7 +1055,12 @@ class _TopLevel extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final l = levelFor(xp);
-    return Pressable(
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: t('a11y.levelBar', {'n': l.level, 'into': l.into, 'need': l.need}),
+      onTap: onTap,
+      child: Pressable(
       shift: 2,
       key: const ValueKey('top-level'),
       behavior: HitTestBehavior.opaque,
@@ -1084,7 +1089,7 @@ class _TopLevel extends StatelessWidget {
           const SizedBox(width: 4),
         ],
       )),
-    );
+    ));
   }
 }
 

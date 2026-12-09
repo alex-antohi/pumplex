@@ -88,7 +88,7 @@ mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
   }
 
   /// A swipeable area around [child].
-  Widget swipe({required Key key, required Widget child}) => GestureDetector(
+  Widget swipe({required Key key, required Widget child, String? label}) => _labelled(label, GestureDetector(
         key: key,
         behavior: HitTestBehavior.opaque,
         onHorizontalDragDown: (d) => _from = _to = d.globalPosition,
@@ -102,7 +102,11 @@ mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
           if (s != 0) step(s);
         },
         child: child,
-      );
+      ));
+
+  /// Names the swipe area for a screen reader. Its children keep their own nodes.
+  static Widget _labelled(String? label, Widget child) =>
+      label == null ? child : Semantics(container: true, explicitChildNodes: true, label: label, child: child);
 
   /// [child] sliding in the swipe direction when [id] changes.
   Widget slide(String id, Widget child) => SwipeSwitcher(

@@ -2,7 +2,7 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B)](https://flutter.dev)
 [![Android](https://img.shields.io/badge/Android-offline%20game-3DDC84)](#quick-start)
-[![Tests](https://img.shields.io/badge/tests-37%20test%20files-brightgreen)](#tests)
+[![Tests](https://img.shields.io/badge/tests-38%20test%20files-brightgreen)](#tests)
 [![Offline](https://img.shields.io/badge/offline-no%20network-blue)](docs/decisions.md)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)](LICENSE)
 [![CI](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml/badge.svg)](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml)
@@ -129,7 +129,7 @@ uninstall first.
 flutter test
 ```
 
-There are 37 test files in `test/`. They cover the rules table, the saved
+There are 38 test files in `test/`. They cover the rules table, the saved
 data and its migrations, the setup, the workout and the lifter profile.
 
 ## Project structure
