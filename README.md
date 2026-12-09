@@ -1,10 +1,19 @@
 # PUMPLEX
 
+[![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B)](https://flutter.dev)
+[![Android](https://img.shields.io/badge/Android-offline%20game-3DDC84)](#quick-start)
+[![Tests](https://img.shields.io/badge/tests-37%20test%20files-brightgreen)](#tests)
+[![Offline](https://img.shields.io/badge/offline-no%20network-blue)](docs/decisions.md)
+[![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)](LICENSE)
+[![CI](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml/badge.svg)](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml)
+
 Train, not track. A single-player, fully offline pixel-art gym RPG for Android, built with Flutter. You count only your working sets, and the app turns them into XP, levels and worlds. All data stays on the phone.
 
 Owner decisions win over this document: read [docs/decisions.md](docs/decisions.md) first.
 
 ## Screenshots
+
+<!-- TODO (owner): 10-second GIF of a set tap with XP burst: docs/screenshots/demo.gif -->
 
 <table>
   <tr>
@@ -16,60 +25,56 @@ Owner decisions win over this document: read [docs/decisions.md](docs/decisions.
 
 ## Features
 
-- **First launch:** a WoW-style character screen (sex; HEIGHT 1.50–2.00 m,
-  WEIGHT 50–200 kg and MUSCLE sliders; tap the head for skin, hair and facial
-  hair, D45; sprite from the 5×5 body atlas), class by equipment, difficulty,
-  starting area and LET'S GO.
-- **Classes:** Scrapper, Bargain Bruiser, Plate Paladin, Cablemancer (ids
-  `scrapper`, `bruiser`, `paladin`, `cablemancer`, D31). The character wears
-  the class outfit.
-- **Difficulty:** 6 modes from the design board (Sofa to Nightmare Mode), a
-  slider on the class step (D47). Harder modes give more exercises, sets and XP.
-- **Starting areas:** 5 areas from the design board (Riptide Shore, Gainsgard
-  Keep, Rustbelt Flats, Arcade Underpass, Frostbite Summit; ids `riptide`,
-  `gainsgard`, `rustbelt`, `arcade`, `frostbite`, D36). Each area card
-  shows the scene art. The class picks the default area; the user can pick any.
-  Picked on a swipe card, like the class (D47).
-- **No hub, no bottom bar, no menu** (D49, D59): the app opens on the workout.
-  The level and XP bar sits in the PUMPLEX bar. Tap the lifter (or the level
-  bar): the workout shrinks into a window at the top left and the lifter
-  profile shows under it. Tap the small window to go back. There is no
-  streak (D34).
-- **Workout** (D48): one card with the world (the area scene with the lifter)
-  on top, the filter tags, and an exercise carousel under it: swipe through
-  every exercise the filters show, with a star for favorites.
-  Tap the object = one working set of the exercise shown, hold = one less;
-  the marks stay in the world. The exercises come from free-exercise-db,
-  filtered by class, difficulty, body part and favorites (D50–D53). No
-  targets (D52). No reps, no kilos, no I WORKED button, no clock.
-- **Free-form sessions:** one session per calendar day, no buttons to start
-  or stop. The rule is in [docs/app-flow.md](docs/app-flow.md) §4.4.
-- **One screen:** the whole app is one screen. Views change with a camera zoom or slide.
-- **Setup** has 4 steps (D47): character, class with the difficulty slider (swipe
-  one big class card, both ways, round and round, D46), starting area (a swipe
-  card too) and the summary. The freeze-frame intro card shows on level-ups.
-- **XP** from [docs/rules.md](docs/rules.md): sets × difficulty (no targets,
-  the first 10 sets of an exercise a day count), 8% critical sets (x3, D94),
-  +50 for the first set of the day. A loaded move pays the full mode rate (D93).
-  The burst shows the XP, FIRST SET! on the first set, and a grey burst after
-  set 10 (D95). Habitica level curve. A level gives a level title (10 titles up
-  to level 50, shown right of the PUMPLEX logo, D96). The level-up card shows
-  the new title, or a joke line on the other levels. Levels 5, 10, 15 and 20
-  open mark colours (D110).
-- **Recap:** a recap card shows LAST TIME on the first open after a training day (D97).
-  The first day starts with 3 starter moves in Today (D98).
-- **No gear** (D38), **no streak bonus and no achievements** (D34, D35). The XP
-  that the streak and achievements gave before stays.
-- **Old-app data:** a one-time upgrade saves a backup file first, then
-  turns the old sessions into XP and deletes the old kg / reps data.
-- **Lifter profile** (D59–D62): the workout shrinks to a square arena tile;
-  beside it the last-session tile; the lifter editor (the setup screens,
-  without BACK / NEXT) takes the rest: swipe it up / down for BODY, CLASS,
-  AREA. Changes save at once. Tap the session tile for the sessions carousel.
-  The phone's back button goes one level up in the profile, and leaves the app
-  from the workout (D105).
-- **Design art:** Anton and Space Mono fonts (`assets/fonts`, OFL), pixel
-  icons (`assets/icons`), class outfits and area scenes.
+- **Train, not track:** you count only working sets. No reps, no kilos, no clock (D1, D2, D7).
+- **Tap to train:** tap the world object for one set, hold to take one back. Each set pays XP in a burst.
+- **XP, levels and titles:** a Habitica level curve, 10 level titles, and a level-up card.
+- **Character and classes:** four classes by equipment, six difficulty modes, a body with sliders.
+- **Five starting areas:** each one is a pixel-art scene with its own look.
+- **Exercise carousel:** a bundled free-exercise-db list, filtered by class, difficulty and body part, with favorites.
+- **One screen, fully offline:** no hub, no menu, no account. All data stays on the phone (D3).
+- **English and Romanian**, with a backup file for the save data.
+
+The full list, with the decision numbers, is in [docs/features.md](docs/features.md).
+
+## How a set tap works
+
+```mermaid
+flowchart LR
+  tap["Tap the world<br/>_WorkoutViewState._hit"] --> add["_addSet in main.dart"]
+  add --> store["LogStore.addSet<br/>saves the set"]
+  store --> rules["lib/game/rules.dart<br/>isCritical, xpForSet"]
+  rules --> reward["lastSetReward<br/>xp, critical, firstOfSession"]
+  reward --> burst["XP burst in the world<br/>(+XP, CRITICAL!, FIRST SET!)"]
+  store --> lvl{"levelFor(totalXp)<br/>level went up?"}
+  lvl -- yes --> card["Level-up card<br/>_showIntro"]
+  lvl -- no --> done["Done"]
+```
+
+## XP rules
+
+All numbers are in `lib/game/rules.dart`. The full table is in [docs/rules.md](docs/rules.md).
+
+| Rule | Value |
+|---|---|
+| Working set | 10 XP × the difficulty multiplier |
+| Difficulty multiplier | Sofa 1.0, Warm-up 1.2, Sweat 1.4, Pain 1.6, Brutal 1.8, Nightmare 2.0 |
+| Sets that count | The first 10 sets of one exercise in a session. Set 11 and later give 0 XP. |
+| Critical set | 8% chance, ×3 XP. The roll is repeatable from a seed. |
+| First set of a session | +50 XP |
+| Loaded move (barbell, dumbbell, kettlebell, cable, machine, Smith machine, EZ bar) | The full mode rate, no score cap |
+| Targets, streaks, gear | None (D52, D34, D38) |
+
+Level curve: levels 1 to 4 need 25 × L XP. Level 5 needs 150 XP. Level 6 and up use the Habitica formula. Level 10 needs 260 XP and level 50 needs 1,260 XP.
+
+## Design decisions
+
+The owner's decisions are in [docs/decisions.md](docs/decisions.md). They win over every other doc. Five that shape the app:
+
+- **D1:** PUMPLEX makes you train, not track. Count only working sets.
+- **D4:** Rest never punishes. No HP loss, no lost XP.
+- **D23:** The whole app feels like one screen. Every view change is an animated transition.
+- **D26:** Add no new code packages without the owner's OK.
+- **D52:** No targets. Each set gives XP and only the first 10 sets of one exercise count.
 
 ## Tech stack
 
@@ -124,7 +129,7 @@ uninstall first.
 flutter test
 ```
 
-The tests are in `test/app_test.dart`. They cover the rules table, the saved
+There are 37 test files in `test/`. They cover the rules table, the saved
 data and its migrations, the setup, the workout and the lifter profile.
 
 ## Project structure
