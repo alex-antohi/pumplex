@@ -2,7 +2,7 @@
 
 Date: 21 November 2026, updated 22 November 2026 (D33–D35, D52, D54) and 1 December 2026 (D151, D160). Status: draft v1.3 (numbers for beta testing).
 Read with [data-schema.md](data-schema.md) and [decisions.md](decisions.md) (D19 wins over this table; D34 and D35 win over D19; D151 and D160 win over §1 where they differ).
-Changed on 1 December 2026, not built yet: the XP bonuses count by the workout session, not by the day (D160). CANCEL deletes the sets of the session and their XP (D151).
+Changed on 1 December 2026, built: the XP bonuses count by the workout session, not by the day (D160). CANCEL deletes the sets of the session and their XP (D151).
 Every number below is in one constants file, `lib/game/rules.dart`, so it is easy to tune.
 The numbers per difficulty mode are in [app-flow.md](app-flow.md) §3.
 
