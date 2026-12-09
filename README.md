@@ -1,16 +1,20 @@
 # PUMPLEX
 
+Train, not track. A single-player, fully offline pixel-art gym RPG for Android, built with Flutter. You count only your working sets, and the app turns them into XP, levels and worlds. All data stays on the phone.
+
 Owner decisions win over this document: read [docs/decisions.md](docs/decisions.md) first.
 
-Train, not track. An over-the-top, single-player, fully offline gym app for
-Android (Flutter). You count only your working sets. A pixel-art character,
-a class, levels and worlds give you a reason to come back. All data stays on
-the phone.
+## Screenshots
 
-The plan is in [docs/app-brief.md](docs/app-brief.md) and
-[docs/app-flow.md](docs/app-flow.md). The systems diagram is `pumplex.drawio`.
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Home screen: What's today"></td>
+    <td align="center"><img src="docs/screenshots/workout.png" width="200" alt="Workout screen with set counter"></td>
+    <td align="center"><img src="docs/screenshots/profile.png" width="200" alt="Lifter profile editor"></td>
+  </tr>
+</table>
 
-## What works now
+## Features
 
 - **First launch:** a WoW-style character screen (sex; HEIGHT 1.50–2.00 m,
   WEIGHT 50–200 kg and MUSCLE sliders; tap the head for skin, hair and facial
@@ -24,7 +28,8 @@ The plan is in [docs/app-brief.md](docs/app-brief.md) and
 - **Starting areas:** 5 areas from the design board (Riptide Shore, Gainsgard
   Keep, Rustbelt Flats, Arcade Underpass, Frostbite Summit; ids `riptide`,
   `gainsgard`, `rustbelt`, `arcade`, `frostbite`, D36). Each area card
-  shows the scene art. The class picks the default area; the user can pick any. Picked on a swipe card, like the class (D47).
+  shows the scene art. The class picks the default area; the user can pick any.
+  Picked on a swipe card, like the class (D47).
 - **No hub, no bottom bar, no menu** (D49, D59): the app opens on the workout.
   The level and XP bar sits in the PUMPLEX bar. Tap the lifter (or the level
   bar): the workout shrinks into a window at the top left and the lifter
@@ -34,75 +39,65 @@ The plan is in [docs/app-brief.md](docs/app-brief.md) and
   on top, the filter tags, and an exercise carousel under it: swipe through
   every exercise the filters show, with a star for favorites.
   Tap the object = one working set of the exercise shown, hold = one less;
-  the marks stay in the
-  world. The exercises come from free-exercise-db, filtered by class,
-  difficulty, body part and favorites (D50–D53). No targets (D52). No reps,
-  no kilos, no
-  I WORKED button, no clock.
+  the marks stay in the world. The exercises come from free-exercise-db,
+  filtered by class, difficulty, body part and favorites (D50–D53). No
+  targets (D52). No reps, no kilos, no I WORKED button, no clock.
 - **Free-form sessions:** one session per calendar day, no buttons to start
   or stop. The rule is in [docs/app-flow.md](docs/app-flow.md) §4.4.
-- The whole app is one screen: views change with a camera zoom or slide.
-- Setup has 4 steps (D47): character, class with the difficulty slider (swipe
+- **One screen:** the whole app is one screen. Views change with a camera zoom or slide.
+- **Setup** has 4 steps (D47): character, class with the difficulty slider (swipe
   one big class card, both ways, round and round, D46), starting area (a swipe
   card too) and the summary. The freeze-frame intro card shows on level-ups.
-- XP from [docs/rules.md](docs/rules.md): sets × difficulty (no targets,
-  the first 10 sets of an exercise a day count), 8% critical sets (x3, D94), +50 for
-  the first set of
-  the day. A loaded move pays the full mode rate (D93). The burst shows the XP,
-  FIRST SET! on the first set, and a grey burst after set 10 (D95).
-  Habitica level curve. A level gives a level title (10 titles up to level 50,
-  shown right of the PUMPLEX logo, D96). The level-up card shows the new title,
-  or a joke line on the other levels.
-  Levels 5, 10, 15 and 20 open mark colours (D110).
-  A recap card shows LAST TIME on the first open after a training day (D97).
+- **XP** from [docs/rules.md](docs/rules.md): sets × difficulty (no targets,
+  the first 10 sets of an exercise a day count), 8% critical sets (x3, D94),
+  +50 for the first set of the day. A loaded move pays the full mode rate (D93).
+  The burst shows the XP, FIRST SET! on the first set, and a grey burst after
+  set 10 (D95). Habitica level curve. A level gives a level title (10 titles up
+  to level 50, shown right of the PUMPLEX logo, D96). The level-up card shows
+  the new title, or a joke line on the other levels. Levels 5, 10, 15 and 20
+  open mark colours (D110).
+- **Recap:** a recap card shows LAST TIME on the first open after a training day (D97).
   The first day starts with 3 starter moves in Today (D98).
-  No gear (D38), no streak bonus and no achievements (D34, D35). The XP
+- **No gear** (D38), **no streak bonus and no achievements** (D34, D35). The XP
   that the streak and achievements gave before stays.
 - **Old-app data:** a one-time upgrade saves a backup file first, then
   turns the old sessions into XP and deletes the old kg / reps data.
-- **Lifter profile** (D59-D62): the workout shrinks to a square arena tile;
+- **Lifter profile** (D59–D62): the workout shrinks to a square arena tile;
   beside it the last-session tile; the lifter editor (the setup screens,
   without BACK / NEXT) takes the rest: swipe it up / down for BODY, CLASS,
   AREA. Changes save at once. Tap the session tile for the sessions carousel.
-  The phone's back button goes one level up in the profile, and leaves the app from the workout (D105).
+  The phone's back button goes one level up in the profile, and leaves the app
+  from the workout (D105).
 - **Design art:** Anton and Space Mono fonts (`assets/fonts`, OFL), pixel
   icons (`assets/icons`), class outfits and area scenes.
 
-Code map: game numbers in `lib/game/rules.dart`, names (classes, exercises,
-difficulties, areas) in `lib/game/content.dart`, the saved
-data (to [docs/data-schema.md](docs/data-schema.md)) in `lib/game/model.dart`
-and `lib/store.dart`, views in `lib/views/`.
-`lib/game/area_art.dart` is generated: run `node tools/app/area_art.mjs`
-after you copy new area art into `assets/areas/`.
+## Tech stack
 
-## Set up
+- **Framework:** Flutter and Dart (SDK `^3.9.2`), Android target.
+- **Packages:** `shared_preferences` 2.5.3 for local storage. No other runtime
+  packages. Add none without the owner's OK (D26).
+- **Data:** all data is local. The saved format is in
+  [docs/data-schema.md](docs/data-schema.md).
+- **Exercises:** free-exercise-db, bundled with the app.
+- **Art pipeline:** pixel art and sprites in `assets/`. `lib/game/area_art.dart`
+  is generated by `tools/app/area_art.mjs` (Node).
+- **Fonts:** Anton and Space Mono (SIL Open Font License).
+
+## Quick start
 
 1. Install the Flutter SDK (Dart 3.9.2 or later) and the Android SDK.
 2. Run `flutter pub get` in the project folder.
 3. Connect an Android phone with USB debugging on, or start an emulator.
+4. Run the app:
 
-The packages are in `pubspec.yaml`. Add no new packages without the owner's
-OK (D26).
+   ```bash
+   flutter run
+   ```
 
 The project path must be short (Windows 260-character limit). If the build
 fails on a long path, map the folder to a drive letter with `subst`.
 
-## Run
-
-```bash
-flutter run
-```
-
-## Test
-
-```bash
-flutter test
-```
-
-The tests are in `test/app_test.dart`. They cover the rules table, the saved
-data and its migrations, the setup, the workout and the lifter profile.
-
-## Build a release APK
+### Build a release APK
 
 The app id is `com.alex.pumplex` (D58). Release builds read the signing key
 from `android/key.properties`:
@@ -123,7 +118,28 @@ The APK is `build/app/outputs/flutter-apk/app-release.apk`. Install it with
 `adb install -r <apk>`: `-r` replaces the app and keeps its data. Never
 uninstall first.
 
-## Docs
+## Tests
+
+```bash
+flutter test
+```
+
+The tests are in `test/app_test.dart`. They cover the rules table, the saved
+data and its migrations, the setup, the workout and the lifter profile.
+
+## Project structure
+
+- `lib/game/rules.dart`: game numbers.
+- `lib/game/content.dart`: names (classes, exercises, difficulties, areas).
+- `lib/game/model.dart` and `lib/store.dart`: saved data.
+- `lib/views/`: screens.
+- `lib/game/area_art.dart`: generated. Run `node tools/app/area_art.mjs` after
+  you copy new area art into `assets/areas/`.
+- `assets/`: fonts, icons, area scenes, outfits.
+- `docs/`: design and product docs, listed below.
+- `docs/screenshots/`: screenshots for this README.
+- `tools/`: scripts for the art, the moodboard and the app.
+- `pumplex.drawio`: systems diagram.
 
 | File | What it holds |
 |---|---|
@@ -135,9 +151,17 @@ uninstall first.
 | [docs/marketing/](docs/marketing/01-name.md) | Name research, promo pictures, promo text, marketing ideas and the promo design handoff. |
 | [docs/moodboard/](docs/moodboard/README.md) | Design team: the game look, sprites, areas and icons. |
 
-## Game moodboard
+### Game moodboard
 
 The visual direction for the game side (pixel-art characters, palette, style
 rules, sprites) is in [`docs/moodboard/`](docs/moodboard/README.md). Read
 `docs/moodboard/README.md` before making game art or UI. The scripts in
 `tools/moodboard/` build the boards, icons, outfits, animations and sounds.
+
+## Status
+
+The Android build 1.0.2 (version `1.0.2+4`) is shipped.
+
+## License
+
+All rights reserved. Source is public for portfolio review. See [LICENSE](LICENSE).
