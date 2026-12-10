@@ -1,0 +1,71 @@
+{
+ "slabs": [
+  {
+   "name": "torso_slab5",
+   "rows": [
+    22,
+    23
+   ],
+   "pivot_z": -71
+  },
+  {
+   "name": "torso_slab4",
+   "rows": [
+    24,
+    26
+   ],
+   "pivot_z": -74
+  },
+  {
+   "name": "torso_slab3",
+   "rows": [
+    27,
+    29
+   ],
+   "pivot_z": -77
+  },
+  {
+   "name": "torso_slab2",
+   "rows": [
+    30,
+    31
+   ],
+   "pivot_z": -79
+  },
+  {
+   "name": "torso_slab1",
+   "rows": [
+    32,
+    33
+   ],
+   "pivot_z": -81
+  },
+  {
+   "name": "torso_slab0",
+   "rows": [
+    34,
+    36
+   ],
+   "pivot_z": null
+  }
+ ],
+ "chest_pivot_z": -69,
+ "cut_row": 21,
+ "belt_pivot_z": -83.5,
+ "spine_y": 3.0,
+ "kind": "C",
+ "limits": {
+  "chest": {
+   "fwd": 35,
+   "back": 15,
+   "side": 15,
+   "twist": 25
+  },
+  "belt": {
+   "fwd": 25,
+   "back": 10,
+   "side": 12,
+   "twist": 10
+  }
+ }
+}

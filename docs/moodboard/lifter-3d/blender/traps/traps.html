@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>TRAPS: the trapezius follows the shoulder</title>
+<style>
+  :root { --bg:#e9e6ef; --ink:#1d1830; --card:#f7f5fb; --on:#4b3a9a; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 "Segoe UI",system-ui,sans-serif; }
+  header { padding:14px 22px 4px; }
+  h1 { margin:0 0 2px; font-size:20px; letter-spacing:.06em; }
+  .sub { color:#5b5575; margin:0 0 8px; }
+  .bar { display:flex; flex-wrap:wrap; gap:6px 22px; padding:6px 22px 10px; align-items:center; }
+  .grp { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .grp > b { font-size:12px; letter-spacing:.08em; color:#5b5575; margin-right:4px; }
+  button { font:inherit; font-size:13px; letter-spacing:.04em; padding:6px 12px; border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.on { background:var(--on); color:#fff; border-color:var(--on); }
+  .tag { font-size:12px; letter-spacing:.08em; border:2px solid #8d86a8; color:#5b5575; padding:5px 10px; }
+  .pair { display:flex; flex-wrap:wrap; gap:18px; padding:0 22px 8px; }
+  .col { flex:0 0 auto; }
+  .col h2 { margin:0 0 4px; font-size:14px; letter-spacing:.08em; }
+  .view { position:relative; width:560px; height:420px; overflow:hidden; background:#fbfaff; border:2px solid var(--ink); }
+  .view img { position:absolute; left:0; top:0; transform-origin:0 0; image-rendering:pixelated; width:560px; height:560px; }
+  .note { padding:4px 22px 22px; max-width:1160px; }
+  .note p { margin:5px 0; }
+  .note .look { font-weight:600; }
+</style></head><body>
+<header>
+  <h1>TRAPS</h1>
+  <p class="sub">The slope from the neck to the shoulder as its own part that follows the shoulder blade. Now with the two shoulder-blade patches and the spine crease too. Left: today's body (the slope is painted on the chest and stays flat). Right: with the trap part.</p>
+</header>
+<div class="bar">
+  <div class="grp" id="poses"><b>POSE</b></div>
+  <div class="grp" id="angles"><b>SEEN FROM</b></div>
+  <div class="grp" id="zoom"><b>VIEW</b></div>
+  <span class="tag">LIGHT + DETAILS</span>
+</div>
+<div class="pair">
+  <div class="col"><h2>TODAY: NO TRAP PART</h2><div class="view"><img id="a" alt="today"></div></div>
+  <div class="col"><h2>WITH THE TRAP PART</h2><div class="view"><img id="b" alt="with the trap part"></div></div>
+</div>
+<div class="note" id="note"></div>
+<script>
+const POSES = [
+  ['rest','REST','Standing, shoulders relaxed. Both bodies must look the same.'],
+  ['shrug','SHRUG TOP','The shoulders are as high as they go. Look at the slope from the neck to the shoulder: today it stays flat and the shoulder stands up out of it; with the part it rises, gets taller and bunches toward the ear.'],
+  ['down','SHOULDERS DOWN','The shoulders pressed down. The slope should flatten with them, with no step at the top of the chest.'],
+  ['squeeze','BLADES SQUEEZED','The shoulder blades pulled together. Look from the BACK: the two blade patches slide toward the spine, the crease between them gets deeper, and the upper back bunches. The trap slides back with the blade.'],
+  ['spread','BLADES SPREAD','The opposite, shoulders rolled forward. From the BACK: the blade patches slide apart and the crease between them flattens.'],
+  ['overhead','ARMS OVERHEAD','Press lockout with the blade turned up by the usual rhythm. The trap takes the lift and the slide, and only a part of the turn, so it does not sag.']
+];
+const ANGLES = [['000','FRONT'],['045','FRONT AND SIDE'],['090','SIDE'],['180','BACK']];
+let pose = 'shrug', ang = '000', close = false;
+const $ = id => document.getElementById(id);
+function mk(box, list, get, set) {
+  list.forEach(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { set(k); draw(); }; b.dataset.k = k; box.appendChild(b); });
+}
+mk($('poses'), POSES.map(p => [p[0], p[1]]), null, k => pose = k);
+mk($('angles'), ANGLES, null, k => ang = k);
+mk($('zoom'), [['whole','UPPER BODY'],['close','CLOSE UP']], null, k => close = (k === 'close'));
+function draw() {
+  $('a').src = 'frames_base3/' + pose + '_' + ang + '.png'; $('b').src = 'frames_base4/' + pose + '_' + ang + '.png';
+  const t = close ? 'translate(-224px,-213px) scale(1.8)' : 'translate(0px,-30px)';
+  $('a').style.transform = $('b').style.transform = t;
+  document.querySelectorAll('#poses button').forEach(b => b.classList.toggle('on', b.dataset.k === pose));
+  document.querySelectorAll('#angles button').forEach(b => b.classList.toggle('on', b.dataset.k === ang));
+  document.querySelectorAll('#zoom button').forEach(b => b.classList.toggle('on', (b.dataset.k === 'close') === close));
+  $('note').innerHTML = '<p class="look">' + POSES.find(p => p[0] === pose)[2] + '</p>';
+}
+draw();
+</script></body></html>

@@ -1,0 +1,174 @@
+--- a/docs/moodboard/lifter-3d/lifter3d.mjs
++++ b/docs/moodboard/lifter-3d/lifter3d.mjs
+@@ -74,6 +74,62 @@
+   return out;
+ }
+ 
++// ---------- carving helpers (FIX-1c) ----------
++// One picture (codes a, marks e, w x h) -> three maps of the same size:
++//   inner: the picture without its OUTLINE (ink that touches the empty outside, ink joined to that ink, and marked texels): each outline texel takes the colour next to it
++//   flat:  inner without any ink at all (drawn lines too): for a picture seen far from its own view
++//   rim:   for every texel, the drawn code of the nearest outline texel (ink, or the coloured edge of R1)
++const NB4 = [[-1, 0], [1, 0], [0, 1], [0, -1]];   // left, right, down, up: the order matters, keep it
++function spread(val, ok, need, w, h) {   // texels with need[i] take val of an ok 4-neighbour, round by round (a round only reads the round before)
++  for (let round = 0; round < w + h; round++) {
++    const todo = [];
++    for (let i = 0; i < w * h; i++) {
++      if (!need[i] || ok[i]) continue; const x = i % w, y = (i / w) | 0;
++      for (const [dx, dy] of NB4) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (ok[j]) { todo.push(i, val[j]); break; } }
++    }
++    if (!todo.length) break;
++    for (let k = 0; k < todo.length; k += 2) { val[todo[k]] = todo[k + 1]; ok[todo[k]] = 1; }
++  }
++}
++export function rimMaps(a, e, w, h) {
++  const n = w * h, O = new Uint8Array(n), at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? EMPTY : a[y * w + x]), q = [];
++  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
++    const i = y * w + x; if (a[i] < 0) continue;
++    if (e && e[i]) O[i] = 1;
++    else if (a[i] === INK && (at(x - 1, y) < 0 || at(x + 1, y) < 0 || at(x, y - 1) < 0 || at(x, y + 1) < 0)) { O[i] = 1; q.push(i); }
++  }
++  while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; for (const [dx, dy] of NB4) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (a[j] === INK && !O[j]) { O[j] = 1; q.push(j); } } }
++  const filled = new Uint8Array(n), ok = new Uint8Array(n); for (let i = 0; i < n; i++) { filled[i] = a[i] >= 0 ? 1 : 0; ok[i] = filled[i] && !O[i] ? 1 : 0; }
++  const inner = Int16Array.from(a); spread(inner, ok, O, w, h);
++  const flat = Int16Array.from(inner), ok2 = new Uint8Array(n), ink = new Uint8Array(n); for (let i = 0; i < n; i++) { ok2[i] = flat[i] > INK ? 1 : 0; ink[i] = flat[i] === INK ? 1 : 0; } spread(flat, ok2, ink, w, h);
++  const rim = new Int16Array(n).fill(INK), ok3 = Uint8Array.from(O); for (let i = 0; i < n; i++) if (O[i]) rim[i] = a[i]; spread(rim, ok3, filled, w, h);
++  return { inner, flat, rim };
++}
++// everything the carved walk needs, once per box. hairBox = the hairFront card (or null): its texels over the head become part of the head.
++function buildCarve(b, hairBox) {
++  const w = b.x1 - b.x0, h = b.y1 - b.y0, sd = b.side, tp = b.top;
++  const fr = new Int16Array(w * h).fill(EMPTY), bk = new Int16Array(w * h).fill(EMPTY), be = new Uint8Array(w * h);
++  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
++    const k = (b.y0 + y) * FW + b.x0 + x; if (b.tex[k] < 0) continue;
++    fr[y * w + x] = hairBox && hairBox.tex[k] >= 0 ? hairBox.tex[k] : b.tex[k]; bk[y * w + x] = b.back[k]; if (b.backEdge && b.backEdge[k]) be[y * w + x] = 1;
++  }
++  const cv = { w, h, front: rimMaps(fr, null, w, h), back: rimMaps(bk, be, w, h), side: rimMaps(sd.a, sd.e, sd.w, sd.h) };
++  // loft: per row, the first column and the width of the front picture and of the side picture; the bounds of the top picture
++  cv.fx0 = new Int16Array(h); cv.fw = new Int16Array(h).fill(1); cv.su0 = new Int16Array(h); cv.sw = new Int16Array(h).fill(1);
++  for (let y = 0; y < h; y++) {
++    let a0 = -1, a1 = -1; for (let x = 0; x < w; x++) if (fr[y * w + x] >= 0) { if (a0 < 0) a0 = x; a1 = x; }
++    if (a0 >= 0) { cv.fx0[y] = a0; cv.fw[y] = a1 - a0 + 1; }
++    a0 = a1 = -1; const sy = Math.min(sd.h - 1, y); for (let u = 0; u < sd.w; u++) if (sd.a[sy * sd.w + u] >= 0) { if (a0 < 0) a0 = u; a1 = u; }
++    if (a0 >= 0) { cv.su0[y] = a0; cv.sw[y] = a1 - a0 + 1; }
++  }
++  let tx0 = tp.w, tx1 = -1, tu0 = tp.h, tu1 = -1;
++  for (let u = 0; u < tp.h; u++) for (let x = 0; x < tp.w; x++) if (tp.a[u * tp.w + x] >= 0) { if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (u < tu0) tu0 = u; if (u > tu1) tu1 = u; }
++  cv.tx0 = tx0; cv.tw = tx1 - tx0 + 1; cv.tu0 = tu0; cv.td = tu1 - tu0 + 1;
++  if (hairBox) { hairBox.hole = new Uint8Array(FW * FH); for (let k = 0; k < FW * FH; k++) if (hairBox.tex[k] >= 0 && b.tex[k] >= 0) hairBox.hole[k] = 1; }
++  return cv;
++}
++const LINES = 0.6;   // drawn ink lines inside a picture show only while the view is within about 53 degrees of that picture's own view
++
+ // ---------- 1. boxes ----------
+ // body: one entry of parts.json bodies. partsImg: parts.png pixels.
+ // layers (all optional, frame-space textures): outfit [bottom, shoes, top], beard, hair, hairBack
+@@ -127,6 +183,10 @@
+         for (let y = b.y0; y < b.y1; y++) for (let x = b.x0; x < b.x1; x++) { if (b.tex[y * FW + x] < 0) continue; const j = (y - b.y0) * dr.back.w + (dr.back.w - 1 - (x - b.x0)), c = dr.back.a[j]; if (c >= 0) { b.back[y * FW + x] = c; if (dr.back.e && dr.back.e[j]) (b.backEdge ||= new Uint8Array(FW * FH))[y * FW + x] = 1; } }
+       }
+       b.side = dr.side; b.top = dr.top; b.depth = Math.round(b.z1 - b.z0); b.carve = !!dr.carve && !!dr.side && !!dr.top;
++      if (b.carve) {   // FIX-1c
++        b.cv = buildCarve(b, boxes.find((q) => q.id === 'hairFront' && q.frontOnly) || null);
++        b.z0 += 0.5; b.z1 += 0.5;   // half a texel forward: the turning axis is at x = 83.5, so at 90 / 270 every pixel centre is now the middle of a side-picture texel
++      }
+     }
+     if (!b.shown) { b.shown = new Uint8Array(FW * FH); for (let k = 0; k < FW * FH; k++) if (b.tex[k] >= 0) b.shown[k] = 1; }
+   }
+@@ -184,7 +244,7 @@
+ // ---------- 3. rasterize ----------
+ // out = { code: Int16Array, face: Uint8Array, part: Int8Array, depth: Float32Array } of FW * FH
+ // cam = { perspective: bool }. rowOf(group) = the palette row in use (skin / hair / outfit switches).
+-export const newFrame = () => ({ code: new Int16Array(FW * FH), face: new Uint8Array(FW * FH), part: new Int8Array(FW * FH), depth: new Float32Array(FW * FH), key: new Float32Array(FW * FH) });
++export const newFrame = () => ({ code: new Int16Array(FW * FH), face: new Uint8Array(FW * FH), part: new Int8Array(FW * FH), depth: new Float32Array(FW * FH), key: new Float32Array(FW * FH), rim: new Int16Array(FW * FH).fill(-1) });
+ const EYE = [CX, 70, 300], FAR = 500, STEP = 0.34;
+ 
+ // slab test on one axis; sets the module-level result (_s0 entry, _s1 exit, _ax entry axis, _miss)
+@@ -196,8 +256,9 @@
+ }
+ 
+ export function rasterize(boxes, mats, yawDeg, cam, shade, rowOf, out) {
+-  out.code.fill(EMPTY); out.key.fill(1e9); out.part.fill(-1); out.face.fill(0);
++  out.code.fill(EMPTY); out.key.fill(1e9); out.part.fill(-1); out.face.fill(0); out.rim.fill(-1);
+   const persp = !!cam.perspective, facing = Math.cos(rad(yawDeg)), light = cam.light || 'topbottom';
++  const ysin = Math.abs(Math.sin(rad(yawDeg))), ycos = Math.abs(Math.cos(rad(yawDeg)));
+   const EX = EYE[0], EY = EYE[1], EZ = EYE[2];
+   for (let bi = 0; bi < boxes.length; bi++) {
+     const b = boxes[bi], r = mats[bi].r, t = mats[bi].t, tx = t[0], ty = t[1], tz = t[2];
+@@ -232,15 +293,17 @@
+       const pi = py * FW + px; if (_s0 - bias >= out.key[pi]) continue;
+       let axis = _ax;
+       // walk through the box until the first drawn texel of the part's shape
+-      const side = Math.sqrt(dx * dx + dy * dy), s1 = _s1, carveOn = b.carve && Math.abs(Math.sin(rad(yawDeg))) > 1e-4, den = carveOn ? Math.max(side, Math.abs(dz)) : side, step = den < 1e-6 ? 1e9 : STEP / den;   // R3: carving walks short in depth too, and is off at exactly front / back
+-      const csd = b.side, ctp = b.top;
++      const side = Math.sqrt(dx * dx + dy * dy), s1 = _s1, carveOn = b.carve && ysin > 1e-4, den = carveOn ? Math.max(side, Math.abs(dz)) : side, step = den < 1e-6 ? 1e9 : STEP / den;   // R3: carving walks short in depth too, and is off at exactly front / back
++      const csd = b.side, ctp = b.top, cv = carveOn ? b.cv : null, hole = b.hole && ysin > 1e-4 ? b.hole : null;   // hole: hairFront texels that are part of the carved head (FIX-1c)
+       let hit = -1, ix = 0, iy = 0, pix = 0, piy = 0, first = true, s = _s0 + 1e-4;
+       for (; s < s1; s += step) {
+         ix = Math.floor(ox + dx * s); iy = Math.floor(oy + dy * s);
+-        if (ix >= bx0 && ix < bx1 && iy >= by0 && iy < by1 && tex[iy * FW + ix] >= 0) {
+-          if (carveOn) {   // R3: solid only where the side picture (depth, row) and the top picture (x, depth) are filled too
+-            const cu = Math.min(b.depth - 1, Math.max(0, Math.floor(oz + dz * s - b.z0 - 1e-3)));
+-            if (csd.a[Math.min(csd.h - 1, iy - by0) * csd.w + Math.min(csd.w - 1, cu)] < 0 || ctp.a[Math.min(ctp.h - 1, cu) * ctp.w + Math.min(ctp.w - 1, ix - bx0)] < 0) { pix = ix; piy = iy; first = false; continue; }
++        if (ix >= bx0 && ix < bx1 && iy >= by0 && iy < by1 && tex[iy * FW + ix] >= 0 && !(hole && hole[iy * FW + ix])) {
++          if (carveOn) {   // R3 + FIX-1c: solid only inside the side picture (depth, row) and inside the top picture SCALED to this row's width and depth (a loft: every row is a round slice)
++            const row = Math.min(csd.h - 1, iy - by0), cu = Math.min(b.depth - 1, Math.max(0, Math.floor(oz + dz * s - b.z0)));
++            let solid = csd.a[row * csd.w + Math.min(csd.w - 1, cu)] >= 0;
++            if (solid) { const X = cv.tx0 + Math.floor((ix - bx0 - cv.fx0[row] + 0.5) * cv.tw / cv.fw[row]), U = cv.tu0 + Math.floor((cu - cv.su0[row] + 0.5) * cv.td / cv.sw[row]); solid = X >= 0 && X < ctp.w && U >= 0 && U < ctp.h && ctp.a[U * ctp.w + X] >= 0; }
++            if (!solid) { pix = ix; piy = iy; first = false; continue; }
+           }
+           hit = iy * FW + ix; break;
+         }
+@@ -251,9 +314,19 @@
+       if (key >= out.key[pi]) continue;
+       // which face of the shaped box is it
+       if (!first) axis = ix !== pix && (iy === piy || (pix >= bx0 && pix < bx1 && tex[iy * FW + pix] < 0)) ? 0 : 1;
+-      if (carveOn) { if (!(axis === 1 && Math.abs(dy) > Math.max(Math.abs(dx), Math.abs(dz)))) axis = Math.abs(dz) > Math.abs(dx) ? 2 : 0; }   // R3: the picture to sample: front / back when the ray runs more along the depth, else side
++      const topView = carveOn && axis === 1 && Math.abs(dy) > Math.max(Math.abs(dx), Math.abs(dz)); if (carveOn && !topView) axis = 0;   // a carved box seen from above keeps the old top-picture path
+       if (b.frontOnly && axis !== 2) continue;   // R2: the generated side of hairFront is skipped when the head's hair is drawn
+-      let code, face, drawnFace = false, edge = false;
++      let code, face, drawnFace = false, edge = false, rimc = -1;
++      if (carveOn && !topView) {
++        // FIX-1c: which picture = WHERE on the round slice the hit is (nx across, nu along the depth, both -1..1), weighted by the view:
++        // at 90 / 270 everything is the side picture, at 45 the slice is split on its diagonals, near 0 / 180 everything is front / back.
++        const row = Math.min(csd.h - 1, iy - by0), cu = Math.min(b.depth - 1, Math.max(0, Math.floor(oz + dz * s - b.z0))), js = row * csd.w + Math.min(csd.w - 1, cu), jf = (iy - by0) * cv.w + ix - bx0;
++        const nx = (ix - bx0 - cv.fx0[row] + 0.5) / cv.fw[row] * 2 - 1, nu = (cu - cv.su0[row] + 0.5) / cv.sw[row] * 2 - 1;
++        if (Math.abs(nx) * ysin > Math.abs(nu) * ycos) { code = (ysin < LINES ? cv.side.flat : cv.side.inner)[js]; rimc = cv.side.rim[js]; face = SIDE; }
++        else if (nu > 0) { code = (ycos < LINES ? cv.front.flat : cv.front.inner)[jf]; rimc = cv.front.rim[jf]; face = FRONT; }
++        else { code = (ycos < LINES ? cv.back.flat : cv.back.inner)[jf]; rimc = cv.back.rim[jf]; face = BACK; }
++        if (code < 0) continue; drawnFace = true;
++      } else
+       if (axis !== 2 && b.drawn) {   // DRAWN side / top: look up the picture by (depth, row) or (x, depth); an empty texel = see-through
+         const zz = oz + dz * s - b.z0 - (carveOn ? 1e-3 : 0), D = b.depth, u = Math.min(D - 1, Math.max(0, Math.floor(zz)));
+         if (axis === 0) { const f = b.side; if (f) { const uu = u; const j = Math.min(f.h - 1, iy - b.y0) * f.w + Math.min(f.w - 1, uu); code = f.a[j]; edge = !!(f.e && f.e[j]); face = SIDE; } }
+@@ -276,7 +349,7 @@
+           if (ny < -0.5) code = (code & ~255) | shade.light[row]; else if (ny > 0.5 || (light === 'all' && nx > 0.5)) code = (code & ~255) | shade.dark[row];
+         }
+       }
+-      out.code[pi] = code; out.key[pi] = key; out.depth[pi] = s; out.part[pi] = bi; out.face[pi] = edge ? EDGE : drawnFace || (b.drawn && face === BACK) ? FRONT : b.generated && face === FRONT ? BACK : face;   // drawn faces are not tinted as generated
++      out.code[pi] = code; out.rim[pi] = rimc; out.key[pi] = key; out.depth[pi] = s; out.part[pi] = bi; out.face[pi] = edge ? EDGE : drawnFace || (b.drawn && face === BACK) ? FRONT : b.generated && face === FRONT ? BACK : face;   // drawn faces are not tinted as generated
+     }
+   }
+   return out;
+@@ -287,6 +360,13 @@
+ // inner: also where two different boxes meet with a jump in depth, on the farther pixel.
+ export function outline(f, inner, scratch) {
+   const src = scratch || new Int16Array(FW * FH); src.set(f.code);
++  // FIX-1c: a carved part wears its drawn rim on its REAL silhouette, inside the shape: next to an empty pixel, or next to another part more than 5 behind it.
++  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
++    const i = y * FW + x; if (f.rim[i] < 0 || src[i] < 0) continue;
++    let sil = x === 0 || y === 0 || x === FW - 1 || y === FH - 1;
++    if (!sil) for (const j of [i - 1, i + 1, i - FW, i + FW]) if (src[j] < 0 || (f.part[j] !== f.part[i] && f.rim[j] < 0 && f.depth[j] - f.depth[i] > 5)) { sil = true; break; }
++    if (sil) { f.code[i] = f.rim[i]; f.face[i] = EDGE; }   // EDGE: the old rules below add no ink outside it
++  }
+   for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+     const i = y * FW + x, c = src[i];
+     if (c < 0) {
+@@ -294,7 +374,7 @@
+     } else if (inner && c > INK) {
+       for (const j of [x < FW - 1 ? i + 1 : -1, y < FH - 1 ? i + FW : -1]) {
+         if (j < 0 || src[j] <= INK || f.part[j] === f.part[i]) continue;
+-        const gap = f.depth[i] - f.depth[j]; if (Math.abs(gap) > 5) f.code[gap > 0 ? i : j] = INK;
++        const gap = f.depth[i] - f.depth[j]; if (Math.abs(gap) > 5 && f.face[gap > 0 ? j : i] !== EDGE) f.code[gap > 0 ? i : j] = INK;
+       }
+     }
+   }

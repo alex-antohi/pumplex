@@ -1,0 +1,30 @@
+{
+ "M04": {
+  "max_fist_err": 0.015,
+  "relaxed": []
+ },
+ "F00": {
+  "max_fist_err": 0.029,
+  "limit_violations": 0,
+  "relaxed": [],
+  "seconds": 189.9
+ },
+ "M44": {
+  "max_fist_err": 0.013,
+  "limit_violations": 0,
+  "relaxed": [],
+  "seconds": 125.7
+ },
+ "M00": {
+  "max_fist_err": 0.033,
+  "limit_violations": 0,
+  "relaxed": [],
+  "seconds": 164.7
+ },
+ "F44": {
+  "max_fist_err": 0.017,
+  "limit_violations": 0,
+  "relaxed": [],
+  "seconds": 104.1
+ }
+}

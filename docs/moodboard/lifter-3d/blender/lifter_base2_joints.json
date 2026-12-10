@@ -1,0 +1,73 @@
+{
+ "about": "lifter_base2.blend: L16 legs + torso split B25 (chest + belly, hidden neck) + arms U4_F2, lightdetail parts. World [X, Y, Z] incl. the +16 length lift; face looks to -Y. Tree: M04_torso (turntable, empty) > legs, j_hips > shorts, j_belt > torso_belly, j_chest > torso_chest, head, j_arms > arms_root > shoulder > upper > fore > hand. Spine joints j_belt, j_chest are LOCKED (rotation 0) by default; limits below in degrees (split_poses.py).",
+ "joint_world": {
+  "j_hips": [
+   0.0,
+   0.0,
+   -85.5
+  ],
+  "j_belt": [
+   0.0,
+   3.0,
+   -67.5
+  ],
+  "j_chest": [
+   0.0,
+   3.0,
+   -57.0
+  ],
+  "j_arms": [
+   0.0,
+   0.0,
+   -44.5
+  ],
+  "shoulder_L": [
+   -34.5,
+   0.0,
+   -44.0
+  ],
+  "fore_L": [
+   -35.0,
+   0.0,
+   -63.0
+  ],
+  "hand_L": [
+   -35.5,
+   0.0,
+   -82.0
+  ],
+  "hip_L": [
+   -10.5,
+   0.0,
+   -85.5
+  ],
+  "shin_L": [
+   -10.5,
+   0.0,
+   -104.5
+  ]
+ },
+ "limits_deg": {
+  "chest": {
+   "fwd": 35,
+   "back": 15,
+   "side": 15,
+   "twist": 25
+  },
+  "belt": {
+   "fwd": 25,
+   "back": 10,
+   "side": 12,
+   "twist": 10
+  }
+ },
+ "spine_pivot_y": 3.0,
+ "landmarks_z": {
+  "elbow": -63.0,
+  "wrist": -82.0,
+  "fingertips": -91.0,
+  "mid_thigh_canon": -91.0,
+  "crotch_canon": -78.0,
+  "knee": -104.5
+ }
+}

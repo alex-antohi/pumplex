@@ -1,0 +1,2 @@
+{"id": "press_db", "title": "Overhead press, dumbbells", "family": "press_load",
+ "implement": {"type": "dumbbell", "grip": "over"}}

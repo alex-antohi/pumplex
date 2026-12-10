@@ -1,0 +1,17 @@
+﻿
+LIGHT {'frames': 48, 'tones': [61404, 99155, 20552, 1048], 'single_px_left': 0, 'detail_px': 63883}
+CHECK render time 52.0 s for 48 frames (1.08 s/frame)
+done lightdetail 56s
+CHECK holes {'stand30': 106, 'stand45': 8, 'stand135': 8, 'stand150': 106, 'stand210': 106, 'stand225': 8, 'stand315': 
+8, 'stand330': 106, 'curl15': 9, 'curl30': 2, 'curl150': 2, 'curl165': 9, 'curl195': 9, 'curl210': 2, 'curl330': 2, 'cu
+rl345': 9} total 500
+done drawn 33s
+CHECK holes {'stand30': 106, 'stand45': 8, 'stand135': 8, 'stand150': 106, 'stand210': 106, 'stand225': 8, 'stand315': 
+8, 'stand330': 106, 'curl15': 9, 'curl30': 2, 'curl150': 2, 'curl165': 9, 'curl195': 9, 'curl210': 2, 'curl330': 2, 'cu
+rl345': 9} total 500
+done flat 43s
+LIGHT {'frames': 48, 'tones': [75352, 120899, 24972, 1155], 'single_px_left': 0}
+CHECK render time 59.2 s for 48 frames (1.23 s/frame)
+done light 75s
+
+

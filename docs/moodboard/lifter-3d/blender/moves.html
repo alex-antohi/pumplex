@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>M04 lifter, lift animations (Blender)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#e8e0f0;font:16px system-ui,sans-serif;color:#2a2438;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px}
+#stage{position:relative;width:720px;height:720px;max-width:92vw;max-height:92vw;background:#f6f2fa;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;user-select:none}
+#stage img{width:100%;height:100%;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:760px}
+button{font:inherit;padding:8px 16px;border-radius:8px;border:0;background:#4a3d6a;color:#fff;cursor:pointer}
+button.off{background:#b9aed0}
+#dots{display:flex;gap:10px}
+#dots i{width:12px;height:12px;border-radius:50%;background:#b9aed0}
+#dots i.on{background:#4a3d6a}
+</style></head><body>
+<div id="stage"><img id="f" alt="lifter"><img id="p" alt="" style="position:absolute;top:0;left:0;display:none"></div>
+<div id="dots"><i></i><i></i><i></i><i></i></div>
+<div class="row" id="moves"></div>
+<div class="row"><button id="pp">PAUSE</button><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sp"> show path</label></div>
+<script>
+const MOVES=[['curl_bar','BARBELL CURL'],['curl_db','DUMBBELL CURL'],['hammer','HAMMER CURL'],['press_bar_v1','PRESS BARBELL V1'],['press_bar_v2','PRESS BARBELL V2'],['press_db','PRESS DUMBBELLS'],['raise_20','LATERAL RAISE 20'],['raise_30','LATERAL RAISE 30'],['shrug','BARBELL SHRUG'],['upright','UPRIGHT ROW']];
+const ANG=[0,45,90,135],NF=12,FPS=10;
+const img=document.getElementById('f'),st=document.getElementById('stage'),pp=document.getElementById('pp'),dots=[...document.querySelectorAll('#dots i')],row=document.getElementById('moves');
+const name=n=>'frames_moves/'+n[0]+'/f'+String(n[2]).padStart(2,'0')+'_'+String(ANG[n[1]]).padStart(3,'0')+'.png';
+let mv=0,ang=0,frame=0,playing=true,acc=0,last=0,drag=null,pos=0;
+const btns=MOVES.map((m,i)=>{const b=document.createElement('button');b.textContent=m[1];b.onclick=()=>{mv=i;frame=0;mark();preload();show();showPath();};row.appendChild(b);return b;});
+function mark(){btns.forEach((b,i)=>b.className=i===mv?'':'off');}
+function preload(){for(let a=0;a<4;a++)for(let f=0;f<NF;f++)new Image().src=name([MOVES[mv][0],a,f]);}
+const pimg=document.getElementById('p'),sp=document.getElementById('sp');
+function showPath(){const on=sp.checked;pimg.style.display=on?'block':'none';if(on){pimg.src='frames_moves/'+MOVES[mv][0]+'/path_overlay.png';ang=2;show();}}
+sp.onchange=showPath;
+function show(){img.src=name([MOVES[mv][0],ang,frame]);dots.forEach((d,i)=>d.className=i===ang?'on':'');pimg.style.opacity=ang===2?1:0;}
+st.onpointerdown=e=>{drag={x:e.clientX,p:pos};st.setPointerCapture(e.pointerId);};
+st.onpointermove=e=>{if(!drag)return;pos=Math.max(0,Math.min(3,drag.p+(e.clientX-drag.x)/st.clientWidth*5));const a=Math.round(pos);if(a!==ang){ang=a;show();}};
+st.onpointerup=st.onpointercancel=()=>{drag=null;};
+pp.onclick=()=>{playing=!playing;pp.textContent=playing?'PAUSE':'PLAY';};
+function tick(t){if(playing){acc+=t-last;while(acc>1000/FPS){acc-=1000/FPS;frame=(frame+1)%NF;show();}}last=t;requestAnimationFrame(tick);}
+mark();preload();show();requestAnimationFrame(tick);
+</script></body></html>

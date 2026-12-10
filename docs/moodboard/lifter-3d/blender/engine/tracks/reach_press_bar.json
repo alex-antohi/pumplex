@@ -1,0 +1,299 @@
+{
+ "M04": {
+  "max_fist_err": 0.681,
+  "relaxed": [
+   {
+    "u": 0.595238,
+    "what": "grip widened",
+    "by": 1.0,
+    "unit": "px",
+    "frames": [
+     6
+    ]
+   },
+   {
+    "u": 0.925926,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.68,
+    "unit": "px",
+    "frames": [
+     14
+    ]
+   }
+  ]
+ },
+ "F00": {
+  "max_fist_err": 0.143,
+  "limit_violations": 0,
+  "relaxed": [
+   {
+    "u": 0.468254,
+    "what": "grip widened",
+    "by": 10.0,
+    "unit": "px",
+    "frames": [
+     5
+    ]
+   },
+   {
+    "u": 0.925926,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.12,
+    "unit": "px",
+    "frames": [
+     14
+    ]
+   },
+   {
+    "u": 0.945578,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.11,
+    "unit": "px",
+    "frames": [
+     9
+    ]
+   },
+   {
+    "u": 0.981481,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.12,
+    "unit": "px",
+    "frames": [
+     13
+    ]
+   },
+   {
+    "u": 0.993953,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.14,
+    "unit": "px",
+    "frames": [
+     10
+    ]
+   },
+   {
+    "u": 1.0,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.08,
+    "unit": "px",
+    "frames": [
+     11,
+     12
+    ]
+   }
+  ],
+  "seconds": 587.2
+ },
+ "M44": {
+  "max_fist_err": 10.027,
+  "limit_violations": 0,
+  "relaxed": [
+   {
+    "u": 0.5,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.14,
+    "unit": "px",
+    "frames": [
+     18
+    ]
+   },
+   {
+    "u": 0.595238,
+    "what": "goal moved to the nearest reachable point",
+    "by": 3.86,
+    "unit": "px",
+    "frames": [
+     6
+    ]
+   },
+   {
+    "u": 0.611111,
+    "what": "goal moved to the nearest reachable point",
+    "by": 4.53,
+    "unit": "px",
+    "frames": [
+     17
+    ]
+   },
+   {
+    "u": 0.722222,
+    "what": "goal moved to the nearest reachable point",
+    "by": 10.03,
+    "unit": "px",
+    "frames": [
+     7,
+     16
+    ]
+   },
+   {
+    "u": 0.833333,
+    "what": "grip widened",
+    "by": 4.0,
+    "unit": "px",
+    "frames": [
+     15
+    ]
+   }
+  ],
+  "seconds": 166.6
+ },
+ "M00": {
+  "max_fist_err": 0.54,
+  "limit_violations": 0,
+  "relaxed": [
+   {
+    "u": 0.0,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.2,
+    "unit": "px",
+    "frames": [
+     0
+    ]
+   },
+   {
+    "u": 0.018519,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.48,
+    "unit": "px",
+    "frames": [
+     23
+    ]
+   },
+   {
+    "u": 0.024187,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.54,
+    "unit": "px",
+    "frames": [
+     1
+    ]
+   },
+   {
+    "u": 0.074074,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.37,
+    "unit": "px",
+    "frames": [
+     22
+    ]
+   },
+   {
+    "u": 0.09675,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.15,
+    "unit": "px",
+    "frames": [
+     2
+    ]
+   },
+   {
+    "u": 0.468254,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.2,
+    "unit": "px",
+    "frames": [
+     5
+    ]
+   },
+   {
+    "u": 0.5,
+    "what": "grip widened",
+    "by": 1.0,
+    "unit": "px",
+    "frames": [
+     18
+    ]
+   },
+   {
+    "u": 0.925926,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.12,
+    "unit": "px",
+    "frames": [
+     14
+    ]
+   },
+   {
+    "u": 0.945578,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.11,
+    "unit": "px",
+    "frames": [
+     9
+    ]
+   },
+   {
+    "u": 0.981481,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.17,
+    "unit": "px",
+    "frames": [
+     13
+    ]
+   },
+   {
+    "u": 0.993953,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.13,
+    "unit": "px",
+    "frames": [
+     10
+    ]
+   },
+   {
+    "u": 1.0,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.14,
+    "unit": "px",
+    "frames": [
+     11,
+     12
+    ]
+   }
+  ],
+  "seconds": 492.7
+ },
+ "F44": {
+  "max_fist_err": 1.798,
+  "limit_violations": 0,
+  "relaxed": [
+   {
+    "u": 0.5,
+    "what": "goal moved to the nearest reachable point",
+    "by": 0.12,
+    "unit": "px",
+    "frames": [
+     18
+    ]
+   },
+   {
+    "u": 0.595238,
+    "what": "grip widened",
+    "by": 1.0,
+    "unit": "px",
+    "frames": [
+     6
+    ]
+   },
+   {
+    "u": 0.925926,
+    "what": "goal moved to the nearest reachable point",
+    "by": 1.8,
+    "unit": "px",
+    "frames": [
+     14
+    ]
+   },
+   {
+    "u": 0.945578,
+    "what": "grip widened",
+    "by": 10.0,
+    "unit": "px",
+    "frames": [
+     9
+    ]
+   }
+  ],
+  "seconds": 133.3
+ }
+}

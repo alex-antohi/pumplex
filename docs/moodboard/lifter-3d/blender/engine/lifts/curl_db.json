@@ -1,0 +1,2 @@
+{"id": "curl_db", "title": "Dumbbell curl", "family": "curl",
+ "implement": {"type": "dumbbell", "grip": [[0, "neutral"], [0.5, "under"], [1, "under"]]}}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>M04 arms, Blender voxels</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#e8e0f0;font:16px system-ui,sans-serif;color:#2a2438;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px}
+#stage{width:672px;height:384px;max-width:100%;background:#f6f2fa;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;user-select:none}
+#stage img{width:672px;max-width:100%;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}
+input[type=range]{width:672px;max-width:100%}
+.row{display:flex;gap:12px}
+button{font:inherit;padding:8px 20px;border-radius:8px;border:0;background:#4a3d6a;color:#fff;cursor:pointer}
+button.on{background:#b0457a}
+p{margin:0;font-size:14px;color:#6a5f80}
+</style></head><body>
+<div id="stage"><img id="f" alt="arms"></div>
+<input id="s" type="range" min="0" max="23" step="1" value="0">
+<div class="row"><button id="b">SPIN</button><button id="p0" class="on">ARMS HANGING</button><button id="p1">ELBOWS BENT 90</button></div>
+<p id="t">0 degrees</p>
+<script>
+const N=24,img=document.getElementById('f'),sl=document.getElementById('s'),btn=document.getElementById('b'),st=document.getElementById('stage'),tx=document.getElementById('t');
+const sets={arms:[],bent:[]};
+for(const k of Object.keys(sets))for(let i=0;i<N;i++){const f='frames_arms/'+k+'_'+String(i*15).padStart(3,'0')+'.png';sets[k].push(f);new Image().src=f;}
+let pose='arms',pos=0,spin=true,last=0;
+function show(){const k=((Math.round(pos)%N)+N)%N;img.src=sets[pose][k];sl.value=k;tx.textContent=k*15+' degrees';}
+sl.oninput=()=>{pos=+sl.value;spin=false;btn.textContent='SPIN';show();};
+btn.onclick=()=>{spin=!spin;btn.textContent=spin?'STOP':'SPIN';};
+for(const [id,k] of [['p0','arms'],['p1','bent']])document.getElementById(id).onclick=()=>{pose=k;document.getElementById('p0').className=k=='arms'?'on':'';document.getElementById('p1').className=k=='bent'?'on':'';show();};
+let drag=null;
+st.onpointerdown=e=>{drag={x:e.clientX,p:pos};spin=false;btn.textContent='SPIN';st.setPointerCapture(e.pointerId);};
+st.onpointermove=e=>{if(!drag)return;pos=drag.p+(e.clientX-drag.x)/672*N;show();};
+st.onpointerup=st.onpointercancel=()=>{drag=null;};
+function tick(t){if(spin){pos+=(t-last)/1000*6;show();}last=t;requestAnimationFrame(tick);}
+btn.textContent='STOP';show();requestAnimationFrame(tick);
+</script></body></html>

@@ -1,0 +1,3 @@
+{"id": "raise", "title": "Lateral raise", "family": "arc",
+ "implement": {"type": "dumbbell", "grip": "neutral"},
+ "arc": {"from": {"plane": 26}, "to": {"plane": 20}}}

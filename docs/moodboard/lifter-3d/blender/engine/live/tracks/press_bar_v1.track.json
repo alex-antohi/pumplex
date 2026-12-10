@@ -1,0 +1,178 @@
+{
+ "lift": "press_bar_v1",
+ "name": "Overhead press, barbell, V1 front lockout",
+ "frames": 12,
+ "scale": 64.0,
+ "mirror_R_from_L": true,
+ "channels": [
+  {
+   "id": 21,
+   "joint": "elbow_L",
+   "axis": "flexion",
+   "const": false,
+   "q": [
+    7763,
+    7763,
+    7674,
+    6176,
+    3603,
+    1037,
+    787,
+    1312,
+    3757,
+    5472,
+    7021,
+    7693
+   ]
+  },
+  {
+   "id": 22,
+   "joint": "forearm_twist_L",
+   "axis": "pronation_supination",
+   "const": true,
+   "q": [
+    -5120
+   ]
+  },
+  {
+   "id": 12,
+   "joint": "neck",
+   "axis": "flexion_extension",
+   "const": false,
+   "q": [
+    0,
+    0,
+    -58,
+    -768,
+    -160,
+    0,
+    0,
+    0,
+    -237,
+    -768,
+    -768,
+    -32
+   ]
+  },
+  {
+   "id": 15,
+   "joint": "scapula_L",
+   "axis": "elevation_depression",
+   "const": false,
+   "q": [
+    18,
+    18,
+    30,
+    153,
+    285,
+    373,
+    380,
+    364,
+    278,
+    194,
+    93,
+    26
+   ]
+  },
+  {
+   "id": 16,
+   "joint": "scapula_L",
+   "axis": "protraction_retraction",
+   "const": false,
+   "q": [
+    0,
+    0,
+    0,
+    52,
+    192,
+    192,
+    192,
+    192,
+    186,
+    98,
+    0,
+    0
+   ]
+  },
+  {
+   "id": 17,
+   "joint": "scapula_L",
+   "axis": "upward_rotation",
+   "const": false,
+   "q": [
+    123,
+    123,
+    201,
+    1019,
+    1897,
+    2488,
+    2532,
+    2428,
+    1851,
+    1292,
+    623,
+    172
+   ]
+  },
+  {
+   "id": 19,
+   "joint": "shoulder_L",
+   "axis": "abduction_adduction",
+   "const": false,
+   "q": [
+    1260,
+    1260,
+    1233,
+    632,
+    -873,
+    -2244,
+    -2366,
+    -2108,
+    -801,
+    225,
+    938,
+    1160
+   ]
+  },
+  {
+   "id": 18,
+   "joint": "shoulder_L",
+   "axis": "flexion_extension",
+   "const": false,
+   "q": [
+    1869,
+    1869,
+    2131,
+    4890,
+    7693,
+    9395,
+    9523,
+    9222,
+    7552,
+    5798,
+    3571,
+    2086
+   ]
+  },
+  {
+   "id": 20,
+   "joint": "shoulder_L",
+   "axis": "internal_external_rotation",
+   "const": false,
+   "q": [
+    -627,
+    -627,
+    -717,
+    -1549,
+    -1882,
+    -1818,
+    -1818,
+    -1830,
+    -1843,
+    -1702,
+    -1152,
+    -666
+   ]
+  }
+ ]
+}

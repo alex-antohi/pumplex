@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>3D lifter: turn him round</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:16px;margin:0 0 4px}
+p.note{margin:0 0 10px;color:#b9aed6}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:#251d38;border:1px solid #4a3f66;border-radius:6px;padding:8px 10px;margin-bottom:12px}
+.bar label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+select,button,input{font:inherit}
+button{background:#3a2f58;color:#eee;border:1px solid #6a5c94;border-radius:4px;padding:3px 12px;cursor:pointer}
+.pics{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+canvas{image-rendering:pixelated;background:#e8e0f0;border-radius:6px;touch-action:none;display:block}
+#main{cursor:ew-resize}
+.legend{margin-top:8px;color:#b9aed6;font-size:12px}
+.sw{display:inline-block;width:10px;height:10px;background:#e870c8;vertical-align:-1px;margin-right:4px}
+#nums{margin-top:8px;font:12px/1.4 ui-monospace,monospace;color:#9fe0b0}
+.abc{display:flex;flex-direction:column;gap:6px}
+.abc button{width:44px;padding:8px 0;font-size:16px}
+.abc button.on{background:#e870c8;color:#1b1626;border-color:#fff}
+.cap{font-size:12px;color:#b9aed6;margin-top:2px}
+</style></head><body>
+<h1>Turn him round</h1>
+<p class="note">Drag the picture left or right to turn him all the way round. This is a live 3D test, not the final art.</p>
+<div class="bar">
+ <button id="play">pause</button>
+ <label>move <select id="move"></select></label>
+ <label>body <select id="body"></select></label>
+ <label>turn <input id="angle" type="range" min="0" max="359" value="20" style="width:180px"></label>
+ <label><input id="spin" type="checkbox"> auto-spin</label>
+</div>
+<div class="bar">
+ <label>skin <select id="skin"></select></label>
+ <label>hair <select id="style"></select></label>
+ <label>hair colour <select id="hair"></select></label>
+ <label>beard <select id="beard"></select></label>
+ <label>outfit <select id="outfit"></select></label>
+ <label>zoom <select id="zoom"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
+</div>
+<div class="bar">
+ <label><input id="outline" type="checkbox" checked> outline</label>
+ <label><input id="inner" type="checkbox" checked> lines between parts</label>
+ <label><input id="persp" type="checkbox"> perspective</label>
+ <label><input id="stepped" type="checkbox" checked> stepped (12 per second)</label>
+ <label>light <select id="light"><option value="topbottom">top and bottom</option><option value="none">none</option><option value="all">all sides</option></select></label>
+ <label>head <select id="drawn"><option value="profile" selected>A today (ink edge)</option><option value="B">B round + coloured edge</option><option value="C">C round + coloured edge + soft bands</option><option value="block">block</option><option value="gen">generated</option></select></label>
+ <label><input id="mark" type="checkbox"> mark generated faces</label>
+ <label><input id="rest" type="checkbox"> show today's rest picture</label>
+ <label><input id="numbers" type="checkbox"> numbers</label>
+</div>
+<div class="pics">
+ <div><canvas id="main" width="168" height="144"></canvas></div>
+ <div class="abc"><button data-v="profile" class="on">A</button><button data-v="B">B</button><button data-v="C">C</button></div>
+ <div id="restBox" hidden><canvas id="restc" width="168" height="144"></canvas><div class="cap">today's rest picture</div></div>
+</div>
+<div class="legend"><span class="sw"></span>pink dots = made up by the program (back, sides, top); these need drawn art. Switch "head" or press A / B / C while you turn: A = today's ink edge, B = round with a coloured edge, C = B with soft bands. Only M04's head is drawn by hand so far.</div>
+<div id="nums" hidden></div>
+<script type="module">
+import * as L from './lifter3d.mjs';
+const A = '../../../assets/body/lifter/', P = '../../../assets/body/parts-new/';
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot load ' + u)); i.src = u + '?v=' + Date.now(); });
+const pix = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, img.width, img.height); return { data: d.data, width: d.width, height: d.height }; };
+const getJson = (u) => fetch(u + '?v=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
+const $ = (id) => document.getElementById(id);
+
+const pal = pix(await loadImg(A + 'palette.png')), parts = pix(await loadImg(P + 'parts.png')), restImg = pix(await loadImg(P + 'rest.png'));
+const J = await getJson(P + 'parts.json');
+const shade = L.buildShade(pal);
+// drawn faces: a small lookup by body (drawn/<body>_head.png + .json); none = the generated faces stay
+const drawnCache = {};
+const drawnFor = async (name, kind) => { const f = name + '_head' + ({ block: '_block', B: '_B', C: '_C' }[kind] || ''); return (drawnCache[f] ||= (async () => { try { const j = await getJson('drawn/' + f + '.json'); return { head: L.loadDrawn(pix(await loadImg('drawn/' + f + '.png')), j) }; } catch (e) { return null; } })()); };
+const atl = {}; const atlas = async (f) => (atl[f] ||= pix(await loadImg(A + f)));
+
+const fill = (sel, items) => { for (const [v, t] of items) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); } };
+fill($('move'), Object.entries(L.MOVES).map(([k, m]) => [k, m.label]));
+$('move').value = 'curl';
+const names = Object.keys(J.bodies), order = ['M04', 'F44', ...names.filter((n) => n !== 'M04' && n !== 'F44')];
+fill($('body'), order.map((n) => [n, n]));
+fill($('skin'), ['fair', 'light', 'tan', 'deep', 'ebony'].map((s) => [s, s])); $('skin').value = 'light';
+fill($('style'), ['crop', 'afro', 'bun', 'buzz', 'long', 'mohawk', 'pigtails', 'spikes'].map((s) => [s, s]));
+fill($('hair'), L.HAIRC.map((s) => [s, s])); $('hair').value = 'brown';
+fill($('beard'), ['none', 'full', 'goatee', 'long', 'moustache', 'stubble'].map((s) => [s, s]));
+fill($('outfit'), ['none', ...L.OUTF].map((s) => [s, s]));
+
+const cv = $('main'), ctx = cv.getContext('2d'), rcv = $('restc'), rctx = rcv.getContext('2d');
+const img = ctx.createImageData(L.FW, L.FH), rimg = rctx.createImageData(L.FW, L.FH), frame = L.newFrame();
+let boxes = null, rowOf = null, restTex = null, building = false, buildAgain = false;
+let angle = 20, t0 = performance.now(), playing = true, dirty = true, lastKey = '', msAvg = 0, restDiff = 0;
+const look = () => ({ skin: $('skin').value, hair: $('hair').value, style: $('style').value, outfit: $('outfit').value, beard: $('beard').value });
+
+async function rebuild() {
+  if (building) { buildAgain = true; return; }
+  building = true;
+  try {
+    do {
+      buildAgain = false;
+      const lk = look(), body = J.bodies[$('body').value], [cx, cy] = body.cell;
+      const lay = async (f, h) => L.cellTex(await atlas(f), cx * 104, cy * h, 104, h, L.OX, h === 128 ? L.OY : 0);
+      const layers = { hair: await lay(`hair_${lk.style}.png`, 144), hairBack: lk.style === 'long' ? await lay('hair_long_back.png', 144) : null,
+        drawn: $('drawn').value !== 'gen' ? await drawnFor($('body').value, $('drawn').value) : null,
+        outfit: lk.outfit === 'none' ? null : await Promise.all(['bottom', 'shoes', 'top'].map((p) => lay(`outfit_${lk.outfit}_${p}.png`, 128))),
+        beard: lk.beard === 'none' ? null : await lay(`face_${lk.beard}.png`, 144) };
+      boxes = L.buildBoxes(body, parts, layers); rowOf = L.rowFor(lk);
+      // today's rest picture: the layers stacked as the app does
+      restTex = L.newTex(); const over = (t) => { if (t) for (let i = 0; i < t.length; i++) if (t[i] >= 0) restTex[i] = t[i]; };
+      over(layers.hairBack); over(L.cellTex(restImg, cx * 104, cy * 128, 104, 128, L.OX, L.OY)); if (layers.outfit) layers.outfit.forEach(over); over(layers.beard); over(layers.hair);
+    } while (buildAgain);
+  } finally { building = false; }
+  dirty = true; lastKey = '';
+}
+
+const opts = () => ({ outline: $('outline').checked, inner: $('inner').checked, perspective: $('persp').checked, light: $('light').value });
+const wrap = (a) => ((Math.round(a) % 360) + 360) % 360;
+
+function draw(tMove, yaw) {
+  const mv = L.MOVES[$('move').value], t0r = performance.now();
+  L.renderFrame(boxes, L.anglesAt(mv, tMove), yaw, opts(), shade, rowOf, frame);
+  L.colour(frame, pal, rowOf, img.data, $('mark').checked);
+  ctx.putImageData(img, 0, 0);
+  msAvg = msAvg ? msAvg * 0.9 + (performance.now() - t0r) * 0.1 : performance.now() - t0r;
+}
+function drawRest() {
+  L.colour({ code: restTex, face: new Uint8Array(L.FW * L.FH) }, pal, rowOf, rimg.data, false); rctx.putImageData(rimg, 0, 0);
+}
+function measureRest() {   // pixels that differ from today's rest picture: stand pose, 0 degrees
+  const f = L.newFrame(); L.renderFrame(boxes, L.anglesAt(L.MOVES.stand, 0), 0, opts(), shade, rowOf, f);
+  let d = 0; for (let i = 0; i < restTex.length; i++) if (f.code[i] !== restTex[i]) d++; restDiff = d;
+}
+function layout() {
+  const z = +$('zoom').value; for (const c of [cv, rcv]) { c.style.width = L.FW * z + 'px'; c.style.height = L.FH * z + 'px'; }
+  $('restBox').hidden = !$('rest').checked; $('nums').hidden = !$('numbers').checked; dirty = true; lastKey = '';
+}
+
+function frameLoop(now) {
+  requestAnimationFrame(frameLoop);
+  if (!boxes) return;
+  const stepped = $('stepped').checked, secs = L.MOVES[$('move').value].secs;
+  let el = (now - t0) / 1000; if (stepped) el = Math.floor(el * 12) / 12;
+  const tMove = playing ? (el / secs) % 1 : tHold;
+  if (playing) tHold = tMove;
+  const spin = $('spin').checked;
+  if (spin) { angle = (angle + 60 * (now - lastNow) / 1000 + 360) % 360; $('angle').value = Math.round(angle) % 360; }   // 60 degrees a second
+  lastNow = now;
+  const yaw = spin && stepped ? Math.floor(angle / 5) * 5 % 360 : Math.round(angle) % 360,   // stepped: 5 degrees per 1/12 s tick
+     key = [tMove.toFixed(4), yaw, dirty].join();
+  if (key === lastKey && !dirty) return;
+  lastKey = key; dirty = false;
+  draw(tMove, yaw);
+  if ($('rest').checked) drawRest();
+  if ($('numbers').checked) { measureRest(); $('nums').textContent = `${msAvg.toFixed(1)} ms per frame (render + colour) | ${restDiff} px differ from today's rest picture at 0 degrees, stand | angle ${yaw}`; }
+}
+let tHold = 0, lastNow = performance.now();
+
+// controls
+const redo = () => { dirty = true; lastKey = ''; };
+for (const id of ['skin', 'hair', 'style', 'outfit', 'beard', 'body', 'drawn']) $(id).addEventListener('change', rebuild);
+for (const id of ['outline', 'inner', 'persp', 'light', 'mark', 'move', 'stepped']) $(id).addEventListener('change', redo);
+for (const id of ['zoom', 'rest', 'numbers']) $(id).addEventListener('change', layout);
+const abc = () => document.querySelectorAll('.abc button').forEach((b) => b.classList.toggle('on', b.dataset.v === $('drawn').value));
+for (const b of document.querySelectorAll('.abc button')) b.addEventListener('click', () => { $('drawn').value = b.dataset.v; abc(); rebuild(); });
+$('drawn').addEventListener('change', abc);
+$('move').addEventListener('change', () => { t0 = performance.now(); tHold = 0; });
+$('angle').addEventListener('input', () => { angle = +$('angle').value; redo(); });
+$('play').addEventListener('click', () => {
+  if (playing) { playing = false; $('play').textContent = 'play'; }
+  else { playing = true; t0 = performance.now() - tHold * L.MOVES[$('move').value].secs * 1000; $('play').textContent = 'pause'; }
+});
+// drag: 1 degree per CSS pixel, wraps
+let drag = null;
+cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: angle }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => { if (!drag) return; angle = wrap(drag.a + (e.clientX - drag.x)); $('angle').value = angle; redo(); });
+for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { drag = null; });
+
+window.lifter = { get angle() { return angle; }, set angle(v) { angle = wrap(v); $('angle').value = angle; redo(); }, get playing() { return playing; }, get msAvg() { return msAvg; }, get restDiff() { measureRest(); return restDiff; }, get tMove() { return tHold; } };
+layout();
+await rebuild();
+requestAnimationFrame(frameLoop);
+</script></body></html>

@@ -1,0 +1,2 @@
+$b="$env:LOCALAPPDATA\Programs\Blender\blender-5.3.1-windows-x64\blender.exe"
+foreach($sh in 'lightdetail','drawn','flat','light'){ $t=Get-Date; & $b -b -P make_lifter.py -- --shade=$sh --length=16 --arms=U2_F0 2>&1 | Select-String "Error|Traceback"; & $b -b -P render_lifter.py -- --shade=$sh --length=16 --arms=U2_F0 --tag=base 2>&1 | Select-String "^LIGHT|CHECK render|CHECK holes|Error|Traceback"; "done $sh $([int]((Get-Date)-$t).TotalSeconds)s" }

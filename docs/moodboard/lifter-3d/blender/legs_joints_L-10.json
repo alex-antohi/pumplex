@@ -1,0 +1,51 @@
+{
+ "about": "shared coords as torso_joints.json: X right, Z up (= -(cell y + 16)), Y toward the back; face looks to -Y. Lists are [X, Z, Y]. X here = cell_x - 52 (the torso uses cell_x - 51.5: add 0.5 to X). Pivots are on the limb centre; hinge = rotation about X: thigh forward = negative X rotation, knee bend = positive X rotation on the shin.",
+ "joints": {
+  "waist": [
+   0.0,
+   -92.5,
+   0.0
+  ],
+  "hip_L": [
+   -10.5,
+   -101.5,
+   0.0
+  ],
+  "knee_L": [
+   -10.5,
+   -105.5,
+   0.0
+  ],
+  "ankle_L": [
+   -10.5,
+   -113.5,
+   0.0
+  ],
+  "hip_R": [
+   10.5,
+   -101.5,
+   0.0
+  ],
+  "knee_R": [
+   10.5,
+   -105.5,
+   0.0
+  ],
+  "ankle_R": [
+   10.5,
+   -113.5,
+   0.0
+  ]
+ },
+ "chain": "legs(root) > shorts | hip_L > thigh_L > shin_L > shoe_L | hip_R > thigh_R > shin_R > shoe_R",
+ "length": -10,
+ "shade": "flat",
+ "Z_range": [
+  -132,
+  -83
+ ],
+ "shoe_Y_range": [
+  -21,
+  10
+ ]
+}

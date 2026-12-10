@@ -1,0 +1,18 @@
+{
+  "about": "Figure proportions, art px (cell y; head cell row 0 = cell y 4). Legs: crotch to floor = 1.5 head heights.",
+  "head_px": 25,
+  "head_measure": "hair top (row 0) to chin bottom (row 24) of the head art, outline included",
+  "cell_rows": {"hair_top": 4, "chin_bottom": 29, "crotch": 78, "floor_old": 126, "floor_new": 116},
+  "crotch_note": "crotch = row 78, where the leg slices split in make_legs.py (the shorts hide it; the art has no visible gap)",
+  "old": {"leg_px": 48, "total_px": 122, "heads_tall": 4.88, "legs_in_heads": 1.92},
+  "new": {"leg_px": 38, "total_px": 112, "heads_tall": 4.48, "legs_in_heads": 1.52},
+  "legs_length_N": -10,
+  "legs_length_note": "make_legs.py --length=-10: thigh -6 slices (rows 85..93), shin -4 slices (rows 98..104), 55/45; any N in about -16..+inf works, negative N removes slices",
+  "legs_files": "legs_L-10_<drawn|flat|light|lightdetail>.blend, legs_joints_L-10.json, frames_legs_L-10_<mode>/",
+  "arms": {"upper_extra_slices": 2, "fore_extra_slices": 0, "args": "make_arms.py --upper=2 --fore=0",
+    "landmark_rows_old": {"shoulder": 44, "elbow": 59, "wrist": 76, "fingertips": 87},
+    "landmark_rows_new": {"shoulder": 44, "elbow": 61, "wrist": 78, "fingertips": 89},
+    "targets": {"elbow": "waist: middle of the narrowest torso band (cell 57..68) -> 61", "wrist": "crotch 78", "mid_thigh": 83.7, "knee_new": 89.5},
+    "note": "wrist at the crotch puts the fingertips at about knee level (89), not mid-thigh (84): the hand (11 px) is unchanged; both cannot hold with 1.5-head legs",
+    "files": "arms_U2_F0[_flat|_light|_lightdetail].blend, arms_joints_U2_F0.json, frames_arms_U2_F0[_mode]/"}
+}

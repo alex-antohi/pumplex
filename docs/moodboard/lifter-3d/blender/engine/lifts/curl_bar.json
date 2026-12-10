@@ -1,0 +1,2 @@
+{"id": "curl_bar", "title": "Barbell curl", "family": "curl",
+ "implement": {"type": "bar", "grip": "under", "width": 1.05}}

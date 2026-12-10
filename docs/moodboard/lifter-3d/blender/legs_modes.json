@@ -1,0 +1,80 @@
+{
+ "about": "legs variants: length = extra art px (thigh ~55%, shin ~45%); shade drawn|flat (vertex colours, flat = one mid tone per material + feature lines). 'light' (real Blender lighting) NOT rendered here: light_render.py did not exist yet; the assembler renders it from the flat blends (use flat as the albedo). Knee/ankle rows move down by thigh/total extra; shoes unchanged, shoe_Y_range same. Regenerate: blender -b -P make_legs.py -- --length=L --shade=S, then render_legs.py with the same args. lightdetail (added): flat colours + smooth normals + the drawn DETAIL marks, shaded at render time by light_render.py; make_legs.py/render_legs.py --length=L --shade=lightdetail (also --shade=light). NEW BASE length -10 (crotch to floor = 1.5 heads, see proportions.json); negative N removes slices (thigh rows 85..93, shin 98..104).",
+ "joints": {
+  "0": "legs_joints_L0.json",
+  "8": "legs_joints_L8.json",
+  "16": "legs_joints_L16.json",
+  "-10": "legs_joints_L-10.json"
+ },
+ "variants": {
+  "L0_drawn": {
+   "blend": "legs_L0_drawn.blend",
+   "joints": "legs_joints_L0.json",
+   "frames": "frames_legs_L0_drawn"
+  },
+  "L0_flat": {
+   "blend": "legs_L0_flat.blend",
+   "joints": "legs_joints_L0.json",
+   "frames": "frames_legs_L0_flat"
+  },
+  "L8_drawn": {
+   "blend": "legs_L8_drawn.blend",
+   "joints": "legs_joints_L8.json",
+   "frames": "frames_legs_L8_drawn"
+  },
+  "L8_flat": {
+   "blend": "legs_L8_flat.blend",
+   "joints": "legs_joints_L8.json",
+   "frames": "frames_legs_L8_flat"
+  },
+  "L16_drawn": {
+   "blend": "legs_L16_drawn.blend",
+   "joints": "legs_joints_L16.json",
+   "frames": "frames_legs_L16_drawn"
+  },
+  "L16_flat": {
+   "blend": "legs_L16_flat.blend",
+   "joints": "legs_joints_L16.json",
+   "frames": "frames_legs_L16_flat"
+  },
+  "L0_lightdetail": {
+   "blend": "legs_L0_lightdetail.blend",
+   "joints": "legs_joints_L0.json",
+   "frames": "frames_legs_L0_lightdetail",
+   "render_with": "light_render (render_legs.py --shade=lightdetail)"
+  },
+  "L8_lightdetail": {
+   "blend": "legs_L8_lightdetail.blend",
+   "joints": "legs_joints_L8.json",
+   "frames": "frames_legs_L8_lightdetail",
+   "render_with": "light_render (render_legs.py --shade=lightdetail)"
+  },
+  "L16_lightdetail": {
+   "blend": "legs_L16_lightdetail.blend",
+   "joints": "legs_joints_L16.json",
+   "frames": "frames_legs_L16_lightdetail",
+   "render_with": "light_render (render_legs.py --shade=lightdetail)"
+  },
+  "L-10_drawn": {
+   "blend": "legs_L-10_drawn.blend",
+   "joints": "legs_joints_L-10.json",
+   "frames": "frames_legs_L-10_drawn"
+  },
+  "L-10_flat": {
+   "blend": "legs_L-10_flat.blend",
+   "joints": "legs_joints_L-10.json",
+   "frames": "frames_legs_L-10_flat"
+  },
+  "L-10_light": {
+   "blend": "legs_L-10_light.blend",
+   "joints": "legs_joints_L-10.json",
+   "frames": "frames_legs_L-10_light"
+  },
+  "L-10_lightdetail": {
+   "blend": "legs_L-10_lightdetail.blend",
+   "joints": "legs_joints_L-10.json",
+   "frames": "frames_legs_L-10_lightdetail"
+  }
+ },
+ "base_length": -10
+}

@@ -1,0 +1,8 @@
+{
+ "variant": "A",
+ "about": "TODAY (lifter_base2.blend legs, unchanged). World [X, Y, Z] incl. the +16 length lift; face looks to -Y, X right (L leg is -X), Z up. Hinge = rotation about X. Toe = tip of the shoe at the ground. R = mirrored L.",
+ "name": "TODAY",
+ "hip_to_hip_px": 21.0,
+ "L": {"hip": [-10.5, 0.0, -85.5], "knee": [-10.5, 0.0, -104.5], "ankle": [-10.5, 0.0, -123.5], "toe": [-12.0, -20.5, -141.0]},
+ "R": {"hip": [10.5, 0.0, -85.5], "knee": [10.5, 0.0, -104.5], "ankle": [10.5, 0.0, -123.5], "toe": [12.0, -20.5, -141.0]}
+}

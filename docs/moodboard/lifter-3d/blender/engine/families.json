@@ -1,0 +1,354 @@
+{
+ "_about": "Family rules for the lift engine. A lift file states only what is specific to that lift (implement, grip, width, the landmark goals that define it, variants). Anything it leaves out comes from here: defaults, then by_implement[implement.type], then the lift file on top. A lift file that repeats a key found here is an OVERRIDE and must say why in its 'why' field. Handle rule (checked and, from step 9, aimed at): bar_axis = the hand's handle axis lies on the line through the two fists (every bar, press with dumbbells, front raise); forearm = the forearm twist follows the grip value, wrist straight (free dumbbells: curl, hammer, lateral raise). Tempo: every rise and fall is a smoothstep ease (speed 0 at both ends); the tick lengths are a family value, checked by the speed-jump rule (<0.7) on M04.",
+ "curl": {
+  "wishes": {
+   "natural": [
+    8,
+    4
+   ],
+   "follow": 0,
+   "forearm_vertical": 0
+  },
+  "defaults": {
+   "tempo": [
+    0,
+    6,
+    1,
+    8,
+    0
+   ],
+   "yield": "gear"
+  },
+  "by_implement": {
+   "bar": {
+    "handle": "bar_axis",
+    "upper": {
+     "flex": [
+      6,
+      12
+     ],
+     "out": [
+      3,
+      3
+     ]
+    },
+    "elbow": [
+     "clear",
+     135
+    ]
+   },
+   "dumbbell": {
+    "handle": "forearm",
+    "upper": {
+     "flex": [
+      2,
+      10
+     ],
+     "out": [
+      8,
+      8
+     ]
+    },
+    "elbow": [
+     8,
+     122
+    ]
+   }
+  }
+ },
+ "arc": {
+  "wishes": {
+   "natural": [
+    6,
+    6
+   ],
+   "follow": 0.3,
+   "forearm_vertical": 0
+  },
+  "defaults": {
+   "tempo": [
+    0,
+    6,
+    1,
+    8,
+    0
+   ],
+   "elbow": 12,
+   "handle": "forearm",
+   "arc": {
+    "from": {
+     "elev": 7
+    },
+    "to": {
+     "hand": "shoulder",
+     "up": -0.03
+    }
+   },
+   "yield": "both"
+  }
+ },
+ "press_load": {
+  "wishes": {
+   "natural": [
+    30,
+    20
+   ],
+   "follow": 1,
+   "forearm_vertical": 1.2,
+   "forearm_vertical_side": 18
+  },
+  "defaults": {
+   "tempo": [
+    0,
+    7,
+    1,
+    8,
+    0
+   ],
+   "scapula_free": true,
+   "head": [
+    [
+     0,
+     0
+    ],
+    [
+     0.5,
+     0
+    ],
+    [
+     0.8,
+     8
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "yield": "body",
+   "contacts": [
+    {
+     "part": "chest",
+     "from": 0,
+     "to": 0.3
+    }
+   ]
+  },
+  "by_implement": {
+   "bar": {
+    "handle": "bar_axis",
+    "solver": "path",
+    "route": {"start_fwd": 0.05, "start_up": 0.1, "gap": 1.5, "corner": 7.0, "lock_behind": 3.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "why": "lockout recipe (DIAGNOSIS 7): bar 3 px behind the shoulder joint, blades back 3 px from u 0.6, head 8 deg forward from u 0.8"},
+    "head": [[0, 0], [1, 0]],
+    "path_solver": {"samples": 41, "retime": true, "ease": 0.25, "retime_turn": 18.0, "retime_fist": 8.0, "retime_passes": 1, "nphi": 72, "wrist_lim": [12, 30], "e_min": 8.0, "hangs": [0.0, 0.15], "w_lim": 40000.0, "excess_free": 2.0, "w_soft": 1000.0, "w_margin": 20.0, "w_step": 1.0, "rot_lim": [-90, 90], "twist_range": [-80, 5], "margin_deg": 3.0, "w_turn": 1.5, "turn_unit": 6.0, "jump_deg": 12.0, "w_jump": 30.0,
+                    "cost": {"side_deg": 3.5, "front_deg": 10.0, "front_span": 12.0, "under_w": 30.0, "twist_mid": -20.0, "twist_w": 0.02, "wrist_w": 0.5}},
+    "path": [
+     {
+      "u": 0,
+      "at": "collar",
+      "fwd": 0.05,
+      "up": 0.1
+     },
+     {
+      "u": 0.5,
+      "at": "collar",
+      "fwd": 0.03,
+      "up": 0.55
+     },
+     {
+      "u": 0.8,
+      "at": "head_top",
+      "fwd": 0.2,
+      "up": 0
+     },
+     {
+      "u": 1,
+      "at": "head_top",
+      "fwd": -0.05,
+      "up": 0.19
+     }
+    ],
+    "elbow_wish": [
+     {
+      "u": 0,
+      "out": 0.6
+     },
+     {
+      "u": 0.45,
+      "out": 0.92
+     },
+     {
+      "u": 0.8,
+      "out": null
+     }
+    ],
+    "lift": {
+     "top": 0.24,
+     "from": 0.4
+    },
+    "lockout": 0.5
+   },
+   "dumbbell": {
+    "handle": "bar_axis",
+    "solver": "path",
+    "route": {"start_fwd": 0.095, "start_up": 0.12, "gap": 1.5, "corner": 7.0, "lock_behind": 3.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "inner_reach": 17.8, "x": [[0, 0.58], [0.35, 0.62], [0.6, 0.57], [0.82, 0.55], [1, 0.54]], "why": "same recipe as the bar; x = the dumbbell own hand spacing (out, then in), kept from its old waypoints"},
+    "path_solver": {"samples": 41, "retime": true, "ease": 0.25, "retime_turn": 18.0, "retime_fist": 8.0, "retime_passes": 1, "nphi": 72, "wrist_lim": [12, 30], "e_min": 8.0, "hangs": [0.0, 0.15], "w_lim": 40000.0, "excess_free": 2.0, "w_soft": 1000.0, "w_margin": 20.0, "w_step": 1.0, "rot_lim": [-90, 90], "twist_range": [-80, 5], "margin_deg": 3.0, "w_turn": 1.5, "turn_unit": 6.0, "jump_deg": 12.0, "w_jump": 30.0,
+                    "cost": {"side_deg": 3.5, "front_deg": 10.0, "front_span": 12.0, "under_w": 30.0, "twist_mid": -20.0, "twist_w": 0.02, "wrist_w": 0.5}},
+    "path": [
+     {
+      "u": 0,
+      "at": "collar",
+      "fwd": 0.04,
+      "up": 0.12,
+      "x": 0.7
+     },
+     {
+      "u": 0.35,
+      "at": "collar",
+      "fwd": 0.03,
+      "up": 0.45,
+      "x": 0.74
+     },
+     {
+      "u": 0.6,
+      "at": "head_top",
+      "fwd": 0.3,
+      "up": -0.1,
+      "x": 0.66
+     },
+     {
+      "u": 0.82,
+      "at": "head_top",
+      "fwd": 0.14,
+      "up": 0.02,
+      "x": 0.6
+     },
+     {
+      "u": 1,
+      "at": "head_top",
+      "fwd": -0.05,
+      "up": 0.2,
+      "x": 0.54
+     }
+    ],
+    "elbow_wish": [
+     {
+      "u": 0,
+      "out": 0.8
+     },
+     {
+      "u": 0.35,
+      "out": 1
+     },
+     {
+      "u": 0.7,
+      "out": null
+     }
+    ],
+    "lift": {
+     "top": 0.16,
+     "from": 0.5
+    },
+    "lockout": 0.2
+   }
+  }
+ },
+ "row": {
+  "wishes": {
+   "natural": [
+    14,
+    6
+   ],
+   "follow": 0,
+   "forearm_vertical": 0
+  },
+  "start": {
+   "u": 0,
+   "hang": 0.985,
+   "y_front": 0.1
+  },
+  "defaults": {
+   "tempo": [
+    0,
+    7,
+    0,
+    8,
+    0
+   ],
+   "lift": {
+    "top": 0.08,
+    "from": 0.4
+   },
+   "elbow_wish": [
+    {
+     "u": 0.5,
+     "out": 0.5,
+     "fwd": 0.25,
+     "up": -0.4
+    },
+    {
+     "u": 1,
+     "out": 0.82,
+     "fwd": 0.32,
+     "up": 0.1
+    }
+   ],
+   "handle": "bar_axis",
+   "yield": "gear",
+   "wrist_open": [
+    55,
+    30
+   ]
+  }
+ },
+ "shrug": {
+  "wishes": {
+   "natural": [
+    14,
+    6
+   ],
+   "follow": 0,
+   "forearm_vertical": 0
+  },
+  "defaults": {
+   "tempo": [
+    0,
+    6,
+    2,
+    8,
+    0
+   ],
+   "elbow": 5,
+   "handle": "bar_axis",
+   "lift": {
+    "top": 0.24,
+    "from": 0
+   },
+   "path": [
+    {
+     "u": 0,
+     "hang": 0.985,
+     "y_front": 0.1,
+     "axes": "xy"
+    },
+    {
+     "u": 1,
+     "hang": 0.985,
+     "y_front": 0.1,
+     "axes": "xy"
+    }
+   ],
+   "yield": "gear"
+  }
+ },
+ "_load_share": {
+  "bar": 0.35,
+  "bar_short": 0.2,
+  "dumbbell": 0.15,
+  "_about": "share of the body mass added at the hands, est.; dumbbell = each hand"
+ },
+ "_balance": {
+  "margin_of_foot_length": 0.15,
+  "_about": "COM (body voxel weights + load) seen from above must stay inside the feet footprint, minus this share of the foot length at toe and heel. Checked, not yet corrected by the solver."
+ },
+ "_tempo_about": "24 frames per rep. Each phase (up, down) is a trapezoid: short ease-in, constant speed, short ease-out. Down is longer than up (controlled lowering). A hold only where the lift has one: curl/raise top squeeze 1, press lockout 1, shrug top 2, row none. [rest, up, hold, down, tail] in relative lengths."
+}
