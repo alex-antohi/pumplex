@@ -1929,6 +1929,38 @@ void main() {
     expect(left(), isTrue);
   });
 
+  testWidgets('first setup: the phone back button closes the head panel, not the app (app-flow §3.1)', (t) async {
+    final calls = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    bool left() => calls.contains('SystemNavigator.pop');
+
+    _phone(t);
+    final (store, _) = await _store();
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+
+    await t.tap(find.byKey(const ValueKey('creator-head')));
+    await _frames(t, 30);
+    expect(find.text('YOUR HEAD'), findsOneWidget);
+
+    // Back zooms out of the head; the app and the setup draft stay.
+    await t.binding.handlePopRoute();
+    await _frames(t, 30);
+    expect(left(), isFalse);
+    expect(find.text('YOUR HEAD'), findsNothing);
+    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
+
+    // With the head closed, back leaves the app, as on every setup step (D105).
+    await t.binding.handlePopRoute();
+    await _frames(t);
+    expect(left(), isTrue);
+  });
+
   testWidgets('the phone bars are hidden (D81): immersive sticky at start and again on resume', (t) async {
     final modes = <Object?>[];
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
