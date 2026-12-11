@@ -9,6 +9,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../game/area_art.dart';
 import '../pumplex.dart';
@@ -77,6 +78,41 @@ Rect sceneLifterRect(AreaArt art, Rect scene, num scale) {
   return Rect.fromLTWH(scene.left + art.lifterPos.dx * scale, feet - h * 1.15, w, h * 1.15);
 }
 
+/// The set tap zone in art px (docs/tickets/set-logging/01): the object's
+/// hit box plus [pad] on each side, inside the scene, and never left of the
+/// lifter's right edge (a tap on the lifter opens the profile, D59).
+Rect hitZone(AreaArt a, {double pad = 12}) {
+  final r = a.hitBox.inflate(pad);
+  final left = max(r.left, a.lifterPos.dx + 52);
+  return Rect.fromLTRB(
+    max(0.0, min(left, a.hitBox.left)),
+    max(0.0, r.top),
+    min(sceneSize.width, r.right),
+    min(sceneSize.height, r.bottom),
+  );
+}
+
+/// The feel of a set (docs/tickets/set-logging/03).
+enum SetHaptic { heavy, medium, selection }
+
+/// Heavy for a critical set (D94) and the first set of a session, medium for
+/// a normal set, a selection click for a set past the cap (0 XP).
+SetHaptic setHaptic({required bool critical, required bool first, required bool capped}) => capped
+    ? SetHaptic.selection
+    : critical || first
+        ? SetHaptic.heavy
+        : SetHaptic.medium;
+
+/// Plays [h] on the phone.
+void playSetHaptic(SetHaptic h) => switch (h) {
+      SetHaptic.heavy => HapticFeedback.heavyImpact(),
+      SetHaptic.medium => HapticFeedback.mediumImpact(),
+      SetHaptic.selection => HapticFeedback.selectionClick(),
+    };
+
+/// How long the −1 SET sign of an undo shows (docs/tickets/set-logging/04).
+const undoTextMs = 800;
+
 class AreaScene extends StatefulWidget {
   const AreaScene({
     super.key,
@@ -84,6 +120,8 @@ class AreaScene extends StatefulWidget {
     required this.scale,
     this.count = 0,
     this.hitRun = 0,
+    this.undoRun = 0,
+    this.undoText,
     this.burstText,
     this.burstMuted = false,
     this.burstColor,
@@ -102,6 +140,12 @@ class AreaScene extends StatefulWidget {
 
   /// Goes up by one on every set: plays the hit, the effect and the burst.
   final int hitRun;
+
+  /// Goes up by one on every undo: shows [undoText] for [undoTextMs].
+  final int undoRun;
+
+  /// "−1 SET", shown grey where the burst shows, after an undo.
+  final String? undoText;
 
   /// "+1 SET", "CRUSHED!" or the 5th-mark stamp, written on the burst.
   final String? burstText;
@@ -127,10 +171,16 @@ class AreaScene extends StatefulWidget {
   State<AreaScene> createState() => _AreaSceneState();
 }
 
-class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMixin {
+class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
   static const _length = 1400; // ms, longer than every hit animation
   late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: _length));
   bool _played = false;
+
+  /// The −1 SET sign of an undo: on while this runs.
+  late final _u = AnimationController(vsync: this, duration: const Duration(milliseconds: undoTextMs));
+
+  /// A finger is down on the object: it sinks 1 art px (ticket 02).
+  bool _down = false;
 
   @override
   void didUpdateWidget(AreaScene old) {
@@ -147,15 +197,19 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
         _t.forward(from: 0);
       }
     } else if (widget.count < old.count) {
-      // Taking a set back has no effect animation.
+      // Taking a set back has no effect animation, only the −1 SET sign.
       _played = false;
       _t.value = 1;
+    }
+    if (widget.undoRun != old.undoRun) {
+      _u.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
     _t.dispose();
+    _u.dispose();
     super.dispose();
   }
 
@@ -195,7 +249,7 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
     final a = widget.art;
     final s = widget.scale.toDouble();
     return AnimatedBuilder(
-      animation: _t,
+      animation: Listenable.merge([_t, _u]),
       builder: (context, _) {
         final ms = _played ? _t.value * _length : double.infinity;
         // Object frame: play the sequence once, then rest on the last frame.
@@ -239,7 +293,8 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
         final textOn = ms < burstTextMs(a);
         final textRise = textOn ? min(6, ms ~/ 100) : 0;
         final object = Transform.translate(
-          offset: Offset(objDx * s, 0),
+          key: const ValueKey('world-object-sprite'),
+          offset: Offset(objDx * s, _down ? s : 0),
           child: Transform.rotate(
             angle: objRot,
             child: Transform.scale(
@@ -313,6 +368,25 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
                         ),
                       ),
                     ),
+                  // The undo sign: −1 SET, grey, where the burst shows; no picture.
+                  if (_u.isAnimating && widget.undoText != null)
+                    Positioned(
+                      left: (a.burstPos.dx - 15).clamp(0.0, sceneSize.width - 80) * s,
+                      top: a.burstPos.dy * s,
+                      width: 80 * s,
+                      height: 50 * s,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            widget.undoText!,
+                            key: const ValueKey('undo-text'),
+                            textAlign: TextAlign.center,
+                            style: display(9 * s, burstMutedInk).copyWith(shadows: burstOutline(s)),
+                          ),
+                        ),
+                      ),
+                    ),
                   // The object: tap = one working set, hold = take one back.
                   if (widget.onHit != null) _hitArea(),
                 ],
@@ -357,8 +431,8 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
 
   Widget _hitArea() {
     final s = widget.scale.toDouble();
-    final r = widget.art.hitBox;
-    // At least 48 px to touch (the brief asks for 44).
+    // The zone round the object (ticket 01), at least 48 px (D100 asks for 44).
+    final r = hitZone(widget.art);
     final w = max(48.0, r.width * s), h = max(48.0, r.height * s);
     return Positioned(
       left: r.center.dx * s - w / 2,
@@ -368,11 +442,18 @@ class _AreaSceneState extends State<AreaScene> with SingleTickerProviderStateMix
       child: Semantics(
         button: true,
         label: widget.hitLabel,
-        child: GestureDetector(
-          key: const ValueKey('world-object'),
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onHit,
-          onLongPress: widget.onUndo,
+        // The Listener answers at once on the finger down (the tap
+        // recognizer waits for the hold to lose first).
+        child: Listener(
+          onPointerDown: (_) => setState(() => _down = true),
+          onPointerUp: (_) => setState(() => _down = false),
+          onPointerCancel: (_) => setState(() => _down = false),
+          child: GestureDetector(
+            key: const ValueKey('world-object'),
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onHit,
+            onLongPress: widget.onUndo,
+          ),
         ),
       ),
     );

@@ -424,10 +424,7 @@ class _GameShellState extends State<GameShell> {
   void _addSet(String id) {
     final before = levelFor(_store.totalXp).level;
     _store.addSet(id);
-    final crit = _store.lastSetCritical(id);
-    if (crit) {
-      HapticFeedback.heavyImpact();
-    }
+    // The haptic of the set (critical: heavy, D94) is the workout's: setHaptic.
     final after = levelFor(_store.totalXp).level;
     if (after > before) {
       HapticFeedback.heavyImpact();

@@ -119,6 +119,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Color? _burstColor;
   int _hitRun = 0;
 
+  /// Goes up on every undo: the −1 SET sign in the world.
+  int _undoRun = 0;
+
   /// The carousel (D82), refreshed on every build: on an empty Today the
   /// COPY A PAST DAY card (if a past day has cards) and the OPEN CHALK card
   /// (their [String] keys), else the Today cards; then the CHALK preview
@@ -186,7 +189,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             : rw.firstOfSession
                 ? p.lime
                 : null;
-    HapticFeedback.lightImpact();
+    playSetHaptic(setHaptic(critical: rw.critical, first: rw.firstOfSession, capped: muted));
     setState(() {
       _keep(e.id);
       _burst = text;
@@ -201,9 +204,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   void _undo() {
     final e = _current;
     if (e == null) return;
-    HapticFeedback.mediumImpact();
+    if (_store.setsToday(e.id) == 0) return; // nothing to take back
+    HapticFeedback.lightImpact(); // a set is medium or heavy: undo feels different
     widget.onRemove(e.id);
-    setState(() => _burst = null); // undo has no effect animation
+    setState(() {
+      _burst = null; // undo has no burst, only the −1 SET sign
+      _undoRun++;
+    });
   }
 
   /// The star saves the exercise shown (D72), not the card.
@@ -494,6 +501,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 scale: scale,
                 count: sets,
                 hitRun: _hitRun,
+                undoRun: _undoRun,
+                undoText: t('workout.minusOne'),
                 burstText: _burst,
                 burstMuted: _burstMuted,
                 burstColor: _burstColor,
