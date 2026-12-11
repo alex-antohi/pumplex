@@ -1,7 +1,7 @@
 # Set logging: options
 
-Date: 11 Dec 2026. Status: proposal. The owner was away; the agent decided where it could and marks what only the owner can decide.
-Owner decisions in `docs/decisions.md` win over this file. This file changes no decision. Proposed decision rows are drafts in section 5.
+Date: 11 Dec 2026. Status: **decided.** The owner chose option A (D186) and wants sound later (D187). B and C are not chosen.
+Owner decisions in `docs/decisions.md` win over this file. Section 5 keeps the drafts as a record; D186 and D187 are the real rows.
 
 ## The problem
 

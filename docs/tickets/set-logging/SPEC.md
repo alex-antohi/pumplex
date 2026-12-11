@@ -1,6 +1,6 @@
 # Spec: a bigger, louder set tap (option A)
 
-Date: 11 Dec 2026. Source: `docs/set-logging-options.md` (option A, recommended). Draft decision D186 (not in `docs/decisions.md` yet).
+Date: 11 Dec 2026. Source: `docs/set-logging-options.md` (option A, recommended). Decision D186 (owner chose option A, 11 Dec 2026).
 
 ## Goal
 
@@ -28,7 +28,7 @@ One lifter, between two sets, one hand, often sweaty, phone at arm's length or o
 
 - A + SET plate on the stage front (option B, changes D164).
 - Lifter animations per move (option C, art by the design team, D18).
-- Sound (D41).
+- Sound (later, D187).
 
 ## Tests
 

@@ -10,4 +10,4 @@ Spec: `SPEC.md` (option A of `docs/set-logging-options.md`).
 | 04 | Undo shows −1 SET | no | done |
 | 05 | + SET plate (option B) | yes (D164) | blocked |
 | 06 | Lifter move animation (option C) | yes (D18, art) | blocked |
-| 07 | Sound | yes (D41) | blocked |
+| 07 | Sound | later (D187) | open: no sound built yet |
