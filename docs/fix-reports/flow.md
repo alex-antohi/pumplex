@@ -48,3 +48,12 @@ goes one level up as before (`_profileBack`); else the head panel closes. 4 line
   `_backTo`. The comment is wrong, the behaviour is as decided.
 - `docs/app-flow.md` is still v11 with a long list of known wrong places at the top (D143 and later,
   D185 setup without a plan step). It needs a rewrite to match `screenmap/flowchart.md`.
+
+## Improvements that need an owner decision (not built)
+
+- **Phone back goes one setup step back.** Now the phone back button on CLASS, AREA or READY closes the
+  app and the whole setup draft is lost (flowchart T1, D105). The on-screen BACK already goes one step
+  back (`_backTo` in `lib/main.dart`). Making the phone back do the same is a few lines, but it changes D105.
+- **Keep the setup draft when the app is closed.** A setup closed half-way starts again from the defaults.
+  The draft could be saved on the phone (a new UI-state key, not in the backup) and read on the next open.
+  It adds a key to `docs/data-schema.md`, so the owner should say yes first.
