@@ -115,6 +115,8 @@
   "difficulty.rank": "{n} DIN {total}",
   "workout.plusOne": "+1 SERIE",
   "workout.minusOne": "−1 SERIE",
+  "sound.on": "SUNET PORNIT",
+  "sound.off": "SUNET OPRIT",
   "workout.hitLabel": "{hint}: o serie de lucru. Ține apăsat ca s-o anulezi.",
   "workout.firstTip": "Contează doar seriile de lucru",
   "workout.noSets": "NICIO SERIE ÎNCĂ",

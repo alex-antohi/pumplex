@@ -115,6 +115,8 @@
   "difficulty.rank": "{n} OF {total}",
   "workout.plusOne": "+1 SET",
   "workout.minusOne": "−1 SET",
+  "sound.on": "SOUND ON",
+  "sound.off": "SOUND OFF",
   "workout.hitLabel": "{hint}: one working set. Hold to take one back.",
   "workout.firstTip": "Only working sets count",
   "workout.noSets": "NO SETS YET",

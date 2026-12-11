@@ -80,6 +80,20 @@
       "ms": 360,
       "when": "Take a set back (undo): sad wobbly slide down",
       "peakDb": -3
+    },
+    {
+      "id": "first_set",
+      "file": "first_set.wav",
+      "ms": 420,
+      "when": "First set of a session (thump, then a bright 3-note rise)",
+      "peakDb": -3
+    },
+    {
+      "id": "set_capped",
+      "file": "set_capped.wav",
+      "ms": 160,
+      "when": "Set past the 10-set cap, 0 XP (dull short thud)",
+      "peakDb": -3
     }
   ]
 }

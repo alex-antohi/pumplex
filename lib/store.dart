@@ -14,6 +14,7 @@ import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart' show I18n;
 import 'labels.dart' show planDayLabel, planKindLabel;
+import 'sound.dart';
 
 /// Everything the app remembers, on the phone only (shared_preferences).
 /// The keys and formats are in lib/game/model.dart (docs/data-schema.md).
@@ -28,6 +29,7 @@ class LogStore extends ChangeNotifier {
     _migrateSessions();
     _pruneMade(); // a record with no Today place and no sets is not kept
     removedKeys.forEach(_prefs.remove);
+    Sfx.load(_prefs); // the SOUND switch (D188)
   }
 
   static const _profileKey = 'profile_v1';
@@ -2134,11 +2136,14 @@ class LogStore extends ChangeNotifier {
   }
 
   /// DELETE CHARACTER (D139): wipes everything on the phone, like a new
-  /// install. Only the language pick stays. The app then opens the setup.
+  /// install. Only the language pick and the SOUND switch (D188) stay. The
+  /// app then opens the setup.
   Future<void> deleteEverything() async {
     final language = _prefs.getString(I18n.prefsKey);
+    final sound = _prefs.getBool(Sfx.prefsKey);
     await _prefs.clear();
     if (language != null) await _prefs.setString(I18n.prefsKey, language);
+    if (sound != null) await _prefs.setBool(Sfx.prefsKey, sound);
     _preview = null;
     _swapTarget = null;
     _next.clear();

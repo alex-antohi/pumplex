@@ -27,6 +27,7 @@ import 'views/sprite.dart';
 import 'views/stage.dart';
 import 'views/workout.dart';
 import 'views/workout_layout.dart';
+import 'sound.dart';
 
 export 'views/stage.dart' show Scene, stageRect;
 
@@ -428,6 +429,7 @@ class _GameShellState extends State<GameShell> {
     final after = levelFor(_store.totalXp).level;
     if (after > before) {
       HapticFeedback.heavyImpact();
+      Sfx.play('levelup');
       final newInk = inkAtLevel(after);
       final inkLine = newInk == null ? null : t('level.newInk', {'ink': t('ink.$newInk')});
       final titleLine = isTitleLevel(after) ? t('level.newTitle', {'title': levelTitle(after).toUpperCase()}) : null;
