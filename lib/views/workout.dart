@@ -46,6 +46,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import '../sound.dart';
 import 'area_scene.dart';
 import 'area_signs.dart';
 import 'carousel.dart';
@@ -190,6 +191,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 ? p.lime
                 : null;
     playSetHaptic(setHaptic(critical: rw.critical, first: rw.firstOfSession, capped: muted));
+    Sfx.playAll(setSounds(area: area.id, critical: rw.critical, first: rw.firstOfSession, capped: muted, fifth: sets % 5 == 0));
     setState(() {
       _keep(e.id);
       _burst = text;
@@ -206,6 +208,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return;
     if (_store.setsToday(e.id) == 0) return; // nothing to take back
     HapticFeedback.lightImpact(); // a set is medium or heavy: undo feels different
+    Sfx.play('set_back');
     widget.onRemove(e.id);
     setState(() {
       _burst = null; // undo has no burst, only the −1 SET sign
