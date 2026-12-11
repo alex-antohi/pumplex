@@ -199,10 +199,15 @@ class CreateView extends StatelessWidget {
             // Tap the head to open (or close) the head looks.
             Positioned.fromRect(
               rect: (headOpen ? stage : head.inflate(8)).shift(o),
-              child: GestureDetector(
-                key: const ValueKey('creator-head'),
-                behavior: HitTestBehavior.translucent,
-                onTap: () => onHead(!headOpen),
+              // A screen reader label: the target has no text of its own.
+              child: Semantics(
+                button: true,
+                label: t(headOpen ? 'a11y.headClose' : 'a11y.headOpen'),
+                child: GestureDetector(
+                  key: const ValueKey('creator-head'),
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => onHead(!headOpen),
+                ),
               ),
             ),
           ],

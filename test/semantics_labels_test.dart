@@ -44,7 +44,7 @@ void main() {
   test('every language has the a11y keys', () {
     for (final l in I18n.languages) {
       final json = jsonDecode(langFiles[l]!) as Map<String, dynamic>;
-      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel']) {
+      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel', 'a11y.headOpen', 'a11y.headClose']) {
         expect(json.containsKey(k), isTrue, reason: '$l has $k');
       }
     }
@@ -86,6 +86,21 @@ void main() {
     await _frames(t, 30);
     final area = areas.firstWhere((a) => find.bySemanticsLabel(tr('a11y.areaCard', {'name': a.name})).evaluate().isNotEmpty);
     expect(find.bySemanticsLabel(tr('a11y.areaCard', {'name': area.name})), findsOneWidget);
+    expect(t.takeException(), isNull);
+    handle.dispose();
+  });
+
+  testWidgets('setup: the head tap target has a label, open and closed', (t) async {
+    final handle = t.ensureSemantics();
+    _phone(t);
+    SharedPreferences.setMockInitialValues({});
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    expect(find.bySemanticsLabel(tr('a11y.headOpen')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('creator-head')));
+    await _frames(t, 30);
+    expect(find.bySemanticsLabel(tr('a11y.headClose')), findsOneWidget);
     expect(t.takeException(), isNull);
     handle.dispose();
   });
