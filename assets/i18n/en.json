@@ -20,6 +20,8 @@
   "a11y.classCard": "Class card: {name}. Swipe sideways to change.",
   "a11y.areaCard": "Starting area card: {name}. Swipe sideways to change.",
   "a11y.exerciseCarousel": "Exercise carousel. Swipe sideways to change the exercise.",
+  "a11y.headOpen": "Head looks: skin, hair and facial hair. Opens the panel.",
+  "a11y.headClose": "Close the head looks.",
   "level.up": "LEVEL {n}",
   "level.newTitle": "NEW TITLE: {title}",
   "level.newInk": "NEW MARK COLOUR: {ink}",

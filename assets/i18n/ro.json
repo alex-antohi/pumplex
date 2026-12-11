@@ -20,6 +20,8 @@
   "a11y.classCard": "Cartea clasei: {name}. Glisează în lateral ca s-o schimbi.",
   "a11y.areaCard": "Cartea zonei de start: {name}. Glisează în lateral ca s-o schimbi.",
   "a11y.exerciseCarousel": "Carusel de exerciții. Glisează în lateral ca să schimbi exercițiul.",
+  "a11y.headOpen": "Aspectul capului: piele, păr și păr facial. Deschide panoul.",
+  "a11y.headClose": "Închide aspectul capului.",
   "level.up": "NIVELUL {n}",
   "level.newTitle": "TITLU NOU: {title}",
   "level.newInk": "CULOARE NOUĂ: {ink}",
