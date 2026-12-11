@@ -1,5 +1,4 @@
 #!/bin/bash
-# engine/run_press_look.sh: renders the 15 press look jobs, 4 Blender processes at once.
+# engine/run_press_look.sh: renders the press look jobs for M04, ONE Blender process at a time (bar / db_new x NONE, SMALL, MORE).
 cd "$(dirname "$0")"; B="$LOCALAPPDATA/Programs/Blender/blender-5.3.1-windows-x64/blender.exe"; mkdir -p logs
-export B
-for v in bar db_new db_old; do for b in M04 F00 M44 M00 F44; do echo "$v $b"; done; done | xargs -P 4 -L 1 bash -c '"$B" -b -P press_look_render.py -- $0 $1 > logs/look_$0_$1.log 2>&1; echo done $0 $1'
+for v in bar bar_small bar_more db_new db_new_small db_new_more; do "$B" -b -P press_look_render.py -- $v M04 > logs/look_${v}_M04.log 2>&1; echo done $v M04; done

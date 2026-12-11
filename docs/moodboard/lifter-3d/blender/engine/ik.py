@@ -81,7 +81,7 @@ def arm_ik_batch(sk, F, a, phis, elev=0.0, prot=0.0, hang=0.0, iters=8, e_min=0.
     A = np.stack([-np.degrees(b), np.degrees(aa), np.degrees(cc)], axis=1); w180 = lambda t: (t + 180.0) % 360.0 - 180.0
     B = np.stack([w180(-(180.0 - np.degrees(b))), w180(np.degrees(aa) + 180.0), w180(np.degrees(cc) + 180.0)], axis=1)
     q = np.zeros((K, 7)); q[:, :3] = A; q[:, 3] = np.degrees(e); q[:, 4] = p; q[:, 5] = elev; q[:, 6] = prot
-    bone = v / np.linalg.norm(v); ang = -np.radians(p) / 2.0; Kx = np.array([[0, -bone[2], bone[1]], [bone[2], 0, -bone[0]], [-bone[1], bone[0], 0]])                  # Rodrigues about the (rest) bone axis
+    bone = v / np.linalg.norm(v); ang = +np.radians(p) / 2.0; Kx = np.array([[0, -bone[2], bone[1]], [bone[2], 0, -bone[0]], [-bone[1], bone[0], 0]])                  # Rodrigues about the (rest) bone axis
     Rax = np.eye(3) + np.sin(ang)[:, None, None] * Kx + (1 - np.cos(ang))[:, None, None] * (Kx @ Kx); Rfb = Rf @ Rax
     return {'q': q, 'alt': B, 'wrist': np.stack([np.degrees(wf), np.degrees(dev)], axis=1), 'E': S + Rs @ u, 'W': W, 'S': S, 'reach': d / dmax, 'short': short, 'Rs': Rs, 'Rf': Rf, 'Rfb': Rfb, 'Rh': Rh}
 def batch_entry(B, j):

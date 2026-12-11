@@ -7,24 +7,24 @@
   "max_fist_err": 0.0,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 23.1
+  "seconds": 1.1
  },
  "M44": {
   "max_fist_err": 0.0,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 21.0
+  "seconds": 1.0
  },
  "M00": {
   "max_fist_err": 0.0,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 19.0
+  "seconds": 1.4
  },
  "F44": {
   "max_fist_err": 0.0,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 7.7
+  "seconds": 1.3
  }
 }

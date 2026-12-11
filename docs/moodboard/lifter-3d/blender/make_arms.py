@@ -1,4 +1,4 @@
-# make_arms.py: M04's two arms as voxel meshes, 1 art pixel = 1 cube, same origin / axes as make_head.py. Run: blender -b -P make_arms.py
+# make_arms.py: a body's two arms as voxel meshes (--body=M04 default, --out=<dir> default = this folder: arms_art.json in, blends / json / debug pictures out), 1 art pixel = 1 cube, same origin / axes as make_head.py. Run: blender -b -P make_arms.py
 # Front = today's 2D art (arms_art.json, from dump_arms.mjs). Each row of the arm is a round slice (superellipse): half-width from the front silhouette,
 # depth from a designed profile (bicep / tricep bulge, narrow elbow and wrist, flat hand). Colour by angle round the slice, hard switch like make_head.py.
 # Parts (separate objects, chain shoulder -> upper -> fore -> hand, origin = the joint): the elbow and wrist are CYLINDERS along x that belong to both
@@ -14,12 +14,16 @@ assert -7 <= UPPER <= 40 and -7 <= FORE <= 40
 TAGA = '' if (UPPER == 0 and FORE == 0) else '_U%d_F%d' % (UPPER, FORE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import light_render as LR
 here = os.path.dirname(os.path.abspath(__file__))
-art = json.load(open(os.path.join(here, 'arms_art.json')))
+BODY = next((x.split('=')[1] for x in _a if x.startswith('--body=')), 'M04'); OUTD = next((x.split('=', 1)[1] for x in _a if x.startswith('--out=')), here); os.makedirs(OUTD, exist_ok=True)
+art = json.load(open(os.path.join(OUTD, 'arms_art.json')))
 rgb = {int(g): v for g, v in art['rgb'].items()}
-AX, ZTOP = 52, 35          # body axis at cell x = 52 (edge coords); Blender Z = 35 - cell y (same as the head: its row 0 = cell y 4 = Z 31)
-MIR = 103                  # R art pixel x = MIR - L art pixel x
-SHO, ELB, WRI = 44, 59, 76 # joint rows (parts.json pivots)
-CAP_END, HAND0, END = 47, 76, 87
+AX, ZTOP = 52, 35          # M04-DESIGNED (the 2D lifter cell geometry, same for all bodies): body axis at cell x = 52 (edge coords); Blender Z = 35 - cell y (same as the head: its row 0 = cell y 4 = Z 31)
+MIR = 103                  # M04-DESIGNED (mirror column of M04's cell): R art pixel x = MIR - L art pixel x
+SHAPE = None; VARIANT = next((x.split('=')[1] for x in _a if x.startswith('--shape=')), 'FLAT')      # M04 keeps its designed tables (identical); every other body: the SHAPE RULE (pilot/shape_rule.py)
+if BODY != 'M04':
+    sys.path.insert(0, os.path.join(here, 'pilot')); import shape_rule as SR; SHAPE = SR.shape(BODY, SR.VARIANTS[VARIANT])
+SHO, ELB, WRI = int(art['pivots']['upperL'][1]), 59, 76 # joint rows (parts.json pivots; the shoulder row is 39 / 42 / 44 by body, elbow and wrist are the same in all 50)
+CAP_END, HAND0, END = SHO + 3, 76, 87      # end row of the shoulder cap (SHO + 3), start of the hand, end of the fingers
 def lin(c): c /= 255.0; return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 def colour(code):
     c = rgb[code >> 8][code & 255] or rgb[code >> 8][2]
@@ -56,7 +60,7 @@ FL, FR = composite('L'), composite('R')
 coreL, innerL = rim(FL); coreR, innerR = rim(FR)
 INNER = {'L': innerL, 'R': innerR}
 rowext = {}
-for y in range(34, END):
+for y in range(34, END):      # M04-DESIGNED (rows 34..END)
     xs = [x for (x, yy) in coreL if yy == y]
     if xs: rowext[y] = ((min(xs) + max(xs) + 1) / 2.0, (max(xs) + 1 - min(xs)) / 2.0)   # centre, half-width (edge coords)
 def pick(side, x, y):      # inner colour of the art at (x, y) (L lattice x; R reads the mirrored column); nearest texel on the row, then rows around
@@ -69,32 +73,40 @@ def pick(side, x, y):      # inner colour of the art at (x, y) (L lattice x; R r
     return 0x102
 
 # ---------- shape ----------
-# half depth in front / behind the arm axis (pixels) at a row edge: dome, bicep / tricep, narrow elbow, forearm muscle, wrist, flat hand
+# M04-DESIGNED (the whole PROFILE table: depth by cell row, rows 33..88): half depth in front / behind the arm axis (pixels) at a row edge: dome, bicep / tricep, narrow elbow, forearm muscle, wrist, flat hand
 PROFILE = [(33, 2.5, 2.5), (34, 3.5, 3.5), (36, 5.5, 5.5), (39, 7.2, 7.4), (44, 7.8, 7.6), (50, 7.8, 7.8), (55, 6.8, 7.2), (59, 5.4, 5.8),
            (62, 6.8, 5.8), (66, 6.9, 5.6), (71, 5.6, 5.0), (75, 4.4, 4.4), (76, 4.2, 4.0), (78, 5.0, 4.2), (81, 5.0, 4.2), (84, 3.8, 3.2), (86, 2.0, 2.0), (88, 1.5, 1.5)]
 def prof(yc):
+    if SHAPE:      # the rule, by row (rows 33..85; beyond: the last row); a row centre yc = y + 0.5 sits between the rows y and y + 1
+        A = SHAPE['arm']; r = [A[min(max(t, min(A)), max(A))] for t in (int(yc - 0.5), int(yc + 0.5))]
+        return sum(t[0] for t in r) / len(r), sum(t[1] for t in r) / len(r)
     for (y0, f0, b0), (y1, f1, b1) in zip(PROFILE, PROFILE[1:]):
         if y0 <= yc <= y1:
             t = (yc - y0) / float(y1 - y0); return f0 + (f1 - f0) * t, b0 + (b1 - b0) * t
     return PROFILE[-1][1:]
-NE = 2.3                    # superellipse exponent: round
+NE = 2.3                    # M04-DESIGNED: superellipse exponent: round
 def env(x, y, z):
     if y not in rowext: return False
     cx, a = rowext[y]; zf, zb = prof(y + 0.5); zc = z + 0.5
     u = abs(x + 0.5 - cx) / a; v = zc / zf if zc >= 0 else -zc / zb
     return u ** NE + v ** NE <= 1.0
 JX = {k: rowext[r][0] for k, r in (('sho', SHO), ('elb', ELB), ('wri', WRI))}
-R_ELB, R_WRI, R_SHO = 5.2, 3.9, 7.0
+if SHAPE: _sj = SHAPE['skel']['joints']; JX = {'sho': AX + _sj['shoulder_L'][0], 'elb': AX + _sj['elbow_L'][0], 'wri': AX + _sj['wrist_L'][0]}      # the rule: joint X from the skeleton json, the mesh is built round it
+R_ELB, R_WRI, R_SHO = 5.2, 3.9, 7.0      # elbow / wrist cylinder and shoulder ball radii (M04); the rule: R_SHO = min(f, b, a at the shoulder row) - 0.6, R_ELB = min(f, b at row 59) - 0.2, R_WRI = 0.886 min(f, b at row 75)
+if SHAPE: R_ELB, R_WRI, R_SHO = SHAPE['joints']['R_ELB'], SHAPE['joints']['R_WRI'], SHAPE['joints']['R_SHO']
 def in_cyl(x, y, z, row, r): return (y + 0.5 - row) ** 2 + (z + 0.5) ** 2 <= r * r          # cylinder along x through the joint (y, z centre)
 def in_ball(x, y, z, cx, row, r): return (x + 0.5 - cx) ** 2 + (y + 0.5 - row) ** 2 + (z + 0.5) ** 2 <= r * r
-def in_thumb(x, y, z): return ((x + 0.5 - 21.5) / 2.4) ** 2 + ((y + 0.5 - 80.0) / 2.9) ** 2 + ((z + 0.5 - 4.2) / 2.8) ** 2 <= 1.0
+TH_X, TH_Z, TH_R = 21.5, 4.2, (2.4, 2.9, 2.8)      # thumb ellipsoid (M04: x 21.5, row 80, z 4.2, radii 2.4 2.9 2.8); the rule: x = inner core edge of the hand - 1.5, z = f(row 80) - 0.8, radii x a / a04
+if SHAPE:
+    _cx, _a = rowext[80]; _s = _a / SR.arm_w(SR.widths(), 'M04', 80); TH_X = _cx + _a - 1.5; TH_Z = prof(80.5)[0] - 0.8; TH_R = tuple(r * _s for r in TH_R)
+def in_thumb(x, y, z): return ((x + 0.5 - TH_X) / TH_R[0]) ** 2 + ((y + 0.5 - 80.0) / TH_R[1]) ** 2 + ((z + 0.5 - TH_Z) / TH_R[2]) ** 2 <= 1.0
 ENV = set()
 for y in rowext:
     cx, a = rowext[y]
     for x in range(int(cx - a) - 1, int(cx + a) + 2):
         for z in range(-10, 10):
             if env(x, y, z): ENV.add((x, y, z))
-THUMB = {(x, y, z) for x in range(18, 25) for y in range(74, 86) for z in range(0, 9) if in_thumb(x, y, z) and y in rowext}
+THUMB = {(x, y, z) for x in range(int(TH_X) - 3, int(TH_X) + 4) for y in range(74, 86) for z in range(0, 9) if in_thumb(x, y, z) and y in rowext}
 ALL = ENV | THUMB
 PARTS = {'cap': set(), 'upper': set(), 'fore': set(), 'hand': set()}
 for v in ALL:
@@ -109,10 +121,10 @@ for v in ALL:
         if in_cyl(x, y, z, WRI, R_WRI): PARTS['fore'].add(v); PARTS['hand'].add(v)
 
 # ---------- length: slices added / removed in the middle of the upper arm and forearm (no pixel stretching) ----------
-ROWMAP = {}; _add = 0
+ROWMAP = {}; _add = 0      # M04-DESIGNED: the stretch windows below (source rows 50..56 upper arm, 65..71 forearm, within rows 28..99)
 for _y in range(28, 100):
     _extra = 0
-    for (_a0, _b0, _k) in ((50, 56, UPPER), (65, 71, FORE)):
+    for (_a0, _b0, _k) in ((SHO + 6, SHO + 12, UPPER), (65, 71, FORE)):      # upper arm: the 7 rows below the shoulder (SHO 44 -> 50..56); forearm 65..71 in all bodies
         if _a0 <= _y <= _b0: _i = _y - _a0; _n = _b0 - _a0 + 1; _extra = ((_i + 1) * _k // _n) - (_i * _k // _n)
     ROWMAP[_y] = [_y + _add + j for j in range(1 + _extra)]; _add += _extra
 YS = {Y: ys for ys, Ys in ROWMAP.items() for Y in Ys}       # lattice row -> source (art) row
@@ -121,12 +133,15 @@ if TAGA:
     def remap(S): return {(x, Y, z) for (x, y, z) in S for Y in ROWMAP[y]}
     PARTS = {k: remap(v) for k, v in PARTS.items()}; ALL = remap(ALL)
 # ---------- colour ----------
-def tone(th):    # skin column 0..4 (4 = lightest) by angle round the arm, light from the left: front 0, + = toward the right side, 180 = back
+def tone(th):    # M04-DESIGNED (light direction and thresholds): skin column 0..4 (4 = lightest) by angle round the arm, light from the left: front 0, + = toward the right side, 180 = back
     s = -0.65 * math.sin(math.radians(th)) + 0.45 * math.cos(math.radians(th))
     if abs(th) > 110: s += 0.3                                        # the back and the back-inner side not too heavy
     return 4 if s > 0.7 else 3 if s > 0.3 else 2 if s > -0.15 else 1 if s > -0.5 else 0
+def YM(y):      # the M04 row a row of this body maps to (rule 1c); M04 itself: the row
+    if not SHAPE: return y
+    return int(round(33 + (y - 33) * 11.0 / (SHO - 33))) if y <= SHO else (int(round(44 + (y - SHO) * 15.0 / (59 - SHO))) if y < 59 else y)
 def design(thT, outer, y, face):
-    """side / back colour (true angle thT, outer = toward the arm's own outer side). Bands: deltoid, bicep / tricep, forearm belly, knuckles."""
+    """M04-DESIGNED (every row / angle band in this function): side / back colour (true angle thT, outer = toward the arm's own outer side). Bands: deltoid, bicep / tricep, forearm belly, knuckles."""
     t = tone(thT); a = abs(thT); step = 0
     if y < 38: step += 1                                              # round top of the shoulder, one step lighter
     if 45 <= y <= 46 and 62 <= a <= 135: step -= 1                    # crease between deltoid and bicep (2 rows)
@@ -153,7 +168,7 @@ def code_of_src(side, face, x, y, z):
     uT = -u if side == 'R' else u                                     # true (screen) side: + = right
     th = math.degrees(math.atan2(uT, v))
     if abs(th) <= 76: c = pick(side, x, y)
-    else: c = design(th, u < 0, y, face)
+    else: c = design(th, u < 0, YM(y), face)      # design bands by the M04 row this row maps to
     return lighter(c) if face == 'up' else c
 def code_m(side, face, x, y, z):   # flat / light modes: skin in ONE mid tone (258), no features
     return 0x102      # the arm art has no feature marks: one skin tone
@@ -173,9 +188,9 @@ if SHADE_MODE in ('flat', 'lightdetail'):       # drawn colours split into DETAI
             if rep is None: continue
             cx, a = rowext[YS.get(y, y)]; zf, zb = prof(YS.get(y, y) + 0.5); zc = z + 0.5; u = (x + 0.5 - cx) / a; v = zc / zf if zc >= 0 else zc / zb
             SURF[(x, y, z)] = (code_of(side, rep, x, y, z), math.degrees(math.atan2(-u if side == 'R' else u, v)))
-        DETS[side] = LR.detail_report('arm ' + side, SURF, lambda c: (c & 255) if c >> 8 == 1 else None, os.path.join(here, 'lost_arms.png') if side == 'L' else None)
+        DETS[side] = LR.detail_report('arm ' + side, SURF, lambda c: (c & 255) if c >> 8 == 1 else None, os.path.join(OUTD, 'lost_arms.png') if side == 'L' else None)
         print('DETAIL arm %s: detail %d texels, shade %d texels' % (side, len(DETS[side]), len(SURF) - len(DETS[side])))
-        if side == 'L': LR.debug_picture(os.path.join(here, 'detail_arms.png'), SURF, DETS[side], lambda c: tuple(rgb[c >> 8][c & 255] or (255, 0, 255)))
+        if side == 'L': LR.debug_picture(os.path.join(OUTD, 'detail_arms.png'), SURF, DETS[side], lambda c: tuple(rgb[c >> 8][c & 255] or (255, 0, 255)))
     def code_ld(side, face, x, y, z):
         if face in ('up', 'dn'): return 0x102
         return code_of(side, face, x, y, z) if (x, y, z) in DETS[side] else 0x102
@@ -227,7 +242,7 @@ for side in ('L', 'R'):
     for pid in ('cap', 'upper', 'fore', 'hand'):
         ob = objs[(side, pid)]; o = joint(side, ORIGIN[pid], J[ORIGIN[pid]]); po = joint(side, ORIGIN[prev[1]], J[ORIGIN[prev[1]]]) if prev else (0, 0, 0)
         ob.location = (o[0] - po[0], o[1] - po[1], o[2] - po[2]); prev = (side, pid)
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, ('arms%s.blend' % TAGA) if SHADE_MODE == 'drawn' else 'arms%s_%s.blend' % (TAGA, SHADE_MODE)))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUTD, ('arms%s.blend' % TAGA) if SHADE_MODE == 'drawn' else 'arms%s_%s.blend' % (TAGA, SHADE_MODE)))
 if SHADE_MODE == 'drawn' or TAGA: json.dump({
     'frame': 'cell coords (x right, y down, edge coordinates, the 2D lifter cell); Blender X = x - 52, Y = -z (face toward -Y), Z = 35 - y; the body axis x = 52, y = 0; same as the head',
     'rest_pose': 'standing, arms hanging; every part object has its origin at its joint; locations are relative to the parent',
@@ -239,6 +254,6 @@ if SHADE_MODE == 'drawn' or TAGA: json.dump({
     'length': {'upper_extra_slices': UPPER, 'fore_extra_slices': FORE, 'landmark_rows_cell': {'shoulder': SHO, 'elbow': ELB + UPPER, 'wrist': WRI + UPPER + FORE, 'fingertips': END + UPPER + FORE}},
     'joint_shapes': {'shoulder': 'ball r=%s (both shoulder and upper)' % R_SHO, 'elbow': 'cylinder along x r=%s (upper and fore)' % R_ELB, 'wrist': 'cylinder along x r=%s (fore and hand)' % R_WRI},
     'pivots_parts_json': art['pivots'], 'object_stats_voxels_faces': stats,
-}, open(os.path.join(here, 'arms_joints%s.json' % TAGA), 'w'), indent=1)
+}, open(os.path.join(OUTD, 'arms_joints%s.json' % TAGA), 'w'), indent=1)
 print('joints', JX, 'stats', stats)
 print('LANDMARK rows (cell y) before -> after: shoulder %d -> %d, elbow %d -> %d, wrist %d -> %d, fingertips %d -> %d' % (SHO, SHO, ELB, ELB + UPPER, WRI, WRI + UPPER + FORE, END, END + UPPER + FORE))

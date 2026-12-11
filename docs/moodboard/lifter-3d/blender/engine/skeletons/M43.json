@@ -119,12 +119,12 @@
  "landmarks": {
   "toe_L": [
    -18.6447,
-   -29.1731,
+   -20.5,
    -141.0
   ],
   "toe_R": [
    18.6447,
-   -29.1731,
+   -20.5,
    -141.0
   ],
   "fingertip_L": [
@@ -202,7 +202,7 @@
   "foot_L": {
    "from": "ankle_L",
    "to": "toe_L",
-   "length": 34.0469
+   "length": 26.9883
   },
   "pelvis_half_R": {
    "from": "pelvis",
@@ -242,7 +242,7 @@
   "foot_R": {
    "from": "ankle_R",
    "to": "toe_R",
-   "length": 34.0469
+   "length": 26.9883
   }
  },
  "parts": {
@@ -444,8 +444,8 @@
      1.0
     ],
     "y": [
-     -26.13,
-     15.13
+     -20.0,
+     9.0
     ],
     "z": [
      -142.0,
@@ -474,7 +474,7 @@
   "hip_to_hip": 35.93,
   "thigh": 19.04,
   "shin": 19.09,
-  "foot": 34.05,
+  "foot": 26.99,
   "arm_reach": 48.02,
   "arm_to_wrist": 39.03,
   "torso_chest_rows": 26,

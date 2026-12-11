@@ -1,4 +1,4 @@
-# make_legs2.py: LEG LOOK variants B / C / D (A = today's lifter_base2.blend, not rebuilt). Mockup only; writes ONLY into legs2/.
+# make_legs2.py: LEG LOOK variants B / C / D (A = today's lifter_base2.blend, not rebuilt). Default writes ONLY into legs2/; --out=<dir> --body=<key> (default M04) = a pilot body: legs_art.json is read from <dir> and the files are written there.
 # Run: blender -b -P legs2/make_legs2.py -- --variant=B|C|D
 # Same method as make_legs.py (voxel stacks of superellipse slices, lightdetail colours: flat tones + DETAIL marks from the drawn front art), but the leg shape is driven by
 # per-row tables instead of the drawn silhouette: inner side tapers (gap), knee bump / hollow, calf bulge, narrow ankle, two separate narrower shoes.
@@ -8,18 +8,24 @@ import bpy, json, os, math, sys
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 def arg(n, d): return next((a.split("=", 1)[1] for a in ARGV if a.startswith("--" + n + "=")), d)
 VAR = arg("variant", "B"); assert VAR in ("B", "C", "D")
-LEN = 16; EXT = round(LEN * 0.55); EXS = LEN - EXT
-SHIFT = 2.0 if VAR == 'C' else 0.0                  # legs this much further apart per side
+LEN = 16; EXT = round(LEN * 0.55); EXS = LEN - EXT      # M04-DESIGNED: the owner's leg length choice L16 and its 55/45 thigh/shin split
+SHIFT = 2.0 if VAR == 'C' else 0.0                  # M04-DESIGNED (owner choice C, hips +-12.5): legs this much further apart per side
 THIN = VAR == 'D'
 here_out = os.path.dirname(os.path.abspath(__file__)); here = os.path.dirname(here_out)
+BODY = arg('body', 'M04'); OUTD = arg('out', None); ART_DIR = OUTD or here
+if OUTD: os.makedirs(OUTD, exist_ok=True); here_out = OUTD
 sys.path.insert(0, here); import light_render as LR
-art = json.load(open(os.path.join(here, 'legs_art.json')))
+art = json.load(open(os.path.join(ART_DIR, 'legs_art.json')))
+SHAPE = None; SHOE = arg('shoe', None)      # M04 keeps its designed tables below (identical); every other body: the SHAPE RULE (pilot/shape_rule.py), --shape=FLAT|MEDIUM|ROUND, --shoe=<length scale> (default: the rule's 0.5 + 0.5 x drawn shoe width / 26)
+if BODY != 'M04':
+    sys.path.insert(0, os.path.join(here, 'pilot')); import shape_rule as SR; SHAPE = SR.shape(BODY, SR.VARIANTS[arg('shape', 'FLAT')])
+if SHAPE: QL_SHAPE = (SR.BODIES[BODY][2] / 4.0) * (1 - SR.BODIES[BODY][1] / 4.0) >= 0.25
 rgb = {int(g): v for g, v in art['rgb'].items()}
 def lin(c): c /= 255.0; return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 def colour(code):
     c = rgb[code >> 8][code & 255] or rgb[0][0]
     return (lin(c[0]), lin(c[1]), lin(c[2]), 1.0)
-AX, OY = 52, 16
+AX, OY = 52, 16      # cell geometry (same for all bodies)
 def core_of(p):
     w, h, a = p['w'], p['h'], p['a']; o = [False] * (w * h); st = []
     def empty(x, y): return x < 0 or y < 0 or x >= w or y >= h or a[y * w + x] < 0
@@ -40,7 +46,9 @@ def ext(k, y):
     return (min(xs), max(xs) + 1) if xs else None
 def ext_c(k, y):
     ys = [yy for (x, yy) in CORE[k]]; return ext(k, min(max(y, min(ys)), max(ys)))
+QL_ON = QL_SHAPE if SHAPE else True      # round 3 L3: the quad-edge line (the tone drop at art rows 91-92) is drawn at strength muscle x (1 - fat); under 0.25 those rows take the tones of the row above. M04: always
 def pick(x, y):
+    if not QL_ON and y in (91, 92): y = 90
     for dy in (0, -1, 1, -2, 2, -3, 3):
         for dx in range(60):
             for xx in (x - dx, x + dx):
@@ -76,8 +84,9 @@ def tab(y, pts):
     for (y0, v0), (y1, v1) in zip(pts, pts[1:]):
         if y <= y1: return lerp(v0, v1, (y - y0) / float(y1 - y0))
     return pts[-1][1]
-KNEE0, ANK0, HIP = 95.5, 107.5, 85.5
+KNEE0, ANK0, HIP = 95.5, 107.5, 85.5      # M04-DESIGNED: joint rows of M04's art
 KNEE_N, ANK_N = KNEE0 + EXT, ANK0 + LEN        # 104.5, 123.5
+# ---------- M04-DESIGNED: ALL the per-row shape tables below (T_THIGH, T_SHIN, F_THIGH, F_SHIN, SHOE_O, SHOE_G, shorts ZB / ZF / FB, row ranges 80..112 / 97..128 / 105..125 / 68..83, the toe Z 141.0 and the toe Y -20.5, the colour functions' row numbers): the leg look chosen by the owner for M04; a fat / muscle rule replaces them ----------
 # ---------- shape tables (final lattice rows y; distances in px from the body axis, L leg; depth z: forward +) ----------
 # O = outer edge, G = inner edge (negative = past the axis, i.e. the legs overlap, as today: -1)
 T_THIGH = dict(
@@ -107,26 +116,33 @@ def stretch(rows, a, b, k, shift):
         add += extra
     return out
 YS_TH, YS_SN = src_rows()
+if SHAPE:      # centre lines through the skeleton's hip / knee / ankle X (the mesh is built round the joints), widths and depths from the rule
+    SJ = SHAPE['skel']['joints']; CD = [(85.5, abs(SJ['hip_L'][0])), (104.5, abs(SJ['knee_L'][0])), (123.5, abs(SJ['ankle_L'][0]))]
+    LS = float(SHOE) if SHOE else SHAPE['shoe']['length_scale']; SW = SHAPE['shoe']['width_scale']; RJ = SHAPE['joints']; FATU = SHAPE['exp']['shorts_front']
+    def edges_c(s, y, w, sh=0.0): c = AX - (tab(y, CD) - sh) if s == 'L' else AX + (tab(y, CD) - sh); return (c - w / 2.0, c + w / 2.0)      # sh = round 2 (R3): the leg centre moves in by sh (the fat width is taken off the OUTER side), the part origins stay on the skeleton
+else: LS = 1.0
 def leg_cells(part, s, ys, x0, x1, zb, zf, k, f, nF=2.3, nB=2.3, g=None):
     a0, a1 = ext_c(part + s, ys)
     return {kk: c + (x0, x1, a0, a1) for kk, c in ell(x0, x1, zb, zf, nF, nB, sx=k * f, sz=k * f, g=g).items()}
 def thigh_rows(s):
     rows = {}
     for y in range(80, 113):
-        k = capup(y, HIP, 6.0) if y + 0.5 < HIP else 1.0
-        if y + 0.5 > KNEE_N: k = cap(y, KNEE_N, 8.0)
+        k = capup(y, HIP, RJ['cap_hip'] if SHAPE else 6.0) if y + 0.5 < HIP else 1.0
+        if y + 0.5 > KNEE_N: k = cap(y, KNEE_N, RJ['cap_knee'] if SHAPE else 8.0)
         if k is None: continue
-        x0, x1 = to_edges(s, tab(y, T_THIGH['O']), tab(y, T_THIGH['G']))
-        rows[y] = (YS_TH(y), leg_cells('thigh', s, YS_TH(y), x0, x1, tab(y, T_THIGH['ZB']), tab(y, T_THIGH['ZF']), k, tab(y, F_THIGH)))
+        if SHAPE: T = SHAPE['thigh'][y]; x0, x1 = edges_c(s, y, T[2], T[3]); zb, zf = -T[1], T[0]
+        else: x0, x1 = to_edges(s, tab(y, T_THIGH['O']), tab(y, T_THIGH['G'])); zb, zf = tab(y, T_THIGH['ZB']), tab(y, T_THIGH['ZF'])
+        rows[y] = (YS_TH(y), leg_cells('thigh', s, YS_TH(y), x0, x1, zb, zf, k, tab(y, F_THIGH)))
     return rows
 def shin_rows(s):
     rows = {}
     for y in range(97, 129):
-        k = capup(y, KNEE_N, 8.0) if y + 0.5 < KNEE_N else 1.0
-        if y + 0.5 > ANK_N: k = cap(y, ANK_N, 5.5)
+        k = capup(y, KNEE_N, RJ['cap_knee'] if SHAPE else 8.0) if y + 0.5 < KNEE_N else 1.0
+        if y + 0.5 > ANK_N: k = cap(y, ANK_N, RJ['cap_ankle'] if SHAPE else 5.5)
         if k is None: continue
-        x0, x1 = to_edges(s, tab(y, T_SHIN['O']), tab(y, T_SHIN['G']))
-        rows[y] = (YS_SN(y), leg_cells('shin', s, YS_SN(y), x0, x1, tab(y, T_SHIN['ZB']), tab(y, T_SHIN['ZF']), k, tab(y, F_SHIN)))
+        if SHAPE: T = SHAPE['shin'][y]; x0, x1 = edges_c(s, y, T[2], T[3]); zb, zf = -T[1], T[0]
+        else: x0, x1 = to_edges(s, tab(y, T_SHIN['O']), tab(y, T_SHIN['G'])); zb, zf = tab(y, T_SHIN['ZB']), tab(y, T_SHIN['ZF'])
+        rows[y] = (YS_SN(y), leg_cells('shin', s, YS_SN(y), x0, x1, zb, zf, k, tab(y, F_SHIN)))
     return rows
 ZBS = {107: -6.5, 108: -7.5, 109: -8.5}
 ZFS = {107: 7, 108: 9, 109: 12, 110: 14.5, 111: 16.5, 112: 18, 113: 19, 114: 19.5, 115: 20}
@@ -138,10 +154,10 @@ def shoe_rows(s):
     for ya in range(105, 126):
         y = ya + LEN
         if ya <= 106:     # collar rows: the ankle shape, coloured as skin
-            x0, x1 = to_edges(s, tab(y, T_SHIN['O']), tab(y, T_SHIN['G'])); cells = leg_cells('shoe', s, ya, x0, x1, -5.5, 5.5, 1.0, 1.0)
+            x0, x1 = edges_c(s, y, SHAPE['shin'][y][2]) if SHAPE else to_edges(s, tab(y, T_SHIN['O']), tab(y, T_SHIN['G'])); cells = leg_cells('shoe', s, ya, x0, x1, -5.5, 5.5, 1.0, 1.0)
         else:
-            x0, x1 = to_edges(s, tab(ya, SHOE_O), SHOE_G)
-            zb = ZBS.get(ya, -9 if ya >= 122 else -8.5); zf = ZFS.get(ya, 20.5)
+            x0, x1 = edges_c(s, 123.5, (tab(ya, SHOE_O) - SHOE_G) * SW) if SHAPE else to_edges(s, tab(ya, SHOE_O), SHOE_G)      # the rule: width x drawn shoe width / 26, centred under the skeleton ankle
+            zb = ZBS.get(ya, -9 if ya >= 122 else -8.5) * LS; zf = ZFS.get(ya, 20.5) * LS      # the rule: length x LS (M04 1.0)
             cells = leg_cells('shoe', s, ya, x0, x1, zb, zf, 1.0, 1.0, 2.6, 2.4, g=gfn)
         rows[y] = (ya, cells)
     return rows
@@ -152,16 +168,21 @@ def shorts_rows():
     FB = {78: .85, 79: .7, 80: .55, 81: .4, 82: .25, 83: 0}
     for y in range(68, 84):
         x0, x1 = ext('shorts', y); cells = {}
+        if SHAPE: ZB[y], ZF[y] = -SHAPE['shorts'][y][1], SHAPE['shorts'][y][0]      # the rule (front / back reach by row)
         wid = min(SHIFT, max(0.0, (y - 75) * 1.0)) if SHIFT else 0.0
         x0 -= wid; x1 += wid
+        if SHAPE: x0, x1 = AX - SHAPE['shorts'][y][2] / 2.0, AX + SHAPE['shorts'][y][2] / 2.0      # round 3 H1: the hips hold the legs (waist -> thigh span by M04's hip curve), the rule's width replaces the drawn one
         f = FB.get(y, 1.0)
-        if f > 0: cells.update(ell(x0, x1, ZB[y], ZF.get(y, 10), 3.0, 2.2, sz=f))
+        if SHAPE: f = 1.0 if y < 83 else 0.0      # round 2: the rule's rows (smoothed, R1) are the hem; M04's FB closing ramp made a 2 px step at row 78 on the fat bodies
+        if f > 0: cells.update(ell(x0, x1, ZB[y], ZF.get(y, 10), FATU if SHAPE else 3.0, 2.2, sz=f))
         if y >= 78:
             for s in 'LR':
                 e = ext('thigh' + s, 84); sh = -SHIFT if s == 'L' else SHIFT; e = (e[0] + sh, e[1] + sh)
                 t0, t1 = max(e[0], x0), min(e[1], x1)
-                for k, c in ell(e[0], e[1], -10.5, 9.5, 2.4, 2.2).items():
-                    if t0 <= k[0] < t1 and k not in cells: cells[k] = c
+                if SHAPE: e = edges_c(s, 84, SHAPE['thigh'][84][2], SHAPE['thigh'][84][3]); sb, sf = -SHAPE['thigh'][84][1], SHAPE['thigh'][84][0]      # the sleeve wraps THIS body's thigh (row 84), not clipped to the hem columns
+                else: sb, sf = -10.5, 9.5
+                for k, c in ell(e[0], e[1], sb, sf, 2.4, 2.2).items():
+                    if SHAPE or (t0 <= k[0] < t1 and k not in cells): cells.setdefault(k, c)
         rows[y] = cells
     return rows
 # ---------- colours ----------
@@ -287,6 +308,7 @@ hx = (tab(HIP, T_THIGH['O']) + tab(HIP, T_THIGH['G'])) / 2.0 + SHIFT
 kx = (tab(KNEE_N, T_SHIN['O']) + tab(KNEE_N, T_SHIN['G'])) / 2.0 + SHIFT
 ax = (tab(ANK_N, T_SHIN['O']) + tab(ANK_N, T_SHIN['G'])) / 2.0 + SHIFT
 sx_toe = (tab(118, SHOE_O) + SHOE_G) / 2.0 + SHIFT
+if SHAPE: hx, kx, ax = CD[0][1], CD[1][1], CD[2][1]; sx_toe = ax
 for s in 'LR':
     sg = -1.0 if s == 'L' else 1.0
     hip = (sg * hx, 0, Z(HIP)); knee = (sg * kx, 0, Z(KNEE_N)); ank = (sg * ax, 0, Z(ANK_N))
@@ -294,7 +316,7 @@ for s in 'LR':
     th = make_obj('thigh_' + s, thigh_rows(s), lambda *a: flat_skin('thigh', *a), hip, lambda *a: col_skin('thigh', *a)); th.parent = h
     sn = make_obj('shin_' + s, shin_rows(s), lambda *a: flat_skin('shin', *a), knee, lambda *a: col_skin('shin', *a)); sn.parent = th; sn.location = (knee[0] - hip[0], 0, knee[2] - hip[2])
     so = make_obj('shoe_' + s, shoe_rows(s), flat_shoe, ank, col_shoe); so.parent = sn; so.location = (ank[0] - knee[0], 0, ank[2] - knee[2])
-    J[s] = {'hip': [hip[0], 0.0, hip[2] + LEN], 'knee': [knee[0], 0.0, knee[2] + LEN], 'ankle': [ank[0], 0.0, ank[2] + LEN], 'toe': [sg * sx_toe, -20.5, Z(141.0) + LEN]}
+    J[s] = {'hip': [hip[0], 0.0, hip[2] + LEN], 'knee': [knee[0], 0.0, knee[2] + LEN], 'ankle': [ank[0], 0.0, ank[2] + LEN], 'toe': [sg * sx_toe, -20.5 * LS, Z(141.0) + LEN]}
 names = {'B': 'GAP (hips unchanged)', 'C': 'GAP + hips 2 px wider per side', 'D': 'SLIMMER (gap, thighs and calves about 15 percent thinner)'}
 json.dump({'variant': VAR, 'about': 'World [X, Y, Z] of the assembled lifter (incl. the +16 length lift); face looks to -Y, X right (L leg is -X), Z up. Hinge = rotation about X: thigh forward = negative, knee bend = positive on the shin. Toe = tip of the shoe at the ground (toe Y = front of the shoe, Z = about one px above the sole). R = mirrored L.',
            'name': names[VAR], 'hip_to_hip_px': 2 * hx, 'L': J['L'], 'R': J['R']}, open(os.path.join(here_out, 'joints_%s.json' % VAR), 'w'), indent=1)

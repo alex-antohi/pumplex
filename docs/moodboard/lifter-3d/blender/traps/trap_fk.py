@@ -45,11 +45,12 @@ CREASE = 2.5        # px the spine crease deepens at full retraction (protractio
 BLADE_LIFT = 0.6    # share of the scapula's elevation the blade follows
 BLADE_UR = 0.3      # share of the upward rotation, turned about the blade's own centre
 BLADE_CENTRE = np.array([11.5, 0.0, -43.5])   # |X|, Y, Z of the blade's centre in world rest coordinates (picture col 11.5 from the axis, row 12)
-def blade_bone(Mc, side, elevation, protraction, upward_rotation):
+def blade_bone(Mc, side, elevation, protraction, upward_rotation, centre=None):
     """world matrix of a blade's bone + the crease value c in [-1, 1] (1 = full retraction). Blade weights (static, per vertex): attributes blade_w, blade_g of the part."""
     sg = -1.0 if side == 'L' else 1.0                        # world side of the blade (L = -X)
     R = _ry(np.radians(upward_rotation * BLADE_UR)); R = R if side == 'L' else S @ R @ S
-    cen = np.array([sg * BLADE_CENTRE[0], BLADE_CENTRE[1], BLADE_CENTRE[2]])
+    bc = BLADE_CENTRE if centre is None else centre      # round 3: a body passes its own blade centre (joints json blades.centre); default = M04 constant
+    cen = np.array([sg * bc[0], bc[1], bc[2]])
     t = np.array([-sg * MEDIAL * (-protraction), -protraction, BLADE_LIFT * elevation])    # retraction (negative value): X toward the spine, Y back
     M = np.eye(4); M[:3, :3] = R; M[:3, 3] = cen - R @ cen + t
     return Mc @ M, float(np.clip(-protraction / 3.0, -1.0, 1.0))

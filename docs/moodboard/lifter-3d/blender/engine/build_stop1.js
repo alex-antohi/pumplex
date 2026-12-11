@@ -32,7 +32,7 @@ function engineLines(id, t) {
   if (id.startsWith('press')) L.push(P(c.forearm_lean_side_max_deg <= 15, 'side view: forearm stays vertical (worst ' + c.forearm_lean_side_max_deg + ' deg; ' + c.forearm_lean_side_deg.filter(x => x > 15).length + ' of 24 frames over 15)'));
   if (c.face_visible_at_90) L.push(P(c.face_visible_frames_ge_40pct >= 18, 'face readable from the side in ' + c.face_visible_frames_ge_40pct + ' of 24 frames'));
   if (c.frame_gear_top_px_below_edge !== undefined) L.push(P(c.frame_gear_top_px_below_edge >= 4 && c.visible.inside_frame_at_0_45_90_135, 'gear keeps 4 px from the picture edge (camera raised ' + c.frame_shift_px + ' px for this lift)'));
-  if (c.balance) L.push(P(c.balance.balanced_all_frames, 'balanced: centre of mass over the feet in every frame' + (c.balance.balanced_all_frames ? '' : ' (' + c.balance.bad_frames.length + ' frames out; the solver does not correct balance yet)')));
+  if (c.balance) L.push(P(c.balance.balanced_all_frames, 'balanced: centre of mass over the feet in every frame' + (c.balance.balanced_all_frames ? '' : ' (' + c.balance.bad_frames.length + ' frames out)')));
   if (c.yielded) L.push(P(c.yielded.clearance_penetration_max_px <= 0.1, 'gear never inside the body (family yields: ' + c.yielded.family_yield + '; head moved up to ' + c.yielded.head_moved_max_deg + ' deg, gear off goal up to ' + c.yielded.gear_moved_off_goal_max_px + ' px; contacts: ' + (c.yielded.contacts_declared.length ? c.yielded.contacts_declared.map(x => x.part).join(',') : 'none') + ')'));
   L.push(P(c.symmetry.fist_mirror_error_px < 0.01, 'left and right mirror each other'));
   L.push(P(c.visible.inside_frame_at_0_45_90_135, 'lifter inside the picture at all four angles'));

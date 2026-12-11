@@ -5,9 +5,9 @@ import bpy, json, math, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); BLD = os.path.dirname(HERE); sys.path.insert(0, HERE); sys.path.insert(0, BLD)
 import fk, checks, gear, light_render as LR
-var, body = sys.argv[sys.argv.index('--') + 1:][:2]
+_a = sys.argv[sys.argv.index('--') + 1:]; var, body = _a[:2]
 art = json.load(open(os.path.join(BLD, 'art.json'))); rgbc = lambda g, i: tuple(art['rgb'][str(g)][i]); ink = rgbc(0, 0)
-ANGLES = (0, 45, 90); R = 176; ZC = -73; SC = 4
+ANGLES = tuple(int(x) for x in _a[2].split(',')) if len(_a) > 2 else (0, 45, 90); R = 176; ZC = -73; SC = 4
 LADS = [{'ladder': [rgbc(1, i) for i in range(5)], 'mid': 2, 'tone_idx': [1, 2, 3, 4]}, {'ladder': [rgbc(2, i) for i in range(4)], 'mid': 2, 'tone_idx': [1, 2, 3, 3]},
         {'ladder': [rgbc(0, i) for i in (8, 13, 21, 23, 24)], 'mid': 2, 'tone_idx': [1, 2, 3, 4]}, {'ladder': [rgbc(0, i) for i in (0x06, 0x09, 0x0a, 0x10, 0x14)], 'mid': 2, 'tone_idx': [1, 2, 3, 4]},
         {'ladder': [rgbc(0, i) for i in (0x03, 0x05, 0x07, 0x0c, 0x11)], 'mid': 2, 'tone_idx': [1, 2, 3, 4]},
@@ -43,7 +43,7 @@ def setter(b):
         M, _ = checks.place_bar(Rk['fist']['L'], Rk['fist']['R']); g = st['gear']['bar']; g.matrix_basis = mat(M); g.hide_render = g.hide_viewport = False
     else:
         for s in 'LR':
-            g = st['gear']['db_' + s]; g.matrix_basis = mat(Rk['parts']['hand_' + s] @ fk.trans(skb['J']['wrist_' + s] + checks.GRIPS[s])); g.hide_render = g.hide_viewport = False
+            g = st['gear']['db_' + s]; g.matrix_basis = mat(Rk['hand_frame'][s] @ fk.trans(skb['J']['wrist_' + s] + checks.GRIPS[s])); g.hide_render = g.hide_viewport = False
     bpy.context.view_layer.update()
 out = os.path.join(HERE, 'frames_look', var + '_' + body); os.makedirs(out, exist_ok=True); t0 = time.time()
 stt = LR.render_lit(os.path.join(BLD, 'lifter_base3.blend'), ANGLES, out, rotate=['turn'], cam={'loc': (0, -300, ZC + 10.0), 'ortho': R}, res=(R, R), ramps=[], ink=ink, ladders=LADS,

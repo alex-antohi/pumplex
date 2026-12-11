@@ -1,2 +1,2 @@
-{"id": "curl_db", "title": "Dumbbell curl", "family": "curl",
+{"load_share": {"total": 0.3, "why": "2 x 12 kg (share of the body mass at the hands, both hands together; step L2)"}, "id": "curl_db", "title": "Dumbbell curl", "family": "curl",
  "implement": {"type": "dumbbell", "grip": [[0, "neutral"], [0.5, "under"], [1, "under"]]}}

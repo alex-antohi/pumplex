@@ -1,0 +1,10 @@
+HEAD front: column -> bottom Z {0: np.int64(-34), 1: np.int64(-34), 2: np.int64(-34), 3: np.int64(-34), 4: np.int64(-34), 5: np.int64(-34), 6: np.int64(-34), 7: np.int64(-29), 8: np.int64(-28), 9: np.int64(-27), 10: np.int64(-26)}
+TRAP top front e 0 ur 0: {7: np.float64(-33.1), 8: np.float64(-33.1), 9: np.float64(-33.1), 10: np.float64(-33.1), 11: np.float64(-33.1), 12: np.float64(-33.1), 13: np.float64(-33.1), 14: np.float64(-34.1)}
+TRAP top front e 6 ur 0: {7: np.float64(-32.4), 8: np.float64(-30.9), 9: np.float64(-29.9), 10: np.float64(-28.9), 11: np.float64(-28.1), 12: np.float64(-27.6), 13: np.float64(-27.1), 14: np.float64(-29.6)}
+TRAP top front e 6 ur 60: {7: np.float64(-32.6), 8: np.float64(-31.6), 9: np.float64(-30.6), 10: np.float64(-30.1), 11: np.float64(-29.6), 12: np.float64(-30.4), 13: np.float64(-31.1), 14: np.float64(-33.6)}
+CAP R front: column -> (bottom, top) {15: (np.int64(-42), np.int64(-34)), 16: (np.int64(-42), np.int64(-34)), 17: (np.int64(-42), np.int64(-34)), 18: (np.int64(-42), np.int64(-34)), 19: (np.int64(-42), np.int64(-34)), 20: (np.int64(-42), np.int64(-34)), 21: (np.int64(-42), np.int64(-34)), 22: (np.int64(-42), np.int64(-35))}
+HOLE ang 45 e 6 ur 60: 2 px X -10..-9 Z -29..-29 walls ['head', 'cap'] -> HEAD
+HOLE ang 135 e 6 ur 60: 2 px X -10..-9 Z -29..-29 walls ['head', 'cap'] -> HEAD
+HOLE ang 225 e 6 ur 60: 2 px X 8..9 Z -29..-29 walls ['head', 'cap'] -> HEAD
+HOLE ang 315 e 6 ur 60: 2 px X 8..9 Z -29..-29 walls ['head', 'cap'] -> HEAD
+TOTAL by class {'HEAD': 8}

@@ -1,0 +1,15 @@
+{
+ "cracks": 0,
+ "air_pockets_arm": 8,
+ "air_pockets_head": 0,
+ "neck_gap_px": {
+  "0": 0,
+  "180": 0
+ },
+ "neck_box_enclosed_px": {
+  "0": 0,
+  "180": 0
+ },
+ "xn": 7,
+ "seam_max": 0.0
+}

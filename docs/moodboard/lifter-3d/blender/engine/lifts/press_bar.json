@@ -1,2 +1,2 @@
-{"id": "press_bar", "title": "Overhead press, barbell", "family": "press_load",
+{"load_share": {"total": 0.5, "why": "40 kg on 80 kg; beginner 0.3, strong 0.75 (share of the body mass at the hands, both hands together; step L2)"}, "id": "press_bar", "title": "Overhead press, barbell", "family": "press_load",
  "implement": {"type": "bar", "grip": "over", "width": 1.25}}

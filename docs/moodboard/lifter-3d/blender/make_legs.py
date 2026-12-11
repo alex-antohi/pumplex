@@ -1,4 +1,4 @@
-# make_legs.py: M04 shorts + legs + shoes as voxel meshes, 1 art pixel = 1 cube. Run: blender -b -P make_legs.py
+# make_legs.py: a body's shorts + legs + shoes as voxel meshes (--body=M04 default, --out=<dir> default = this folder: legs_art.json in, blends / json / debug pictures out), 1 art pixel = 1 cube. Run: blender -b -P make_legs.py
 # Same method as make_head.py: stacks of round horizontal slices (superellipse), colour by hemisphere (front = the drawn front art by column,
 # back = the same ladder one step darker + designed bits), top-facing faces one step lighter.
 # Coordinates: X = cell_x - 52 (right), Y = -forward (face looks to -Y), Z = -(cell_y + 16) (up). One lattice step = 1 unit. Chain per leg:
@@ -12,13 +12,14 @@ EXT = round(LEN * 0.55); EXS = LEN - EXT                          # thigh / shin
 TAG = "L%d_%s" % (LEN, SHADE)
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here); import light_render as LR
-art = json.load(open(os.path.join(here, 'legs_art.json')))
+BODY = arg('body', 'M04'); OUTD = arg('out', here); os.makedirs(OUTD, exist_ok=True)
+art = json.load(open(os.path.join(OUTD, 'legs_art.json')))
 rgb = {int(g): v for g, v in art['rgb'].items()}
 def lin(c): c /= 255.0; return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 def colour(code):
     c = rgb[code >> 8][code & 255] or rgb[0][0]
     return (lin(c[0]), lin(c[1]), lin(c[2]), 1.0)
-AX, OY = 52, 16                      # body axis (cell x) and the frame's y margin
+AX, OY = 52, 16                      # M04-DESIGNED (cell geometry, same for all bodies): body axis (cell x) and the frame's y margin
 # ---------- the drawn parts: cores (silhouette ink stripped) and the composite front ----------
 def core_of(p):
     w, h, a = p['w'], p['h'], p['a']; o = [False] * (w * h); st = []
@@ -72,15 +73,15 @@ def capup(y, yc, R):
     dy = yc - (y + 0.5)
     if dy <= 0: return 1.0
     return None if dy >= R else math.sqrt(1 - (dy / R) ** 2)
-KNEE0, ANK0, HIP = 95.5, 107.5, 85.5   # joint rows of the drawn art (cell y, continuous)
+KNEE0, ANK0, HIP = 95.5, 107.5, 85.5   # M04-DESIGNED: joint rows of the drawn art (cell y, continuous)
 KNEE, ANK = KNEE0, ANK0                # source rows used by the part builders; the lattice joints move by EXT, LEN (KNEE_N, ANK_N)
 KNEE_N, ANK_N = KNEE0 + EXT, ANK0 + LEN
 # ---------- parts: each returns {y: {(x,z): ctx}} ----------
 def shorts_rows():
     rows = {}
-    ZB = {68: -9, 69: -10, 70: -10, 71: -11, 72: -11, 73: -12, 74: -12, 75: -13, 76: -13, 77: -13, 78: -13, 79: -12.5, 80: -12, 81: -11.5, 82: -11, 83: -10.5}
-    ZF = {68: 8, 69: 9, 70: 9.5}
-    FB = {78: .85, 79: .7, 80: .55, 81: .4, 82: .25, 83: 0}
+    ZB = {68: -9, 69: -10, 70: -10, 71: -11, 72: -11, 73: -12, 74: -12, 75: -13, 76: -13, 77: -13, 78: -13, 79: -12.5, 80: -12, 81: -11.5, 82: -11, 83: -10.5}      # M04-DESIGNED: shorts depth tables, rows 68..83
+    ZF = {68: 8, 69: 9, 70: 9.5}      # M04-DESIGNED
+    FB = {78: .85, 79: .7, 80: .55, 81: .4, 82: .25, 83: 0}      # M04-DESIGNED
     for y in range(68, 84):
         x0, x1 = ext('shorts', y); cells = {}
         f = FB.get(y, 1.0)
@@ -92,7 +93,7 @@ def shorts_rows():
                     if t0 <= k[0] < t1 and k not in cells: cells[k] = c
         rows[y] = cells
     return rows
-def thigh_rows(s):
+def thigh_rows(s):      # M04-DESIGNED (rows 80..101, depth lerps 9 -> 7.5 / -10 -> -8, 0.93 squash from row 94)
     rows = {}; nm = 'thigh' + s
     for y in range(80, 102):
         if y <= 83: e = ext(nm, 84); k = capup(y, HIP, 6.0)
@@ -103,7 +104,7 @@ def thigh_rows(s):
         sz = k * (0.93 if y >= 94 else 1.0)
         rows[y] = ell(e[0], e[1], zb, zf, 2.3, 2.3, sx=k, sz=sz)
     return rows
-def shin_rows(s):
+def shin_rows(s):      # M04-DESIGNED (rows 89..112, depth lerps, calf bulge 2.6)
     rows = {}; nm = 'shin' + s
     for y in range(89, 113):
         if y < 96: e = ext(nm, 93); k = capup(y, KNEE, 7.0)
@@ -113,8 +114,8 @@ def shin_rows(s):
         t = min(1.0, max(0.0, (y - 95) / 9.0)); zf = lerp(7.5, 6.0, min(1, (y - 95) / 11.0)); zb = lerp(-8, -6.5, min(1, (y - 95) / 11.0)) - 2.6 * math.sin(math.pi * t)
         rows[y] = ell(e[0], e[1], zb, zf, 2.3, 2.3, sx=k, sz=k)
     return rows
-ZBS = {107: -6.5, 108: -7.5, 109: -8.5}
-ZFS = {107: 7, 108: 9, 109: 12, 110: 14.5, 111: 16.5, 112: 18, 113: 19, 114: 19.5, 115: 20}
+ZBS = {107: -6.5, 108: -7.5, 109: -8.5}      # M04-DESIGNED: shoe back / front depth by row (107..115, then -9 / 20.5)
+ZFS = {107: 7, 108: 9, 109: 12, 110: 14.5, 111: 16.5, 112: 18, 113: 19, 114: 19.5, 115: 20}      # M04-DESIGNED
 def shoe_rows(s):
     rows = {}; nm = 'shoe' + s
     gfn = lambda t: 0.78 + 0.22 * math.sin(math.pi / 2 * min(1.0, t / 0.5))
@@ -134,7 +135,7 @@ def stretch(rows, a, b, k, shift):
         add += extra
     return out
 # ---------- colours ----------
-def col_shorts(f, x, y, z, c, top):
+def col_shorts(f, x, y, z, c, top):      # M04-DESIGNED (row numbers in the colour functions col_shorts / col_skin / col_shoe / flat_*)
     cx, cz, a, d = c; u = (x + 0.5 - cx) / a; v = (z + 0.5 - cz) / d; b = pick(x, y)
     if top: return lighter(b)
     if v >= 0: return b
@@ -218,7 +219,7 @@ def make_obj(name, rows, colfn, pivot, drawfn=None):
             rep = next((f for f in ('+z', '-x', '+x', '-z') if (x + NB[f][0], y, z + NB[f][2]) not in V), None)
             if rep is None: continue
             cx, cz, a, d = c; SURF[(x, y, z)] = (drawfn(rep, x, ys, z, c, False), math.degrees(math.atan2((x + 0.5 - cx) / a, (z + 0.5 - cz) / d)))
-        DET = LR.detail_report(name, SURF, rank, os.path.join(here, 'lost_legs_%s_L%d.png' % (name, LEN)) if name in ('shorts', 'thigh_L', 'shin_L', 'shoe_L') else None)
+        DET = LR.detail_report(name, SURF, rank, os.path.join(OUTD, 'lost_legs_%s_L%d.png' % (name, LEN)) if name in ('shorts', 'thigh_L', 'shin_L', 'shoe_L') else None)
         print(name, 'DETAIL: detail %d texels, shade %d texels' % (len(DET), len(SURF) - len(DET)))
         for k, v in SURF.items(): LD_SURF[(name,) + k] = v
         LD_DET.update((name,) + k for k in DET)
@@ -265,16 +266,16 @@ for s in 'LR':
     JOINT['hip_' + s] = [hip[0], hip[2], 0.0]; JOINT['knee_' + s] = [knee[0], knee[2], 0.0]; JOINT['ankle_' + s] = [ank[0], ank[2], 0.0]
 if SHADE in ('drawn', 'flat'): json.dump({'about': 'shared coords as torso_joints.json: X right, Z up (= -(cell y + 16)), Y toward the back; face looks to -Y. Lists are [X, Z, Y]. X here = cell_x - 52 (the torso uses cell_x - 51.5: add 0.5 to X). Pivots are on the limb centre; hinge = rotation about X: thigh forward = negative X rotation, knee bend = positive X rotation on the shin.',
            'joints': JOINT, 'chain': 'legs(root) > shorts | hip_L > thigh_L > shin_L > shoe_L | hip_R > thigh_R > shin_R > shoe_R',
-           'length': LEN, 'shade': SHADE, 'Z_range': [Z(126 + LEN), Z(67)], 'shoe_Y_range': [-21, 10]}, open(os.path.join(here, 'legs_joints_L%d.json' % LEN), 'w'), indent=1)
-if LEN == 0 and SHADE == 'drawn': import shutil; shutil.copy(os.path.join(here, 'legs_joints_L0.json'), os.path.join(here, 'legs_joints.json'))
+           'length': LEN, 'shade': SHADE, 'Z_range': [Z(126 + LEN), Z(67)], 'shoe_Y_range': [-21, 10]}, open(os.path.join(OUTD, 'legs_joints_L%d.json' % LEN), 'w'), indent=1)
+if LEN == 0 and SHADE == 'drawn': import shutil; shutil.copy(os.path.join(OUTD, 'legs_joints_L0.json'), os.path.join(OUTD, 'legs_joints.json'))
 if SHADE in ('flat', 'lightdetail'):
     print('DETAIL legs L%d: detail %d texels, shade %d texels' % (LEN, len(LD_DET), len(LD_SURF) - len(LD_DET)))
-    LR.debug_picture(os.path.join(here, 'detail_legs_L%d.png' % LEN), {k[1:]: v for k, v in LD_SURF.items() if k[0].endswith('L') or k[0] == 'shorts'}, {k[1:] for k in LD_DET if k[0].endswith('L') or k[0] == 'shorts'}, lambda c: tuple(rgb[c >> 8][c & 255] or (255, 0, 255)))
+    LR.debug_picture(os.path.join(OUTD, 'detail_legs_L%d.png' % LEN), {k[1:]: v for k, v in LD_SURF.items() if k[0].endswith('L') or k[0] == 'shorts'}, {k[1:] for k in LD_DET if k[0].endswith('L') or k[0] == 'shorts'}, lambda c: tuple(rgb[c >> 8][c & 255] or (255, 0, 255)))
 # reference for the render check: composite codes
 import numpy as np
 x0 = min(k[0] for k in COMP); x1 = max(k[0] for k in COMP) + 1; y0 = min(k[1] for k in COMP); y1 = max(k[1] for k in COMP) + 1
 ref = np.full((y1 - y0, x1 - x0), -1, np.int32)
 for (x, y), c in COMP.items(): ref[y - y0, x - x0] = c
-np.save(os.path.join(here, '_ref.npy'), ref); json.dump([x0, y0], open(os.path.join(here, '_ref.json'), 'w'))
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'legs_%s.blend' % TAG))
-if LEN == 0 and SHADE == 'drawn': bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'legs.blend'), copy=True)
+np.save(os.path.join(OUTD, '_ref.npy'), ref); json.dump([x0, y0], open(os.path.join(OUTD, '_ref.json'), 'w'))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUTD, 'legs_%s.blend' % TAG))
+if LEN == 0 and SHADE == 'drawn': bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUTD, 'legs.blend'), copy=True)

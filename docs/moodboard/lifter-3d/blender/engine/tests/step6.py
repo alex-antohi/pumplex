@@ -11,13 +11,13 @@ for b in BODIES:
     gh, per_h = checks.gear_gap(sk, Rs, GT, 'head'); gh_f, _ = checks.gear_gap(sk, Rf, GT, 'head'); gc, per_c = checks.gear_gap(sk, Rs, GT, 'chest'); gc_f, per_cf = checks.gear_gap(sk, Rf, GT, 'chest')
     fu = tr.get('fine_u') or []; chest_late = min([g for g, u in zip(per_c, us) if u >= 0.3] or [9.0])
     top = max(range(len(fr)), key=lambda i: fr[i]['u']); el_top = fr[top]['q']['elbow']; over_top = fr[top]['fist'][2] - htop
-    lean = []
-    for R, f in zip(Rs, fr):
+    lean = []; Rc = [fk.fk(sk, solve.track_pose(dict(f, lean=None, spine=None, legs=None)), limits='off') for f in fr]      # round 4c: the side lean is measured in the CHEST frame (the arm against the body, without the balance posture)
+    for R, f in zip(Rc, fr):
         if hb['z'][0] - 4 <= f['fist'][2] <= htop + 3.3:
             v = R['joints']['wrist_L'] - R['joints']['elbow_L']; lean.append(abs(math.degrees(math.atan2(v[1], abs(v[2]) + 1e-9))))
     lean_max = max(lean or [0.0]); pull = max(f['pull_px'] for f in fr); short = any(r['what'].startswith('goal moved') for r in tr['report'])
     per, worst, items = checks.limit_excess([solve.track_pose(f) for f in fr], wrist_lim=((-12, 12), (-30, 30))); face = checks.face_checks(sk, Rs, us, plate=10.5 if GT == 'bar' else None)
-    need_over = 8.0 if b == 'M04' else 7.0; ta = (json.load(open(os.path.join(ENG, 'families.json')))['press_load']['by_implement']['bar']['path_solver'].get('twist_allow') or {}) if LIFT == 'press_bar' else {}; used = max([max(max(0.0, abs(f['q']['rot']) - 90.0), max(0.0, -80.0 - f['q']['twist'], f['q']['twist'] - 5.0)) for f in fr] or [0.0]); allow_deg = ta.get('deg', 0.0); need_lean = 14.0 if b == 'M04' else 24.0
+    need_over = 8.0 if b == 'M04' else 7.0; ta = (json.load(open(os.path.join(ENG, 'families.json')))['_path_solver'].get('twist_allow') or {}) if LIFT == 'press_bar' else {}; used = max([max(max(0.0, abs(f['q']['rot']) - 90.0), max(0.0, -80.0 - f['q']['twist'], f['q']['twist'] - 5.0)) for f in fr] or [0.0]); allow_deg = ta.get('deg', 0.0); need_lean = 14.0 if b == 'M04' else 24.0
     ok = gh >= 0.9 and gh_f >= 0.9 and gc >= -0.01 and gc_f >= -0.01 and not short and pull < 0.05 and 8.0 - 0.01 <= el_top <= 11.0 and over_top >= need_over and lean_max <= need_lean and worst <= 2.0 + allow_deg and dt < 10.0; fails += 0 if ok else 1
     out[b] = {'seconds': round(dt, 1), 'metrics': m, 'gap_head_frames': gh, 'gap_head_fine': gh_f, 'gap_chest': gc, 'gap_chest_fine': gc_f, 'elbow_top': el_top, 'over_top': over_top, 'lean': lean_max, 'limit_excess': worst, 'twist_used': used, 'face': face, 'route': {k: (v.tolist() if hasattr(v, 'tolist') else v) for k, v in tr['route_info'].items()}}
     print('%s %s %s %.1fs | head gap frames %.2f fine %.2f (>= 0.9) | chest gap %.2f fine %.2f (u>=0.3: %.2f) | elbow at top %.1f (8..11) | fist over head top %.1f (>= %.0f) | side lean beside face %.0f (<= %.0f) | reach pull %.2f | limit excess %.1f | solve %.1fs' % (

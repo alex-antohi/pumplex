@@ -60,7 +60,7 @@ def gear_world(rig, sk, R, gtype):
     elif gtype == 'dumbbell':
         v, f = rig.gear['dumbbell']
         for s in 'LR':
-            M = R['parts']['hand_' + s] @ fk.trans(sk['J']['wrist_' + s] + GRIPS[s]); out.append((v @ M[:3, :3].T + M[:3, 3], f))
+            M = R['hand_frame'][s] @ fk.trans(sk['J']['wrist_' + s] + GRIPS[s]); out.append((v @ M[:3, :3].T + M[:3, 3], f))
     return out
 
 def rows_of(pose):
@@ -179,7 +179,7 @@ def check_frames(sk, rig, poses, name, gtype=None, ranges='engine', body_mesh=Tr
 
 # ---------------------------------------------------------------- round 2 checks: grip roll, forearm lean, face visible at 90, balance, frame margin (extra_checks is called by run_lifts)
 FRAME_TOP, FRAME_BOT, FRAME_HALF, FRAME_MARGIN = 15.0, -161.0, 88.0, 4.0          # lift_render: ZC -73, 176 px ortho
-def extra_checks(sk, rig, poses, gtype, thetas, family_rules, impl_type):
+def extra_checks(sk, rig, poses, gtype, thetas, family_rules, impl_type, load_share=None):
     import solve
     Rs = [fk.fk(sk, p, limits='off') for p in poses]; out = {}
     # grip roll: angle between the hand's bar axis and where the grip wants it (over: toward the other hand; neutral: forward; under: away)
@@ -217,18 +217,17 @@ def extra_checks(sk, rig, poses, gtype, thetas, family_rules, impl_type):
             zmax = max(zmax, p[2]); zmin = min(zmin, p[2]); xmax = max(xmax, math.hypot(p[0], p[1]))
     shift = max(0.0, zmax - (FRAME_TOP - FRAME_MARGIN)); out['frame_shift_px'] = round(shift + 0.5, 0) if shift > 0 else 0.0
     out['frame_gear_top_px_below_edge'] = round(FRAME_TOP + out['frame_shift_px'] - zmax, 1); out['frame_side_px_to_edge'] = round(FRAME_HALF - xmax, 1)
-    # balance: body COM (voxel weights) + load at the hands, seen from above, inside the feet footprint minus a margin at toe and heel (checked here, the solver does not correct it yet)
+    # balance: body COM (voxel weights) + load at the hands, seen from above, inside the feet footprint minus a margin at toe and heel (hard zone; the solver leans the body about the ankles to keep it in the comfort zone: step 11)
     bal = []; shoes = np.concatenate([rig.parts['shoe_L'][0], rig.parts['shoe_R'][0]]) if rig is not None else None
     if shoes is not None:
-        x0, x1, y0, y1 = shoes[:, 0].min(), shoes[:, 0].max(), shoes[:, 1].min(), shoes[:, 1].max(); m = family_rules['_balance']['margin_of_foot_length'] * (y1 - y0); sh = family_rules['_load_share'].get(impl_type, 0.0)
-        n_hand = 1.0 if impl_type == 'bar' or impl_type == 'bar_short' else 2.0
+        x0, x1, y0, y1 = shoes[:, 0].min(), shoes[:, 0].max(), shoes[:, 1].min(), shoes[:, 1].max(); m = family_rules['_balance']['margin_of_foot_length'] * (y1 - y0); sh = float(load_share or 0.0)          # total load share of the lift (round 4c: lift file load_share)
         for R in Rs:
-            body = np.array(R['com'], float)[:3]; load = (R['fist']['L'] + R['fist']['R']) / 2 if impl_type in ('bar', 'bar_short') else None
-            tot = (body + sh * (load if load is not None else (R['fist']['L'] + R['fist']['R']) / 2) * (1 if load is not None else 1)) / (1 + sh * (1 if load is not None else 1)) if sh else body
-            if load is None and sh: tot = (body + 2 * sh * (R['fist']['L'] + R['fist']['R']) / 2) / (1 + 2 * sh)
+            body = np.array(R['com'], float)[:3]; load = (R['fist']['L'] + R['fist']['R']) / 2; tot = (body + sh * load) / (1 + sh)
             bal.append((float(tot[0]), float(tot[1])))
         ok = [(x0 <= x <= x1 and y0 + m <= y <= y1 - m) for x, y in bal]; rest = bal[0][1]
-        out['balance'] = {'balanced_all_frames': all(ok), 'bad_frames': [i for i, o in enumerate(ok) if not o], 'com_y_range_px': [round(min(b[1] for b in bal), 1), round(max(b[1] for b in bal), 1)], 'foot_y_range_px': [round(float(y0 + m), 1), round(float(y1 - m), 1)], 'largest_com_shift_px': round(max(abs(b[1] - rest) for b in bal), 1), 'joints_moved_for_balance': 'none: not corrected by the solver yet (feet and pelvis fixed)'}
+        out['balance'] = {'balanced_all_frames': all(ok), 'bad_frames': [i for i, o in enumerate(ok) if not o], 'com_y_range_px': [round(min(b[1] for b in bal), 1), round(max(b[1] for b in bal), 1)], 'foot_y_range_px': [round(float(y0 + m), 1), round(float(y1 - m), 1)], 'largest_com_shift_px': round(max(abs(b[1] - rest) for b in bal), 1), 'joints_moved_for_balance': 'pelvis lean + ankles turned back (solve.apply_balance)'}
+        lean = [float(R['pose'].get('pelvis', {}).get('flexion_extension', 0.0)) for R in Rs]; n_ = len(lean); r0 = fk.fk(sk, {}, limits='off')
+        out['balance'].update({'lean_deg_range': [round(min(lean), 2), round(max(lean), 2)], 'lean_within_6deg': max(abs(x) for x in lean) <= 6.0 + 1e-9, 'lean_step_max_deg': round(max(abs(lean[(i + 1) % n_] - lean[i]) for i in range(n_)), 2), 'lean_step_ok': max(abs(lean[(i + 1) % n_] - lean[i]) for i in range(n_)) <= 1.0, 'toe_slide_px': round(max(float(np.linalg.norm(R['joints'][j] - r0['joints'][j])) for R in Rs for j in ('toe_L', 'ankle_L')), 9)})
     return out
 
 # ---------------------------------------------------------------- round 3 checks (plan step 1): honest numbers from fk only (no Euler-angle steps, no meshes, no bpy)
@@ -271,14 +270,23 @@ def limit_excess(poses, wrist_lim=None):
         out.append(round(sum(v for _, v in items), 1)); worst += [(i, k, round(v, 1)) for k, v in items if v > 0.05]
     return out, max(out), worst
 def grip_check(Rs, rule, thetas=None, poses=None, top=None):
-    """handle rule bar_axis: the hand's handle axis must lie on the line through the two fists (deg between them, both hands). handle rule forearm: the forearm twist within 10 deg of the grip value (joint range), the wrist straight (flexion 12, deviation 8).
+    """handle rule bar_axis: the hand's handle axis must lie on the line through the two fists (deg between them, both hands); with thetas (round 5 G4) also its SIDE: signed axis (over = toward the other hand, under = away, neutral = across) and the palm. handle rule forearm: the forearm twist within 10 deg of the grip value (joint range), the wrist straight (flexion 12, deviation 8).
     -> {'rule', 'max_deg' (bar_axis: angle to the bar; forearm: twist error), 'per_frame', 'pass'}"""
     top = top if top is not None else 0           # index of the top frame (u = 1): the numbers of the DIAGNOSIS are read there; max_deg is over all frames (step 9 asks for every frame)
     if rule == 'bar_axis':
-        er = []
-        for R in Rs:
+        er = []; sg = []; pe = []; ang = lambda x, y: math.degrees(math.acos(max(-1.0, min(1.0, float(x @ y)))))
+        for i, R in enumerate(Rs):
             line = R['fist']['R'] - R['fist']['L']; line = line / np.linalg.norm(line); er.append(max(math.degrees(math.acos(min(1.0, abs(float(R['grip_axis'][s] @ line))))) for s in 'LR'))
-        return {'rule': rule, 'max_deg': round(max(er), 1), 'top_deg': round(er[top], 1), 'per_frame': [round(x, 1) for x in er], 'pass': max(er) <= 2.0, 'pass_top': er[top] <= 2.0}
+            if thetas is not None:                      # round 5 G4: the handle rule has a SIDE: over (theta -90): the thumb axis points toward the other hand, under (+90): away from it, neutral (0): across the line. The palm is the hand's own (fk 'palm'): palm = thumb x fingers (L), the reverse on R
+                side = -math.sin(math.radians(thetas[i])); e_ = 0.0; p_ = 0.0
+                for s in 'LR':
+                    ax = R['grip_axis'][s]; toward = line if s == 'L' else -line
+                    e_ = max(e_, ang(ax, (1.0 if side >= 0 else -1.0) * toward) if abs(side) > 0.5 else abs(90.0 - ang(ax, toward)))
+                    fing = R['hand_frame'][s][:3, :3] @ np.array([0.0, 0.0, -1.0]); pw = np.cross(ax, fing) * (1.0 if s == 'L' else -1.0); p_ = max(p_, ang(R['palm'][s], pw / np.linalg.norm(pw)))
+                sg.append(e_); pe.append(p_)
+        out = {'rule': rule, 'max_deg': round(max(er), 1), 'top_deg': round(er[top], 1), 'per_frame': [round(x, 1) for x in er], 'pass': max(er) <= 2.0, 'pass_top': er[top] <= 2.0}
+        if sg: out.update({'signed_max_deg': round(max(sg), 1), 'signed_top_deg': round(sg[top], 1), 'palm_err_max_deg': round(max(pe), 3), 'signed_pass': max(sg) <= 2.0 and max(pe) <= 0.05})
+        return out
     spec = fk.joints_spec()['joints']; tr_ = next(x['range'] for x in spec['forearm_twist']['axes'] if x['name'] == 'pronation_supination'); er = []; wr = []
     for p, th in zip(poses, thetas):
         er.append(abs(p['forearm_twist_L']['pronation_supination'] - min(max(th, tr_[0]), tr_[1]))); w = p['wrist_L']; wr.append(max(0.0, abs(w.get('flexion_extension', 0.0)) - 12.0, abs(w.get('radial_ulnar_deviation', 0.0)) - 8.0))
@@ -305,13 +313,23 @@ def gear_gap(sk, Rs, gtype, part):
     for R in Rs:
         per.append(min(float((_box_dist(sk, R, part, pts) - rad).min()) for pts, rad in gear_samples(R, gtype)))
     return round(min(per), 2), [round(x, 2) for x in per]
-def face_free(sk, R, plate=None):
+def _hit_ellipse(o, d, lo, hi):
+    """rays o + t d (local frame of a part) against the ELLIPTIC cylinder inscribed in the part box (axis z): True where a ray hits it at some 0 < t < 299"""
+    c = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2]); ax = np.array([(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2]); oo = (o[:, :2] - c) / ax; dd = d[:2] / ax
+    A = float(dd @ dd); B = 2 * (oo @ dd); C = (oo * oo).sum(1) - 1.0; disc = B * B - 4 * A * C
+    with np.errstate(divide='ignore', invalid='ignore'):
+        r = np.sqrt(np.maximum(disc, 0)); e1 = (-B - r) / (2 * A) if A > 1e-12 else np.full(len(o), -np.inf); e2 = (-B + r) / (2 * A) if A > 1e-12 else np.full(len(o), np.inf)
+        if A <= 1e-12: e1 = np.where(C <= 0, -np.inf, np.inf); e2 = np.where(C <= 0, np.inf, -np.inf)
+        z1 = (lo[2] - o[:, 2]) / d[2] if abs(d[2]) > 1e-12 else np.where((o[:, 2] >= lo[2]) & (o[:, 2] <= hi[2]), -np.inf, np.inf); z2 = (hi[2] - o[:, 2]) / d[2] if abs(d[2]) > 1e-12 else np.where((o[:, 2] >= lo[2]) & (o[:, 2] <= hi[2]), np.inf, -np.inf)
+    tn = np.maximum(e1, np.minimum(z1, z2)); tf = np.minimum(e2, np.maximum(z1, z2)); return (disc > 0) & (tn <= tf) & (tf > 0) & (tn < 299.0)
+def face_free(sk, R, plate=None, forearm='box'):
     """share of the near front half of the head side (camera at -X) that the near (left) arm boxes, shoulder cap and the plate disc (radius) on the bar do not hide. Boxes, no meshes."""
     hb = sk['parts']['head'].get('mesh_box', sk['parts']['head']['box']); ys = np.arange(hb['y'][0] + 0.5, (hb['y'][0] + hb['y'][1]) / 2, 1.0); zs = np.arange(hb['z'][0] + 2.5, hb['z'][1] - 2.0, 1.0)
     P = np.array([[hb['x'][0], y, z, 1.0] for y in ys for z in zs]); P = (R['parts']['head'] @ P.T).T[:, :3]; hid = np.zeros(len(P), bool)
     for k in ('upper_arm_L', 'forearm_L', 'hand_L', 'shoulder_cap_L'):
         nm = k[:-2]; b = sk['parts'][nm].get('mesh_box', sk['parts'][nm]['box']); M = R['parts'][k]; Rm = M[:3, :3]; t = M[:3, 3]
         o = (P - np.array([300.0, 0, 0]) - t) @ Rm; d = Rm.T @ np.array([1.0, 0, 0]); lo = np.array([b['x'][0], b['y'][0], b['z'][0]]); hi = np.array([b['x'][1], b['y'][1], b['z'][1]])
+        if forearm == 'ellipse' and nm == 'forearm': hid |= _hit_ellipse(o, d, lo, hi); continue
         with np.errstate(divide='ignore', invalid='ignore'):
             t1 = (lo - o) / d; t2 = (hi - o) / d
         tn = np.nanmax(np.minimum(t1, t2), axis=1); tf = np.nanmin(np.maximum(t1, t2), axis=1); hid |= (tn <= tf) & (tf > 0) & (tn < 299.0)
@@ -319,8 +337,8 @@ def face_free(sk, R, plate=None):
         f = R['fist']['L']; hid |= ((P[:, 1] - f[1]) ** 2 + (P[:, 2] - f[2]) ** 2 <= plate ** 2)
     return float(1.0 - hid.mean())
 def face_checks(sk, Rs, us, plate=None):
-    """face free (0..1) per frame; at the lockout frames (u >= 0.97), in the low half of the rep (u < 0.5: worst frame), frames under 40 % free"""
-    f = [face_free(sk, R, plate) for R in Rs]; top = [x for x, u in zip(f, us) if u >= 0.97]; low = [x for x, u in zip(f, us) if u < 0.5]
+    """face free (0..1) per frame (round 5: the forearm is the ELLIPSE inscribed in its box: a twisted box sticks its corners out, the drawn forearm is round); at the lockout frames (u >= 0.97), in the low half of the rep (u < 0.5: worst frame), frames under 40 % free"""
+    f = [face_free(sk, R, plate, forearm='ellipse') for R in Rs]; top = [x for x, u in zip(f, us) if u >= 0.97]; low = [x for x, u in zip(f, us) if u < 0.5]
     return {'face_free_per_frame': [round(x, 2) for x in f], 'face_free_lockout_min': round(min(top), 2) if top else None, 'face_free_low_half_min': round(min(low), 2) if low else None, 'frames_under_40pct': sum(1 for x in f if x < 0.4)}
 def round3_checks(sk, poses, us, gtype=None, rule=None, thetas=None, wrist_lim=None, plate=None, head_part='head'):
     """the whole new set for one track. us = progress u per frame (0 rest .. 1 top)."""
@@ -329,3 +347,73 @@ def round3_checks(sk, poses, us, gtype=None, rule=None, thetas=None, wrist_lim=N
     if rule: out['grip'] = grip_check(Rs, rule, thetas, poses, top=max(range(len(us)), key=lambda i: us[i]))
     if gtype: g, per_g = gear_gap(sk, Rs, gtype, head_part); out['gear_to_head_gap_px'] = g; c, _ = gear_gap(sk, Rs, gtype, 'chest'); out['gear_to_chest_gap_px'] = c
     out.update(face_checks(sk, Rs, us, plate)); return out
+
+# ---------------------------------------------------------------- load balance (round 4, step L1): numbers only, from fk. Not wired into any solver.
+def foot_y(sk, over_foot=0.5):
+    """y of the world vertical line over the foot: toe + over_foot x foot length (0.5 = mid-foot; the toe has the smaller y)"""
+    sh = sk['parts']['shoe'].get('mesh_box', sk['parts']['shoe']['box']); return float(sh['y'][0]) + over_foot * float(sh['y'][1] - sh['y'][0])
+def load_y(R): return float((R['fist']['L'][1] + R['fist']['R'][1]) / 2)
+def load_line_check(sk, Rs, us, over_foot=0.5, strict=1.0, upright_dist=None, tol=2.0, lock_tol=2.0):
+    """the load (middle of the two fists) against the world vertical line over the foot. Limit: (1 - strict) x the largest distance an upright body would have + tol (strict 1: tol). Lockout stack (u >= 0.97): the load within lock_tol of the line.
+    -> {'off_px': [min, max], 'max_abs_px', 'limit_px', 'ok', 'lockout_off_px', 'lockout_ok'}"""
+    line = foot_y(sk, over_foot); off = [load_y(R) - line for R in Rs]; lim = (1.0 - strict) * (upright_dist or 0.0) + tol; top = [o for o, u in zip(off, us) if u >= 0.97]
+    return {'off_px': [round(min(off), 2), round(max(off), 2)], 'max_abs_px': round(max(abs(o) for o in off), 2), 'limit_px': round(lim, 2), 'ok': max(abs(o) for o in off) <= lim,
+            'lockout_off_px': round(max(abs(o) for o in top), 2) if top else None, 'lockout_ok': (max(abs(o) for o in top) <= lock_tol) if top else True}
+def posture_checks(sk, frames, Rs, ankle_limit=7.0, ankle_step=2.0, spine_cap=10.0, spine_step=3.0, head_step=9.0, lockout_spine=0.5):
+    """the posture of a track (frame['lean'] ankles, frame['spine'] belly + chest): ranges and steps (the loop closed), spine never forward and within its cap, head-top step, toe and ankle slide, lockout spine lean.
+    -> dict of numbers + 'ok' (all lines)"""
+    n = len(frames); th = [(f.get('lean') or {}).get('theta', 0.0) for f in frames]; sp = [-((f.get('spine') or {}).get('j_belt', 0.0) + (f.get('spine') or {}).get('j_chest', 0.0)) for f in frames]
+    ht = [R['joints']['head_top'] for R in Rs]; r0 = fk.fk(sk, {}, limits='off'); us = [f['u'] for f in frames]
+    st = lambda a: max(abs(a[(i + 1) % n] - a[i]) for i in range(n)); hs = max(float(np.linalg.norm(ht[(i + 1) % n] - ht[i])) for i in range(n)); sl = max(float(np.linalg.norm(R['joints'][j] - r0['joints'][j])) for R in Rs for j in ('toe_L', 'ankle_L', 'toe_R', 'ankle_R'))
+    top = [s for s, u in zip(sp, us) if u >= 0.97]; out = {'ankle_deg': [round(min(th), 2), round(max(th), 2)], 'ankle_step_deg': round(st(th), 2), 'spine_back_deg': [round(min(sp), 2), round(max(sp), 2)], 'spine_step_deg': round(st(sp), 2),
+        'head_step_px': round(hs, 2), 'toe_slide_px': float('%.2e' % sl), 'lockout_spine_deg': round(max(abs(s) for s in top), 2) if top else None}
+    ok = {'ankle_limit': max(abs(x) for x in th) <= ankle_limit + 1e-9, 'ankle_step': st(th) <= ankle_step, 'spine_never_forward': min(sp) >= -0.05, 'spine_cap': max(sp) <= spine_cap + 0.2, 'spine_step': st(sp) <= spine_step, 'head_step': hs <= head_step, 'toe_slide': sl < 1e-6, 'lockout_spine': (max(abs(s) for s in top) <= lockout_spine) if top else True}
+    out['lines'] = ok; out['ok'] = all(ok.values()); return out
+
+# ---------------------------------------------------------------- round 4b, step T2: the leg lines of the posture (knee, joints, shoe flat, hip drop, steps, the lower body moves less than the upper body)
+def leg_checks(sk, frames, Rs, press=False, knee_lo=5.0, knee_hi=15.0, leg_step=1.5, hinge_step=2.5, thoracic_step=2.1, drop_max=0.5):
+    """frame['legs'] = {knee, hip, ankle} (deg; none = knee 0, hip 0, ankle = lean theta as before). Lines: knee inside knee_lo..knee_hi (a soft knee, never 0); hip / knee / ankle joints inside joints.json; shoe flat (toe - ankle vector unchanged, < 1e-6);
+    hip drop <= drop_max px; steps per frame (leg lean, hinge, thoracic); press: hip travel <= 0.5 x shoulder travel (y). -> dict of numbers + 'lines' + 'ok'"""
+    import solve
+    n = len(frames); lg = [f.get('legs') or {'knee': 0.0, 'hip': 0.0, 'ankle': (f.get('lean') or {}).get('theta', 0.0)} for f in frames]; kn = [l['knee'] for l in lg]
+    t = [l['ankle'] - l['knee'] / 2 for l in lg]; H = [(f.get('lean') or {}).get('theta', 0.0) for f in frames]; Lt = [-(f.get('spine') or {}).get('j_chest', 0.0) for f in frames]; r0 = fk.fk(sk, {}, limits='off')['joints']
+    st = lambda a: max(abs(a[(i + 1) % n] - a[i]) for i in range(n))
+    lim = {'hip': solve.rng('hip', 'flexion_extension'), 'knee': solve.rng('knee', 'flexion'), 'ankle': solve.rng('ankle', 'dorsiflexion_plantarflexion')}
+    flat = max(float(np.linalg.norm((R['joints']['toe_' + s] - R['joints']['ankle_' + s]) - (r0['toe_' + s] - r0['ankle_' + s]))) for R in Rs for s in 'LR'); drop = max(float(r0['pelvis'][2] - R['joints']['pelvis'][2]) for R in Rs)
+    hip_y = [float(R['joints']['pelvis'][1]) for R in Rs]; sh_y = [float(R['joints']['shoulder_L'][1]) for R in Rs]; hip_tr = max(hip_y) - min(hip_y); sh_tr = max(sh_y) - min(sh_y)
+    out = {'knee_deg': [round(min(kn), 2), round(max(kn), 2)], 'leg_lean_deg': [round(min(t), 2), round(max(t), 2)], 'hinge_deg': [round(min(H), 2), round(max(H), 2)], 'leg_step_deg': round(st(t), 2), 'hinge_step_deg': round(st(H), 2), 'thoracic_step_deg': round(st(Lt), 2),
+           'hip_joint_deg': [round(min(l['hip'] for l in lg), 2), round(max(l['hip'] for l in lg), 2)], 'ankle_joint_deg': [round(min(l['ankle'] for l in lg), 2), round(max(l['ankle'] for l in lg), 2)], 'shoe_flat': float('%.2e' % flat), 'hip_drop_px': round(drop, 2),
+           'hip_travel_px': round(hip_tr, 2), 'shoulder_travel_px': round(sh_tr, 2)}
+    ok = {'knee_5_15': min(kn) >= knee_lo - 1e-9 and max(kn) <= knee_hi + 1e-9, 'hip_joint': lim['hip'][0] <= min(l['hip'] for l in lg) and max(l['hip'] for l in lg) <= lim['hip'][1], 'knee_joint': lim['knee'][0] <= min(kn) and max(kn) <= lim['knee'][1],
+          'ankle_joint': lim['ankle'][0] <= min(l['ankle'] for l in lg) and max(l['ankle'] for l in lg) <= lim['ankle'][1], 'shoe_flat': flat < 1e-6, 'hip_drop': drop <= drop_max, 'leg_step': st(t) <= leg_step, 'hinge_step': st(H) <= hinge_step, 'thoracic_step': st(Lt) <= thoracic_step}
+    if press: ok['lower_body_moves_less'] = hip_tr <= 0.5 * sh_tr + 1e-9
+    out['lines'] = ok; out['ok'] = all(ok.values()); return out
+
+# ---------------------------------------------------------------- round 5, step G2: is the drawn hand the hand the solver means?
+def hand_mesh_bump(body):
+    """the thumb bump of the drawn L hand, from the voxel faces of live/<body>_voxels.bin (rest pose, relative to the wrist joint): the mean (x, y) of the faces in the most forward (min y) layer of the hand, minus the hand centre.
+    The drawing is a neutral hand: the bump sits on the INNER side (+x) at the front (-y). -> (dx, dy) or None when there is no voxel file"""
+    import struct, json
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'live', body + '_voxels.bin'); mp = p[:-4] + '.json'
+    if not os.path.exists(p): return None
+    b = open(p, 'rb').read(); meta = json.load(open(mp)); nparts, npal = struct.unpack_from('<HH', b, 4); off = 8 + 3 * npal; parts = []
+    for i in range(nparts):
+        name = b[off:off + 16].split(b'\0')[0].decode(); ox, oy, oz, nf = struct.unpack_from('<fffI', b, off + 16); parts.append((np.array([ox, oy, oz]), nf)); off += 32
+    N = sum(q[1] for q in parts); ix = np.frombuffer(b, np.uint8, N, off); iy = np.frombuffer(b, np.uint8, N, off + N); iz = np.frombuffer(b, np.uint8, N, off + 2 * N); s = 0
+    for (o, nf), pm in zip(parts, meta['parts']):
+        if pm.get('fk_part') == 'hand_L':
+            P = np.stack([ix[s:s + nf], iy[s:s + nf], iz[s:s + nf]], 1).astype(float) + o; front = P[P[:, 1] <= P[:, 1].min() + 1.0]; c = P.mean(0)
+            return float(front[:, 0].mean() - c[0]), float(front[:, 1].mean() - c[1])
+        s += nf
+    return None
+def hand_art_check(sk, Rs, body=None, tol_deg=0.05):
+    """round 5 G2. Per frame, both hands: the DRAWN palm (hand part rotation x the mesh's palm, local +x on L, mirrored on R) must be the palm the solver means (R['palm']), the DRAWN thumb edge (mesh local -y) the handle axis (R['grip_axis']);
+    the palm is perpendicular to the axis; at rest the L and R palms are mirrors; the thumb bump of the mesh is on the inner side (+x). -> numbers + 'ok'"""
+    ang = lambda a, b_: math.degrees(math.acos(max(-1.0, min(1.0, float(a @ b_)))))
+    pe = te = pp = 0.0
+    for R in Rs:
+        for s in 'LR':
+            H = R['parts']['hand_' + s][:3, :3]; mp = np.array([1.0, 0, 0]) if s == 'L' else S @ np.array([1.0, 0, 0]); pe = max(pe, ang(H @ mp, R['palm'][s])); te = max(te, ang(H @ np.array([0, -1.0, 0]), R['grip_axis'][s])); pp = max(pp, abs(90.0 - ang(R['palm'][s], R['grip_axis'][s])))
+    r0 = fk.fk(sk, {}, limits='off'); mir = float(np.abs(r0['palm']['R'] - S @ r0['palm']['L']).max()); bump = hand_mesh_bump(body) if body else None
+    out = {'drawn_palm_err_deg': round(pe, 3), 'drawn_thumb_err_deg': round(te, 3), 'palm_axis_perp_err_deg': round(pp, 3), 'rest_mirror_err': float('%.1e' % mir), 'thumb_bump_dx_dy': None if bump is None else [round(bump[0], 2), round(bump[1], 2)]}
+    ok = pe <= tol_deg and te <= tol_deg and pp <= tol_deg and mir < 1e-9 and (bump is None or (bump[0] > 0 and bump[1] < 0)); out['ok'] = bool(ok); return out

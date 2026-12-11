@@ -1,0 +1,16 @@
+HEAD front: column -> bottom Z {0: np.int64(-34), 1: np.int64(-34), 2: np.int64(-34), 3: np.int64(-34), 4: np.int64(-34), 5: np.int64(-34), 6: np.int64(-34), 7: np.int64(-34), 8: np.int64(-34), 9: np.int64(-33), 10: np.int64(-27), 11: np.int64(-27), 12: np.int64(-26)}
+TRAP top front e 0 ur 0: {9: np.float64(-34.1), 10: np.float64(-34.1), 11: np.float64(-34.1), 12: np.float64(-34.1), 13: np.float64(-34.1), 14: np.float64(-33.1), 15: np.float64(-33.1), 16: np.float64(-33.1), 17: np.float64(-33.1), 18: np.float64(-33.1), 19: np.float64(-33.1), 20: np.float64(-33.1), 21: np.float64(-33.1), 22: np.float64(-33.1), 23: np.float64(-33.1), 24: np.float64(-33.1), 25: np.float64(-33.1), 26: np.float64(-33.1), 27: np.float64(-33.1), 28: np.float64(-33.1), 29: np.float64(-34.1)}
+TRAP top front e 6 ur 0: {9: np.float64(-33.9), 10: np.float64(-33.4), 11: np.float64(-32.9), 12: np.float64(-32.6), 13: np.float64(-32.1), 14: np.float64(-30.4), 15: np.float64(-30.1), 16: np.float64(-29.6), 17: np.float64(-29.4), 18: np.float64(-29.1), 19: np.float64(-28.9), 20: np.float64(-28.6), 21: np.float64(-28.4), 22: np.float64(-28.1), 23: np.float64(-27.9), 24: np.float64(-27.6), 25: np.float64(-27.4), 26: np.float64(-27.4), 27: np.float64(-27.1), 28: np.float64(-27.1), 29: np.float64(-28.6)}
+TRAP top front e 6 ur 60: {9: np.float64(-34.1), 10: np.float64(-34.1), 11: np.float64(-34.1), 12: np.float64(-34.1), 13: np.float64(-33.1), 14: np.float64(-33.1), 15: np.float64(-33.1), 16: np.float64(-33.1), 17: np.float64(-33.1), 18: np.float64(-32.9), 19: np.float64(-32.9), 20: np.float64(-32.6), 21: np.float64(-32.6), 22: np.float64(-32.4), 23: np.float64(-32.1), 24: np.float64(-31.9), 25: np.float64(-31.6), 26: np.float64(-32.6), 27: np.float64(-33.1), 28: np.float64(-34.9), 29: np.float64(-37.9)}
+CAP R front: column -> (bottom, top) {30: (np.int64(-47), np.int64(-34)), 31: (np.int64(-47), np.int64(-34)), 32: (np.int64(-47), np.int64(-34)), 33: (np.int64(-48), np.int64(-34)), 34: (np.int64(-50), np.int64(-34)), 35: (np.int64(-50), np.int64(-34)), 36: (np.int64(-51), np.int64(-34)), 37: (np.int64(-51), np.int64(-34)), 38: (np.int64(-51), np.int64(-34)), 39: (np.int64(-51), np.int64(-34)), 40: (np.int64(-51), np.int64(-34)), 41: (np.int64(-51), np.int64(-34)), 42: (np.int64(-51), np.int64(-34)), 43: (np.int64(-50), np.int64(-34)), 44: (np.int64(-50), np.int64(-34)), 45: (np.int64(-48), np.int64(-35)), 46: (np.int64(-47), np.int64(-35)), 47: (np.int64(-47), np.int64(-36)), 48: (np.int64(-47), np.int64(-37))}
+HOLE ang 0 e 6 ur 0: 1 px X 9..9 Z -34..-34 walls ['head', 'trap'] -> HEAD
+HOLE ang 0 e 6 ur 0: 3 px X -32..-31 Z -58..-57 walls ['arm', 'cap'] -> ARM
+HOLE ang 0 e 6 ur 0: 3 px X 30..31 Z -58..-57 walls ['arm', 'cap'] -> ARM
+HOLE ang 45 e 0 ur 60: 3 px X -25..-24 Z -55..-54 walls ['arm', 'cap'] -> ARM
+HOLE ang 135 e 0 ur 60: 3 px X -25..-24 Z -55..-54 walls ['arm', 'cap'] -> ARM
+HOLE ang 180 e 6 ur 0: 1 px X -10..-10 Z -34..-34 walls ['head', 'trap'] -> HEAD
+HOLE ang 180 e 6 ur 0: 3 px X -32..-31 Z -58..-57 walls ['arm', 'cap'] -> ARM
+HOLE ang 180 e 6 ur 0: 3 px X 30..31 Z -58..-57 walls ['arm', 'cap'] -> ARM
+HOLE ang 225 e 0 ur 60: 3 px X 23..24 Z -55..-54 walls ['arm', 'cap'] -> ARM
+HOLE ang 315 e 0 ur 60: 3 px X 23..24 Z -55..-54 walls ['arm', 'cap'] -> ARM
+TOTAL by class {'HEAD': 2, 'ARM': 24}

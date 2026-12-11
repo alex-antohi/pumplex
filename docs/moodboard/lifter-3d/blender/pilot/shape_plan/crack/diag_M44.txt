@@ -1,0 +1,23 @@
+CHECK odd edges: chest 1224 trap {'L': 188, 'R': 188}
+CHECK seam (trap vs chest on the cut planes) max distance over 4 scapula combos: 0.000000 px
+TRAP L params xn xs zb zt [-9.0, -32.0, -42.0, -33.0] box [-30. -15. -42.] [ -9.  11. -33.]
+TRAP R params xn xs zb zt [9.0, 32.0, -42.0, -33.0] box [  9. -15. -42.] [ 30.  11. -33.]
+PART shoulder_cap_L [-49.  -8. -51.] [-30.   9. -34.]
+PART chest [-30. -21. -57.] [ 30.  15. -34.]
+PART head [-13. -13. -34.] [13. 11. -5.]
+PART upper_arm_L [-48.  -8. -69.] [-30.   9. -37.]
+PART forearm_L [-48.  -7. -86.] [-30.   7. -54.]
+PART hand_L [-47.  -8. -91.] [-32.   5. -78.]
+J scapula_L [-39.5   0.  -44. ] neck [  0.    0.5 -34. ]
+ANGLE 0 REST enclosed: with arms 0 [] | arms left out 0
+   e 6 ur 0: with arms 7 (new by count 7) [(1, 9, 9, -34, -34), (3, -32, -31, -58, -57), (3, 30, 31, -58, -57)] | arms left out 1 [(1, 9, 9, -34, -34)]
+   e 0 ur 60: with arms 0 (new by count 0) [] | arms left out 0 []
+   e 6 ur 60: with arms 0 (new by count 0) [] | arms left out 0 []
+ANGLE 45 REST enclosed: with arms 0 [] | arms left out 0
+   e 6 ur 0: with arms 0 (new by count 0) [] | arms left out 0 []
+   e 0 ur 60: with arms 3 (new by count 3) [(3, -25, -24, -55, -54)] | arms left out 0 []
+   e 6 ur 60: with arms 0 (new by count 0) [] | arms left out 0 []
+ANGLE 180 REST enclosed: with arms 0 [] | arms left out 0
+   e 6 ur 0: with arms 7 (new by count 7) [(1, -10, -10, -34, -34), (3, -32, -31, -58, -57), (3, 30, 31, -58, -57)] | arms left out 1 [(1, -10, -10, -34, -34)]
+   e 0 ur 60: with arms 0 (new by count 0) [] | arms left out 0 []
+   e 6 ur 60: with arms 0 (new by count 0) [] | arms left out 0 []

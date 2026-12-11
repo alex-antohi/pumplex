@@ -1,58 +1,30 @@
 {
  "M04": {
-  "max_fist_err": 0.01,
+  "max_fist_err": 0.005,
   "relaxed": []
  },
  "F00": {
-  "max_fist_err": 0.015,
+  "max_fist_err": 0.008,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 143.9
+  "seconds": 3.6
  },
  "M44": {
-  "max_fist_err": 0.011,
+  "max_fist_err": 0.004,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 141.8
+  "seconds": 4.9
  },
  "M00": {
-  "max_fist_err": 0.022,
+  "max_fist_err": 0.009,
   "limit_violations": 0,
   "relaxed": [],
-  "seconds": 172.3
+  "seconds": 3.6
  },
  "F44": {
-  "max_fist_err": 0.432,
+  "max_fist_err": 0.005,
   "limit_violations": 0,
-  "relaxed": [
-   {
-    "u": 0.354167,
-    "what": "goal moved to the nearest reachable point",
-    "by": 0.18,
-    "unit": "px",
-    "frames": [
-     19
-    ]
-   },
-   {
-    "u": 0.428571,
-    "what": "goal moved to the nearest reachable point",
-    "by": 0.43,
-    "unit": "px",
-    "frames": [
-     5
-    ]
-   },
-   {
-    "u": 0.458333,
-    "what": "goal moved to the nearest reachable point",
-    "by": 0.3,
-    "unit": "px",
-    "frames": [
-     18
-    ]
-   }
-  ],
-  "seconds": 99.0
+  "relaxed": [],
+  "seconds": 4.7
  }
 }

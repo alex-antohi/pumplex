@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Shape pilot: the bodies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #1b1d24; --panel: #262a35; --ink: #e8e6df; --dim: #9aa0ae; --acc: #f2b84b; --ok: #6fcf7f; --bad: #ef6a6a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; padding: 16px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 14px; color: var(--dim); max-width: 880px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-bottom: 12px; }
+  .grp { display: flex; gap: 0; border: 1px solid #3a4052; border-radius: 8px; overflow: hidden; }
+  .grp button { background: var(--panel); color: var(--ink); border: 0; padding: 9px 16px; font: inherit; cursor: pointer; border-right: 1px solid #3a4052; }
+  .grp button:last-child { border-right: 0; }
+  .grp button.on { background: var(--acc); color: #1b1d24; font-weight: 600; }
+  .stage { position: relative; display: flex; gap: 6px; background: #20232d; border-radius: 10px; padding: 10px 8px 6px; cursor: ew-resize; user-select: none; touch-action: none; overflow-x: auto; }
+  .fig { flex: 1 1 0; min-width: 150px; text-align: center; }
+  .fig .box { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+  .fig img { width: 100%; height: 100%; image-rendering: pixelated; display: block; pointer-events: none; }
+  .fig .floor { position: absolute; left: 0; right: 0; top: 93.7%; height: 0; border-top: 1px dashed #4a5166; pointer-events: none; }
+  .fig .name { margin-top: 4px; font-weight: 600; letter-spacing: .04em; }
+  .fig .name small { display: block; font-weight: 400; color: var(--dim); font-size: 12px; letter-spacing: 0; }
+  .hint { color: var(--dim); font-size: 13px; margin: 6px 0 14px; }
+  .check { background: var(--panel); border-radius: 10px; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: start; max-width: 880px; }
+  .check h2 { grid-column: 1 / -1; margin: 0; font-size: 16px; }
+  .mark { display: flex; gap: 8px; }
+  .mark button { border: 2px solid #3a4052; background: transparent; color: var(--ink); padding: 8px 18px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+  .mark button.pass.on { background: var(--ok); border-color: var(--ok); color: #10331a; }
+  .mark button.fail.on { background: var(--bad); border-color: var(--bad); color: #3a0e0e; }
+  textarea { width: 100%; min-height: 78px; background: #1b1d24; color: var(--ink); border: 1px solid #3a4052; border-radius: 8px; padding: 8px; font: inherit; resize: vertical; }
+  .later { margin-top: 14px; color: var(--dim); font-size: 13px; max-width: 880px; }
+  .later b { color: var(--ink); }
+  .saved { color: var(--dim); font-size: 12px; align-self: center; }
+</style></head>
+<body>
+<h1>Shape pilot: the eight bodies</h1>
+<p class="sub">Eight bodies, one rule (the FLAT look). AFTER = round 4 (one glute rule: a high tight muscle bell plus a lower, wider fat bell; female legs: hips full 2 rows higher, thighs lean in, slimmer knee and ankle, fat stays on the hips and upper thigh); BEFORE = round 3c. Only the front, side and back views were re-rendered. Mark PASS or FAIL and write what you see.</p>
+
+<div class="bar">
+  <div class="grp" id="asw"></div>
+  <div class="grp" id="msw"></div>
+</div>
+
+<div class="stage" id="stage"></div>
+<div class="hint" id="h2">Fat without muscle, and muscle without fat for women:</div>
+<div class="stage" id="stage2"></div>
+<div class="hint">Drag left or right to turn all eight together. The dashed line is the floor.</div>
+
+<div class="check" id="check">
+  <h2 id="ctitle"></h2>
+  <div class="mark"><button class="pass" id="bp">PASS</button><button class="fail" id="bf">FAIL</button></div>
+  <textarea id="note" placeholder="What do you see? Belly, back, thighs, bust, shoes, joints ..."></textarea>
+  <span></span><span class="saved" id="saved"></span>
+</div>
+
+<script>
+const BODIES = ['M04', 'F00', 'M00', 'F44', 'M44'], BODIES2 = ['M40', 'F40', 'F04'];
+const ANG = [0, 90, 180, 270];      // round 4: only the front, side, back and other side views were re-rendered
+const VIEWS = [['FRONT', 0], ['SIDE', 1], ['BACK', 2], ['TURN', -1]];
+const KEY = 'shape_pilot_v1';
+let st = JSON.parse(localStorage.getItem(KEY) || '{}');
+st.marks = st.marks || {}; st.notes = st.notes || {};
+let ba = 'AFTER', variant = 'FLAT', view = 'TURN', idx = 0, auto = true, timer = null;
+const $ = (id) => document.getElementById(id);
+function save() { localStorage.setItem(KEY, JSON.stringify(st)); $('saved').textContent = 'saved'; setTimeout(() => $('saved').textContent = '', 900); }
+function src(b, i) { if (BODIES2.includes(b)) return (ba === 'BEFORE' ? 'frames_round3c/' : 'frames/') + b + '_FLAT/stand_' + String(ANG[i]).padStart(3, '0') + '.png';
+  return src0(b, i); }
+function src0(b, i) { return (ba === 'BEFORE' ? 'frames_round3c/' : 'frames/') + (b === 'M04' ? 'M04' : b + '_' + variant) + '/stand_' + String(ANG[i]).padStart(3, '0') + '.png'; }
+function build() {
+  $('stage').innerHTML = BODIES.map((b) => '<div class="fig"><div class="box"><img id="im_' + b + '" alt="' + b + '"><div class="floor"></div></div><div class="name">' + b + '</div></div>').join('');
+  $('stage2').innerHTML = BODIES2.map((b) => '<div class="fig"><div class="box"><img id="im_' + b + '" alt="' + b + '"><div class="floor"></div></div><div class="name">' + b + '</div></div>').join('');
+  
+  $('asw').innerHTML = ['BEFORE', 'AFTER'].map((k) => '<button data-a="' + k + '" class="' + (k === ba ? 'on' : '') + '">' + k + '</button>').join('');
+  $('asw').onclick = (e) => { const k = e.target.dataset.a; if (!k) return; ba = k; build(); draw(); };
+  $('msw').innerHTML = VIEWS.map(([k]) => '<button data-m="' + k + '" class="' + (k === view ? 'on' : '') + '">' + k + '</button>').join('');
+  $('msw').onclick = (e) => { const k = e.target.dataset.m; if (!k) return; view = k; const v = VIEWS.find((x) => x[0] === k)[1]; auto = v < 0; if (v >= 0) idx = v; build(); draw(); };
+}
+function draw() { for (const b of BODIES.concat(BODIES2)) $('im_' + b).src = src(b, idx); }
+function form() {
+  $('ctitle').textContent = 'The five bodies';
+  $('bp').classList.toggle('on', st.marks[variant] === 'PASS'); $('bf').classList.toggle('on', st.marks[variant] === 'FAIL');
+  $('note').value = st.notes[variant] || '';
+}
+$('bp').onclick = () => { st.marks[variant] = st.marks[variant] === 'PASS' ? '' : 'PASS'; save(); form(); };
+$('bf').onclick = () => { st.marks[variant] = st.marks[variant] === 'FAIL' ? '' : 'FAIL'; save(); form(); };
+$('note').oninput = () => { st.notes[variant] = $('note').value; save(); };
+let drag = null, acc = 0;
+for (const sid of ['stage', 'stage2']) {
+$(sid).addEventListener('pointerdown', (e) => { drag = e.clientX; acc = 0; auto = false; $(sid).setPointerCapture(e.pointerId); });
+$(sid).addEventListener('pointermove', (e) => { if (drag === null) return; acc += e.clientX - drag; drag = e.clientX; const step = Math.trunc(acc / 24); if (step) { acc -= step * 24; idx = (idx - step + 160) % 4; draw(); } });
+$(sid).addEventListener('pointerup', () => { drag = null; });
+}
+setInterval(() => { if (auto && drag === null) { idx = (idx + 1) % 4; draw(); } }, 900);
+build(); draw(); form();
+</script>
+</body></html>

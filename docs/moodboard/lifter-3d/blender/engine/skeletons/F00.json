@@ -76,12 +76,12 @@
    -85.5
   ],
   "knee_L": [
-   -10.0515,
+   -9.0168,
    0.0,
    -104.5
   ],
   "knee_R": [
-   10.0515,
+   9.0168,
    0.0,
    -104.5
   ],
@@ -119,12 +119,12 @@
  "landmarks": {
   "toe_L": [
    -9.8052,
-   -15.7692,
+   -20.5,
    -141.0
   ],
   "toe_R": [
    9.8052,
-   -15.7692,
+   -20.5,
    -141.0
   ],
   "fingertip_L": [
@@ -187,12 +187,12 @@
   "thigh_L": {
    "from": "hip_L",
    "to": "knee_L",
-   "length": 19.009
+   "length": 19.0053
   },
   "shin_L": {
    "from": "knee_L",
    "to": "ankle_L",
-   "length": 19.0228
+   "length": 19.0003
   },
   "hand_L": {
    "from": "wrist_L",
@@ -202,7 +202,7 @@
   "foot_L": {
    "from": "ankle_L",
    "to": "toe_L",
-   "length": 23.5666
+   "length": 26.9623
   },
   "pelvis_half_R": {
    "from": "pelvis",
@@ -227,12 +227,12 @@
   "thigh_R": {
    "from": "hip_R",
    "to": "knee_R",
-   "length": 19.009
+   "length": 19.0053
   },
   "shin_R": {
    "from": "knee_R",
    "to": "ankle_R",
-   "length": 19.0228
+   "length": 19.0003
   },
   "hand_R": {
    "from": "wrist_R",
@@ -242,7 +242,7 @@
   "foot_R": {
    "from": "ankle_R",
    "to": "toe_R",
-   "length": 23.5666
+   "length": 26.9623
   }
  },
  "parts": {
@@ -444,8 +444,8 @@
      1.0
     ],
     "y": [
-     -16.65,
-     5.65
+     -20.0,
+     9.0
     ],
     "z": [
      -142.0,
@@ -473,8 +473,8 @@
   "hand": 9.0,
   "hip_to_hip": 18.93,
   "thigh": 19.01,
-  "shin": 19.02,
-  "foot": 23.57,
+  "shin": 19.0,
+  "foot": 26.96,
   "arm_reach": 52.0,
   "arm_to_wrist": 43.0,
   "torso_chest_rows": 16,

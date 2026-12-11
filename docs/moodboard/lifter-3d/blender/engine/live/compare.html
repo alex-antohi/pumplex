@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Live lifter: Blender vs live</title>
+<style>
+body{background:#23242c;color:#ddd;font:14px system-ui,sans-serif;margin:16px}
+h2{font-size:15px;margin:18px 0 8px;letter-spacing:.08em}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+canvas{image-rendering:pixelated;background:#3c3e4a;border:1px solid #111}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+button,select{background:#383a48;color:#eee;border:1px solid #555;padding:6px 12px;cursor:pointer;font:inherit}
+button.on{background:#7a4cd8;border-color:#a98;}
+label{display:flex;gap:6px;align-items:center}
+.cap{font-size:12px;opacity:.7;margin-top:4px;text-align:center}
+</style></head><body>
+<h2>BLENDER  |  LIVE</h2>
+<div class="ctl" id="poseBtns"></div><div class="ctl" id="angBtns"></div>
+<div class="ctl"><label><input type="checkbox" id="diff"> DIFFERENCE</label></div>
+<div class="row"><div><canvas id="cRef" width="160" height="160"></canvas><div class="cap">BLENDER</div></div><div><canvas id="cLive" width="160" height="160"></canvas><div class="cap" id="capLive">LIVE</div></div></div>
+<h2>PLAYER</h2>
+<div class="ctl"><label>LIFT <select id="lift"></select></label><button id="play" class="on">PAUSE</button><label>TURN <input type="range" id="turn" min="-180" max="180" value="0" step="1" style="width:260px"></label></div>
+<div class="ctl" id="viewBtns"></div>
+<div class="row"><canvas id="cPlay" width="160" height="160"></canvas></div>
+<script type="module">
+import { decodeVoxels, parseSkeleton, fkParts, makeRenderer } from './live_core.mjs';
+import { trackPoseAt } from './tracks_loader.mjs';
+const S = 3, $ = (i) => document.getElementById(i), j = (u) => fetch(u).then((r) => r.json());
+const [bin, meta, sk] = await Promise.all([fetch('M04_voxels.bin').then((r) => r.arrayBuffer()), j('M04_voxels.json'), j('../skeletons/M04.json')]);
+const R = makeRenderer(decodeVoxels(bin, meta)), J = parseSkeleton(sk), W = 160;
+const poses = await j('poses_ref.json'), names = [...new Set(poses.map((p) => p.name))];
+const LIFTS = ['curl_bar', 'curl_db', 'hammer', 'front_raise', 'raise', 'press_bar', 'press_db', 'shrug', 'upright_ref', 'upright_safe'], tracks = {};
+for (const c of ['cRef', 'cLive', 'cPlay']) { const e = $(c); e.width = e.height = W; e.style.width = e.style.height = W * S + 'px'; }
+const put = (cv, rgba) => { const ctx = cv.getContext('2d'); ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), W, W), 0, 0); };
+const group = (box, items, cur, fn) => { box.innerHTML = ''; for (const [label, v] of items) { const b = document.createElement('button'); b.textContent = label; if (v === cur) b.className = 'on'; b.onclick = () => { fn(v); }; box.appendChild(b); } };
+let pose = names[0], ang = 0, view = 0, lift = LIFTS[0], playing = true, refCache = {};
+async function refPixels(name, a) {
+  const k = name + a; if (refCache[k]) return refCache[k];
+  const img = new Image(); img.src = 'ref/' + name + '_' + String(a).padStart(3, '0') + '.png'; await img.decode();
+  const c = document.createElement('canvas'); c.width = c.height = W; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return (refCache[k] = x.getImageData(0, 0, W, W).data);
+}
+async function drawCompare() {
+  group($('poseBtns'), names.map((n) => [n.toUpperCase(), n]), pose, (v) => { pose = v; drawCompare(); });
+  group($('angBtns'), [0, 45, 90, 135].map((a) => [a + '\u00b0', a]), ang, (v) => { ang = v; drawCompare(); });
+  const t = poses.find((p) => p.name === pose && p.angle === ang), ref = await refPixels(pose, ang), live = new Uint8Array(R.render(fkParts(J, t.pose), ang, true));
+  put($('cRef'), ref);
+  if ($('diff').checked) {
+    const o = new Uint8Array(W * W * 4);
+    for (let i = 0; i < W * W; i++) { const k = i * 4, ao = ref[k + 3] > 127, bo = live[k + 3] > 127; let c = [60, 62, 74];
+      if (ao || bo) { c = [95, 98, 110]; if (ao !== bo) c = [255, 40, 40]; else if (ref[k] !== live[k] || ref[k + 1] !== live[k + 1] || ref[k + 2] !== live[k + 2]) c = [255, 210, 40]; }
+      o[k] = c[0]; o[k + 1] = c[1]; o[k + 2] = c[2]; o[k + 3] = 255; }
+    put($('cLive'), o); $('capLive').textContent = 'LIVE: DIFFERENCE (red: shape, yellow: colour)';
+  } else { put($('cLive'), live); $('capLive').textContent = 'LIVE'; }
+}
+$('diff').onchange = drawCompare;
+// ---- player
+for (const l of LIFTS) { const o = document.createElement('option'); o.value = l; o.textContent = l.replace(/_/g, ' ').toUpperCase(); $('lift').appendChild(o); }
+$('lift').onchange = () => { lift = $('lift').value; };
+async function getTrack(l) { return tracks[l] ??= await j('../tracks/' + l + '_M04.json'); }
+function viewBtns() { group($('viewBtns'), [0, 45, 90, 135].map((a) => ['VIEW ' + a + '\u00b0', a]), view, (v) => { view = v; $('turn').value = v; viewBtns(); }); }
+$('turn').oninput = () => { view = +$('turn').value; viewBtns(); };
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'PAUSE' : 'PLAY'; $('play').className = playing ? 'on' : ''; };
+viewBtns(); await drawCompare();
+let u = 0, last = performance.now(), msSum = 0, msN = 0; window.__ms = { frame: 0 };
+async function loop(now) {
+  const dt = (now - last) / 1000; last = now; if (playing) u = (u + dt / 2.5) % 1;      // a rep takes 2.5 s
+  const tr = await getTrack(lift), t0 = performance.now();
+  const img = R.render(fkParts(J, trackPoseAt(tr, u)), view, true); put($('cPlay'), img);
+  msSum += performance.now() - t0; if (++msN === 120) { window.__ms.frame = msSum / msN; msSum = 0; msN = 0; }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script></body></html>

@@ -1,0 +1,22 @@
+{
+ "slabs": [],
+ "chest_pivot_z": -67,
+ "cut_row": 19,
+ "belt_pivot_z": -83.5,
+ "spine_y": 3.0,
+ "kind": "B",
+ "limits": {
+  "chest": {
+   "fwd": 35,
+   "back": 15,
+   "side": 15,
+   "twist": 25
+  },
+  "belt": {
+   "fwd": 25,
+   "back": 10,
+   "side": 12,
+   "twist": 10
+  }
+ }
+}

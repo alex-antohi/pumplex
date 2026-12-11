@@ -90,7 +90,7 @@ def derive(bid):
          'neck': [0.0, 0.5, -float(t['y0'] + 3)], 'arms_root': [0.0, 0.0, -(sho_y + 0.5)],
          'shoulder_L': [shx, 0.0, -float(sho_y)], 'elbow_L': [elx, 0.0, -float(P['foreL']['pivot'][1] + UPPER)], 'wrist_L': [wrx, 0.0, -float(P['handL']['pivot'][1] + UPPER + FORE)],
          'hip_L': [hip_x, 0.0, hip_z], 'knee_L': [hip_x + KNEE_DX * sc, 0.0, -(P['shinL']['pivot'][1] + 0.5 + EXT)], 'ankle_L': [hip_x + ANKLE_DX * sc, 0.0, -(so['pivot'][1] + 0.5 + LEN)]}
-    lm = {'toe_L': [hip_x + TOE_DX * sc, TOE_Y * so['w'] / M04_SHOE_W, -float(so['y0'] + so['h'] + LEN - 1)], 'fingertip_L': [wrx, 0.0, -float(hand_end + UPPER + FORE - 2)],
+    lm = {'toe_L': [hip_x + TOE_DX * sc, TOE_Y, -float(so['y0'] + so['h'] + LEN - 1)], 'fingertip_L': [wrx, 0.0, -float(hand_end + UPPER + FORE - 2)],
           'head_top': [0.0, 0.5, -float(P['head']['y0'] + 1)]}
     return dict(b=b, P=P, j=j, lm=lm, cut=cut, cut_how=cut_how, lines=lines, flags=flags, asym=asym)
 
@@ -122,6 +122,7 @@ def part_boxes(P, cut):
     for k, (x, z) in bx.items():
         m = M04_MEAS[k]['box']['y']; c04 = (m[0] + m[1]) / 2.0; d04 = m[1] - m[0]; w04 = J['bodies']['M04']['parts']; w04 = part(J['bodies']['M04'], WIDTH_OF[k])['w']
         d = d04 * P[WIDTH_OF[k]]['w'] / w04
+        if k == 'shoe': d = d04                       # owner decision: every body has M04's shoe length (toe, heel): the height is the same for all
         out[k] = {'x': [round(x[0], 2), round(x[1], 2)], 'y': [round(c04 - d / 2, 2), round(c04 + d / 2, 2)], 'z': [round(z[0], 2), round(z[1], 2)]}
     return out
 
@@ -291,7 +292,7 @@ def main():
     L += ['', '## Notes', '',
           '- Heights: the 50 bodies differ in width and in head size, almost not in height: legs, torso rows, hip and ankle rows are the same drawn rows in all (parts.json). "Height" = head top to the toe contact, with the L16 legs.',
           '- Arms: the +4 rule (U4_F2) is added as the same absolute px to every body (4 slices into the upper arm, 2 into the forearm; wrist moves 6 px, elbow 4 px). Shoulder joint = the drawn upper-arm pivot (x + 0.5, its own row: 39 to 44), as drawn.',
-          '- Hips: drawn thigh centre on the hip row, 1.97 px further out per side (legs C, measured on M04). Knee, ankle, toe X offsets and toe Y depth are M04\'s, scaled by thigh / shoe width: est. for the 49. The C leg tables of make_legs2.py exist only for M04.',
+          '- Hips: drawn thigh centre on the hip row, 1.97 px further out per side (legs C, measured on M04). Knee, ankle, toe X offsets are M04\'s scaled by thigh width (est. for the 49); toe Y and the shoe box depth are M04\'s for every body (owner decision: the same height, so the same shoe length). The C leg tables of make_legs2.py exist only for M04.',
           '- Torso cut: ANSWERS-TORSO rule run per body (top of the narrowest band below the chest if it is 4+ px narrower than the chest and lies at 40-80 % of the torso; a drawn line within 2 rows: cut under it; else 2/3 of the torso height). "cut row" = last chest row (torso-local); M04 = 25. "cut 2/3" is the rule fallback of the proposal, shown so it can be looked at on the contact sheet.',
           '- head px = head part height - 6 neck rows (est. for all but M04, where it equals proportions.json head_px 25). Neck joint = torso top + 3 rows (M04: neck_base of torso_joints.json).',
           '- Voxels: M04 = mesh volumes of lifter_base3.blend. Others = drawn px x depth share x width, with the L16 / U4_F2 stretch, scaled by M04\'s measured / estimated ratio per part: est. (light bodies are probably good to about 15 %).',

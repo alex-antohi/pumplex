@@ -1,4 +1,5 @@
 ﻿# make_lifter.py: assembles M04 from the four parts (appended, never changed) into ONE coordinate system. Run: blender -b -P make_lifter.py [-- --shade=drawn|flat|light --length=0|8|16]
+# --body=<key> (default M04, only a label here) --dir=<dir> (NOT --out: that one is the output file name): the part files are read from <dir> (not from snap_lightdetail/) and the result is written there (pilot/<body>/); no --dir = today's behaviour, files in this folder.
 # Default (no args = drawn, length 0) writes lifter.blend exactly as before; every run also writes lifter_<shade>_L<len>.blend.
 # One system = the torso's = the lifter3d frame: X = frame x - 84 (axis x = 0), Z = -frame y, Y = -z (face looks to -Y). Frame y = cell y + 16, frame x = cell x + 32.
 #   torso   : already in it (root, origin = the body axis at world 0)
@@ -15,24 +16,26 @@ here = os.path.dirname(os.path.abspath(__file__))
 ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 def arg(n, d): return next((a.split('=', 1)[1] for a in ARGV if a.startswith('--' + n + '=')), d)
 SPLIT = arg('split', '')     # --split=A|B25|B21|C25|C21 (lightdetail only): the torso as torso_lightdetail_split<KEY>.blend (make_torso.py --split) + joints j_hips > j_belt > (j_s<k> ...) > j_chest; written to lifter_lightdetail_L<len>[_arms]_split<KEY>.blend
+BODY = arg('body', 'M04'); OUTD = arg('dir', None); PDIR = OUTD or here     # PDIR = where the part files (torso split, head, arms, legs, torso_joints.json, torso_split_*.json) are read from; the result goes there too
 SHADE = arg('shade', 'drawn'); LEN = int(arg('length', '0')); OUT = arg('out', None); ARMS = arg('arms', '')     # --arms=U2_F0: the landmark-fix arms (arms_U2_F0*.blend); default = today's arms
 assert SHADE in ('drawn', 'flat', 'light', 'lightdetail') and LEN in (0, 8, 16)
 SUF = '' if SHADE == 'drawn' else '_' + SHADE
-SNAP = 'snap_lightdetail/' if SHADE == 'lightdetail' else ''     # lightdetail is built from a frozen copy of the part files (snap_lightdetail/), the parts may change meanwhile
+SNAP = 'snap_lightdetail/' if (SHADE == 'lightdetail' and not OUTD) else ''     # lightdetail is built from a frozen copy of the part files (snap_lightdetail/), the parts may change meanwhile
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 def append(blend):
-    with bpy.data.libraries.load(os.path.join(here, blend), link=False) as (src, dst): dst.objects = list(src.objects)
+    with bpy.data.libraries.load(os.path.join(PDIR, blend), link=False) as (src, dst): dst.objects = list(src.objects)
     objs = [o for o in dst.objects if o is not None]
     for o in objs: sc.collection.objects.link(o)
     return {o.name: o for o in objs}
 legs_blend = 'legs.blend' if (SHADE == 'drawn' and LEN == 0) else 'legs_L%d_%s.blend' % (LEN, SHADE if SHADE in ('drawn', 'lightdetail') else ('flatplain' if SHADE == 'light' else 'flat'))
+if arg('legs2', ''): legs_blend = 'legs2_%s.blend' % arg('legs2', '')      # --legs2=C: the legs C file of the folder (pilot bodies); no flag = the L16 legs file (M04's base2, then pilot/make_base3.py swaps in legs C)
 arms_blend = ('arms_%s%s.blend' % (ARMS, SUF)) if ARMS else 'arms%s.blend' % SUF
 T = append('torso_lightdetail_split%s.blend' % SPLIT if SPLIT else SNAP + 'torso%s.blend' % SUF); H = append(SNAP + 'M04_head%s.blend' % SUF); A = append(SNAP + arms_blend); G = append(SNAP + legs_blend)
 torso = None if SPLIT else T['M04_torso']; head = H['M04_head']; arms = A['arms_root']; legs = G['legs']
-DZ = -51.0
+DZ = -51.0      # M04-DESIGNED: the head / arms drop (cell geometry, same rows for every body)
 # head: neck centre (rows 25..30 = local Z 0..6) onto the torso's socket centre Y 0.5
-tj = json.load(open(os.path.join(here, 'torso_joints.json')))
+tj = json.load(open(os.path.join(PDIR, 'torso_joints.json')))
 ys = [v.co.y for v in head.data.vertices if 0.0 <= v.co.z <= 5.0]
 neck_cy = (min(ys) + max(ys)) / 2.0
 DY = tj['neck_socket']['centre_Y'] - neck_cy
@@ -69,7 +72,7 @@ if SHADE == 'light':   # the flat legs carry no normals: smooth ones from their 
 
 if SPLIT:
     assert SHADE == 'lightdetail'
-    sj = json.load(open(os.path.join(here, 'torso_split_%s.json' % SPLIT)))
+    sj = json.load(open(os.path.join(PDIR, 'torso_split_%s.json' % SPLIT)))
     torso = bpy.data.objects.new('M04_torso', None); sc.collection.objects.link(torso)      # the turntable root: an empty at the body axis
     torso.location = (0.0, 0.0, float(LEN))
     for ob, loc in ((head, (0.0, DY, DZ)), (arms, (0.0, 0.0, DZ)), (legs, (0.0, 0.0, 0.0))):
@@ -81,7 +84,7 @@ if SPLIT:
         child.parent = parent; child.matrix_parent_inverse = parent.matrix_world.inverted(); child.matrix_basis = M
     for o_ in T.values(): o_.location = (0.0, 0.0, float(LEN))      # the torso blocks sit at the (raised) root, like the old torso mesh did
     SY = sj['spine_y']
-    j_hips = mk_empty('j_hips', 0.0, -101.5); adopt(j_hips, torso)       # pelvis = the shorts; the hips fold here, the thighs stay
+    j_hips = mk_empty('j_hips', 0.0, -101.5); adopt(j_hips, torso)       # M04-DESIGNED (hip joint Z -101.5): pelvis = the shorts; the hips fold here, the thighs stay
     adopt(G['shorts'], j_hips)
     j_belt = mk_empty('j_belt', SY, sj['belt_pivot_z']); adopt(j_belt, j_hips)
     if SPLIT == 'A':
@@ -95,16 +98,17 @@ if SPLIT:
                 else:
                     jk = mk_empty('j_' + s_['name'][6:], SY, s_['pivot_z']); adopt(jk, last); adopt(T[s_['name']], jk); last = jk
         j_chest = mk_empty('j_chest', SY, sj['chest_pivot_z']); adopt(j_chest, last); adopt(T['torso_chest'], j_chest); top = j_chest
-    j_arms = mk_empty('j_arms', 0.0, -60.5); adopt(j_arms, top); adopt(arms, j_arms)     # at the shoulders: lets a pose keep the arms hanging
+    j_arms = mk_empty('j_arms', 0.0, -(json.load(open(os.path.join(PDIR, 'arms_art.json')))['pivots']['upperL'][1] + 16.5));      # the shoulder row + 16.5: -60.5 on M04 / M44, -58.5 F44, -55.5 M00 / F00
+    adopt(j_arms, top); adopt(arms, j_arms)     # joint at the shoulders: lets a pose keep the arms hanging
     adopt(head, top)
 else:
     for ob, loc in ((head, (0.0, DY, DZ)), (arms, (0.0, 0.0, DZ)), (legs, (0.0, 0.0, 0.0))):
         ob.parent = torso; ob.location = loc
     torso.rotation_mode = 'XYZ'; torso.location = (0.0, 0.0, float(LEN))
-if OUT: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, OUT))
+if OUT: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(PDIR, OUT))
 else:
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'lifter_%s_L%d%s%s.blend' % (SHADE, LEN, ('_' + ARMS) if ARMS else '', ('_split' + SPLIT) if SPLIT else '')))
-    if SHADE == 'drawn' and LEN == 0 and not ARMS and not SPLIT: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, 'lifter.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(PDIR, 'lifter_%s_L%d%s%s.blend' % (SHADE, LEN, ('_' + ARMS) if ARMS else '', ('_split' + SPLIT) if SPLIT else '')))
+    if SHADE == 'drawn' and LEN == 0 and not ARMS and not SPLIT: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(PDIR, 'lifter.blend'))
 print('objects', sorted(o.name for o in bpy.data.objects))
 
 

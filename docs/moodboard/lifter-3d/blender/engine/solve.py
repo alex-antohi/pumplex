@@ -45,6 +45,8 @@ def load_lift(path_or_dict, variant=None):
     fam = FAMILY_RULES[L['family']]; base = deep_merge(fam.get('defaults', {}), fam.get('by_implement', {}).get(L['implement'].get('type', 'dumbbell'), {}))
     why = L.get('why', {}); L['_overrides'] = [{'key': k, 'why': why.get(k, 'MISSING WHY')} for k in L if k in base and overlaps(base[k], L[k])]
     L = deep_merge(base, L)
+    if L.get('solver') == 'path' and 'path_solver' not in L: L['path_solver'] = copy.deepcopy(FAMILY_RULES['_path_solver'])      # round 4c G7: one general path-solver block
+    if isinstance(L.get('route'), dict): L['route'] = dict({k: FAMILY_RULES['_clearance'][k] for k in ('gap', 'corner')}, **L['route'])      # general clearance constants
     if 'start' in fam and not any(w['u'] <= 0 for w in L.get('path', [])): L['path'] = [dict(fam['start'])] + L.get('path', [])      # rows begin with straight arms at a reachable height
     return L
 
@@ -307,7 +309,25 @@ def _solve_lift(sk, lift, variant=None, fpr=None, relax=True):
 
 def track_pose(frame):
     """a track frame -> the full body-term pose for fk.fk"""
-    q = [frame['q'][k] for k in IDX]; return arm_pose(q, frame['neck'], tuple(frame.get('wrist', (0.0, 0.0))))
+    q = [frame['q'][k] for k in IDX]; p = arm_pose(q, frame['neck'], tuple(frame.get('wrist', (0.0, 0.0))))
+    sp = frame.get('spine')
+    if sp:                                                    # press_lean: the torso leans back (belly and chest joints), the arms ride on the chest: the arm goals stay in the body frame
+        p['j_belt'] = {'flexion_extension': sp['j_belt']}; p['j_chest'] = {'flexion_extension': sp['j_chest']}
+    ln = frame.get('lean')
+    if ln:                                                    # step 11: the whole body leans about the ankle line, the shoes stay flat
+        t = ln['translate']; p['pelvis'] = {'translate_x': t[0], 'translate_y': t[1], 'translate_z': t[2], 'flexion_extension': ln['theta']}
+        for s_ in 'LR': p['ankle_' + s_] = {'dorsiflexion_plantarflexion': ln['theta']}
+    lg = frame.get('legs')
+    if lg:                                                    # round 4b: the leg chain (soft knee, hip and ankle joints); `lean` then holds the hip hinge (pelvis flexion) and the pelvis translate that plants the feet
+        for s_ in 'LR': p['hip_' + s_] = {'flexion_extension': lg['hip']}; p['knee_' + s_] = {'flexion': lg['knee']}; p['ankle_' + s_] = {'dorsiflexion_plantarflexion': lg['ankle']}
+    return p
+def leg_pose(sk, t, k, H):
+    """round 4b, the leg chain. t = leg lean (the line ankle -> hip turns about the ankle, + forward, deg), k = soft knee (deg), H = hip hinge (pelvis and everything above turn about the hip joints, + forward, deg).
+    Shin leans forward t + k/2, thigh t - k/2 (thigh and shin are equally long, so soft knees alone keep the hip over the ankle): hip joint flexion = H - t + k/2, knee = k, ankle dorsiflexion = t + k/2 (the shoe stays flat).
+    The pelvis moves so that the ankle joint stays on its rest place (closed form on three joints). -> {'legs': {knee, hip, ankle}, 'lean': {theta: H, translate}}"""
+    J = sk['J']; hp, kn, an, pv = J['hip_L'], J['knee_L'], J['ankle_L'], J['pelvis']; r = math.radians; hipw = pv + fk.rx(r(H)) @ (hp - pv); Rt = fk.rx(r(H)) @ fk.rx(-r(H - t + k / 2))
+    knw = hipw + Rt @ (kn - hp); anw = knw + Rt @ fk.rx(r(k)) @ (an - kn); tr_ = an - anw
+    return {'legs': {'knee': float(k), 'hip': float(H - t + k / 2), 'ankle': float(t + k / 2)}, 'lean': {'theta': float(H), 'translate': [0.0, float(tr_[1]), float(tr_[2])]}}
 def load_all(dir_=LIFTS_DIR): return {f[:-5]: os.path.join(dir_, f) for f in sorted(os.listdir(dir_)) if f.endswith('.json')}
 
 # ---------------------------------------------------------------- step 6: the press bar routed round the head, built from landmarks of the body (families.json: press_load / bar / route)
@@ -348,6 +368,69 @@ def normalise_branch(sk, tr, tol=1e9):
         else: br = min(ok, key=lambda b: sum(abs(w(x - y)) for x, y in zip(b, prev)))
         f['q']['flex'], f['q']['abd'], f['q']['rot'] = [float(x) for x in br]; prev = br
     return tr
+# ---------------------------------------------------------------- step 11: balance. After the arm solve the whole body leans about the ankle line (the arm goals live in the body's frame: the arm solve is untouched)
+BALANCE = True
+def lean_of(sk, theta):
+    """-> (pelvis translate, theta): the pelvis root turns by theta (deg, + = forward) about the line through the ankles"""
+    J = sk['J']; A = np.array([0.0, J['ankle_L'][1], J['ankle_L'][2]]); t = (fk.rx(math.radians(theta)) - np.eye(3)) @ (J['pelvis'] - A); return [float(v) for v in t]
+def balance_zone(sk, B):
+    """comfort zone on the foot (y of the feet: toe is the smallest y): toe + zone_toe .. heel - zone_heel of the foot length"""
+    sh = sk['parts']['shoe'].get('mesh_box', sk['parts']['shoe']['box']); y0, y1 = float(sh['y'][0]), float(sh['y'][1]); L_ = y1 - y0
+    return y0 + B['zone_toe'] * L_, y1 - B['zone_heel'] * L_
+def soft_excess(e, soft):
+    """distance outside the zone with a soft edge: 0 inside, grows smoothly over `soft` px (no kink), then equals the distance"""
+    a = abs(e); return e if a >= soft else e * (1.0 - (1.0 - a / soft) ** 2)
+def lift_share(lift):
+    """step L2: the load of a LIFT as a share of the body mass, both hands together (lift file `load_share`); None = the old per-implement share"""
+    return (lift.get('load_share') or {}).get('total')
+def total_com(R, itype, total=None):
+    load = (R['fist']['L'] + R['fist']['R']) / 2; k = float(total)          # the load share of the lift (lift file load_share)
+    return (R['com'] + k * load) / (1 + k)
+def _smooth_loop(x, passes):
+    x = np.array(x, float)
+    for _ in range(passes): x = 0.25 * np.roll(x, 1) + 0.5 * x + 0.25 * np.roll(x, -1)
+    return [float(v) for v in x]
+# ---------------------------------------------------------------- round 4b, step T3: the technique yield (a weighted multi-joint yield; port of plan/load_balance/lb_tech.py solve_track + tech_pose)
+def _tech_pose(sk, f, t=0.0, k=0.0, H=0.0, Lb=0.0, Lt=0.0):
+    ff = dict(f, **leg_pose(sk, t, k, H)); ff['spine'] = {'j_belt': -Lb, 'j_chest': -Lt}; return track_pose(ff)
+def _softcap(v, cap): return cap * math.tanh(v / cap) if cap else v
+# ---------------------------------------------------------------- round 4c, step G4: the general standing rules, inputs (FAMILY_RULES['_standing'])
+def standing_inputs(sk, frame, share, frame0=None, S=None, L=None):
+    """pure function. For ONE frame of a standing lift, the soft-kneed UPRIGHT body (no hinge, no lean): where the load is carried and where it must be.
+    s = how much the load is carried ON the skeleton: smooth((load z - shoulder joint z) / (band x arm length)) (0 hangs, 1 carried);  g = share / (share + k0) (strictness: a heavier load is held closer);
+    support point P = s x load y + (1 - s) x centre of mass y (body + load); reference = s x mid-foot + (1 - s) x the centre of mass y of the rest frame (frame0, default this frame) pulled into the comfort zone;
+    e = clearance offset = s x (load in front of the shoulder joint: shoulder y - load y, >= 0) x (1 - smooth((load z - head top z) / margin)).
+    -> {s, g, e, load_y, load_z, com_y, P, ref}"""
+    S = S or FAMILY_RULES['_standing']; L = L or landmarks(sk); J = sk['J']; zsh = float(J['shoulder_L'][2]); ysh = float(J['shoulder_L'][1]); hb = sk['parts']['head'].get('mesh_box', sk['parts']['head']['box']); ztop = float(hb['z'][1])
+    sh = sk['parts']['shoe'].get('mesh_box', sk['parts']['shoe']['box']); mid = (float(sh['y'][0]) + float(sh['y'][1])) / 2; lo, hi = balance_zone(sk, FAMILY_RULES['_balance'])
+    def upright(f):
+        R = fk.fk(sk, _tech_pose(sk, f, k=S['knee']), limits='off'); return float((R['fist']['L'][1] + R['fist']['R'][1]) / 2), float((R['fist']['L'][2] + R['fist']['R'][2]) / 2), float(total_com(R, None, share)[1])
+    yl, zl, yc = upright(frame); c0 = upright(frame0 or frame)[2]; cref = min(hi, max(lo, c0)); s = smooth((zl - zsh) / (S['band'] * L['arm'])); g = share / (share + S['k0'])
+    return {'s': s, 'g': g, 'e': max(0.0, ysh - yl) * s * (1.0 - smooth((zl - ztop) / S['margin'])), 'load_y': yl, 'load_z': zl, 'com_y': yc, 'P': s * yl + (1 - s) * yc, 'ref': s * mid + (1 - s) * cref}
+def balance_posture(sk, tr, S=None, share=None):
+    """round 4c: the general standing rules (families.json _standing) for ONE track of a standing lift. Per frame (standing_inputs: s, g, e, support point P, reference): the support point P = s x load + (1 - s) x centre of mass needs a shift c toward
+    target = reference + (1 - g) x (P - reference). R4 the spine leans back only for clearance: it takes min(back shift, e): the upper back first (soft cap thoracic_cap), then the lower back (lumbar_cap); never forward. R3 the rest: the ankles (leg lean) take 1 - hip of it
+    (soft cap ankle_cap), the hip hinge closes the shift exactly (Newton, 6 rounds; the levers are measured on fk). The five posture numbers (leg lean, hinge, lumbar, thoracic; the knee is the constant knee) get smooth_passes of 1-2-1 round the loop.
+    Writes frame['legs'], frame['lean'] (theta = hinge, translate = pelvis move that plants the feet), frame['spine']. The arm solve is not touched."""
+    S = S or FAMILY_RULES['_standing']; L = landmarks(sk); fr = tr['frames']; kn = float(S['knee']); share = float(share); out = []
+    for f in fr:
+        I = standing_inputs(sk, f, share, fr[0], S, L); s = I['s']; ref = I['ref']; P = I['P']; g = I['g']
+        def val(**a):
+            R = fk.fk(sk, _tech_pose(sk, f, k=kn, **a), limits='off'); return s * float((R['fist']['L'][1] + R['fist']['R'][1]) / 2) + (1 - s) * float(total_com(R, None, share)[1])
+        yt = ref + (1 - g) * (P - ref); c = yt - P; a = dict(t=0.0, H=0.0, Lb=0.0, Lt=0.0)
+        if c > 0 and I['e'] > 0:
+            cc = min(c, I['e']); lev = val(Lt=1.0) - P; a['Lt'] = _softcap(cc / lev, S['thoracic_cap']); got = val(**a) - P; lev2 = val(**dict(a, Lb=1.0)) - val(**a); a['Lb'] = _softcap(max(0.0, cc - got) / lev2, S['lumbar_cap'])
+        v = val(**a); lev = val(**dict(a, t=-1.0)) - v; a['t'] = -_softcap((1 - S['hip']) * (yt - v) / lev, S['ankle_cap']) if abs(lev) > 0.05 else 0.0
+        for _ in range(6):
+            v = val(**a); v2 = val(**dict(a, H=a['H'] + 0.1)); a['H'] += (yt - v) / ((v2 - v) / 0.1)
+        out.append(a)
+    n_ = int(S.get('smooth_passes', 2)); Sm = {q: _smooth_loop([o[q] for o in out], n_) for q in ('t', 'H', 'Lb', 'Lt')}
+    for i, f in enumerate(fr):
+        f.update(leg_pose(sk, Sm['t'][i], kn, Sm['H'][i])); f['spine'] = {'j_belt': -Sm['Lb'][i], 'j_chest': -Sm['Lt'][i]}; f.pop('hips_deg', None)
+    tr['lean_max_deg'] = max(abs(f['lean']['theta']) for f in fr); return tr
 def solve_lift(sk, lift, variant=None, fpr=None, relax=True):
     tr = _solve_lift(sk, lift, variant, fpr, relax)
-    return normalise_branch(sk, tr) if NORMALISE else tr
+    if NORMALISE: normalise_branch(sk, tr)
+    ld = load_lift(lift, variant) if not isinstance(lift, dict) or variant else lift
+    if BALANCE: balance_posture(sk, tr, None, lift_share(ld))      # round 4c: every lift is a standing lift: the general rules (families.json _standing)
+    return tr

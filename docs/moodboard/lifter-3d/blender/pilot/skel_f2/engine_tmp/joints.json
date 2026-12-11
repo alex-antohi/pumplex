@@ -1,0 +1,524 @@
+{
+ "about": "Lift engine layer 1: the joint model (ENGINE-PROPOSAL.md 2a). Ranges in degrees (px for slides), measured from the rest pose (all 0 = standing, arms hanging). Values marked \"(est.)\" are textbook numbers from memory, not looked up. Spine joints are locked by default (lock_default); a lift opens them. Frame: lifter_base3_joints.json (X right, Y back, Z up, art px). Joint POSITIONS live in skeletons/<body>.json (they differ per body).",
+ "order": [
+  "pelvis",
+  "j_belt",
+  "j_chest",
+  "neck",
+  "arms_root",
+  "scapula",
+  "shoulder",
+  "elbow",
+  "forearm_twist",
+  "wrist",
+  "hip",
+  "knee",
+  "ankle"
+ ],
+ "sides_note": "joints with sides [L, R] exist twice: <name>_L, <name>_R; the R side is the mirror (same ranges; lateral axes mirror their sign)",
+ "coupling_defaults": "see ENGINE-PROPOSAL 2b (not part of this file)",
+ "joints": {
+  "pelvis": {
+   "parent": null,
+   "type": "ball",
+   "dof": 6,
+   "sides": [],
+   "lock_default": false,
+   "free": true,
+   "about": "root: placed by contacts and balance, never by hand; origin = j_hips",
+   "axes": [
+    {
+     "name": "translate_x",
+     "range": [
+      -300,
+      300
+     ],
+     "rest": 0,
+     "unit": "px",
+     "positive": "right",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a: free"
+    },
+    {
+     "name": "translate_y",
+     "range": [
+      -300,
+      300
+     ],
+     "rest": 0,
+     "unit": "px",
+     "positive": "back",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a: free"
+    },
+    {
+     "name": "translate_z",
+     "range": [
+      -300,
+      300
+     ],
+     "rest": 0,
+     "unit": "px",
+     "positive": "up",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a: free"
+    },
+    {
+     "name": "flexion_extension",
+     "range": [
+      -180,
+      180
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "lean forward",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a: free"
+    },
+    {
+     "name": "side_bend",
+     "range": [
+      -180,
+      180
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "tilt toward R",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a: free"
+    },
+    {
+     "name": "twist",
+     "range": [
+      -180,
+      180
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "turn toward L",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a: free"
+    }
+   ]
+  },
+  "j_belt": {
+   "parent": "pelvis",
+   "type": "ball",
+   "sides": [],
+   "lock_default": true,
+   "about": "lower spine: the belly block turns on the belt (torso split B25); LOCKED at 0 unless a lift opens it",
+   "axes": [
+    {
+     "name": "flexion_extension",
+     "range": [
+      -10,
+      25
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "forward",
+     "negative": "back",
+     "source": "ANSWERS-TORSO 2c"
+    },
+    {
+     "name": "side_bend",
+     "range": [
+      -12,
+      12
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "toward R",
+     "negative": "",
+     "source": "ANSWERS-TORSO 2c"
+    },
+    {
+     "name": "twist",
+     "range": [
+      -10,
+      10
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "toward L",
+     "negative": "",
+     "source": "ANSWERS-TORSO 2c"
+    }
+   ]
+  },
+  "j_chest": {
+   "parent": "j_belt",
+   "type": "ball",
+   "sides": [],
+   "lock_default": true,
+   "about": "upper spine: the chest block turns on the cut under the lowest abs row; LOCKED at 0 unless a lift opens it",
+   "axes": [
+    {
+     "name": "flexion_extension",
+     "range": [
+      -15,
+      35
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "forward",
+     "negative": "back",
+     "source": "ANSWERS-TORSO 2c"
+    },
+    {
+     "name": "side_bend",
+     "range": [
+      -15,
+      15
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "toward R",
+     "negative": "",
+     "source": "ANSWERS-TORSO 2c"
+    },
+    {
+     "name": "twist",
+     "range": [
+      -25,
+      25
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "toward L",
+     "negative": "",
+     "source": "ANSWERS-TORSO 2c"
+    }
+   ]
+  },
+  "neck": {
+   "parent": "j_chest",
+   "type": "ball",
+   "sides": [],
+   "lock_default": false,
+   "about": "the head block in the neck socket (nod, tilt, turn); neck joint at chest top, torso row 3",
+   "axes": [
+    {
+     "name": "flexion_extension",
+     "range": [
+      -45,
+      45
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "nod forward",
+     "negative": "look up",
+     "source": "ENGINE-PROPOSAL 2a table (45 / 45) (est.)"
+    },
+    {
+     "name": "side_bend",
+     "range": [
+      -40,
+      40
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "tilt toward R",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a table (40) (est.)"
+    },
+    {
+     "name": "twist",
+     "range": [
+      -70,
+      70
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "turn toward L",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a table (70) (est.)"
+    }
+   ]
+  },
+  "scapula": {
+   "parent": "j_chest",
+   "type": "slide",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "driven_by": "coupling rule: blade follows the arm (about 1 : 2 above 30 deg)",
+   "about": "shoulder block slides on the chest (today: lift only). Position = the shoulder joint at rest.",
+   "axes": [
+    {
+     "name": "elevation_depression",
+     "range": [
+      -2,
+      6
+     ],
+     "rest": 0,
+     "unit": "px",
+     "positive": "up",
+     "negative": "down",
+     "source": "ENGINE-PROPOSAL 2a table (6 up, 2 down)"
+    },
+    {
+     "name": "protraction_retraction",
+     "range": [
+      -3,
+      3
+     ],
+     "rest": 0,
+     "unit": "px",
+     "positive": "forward",
+     "negative": "back",
+     "source": "ENGINE-PROPOSAL 2a table (3 fwd, 3 back)"
+    },
+    {
+     "name": "upward_rotation",
+     "range": [
+      -5,
+      60
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "glenoid turns up",
+     "negative": "downward rotation",
+     "source": "scapulohumeral rhythm 2:1 on 120 deg of arm (est.)"
+    }
+   ]
+  },
+  "shoulder": {
+   "parent": "scapula",
+   "type": "ball",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "upper arm on the shoulder ball (ball r = 7). Twist range shrinks with the arm raised (coupled). adduction 45 = ANSWERS-ARMS \"upper arm 45 deg inward of straight ahead\"; the old check in animate.py allowed only 20",
+   "axes": [
+    {
+     "name": "flexion_extension",
+     "range": [
+      -50,
+      180
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "arm forward",
+     "negative": "arm back",
+     "source": "ENGINE-PROPOSAL 2a table (180 / 50)"
+    },
+    {
+     "name": "abduction_adduction",
+     "range": [
+      -45,
+      180
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "arm out",
+     "negative": "arm across",
+     "source": "ENGINE-PROPOSAL 2a table (180); adduction ANSWERS-ARMS"
+    },
+    {
+     "name": "internal_external_rotation",
+     "range": [
+      -90,
+      90
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "internal (palm toward body)",
+     "negative": "external",
+     "source": "ENGINE-PROPOSAL 2a table (90 in / 90 out)"
+    }
+   ]
+  },
+  "elbow": {
+   "parent": "shoulder",
+   "type": "hinge",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "hinge, never past straight (stop at 0; min -2 is solver tolerance only). Carrying angle is a constant, not an axis.",
+   "constants": {
+    "carrying_angle_deg": {
+     "M": 10.0,
+     "F": 13.0
+    },
+    "source": "textbook, from memory (est.)"
+   },
+   "axes": [
+    {
+     "name": "flexion",
+     "range": [
+      -2,
+      150
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "forearm toward upper arm",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a table (0 to 150); -2 = tolerance (est.)"
+    }
+   ]
+  },
+  "forearm_twist": {
+   "parent": "elbow",
+   "type": "hinge",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "single axis along the forearm bone; engine splits it half on the forearm block, half on the hand (coupling rule). Zero = thumb forward.",
+   "axes": [
+    {
+     "name": "pronation_supination",
+     "range": [
+      -80,
+      85
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "supination (palm up)",
+     "negative": "pronation (palm down)",
+     "source": "ENGINE-PROPOSAL 2a table (85 / 80)"
+    }
+   ]
+  },
+  "wrist": {
+   "parent": "forearm_twist",
+   "type": "saddle",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "hand block on the wrist; straight under load by coupling rule",
+   "axes": [
+    {
+     "name": "flexion_extension",
+     "range": [
+      -70,
+      70
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "flexion (palm toward forearm)",
+     "negative": "extension",
+     "source": "ENGINE-PROPOSAL 2a table (70 / 70)"
+    },
+    {
+     "name": "radial_ulnar_deviation",
+     "range": [
+      -20,
+      30
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "ulnar (little finger side)",
+     "negative": "radial",
+     "source": "ENGINE-PROPOSAL 2a table (20 / 30)"
+    }
+   ]
+  },
+  "hip": {
+   "parent": "pelvis",
+   "type": "ball",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "thigh on the hip pivot (legs C: hips 24.9 px apart on M04)",
+   "axes": [
+    {
+     "name": "flexion_extension",
+     "range": [
+      -20,
+      120
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "thigh forward",
+     "negative": "thigh back",
+     "source": "ENGINE-PROPOSAL 2a table (120 / 20)"
+    },
+    {
+     "name": "abduction_adduction",
+     "range": [
+      -30,
+      45
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "leg out",
+     "negative": "leg across",
+     "source": "ENGINE-PROPOSAL 2a table (45 / 30)"
+    },
+    {
+     "name": "internal_external_rotation",
+     "range": [
+      -40,
+      40
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "internal",
+     "negative": "external",
+     "source": "ENGINE-PROPOSAL 2a table (40 / 40)"
+    }
+   ]
+  },
+  "knee": {
+   "parent": "hip",
+   "type": "hinge",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "shin on the knee, never past straight (stop at 0; min -2 is solver tolerance only)",
+   "axes": [
+    {
+     "name": "flexion",
+     "range": [
+      -2,
+      150
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "heel toward buttock",
+     "negative": "",
+     "source": "ENGINE-PROPOSAL 2a table (0 to 150); -2 = tolerance (est.)"
+    }
+   ]
+  },
+  "ankle": {
+   "parent": "knee",
+   "type": "hinge",
+   "sides": [
+    "L",
+    "R"
+   ],
+   "lock_default": false,
+   "about": "shoe on the ankle pivot. No toe joint: the shoe is one block (proposal 2a \"Foot\"). Toe = a contact landmark (toe_L / toe_R) in each skeleton.",
+   "axes": [
+    {
+     "name": "dorsiflexion_plantarflexion",
+     "range": [
+      -50,
+      20
+     ],
+     "rest": 0,
+     "unit": "deg",
+     "positive": "dorsiflexion (toes up)",
+     "negative": "plantarflexion (toes down)",
+     "source": "ENGINE-PROPOSAL 2a table (20 up / 50 down)"
+    }
+   ]
+  }
+ }
+}

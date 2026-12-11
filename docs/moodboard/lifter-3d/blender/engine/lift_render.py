@@ -34,7 +34,7 @@ def make_setter(poses, gtype):
             M, _ = checks.place_bar(Rk['fist']['L'], Rk['fist']['R']); g = st['gear'][gtype]; g.matrix_basis = mat(M); g.hide_render = g.hide_viewport = False
         else:
             for s in 'LR':
-                g = st['gear']['db_' + s]; g.matrix_basis = mat(Rk['parts']['hand_' + s] @ fk.trans(sk['J']['wrist_' + s] + checks.GRIPS[s])); g.hide_render = g.hide_viewport = False
+                g = st['gear']['db_' + s]; g.matrix_basis = mat(Rk['hand_frame'][s] @ fk.trans(sk['J']['wrist_' + s] + checks.GRIPS[s])); g.hide_render = g.hide_viewport = False
         bpy.context.view_layer.update()
     return setter
 for key in keys:

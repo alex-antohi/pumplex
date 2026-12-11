@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Press balance: where the bar travels</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>table{border-collapse:collapse;font-size:13px}td,th{padding:3px 10px;border-bottom:1px solid #d6cce6;text-align:left}td.ok{color:#2a8a4a}td.bad{color:#c0302a}details.lf{margin:8px 0}.fam{font-size:13px;color:#6a5d8a;margin:4px 0}body{margin:0;background:#e8e0f0;font:15px system-ui,sans-serif;color:#2a2438;padding:16px 24px;max-width:1200px;margin:auto}h1{font-size:22px}h2{margin:4px 0}h4{margin:4px 0;font-size:13px;text-transform:uppercase;color:#6a5d8a}
+#bar{position:sticky;top:0;background:#e8e0f0;padding:8px 0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap}button{font:inherit;padding:6px 14px;border-radius:8px;border:0;background:#4a3d6a;color:#fff;cursor:pointer}button.off{background:#b9aed0}
+.card{background:#f6f2fa;border-radius:12px;padding:12px 16px;margin:14px 0}.pair{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:300px;text-align:center}figure img{width:100%;max-width:520px;image-rendering:pixelated;background:#fff;border-radius:8px}
+figcaption{font-size:12px;color:#6a5d8a}.lines{display:flex;gap:24px;flex-wrap:wrap}ul{margin:2px 0;padding-left:0;list-style:none}li{padding:1px 0}li.ok b{color:#2a8a4a}li.bad b{color:#c0302a}.vars{margin:4px 0}pre{background:#fff;padding:8px;border-radius:8px;font-size:11px;overflow:auto;max-height:340px}pre.file{font-size:13px;max-height:none;text-align:left}.nl{font-size:13px}
+.sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.sw b{min-width:150px;font-size:13px;color:#4a3d6a}#stage{display:flex;justify-content:center;margin:12px 0}#stage figure{position:relative;margin:0;flex:0 1 560px}#stage img{width:100%;display:block}
+#ln{position:absolute;top:0;bottom:0;left:53.13%;width:0;border-left:2px dashed #d0402a;pointer-events:none}
+.mark{display:flex;gap:8px;align-items:center;margin:8px 0}.mark button.pass.on{background:#2a8a4a}.mark button.fail.on{background:#c0302a}.mark button.pass,.mark button.fail{background:#b9aed0}textarea{width:100%;min-height:60px;font:inherit;border-radius:8px;border:1px solid #d6cce6;padding:6px;box-sizing:border-box}
+input[type=range]{width:min(420px,60vw)}</style></head><body>
+<h1>The barbell press, side view: where does the bar go?</h1>
+<p>The red dashed line is the middle of the foot. Today the bar swings far past it. Pick how strictly the bar must stay over the line, and how the body gives way to let it. Mark each version PASS or FAIL and write what you see (for example: does it look like a lunge?); the marks stay in this browser.</p>
+<div id="bar">
+<div class="sw"><b>HOW STRICT</b><button class="st" data-s="today">TODAY</button><button class="st off" data-s="half">HALF</button><button class="st off" data-s="close">CLOSE</button><button class="st off" data-s="strict">ON THE LINE</button></div>
+<div class="sw" id="bodyRow" hidden><b>BODY GIVES WAY BY</b><button class="bd" data-b="spine">BACK LEANS</button><button class="bd off" data-b="plank">STRAIGHT LEAN</button><button class="bd off" data-b="banana">BACK BENDS</button></div>
+<div class="sw"><b>LINE</b><button class="ls" data-l="1">SHOW</button><button class="ls off" data-l="0">HIDE</button></div>
+<div class="sw"><b>PLAY</b><button id="pp">PAUSE</button><label><input type="checkbox" id="slow"> SLOW</label><input type="range" id="fr" min="0" max="23" value="0"></div>
+</div>
+<div id="stage"><figure><img alt=""><div id="ln"></div></figure></div>
+<h2 id="vt"></h2>
+<div class="card" id="markbox"><div class="mark"><b>This version</b><button class="pass" data-m="PASS">PASS</button><button class="fail" data-m="FAIL">FAIL</button></div><textarea id="note" placeholder="what you see"></textarea></div>
+<script>
+const NAMES={"today":"Today: the bar swings far in front of the foot and behind it","half":"The bar is pulled half way back toward the line","close":"The bar stays close to the line","spine":"Bar stays on the line, the back leans","plank":"Bar stays on the line, the whole body leans as one straight piece","banana":"Bar stays on the line, the back bends a lot"},DIR={"today":"bar_more_M04","half":"bal_half_M04","close":"bal_close_M04","spine":"bal_spine_M04","plank":"bal_plank_M04","banana":"bal_banana_M04"};
+let st='today',bd='spine',line=1,frame=0,playing=true,acc=0,last=0;
+const pad=n=>String(n).padStart(2,'0'),$=id=>document.getElementById(id),vid=()=>st==='strict'?bd:st;
+function show(){$('stage').querySelector('img').src='frames_look/'+DIR[vid()]+'/f'+pad(frame)+'_090.png';$('ln').style.display=line?'block':'none';$('fr').value=frame;$('bodyRow').hidden=st!=='strict';}
+function mk(){const k='press_balance:'+vid(),d=JSON.parse(localStorage.getItem(k)||'{}');$('vt').textContent=NAMES[vid()];$('note').value=d.note||'';document.querySelectorAll('.mark button').forEach(b=>b.classList.toggle('on',d.mark===b.dataset.m));}
+function save(m){const k='press_balance:'+vid(),d=JSON.parse(localStorage.getItem(k)||'{}');if(m!==undefined)d.mark=d.mark===m?undefined:m;d.note=$('note').value;localStorage.setItem(k,JSON.stringify(d));mk();}
+function sel(cls,attr,val){document.querySelectorAll('.'+cls).forEach(x=>x.classList.toggle('off',x.dataset[attr]!==val));}
+document.querySelectorAll('.st').forEach(b=>b.onclick=()=>{st=b.dataset.s;sel('st','s',st);mk();show();});
+document.querySelectorAll('.bd').forEach(b=>b.onclick=()=>{bd=b.dataset.b;sel('bd','b',bd);mk();show();});
+document.querySelectorAll('.ls').forEach(b=>b.onclick=()=>{line=+b.dataset.l;sel('ls','l',String(line));show();});
+$('pp').onclick=e=>{playing=!playing;e.target.textContent=playing?'PAUSE':'PLAY';};
+$('fr').oninput=e=>{playing=false;$('pp').textContent='PLAY';frame=+e.target.value;show();};
+document.querySelectorAll('.mark button').forEach(b=>b.onclick=()=>save(b.dataset.m));$('note').oninput=()=>save();
+function tick(t){const step=$('slow').checked?160:50;if(playing){acc+=t-last;while(acc>step){acc-=step;frame=(frame+1)%24;show();}}last=t;requestAnimationFrame(tick);}
+mk();show();requestAnimationFrame(tick);
+</script></body></html>

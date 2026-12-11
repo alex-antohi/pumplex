@@ -16,8 +16,7 @@
     1,
     8,
     0
-   ],
-   "yield": "gear"
+   ]
   },
   "by_implement": {
    "bar": {
@@ -83,8 +82,7 @@
      "hand": "shoulder",
      "up": -0.03
     }
-   },
-   "yield": "both"
+   }
   }
  },
  "press_load": {
@@ -123,24 +121,14 @@
      1,
      0
     ]
-   ],
-   "yield": "body",
-   "contacts": [
-    {
-     "part": "chest",
-     "from": 0,
-     "to": 0.3
-    }
    ]
   },
   "by_implement": {
    "bar": {
     "handle": "bar_axis",
     "solver": "path",
-    "route": {"start_fwd": 0.05, "start_up": 0.1, "gap": 1.5, "corner": 7.0, "lock_behind": 3.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "why": "lockout recipe (DIAGNOSIS 7): bar 3 px behind the shoulder joint, blades back 3 px from u 0.6, head 8 deg forward from u 0.8"},
+    "route": {"start_fwd": 0.05, "start_up": 0.1, "lock_behind": 4.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "why": "lockout recipe (DIAGNOSIS 7): bar 3 px behind the shoulder joint, blades back 3 px from u 0.6, head 8 deg forward from u 0.8"},
     "head": [[0, 0], [1, 0]],
-    "path_solver": {"samples": 41, "retime": true, "ease": 0.25, "retime_turn": 18.0, "retime_fist": 8.0, "retime_passes": 1, "nphi": 72, "wrist_lim": [12, 30], "e_min": 8.0, "hangs": [0.0, 0.15], "w_lim": 40000.0, "excess_free": 2.0, "w_soft": 1000.0, "w_margin": 20.0, "w_step": 1.0, "rot_lim": [-90, 90], "twist_range": [-80, 5], "margin_deg": 3.0, "w_turn": 1.5, "turn_unit": 6.0, "jump_deg": 12.0, "w_jump": 30.0,
-                    "cost": {"side_deg": 3.5, "front_deg": 10.0, "front_span": 12.0, "under_w": 30.0, "twist_mid": -20.0, "twist_w": 0.02, "wrist_w": 0.5}},
     "path": [
      {
       "u": 0,
@@ -190,9 +178,7 @@
    "dumbbell": {
     "handle": "bar_axis",
     "solver": "path",
-    "route": {"start_fwd": 0.095, "start_up": 0.12, "gap": 1.5, "corner": 7.0, "lock_behind": 3.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "inner_reach": 17.8, "x": [[0, 0.58], [0.35, 0.62], [0.6, 0.57], [0.82, 0.55], [1, 0.54]], "why": "same recipe as the bar; x = the dumbbell own hand spacing (out, then in), kept from its old waypoints"},
-    "path_solver": {"samples": 41, "retime": true, "ease": 0.25, "retime_turn": 18.0, "retime_fist": 8.0, "retime_passes": 1, "nphi": 72, "wrist_lim": [12, 30], "e_min": 8.0, "hangs": [0.0, 0.15], "w_lim": 40000.0, "excess_free": 2.0, "w_soft": 1000.0, "w_margin": 20.0, "w_step": 1.0, "rot_lim": [-90, 90], "twist_range": [-80, 5], "margin_deg": 3.0, "w_turn": 1.5, "turn_unit": 6.0, "jump_deg": 12.0, "w_jump": 30.0,
-                    "cost": {"side_deg": 3.5, "front_deg": 10.0, "front_span": 12.0, "under_w": 30.0, "twist_mid": -20.0, "twist_w": 0.02, "wrist_w": 0.5}},
+    "route": {"start_fwd": 0.095, "start_up": 0.12, "lock_behind": 4.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "inner_reach": 17.8, "x": [[0, 0.58], [0.35, 0.62], [0.6, 0.57], [0.82, 0.55], [1, 0.54]], "why": "same recipe as the bar; x = the dumbbell own hand spacing (out, then in), kept from its old waypoints"},
     "path": [
      {
       "u": 0,
@@ -293,7 +279,6 @@
     }
    ],
    "handle": "bar_axis",
-   "yield": "gear",
    "wrist_open": [
     55,
     30
@@ -336,19 +321,132 @@
      "y_front": 0.1,
      "axes": "xy"
     }
-   ],
-   "yield": "gear"
+   ]
   }
  },
- "_load_share": {
-  "bar": 0.35,
-  "bar_short": 0.2,
-  "dumbbell": 0.15,
-  "_about": "share of the body mass added at the hands, est.; dumbbell = each hand"
+ "_standing": {
+  "knee": 10.0, "knee_min": 5.0, "knee_max": 15.0, "k0": 0.25, "band": 0.2, "hip": 0.7, "thoracic_cap": 6.0, "lumbar_cap": 2.0, "ankle_cap": 3.0, "margin": 6.0, "smooth_passes": 2, "hip_travel_max": 0.5,
+  "_about": "round 4c: the general rules of a standing lift (no family numbers; a lift file gives gear, hand path and load_share only). R1 knees soft, never locked. R2 the support point P = s x load + (1 - s) x centre of mass stays over the foot (s = how much the load is carried ON the skeleton: 0 while it hangs below the shoulder joint, 1 once it is band arm lengths above it); strictness g = k / (k + k0) with k = the load share. R3 hips are the main hinge (hip share), ankles the rest. R4 the spine is braced: it leans back only for clearance (load carried but held in front of the shoulder joint because head or chest is beside it), upper back first, never forward. R5 the lower body moves less than the upper body: the order of R4 and R3, and a check.",
+  "why": {
+   "knee": "unlocked, not bent: 5 to 15 deg; above 15 a press becomes a push press. Coaching rule, not a measurement.",
+   "k0": "g = k / (k + k0): 0.67 for a bar press at half body weight (a real bar path wanders a few cm), 0.55 to 0.58 for curls, 0.39 for a light raise, 0.80 for a shrug at body weight. A heavier load is held closer.",
+   "band": "0.2 arm lengths: at the press bottom the bar is 0.23 arm above the shoulder joint (carried on the shoulders); the top fist of a curl stays below it (hanging from the arms).",
+   "hip": "a standing lifter sways from the hips first; the ankles take the rest.",
+   "thoracic_cap": "chest up, ribs down: the upper back extends a little (6 deg), the lower back is braced (lumbar_cap 2 deg).",
+   "margin": "px over the head top over which the clearance fades: a bar above the head needs no layback.",
+   "ankle_cap": "the leg lean the ankles give is soft-capped at 3 deg."
+  }
  },
+ "_path_solver": {"samples": 41, "retime": true, "ease": 0.25, "retime_turn": 18.0, "retime_fist": 8.0, "retime_passes": 1, "nphi": 72, "wrist_lim": [12, 30], "e_min": 8.0, "hangs": [0.0, 0.15], "w_lim": 40000.0, "excess_free": 2.0, "w_soft": 1000.0, "w_margin": 20.0, "w_step": 1.0, "rot_lim": [-90, 90], "twist_range": [-80, 5], "margin_deg": 3.0, "w_turn": 1.5, "turn_unit": 6.0, "jump_deg": 12.0, "w_jump": 30.0,
+                  "cost": {"side_deg": 3.5, "front_deg": 10.0, "front_span": 12.0, "under_w": 30.0, "twist_mid": -20.0, "twist_w": 0.02, "wrist_w": 0.5}},
+ "_clearance": {"gap": 1.5, "corner": 7.0, "why": "the same for any gear passing the head: the bar or dumbbell never closer than gap px to the face (plus its own radius), the round corner over the brow has radius corner px. General clearance constants (round 4c), no longer repeated in every route."},
  "_balance": {
   "margin_of_foot_length": 0.15,
-  "_about": "COM (body voxel weights + load) seen from above must stay inside the feet footprint, minus this share of the foot length at toe and heel. Checked, not yet corrected by the solver."
+  "zone_toe": 0.35, "zone_heel": 0.25, "soft_px": 2.0, "limit_deg": 6.0, "iters": 3, "step_deg": 0.9,
+  "why": "step 11: the whole body leans about the ankle line (shoes flat) so the centre of mass (body + load) stays in a comfort zone of the foot: toe + zone_toe .. heel - zone_heel of the foot length, soft edge soft_px, at most limit_deg. A zone, not the standing value: it asks no lean for a shrug bar and only about 3 deg for the front raise. The hard zone (margin_of_foot_length) is still the check.",
+  "_about": "COM (body voxel weights + load) seen from above must stay inside the feet footprint, minus margin_of_foot_length of the foot length at toe and heel (check). Corrected by solve.apply_balance."
  },
- "_tempo_about": "24 frames per rep. Each phase (up, down) is a trapezoid: short ease-in, constant speed, short ease-out. Down is longer than up (controlled lowering). A hold only where the lift has one: curl/raise top squeeze 1, press lockout 1, shrug top 2, row none. [rest, up, hold, down, tail] in relative lengths."
+ "_tempo_about": "24 frames per rep. Each phase (up, down) is a trapezoid: short ease-in, constant speed, short ease-out. Down is longer than up (controlled lowering). A hold only where the lift has one: curl/raise top squeeze 1, press lockout 1, shrug top 2, row none. [rest, up, hold, down, tail] in relative lengths.",
+ "_arm": {
+  "_about": "round 6 (DIAGNOSIS 'Arm rules'): the numbers of the general hand-path rules H1 to H9 and the timing rules T1 to T6. A lift file says gear, mover, from, to, still; everything below is general. Every number has its why in _why.",
+  "gap": 2,
+  "corner": 7,
+  "e_min": 8,
+  "soft_elbow": 10,
+  "lock_behind": 4,
+  "rise": 6,
+  "prot_over": -3,
+  "head_through": 8,
+  "plane_abd": 25,
+  "elbow_full": 135,
+  "hand_gap": 0.1,
+  "pull_gap": 0.13,
+  "band": 0.2,
+  "wrist_carried": 12,
+  "wrist_hanging": 55,
+  "wrist_dev": 30,
+  "wrist_dev_range": [
+   -20,
+   30
+  ],
+  "hangs": [
+   0,
+   0.15,
+   0.5,
+   1
+  ],
+  "db_rack_x": 0.58,
+  "db_over_x": 0.54,
+  "db_face_x": 0.4,
+  "db_inner": 17.8,
+  "lead_px": 6,
+  "t_turn": 18,
+  "t_fist": 8,
+  "t_load": 0.5,
+  "ecc": 1.6,
+  "hold_from": 0.5,
+  "hold_full": 0.9,
+  "ease": 0.25,
+  "lim_turn": 25,
+  "lim_jump": 0.55,
+  "limit_margin": 1,
+  "plane_tol": 20,
+  "curl_still_tol": 10,
+  "grip_step": 0.025,
+  "grip_row_max": 2.6,
+  "_why": {
+   "gap": "gear never closer than this to the face (px), the same as _clearance",
+   "corner": "the round corner over the brow (px), the same as _clearance",
+   "e_min": "the elbow keeps 8 deg of bend at a lockout (never locked)",
+   "soft_elbow": "a hanging arm is soft: 10 deg",
+   "lock_behind": "overhead key 4 px behind the pulled-back shoulder joint (round 5b: the forearm turned with the hand hides more of the face; 4 keeps face free >= 0.5 at the press lockout)",
+   "rise": "shoulder block rise 6 px (scapulohumeral rhythm, fk.scapulohumeral)",
+   "prot_over": "blades back 3 px over the head",
+   "head_through": "head 8 deg forward while the bar passes over it (round 4c replaces this with the held head: kept for the prototype tests)",
+   "plane_abd": "scapular plane: 25 deg forward of sideways",
+   "elbow_full": "a full elbow bend (joints.json 150, 135 is the usable end of a curl)",
+   "hand_gap": "a bar held in front hangs 0.1 arm in front of the thighs",
+   "pull_gap": "a pull runs 0.13 arm in front of the chest",
+   "band": "load carried (s = 1) when the fist is above the shoulder line by this share of the arm",
+   "wrist_carried": "wrist bend allowed under a carried load (deg)",
+   "wrist_hanging": "wrist bend allowed when the load hangs from the hand (deg)",
+   "wrist_dev": "sideways wrist bend allowed (ulnar side, deg); the true range is -20 radial to +30 ulnar",
+   "hangs": "hand hanging from the bar: table states",
+   "db_rack_x": "dumbbell spacing at the rack in shoulder widths",
+   "db_over_x": "overhead",
+   "db_face_x": "at the face",
+   "db_inner": "inner plate reach beyond the hand (px), keeps the plate off the head",
+   "lead_px": "elbow must lead the fist by this much in a pull",
+   "t_turn": "timing unit: 18 deg of block turn",
+   "t_fist": "timing unit: 8 px of fist travel",
+   "t_load": "slow where it is hardest: time on a step x (1 + t_load x effort x lever)",
+   "ecc": "down is 1.6 times slower than up",
+   "hold_from": "a hold only at a real peak contraction: lever at the top >= 0.5",
+   "hold_full": "2/24 hold from lever 0.9",
+   "ease": "trapezoid ease (rep.trap)",
+   "lim_turn": "step limit: block turn per 1/24 rep",
+   "lim_jump": "speed jump limit",
+   "limit_margin": "stay 1 deg inside every joint limit",
+   "plane_tol": "near the scapular plane = within 20 deg",
+   "curl_still_tol": "the upper arm of a curl stays within 10 deg of still",
+   "grip_step": "scan step of the derived grips in shoulder widths (2.5 %)",
+   "grip_row_max": "the row grip scan runs on to the arm's reach: widest tried (shoulder widths)"
+  }
+ },
+ "_keys": {
+  "_about": "round 6 H1: key positions are fist points from the skeleton, one table for every lift. solve.key_point(sk, L, name, gear, grip, x).",
+  "hang": "arm straight but soft (elbow soft_elbow), gear hand_gap arms in front of the thighs (or radius + gap if more)",
+  "rack": "gear touching the chest, its underside 2 px over the collar",
+  "face": "chin height, gear radius + gap in front of face and chest",
+  "overhead": "lock_behind px behind the pulled-back shoulder joint, as high as the arm reaches with e_min left in the elbow",
+  "lower_chest": "lower-chest height, pull_gap arm in front of the body",
+  "sternum": "sternum height, pull_gap arm in front",
+  "chin": "chin height, hand_gap arm in front",
+  "elbows_level": "H8: the highest bar position on the body front at which the elbow, inside every joint limit and near the scapular plane, sits at shoulder-joint height; if no grip gets there, the highest legal elbow",
+  "shoulder": "curl end = the full bend (elbow_full)",
+  "side": "straight arm level with the shoulder in the scapular plane",
+  "front": "straight arm level with the shoulder straight in front",
+  "y": "straight arm 140 deg up in the scapular plane",
+  "shrugged": "hang with the shoulder block fully up (rise)"
+ }
 }

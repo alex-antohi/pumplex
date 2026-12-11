@@ -1,3 +1,3 @@
-{"id": "raise", "title": "Lateral raise", "family": "arc",
+{"load_share": {"total": 0.16, "why": "2 x 6 kg: today's share is twice too heavy for a straight-arm raise (share of the body mass at the hands, both hands together; step L2)"}, "id": "raise", "title": "Lateral raise", "family": "arc",
  "implement": {"type": "dumbbell", "grip": "neutral"},
  "arc": {"from": {"plane": 26}, "to": {"plane": 20}}}

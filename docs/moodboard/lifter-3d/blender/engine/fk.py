@@ -4,7 +4,7 @@
 #           'scapula_L': {'elevation_depression','protraction_retraction','upward_rotation'}, 'shoulder_L': {'flexion_extension','abduction_adduction','internal_external_rotation'},
 #           'elbow_L': {'flexion'}, 'forearm_twist_L': {'pronation_supination'}, 'wrist_L': {'flexion_extension','radial_ulnar_deviation'},
 #           'hip_L': {...3}, 'knee_L': {'flexion'}, 'ankle_L': {'dorsiflexion_plantarflexion'}, same with _R}.   Missing = 0 (rest). The R side has the SAME values as L for a symmetric pose.
-# Output: fk() -> dict: 'joints' (world position of every joint), 'parts' (4x4: rest world coordinates -> posed world coordinates, per part, L/R as part_L / part_R),
+# Output (round 5 G1: hand_frame = the 4x4 of the hand the solver means, parts['hand_s'] = the hand MESH turned HAND_TURN deg about the forearm at the wrist; palm = the palm normal): fk() -> dict: 'joints' (world position of every joint), 'parts' (4x4: rest world coordinates -> posed world coordinates, per part, L/R as part_L / part_R),
 #         'fist' + 'grip_axis' per hand, 'com' (centre of mass from the voxel weights), 'violations' (joint limits: clamped and listed, never silent), 'pose' (as used).
 # Frame: X right (L = -X), Y back (face -Y), Z up, art px. Every joint matrix has the form M_j = M_parent . T(p) R T(-p): p = the joint's REST position, so a part keeps its
 # rest-pose world coordinates and its transform is just M_j (the same as Blender's matrix_world . inverse(rest matrix)).
@@ -23,6 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 S = np.diag([-1.0, 1.0, 1.0])
 GRIP_OLD = np.array([-1.5, -1.5, -4.5])      # fist centre in the L hand's own frame at rz 0 (gen_moves.py GRIP); R = S . GRIP
 ROLL0 = -90.0                                 # old hand rz at engine twist 0 (thumb forward)
+HAND_TURN = 90.0                              # round 5 G1: the hand MESH (drawn as a neutral hand: palm local +x, thumb edge local -y) is turned this many deg about the forearm axis at the wrist so that its palm is the solver's palm (local +y) and its thumb edge the handle axis (local +x). 0 = the old drawing
+PALM = np.array([0.0, 1.0, 0.0])              # the palm normal of the hand the SOLVER means, in the L hand's own frame (left hand: palm = thumb x fingers); R = S . PALM
 GRIP_AXIS = np.array([1.0, 0.0, 0.0])         # the bar runs along the hand's x axis (points toward the other hand at rest)
 
 # ---------------------------------------------------------------- small matrices
@@ -79,8 +81,8 @@ def scapula_protraction(flexion, reach_from=60.0, max_px=3.0):
     if flexion >= 0: return max_px * min(1.0, max(0.0, flexion - reach_from) / (120.0 - reach_from))
     return -max_px * min(1.0, -flexion / 30.0)
 def forearm_twist_share(total):
-    """the twist is shared: half on the forearm block, half more on the hand (the hand block ends at the full twist, no snapped wrist). Returns (forearm_block, hand_extra)."""
-    return total / 2.0, total / 2.0
+    """the twist is shared: half on the forearm block, half more on the hand (the hand block ends at the full twist, no snapped wrist). Returns (forearm_block, hand_extra). Round 5 G3 (default now): the forearm block turns the SAME way as the hand (the old sign turned it against the hand): rot_axis(bone, -half) below, so half = -total/2."""
+    return -total / 2.0, -total / 2.0
 def carrying_angle(sk):
     """the elbow carrying angle is a CONSTANT of the body, not an axis. In these skeletons it is in the rest geometry (the elbow sits 0.5 px outside the shoulder-wrist line):
     returns (deg of the rest geometry, textbook deg from joints.json for this sex). fk() uses the rest geometry unless carrying='textbook' (adds the difference as a fixed turn at the elbow)."""
@@ -137,7 +139,7 @@ def fk(sk, pose, limits='clamp', carrying='skeleton'):
     W['pelvis'] = M['pelvis'] @ np.append(J['pelvis'], 1)
     W['j_belt'] = M['pelvis'] @ np.append(J['j_belt'], 1); W['j_chest'] = M['j_belt'] @ np.append(J['j_chest'], 1); W['neck'] = M['j_chest'] @ np.append(J['neck'], 1)
     W['head_top'] = M['neck'] @ np.append(LM['head_top'], 1)
-    fist = {}; axis = {}; parts = {}
+    fist = {}; axis = {}; parts = {}; hand_frame = {}; palm = {}
     for s in 'LR':
         cj = (lambda R: R) if s == 'L' else (lambda R: S @ R @ S)          # L-convention rotation -> this side
         sg = np.eye(3) if s == 'L' else S                                    # world vector -> L-convention vector
@@ -165,11 +167,13 @@ def fk(sk, pose, limits='clamp', carrying='skeleton'):
         M[kn] = M[hp] @ piv(cj(rx(g(kn, 'flexion'))), J[kn])
         M[an] = M[kn] @ piv(cj(rx(-g(an, 'dorsiflexion_plantarflexion'))), J[an])
         W[hp] = M['pelvis'] @ np.append(J[hp], 1); W[kn] = M[hp] @ np.append(J[kn], 1); W[an] = M[kn] @ np.append(J[an], 1); W['toe_' + s] = M[an] @ np.append(LM['toe_' + s], 1)
-        parts.update({'shoulder_cap_' + s: M[sc], 'upper_arm_' + s: M[sh], 'forearm_' + s: M[ft], 'hand_' + s: M[wr], 'thigh_' + s: M[hp], 'shin_' + s: M[kn], 'shoe_' + s: M[an]})
+        hand_frame[s] = M[wr]; palm[s] = M[wr][:3, :3] @ (PALM if s == 'L' else S @ PALM)         # the hand the SOLVER means (gear, grip) ...
+        Mh = M[wr] @ piv(cj(rz(dr(HAND_TURN))), J[wr]) if HAND_TURN else M[wr]                        # ... and the hand MESH, turned to match it (G1)
+        parts.update({'shoulder_cap_' + s: M[sc], 'upper_arm_' + s: M[sh], 'forearm_' + s: M[ft], 'hand_' + s: Mh, 'thigh_' + s: M[hp], 'shin_' + s: M[kn], 'shoe_' + s: M[an]})
     parts.update({'head': M['neck'], 'chest': M['j_chest'], 'belly': M['j_belt'], 'pelvis': M['pelvis']})
     wt = sk['part_weight']; cen = sk['part_centre']; tot = sum(wt.values())
     com = sum(wt[k] * (parts[k] @ np.append(cen[k], 1))[:3] for k in wt) / tot
-    return {'joints': {k: v[:3] for k, v in W.items()}, 'parts': parts, 'fist': fist, 'grip_axis': axis, 'com': com, 'violations': viol, 'pose': pose}
+    return {'joints': {k: v[:3] for k, v in W.items()}, 'parts': parts, 'fist': fist, 'grip_axis': axis, 'hand_frame': hand_frame, 'palm': palm, 'com': com, 'violations': viol, 'pose': pose}
 
 def fk_arm(sk, pose, s='L'):
     """the same numbers as fk() for ONE arm only (no legs, no parts, no centre of mass, no limit handling): 'fist', 'grip_axis' and the joints shoulder / elbow / wrist of side s. The solver's inner loop (about 5x faster)."""
