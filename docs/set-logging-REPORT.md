@@ -14,7 +14,7 @@ Date: 11 Dec 2026. Branch: `claude/set-logging-b264c3` (not pushed, no PR, `main
 
 | Ticket | Change | Code |
 |---|---|---|
-| 01 | The tap zone is the object's hit box plus 12 art px on each side, inside the scene, never over the lifter. On Rustbelt it goes from 44 × 60 dp to about 92 × 84 dp. | `hitZone` in `lib/views/area_scene.dart` |
+| 01 | The tap zone is the object's hit box plus 12 art px on each side, inside the scene, never over the lifter. On Rustbelt it goes from 44 × 60 dp to 92 × 106 dp (at scale 2). | `hitZone` in `lib/views/area_scene.dart` |
 | 02 | The object sinks 1 art px while a finger is down (at once, also with reduced motion). | `_down` and a `Listener` in `AreaScene` |
 | 03 | Haptics: a normal set medium, the first set of a session and a critical set heavy (D94), past the cap a selection click, an undo light. The critical haptic moved from `main.dart` into `setHaptic`, so a set gives one haptic. | `setHaptic`, `playSetHaptic`; `_hit`, `_undo` in `lib/views/workout.dart` |
 | 04 | An undo (the hold or the UNDO plate) shows a grey −1 SET (RO: −1 SERIE) for 0.8 s. An undo at 0 sets does nothing. | `undoRun`, `undoText` in `AreaScene`; key `workout.minusOne` |
