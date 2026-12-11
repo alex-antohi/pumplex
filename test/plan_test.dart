@@ -226,13 +226,25 @@ void main() {
       }
     });
 
+    test('D168: a rebuild at Sweat keeps the first 2 moves of each day', () {
+      for (final c in classes) {
+        final fits = fitsClass(c);
+        final sweat = difficultyIndex('sweat');
+        final first = buildPlan(classId: c, difficulty: sweat, fits: fits, focus: {'arms'});
+        final again = buildPlan(classId: c, difficulty: sweat, fits: fits, focus: {'arms'}, previous: first);
+        for (final (i, day) in again.indexed) {
+          expect(day.exercises!.take(2), first[i].exercises!.take(2), reason: '$c day $i');
+        }
+      }
+    });
+
     test('rebuild with previous changes something and keeps the first K moves of each day', () {
       for (final c in ['scrapper', 'bruiser', 'paladin']) {
         for (var d = 0; d < 6; d++) {
           final fits = fitsClass(c);
           final first = buildPlan(classId: c, difficulty: d, fits: fits, focus: {'arms'});
           final again = buildPlan(classId: c, difficulty: d, fits: fits, focus: {'arms'}, previous: first);
-          final k = d <= 2 ? 1 : 2;
+          final k = d < 2 ? 1 : 2;
           for (final (i, day) in again.indexed) {
             expect(day.exercises!.take(k), first[i].exercises!.take(k), reason: '$c $d day $i');
             expect(day.exercises!.length, first[i].exercises!.length, reason: '$c $d day $i');

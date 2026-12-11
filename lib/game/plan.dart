@@ -268,7 +268,7 @@ const planWholeBodyWords = ['jump', 'carry', 'cardio'];
 /// the day yet); with more parts than days the parts take turns.
 /// [previous] (the plan of the same answers): the moves after the first K
 /// of each day are swapped for a less common move where one is left; K is
-/// 1 up to Sweat's index 2, else 2. Deterministic.
+/// 1 at Sofa and Warm-up, 2 from Sweat (index 2) on (D168). Deterministic.
 List<PlanDay> buildPlan(
     {required String classId,
     required int difficulty,
@@ -276,7 +276,7 @@ List<PlanDay> buildPlan(
     Set<String> focus = const {},
     List<PlanDay>? previous}) {
   final kinds = cycleKinds(classId, difficulty);
-  final keep = difficulty <= 2 ? 1 : 2;
+  final keep = difficulty < 2 ? 1 : 2;
   final cat = exerciseCatalog;
   final parts = [
     for (final b in bodyParts) if (focus.contains(b.id)) b.id,
