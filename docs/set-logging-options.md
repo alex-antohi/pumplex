@@ -9,7 +9,7 @@ Today a set is one tap on the world object (D48). A hold takes one back (D17). T
 It is fast, but:
 
 - **Easy to miss.** The tap area is the object's hit box, 48 dp at least. On Rustbelt the box is 22 × 30 art px (44 × 60 dp at scale 2). On Frostbite it is 28 × 25 art px. A sweaty thumb at arm's length misses it.
-- **Feels thin.** Every set gives the same light haptic. D94 asks for the heavy haptic on a critical set; the code does not do it yet. The finger gets no answer while it is still down.
+- **Feels thin.** A normal set gives only the light haptic (a critical set adds the heavy one, D94). The finger gets no answer while it is still down.
 - **Undo is silent.** An undo removes a mark, with no other sign. The lifter does not know for sure that it worked.
 
 ## 1. Self-grill: the 10 hardest questions
@@ -25,7 +25,7 @@ It is fast, but:
 | 5 | Can the hold mean something else (for example "hold to lift")? | No. D17: a long press takes the last set back. D155 and D164 kept undo on the world and the plate. | A |
 | 6 | Can a set show a rest timer or a session clock? | No. D7: no running clock. A rest timer is a clock. | A |
 | 7 | Can the undo show a short sign (−1 SET)? | Yes. No decision says undo is silent; only a code comment does. D95 is about the set burst. The text is plain, not a joke (no remark lines, D134, D135). | A |
-| 8 | What haptic does a set give? | D94 fixes the heavy haptic for a critical set. Nothing fixes the normal set. The agent picks: normal set medium, first set of the session and critical heavy, undo light (a different feel). | A |
+| 8 | What haptic does a set give? | D94 fixes the heavy haptic for a critical set. Nothing fixes the normal set (today: light). The agent picks: normal set medium, first set of the session and critical heavy, undo light (a different feel). | A |
 | 9 | Should the lifter animate the real move (bench press, squat)? | It fits the RPG, but it needs a sprite per move pattern. Pixel art belongs to the design team (D18, section 3). | **O** |
 | 10 | Should a swipe on the object (a "lift" gesture) log a set? | It feels more physical, but a swipe on the world fights the sideways carousel rules (D66) and is harder with one sweaty hand than a tap. Not now. | **O** (if wanted) |
 
@@ -52,7 +52,7 @@ It is fast, but:
 - The object sinks one art pixel while the finger is down: the press is felt before the release.
 - Haptics: a normal set is medium, the first set of a session and a critical set are heavy (D94), an undo is light.
 - An undo shows a short grey "−1 SET" over the object, like the set burst.
-- Decisions touched: none changed. It builds D94 (heavy haptic) and goes beyond the D100 minimum.
+- Decisions touched: none changed. It keeps D94 (heavy haptic on a critical set) and goes beyond the D100 minimum.
 - Risk: low. A larger zone can take a tap meant for the scene's empty floor; the floor has no other action.
 - Effort: about 1 day, 4 small tickets.
 
