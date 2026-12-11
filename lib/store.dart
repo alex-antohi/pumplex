@@ -2072,6 +2072,12 @@ class LogStore extends ChangeNotifier {
       for (final b in data[_bodyKey] as List? ?? const []) {
         BodyChange.fromJson(Map<String, dynamic>.from(b as Map));
       }
+      // The forged moves as _load reads them: a broken one stops the load here.
+      if (data[forgedKey] case final List l) {
+        for (final j in l) {
+          if (j is Map && j['id'] is String) ForgedMove.fromJson(Map<String, dynamic>.from(j));
+        }
+      }
       out = {
         if (p is Map) _profileKey: jsonEncode(p),
         _bodyKey: jsonEncode(data[_bodyKey] ?? const []),
