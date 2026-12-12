@@ -36,3 +36,4 @@ Status: done (12 Dec 2026, branch claude/sweet-gates-c8316a). Needs owner: no. S
 - Large fonts: the card's numbers clamp at 1.3x; the title row shrinks to 20 dp so the box and one line of rows always show.
 - The Romanian labels: DATA TRECUTĂ, RECORD. The owner may change them.
 - For tickets 05/06: the mockup's slider and dials need 142 dp; the steppers now take 94 dp. With the world as it is, the card would lose about 48 dp more. One option is the D163 fallback (signs over the scene) or a cut top of the scene; that is an owner choice.
+- Review (medium): fixed the rows box scroll (a scroll by hand now stays until the rows change) and the muted look of carried values (D84) in done rows. Left open: the card scans the past sessions a few times per build (fine now, cache it if it gets slow); BEST counts legacy (old-app) days, LAST TIME does not; the D79/D116 changes are notes on D235, not a new D number (the next free numbers may be in use by the other tickets).

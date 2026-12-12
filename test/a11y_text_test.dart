@@ -122,12 +122,13 @@ void main() {
     expect(d.isLight, isFalse);
   });
 
-  testWidgets('set rows (D235): a done row is night ink on lime, a ghost row soft ink on the panel, readable in both themes', (t) async {
+  testWidgets('set rows (D235): a done row is night ink on lime (softer when carried), a ghost row soft ink on the panel, readable in both themes', (t) async {
     final store = await _store(setUp: true);
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
     addCard(store, id);
     store.setNextSetLog(id, kg: 60, reps: 8);
     logSet(store, id);
+    logSet(store, id); // carried, not typed
     for (final theme in [Brightness.dark, Brightness.light]) {
       await t.pumpWidget(MaterialApp(
         theme: pumplexTheme(theme),
@@ -136,9 +137,11 @@ void main() {
       await t.pump(const Duration(seconds: 1)); // the theme change animates
       final p = theme == Brightness.dark ? Pal.dark : Pal.light;
       Color ink(int i) => t.widget<Text>(find.byKey(ValueKey('set-row-kg-$i'))).style!.color!;
-      expect(ink(0), p.on, reason: '$theme: done');
+      expect(ink(0), p.on, reason: '$theme: done, typed');
       expect(contrastRatio(p.on, p.lime), greaterThanOrEqualTo(4.5));
-      expect(ink(1), p.inkSoft, reason: '$theme: ghost');
+      expect(ink(1), p.onSoft, reason: '$theme: done, carried (D84)');
+      expect(contrastRatio(Color.alphaBlend(p.onSoft, p.lime), p.lime), greaterThanOrEqualTo(4.5));
+      expect(ink(2), p.inkSoft, reason: '$theme: ghost');
       final bg = Color.alphaBlend(p.ink.withValues(alpha: 0.05), p.panel);
       expect(contrastRatio(Color.alphaBlend(p.inkSoft, bg), bg), greaterThanOrEqualTo(4.5), reason: '$theme');
     }

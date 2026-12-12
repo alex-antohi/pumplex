@@ -59,6 +59,9 @@ class _SetRowsBoxState extends State<SetRowsBox> {
   /// A row ONE MORE SET just added: shown once, then the edited row again.
   int? _added;
 
+  /// The rows and the edited row at the last follow.
+  Object? _seen;
+
   @override
   void didUpdateWidget(SetRowsBox old) {
     super.didUpdateWidget(old);
@@ -108,9 +111,15 @@ class _SetRowsBoxState extends State<SetRowsBox> {
       ),
       child: LayoutBuilder(
         builder: (context, box) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _follow(box.maxHeight);
-          });
+          // Follow only when the rows or the edited row change: a scroll by
+          // hand stays until then.
+          final seen = (widget.edit, widget.rows.length, widget.rows.where((r) => r.done).length, box.maxHeight);
+          if (seen != _seen || _added != null) {
+            _seen = seen;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _follow(box.maxHeight);
+            });
+          }
           return SingleChildScrollView(
             controller: _scroll,
             physics: const ClampingScrollPhysics(),
@@ -139,7 +148,9 @@ class _SetRowsBoxState extends State<SetRowsBox> {
   Widget _cell(BuildContext context, Pal p, int i) {
     final r = widget.rows[i];
     final edited = widget.edit == i;
-    final fg = r.done ? p.on : p.inkSoft;
+    // A done set with carried values (not typed) is muted, as the strip
+    // shows it (D84); typed values and ghost rows as they are.
+    final fg = r.done ? (r.log.kgTyped || r.log.repsTyped || r.log.isEmpty ? p.on : p.onSoft) : p.inkSoft;
     final num = display(13, r.done ? p.lime : p.inkSoft);
     final val = mono(12, fg).copyWith(height: 1);
     final reps = r.log.reps == null ? '—' : '${r.log.reps}';
