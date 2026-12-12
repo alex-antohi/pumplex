@@ -100,7 +100,9 @@ class _LogStripState extends State<LogStrip> {
             Row(
               children: [
                 // Ticket 06 (D237): two weight dials in place of the kg stepper.
+                // They take 3/5 of the width: two 61 dp dials and the total.
                 Expanded(
+                  flex: 3,
                   child: WeightDials(
                     kg: l.kg,
                     typed: l.kgTyped,
@@ -114,6 +116,7 @@ class _LogStripState extends State<LogStrip> {
                   ),
                 ),
                 Expanded(
+                  flex: 2, // ticket 06: 2/5 of the width (the dials take 3/5)
                   child: _Stepper(
                     id: 'reps',
                     value: '${l.reps ?? '—'}',

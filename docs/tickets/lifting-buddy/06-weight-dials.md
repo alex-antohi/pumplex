@@ -20,12 +20,12 @@ Status: done (12 Dec 2026, branch lifting-buddy-06). Needs owner: answered (a ta
 
 ## Notes (done)
 
-- `lib/views/weight_dials.dart`: `WeightDials` (keys `dial-big`, `dial-fine`, `log-kg-value` on the total, `log-kg-last`). Dials are 52 dp with a 10 / 2.5 label. The left hand points at the tens (16 notches, it goes round, no wall at 150 kg). The right hand points at 0 / 2.5 / 5 / 7.5.
+- `lib/views/weight_dials.dart`: `WeightDials` (keys `dial-big`, `dial-fine`, `log-kg-value` on the total, `log-kg-last`). Dials are 61 dp with a 10 / 2.5 label (owner feedback, 12 Dec: about 17 % over the first 52 dp; the screen got crowded). The weight part takes 3/5 of the strip's width and the reps part 2/5, so the total keeps at least 60 dp between the dials. The strip stays 94 dp high. Ticket 08 moves the dialogue bar to the bottom and takes the LAST TIME / ALL-TIME BEST box off the card; 06 does not move them. The left hand points at the tens (16 notches, it goes round, no wall at 150 kg). The right hand points at 0 / 2.5 / 5 / 7.5.
 - `lib/views/set_log.dart`: the first `Expanded` of the strip row is now `WeightDials` (it was the kg `_Stepper`). The strip keeps its 94 dp height, so the card loses no room.
 - `lib/store.dart`: `carryToNext` (see the choice on DONE below).
 - i18n: `log.last` (LAST {kg} / ULTIMA {kg}), `log.dialBig`, `log.dialFine` (screen-reader labels).
-- Tests: `test/weight_dials_test.dart` (9). Updated: set_log, card_gestures, card_rows.
-- Phone check (OPPO LRV4L7TSW8T4BECU, 360 x 791 dp, release build with the upload key, `adb install -r`): nothing clipped. Two notches up on the left dial: 52.5 -> 72.5. One up on the right: 72.5 -> 75 (the hand wraps to 0). A tap on a dial: no change. A tap on the total: the keypad with 75. DONE: the new set took the total on screen (55 x 17). Shots in `build/phone/t06_*.png` of the worktree (not in git). The USB link dropped twice; each step waits for the device.
+- Tests: `test/weight_dials_test.dart` (10). Updated: set_log, card_gestures, card_rows.
+- Phone check (OPPO LRV4L7TSW8T4BECU, 360 x 791 dp, release build with the upload key, `adb install -r`): nothing clipped. Two notches up on the left dial: 52.5 -> 72.5. One up on the right: 72.5 -> 75 (the hand wraps to 0). A tap on a dial: no change. A tap on the total: the keypad with 75. DONE: the new set took the total on screen (55 x 17). At 61 dp (second install): the strip fits, nothing clipped, the total reads well (`t06_10_big61.png`). Shots in `build/phone/t06_*.png` of the worktree (not in git). The USB link dropped twice; each step waits for the device.
 
 ## Choices (owner asleep; change any of them)
 
@@ -40,4 +40,5 @@ Status: done (12 Dec 2026, branch lifting-buddy-06). Needs owner: answered (a ta
 
 - Shared file: `lib/views/set_log.dart`. 06 changed: the header comment; an `import 'weight_dials.dart'`; `save()` (it now also calls `store.carryToNext` for the newest set); the first `Expanded` of the strip row (kg); and a new static `_lastKg`. The second `Expanded` (the reps `_Stepper`) and `_Stepper` / `_RepeatButton` are not changed, so 05 can replace them. After the merge, check that the reps slider calls `save(reps: ...)`, so its value reaches the coming set too.
 - If 05 removes `_Stepper` and `_RepeatButton`, nothing in 06 uses them.
+- The strip row's two `Expanded` now have `flex: 3` (weight) and `flex: 2` (reps). Keep 2/5 or more for the reps slider, or give the dials less room.
 - Tests: 06 changed only the kg parts of `set_log_test.dart` and `card_gestures_test.dart` (a `_dial` helper; the kg stepper loops are now dial drags).

@@ -15,7 +15,7 @@ import '../pumplex.dart';
 import 'set_log.dart' show kgText;
 
 /// The size of a dial, in dp.
-const dialSize = 52.0;
+const dialSize = 61.0;
 
 /// How far a finger goes up or down on a dial for one notch, in dp.
 const dialNotchArc = 18.0;

@@ -78,6 +78,18 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
+  testWidgets('the dials are 61 dp (owner: about 17 % over the first 52), the total between them, the strip 94 dp', (t) async {
+    await _open(t);
+    final big = t.getRect(_k('dial-big')), fine = t.getRect(_k('dial-fine')), total = t.getRect(_k('log-kg-value'));
+    expect(big.width, 61);
+    expect(fine.width, 61);
+    expect(total.left, greaterThanOrEqualTo(big.right - 0.5));
+    expect(total.right, lessThanOrEqualTo(fine.left + 0.5));
+    expect(total.width, greaterThanOrEqualTo(60), reason: 'room for "102.5"');
+    expect(t.getSize(_k('log-strip')).height, 94);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('one notch of the left dial adds 10 kg; one back takes 10 off', (t) async {
     final (store, id) = await _open(t);
     final kg0 = _kg(store, id);
