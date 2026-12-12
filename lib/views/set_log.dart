@@ -5,8 +5,9 @@
 // carry over from the set before (muted until touched).
 //
 // - The header names the set the strip edits (no other text, D85).
-// - Steppers: a tap steps 2.5 kg or 1 rep; a hold repeats by 5 (kg and
-//   reps, D85). A tap on a number opens the arcade keypad (digits only).
+// - Weight: two dials (D237, weight_dials.dart); reps: a stepper, a tap
+//   steps 1 rep, a hold repeats by 5 (D85). A tap on a number opens the
+//   arcade keypad (digits only, D101).
 // - The trail: today's sets as pips (weight×reps); a tap edits that set,
 //   a tap on the last goes back to the newest.
 // Log only: weight and reps never change XP.
@@ -21,6 +22,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart' show LifeFx;
+import 'weight_dials.dart';
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -63,9 +65,14 @@ class _LogStripState extends State<LogStrip> {
     final coming = logs.isEmpty;
     final at = LogStrip.editedSet(logs.length, widget.editing);
     final l = coming ? store.nextSetLog(widget.id) : logs[at];
-    void save({double? kg, int? reps}) => coming
-        ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
-        : store.setSetLog(widget.id, at, kg: kg, reps: reps);
+    void save({double? kg, int? reps}) {
+      if (coming) return store.setNextSetLog(widget.id, kg: kg, reps: reps);
+      store.setSetLog(widget.id, at, kg: kg, reps: reps);
+      // Ticket 06 (spec rule 1): DONE logs what the strip shows. A change to
+      // the newest set is the coming set's too; else the coming set would
+      // take the last day's set of its number (D107), not the screen's.
+      if (at == logs.length - 1) store.carryToNext(widget.id, store.setLogs(widget.id)[at]);
+    }
     void setKg(double v) => save(kg: (v.clamp(0, 999) * 2).round() / 2);
     void setReps(int v) => save(reps: v.clamp(0, 999));
     // The value now (a held stepper repeats from the newest value).
@@ -92,13 +99,14 @@ class _LogStripState extends State<LogStrip> {
           children: [
             Row(
               children: [
+                // Ticket 06 (D237): two weight dials in place of the kg stepper.
                 Expanded(
-                  child: _Stepper(
-                    id: 'kg',
-                    value: kgText(l.kg),
-                    unit: t('log.kg'),
+                  child: WeightDials(
+                    kg: l.kg,
                     typed: l.kgTyped,
-                    onStep: (d, hold) => setKg((now().kg ?? 0) + d * (hold ? 5 : 2.5)),
+                    unit: t('log.kg'),
+                    last: t('log.last', {'kg': kgText(_lastKg(store, widget.id, coming ? 0 : at))}),
+                    onTurn: (d) => setKg((now().kg ?? 0) + d), // never below 0: setKg clamps
                     onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
                       final v = parseKg(s);
                       if (v != null) setKg(v);
@@ -124,6 +132,13 @@ class _LogStripState extends State<LogStrip> {
         ),
       ),
     );
+  }
+
+  /// Last time's weight for set [k] (0 = the first): set k of the last day
+  /// of this move, or its last set when that day had fewer (D237); null: none.
+  static double? _lastKg(LogStore store, String id, int k) {
+    final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
+    return log.isEmpty ? null : log[k.clamp(0, log.length - 1)].kg;
   }
 
   Future<void> _type(

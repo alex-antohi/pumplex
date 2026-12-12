@@ -75,7 +75,7 @@ void main() {
 
   for (final withSet in [false, true]) {
     testWidgets(
-        'weight and reps steppers (${withSet ? 'set 1 done, its row shown' : 'coming set'}): a step per tap, 48 x 44 dp box, edge tap works',
+        'weight dials and reps stepper (${withSet ? 'set 1 done, its row shown' : 'coming set'}): a notch per drag, a step per tap, 48 x 44 dp box, edge tap works',
         (t) async {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
@@ -88,23 +88,29 @@ void main() {
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);
       Finder f(String id) => find.byKey(ValueKey(id));
 
-      for (final id in ['log-kg-minus', 'log-kg-plus', 'log-reps-minus', 'log-reps-plus']) {
+      for (final id in ['dial-big', 'dial-fine', 'log-reps-minus', 'log-reps-plus']) {
         final size = t.getSize(f(id));
         expect(size.width, greaterThanOrEqualTo(48), reason: '$id tap box width');
         expect(size.height, greaterThanOrEqualTo(44), reason: '$id tap box height');
       }
 
       final kg0 = now().kg ?? 0, reps0 = now().reps ?? 0;
-      // A tap in the middle.
-      await t.tap(f('log-kg-plus'));
-      await _frames(t, 2);
-      expect(now().kg, kg0 + 2.5, reason: 'kg + steps 2.5');
-      await t.tap(f('log-kg-plus'));
-      await _frames(t, 2);
+      // The weight dials (D237): a drag up of a notch on the fine dial is
+      // 2.5 kg, down takes it off; a tap does nothing.
+      Future<void> notch(String id, int sign) async {
+        await t.dragFrom(t.getCenter(f(id)), Offset(0, -sign * 24.0));
+        await _frames(t, 2);
+      }
+
+      await notch('dial-fine', 1);
+      expect(now().kg, kg0 + 2.5, reason: 'fine dial up: 2.5');
+      await notch('dial-fine', 1);
       expect(now().kg, kg0 + 5);
-      await t.tap(f('log-kg-minus'));
+      await notch('dial-fine', -1);
+      expect(now().kg, kg0 + 2.5, reason: 'fine dial down: 2.5');
+      await t.tap(f('dial-big'));
       await _frames(t, 2);
-      expect(now().kg, kg0 + 2.5, reason: 'kg - steps 2.5');
+      expect(now().kg, kg0 + 2.5, reason: 'a tap on a dial does nothing');
       await t.tap(f('log-reps-plus'));
       await _frames(t, 2);
       expect(now().reps, reps0 + 1, reason: 'reps + steps 1');
@@ -116,8 +122,6 @@ void main() {
       // 7 dp from the sides and 5 dp from the top and bottom of the box).
       for (final topLeft in [true, false]) {
         for (final (id, field) in [
-          ('log-kg-plus', 'kg'),
-          ('log-kg-minus', 'kg'),
           ('log-reps-plus', 'reps'),
           ('log-reps-minus', 'reps'),
         ]) {

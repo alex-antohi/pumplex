@@ -1899,6 +1899,13 @@ class LogStore extends ChangeNotifier {
     return best;
   }
 
+  /// The coming set of [id] starts from [l], carried (muted, D84): the
+  /// strip's edit of the newest set (lifting buddy 06, spec rule 1).
+  void carryToNext(String id, SetLog l) {
+    _next[id] = l.carried;
+    notifyListeners();
+  }
+
   /// The lifter sets the coming first set of [id]: a value given is typed.
   void setNextSetLog(String id, {double? kg, int? reps}) {
     final old = nextSetLog(id);

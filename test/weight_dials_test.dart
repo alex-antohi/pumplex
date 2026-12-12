@@ -1,0 +1,198 @@
+// The two weight dials (lifting buddy ticket 06, D237): the left dial is
+// 10 kg a notch, the right one 2.5 kg (0 / 2.5 / 5 / 7.5, it wraps into the
+// left one). The total shows big between them with LAST under it; a tap on
+// the total opens the keypad (D101). Only a drag turns a dial.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/main.dart';
+import 'package:gym_app/store.dart';
+import 'fixtures/started.dart';
+
+const _profile = Profile(
+  character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+  classId: 'paladin',
+  difficultyId: 'sweat',
+  areaId: 'gainsgard',
+);
+
+Finder _k(String k) => find.byKey(ValueKey(k));
+
+Future<void> _frames(WidgetTester t, [int n = 10]) async {
+  for (var i = 0; i < n; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
+String _dumbbell() => exerciseCatalog.all.firstWhere((e) => e.equipment == 'dumbbell' && e.category != 'cardio').id;
+
+/// The app on the owner's phone (360 x 790 dp) with one dumbbell card and
+/// no set yet; with [lastKg], a finished day of that move first.
+Future<(LogStore, String)> _open(WidgetTester t, {double? lastKg}) async {
+  t.view.physicalSize = const Size(360 * 3, 790 * 3);
+  t.view.devicePixelRatio = 3;
+  t.view.padding = const FakeViewPadding(top: 120);
+  addTearDown(t.view.reset);
+  var now = DateTime(2026, 11, 20, 10);
+  SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+  final store = LogStore(await SharedPreferences.getInstance(), clock: () => now);
+  final id = _dumbbell();
+  if (lastKg != null) {
+    logSet(store, id);
+    store.setSetLog(id, 0, kg: lastKg, reps: 8);
+    store.finishWorkout();
+    now = DateTime(2026, 11, 21, 10);
+  }
+  addCard(store, id);
+  store.selectExercise(id);
+  await t.pumpWidget(GymApp(store: store));
+  await _frames(t, 20);
+  if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+    await t.pump(const Duration(milliseconds: 4100));
+    await _frames(t, 4);
+  }
+  return (store, id);
+}
+
+/// One notch up on dial [key] ([sign] -1: down, one notch back): a drag
+/// of 24 dp (a notch is 18).
+Future<void> _notch(WidgetTester t, String key, {int sign = 1}) async {
+  final r = t.getRect(_k(key));
+  await t.dragFrom(r.center, Offset(0, -sign * 24.0));
+  await _frames(t, 2);
+}
+
+double _kg(LogStore s, String id) => s.nextSetLog(id).kg ?? 0;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+  setUp(() => I18n.instance.useJson(langFiles));
+  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+
+  testWidgets('one notch of the left dial adds 10 kg; one back takes 10 off', (t) async {
+    final (store, id) = await _open(t);
+    final kg0 = _kg(store, id);
+    await _notch(t, 'dial-big');
+    expect(_kg(store, id), kg0 + 10);
+    expect(store.nextSetLog(id).kgTyped, isTrue);
+    await _notch(t, 'dial-big', sign: -1);
+    expect(_kg(store, id), kg0);
+  });
+
+  testWidgets('four notches of the right dial add 10 kg in all: 2.5 a notch, it wraps into the left dial', (t) async {
+    final (store, id) = await _open(t);
+    store.setNextSetLog(id, kg: 20);
+    await _frames(t, 2);
+    for (var i = 1; i <= 4; i++) {
+      await _notch(t, 'dial-fine');
+      expect(_kg(store, id), 20 + 2.5 * i, reason: 'notch $i');
+    }
+    expect(find.descendant(of: _k('log-kg-value'), matching: find.text('30')), findsOneWidget);
+  });
+
+  testWidgets('a sideways swipe on a dial is the card swipe (D66), not a turn', (t) async {
+    final (store, id) = await _open(t);
+    final other = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
+    addCard(store, other);
+    store.selectExercise(id);
+    await _frames(t, 4);
+    final kg = _kg(store, id);
+    await t.flingFrom(t.getCenter(_k('dial-fine')), const Offset(-220, 0), 1200);
+    await _frames(t, 10);
+    expect(store.pickedCard, other);
+    expect(_kg(store, id), kg);
+  });
+
+  testWidgets('a tap on a dial does nothing; no wall at 150 kg; never below 0', (t) async {
+    final (store, id) = await _open(t);
+    store.setNextSetLog(id, kg: 150);
+    await _frames(t, 2);
+    await t.tap(_k('dial-big'));
+    await t.tap(_k('dial-fine'));
+    await _frames(t, 2);
+    expect(_kg(store, id), 150);
+    await _notch(t, 'dial-big');
+    expect(_kg(store, id), 160);
+    store.setNextSetLog(id, kg: 5);
+    await _frames(t, 2);
+    await _notch(t, 'dial-big', sign: -1);
+    expect(_kg(store, id), 0);
+  });
+
+  testWidgets('a haptic tick on every notch', (t) async {
+    final (_, _) = await _open(t);
+    final log = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') log.add(call.arguments as String);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _notch(t, 'dial-fine');
+    expect(log, ['HapticFeedbackType.selectionClick']);
+  });
+
+  testWidgets('DONE logs the total the dials set', (t) async {
+    final (store, id) = await _open(t);
+    store.setNextSetLog(id, kg: 0);
+    await _frames(t, 2);
+    await _notch(t, 'dial-big');
+    await _notch(t, 'dial-big');
+    await _notch(t, 'dial-fine');
+    expect(_kg(store, id), 22.5);
+    await t.tap(_k('dialogue-done'));
+    await _frames(t, 20);
+    expect(store.setLogs(id).single.kg, 22.5);
+  });
+
+  testWidgets('after a set the dials edit it, and DONE logs the next set with the total shown (spec rule 1)', (t) async {
+    final (store, id) = await _open(t, lastKg: 10);
+    store.setNextSetLog(id, kg: 20, reps: 8);
+    await t.tap(_k('dialogue-done'));
+    await _frames(t, 20);
+    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+      await t.pump(const Duration(milliseconds: 4100));
+      await _frames(t, 4);
+    }
+    expect(store.setLogs(id).single.kg, 20);
+    await _notch(t, 'dial-fine');
+    expect(store.setLogs(id).single.kg, 22.5, reason: 'the dials edit the set just done');
+    await t.tap(_k('dialogue-done'));
+    await _frames(t, 20);
+    expect(store.setLogs(id).map((l) => (l.kg, l.reps)), [(22.5, 8), (22.5, 8)], reason: 'not the last day\'s 10 kg');
+  });
+
+  testWidgets('a tap on the total opens the keypad (D101); OK sets the weight', (t) async {
+    final (store, id) = await _open(t);
+    await t.tap(_k('log-kg-value'));
+    await _frames(t, 10);
+    expect(_k('arcade-keypad'), findsOneWidget);
+    for (final d in ['4', '2']) {
+      await t.tap(_k('pad-$d'));
+    }
+    await t.tap(_k('pad-ok'));
+    await _frames(t, 10);
+    expect(_kg(store, id), 42);
+  });
+
+  testWidgets('LAST shows last time\'s weight under the total; past that day\'s sets, its last set', (t) async {
+    final (store, id) = await _open(t, lastKg: 17.5);
+    expect(t.widget<Text>(_k('log-kg-last')).data, 'LAST 17.5');
+    // Past the sets of the last day (it had 1): its last set.
+    for (var i = 0; i < 3; i++) {
+      store.addSet(id);
+    }
+    await _frames(t, 4);
+    expect(store.setsToday(id), 3);
+    expect(t.widget<Text>(_k('log-kg-last')).data, 'LAST 17.5');
+    expect(t.takeException(), isNull);
+  });
+}
