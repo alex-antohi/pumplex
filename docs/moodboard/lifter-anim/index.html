@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX lifter animation: overhead press (prototype)</title>
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Bold.ttf); font-weight: 700; }
+:root{--bg:#12061f;--surface:#1f0d36;--raised:#2a1148;--ink:#0b0414;--text:#f6eeff;--muted:#c9b8e8;--border:#4b2a7a;--lime:#c6ff3d;--pink:#ff5fb0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.55 "Space Mono",ui-monospace,Consolas,monospace}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:1px;font-weight:400;margin:0}
+h1{font-size:36px;color:var(--lime)}
+h2{font-size:22px;margin:0 0 6px}
+h2 b{color:var(--pink);font-weight:400}
+h3{font-size:15px;color:var(--muted);margin:12px 0 4px}
+p{margin:4px 0 10px;color:var(--muted);max-width:920px}
+p strong,li strong{color:var(--text)}
+code{color:var(--lime);font-size:12px}
+canvas{image-rendering:pixelated;display:block;background:var(--bg)}
+header{padding:20px 24px 6px}
+main{padding:0 24px 40px}
+section{background:var(--surface);border:2px solid var(--border);padding:14px 16px;margin-bottom:16px}
+.player{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.stage{border:2px solid var(--border);background:var(--bg)}
+.side{display:flex;flex-direction:column;gap:10px;min-width:260px;max-width:420px}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{font:14px Anton,Impact,sans-serif;letter-spacing:1px;background:var(--raised);color:var(--text);border:2px solid var(--border);padding:4px 12px;cursor:pointer}
+button.on,button.main{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+button.pk{background:var(--pink);border-color:var(--pink);color:var(--ink)}
+.readout{font-size:12px;color:var(--muted)}
+.readout b{color:var(--lime);font-weight:400;font-family:Anton,Impact,sans-serif;font-size:20px;margin-right:6px}
+.strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.kf{background:#1a0b2e;border:2px solid transparent;padding:4px;cursor:pointer;text-align:center;font-size:10px;color:var(--muted)}
+.kf.on{border-color:var(--lime)}
+.kf b{display:block;color:var(--text);font-weight:400;font:13px Anton,Impact,sans-serif;letter-spacing:1px}
+.ticks{display:flex;gap:2px;margin-top:10px;flex-wrap:wrap}
+.tick{width:38px;height:30px;border:2px solid var(--border);background:var(--raised);font-size:9px;line-height:1.1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
+.tick.on{border-color:var(--lime);color:var(--text);background:#3a1a5e}
+.tick.k0{border-bottom-color:#7b4fd0}.tick.k4{border-bottom-color:var(--pink)}
+.looks{display:flex;gap:12px;flex-wrap:wrap}
+.look{background:#1a0b2e;border:2px solid var(--border);padding:6px;text-align:center;font-size:11px;color:var(--muted)}
+.look b{display:block;color:var(--text);font:15px Anton,Impact,sans-serif;letter-spacing:1px;font-weight:400}
+.grid50{display:grid;grid-template-columns:repeat(5,auto);gap:4px;justify-content:start}
+.grid50 canvas{border:1px solid #2a1148}
+.rowlabel{font-size:10px;color:var(--muted)}
+table.how{border-collapse:collapse;margin:6px 0 10px;max-width:980px}
+table.how td{padding:4px 14px 4px 0;vertical-align:top;color:var(--muted);border-bottom:1px solid #2a1148}
+table.how td:first-child{color:var(--text);white-space:nowrap}
+ul{margin:4px 0 10px;padding-left:20px;color:var(--muted);max-width:940px}
+li{margin:2px 0}
+.ok{color:var(--lime)}.bad{color:var(--pink)}
+#err{color:var(--pink);padding:0 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lifter animation: overhead press</h1>
+  <p>Prototype of <strong>route B</strong> from <code>docs/moodboard/animation-pipeline.md</code>: a cut-out rig with
+  RotSprite pixel rotation, run on the app's <strong>real lifter</strong> (the index atlas in <code>assets/body/index/</code>,
+  coloured the way the app's shader does). One rep, front view, <strong>6 key poses</strong> (5 bar heights and a 1 px dip), stepped timing at <strong>10 fps</strong>.
+  Nothing in <code>lib/</code> or <code>assets/</code> changed.</p>
+  <p><strong>Why the overhead press:</strong> from the front it is the clearest lift there is: the bar travels from the shoulders
+  to high over the head, so the silhouette doubles in height, while the head, hair, beard, torso, legs and outfit
+  <strong>never move</strong>. Only the two arms are rigged, which is exactly what route B adds over today's pose code, and every
+  look comes free because nothing that carries a look (hair, beard, outfit) has to be redrawn. A back squat would need the
+  legs foreshortened from the front (thighs pointing at the camera), the weakest view for a squat, and would have to move
+  the outfit's shorts and boots with the legs.</p>
+</header>
+<div id="err"></div>
+<main>
+  <section>
+    <h2><b>1</b> · One lifter, big</h2>
+    <p>Male, fat column 2, muscle row 2 (mid / mid). Shown at <strong>6×</strong> art pixels (3× the 2× index pixels), nearest neighbour only.</p>
+    <div class="player">
+      <div class="stage"><canvas id="big" width="208" height="184" style="width:624px;height:552px"></canvas></div>
+      <div class="side">
+        <div class="ctl">
+          <button id="play" class="main">PAUSE</button>
+          <button id="prev">◀ STEP</button>
+          <button id="next">STEP ▶</button>
+        </div>
+        <div class="ctl"><span class="readout">fps</span>
+          <button data-fps="8">8</button><button data-fps="10" class="on">10</button><button data-fps="12">12</button>
+        </div>
+        <div class="readout"><b id="tickNo">0</b>tick of <span id="tickCount"></span> · key <span id="keyName" style="color:var(--text)"></span></div>
+        <div class="readout" id="keyLabel"></div>
+        <h3>Body</h3>
+        <div class="ctl" id="lookBtns"></div>
+        <h3>Today's still (untouched app art)</h3>
+        <canvas id="still" width="208" height="184" style="width:208px;height:184px;border:2px solid var(--border)"></canvas>
+      </div>
+    </div>
+    <h3>Key poses (1×, index pixels) · click one to hold it</h3>
+    <div class="strip" id="strip"></div>
+    <h3>Timing: one rep = <span id="repTicks"></span> ticks · hold the rack, dip, up slow-fast-slow, hold the lockout, down slow-fast-slow with a catch (· = in-between)</h3>
+    <div class="ticks" id="ticks"></div>
+  </section>
+
+  <section>
+    <h2><b>2</b> · Every look for free</h2>
+    <p>The same rig and the same 6 key poses, on a female body, other fat and muscle values, other skins, hair colours, hair
+    styles and beards, and two class outfits. Nothing here was drawn for the animation: the looks are the ones from
+    <code>lifter-looks</code>, the outfits are <code>assets/outfits/*.png</code>. Shown at 4× art pixels.</p>
+    <div class="looks" id="looks"></div>
+  </section>
+
+  <section>
+    <h2><b>3</b> · All 50 bodies</h2>
+    <p>The whole body atlas (5 fat columns × 10 rows: male muscle 0-100, then female) runs through the same code with no
+    per-body tuning. 1×, all in step.</p>
+    <div class="grid50" id="grid50"></div>
+  </section>
+
+  <section>
+    <h2><b>4</b> · How it was made</h2>
+    <table class="how">
+      <tr><td>Method</td><td><strong>Rig, not pose code.</strong> <code>tools/moodboard/poses.mjs</code> was the model for reading a body
+        (shoulder row, shorts' hem, arm masks), but its arms are redrawn as flat blocks; here the <strong>real arm pixels</strong> are cut out and turned.
+        Per arm: flood fill over skin (stopped at the torso and, below the hem, at the leg's outer edge), the thin tail a hem flood takes from the thigh is trimmed off, arm skin left beside the torso is picked up, plus the ink that borders only the arm. The right arm uses the left arm's rows, so both arms always match.
+        The arm is cut at the elbow into upper arm and forearm + hand; limb length is an even resample of the rows (no repeated row, no flat band). Each part turns with <strong>RotSprite</strong>
+        (Scale2x three times, nearest-neighbour rotation, sample back down): hard pixels, no new colours. Parts that point up are flipped
+        vertically (the forearm, which always points up); the upper arm is never flipped: where a turn puts its lit edge away from the light, its skin tones slide over to the mirrored light pattern a quarter step per tick (same ramp colours), so nothing pops.</td></tr>
+      <tr><td>Generated</td><td>Everything. The arm cut, the new torso edge where the arm was, limb length, the joint angles (the hand is fixed at the grip, one upper-arm length per body kept wherever the forearm can stay within 8 degrees of upright, changing at most 2 px a tick and growing to full reach for the lockout; two-bone IK places the elbow, and the forearm is placed so its grip point lands on the hand), the 1 px ink outline round the moved arm, the forearm's contour across the upper arm (only on a sharp fold, 90 degrees or more, so it comes and goes on the tick that jumps past the face), spur and crumb cleanup after RotSprite, a round shoulder cap (a disc round the shoulder pivot, <code>OPTS.cap</code>, on),
+        the 1 px dip, the strain mouth (two pixels in the mouth's own colour at brow and press-out), the bar and plates at the hand sockets (the bar goes behind the hair at lockout), and the colours (skin and hair ramps per look).</td></tr>
+      <tr><td>Hand-placed</td><td>Only numbers: 5 bar heights taken from the face (rack: 3 rows under the chin; chin: 3 rows under the mouth; brow: 5 rows over the visor; press-out: halfway; lockout: 6 rows over the head), the timing table and the 2 px shrug near lockout. The bar never covers the visor or the mouth. No pixel was drawn by hand.</td></tr>
+      <tr><td>Frames</td><td><strong>22 ticks a rep at 10 fps (2.2 s), 6 key poses plus in-betweens</strong>: rack ×3, dip ×2 (body 1 px lower, feet fixed); up: two in-betweens, chin, brow, two in-betweens,
+        lockout ×4 (the first with the plates 1 px late); down: two in-betweens, brow, chin, two in-betweens and a dip as the catch. Bar steps on the default body: up 2 3 4 [18] 5 4 3,
+        down 3 4 5 [18] 4 3 2 (slow-fast-slow; [18] is the one tick that jumps past the face, the bar never covers the visor or mouth). No stops between rack and lockout.
+        12 images per body per look. See <code>WONKY.md</code>.</td></tr>
+      <tr><td>All 50 bodies</td><td>Already done: section 3 is the same code on every cell, about 1 s in the browser for all 250 key poses.
+        In the app this is either a build step (6 frames × 50 bodies × index codes, recoloured by the existing palette shader,
+        so skins and hair cost nothing), or the rig ported to Dart and run once for the user's own body. Heights (D64) would be one more
+        input: the same cut and repeat of rows the app does today, applied before rigging.</td></tr>
+      <tr><td>Promo export</td><td><code>node docs/moodboard/lifter-anim/make.mjs</code> writes <code>press.gif</code> (3×), <code>press_looks.gif</code>
+        (4 looks, 2×), <code>press_strip.png</code>, <code>press_looks.png</code> and <code>frames/press_NN.png</code> (one 3× PNG per tick, for ffmpeg).</td></tr>
+    </table>
+    <h3>What works</h3>
+    <ul>
+      <li class="ok">Arms keep their own shading, outline and outfit pixels; no smearing anywhere, and no colour that is not in the source.</li>
+      <li class="ok">Head, hair (all 8 styles), beards, torso, legs and outfit are untouched, so they stay in register by construction.</li>
+      <li class="ok">Long hair that hung behind the arms shows again when the arms go up (the behind-hair layer is drawn against the posed body).</li>
+      <li class="ok">Every body from thin to fat, male and female, takes the same 5 numbers.</li>
+    </ul>
+    <h3>What breaks or is weak</h3>
+    <ul>
+      <li class="bad"><strong>Arm length is stretched.</strong> Our lifter's arms end at the shorts, so a real lockout would leave the bar at the forehead.
+        The rig stretches the upper arm and forearm evenly (6 index px on the default body, at most 16 on any body) so the bar clears the head; the upper arm
+        is drawn shorter in the middle of the lift, where it points at the camera. It reads as cartoon reach, not as wrong, but it is a choice.</li>
+      <li class="bad"><strong>Arms are planks.</strong> The source arm is a straight block, so turned parts have no bicep bulge or fist. A generated shoulder cap rounds the shoulder
+        (it adds a small extra lump at the rack on very muscular bodies; switch it off with <code>OPTS.cap = false</code>). A hand-drawn fist and deltoid (one piece per arm width) would be the first override.</li>
+      <li class="bad"><strong>The elbow seam</strong> is a hard step when the two parts meet at a wide angle (rack); the forearm's contour hides most of it. It is drawn only on a real fold now.</li>
+      <li class="ok"><strong>The bar stays off the visor and mouth</strong> in every key; it passes the chin, then the forehead.</li>
+      <li class="bad"><strong>Big hair vs. arms:</strong> afro, pigtails and bun sit behind the raised arms; fine here, but a hair style that falls in front
+        of the shoulders would need a "front of arm" split.</li>
+      <li class="bad"><strong>Outfits that cover the arm</strong> (sleeves, gloves) move with it, because they are cut with the arm mask; an outfit piece that
+        bridges arm and torso (a cape, a shoulder pad) would be torn in two. None of the 4 current outfits does.</li>
+      <li class="bad"><strong>Only a small strain face and a 1 px dip</strong>: no head swap and no real squash yet, from the pipeline's craft rules.</li>
+    </ul>
+  </section>
+</main>
+
+<script type="module">
+import { init } from "../../../tools/art/lifter_looks_draw.mjs";
+import { FW, FH, KEYS, TIMING, rep, renderStill, tickLabel } from "./press.mjs";
+import { LOOKS } from "./looks.mjs";
+const ASSET = "../../../assets/";
+const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("could not load " + src)); i.src = src; });
+const pixels = (img) => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const x = c.getContext("2d"); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const toImageData = (rgba) => new ImageData(new Uint8ClampedArray(rgba), FW, FH);
+const canvas = (scale) => { const c = document.createElement("canvas"); c.width = FW; c.height = FH; c.style.width = FW * scale + "px"; c.style.height = FH * scale + "px"; return c; };
+const paint = (c, rgba) => c.getContext("2d").putImageData(toImageData(rgba), 0, 0);
+
+(async function () {
+  try {
+    const [b, bd, p] = await Promise.all(["body/index/body.png", "body/index/beard.png", "body/index/palette.png"].map((f) => loadImg(ASSET + f).then(pixels)));
+    init(b, bd, p);
+    const outfitNames = [...new Set(LOOKS.map((l) => l.outfit).filter(Boolean))];
+    const outfits = Object.fromEntries(await Promise.all(outfitNames.map(async (o) => [o, pixels(await loadImg(ASSET + "outfits/" + o + ".png"))])));
+    const reps = LOOKS.map((l) => rep(l.body, l, l.outfit ? outfits[l.outfit] : null, l.outfit || ""));
+    const ticks = TIMING.flatMap(([id, n], i) => Array.from({ length: n }, () => ({ frame: i, id })));
+
+    // ---------- player ----------
+    let cur = 0, t = 0, playing = true, fps = 10, hold = null;
+    const big = document.getElementById("big"), still = document.getElementById("still");
+    document.getElementById("tickCount").textContent = ticks.length;
+    document.getElementById("repTicks").textContent = ticks.length;
+    const strip = document.getElementById("strip"), tickRow = document.getElementById("ticks"), lookBtns = document.getElementById("lookBtns");
+    function buildStrip() {
+      strip.innerHTML = "";
+      reps[cur].keys.forEach((k, i) => { const d = document.createElement("div"); d.className = "kf"; d.dataset.id = k.id;
+        const c = canvas(1); paint(c, k.img); d.appendChild(c); d.insertAdjacentHTML("beforeend", `<b>${i + 1} · ${k.id}</b>${k.label.split(": ")[1] || ""}`);
+        d.onclick = () => { playing = false; hold = null; t = ticks.findIndex((q) => q.id === k.id); draw(); }; strip.appendChild(d); });
+      paint(still, renderStill(LOOKS[cur].body, LOOKS[cur], LOOKS[cur].outfit ? outfits[LOOKS[cur].outfit] : null));
+    }
+    tickRow.innerHTML = ticks.map((q, i) => `<div class="tick k${KEYS.findIndex((k) => k.id === q.id)}" data-i="${i}">${i}<br>${q.id.includes(">") ? "·" : q.id}</div>`).join("");
+    tickRow.querySelectorAll(".tick").forEach((el) => el.onclick = () => { playing = false; t = +el.dataset.i; draw(); });
+    LOOKS.forEach((l, i) => { const bt = document.createElement("button"); bt.textContent = l.name; bt.onclick = () => { cur = i; buildStrip(); draw(); }; lookBtns.appendChild(bt); });
+    function draw() {
+      const q = ticks[t], f = reps[cur].frames[q.frame];
+      paint(big, f.img);
+      document.getElementById("tickNo").textContent = t;
+      document.getElementById("keyName").textContent = q.id + (f.lag ? " (plates 1 px late)" : "");
+      document.getElementById("keyLabel").textContent = tickLabel(q.id);
+      document.getElementById("play").textContent = playing ? "PAUSE" : "PLAY";
+      strip.querySelectorAll(".kf").forEach((el) => el.classList.toggle("on", el.dataset.id === q.id));
+      tickRow.querySelectorAll(".tick").forEach((el, i) => el.classList.toggle("on", i === t));
+      lookBtns.querySelectorAll("button").forEach((el, i) => el.classList.toggle("on", i === cur));
+      looksCanvases.forEach((c, i) => paint(c, reps[i].frames[q.frame].img));
+      grid.forEach(({ c, r }) => paint(c, r.frames[q.frame].img));
+    }
+    document.getElementById("play").onclick = () => { playing = !playing; draw(); };
+    document.getElementById("prev").onclick = () => { playing = false; t = (t + ticks.length - 1) % ticks.length; draw(); };
+    document.getElementById("next").onclick = () => { playing = false; t = (t + 1) % ticks.length; draw(); };
+    document.querySelectorAll("[data-fps]").forEach((bt) => bt.onclick = () => { fps = +bt.dataset.fps; document.querySelectorAll("[data-fps]").forEach((x) => x.classList.toggle("on", x === bt)); });
+
+    // ---------- looks ----------
+    const looksHost = document.getElementById("looks"), looksCanvases = [];
+    LOOKS.forEach((l, i) => { const d = document.createElement("div"); d.className = "look"; const c = canvas(2); looksCanvases.push(c); d.appendChild(c);
+      d.insertAdjacentHTML("beforeend", `<b>${l.name}</b>${l.skin} · ${l.hair.replace("neon1", "neon pink")} · ${l.style} · ${l.facial}${l.outfit ? " · " + l.outfit : ""}`); looksHost.appendChild(d); });
+
+    // ---------- all 50 ----------
+    const grid = [], g50 = document.getElementById("grid50");
+    for (let r = 0; r < 10; r++) for (let c = 0; c < 5; c++) {
+      const cv = canvas(1); cv.title = (r < 5 ? "male" : "female") + ` · fat ${c * 25} · muscle ${(r % 5) * 25}`; g50.appendChild(cv);
+      grid.push({ c: cv, r: rep([c, r], { skin: "light", hair: "brown", style: "crop", facial: "none" }) });
+    }
+
+    buildStrip(); draw();
+    let last = performance.now(), acc = 0;
+    const loop = (now) => { acc += now - last; last = now; const step = 1000 / fps;
+      if (playing) { let moved = false; while (acc >= step) { acc -= step; t = (t + 1) % ticks.length; moved = true; } if (moved) draw(); } else acc = 0;
+      requestAnimationFrame(loop); };
+    requestAnimationFrame(loop);
+    window.__ready = true;
+  } catch (e) { document.getElementById("err").textContent = "Error: " + e.message + " (open through the repo server: http://localhost:8139/docs/moodboard/lifter-anim/index.html)"; console.error(e); }
+})();
+</script>
+</body>
+</html>

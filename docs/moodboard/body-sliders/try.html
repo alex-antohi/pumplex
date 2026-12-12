@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body sliders: try the new labels</title>
+<style>
+  :root { --bg:#12061f; --panel:#2a1148; --ink:#f6eeff; --dim:#c9b8e8; --lime:#c6ff3d; --pink:#ff4fa3; --sky:#3fd2ff; --line:#5a3a8a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 'Space Mono', Consolas, monospace; }
+  main { max-width:1000px; margin:0 auto; padding:20px 18px 48px; }
+  h1 { font:400 34px Anton, Impact, sans-serif; text-transform:uppercase; margin:0 0 4px; text-shadow:3px 3px 0 var(--sky); }
+  p { color:var(--dim); margin:4px 0 8px; }
+  .row { display:grid; grid-template-columns:240px 1fr; gap:18px; margin-top:14px; }
+  @media (max-width:700px){ .row{grid-template-columns:1fr;} }
+  .card { background:var(--panel); border:2px solid #000; box-shadow:5px 5px 0 #000; padding:12px 14px; }
+  canvas { image-rendering:pixelated; display:block; margin:0 auto; background:#1d0a33; width:156px; height:240px; }
+  .seg button, button.btn { font:inherit; background:#12061f; color:var(--ink); border:2px solid var(--line); padding:3px 10px; cursor:pointer; }
+  .seg button.on { background:var(--lime); color:#000; border-color:#000; }
+  .sl { margin:12px 0 4px; }
+  .sl .top { display:flex; justify-content:space-between; align-items:baseline; }
+  .sl b { color:var(--lime); letter-spacing:1px; }
+  .sl .val { font-size:20px; color:var(--ink); }
+  .sl .val small { color:var(--dim); font-size:12px; }
+  input[type=range] { width:100%; accent-color:var(--pink); }
+  .ticks { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; padding:0 4px; }
+  .hint { color:var(--pink); min-height:18px; font-size:12px; }
+  label.opt { display:block; color:var(--dim); font-size:12px; margin:2px 0; }
+  .me { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  .me input[type=number], select { font:inherit; background:#12061f; color:var(--ink); border:2px solid var(--line); padding:2px 6px; width:84px; }
+  select { width:auto; max-width:100%; }
+  .gap { margin-top:6px; } .ok { color:var(--lime); } .bad { color:var(--pink); }
+  h3 { margin:14px 0 4px; font-size:13px; color:var(--lime); text-transform:uppercase; letter-spacing:1px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Body sliders: try the labels</h1>
+  <p>The picture is the real lifter atlas (<code>assets/body/lifter/body.png</code>, skin "light", no outfit), drawn at 3x. The stops pick the same picture in old and new logic; only the labels change. Analysis: <a href="ANALYSIS.md" style="color:var(--lime)">ANALYSIS.md</a>, results: <a href="USABILITY.md" style="color:var(--lime)">USABILITY.md</a>.</p>
+  <div class="row">
+    <div class="card"><canvas id="cv" width="156" height="240"></canvas><p id="cap" style="text-align:center;font-size:12px"></p></div>
+    <div class="card">
+      <div class="seg" style="display:flex;gap:18px;flex-wrap:wrap">
+        <span>SEX <span id="sexSeg"><button data-v="m" class="on">MALE</button><button data-v="f">FEMALE</button></span></span>
+        <span>LOGIC <span id="logicSeg"><button data-v="old">OLD</button><button data-v="new" class="on">NEW</button></span></span>
+      </div>
+      <div class="sl"><div class="top"><b>HEIGHT</b><span class="val" id="hVal"></span></div><input type="range" id="h" min="0" max="4" step="1" value="2"><div class="ticks" id="hTicks"></div></div>
+      <div class="sl"><div class="top"><b>WEIGHT</b><span class="val" id="wVal"></span></div><input type="range" id="w" min="0" max="4" step="1" value="2"><div class="ticks" id="wTicks"></div></div>
+      <div class="sl"><div class="top"><b>MUSCLE</b><span class="val" id="mVal"></span></div><input type="range" id="m" min="0" max="4" step="1" value="2"><div class="ticks" id="mTicks"></div></div>
+      <div class="hint" id="hint"></div>
+      <h3>Fixes to try (new logic)</h3>
+      <label class="opt"><input type="checkbox" id="fEnd"> end labels "1.90+" / "1.60-" (and "1.48-" / "1.76+")</label>
+      <label class="opt"><input type="checkbox" id="fWord"> weight label as word + kg (LEAN 58 KG)</label>
+      <label class="opt"><input type="checkbox" id="fMus"> muscle adds kg (x0.97 1 1.04 1.08 1.12)</label>
+      <label class="opt"><input type="checkbox" id="fTop"> top weight band 45 instead of 38</label>
+      <h3>I am a real person</h3>
+      <div class="me">
+        <select id="who"><option value="">pick a persona or type</option></select>
+        <span>height m <input type="number" id="rh" step="0.01" min="1.4" max="2.1" value="1.75"></span>
+        <span>weight kg <input type="number" id="rw" step="1" min="35" max="200" value="80"></span>
+        <button class="btn" id="auto">PICK NEAREST LABELS</button>
+      </div>
+      <div class="gap" id="gap"></div>
+    </div>
+  </div>
+</main>
+<script>
+const HM=[1.60,1.70,1.75,1.80,1.90], HF=[1.48,1.57,1.62,1.67,1.76], OLD_H=[1.50,1.63,1.75,1.88,2.00], OLD_W=[50,88,125,163,200];
+const WORDS=['THIN','LEAN','AVERAGE','HEAVY','VERY HEAVY'], MUS=['NONE','LIGHT','FIT','STRONG','HUGE'], MULT=[0.97,1,1.04,1.08,1.12];
+const HROWS={'-4':[19,37,48,50],'-2':[37,50],'0':[],'2':[37,50],'4':[19,37,48,50]}, HSTEP=[-4,-2,0,2,4];
+const S={sex:'m',logic:'new'}; let prev=null;
+const $=id=>document.getElementById(id);
+const PERS=[['Tall thin student','m',1.90,68,0],['Short muscular lifter','m',1.63,75,3],['Heavy strong tall','m',1.90,110,4],['Average man','m',1.75,80,1],['Very heavy man','m',1.75,150,1],['Basketball type 2.00 m','m',2.00,100,3],['Short slim woman','f',1.50,45,0],['Average woman','f',1.62,68,1],['Athletic woman','f',1.68,60,3],['Tall woman 1.90 m','f',1.90,80,1],['Heavy woman','f',1.63,125,1],['Strong heavy woman','f',1.75,95,3]];
+for(const p of PERS){const o=document.createElement('option');o.value=JSON.stringify(p);o.textContent=p[0]+' ('+p[2].toFixed(2)+' m, '+p[3]+' kg)';$('who').appendChild(o);}
+function hLabels(){ if(S.logic==='old')return OLD_H; return S.sex==='m'?HM:HF; }
+function hText(i){ const L=hLabels(), t=L[i].toFixed(2)+' M';
+  if(S.logic==='new'&&$('fEnd').checked){ if(i===0)return L[i].toFixed(2)+'- M'; if(i===4)return L[i].toFixed(2)+'+ M'; } return t; }
+function bands(){ return $('fTop').checked?[19,22,26,31,45]:[19,22,26,31,38]; }
+function kgs(h,m){ if(S.logic==='old')return OLD_W; const mul=$('fMus').checked?MULT[m]:1; return bands().map(b=>Math.round(b*h*h*mul)); }
+function state(){ return {h:+$('h').value,w:+$('w').value,m:+$('m').value}; }
+function render(note){
+  const s=state(), hv=hLabels()[s.h], ks=kgs(hv,s.m);
+  $('hVal').innerHTML=hText(s.h);
+  const word=S.logic==='new'&&$('fWord').checked;
+  $('wVal').innerHTML=(word?WORDS[s.w]+' <small>':'')+ks[s.w]+' KG'+(word?'</small>':'');
+  $('mVal').textContent=MUS[s.m];
+  $('hTicks').innerHTML=hLabels().map((_,i)=>'<span>'+hText(i).replace(' M','')+'</span>').join('');
+  $('wTicks').innerHTML=ks.map((k,i)=>'<span>'+(word?WORDS[i][0]+WORDS[i].slice(1,4).toLowerCase()+' ':'')+k+'</span>').join('');
+  $('mTicks').innerHTML=MUS.map(x=>'<span>'+x.toLowerCase()+'</span>').join('');
+  let hint=note||''; $('hint').textContent=hint;
+  draw(s); gap(s,hv,ks);
+}
+function gap(s,hv,ks){
+  const rh=+$('rh').value, rw=+$('rw').value;
+  const dh=Math.abs(hv-rh)*100, dw=Math.abs(ks[s.w]-rw);
+  $('gap').innerHTML='Shown '+hv.toFixed(2)+' m / '+ks[s.w]+' kg vs real '+rh.toFixed(2)+' m / '+rw+' kg: height gap <span class="'+(dh<=3?'ok':'bad')+'">'+dh.toFixed(0)+' cm</span>, weight gap <span class="'+(dw<=5?'ok':'bad')+'">'+Math.round(dw)+' kg</span>. Real BMI '+(rw/rh/rh).toFixed(1)+'.';
+}
+let body,pal;
+function load(src){return new Promise(r=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);r(x.getImageData(0,0,i.width,i.height));};i.src=src;});}
+function draw(s){
+  const cv=$('cv'), x=cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height);
+  if(!body||!pal){return;}
+  const col=s.w, row=(S.sex==='f'?5:0)+s.m, cw=104, ch=128;
+  const SKIN=3; // palette row of "light": 1 + index in [porcelain, fair, light, ...]
+  const out=x.createImageData(52,64), d=out.data;
+  for(let py=0;py<64;py++)for(let px=0;px<52;px++){
+    const sx=col*cw+px*2, sy=row*ch+py*2, q=(sy*body.width+sx)*4, b=body.data;
+    if(b[q+3]<128)continue;
+    const g=b[q], pr=g===1?SKIN:0, pq=(pr*pal.width+b[q+1])*4, o=(py*52+px)*4;
+    d[o]=pal.data[pq];d[o+1]=pal.data[pq+1];d[o+2]=pal.data[pq+2];d[o+3]=b[q+2]>0?b[q+2]:255;
+  }
+  const step=HSTEP[s.h], edit=HROWS[step]||[], rows=[];
+  for(let y=0;y<64;y++){ if(step<0&&edit.includes(y))continue; rows.push(y); if(step>0&&edit.includes(y))rows.push(y); }
+  const tmp=document.createElement('canvas'); tmp.width=52; tmp.height=64; tmp.getContext('2d').putImageData(out,0,0);
+  x.imageSmoothingEnabled=false;
+  const base=cv.height-6; // feet on one line, taller = higher head
+  rows.forEach((sr,i)=>x.drawImage(tmp,0,sr,52,1,0,base-(rows.length-i)*3,156,3));
+  $('cap').textContent='cell fat '+s.w+' / muscle '+s.m+' ('+(S.sex==='f'?'female':'male')+'), height model '+HSTEP[s.h]+' rows, '+rows.length+' px tall';
+}
+function seg(id,key){ $(id).addEventListener('click',e=>{ if(e.target.tagName!=='BUTTON')return; [...$(id).children].forEach(b=>b.classList.toggle('on',b===e.target)); const was=state(),oldKg=kgs(hLabels()[was.h],was.m)[was.w],oldH=hText(was.h); S[key]=e.target.dataset.v; const n=state(),newKg=kgs(hLabels()[n.h],n.m)[n.w]; render('Stops kept. HEIGHT '+oldH+' -> '+hText(n.h)+', WEIGHT '+oldKg+' -> '+newKg+' KG.'); }); }
+seg('sexSeg','sex'); seg('logicSeg','logic');
+let last=state();
+['h','w','m'].forEach(k=>$(k).addEventListener('input',()=>{ const s=state(), oldKg=kgs(hLabels()[last.h],last.m)[last.w]; const newKg=kgs(hLabels()[s.h],s.m)[s.w]; let note='';
+  if(k!=='w'&&newKg!==oldKg&&S.logic==='new') note='WEIGHT label moved: '+oldKg+' -> '+newKg+' KG (same body type, '+(k==='h'?'HEIGHT':'MUSCLE')+' changed).';
+  last=s; render(note); }));
+['fEnd','fWord','fMus','fTop'].forEach(k=>$(k).addEventListener('change',()=>render()));
+['rh','rw'].forEach(k=>$(k).addEventListener('input',()=>render()));
+$('who').addEventListener('change',e=>{ if(!e.target.value)return; const p=JSON.parse(e.target.value); S.sex=p[1]; [...$('sexSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.v===S.sex)); $('rh').value=p[2]; $('rw').value=p[3]; $('m').value=p[4]; $('auto').click(); });
+$('auto').addEventListener('click',()=>{ const rh=+$('rh').value, rw=+$('rw').value, near=(a,v)=>a.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(a[b]-v)?i:b,0);
+  $('h').value=near(hLabels(),rh); const m=+$('m').value; $('w').value=near(kgs(hLabels()[+$('h').value],m),rw); last=state(); render('Nearest labels picked: HEIGHT first, then WEIGHT.'); });
+Promise.all([load('../../../assets/body/lifter/body.png'),load('../../../assets/body/lifter/palette.png')]).then(([b,p])=>{body=b;pal=p;render();});
+render();
+</script>
+</body>
+</html>

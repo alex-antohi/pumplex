@@ -36,6 +36,7 @@ import 'package:flutter/services.dart';
 
 import '../dates.dart';
 import '../game/area_art.dart';
+import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
 import '../game/model.dart' show SessionFrom, SetLog;
@@ -46,6 +47,7 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import '../sound.dart';
+import 'area_life.dart' show LifterFx;
 import 'area_scene.dart';
 import 'area_signs.dart';
 import 'carousel.dart';
@@ -404,6 +406,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   @override
+  void dispose() {
+    // After the frame: the sprite may still be mounted while the tree is torn down.
+    if (!widget.mini && LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final store = _store;
     final pick = store.pickedCard;
@@ -440,6 +449,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // jump(), so the direction is set here.
     if (from != null && index != from) dir = index > from ? 1 : -1;
     final e = _current;
+    // The lifter does the move of the card in front (D225), not in the minimised tile.
+    if (!widget.mini) {
+      final move = e == null ? null : lifterMoveOf(e.exercise);
+      if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
+    }
     // A HOME card: no Today dot, no weight strip.
     final onCopy = index < _todayStart;
     // The CHALK preview (not in Today, D82) gets a thin line on top.
@@ -528,9 +542,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                   ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom + (tip ? tipBox.height : 0))
                   : (tip ? tipBox : Rect.zero),
             ),
-          // Tap the lifter to open the lifter profile (D59).
+          // Tap the lifter to open the lifter profile (D59). The bigger lifter
+          // (D220) stops where the set tap zone starts (D186): a tap there is a set.
           Positioned.fromRect(
-            rect: widget.stage,
+            rect: Rect.fromLTRB(widget.stage.left, widget.stage.top, max(widget.stage.left + 1, min(widget.stage.right, scene.left + hitZone(art).left * scale)), widget.stage.bottom),
             child: GestureDetector(
               key: const ValueKey('workout-character'),
               behavior: HitTestBehavior.opaque,

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMPLEX: all 23 move icons (mockup, not built)</title>
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Bold.ttf); font-weight: 700; }
+:root { --night:#1A0B3B; --bg:#140a2e; --panel:#1f1140; --chalk:#fff; --lime:#C6FF3D; --orange:#FFA033; --pink:#FF5FB0; --sky:#3FD2FF; --violet:#A070FF; --quiet:#9a8fb5; }
+* { box-sizing: border-box; }
+body { margin:0; background:#0c0620; color:#e9e4f5; font:14px/1.5 "Space Mono", monospace; padding:24px; }
+h1, h2, h3 { font-family: Anton, sans-serif; font-weight:400; letter-spacing:.5px; margin:0 0 8px; }
+h1 { font-size:34px; color:var(--lime); }
+h2 { font-size:24px; color:var(--orange); margin-top:40px; }
+h3 { font-size:18px; margin-top:20px; color:var(--zc, var(--chalk)); }
+p { max-width:860px; margin:6px 0; }
+ul { max-width:900px; padding-left:20px; }
+li { margin:4px 0; }
+.cap { color:var(--quiet); font-size:12px; margin-top:6px; max-width:860px; }
+img { image-rendering:pixelated; display:block; }
+
+/* the sheet: each move at 96 px, 24 and 32 side by side */
+.zone { display:flex; gap:16px; flex-wrap:wrap; }
+.card { background:var(--panel); border:2px solid #3a2a66; padding:8px; position:relative; }
+.card::before { content:""; position:absolute; left:-2px; top:-2px; bottom:-2px; width:4px; background:var(--zc); }
+.card .pics { display:flex; gap:6px; }
+.card .pics div { background:#fff; }
+.card .nm { font-family:Anton; font-size:16px; letter-spacing:1px; color:var(--chalk); margin-top:6px; }
+.card .sz { font-size:10px; color:var(--quiet); }
+
+/* slots like the app's gear rack */
+.rack { display:flex; gap:6px; flex-wrap:wrap; align-items:flex-start; max-width:1000px; }
+.slot { width:42px; height:42px; background:#fff; border:2px solid var(--night); display:flex; align-items:center; justify-content:center; }
+.slot.on { background:var(--lime); }
+.rackcell { display:flex; flex-direction:column; align-items:center; width:58px; }
+.rackcell .nm { font-family:Anton; font-size:10px; letter-spacing:.3px; color:var(--chalk); margin-top:3px; white-space:nowrap; }
+.rowlbl { font-family:Anton; font-size:13px; letter-spacing:1px; color:var(--quiet); margin:14px 0 6px; }
+
+/* move tiles, as in index.html version A, with a white picture window */
+.phone { width:360px; background:var(--bg); padding:12px 0 12px 16px; outline:3px solid #2b1a55; }
+.lbl { font-family:Anton; font-size:12px; letter-spacing:1.5px; line-height:14px; margin:0 0 5px; }
+.lane { position:relative; padding-left:8px; width:338px; }
+.lane::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--zc); }
+.lane + .lane { margin-top:10px; }
+.lane .tiles { display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; }
+.well { background:#fff; padding:2px; box-shadow:inset 2px 2px 0 #b9b2cc, inset -2px -2px 0 #ffffff; display:block; }
+.tile { background:var(--panel); border:2px solid var(--chalk); box-shadow:2px 2px 0 #5d4f85; user-select:none; display:flex; flex-direction:column; align-items:center; padding:3px 0 2px; position:relative; }
+.tile::before { content:""; position:absolute; left:0; top:0; width:10px; height:10px; background:var(--zc, transparent); clip-path:polygon(0 0,100% 0,100% 2px,6px 2px,6px 4px,4px 4px,4px 6px,2px 6px,2px 100%,0 100%); z-index:1; }
+.tile .w { font-family:Anton; font-size:12px; line-height:15px; height:15px; letter-spacing:.3px; color:var(--chalk); text-align:center; white-space:nowrap; width:100%; overflow:hidden; margin-top:2px; }
+.tile.on { background:var(--lime); }
+.tile.on .w { color:var(--night); }
+
+.flyrow { display:flex; gap:20px; flex-wrap:wrap; align-items:flex-start; }
+.flyrow .card { width:auto; }
+.good { color:var(--lime); } .ok { color:var(--sky); } .weak { color:var(--orange); }
+</style>
+</head>
+<body>
+<h1>ALL 23 MOVE ICONS</h1>
+<p><b>A mockup, not built.</b> All 23 moves drawn in the gear rack's pixel style, with the DRESSED lifter: skin, hair, a tank top in the zone colour, dark brown shorts.</p>
+<p class="cap">Files: moves/&lt;id&gt;.png (24 x 24, used on the tiles) and moves/&lt;id&gt;-32.png (32 x 32). Drawn by moves/moves.mjs. Contact sheet: moves/preview.png.</p>
+
+<h2>THE SHEET</h2>
+<p>Each move at 96 px: left the 24 x 24 icon (4 screen pixels per art pixel), right the 32 x 32 icon (3 per art pixel).</p>
+<div id="sheet"></div>
+
+<h2>WITH THE GEAR RACK</h2>
+<p>The real gear rack icons in their white 42 dp slots, then all 23 moves (24 x 24) in the same slots.</p>
+<div id="rack"></div>
+<p class="cap">A 24 art picture in a 36 px box does not scale by a whole number in the browser, so a few pixels look uneven here. On the tiles below it is an exact 2x.</p>
+
+<h2>ON THE MOVE TILES</h2>
+<p>The lanes from index.html version A at phone size: 5 per row on a 360 dp sheet, picture 48 dp in a white window, word under it. ROW is picked (lime).</p>
+<div class="phone" id="tiles"></div>
+
+<h2>FLY: TWO TRIES</h2>
+<p>A: seen from above, lying on a long bench, arms open wide. B: from the foot end on an incline bench, arms in a wide arc. I kept A.</p>
+<div class="flyrow" id="fly"></div>
+
+<h2>WHAT I THINK</h2>
+<ul>
+  <li class="good"><b>Good:</b> BENCH, PUSH-UP, PLANK, CURL, PRESS, RAISE, PULL-UP, SHRUG, HIP THRUST. One look and you know the move.</li>
+  <li class="ok"><b>OK:</b> PULLOVER, EXTENSION, PUSHDOWN, KICKBACK, ROW, DEADLIFT, PULLDOWN, SQUAT, LUNGE, BRIDGE, WRIST CURL. They read, but some need a second look at 48 dp.</li>
+  <li class="weak"><b>Weak:</b> FLY, DIP and CRUNCH. FLY from above is still close to RAISE. The narrow bench and its two end feet are the only clues. DIP is a small side view and the bent arm is hard to see at 24. CRUNCH has a lot of skin near the head and the arm is a jumble.</li>
+  <li><b>New in this round:</b> shoes are now cream with a dark sole, so they no longer look like weights. Legs are longer in the front views. Side views have a wider chest. Every figure shows its coloured tank top. FLY, DIP, EXTENSION, PULL-UP, SQUAT and CRUNCH were redrawn. The rest were fixed.</li>
+  <li><b>Look-alike pairs:</b> PUSH-UP and PLANK are clearly different (straight arms on a slope, or forearms flat and low). PUSHDOWN and PULLDOWN are clearly different (standing at a column, or seated with arms up). BENCH, PULLOVER, HIP THRUST and BRIDGE are all lying, but the tool and the hips tell them apart. CURL, WRIST CURL and EXTENSION are different poses (standing, seated, arm overhead).</li>
+  <li><b>Colours:</b> the SHOULDERS tank is darker than the app lime (#86c400 mid instead of #C6FF3D), so it still shows on a lime picked tile. The CORE tank is a light lavender grey (#d4d0e2 mid, white highlight), because a white tank vanishes on the white window. Shorts are the same dark brown on all 23.</li>
+  <li><b>Size:</b> spend the care on 24, as asked. 32 adds a little detail in faces and hands, but the 24 versions hold up at 48 dp.</li>
+  <li><b>Window:</b> white. The ink outline only works on light.</li>
+</ul>
+
+<script>
+const ZONES = [
+  ['CHEST', '#FF5FB0', ['bench', 'fly', 'push-up', 'dip', 'pullover']],
+  ['ARMS', '#3FD2FF', ['curl', 'wrist-curl', 'extension', 'pushdown', 'kickback']],
+  ['BACK', '#A070FF', ['row', 'pull-up', 'pulldown', 'deadlift', 'shrug']],
+  ['LEGS', '#FFA033', ['squat', 'lunge', 'hip-thrust', 'bridge']],
+  ['SHOULDERS', '#C6FF3D', ['press', 'raise']],
+  ['CORE', '#ffffff', ['crunch', 'plank']],
+];
+const TOOLS = ['barbell','ezbar','dumbbell','kettlebell','bodyweight','cable','machine','smith','bands','ball','rings','hammer','towel'];
+const word = id => id.toUpperCase().replace('-', id === 'push-up' || id === 'pull-up' ? '-' : ' ');
+const img = (s, px) => `<img src="${s}" width="${px}" height="${px}" alt="">`;
+const mv = (id, n) => `moves/${id}${n === 32 ? '-32' : ''}.png`;
+const $ = id => document.getElementById(id);
+
+$('sheet').innerHTML = ZONES.map(([z, c, ids]) => `<h3 style="--zc:${c}">${z}</h3><div class="zone">${ids.map(id =>
+  `<div class="card" style="--zc:${c}"><div class="pics"><div>${img(mv(id, 24), 96)}</div><div>${img(mv(id, 32), 96)}</div></div>
+   <div class="nm">${word(id)}</div><div class="sz">24 | 32</div></div>`).join('')}</div>`).join('');
+
+$('rack').innerHTML = `<div class="rowlbl">GEAR RACK (real icons)</div><div class="rack">${TOOLS.map((t, i) =>
+  `<div class="rackcell"><div class="slot ${i === 2 ? 'on' : ''}">${img('trial/tools/' + t + '.png', 36)}</div><div class="nm">${t.toUpperCase()}</div></div>`).join('')}</div>` +
+  `<div class="rowlbl">MOVES</div><div class="rack">${ZONES.flatMap(([, , ids]) => ids).map(id =>
+  `<div class="rackcell"><div class="slot">${img(mv(id, 24), 36)}</div><div class="nm">${word(id)}</div></div>`).join('')}</div>`;
+
+$('tiles').innerHTML = ZONES.map(([z, c, ids]) => `<div class="lane" style="--zc:${c}"><div class="lbl" style="color:${c}">${z}</div><div class="tiles">${ids.map(id =>
+  `<div class="tile ${id === 'row' ? 'on' : ''}" style="--zc:${c}"><span class="well">${img(mv(id, 24), 48)}</span><div class="w"><span>${word(id)}</span></div></div>`).join('')}</div></div>`).join('');
+
+$('fly').innerHTML = [['fly-a', 'A: FROM ABOVE (kept)'], ['fly-b', 'B: INCLINE, FOOT END']].map(([f, t]) =>
+  `<div class="card" style="--zc:#FF5FB0"><div class="pics"><div>${img('trial/' + f + '.png', 96)}</div><div>${img('trial/' + f + '-32.png', 96)}</div><div>${img('trial/' + f + '.png', 48)}</div></div><div class="nm">${t}</div><div class="sz">24 | 32 | 24 at tile size</div></div>`).join('') +
+  `<div class="card" style="--zc:#C6FF3D"><div class="pics"><div>${img(mv('raise', 24), 96)}</div><div>${img(mv('press', 24), 96)}</div></div><div class="nm">FOR COMPARISON: RAISE, PRESS</div><div class="sz">the two moves a FLY could be mistaken for</div></div>`;
+
+document.fonts && document.fonts.ready.then(() => document.querySelectorAll('.tile .w span').forEach(s => {
+  s.style.display = 'inline-block'; let f = 12; const room = s.parentElement.clientWidth - 2;
+  while (s.getBoundingClientRect().width > room && f > 9) { f -= .5; s.style.fontSize = f + 'px'; }
+}));
+</script>
+</body>
+</html>

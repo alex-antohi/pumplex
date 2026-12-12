@@ -90,7 +90,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('setup: the head tap target has a label, open and closed', (t) async {
+  testWidgets('setup: the head tap target has a label; it opens the head editor', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({});
@@ -100,7 +100,7 @@ void main() {
     expect(find.bySemanticsLabel(tr('a11y.headOpen')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 30);
-    expect(find.bySemanticsLabel(tr('a11y.headClose')), findsOneWidget);
+    expect(find.byKey(const ValueKey('head-back')), findsOneWidget);
     expect(t.takeException(), isNull);
     handle.dispose();
   });

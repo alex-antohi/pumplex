@@ -113,6 +113,23 @@ void playSetHaptic(SetHaptic h) => switch (h) {
 /// How long the −1 SET sign of an undo shows (docs/tickets/set-logging/04).
 const undoTextMs = 800;
 
+/// The lifter's pixel scale in the workout's scene at whole-number [scale]
+/// (D220): half as big again (2 -> 3, 3 -> 4, 4 -> 6), at least one more.
+/// A whole number, so every lifter pixel stays square; the scene keeps its
+/// own scale.
+int workoutLifterScale(int scale) => scale + max(1, scale ~/ 2);
+
+/// Where the shell draws the lifter in the workout's scene (D220): a body
+/// cell at 1 art px = [workoutLifterScale] px, the same feet on the shadow
+/// and the same box rule as [sceneLifterRect], the cell starting 2 art px in:
+/// the minimised tile crops the scene to a square, so the arm must stay inside it.
+Rect workoutLifterRect(AreaArt art, Rect scene, int scale) {
+  final l = workoutLifterScale(scale).toDouble();
+  final w = 52.0 * l, h = 64.0 * l;
+  final feet = scene.top + (art.lifterPos.dy + 64) * scale;
+  return Rect.fromLTWH(scene.left + 2 * scale, feet - h * 1.15, w, h * 1.15);
+}
+
 class AreaScene extends StatefulWidget {
   const AreaScene({
     super.key,

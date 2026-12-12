@@ -13,12 +13,15 @@ import 'fixtures/started.dart';
 import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/rules.dart' show spriteWidth;
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show MegaText, PickChip;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
+import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
+import 'package:gym_app/views/sprite.dart' show spriteGeometry;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -344,6 +347,36 @@ void main() {
     expect(pipText(a), '62.5×6');
     expect(pipText(b), '×12');
     expect(pipText(const SetLog(kg: 0)), '×—');
+  });
+
+  // D220: the lifter is half as big again as the scene's own pixels; the body
+  // card's lifter grows too, as far as the card and its sliders still fit.
+  test('workout lifter: whole-number scale, half as big again, feet on the shadow, inside the scene', () {
+    expect([for (final s in [1, 2, 3, 4]) workoutLifterScale(s)], [2, 3, 4, 6]);
+    for (final size in const [Size(360, 690), Size(411, 770)]) {
+      final (scene, scale) = workoutLayout(size);
+      final stage = workoutStage(size);
+      expect(stage.width, 52.0 * workoutLifterScale(scale));
+      expect(stage.left, scene.left + 2 * scale);
+      expect(stage.bottom, closeTo(scene.top + (areaArt.values.first.lifterPos.dy + 64) * scale, 0.01));
+      expect(stage.top, greaterThanOrEqualTo(scene.top));
+    }
+  });
+
+  test('body card lifter: the widest body fits between the sex and language buttons (D220), setup and edit', () {
+    for (final (w, h) in const [(360.0, 682.0), (411.0, 792.0)]) {
+      for (final buttons in const [true, false]) {
+        for (final ts in const [1.0, 1.3]) {
+          final old = Rect.fromLTWH(20, buttons ? 16 : 12, w - 42, h * (buttons ? 0.40 : 0.35));
+          final now = stageRect(Scene.create, Size(w, h), bottomInset: 16, buttons: buttons, textScale: ts);
+          final before = spriteGeometry(old.size, 100).scale, after = spriteGeometry(now.size, 100).scale;
+          final why = '$w x $h, ${buttons ? 'setup' : 'edit'}, text $ts';
+          expect(after, greaterThanOrEqualTo(before), reason: why);
+          // The columns: 16 + 10 dp in and 64 dp wide on the left, 22 + 10 dp in and 60 dp on the right.
+          expect(spriteWidth * after, lessThanOrEqualTo(w - 90 - 92), reason: why);
+        }
+      }
+    }
   });
 
   for (final weighted in [true, false]) {

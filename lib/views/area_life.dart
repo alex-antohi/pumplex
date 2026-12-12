@@ -40,6 +40,10 @@ class LifeFx {
 class LifterFx {
   static final flex = ValueNotifier<int>(0);
   static final jump = ValueNotifier<int>(0);
+
+  /// The move of the card in front on the workout (D225, lifterMoveOf): 'press', 'curl', 'curl-db' or null.
+  /// The workout sets it; [CharacterSprite] plays it.
+  static final move = ValueNotifier<String?>(null);
 }
 
 // ------------------------------------------------------------------ pixels
@@ -856,6 +860,7 @@ class LifterFxPainter extends CustomPainter {
 ///  - [flex] 0..1 (350 ms): squash, pump, settle.
 ///  - [jump] 0..1 (500 ms): squat, short hop ([drop] dp up), fall back,
 ///    landing squash. [px] is one art pixel in dp.
+///  - [dip]: the press's dip, half an art pixel shorter (D225).
 ({double sx, double sy, double dy}) lifterPose({
   required double bounce,
   required double flex,
@@ -864,11 +869,13 @@ class LifterFxPainter extends CustomPainter {
   required int rows,
   required double px,
   required double drop,
+  bool dip = false,
 }) {
   var sx = 1 + 0.08 * sin(bounce * pi);
   var sy = 1 - 0.06 * sin(bounce * pi);
   var dy = 0.0;
   if (breath >= 2) sy *= 1 + 1 / max(1, rows);
+  if (dip) sy *= 1 - 0.5 / max(1, rows);
   if (flex > 0) {
     final (fx, fy) = flex < 0.14
         ? (1.06, 0.94) // squash

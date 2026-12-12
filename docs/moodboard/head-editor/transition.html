@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body card to head editor: the transition</title>
+<style>
+  :root { --bg:#12061f; --card:#1f0d36; --view:#2a1148; --ink:#f6eeff; --pink:#ff5fb0; --lime:#c6f432; --sky:#3fd2ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 22px; max-width: 760px; opacity: .85; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+  button { font: 600 14px system-ui; padding: 9px 14px; border: 2px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; box-shadow: 3px 3px 0 var(--pink); }
+  button.on { background: var(--pink); color: #12061f; }
+  label { display: flex; gap: 8px; align-items: center; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; }
+  .opt { flex: 1 1 360px; max-width: 390px; }
+  .opt h2 { font-size: 17px; margin: 0 0 4px; }
+  .opt .tag { font: 700 11px system-ui; letter-spacing: .08em; color: var(--lime); }
+  .opt p { margin: 4px 0 12px; font-size: 14px; opacity: .85; min-height: 64px; }
+  .phone { width: 360px; height: 780px; position: relative; overflow: hidden; border: 2px solid #3a2456; background: var(--bg); }
+  .stage { position: absolute; left: 0; top: 0; width: 1080px; height: 2340px; transform-origin: 0 0; transform: scale(.33333); }
+  .stage img { position: absolute; left: 0; top: 0; width: 1080px; height: 2340px; image-rendering: pixelated; transform-origin: 0 0; }
+  .clip { position: absolute; overflow: hidden; }
+  .clip > img { will-change: transform, opacity; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Body card → head editor: the transition</h1>
+  <p class="lead">Tapping the head on the body card swaps the card in one frame today. Three ways to go from one to the other, built from the real phone screens (setup, 360 dp). Play them side by side; slow motion shows what happens frame by frame. BACK plays the same thing in reverse.</p>
+  <div class="controls">
+    <button id="toHead">▶ Tap the head (body → head)</button>
+    <button id="toBody">◀ BACK (head → body)</button>
+    <button id="slow">Slow motion ×5</button>
+    <label>Scrub <input id="scrub" type="range" min="0" max="1000" value="0" style="width:220px"></label>
+  </div>
+  <div class="row" id="row"></div>
+</main>
+<script>
+const BODY = 'app_d180_start.png', HEAD = 'app_d180_setup_whole.png';
+// Full-pixel boxes on the 1080 x 2340 screens.
+const CARD = [60, 340, 1000, 1882];   // inside the card's white border (the same card on both screens)
+const VIEW = [90, 370, 970, 1672];    // the head editor's lifter view
+const CHIPS = [86, 1690, 974, 1866];
+const BACKB = [104, 380, 354, 536];
+const NEXT = [30, 2122, 1050, 2328];
+// The same art point on both screens (the visor band): the body card's lifter -> the head view's.
+const A_B = [536, 630], A_H = [530, 820], S = 2.65;
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function el(tag, attrs, parent) { const e = document.createElement(tag); Object.assign(e, attrs); parent && parent.appendChild(e); return e; }
+function clip(box, parent, bg) {
+  const c = el('div', { className: 'clip' }, parent);
+  Object.assign(c.style, { left: box[0] + 'px', top: box[1] + 'px', width: box[2] - box[0] + 'px', height: box[3] - box[1] + 'px' });
+  if (bg) c.style.background = bg;
+  return c;
+}
+function shot(src, parent, box) {
+  const i = el('img', { src }, parent);
+  if (box) { i.style.left = -box[0] + 'px'; i.style.top = -box[1] + 'px'; }
+  return i;
+}
+// A box-sized piece of a screen, moved and scaled as one (its top left is the box's top left).
+function tile(box, parent) {
+  const t = el('div', {}, parent);
+  Object.assign(t.style, { position: 'absolute', left: 0, top: 0, width: box[2] - box[0] + 'px', height: box[3] - box[1] + 'px', overflow: 'hidden', transformOrigin: '0 0' });
+  return t;
+}
+function phone(opt) {
+  const box = el('div', { className: 'opt' }, document.getElementById('row'));
+  el('div', { className: 'tag', textContent: opt.tag }, box);
+  el('h2', { textContent: opt.title }, box);
+  el('p', { textContent: opt.text }, box);
+  const ph = el('div', { className: 'phone' }, box);
+  const st = el('div', { className: 'stage' }, ph);
+  const L = {};
+  L.head = shot(HEAD, st);                          // the head screen: header, card, chips
+  L.cardBg = clip(CARD, st, '#1f0d36');             // covers the card's inside
+  L.view = clip(VIEW, st);                          // the head view, zooming in
+  L.viewBg = el('div', {}, L.view); Object.assign(L.viewBg.style, { position: 'absolute', inset: 0, background: '#2a1148' });
+  L.viewImg = tile(VIEW, L.view); shot(HEAD, L.viewImg, VIEW);
+  L.body = clip(CARD, st);                          // the body card's inside, zooming past
+  L.bodyImg = tile(CARD, L.body); shot(BODY, L.bodyImg, CARD);
+  L.chips = clip(CHIPS, st); shot(HEAD, L.chips, CHIPS);
+  L.back = clip(BACKB, st); shot(HEAD, L.back, BACKB);
+  L.next = clip(NEXT, st); shot(BODY, L.next, NEXT);
+  opt.L = L;
+  return opt;
+}
+
+// t = 0: the body card; t = 1: the head editor's whole view.
+const opts = [
+  phone({ tag: 'RECOMMENDED', title: 'A · Zoom in', ms: 320,
+    text: 'The lifter stays where it is and the camera moves in on it, into the head view. The sliders fade out, the chips and BACK fade in. One move, the same zoom the head editor uses inside.',
+    draw(L, t) {
+      const e = ease(t), s = Math.pow(S, e);
+      const ax = lerp(A_B[0], A_H[0], e), ay = lerp(A_B[1], A_H[1], e);
+      // body: art point A_B -> (ax, ay), scale s. Coordinates inside its clip (left/top = CARD).
+      L.bodyImg.style.transform = `translate(${ax + s * (CARD[0] - A_B[0]) - CARD[0]}px, ${ay + s * (CARD[1] - A_B[1]) - CARD[1]}px) scale(${s})`;
+      L.bodyImg.style.opacity = 1 - seg(t, .15, .6);
+      const h = s / S;
+      L.viewImg.style.transform = `translate(${ax + h * (VIEW[0] - A_H[0]) - VIEW[0]}px, ${ay + h * (VIEW[1] - A_H[1]) - VIEW[1]}px) scale(${h})`;
+      L.viewImg.style.opacity = seg(t, .1, .55);
+      L.viewBg.style.opacity = seg(t, .2, .7);
+      L.chips.style.opacity = seg(t, .55, 1);
+      L.back.style.opacity = seg(t, .6, 1);
+      L.next.style.opacity = 1 - seg(t, 0, .35);
+    } }),
+  phone({ tag: 'SIMPLE', title: 'B · Crossfade', ms: 180,
+    text: 'The body card fades into the head card in place. Cheap and calm, but for a moment two lifters of different sizes show through each other.',
+    draw(L, t) {
+      const e = ease(t);
+      L.bodyImg.style.transform = L.viewImg.style.transform = 'none';
+      L.bodyImg.style.opacity = 1 - e; L.viewImg.style.opacity = e; L.viewBg.style.opacity = e;
+      L.chips.style.opacity = e; L.back.style.opacity = e; L.next.style.opacity = 1 - e;
+    } }),
+  phone({ tag: 'TODAY', title: 'C · Instant swap', ms: 0,
+    text: 'What the app does now: one frame body, the next frame head. Nothing tells you where the lifter went.',
+    draw(L, t) {
+      const on = t >= .5 ? 1 : 0;
+      L.bodyImg.style.transform = L.viewImg.style.transform = 'none';
+      L.bodyImg.style.opacity = 1 - on; L.viewImg.style.opacity = on; L.viewBg.style.opacity = on;
+      L.chips.style.opacity = on; L.back.style.opacity = on; L.next.style.opacity = 1 - on;
+    } }),
+];
+
+let slow = 1, at = 0, anim = null;
+const scrub = document.getElementById('scrub');
+function drawAll(t, local) { for (const o of opts) o.draw(o.L, local ? local(o) : t); }
+function play(to) {
+  cancelAnimationFrame(anim);
+  const from = at, t0 = performance.now(), longest = Math.max(...opts.map(o => o.ms)) * slow;
+  const step = now => {
+    const el = now - t0;
+    drawAll(0, o => { const d = o.ms * slow; const k = d ? Math.min(1, el / d) : 1; return lerp(from, to, k); });
+    scrub.value = Math.round(lerp(from, to, Math.min(1, el / longest)) * 1000);
+    if (el < longest) anim = requestAnimationFrame(step); else { at = to; drawAll(to); }
+  };
+  anim = requestAnimationFrame(step);
+}
+document.getElementById('toHead').onclick = () => { at = 0; drawAll(0); play(1); };
+document.getElementById('toBody').onclick = () => { at = 1; drawAll(1); play(0); };
+document.getElementById('slow').onclick = e => { slow = slow === 1 ? 5 : 1; e.target.classList.toggle('on', slow > 1); };
+scrub.oninput = () => { cancelAnimationFrame(anim); at = scrub.value / 1000; drawAll(at); };
+drawAll(0);
+</script>
+</body>
+</html>

@@ -22,6 +22,7 @@ import 'views/profile.dart';
 import 'views/plan_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
+import 'views/head_editor.dart';
 import 'views/setup.dart';
 import 'views/sprite.dart';
 import 'views/stage.dart';
@@ -114,8 +115,8 @@ class _GameShellState extends State<GameShell> {
     super.didChangeDependencies();
     if (_precached) return;
     _precached = true;
-    for (final a in allSpriteAssets) {
-      precacheImage(AssetImage(a), context);
+    for (final image in spriteImages(_store.profile?.character ?? const Character(), _store.profile?.classId ?? _classId)) {
+      precacheImage(image, context);
     }
   }
 
@@ -291,7 +292,7 @@ class _GameShellState extends State<GameShell> {
   /// lifter card, 2 the last session.
   static Rect _tileRect(Size size, int i) {
     final side = (size.width - 16 - 22 - 2 * 10) / 3;
-    return Rect.fromLTWH(16 + i * (side + 10), 10, side, side);
+    return Rect.fromLTWH(16 + i * (side + 10), 4, side, side);
   }
 
   /// The lifter editor (D60) for property [prop]: every change saves.
@@ -344,7 +345,8 @@ class _GameShellState extends State<GameShell> {
     if (_inSessions) {
       setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
     } else if (_head) {
-      setState(() => _head = false);
+      // An open part first goes back to the whole lifter (D213).
+      if (!HeadEditor.back()) setState(() => _head = false);
     } else {
       _closeLifter();
     }
@@ -584,6 +586,7 @@ class _GameShellState extends State<GameShell> {
         Scene.create => CreateView(
             stage: stage,
             character: _char,
+            classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
             onNext: () => _go(_editing ? Scene.summary : Scene.classSelect),
             headOpen: _head,
@@ -678,7 +681,10 @@ class _GameShellState extends State<GameShell> {
                     curve: Curves.easeInOutCubic,
                     child: IgnorePointer(
                       // Frozen in greyscale while the intro card shows.
-                      child: ColorFiltered(
+                      child: Opacity(
+                        // The head editor draws its own lifter (D212).
+                        opacity: _scene == Scene.create && _head ? 0 : 1,
+                        child: ColorFiltered(
                         colorFilter: _intro == null
                             ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
                             : freezeFilter,
@@ -687,9 +693,11 @@ class _GameShellState extends State<GameShell> {
                           classId: classId,
                           // In an area scene the scene has its own ground.
                           pedestal: _scene != Scene.workout && _scene != Scene.area,
-                          zoomHead: _scene == Scene.create && _head,
                           pixelScale: pixelScale,
+                          // The press plays on a press card of the workout (D225).
+                          move: _scene == Scene.workout && !_lifter && _intro == null ? LifterFx.move : null,
                         ),
+                      ),
                       ),
                     ),
                   ),
@@ -705,11 +713,15 @@ class _GameShellState extends State<GameShell> {
   // app (D60). The head panel of the first setup closes first (app-flow §3.1).
   @override
   Widget build(BuildContext context) => PopScope(
+        // The head editor takes the back first, in setup too (D213).
         canPop: !_lifter && !_head,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          if (_lifter) return _profileBack();
-          setState(() => _head = false);
+          if (_head && !_lifter) {
+            if (!HeadEditor.back()) setState(() => _head = false);
+            return;
+          }
+          _profileBack();
         },
         child: _screen(context),
       );
@@ -739,7 +751,7 @@ class _GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  final stage = stageRect(_scene, box.biggest, bottomInset: inset);
+                  final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1));
                   final full = Offset.zero & box.biggest;
                   final mini = _tileRect(box.biggest, 0);
                   // The arena (a square of the workout) lands on the mini window.
@@ -766,7 +778,7 @@ class _GameShellState extends State<GameShell> {
                             Positioned(
                               left: 0,
                               right: 0,
-                              top: mini.bottom + 14,
+                              top: mini.bottom + 4,
                               bottom: 0,
                               child: Opacity(
                                 opacity: t,

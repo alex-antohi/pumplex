@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        ".claude/serve-docs.js",
+        "8137"
+      ],
+      "port": 8137
+    },
+    {
+      "name": "flow-pages",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "screenmap/serve.mjs"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "repo-pages",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        ".claude/serve-repo.js",
+        "8139"
+      ],
+      "port": 8139
+    }
+  ]
+}

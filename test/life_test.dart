@@ -72,6 +72,16 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  test('the press dip (D225): half an art pixel shorter with the feet fixed; the breath is still 1 px without a press', () {
+    ({double sx, double sy, double dy}) pose({int breath = 0, bool dip = false}) =>
+        lifterPose(bounce: 0, flex: 0, jump: 0, breath: breath, rows: 64, px: 4, drop: 10, dip: dip);
+    expect(pose().sy, 1.0);
+    expect(pose(dip: true).sy, closeTo(1 - 0.5 / 64, 1e-9));
+    expect(pose(dip: true).dy, 0, reason: 'the feet stay');
+    expect(pose(breath: 2).sy, closeTo(1 + 1 / 64, 1e-9));
+    expect(pose(breath: 3).sy, closeTo(1 + 1 / 64, 1e-9));
+  });
+
   testWidgets('flex starts when hitRun goes up, and a fast second tap restarts it', (t) async {
     await t.pumpWidget(_scene(area: 'riptide', onHit: () {}));
     await t.pump(const Duration(milliseconds: 20));

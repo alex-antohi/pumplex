@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forge Visual Map</title>
+<style>
+@font-face { font-family: 'Anton'; src: url('../../../../assets/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; src: url('../../../../assets/fonts/SpaceMono-Bold.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; src: url('../../../../assets/fonts/SpaceMono-Regular.ttf'); }
+
+/* Pal.light from lib/pumplex.dart */
+:root {
+  --bg: #E3FBFF; --ink: #1A0B3B; --pink: #FF2E93; --lime: #B6FF00; --orange: #FF8A00;
+  --violet: #7B2CFF; --sky: #00C2FF; --panel: #FFFFFF; --panel2: #FFF0FA; --dot: rgba(255,46,147,.28);
+  --night: #1A0B3B; --on: #1A0B3B; --chalk: #F4F1FF; --accent: #FFA033;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #2b2440; color: #F6EEFF; font-family: 'Space Mono', monospace; padding: 20px 16px 28px; }
+h1 { font-family: 'Anton'; font-weight: 400; font-size: 26px; letter-spacing: 1px; }
+.sub { font-size: 12px; opacity: .8; margin: 4px 0 18px; max-width: 900px; line-height: 1.45; }
+.row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.cap { font-size: 11px; max-width: 390px; line-height: 1.45; opacity: .9; }
+.cap b { font-family: 'Anton'; font-weight: 400; letter-spacing: 1px; font-size: 14px; color: var(--lime); }
+.cap i { font-style: normal; color: var(--accent); }
+
+/* phone (as visual-map.html) */
+.phone { width: 390px; height: 844px; position: relative; overflow: hidden; border-radius: 34px; border: 8px solid #0c0816;
+  background-color: var(--bg); background-image: radial-gradient(circle at 12px 12px, var(--dot) 2.5px, transparent 3px);
+  background-size: 24px 24px; color: var(--ink); }
+.card { position: absolute; left: 16px; top: 16px; width: 342px; height: 300px; background: var(--panel);
+  border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--accent); overflow: hidden; }
+.card img { position: absolute; image-rendering: pixelated; }
+.barrier { position: absolute; inset: 0; background: rgba(0,0,0,.54); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 679px; background: var(--bg); border-top: 4px solid var(--ink);
+  display: flex; flex-direction: column; }
+.head { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px 6px; }
+.title { font-family: 'Anton'; font-size: 22px; letter-spacing: 1.5px; }
+.title .was { opacity: .35; }
+.hint { font-size: 11px; font-weight: 700; opacity: .6; }
+.lab { font-family: 'Anton'; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; padding: 0 16px; display: flex; justify-content: space-between; align-items: baseline; }
+.lab small { font-family: 'Space Mono'; font-size: 10px; letter-spacing: 0; font-weight: 700; opacity: .55; }
+.px { display: block; }
+img.pxi { image-rendering: pixelated; display: block; }
+
+/* lifter layers (body_atlas cell fat 50 / muscle 50 + paladin outfit) */
+.l { position: absolute; image-rendering: pixelated; background-repeat: no-repeat; }
+.z { position: absolute; background: rgba(255,46,147,.6); outline: 2px solid var(--ink); }
+
+/* picked pieces: the CHALK loadout chips */
+.loadout { margin: 2px 16px 0; display: flex; gap: 5px; align-items: stretch; }
+.eq { display: flex; align-items: center; gap: 4px; background: var(--lime); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 4px 6px 4px 4px; height: 50px; position: relative; }
+.eq .t { font-family: 'Anton'; font-size: 14px; letter-spacing: .5px; line-height: 1; white-space: nowrap; }
+.eq .x { font-size: 13px; font-weight: 700; margin-left: 1px; }
+.eq.word { padding-left: 9px; }
+.eq.ghost { background: var(--panel); box-shadow: none; border: 3px dashed var(--pink); color: var(--pink); padding: 4px 10px; }
+.eq.ghost .t { font-size: 14px; }
+.mini { width: 32px; height: 38px; position: relative; overflow: hidden; background: var(--panel); border: 2px solid var(--ink); flex: none; }
+.mini .l { left: -10px; top: -6px; width: 52px; height: 64px; background-size: 260px 640px; background-position: -104px -128px; }
+.tbox { width: 34px; height: 34px; background: var(--panel); border: 2px solid var(--ink); display: grid; place-items: center; flex: none; }
+
+/* THE FORGE SLOT: CHALK's dashed EMPTY SLOT, growing into a loot card */
+.fs { margin: 16px 16px 0; position: relative; display: grid; grid-template-columns: 60px 1fr; min-height: 112px;
+  background: var(--panel); border: 4px dashed var(--pink); }
+.fs.filled { border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--pink); }
+.fs .art { border-right: 3px solid var(--ink); position: relative; background: var(--panel2); overflow: hidden; }
+.fs .art .l { left: -1px; top: 4px; width: 52px; height: 64px; background-size: 260px 640px; background-position: -104px -128px; }
+.fs .art .tool { position: absolute; right: 2px; bottom: 2px; width: 34px; height: 34px; background: var(--panel); border: 2px solid var(--ink); display: grid; place-items: center; }
+.fs .art .tool.need { border: 2px dashed var(--pink); background: var(--panel2); color: var(--pink); font-family: 'Anton'; font-size: 20px; }
+.fs .info { padding: 7px 8px 8px 9px; min-width: 0; }
+.fs .nm { font-family: 'Anton'; font-size: 21px; line-height: 1.05; letter-spacing: .4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.fs .nm.big { font-size: 26px; }
+.fs .wn { font-family: 'Anton'; font-size: 14px; letter-spacing: .5px; color: var(--orange); line-height: 1.1; margin-top: 1px; }
+.blank { font-family: 'Anton'; font-size: 15px; color: var(--pink); border: 3px dashed var(--pink); padding: 3px 7px 2px; background: var(--panel2); position: relative; }
+.fs .meta { font-size: 10px; font-weight: 700; opacity: .65; margin: 3px 0 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.guess { font-family: 'Space Mono'; font-size: 9px; font-weight: 700; background: var(--violet); color: #fff; padding: 1px 5px; opacity: 1; }
+.need { font-size: 10px; font-weight: 700; color: var(--pink); }
+.note { position: absolute; font-size: 10px; font-weight: 700; background: var(--night); color: var(--lime); padding: 3px 6px; transform: rotate(-2deg); z-index: 3; white-space: nowrap; }
+.note.pk { color: var(--pink); }
+.cursor { display: inline-block; width: 11px; height: 22px; background: var(--pink); vertical-align: -2px; margin-left: 2px; }
+
+/* CHALK pips */
+.pips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pip { height: 32px; display: inline-flex; align-items: center; border: 3px solid var(--ink); font-family: 'Anton'; font-size: 12.5px; letter-spacing: .1px; background: var(--panel); white-space: nowrap; position: relative; }
+.pip span { padding: 0 5px; }
+.pip b { align-self: stretch; display: grid; place-items: center; width: 22px; border-left: 3px solid var(--ink); background: var(--orange); font-family: 'Space Mono'; font-size: 15px; }
+.pip.today { background: var(--lime); }
+.pip.today b { background: var(--ink); color: var(--lime); font-size: 13px; }
+.pip.ghost { border-style: dashed; border-color: rgba(26,11,59,.35); color: rgba(26,11,59,.4); }
+.pip.ghost b { border-left: 3px dashed rgba(26,11,59,.35); background: transparent; }
+
+/* word tiles (move picker), 40 dp */
+.chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 6px 16px 0; }
+.chip { height: 40px; display: inline-flex; align-items: center; padding: 0 11px; background: var(--panel); border: 3px solid var(--ink);
+  font-family: 'Anton'; font-size: 15px; letter-spacing: .5px; white-space: nowrap; position: relative; }
+.chip.on { background: var(--lime); box-shadow: 3px 3px 0 var(--ink); }
+.chip.more { background: var(--panel2); border-style: dashed; }
+.chip.ore { border-style: dashed; background: var(--panel); color: var(--ink); }
+.chip .g { font-family: 'Space Mono'; font-size: 9px; font-weight: 700; margin-left: 6px; background: var(--pink); color: #fff; padding: 1px 4px; }
+
+/* gear rack (as visual-map) */
+.rack { margin: 4px 16px 0; padding: 8px 6px 6px; background: #2c1b56; border: 4px solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
+  background-image: radial-gradient(circle, rgba(244,241,255,.18) 1.5px, transparent 2px); background-size: 12px 12px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px 5px; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.slot .box { width: 46px; height: 46px; background: var(--panel); border: 3px solid var(--ink); display: grid; place-items: center; position: relative; }
+.slot.was .box { border: 3px dashed var(--pink); }
+.slot .nm { font-size: 9px; font-weight: 700; color: var(--chalk); line-height: 1; white-space: nowrap; letter-spacing: -.2px; }
+
+/* nickname */
+.nk { margin: 5px 16px 0; height: 48px; border: 3px dashed var(--ink); background: var(--panel); display: flex; align-items: center; padding: 0 12px;
+  font-family: 'Anton'; font-size: 18px; letter-spacing: .8px; position: relative; }
+.nk.quiet { color: rgba(26,11,59,.4); }
+.nk.typing { border: 3px solid var(--ink); background: var(--panel2); box-shadow: 3px 3px 0 var(--pink); }
+.nk .cnt { margin-left: auto; font-family: 'Space Mono'; font-size: 10px; font-weight: 700; opacity: .5; }
+
+/* buttons */
+.bb { border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); height: 56px; display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-family: 'Anton'; font-size: 19px; letter-spacing: 1px; color: var(--on); position: relative; white-space: nowrap; }
+.bb.back { flex: 1; background: var(--sky); }
+.bb.forge { flex: 1.45; background: var(--pink); }
+.bb.forge.off { background: var(--panel2); color: rgba(26,11,59,.4); border-color: rgba(26,11,59,.4); box-shadow: 6px 6px 0 rgba(26,11,59,.25); }
+.bb.forge.off img { opacity: .4; }
+.bb.save { flex: 1.3; background: var(--lime); }
+.bb.melt { flex: .9; background: var(--orange); font-size: 17px; }
+.bb.lite { flex: 1; background: var(--panel); }
+.bottom { margin-top: auto; padding: 6px 22px 18px 16px; display: flex; gap: 12px; }
+.bottom.over { margin-top: 0; padding: 8px 22px 12px 16px; }
+.needline { margin-top: auto; padding: 0 22px 0 16px; text-align: right; font-size: 10px; font-weight: 700; color: var(--pink); }
+
+/* arcade keyboard (ArcadeKeyboard, D72) */
+.kb { background: var(--night); padding: 6px 4px 8px; }
+.kr { display: flex; }
+.k { flex: 1; margin: 2px; height: 40px; border: 2px solid var(--ink); background: var(--panel); display: grid; place-items: center;
+  font-family: 'Anton'; font-size: 16px; position: relative; }
+.k.del { flex: 2; background: var(--orange); }
+.k.sp { flex: 5; }
+.k.ok { flex: 2; background: var(--lime); }
+.k.hit { background: var(--pink); color: #fff; }
+
+/* the ANVIL reveal (over the whole screen, D83) */
+.dim { position: absolute; inset: 0; background: rgba(11,4,20,.86); z-index: 5; }
+.rays { position: absolute; left: 50%; top: 490px; width: 760px; height: 760px; transform: translate(-50%,-50%); z-index: 5;
+  background: repeating-conic-gradient(rgba(0,194,255,.14) 0 8deg, transparent 8deg 20deg); }
+.stage { position: absolute; left: 16px; right: 22px; top: 60px; height: 182px; z-index: 6; border: 4px solid var(--ink); box-shadow: 6px 6px 0 var(--orange);
+  background-color: var(--panel2); background-image: radial-gradient(var(--dot) 2px, transparent 2.5px); background-size: 20px 20px; overflow: hidden; }
+.stage .glow { position: absolute; left: 50%; bottom: 18px; width: 240px; height: 70px; transform: translateX(-50%); background: radial-gradient(ellipse, rgba(255,160,51,.55), transparent 70%); }
+.stage .b { position: absolute; background: #5a4a7a; border: 4px solid #0b0414; }
+.stagetag { position: absolute; left: 8px; top: 8px; background: #0b0414; color: var(--orange); font-family: 'Anton'; font-size: 13px; padding: 3px 8px; border: 2px solid var(--orange); letter-spacing: 1px; transform: rotate(-2deg); z-index: 2; }
+.ingot { position: absolute; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 2px; border: 3px solid var(--ink); background: var(--lime); box-shadow: 2px 2px 0 var(--ink);
+  font-family: 'Anton'; font-size: 13px; }
+.ingot .mini, .ingot .tbox { width: 24px; height: 26px; }
+.ingot .mini .l { left: -14px; top: -10px; }
+.zap { position: absolute; width: 8px; height: 8px; background: var(--lime); }
+.zap.o { background: var(--orange); }
+.newtag { position: absolute; left: 50%; top: 266px; transform: translateX(-50%) rotate(-3deg); z-index: 7; font-family: 'Anton'; font-size: 36px; letter-spacing: 2px; color: var(--chalk);
+  text-shadow: 3px 3px 0 var(--pink), 6px 6px 0 var(--sky); white-space: nowrap; }
+.lc { position: absolute; left: 16px; right: 22px; top: 336px; z-index: 7; background: var(--panel); border: 4px solid var(--sky); outline: 4px solid var(--ink);
+  box-shadow: 9px 9px 0 var(--orange); display: grid; grid-template-columns: 76px 1fr; }
+.lc .art { border-right: 3px solid var(--ink); position: relative; background: var(--panel2); overflow: hidden; }
+.lc .art .l { left: -4px; top: 4px; width: 78px; height: 96px; background-size: 390px 960px; background-position: -156px -192px; }
+.lc .art .tool { position: absolute; right: 3px; bottom: 3px; width: 40px; height: 40px; background: var(--panel); border: 2px solid var(--ink); display: grid; place-items: center; }
+.lc .info { padding: 8px 8px 10px 10px; min-width: 0; }
+.rar { display: inline-block; background: var(--sky); color: var(--on); font-family: 'Anton'; font-size: 12px; padding: 2px 7px; letter-spacing: 1.6px; border: 2px solid var(--ink); }
+.lc .nm { font-family: 'Anton'; font-size: 28px; line-height: 1; letter-spacing: .5px; margin-top: 6px; }
+.lc .wn { font-family: 'Anton'; font-size: 15px; color: var(--orange); letter-spacing: .5px; margin-top: 2px; }
+.lc .meta { font-size: 10px; font-weight: 700; opacity: .65; margin: 4px 0 2px; line-height: 1.35; }
+.lc .by { font-size: 10px; font-weight: 700; color: var(--violet); margin-bottom: 6px; }
+.revhint { position: absolute; left: 0; right: 0; bottom: 104px; text-align: center; z-index: 7; font-size: 11px; font-weight: 700; color: var(--lime); letter-spacing: 1px; }
+.revbar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; padding: 10px 22px 18px 16px; display: flex; gap: 12px; }
+
+/* FLOW annotations (as the other debate-02 mockups) */
+.stp { position: absolute; top: -12px; right: -12px; z-index: 9; width: 22px; height: 22px; border-radius: 50%; background: #FF2E93;
+  border: 2px solid #1A0B3B; box-shadow: 2px 2px 0 #1A0B3B; color: #FFFFFF; font-family: 'Space Mono', monospace; font-weight: 700;
+  font-size: 11px; letter-spacing: 0; line-height: 1; display: grid; place-items: center; }
+.stp.in { position: relative; top: auto; right: auto; display: inline-grid; vertical-align: middle; flex: none; }
+.flow { width: 390px; background: #FFFFFF; border: 3px solid var(--ink); color: var(--ink); font-family: 'Space Mono', monospace; font-size: 12px;
+  line-height: 1.4; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 7px; }
+.flow .h { font-family: 'Anton'; font-weight: 400; font-size: 14px; letter-spacing: 1px; }
+.flow .s { display: grid; grid-template-columns: 24px 1fr; gap: 6px; align-items: start; }
+.flow .s.aux { opacity: .7; }
+.flow .s.aux .dot { width: 22px; text-align: center; font-weight: 700; }
+.arrow { margin-top: 380px; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.arrow .ar { width: 50px; height: 40px; background: var(--panel); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--pink); color: var(--ink);
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: 24px; display: grid; place-items: center; line-height: 1; }
+.arrow .al { font-size: 11px; font-weight: 700; line-height: 1.35; color: #F6EEFF; }
+.tasks { max-width: 900px; background: var(--panel); border: 3px solid var(--ink); color: var(--ink); font-size: 12px; line-height: 1.5;
+  padding: 10px 14px 12px; margin: 0 0 22px; display: flex; flex-direction: column; gap: 8px; }
+.tasks .h { font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1px; }
+.tasks .t { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; }
+.tasks .t b { font-weight: 700; }
+.tasks .n { font-weight: 700; background: var(--lime); border: 2px solid var(--ink); padding: 1px 6px; }
+</style>
+</head>
+<body>
+
+<h1>FORGE · DEBATE 02 · VISUAL MAP</h1>
+<p class="sub">"The 0 match screen is the forge screen." FORGE IT on CHALK's 0-matches screen does not open a new card: the same sheet keeps its header, its picked-piece chips and its dashed pink EMPTY SLOT, and the slot starts filling in. Whatever the slot still lacks gets CHALK's own picker under it (move words, the lifter + body tags, the gear rack). It ends on the ANVIL and a NEW ITEM! card drawn like CHALK's loot cards. Real Pal colours, Anton / Space Mono, body atlas + Plate Paladin, the 12×12 tool icons from visual-map.html and assets/icons/tools/hammer.png.</p>
+
+<div class="tasks">
+  <div class="h">ONE TASK, ONE SCREEN</div>
+  <div class="t"><b>CORE + EZ BAR, NO SUCH MOVE → FORGE "IRON ABS" INTO TODAY:</b> on 0 matches · FORGE IT (chalk) · <span class="stp in">1</span> CRUNCH · <span class="stp in">4</span> type IRON ABS (optional) · <span class="stp in">5</span> FORGE IT · <span class="stp in">7</span> TO TODAY <span class="n">4 taps + the nickname (today 4 + a card swap)</span></div>
+  <div class="t"><b>FIX IT LATER:</b> long-press the forged card's title in Today · <span class="stp in">8</span> ✕ EZ BAR · <span class="stp in">9</span> KETTLEBELL · <span class="stp in">10</span> SAVE <span class="n">4 actions</span> &nbsp;or&nbsp; <span class="stp in">11</span> MELT</div>
+</div>
+
+<div class="row">
+
+<!-- ============ PHONE 1: arriving from 0 matches ============ -->
+<div class="col">
+<div class="phone">
+  <div class="card">
+    <img src="../../../../assets/areas/gainsgard/background.png" style="left:0;top:0;width:342px;height:292px" alt="">
+  </div>
+  <div class="barrier"></div>
+  <div class="sheet">
+    <div class="head"><span class="title"><span class="was">CHALK ▸</span> FORGE</span><span class="hint">THE SLOT NEEDS A MOVE</span></div>
+
+    <div class="loadout">
+      <span class="eq"><span class="mini" data-lift="11,25,15,9"></span><span class="t">CORE</span><span class="x">✕</span><span class="stp">3</span></span>
+      <span class="eq"><span class="tbox" data-icon="ezbar" data-s="2.5"></span><span class="t">EZ BAR</span><span class="x">✕</span></span>
+      <span class="eq ghost"><span class="t">+ MOVE?</span></span>
+    </div>
+
+    <div class="fs">
+      <span class="note pk" style="left:60px;top:-13px">EMPTY SLOT ▸ FORGING</span>
+      <div class="art" data-lift="23,31,15,9"><span class="tool" data-icon="ezbar" data-s="2"></span></div>
+      <div class="info">
+        <div class="nm">EZ BAR <span class="blank">MOVE?</span></div>
+        <div class="meta">CORE · ABDOMINALS <span class="guess">GUESSED</span></div>
+        <div class="pips"><span class="pip ghost"><span>STANDARD</span><b>+</b></span></div>
+      </div>
+    </div>
+
+    <div class="lab" style="margin-top:18px">PICK THE MOVE <small>core words first</small></div>
+    <div class="chips">
+      <span class="chip">CRUNCH<span class="stp">1</span></span><span class="chip">PLANK</span><span class="chip">RAISE</span><span class="chip">EXTENSION</span><span class="chip">ROW</span><span class="chip more">+17 ▸</span>
+      <span class="chip ore">+ TYPE THE MOVE<span class="stp">2</span></span>
+    </div>
+
+    <div class="lab" style="margin-top:16px">NICKNAME <small>optional</small></div>
+    <div class="nk quiet">TAP TO CARVE</div>
+
+    <div class="needline">▸ PICK A MOVE</div>
+    <div class="bottom"><span class="bb back">◂ BACK</span><span class="bb forge off"><img class="pxi" src="../../../../assets/icons/tools/hammer.png" width="22" height="22" alt="">FORGE IT</span></div>
+  </div>
+</div>
+<div class="flow">
+  <div class="h">FLOW · SCREEN 1</div>
+  <div class="s aux"><span class="dot">·</span><span>got here: FORGE IT on 0 matches (CORE + EZ BAR). Same sheet: the OR DROP ONE rows slide out, the move words slide in.</span></div>
+  <div class="s"><span class="stp in">1</span><span>tap a move word (CRUNCH) → it drops into the slot's MOVE? blank and joins the chips (screen 2).</span></div>
+  <div class="s"><span class="stp in">2</span><span>no word for it? + TYPE THE MOVE → the arcade keyboard types it into the blank, kept as typed (RARE).</span></div>
+  <div class="s"><span class="stp in">3</span><span>tap a chip (CORE) → the lifter + body tags unfold here to change it; EZ BAR → the gear rack (screen 4).</span></div>
+  <div class="s aux"><span class="dot">·</span><span>FORGE IT stays off with ▸ PICK A MOVE until the slot has a move (D83). ◂ BACK = back to 0 matches, nothing lost.</span></div>
+</div>
+<p class="cap"><b>1 · THE EMPTY SLOT ASKS FOR A MOVE.</b> The header turns from CHALK to FORGE, the two pieces stop being pink (in a forge they are good, not a clash) and the missing piece is a dashed pink <i>+ MOVE?</i> chip. The slot already looks like a loot card: your lifter with CORE lit, the EZ bar on its strip, the guessed muscle. Only one picker shows, the one for what is missing, so nothing scrolls.</p>
+</div>
+
+<div class="arrow"><span class="ar">→</span><span class="al">tap CRUNCH, carve a nickname</span></div>
+
+<!-- ============ PHONE 2: move picked, nickname on the keyboard ============ -->
+<div class="col">
+<div class="phone">
+  <div class="card">
+    <img src="../../../../assets/areas/gainsgard/background.png" style="left:0;top:0;width:342px;height:292px" alt="">
+  </div>
+  <div class="barrier"></div>
+  <div class="sheet">
+    <div class="head"><span class="title"><span class="was">CHALK ▸</span> FORGE</span><span class="hint">READY · NICKNAME IS OPTIONAL</span></div>
+
+    <div class="loadout">
+      <span class="eq"><span class="mini" data-lift="11,25,15,9"></span><span class="t">CORE</span><span class="x">✕</span></span>
+      <span class="eq"><span class="tbox" data-icon="ezbar" data-s="2.5"></span><span class="t">EZ BAR</span><span class="x">✕</span></span>
+      <span class="eq word"><span class="t">CRUNCH</span><span class="x">✕</span></span>
+    </div>
+
+    <div class="fs filled">
+      <span class="note" style="left:60px;top:-13px">FORGING</span>
+      <div class="art" data-lift="23,31,15,9"><span class="tool" data-icon="ezbar" data-s="2"></span></div>
+      <div class="info">
+        <div class="nm big">IRON ABS<span class="cursor"></span></div>
+        <div class="wn">EZ BAR CRUNCH</div>
+        <div class="meta">CORE · ABDOMINALS · FLEX</div>
+      </div>
+    </div>
+
+    <div class="lab" style="margin-top:16px">NICKNAME <small>8 / 20</small></div>
+    <div class="nk typing">IRON ABS<span class="cursor" style="height:18px;width:9px"></span><span class="cnt">ARCADE KEYS</span></div>
+
+    <div style="margin-top:auto"></div>
+    <div class="bottom over"><span class="bb back">◂ BACK</span><span class="bb forge"><img class="pxi" src="../../../../assets/icons/tools/hammer.png" width="22" height="22" alt="">FORGE IT<span class="stp">5</span></span></div>
+    <div class="kb">
+      <div class="kr"><span class="k">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Y</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span></div>
+      <div class="kr" style="padding:0 10px"><span class="k">A</span><span class="k hit">S<span class="stp">4</span></span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k">K</span><span class="k">L</span></div>
+      <div class="kr" style="padding:0 20px"><span class="k">Z</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span></div>
+      <div class="kr" style="padding:0 30px"><span class="k">Ă</span><span class="k">Â</span><span class="k">Î</span><span class="k">Ș</span><span class="k">Ț</span></div>
+      <div class="kr"><span class="k del">DEL</span><span class="k sp">SPACE</span><span class="k ok">OK</span></div>
+    </div>
+  </div>
+</div>
+<div class="flow">
+  <div class="h">FLOW · SCREEN 2</div>
+  <div class="s aux"><span class="dot">·</span><span>CRUNCH filled the blank: the slot turns solid (ink border, pink shadow), the + MOVE? chip is now a lime CRUNCH chip.</span></div>
+  <div class="s"><span class="stp in">4</span><span>tap NICKNAME → the arcade keyboard comes up; each key writes straight onto the slot's name (IRON ABS), the words' name moves under it in orange.</span></div>
+  <div class="s"><span class="stp in">5</span><span>tap FORGE IT (works before OK) → saved, added to Today, the ANVIL plays (screen 3).</span></div>
+  <div class="s aux"><span class="dot">·</span><span>✕ on any chip takes it back out of the slot and reopens its picker; BACK and FORGE IT ride above the keyboard, still under the thumb.</span></div>
+</div>
+<p class="cap"><b>2 · THE SLOT FILLS IN.</b> Every pick lands in two places at once: a chip with its picture under the title and the piece on the slot (lit zone, tool on the strip, the word in the name). While the keyboard is up the move picker hides (as built), so the screen is chips, slot, nickname, bar, keys. <i>The pattern (FLEX) is guessed from the move and shown, no PATTERN slot.</i></p>
+</div>
+
+<div class="arrow"><span class="ar">→</span><span class="al">FORGE IT: the anvil, then the loot</span></div>
+
+<!-- ============ PHONE 3: ANVIL + NEW ITEM! ============ -->
+<div class="col">
+<div class="phone">
+  <div class="card">
+    <img src="../../../../assets/areas/gainsgard/background.png" style="left:0;top:0;width:342px;height:292px" alt="">
+  </div>
+  <div class="barrier"></div>
+  <div class="sheet">
+    <div class="head"><span class="title"><span class="was">CHALK ▸</span> FORGE</span><span class="hint">NEW ITEM</span></div>
+  </div>
+  <div class="dim"></div>
+  <div class="rays"></div>
+
+  <div class="stage">
+    <div class="stagetag">THE ANVIL</div>
+    <div class="glow"></div>
+    <!-- pixel anvil: horn, face, light edge, waist, foot -->
+    <div class="b" style="left:44px;top:96px;width:30px;height:14px;border-right:0"></div>
+    <div class="b" style="left:70px;top:96px;width:180px;height:24px"></div>
+    <div class="b" style="left:74px;top:100px;width:172px;height:5px;background:#8a7ab0;border:0"></div>
+    <div class="b" style="left:112px;top:120px;width:96px;height:22px;background:#3d3058;border-top:0"></div>
+    <div class="b" style="left:88px;top:142px;width:144px;height:18px"></div>
+    <!-- the pieces, dropped on the face -->
+    <span class="ingot" style="left:72px;top:64px;transform:rotate(-5deg)"><span class="mini" data-lift="7,19,12,8"></span>CORE</span>
+    <span class="ingot" style="left:146px;top:56px;transform:rotate(4deg)"><span class="tbox" data-icon="ezbar" data-s="2"></span>EZ BAR</span>
+    <span class="ingot" style="left:110px;top:30px;transform:rotate(-2deg);padding-left:6px">CRUNCH</span>
+    <!-- the hammer (assets/icons/tools/hammer.png, 8x), mid-strike -->
+    <img class="pxi" src="../../../../assets/icons/tools/hammer.png" width="96" height="96" alt="" style="position:absolute;left:222px;top:4px;transform:rotate(-18deg)">
+    <div class="zap" style="left:58px;top:80px"></div><div class="zap o" style="left:256px;top:86px"></div><div class="zap" style="left:272px;top:104px;width:6px;height:6px"></div><div class="zap o" style="left:40px;top:70px;width:6px;height:6px"></div>
+  </div>
+
+  <div class="newtag">NEW ITEM!</div>
+  <div class="lc">
+    <div class="art" data-lift="35,47,22,13" data-big="1"><span class="tool" data-icon="ezbar" data-s="3"></span></div>
+    <div class="info">
+      <span class="rar">COMMON · CHALK MIX</span>
+      <div class="nm">IRON ABS</div>
+      <div class="wn">EZ BAR CRUNCH</div>
+      <div class="meta">CORE · ABDOMINALS · EZ BAR · FLEX<br>SHOWS FOR PALADIN · XP LIKE ANY MOVE</div>
+      <div class="by">FORGED BY YOU · DAY 12</div>
+      <div class="pips"><span class="pip today"><span>STANDARD</span><b>✓</b></span></div>
+    </div>
+  </div>
+  <div class="revhint">✓ ADDED TO TODAY</div>
+  <div class="revbar"><span class="bb lite">FORGE ANOTHER<span class="stp">6</span></span><span class="bb back">TO TODAY ▸<span class="stp">7</span></span></div>
+</div>
+<div class="flow">
+  <div class="h">FLOW · SCREEN 3</div>
+  <div class="s aux"><span class="dot">·</span><span>about 1.2 s: the three chips drop onto the anvil, the pixel hammer strikes twice with sparks, the slot comes off as a loot card. Any tap skips to the card, nothing else (D83).</span></div>
+  <div class="s"><span class="stp in">6</span><span>FORGE ANOTHER → back to CHALK with CORE + EZ BAR still picked (0 matches no more: IRON ABS is now a match).</span></div>
+  <div class="s"><span class="stp in">7</span><span>TO TODAY → closes on the new Today card, selected; the CHALK words clear.</span></div>
+  <div class="s aux"><span class="dot">·</span><span>no auto-close; reduced motion shows the card at once, no rays.</span></div>
+</div>
+<p class="cap"><b>3 · THE SLOT, FORGED.</b> The NEW ITEM! card is a CHALK loot card grown up: lifter + tool strip on the left, the name (nickname big, words' name orange), the info line, a STANDARD pip already ✓ in Today. The rarity frame stays: sky COMMON for a CHALK mix, lime RARE for a typed move. The ANVIL now drops the <i>picture</i> chips, so it is the same pieces you picked.</p>
+</div>
+
+<div class="arrow"><span class="ar">→</span><span class="al">later: long-press its title in Today</span></div>
+
+<!-- ============ PHONE 4: editing a forged move ============ -->
+<div class="col">
+<div class="phone">
+  <div class="card">
+    <img src="../../../../assets/areas/gainsgard/background.png" style="left:0;top:0;width:342px;height:292px" alt="">
+  </div>
+  <div class="barrier"></div>
+  <div class="sheet">
+    <div class="head"><span class="title">FORGE</span><span class="hint">EDIT MOVE · 3 SETS TODAY</span></div>
+
+    <div class="loadout">
+      <span class="eq"><span class="mini" data-lift="11,25,15,9"></span><span class="t">CORE</span><span class="x">✕</span></span>
+      <span class="eq ghost"><span class="t">+ TOOL?</span><span class="stp">8</span></span>
+      <span class="eq word"><span class="t">CRUNCH</span><span class="x">✕</span></span>
+    </div>
+
+    <div class="fs filled">
+      <span class="note" style="left:60px;top:-13px">FORGED BY YOU · EDITING</span>
+      <div class="art" data-lift="23,31,15,9"><span class="tool need">?</span></div>
+      <div class="info">
+        <div class="nm big">IRON ABS</div>
+        <div class="wn">CRUNCH</div>
+        <div class="meta">CORE · ABDOMINALS · FLEX</div>
+      </div>
+    </div>
+
+    <div class="lab" style="margin-top:16px">GEAR RACK <small>pick its tool</small></div>
+    <div class="rack" id="rack4"></div>
+
+    <div class="lab" style="margin-top:14px">NICKNAME <small>tap to change</small></div>
+    <div class="nk">IRON ABS</div>
+
+    <div class="bottom"><span class="bb melt">MELT<span class="stp">11</span></span><span class="bb lite">◂ BACK</span><span class="bb save">SAVE<span class="stp">10</span></span></div>
+  </div>
+</div>
+<div class="flow">
+  <div class="h">FLOW · SCREEN 4</div>
+  <div class="s aux"><span class="dot">·</span><span>got here: a long-press on IRON ABS's title in Today (D78). The same sheet, filled in, title FORGE, no CHALK ▸.</span></div>
+  <div class="s"><span class="stp in">8</span><span>tap ✕ on EZ BAR → it leaves the slot (dashed ? on the strip, + TOOL? chip) and the gear rack opens under the slot.</span></div>
+  <div class="s"><span class="stp in">9</span><span>tap a tool (KETTLEBELL) → it lands on the slot, the name becomes KETTLEBELL CRUNCH, the rack folds.</span></div>
+  <div class="s"><span class="stp in">10</span><span>SAVE → back to Today; its sets and XP stay.</span></div>
+  <div class="s"><span class="stp in">11</span><span>MELT → deletes it; with sets, a dialog asks first: "ITS 3 SETS GO TOO, WITH THEIR XP." KEEP / MELT.</span></div>
+</div>
+<p class="cap"><b>4 · EDIT: THE SAME SLOT, REOPENED.</b> Edit is the forge screen with the slot already solid. A dropped piece opens exactly CHALK's picker for it: a tool opens the gear rack (EZ BAR, the old tool, dashed pink), a body chip opens the lifter + body tags, the move chip opens the move words. SAVE replaces FORGE IT (no anvil), MELT sits left, away from SAVE.</p>
+</div>
+
+</div>
+
+<script>
+// 12x12 pixel tools from visual-map.html: '#' ink, 'o' fill, '.' clear.
+const ICONS = {
+  dumbbell: ["............","............","............",".##......##.","#oo#....#oo#","#oo######oo#","#oo######oo#","#oo#....#oo#",".##......##.","............","............","............"],
+  barbell:  ["............","............","..#......#..",".##......##.",".##......##.","############",".##......##.",".##......##.","..#......#..","............","............","............"],
+  kettlebell:["...######...","..#......#..","..#......#..","..########..",".#oooooooo#.","#oooooooooo#","#oo#oooooo##","#oooooooooo#","#oooooooooo#",".#oooooooo#.","..########..","............"],
+  cable:    ["..####......",".#oooo#.....",".#o##o#.....",".#oooo#.....","..####......","....#.......","....#.......","....#.......","....#.......","..#####.....","..#ooo#.....","..#####....."],
+  machine:  [".##########.",".#oooooooo#.",".##########.",".#oooooooo#.",".##########.",".#oooooooo#.",".##########.",".....##.....",".....##.....","...######...","...#....#...","............"],
+  smith:    ["##........##","##........##","############","##.##..##.##","##.##..##.##","##........##","##........##","##........##","##........##","##........##","####....####","............"],
+  ezbar:    ["............","............",".#........#.","##........##","##........##","####.##.####","##..#..#..##","##........##",".#........#.","............","............","............"],
+  bands:    ["............","..########..",".#oooooooo#.","#o#......#o#","#o#......#o#","#o#......#o#","#o#......#o#",".#oooooooo#.","..########..","............","............","............"],
+  ball:     ["............","...######...",".##oooooo##.","#oooooo..oo#","#ooooooo.oo#","#oooooooooo#","#oooooooooo#",".##oooooo##.","...######...","............","............","............"],
+  towel:    ["............",".##########.",".#oooooooo#.",".#oooooooo#.",".##########.",".#oooooooo#.",".#oooooooo#.",".##########.",".#.#.#.#.#..","............","............","............"],
+  bodyweight:["....##......","....##......","............","..######....",".#..##..#...",".#..##..#...","....##......","...#..#.....","...#..#.....","..#....#....","..#....#....","............"],
+};
+const FILL = { kettlebell:'#FF8A00', cable:'#00C2FF', machine:'#7B2CFF', bands:'#FF2E93', ball:'#00C2FF', towel:'#FF2E93', dumbbell:'#FF8A00' };
+function svg(name, s) {
+  const g = ICONS[name]; let r = '';
+  g.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c === '#') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="#1A0B3B"/>`;
+    if (c === 'o') r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${FILL[name] || '#FF8A00'}"/>`;
+  }));
+  return `<svg class="px" width="${12*s}" height="${12*s}" viewBox="0 0 12 12" shape-rendering="crispEdges">${r}</svg>`;
+}
+document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', svg(el.dataset.icon, +el.dataset.s || 3)));
+
+// The lifter (body atlas + Plate Paladin) with one zone lit: data-lift="left,top,width,height".
+const A = '../../../../assets/';
+document.querySelectorAll('[data-lift]').forEach(el => {
+  const [l, t, w, h] = el.dataset.lift.split(',');
+  el.insertAdjacentHTML('afterbegin',
+    `<span class="l" style="background-image:url('${A}body/body_atlas.png')"></span>` +
+    `<span class="l" style="background-image:url('${A}outfits/paladin.png')"></span>` +
+    `<span class="z" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px"></span>`);
+});
+
+// Gear rack for screen 4: EZ BAR (the dropped tool) dashed pink, KETTLEBELL is step 9.
+const TOOLS = [['dumbbell','DUMBBELL'],['barbell','BARBELL'],['kettlebell','KETTLEBELL'],['cable','CABLE'],['machine','MACHINE'],['smith','SMITH'],
+  ['ezbar','EZ BAR'],['bands','BANDS'],['ball','BALL'],['towel','TOWEL'],['bodyweight','NO GEAR']];
+document.getElementById('rack4').innerHTML = TOOLS.map(([k, n]) =>
+  `<div class="slot${k === 'ezbar' ? ' was' : ''}"><div class="box">${svg(k, 3)}${k === 'kettlebell' ? '<span class="stp">9</span>' : ''}</div><div class="nm">${n}</div></div>`).join('');
+</script>
+</body>
+</html>

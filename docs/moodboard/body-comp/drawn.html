@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Body composition: drawn parts</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --sky:#3fd2ff; --gold:#ffd447; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:40px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; }
+  h2 { font:28px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:44px 0 8px; font-weight:400; }
+  h2 b { color:var(--pink); font-weight:400; }
+  h3 { font:20px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:26px 0 4px; font-weight:400; }
+  p { color:var(--dim); max-width:1000px; margin:6px 0; }
+  b { color:var(--text); }
+  code, .cell { color:var(--sky); font-size:12px; }
+  a { color:var(--sky); }
+  .row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; margin:12px 0; }
+  .group { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; padding:10px; background:var(--surface); border:2px solid var(--raised); margin:10px 0; }
+  figure { margin:0; flex:none; }
+  canvas { image-rendering:pixelated; display:block; background:#12061f; border:2px solid var(--ink); box-shadow:4px 4px 0 var(--raised); }
+  figcaption { font-size:12px; color:var(--dim); margin-top:8px; max-width:420px; }
+  .tag { font:16px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px; }
+  table { border-collapse:collapse; margin:10px 0; font-size:13px; background:var(--surface); }
+  th, td { border:2px solid var(--raised); padding:6px 12px; text-align:left; vertical-align:top; }
+  th { font:15px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--text); font-weight:400; text-transform:uppercase; }
+  td { color:var(--dim); }
+  td:first-child { color:var(--text); }
+  #err { color:var(--pink); white-space:pre-wrap; }
+  #err:empty { display:none; }
+  label { color:var(--text); cursor:pointer; margin-right:16px; }
+</style>
+</head>
+<body>
+<pre id="err"></pre>
+<h1>Body composition: drawn parts</h1>
+<p>The PARTS idea (every limb its own piece, with pivots) drawn as pixel art instead of plain boxes. Only the <b>4 corners per sex</b> are drawn: thin (fat 0, muscle 0), strong (0, 4), heavy (4, 0), heavy and strong (4, 4), male and female = 8 bodies. Every other body sits between two or four of these (see <code>DRAWN.md</code>).</p>
+<p><b>TODAY</b> = <code>assets/body/lifter/body.png</code>. <b>PARTS</b> = the box prototype (<a href="index.html">index.html</a>). <b>DRAWN</b> = this page: hand-drawn part grids in <code>drawn/sprites.mjs</code>, put together by <code>drawn/drawn.mjs</code>. Same cell (104 x 128), same head and neck as today (so hair and beards fit), same palette and index format.</p>
+<p><label><input type="radio" name="skin" value="light" checked> light skin</label><label><input type="radio" name="skin" value="ebony"> dark skin</label><label><input type="checkbox" id="hair"> hair</label></p>
+
+<h2><b>1.</b> The 8 bodies: today, boxes, drawn</h2>
+<p>Each body at 1x (the real size) and 3x.</p>
+<div id="s1"></div>
+
+<h2><b>2.</b> Close up</h2>
+<p>Rows 30 to 126 at 5x, DRAWN only: deltoid with its groove, bicep, elbow crease, forearm, fist with thumb and knuckles; pecs, abs or belly on the shirt; knee and calf; ink only on the outline, dark tones where parts overlap.</p>
+<div id="s2" class="row"></div>
+
+<h2><b>3.</b> The parts, pulled apart</h2>
+<p>Each body is torso, shorts, and per side upper arm, forearm, hand, thigh, shin, shoe (plus a shoulder cap, the top of the upper arm, that stays on the shoulder when the arm turns; not shown here). White squares = pivots: shoulder, elbow, wrist, hip, knee, ankle. The right side is the left grid mirrored in shape, with the light kept top left. The arm and leg grids are shared: 4 arm sets and 4 leg sets cover the 8 bodies.</p>
+<div id="s3" class="row"></div>
+<table id="s3t"></table>
+
+<h2><b>4.</b> Poses</h2>
+<p>Each pose is an angle per joint. The parts are turned about their pivots with nearest-neighbour sampling, then cleaned up: tones flipped when the lit side turns away from the light, 1 px holes filled, stray pixels removed, new outline drawn. No second drawing of any part: this is the cheap way. What it costs: a small dark notch at the shoulder on some angles, and slightly jagged edges at 30 / 60 / 120 degrees.</p>
+<div id="s4a" class="row"></div>
+<h3>Arm raise (body 0,4 male)</h3>
+<div id="s4r" class="row"></div>
+<h3>Curl (body 0,4 male)</h3>
+<div id="s4c" class="row"></div>
+<h3>Other bodies</h3>
+<div id="s4m" class="row"></div>
+
+<h2>Footer</h2>
+<p>Rebuild: <code>node docs/moodboard/body-comp/drawn/drawn.mjs</code>. Write-up and open questions: <code>DRAWN.md</code>. Box version: <a href="index.html">index.html</a>.</p>
+
+<script type="module">
+const CW = 104, CH = 128, BG = '#12061f', PINK = '#ff5fb0', LIME = '#c6ff3d', SKY = '#3fd2ff', GOLD = '#ffd447';
+const SKINS = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'];
+const HAIRS = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'neon1', 'neon2', 'neon3', 'neon4'];
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+async function loadData(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
+  return { w: bmp.width, h: bmp.height, data: ctx.getImageData(0, 0, bmp.width, bmp.height).data };
+}
+function over(buf, o, r, g, b, a) {
+  if (a <= 0) return;
+  const da = buf[o + 3] / 255, oa = a + da * (1 - a);
+  buf[o] = (r * a + buf[o] * da * (1 - a)) / oa; buf[o + 1] = (g * a + buf[o + 1] * da * (1 - a)) / oa; buf[o + 2] = (b * a + buf[o + 2] * da * (1 - a)) / oa; buf[o + 3] = oa * 255;
+}
+let PAL;
+function addIndex(buf, bw, img, sx, sy, cw, ch, offX, offY, skinRow, hairRow) {
+  const d = img.data, p = PAL.data, pw = PAL.w, bh = buf.length / 4 / bw;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const i = ((sy + y) * img.w + sx + x) * 4, a = d[i + 3]; if (!a) continue;
+    const X = x + offX, Y = y + offY; if (X < 0 || Y < 0 || X >= bw || Y >= bh) continue;
+    const g = d[i], col = d[i + 1], bl = d[i + 2], row = g === 0 ? 0 : g === 1 ? skinRow : hairRow;
+    const pi = (row * pw + col) * 4, sa = (bl === 0 ? 1 : bl / 255) * (a / 255);
+    over(buf, (Y * bw + X) * 4, p[pi], p[pi + 1], p[pi + 2], sa);
+  }
+}
+const toCanvas = (buf, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(buf, w, h), 0, 0); return c; };
+function blit(src, sx, sy, sw, sh, scale) {
+  const c = document.createElement('canvas'); c.width = sw * scale; c.height = sh * scale;
+  const ctx = c.getContext('2d'); ctx.fillStyle = BG; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw * scale, sh * scale);
+  return c;
+}
+function fig(label, color, canvas, caption) {
+  const f = el('figure'), t = el('span', 'tag', label); t.style.color = color;
+  f.append(t, canvas); if (caption) f.append(el('figcaption', '', caption)); return f;
+}
+
+async function main() {
+  const L = '../../../assets/body/lifter/';
+  PAL = await loadData(L + 'palette.png');
+  const sets = { TODAY: await loadData(L + 'body.png'), PARTS: await loadData('./parts/out/body.png'), DRAWN: await loadData('./drawn/out/body.png') };
+  const COLOR = { TODAY: PINK, PARTS: SKY, DRAWN: LIME };
+  const J = await (await fetch('./drawn/out/drawn.json', { cache: 'no-store' })).json();
+  const ex = await loadData('./drawn/out/exploded.png'), pb = await loadData('./drawn/out/pose_base.png'), pa = await loadData('./drawn/out/pose_arms.png');
+  const hair = { crop: await loadData(L + 'hair_crop.png'), bun: await loadData(L + 'hair_bun.png') };
+  const NAME = { M00: 'M thin', M04: 'M strong', M40: 'M heavy', M44: 'M heavy + strong', F00: 'F thin', F04: 'F strong', F40: 'F heavy', F44: 'F heavy + strong' };
+  const keys = Object.keys(J.bodies);
+
+  const look = () => { const skin = document.querySelector('input[name=skin]:checked').value; return { sr: 1 + SKINS.indexOf(skin), hr: 9 + HAIRS.indexOf(skin === 'ebony' ? 'black' : 'brown'), hair: $('hair').checked }; };
+  /* one cell, 104 x 144 (body at y 16, hair layer above) */
+  function cell(set, cx, cy, lk) {
+    const buf = new Uint8ClampedArray(CW * 144 * 4);
+    addIndex(buf, CW, sets[set], cx * CW, cy * CH, CW, CH, 0, 16, lk.sr, lk.hr);
+    if (lk.hair) addIndex(buf, CW, cy >= 5 ? hair.bun : hair.crop, cx * CW, cy * 144, CW, 144, 0, 0, lk.sr, lk.hr);
+    return toCanvas(buf, CW, 144);
+  }
+  function draw() {
+    const lk = look();
+    /* 1 */
+    $('s1').replaceChildren();
+    for (const k of keys) {
+      const [cx, cy] = J.bodies[k].cell, g = el('div', 'group');
+      g.append(el('h3', '', `${NAME[k]} <span class="cell">fat ${cx}, muscle ${cy % 5} (cell ${cx},${cy})</span>`));
+      const inner = el('div', 'row'); inner.style.margin = '0'; inner.style.flexBasis = '100%';
+      for (const s of ['TODAY', 'PARTS', 'DRAWN']) inner.append(fig(s + ' 1x', COLOR[s], blit(cell(s, cx, cy, lk), 0, 0, CW, 144, 1)));
+      for (const s of ['TODAY', 'PARTS', 'DRAWN']) inner.append(fig(s + ' 3x', COLOR[s], blit(cell(s, cx, cy, lk), 0, 0, CW, 144, 3)));
+      g.append(inner); $('s1').append(g);
+    }
+    /* 2 */
+    $('s2').replaceChildren();
+    for (const k of ['M04', 'M44', 'F04', 'F40']) { const [cx, cy] = J.bodies[k].cell; $('s2').append(fig(NAME[k], LIME, blit(cell('DRAWN', cx, cy, lk), 0, 46, CW, 97, 5))); }
+    /* 3 */
+    $('s3').replaceChildren();
+    const E = J.exploded;
+    E.order.forEach((k, i) => {
+      const buf = new Uint8ClampedArray(E.w * E.h * 4); addIndex(buf, E.w, ex, i * E.w, 0, E.w, E.h, 0, 0, lk.sr, lk.hr);
+      const big = blit(toCanvas(buf, E.w, E.h), 0, 0, E.w, E.h, 3), ctx = big.getContext('2d');
+      for (const [x, y] of E.pivots[k]) { ctx.fillStyle = '#0b0414'; ctx.fillRect(x * 3 - 4, y * 3 - 4, 8, 8); ctx.fillStyle = '#ffffff'; ctx.fillRect(x * 3 - 2, y * 3 - 2, 5, 5); }
+      $('s3').append(fig(NAME[k], LIME, big, `arm set ${J.bodies[k].arm}, leg set ${J.bodies[k].leg}`));
+    });
+    /* 4 */
+    const F = J.frame, NF = J.poses.length;
+    const frame = (i) => {
+      const P = J.poses[i], b = J.bodies[P.body], [cx, cy] = b.cell, buf = new Uint8ClampedArray(F.w * F.h * 4);
+      addIndex(buf, F.w, pb, i * F.w, 0, F.w, F.h, 0, 0, lk.sr, lk.hr);
+      if (lk.hair) addIndex(buf, F.w, cy >= 5 ? hair.bun : hair.crop, cx * CW, cy * 144, CW, 144, F.ox, F.oy - 16, lk.sr, lk.hr);
+      addIndex(buf, F.w, pa, i * F.w, 0, F.w, F.h, 0, 0, lk.sr, lk.hr);
+      return toCanvas(buf, F.w, F.h);
+    };
+    const frames = [...Array(NF).keys()].map(frame);
+    for (const [host, grp] of [['s4r', 'raise'], ['s4c', 'curl'], ['s4m', 'more']]) {
+      $(host).replaceChildren();
+      J.poses.forEach((P, i) => { if (P.group === grp) $(host).append(fig(`${P.name} · ${NAME[P.body]}`, LIME, blit(frames[i], 0, 0, F.w, F.h, 2))); });
+    }
+    window.__frames = frames;
+  }
+  draw();
+  document.querySelectorAll('input').forEach((i) => i.addEventListener('change', draw));
+
+  /* exploded table */
+  $('s3t').innerHTML = '<tr><th>Part</th><th>Pivot</th><th>Drawn as</th></tr>' + [
+    ['torso (shirt)', '-', 'one grid per body: three light bands like today, pecs / abs / belly / bust lines placed by hand'],
+    ['shorts', '-', 'one grid per body: waistband, seam, split between the legs'],
+    ['upper arm', 'shoulder, row 39', 'per arm set (S, SOFT, L, XL): deltoid, groove, bicep, elbow crease'],
+    ['shoulder cap', 'fixed on the torso', 'the upper arm rows 33-45; hidden at rest, fills the shoulder when the arm turns'],
+    ['forearm', 'elbow, row 59', 'per arm set: bulge under the elbow, taper to the wrist'],
+    ['hand', 'wrist, row 76', 'per arm set: fist, thumb, knuckle line'],
+    ['thigh', 'hip, row 85', 'per leg set (L16, L22, L28, L34): light band, knee'],
+    ['shin', 'knee, row 95', 'per leg set: calf on the outside, ankle shadow'],
+    ['shoe', 'ankle, row 107', 'per leg set: today\'s shoe: laces, toe flare, white sole stripe, feet line at row 124'],
+  ].map((r) => '<tr>' + r.map((v) => `<td>${v}</td>`).join('') + '</tr>').join('');
+
+  /* playing loop */
+  const F = J.frame, live = document.createElement('canvas'); live.width = F.w * 3; live.height = F.h * 3;
+  const lctx = live.getContext('2d'); lctx.imageSmoothingEnabled = false;
+  const up = J.poses.map((p, i) => (p.group === 'raise' ? i : -1)).filter((i) => i >= 0), curl = J.poses.map((p, i) => (p.group === 'curl' ? i : -1)).filter((i) => i >= 0);
+  const loop = [...up, ...[...up].reverse(), ...curl, ...[...curl].reverse()];
+  let t = 0; const tick = () => { lctx.fillStyle = BG; lctx.fillRect(0, 0, live.width, live.height); lctx.drawImage(window.__frames[loop[t % loop.length]], 0, 0, F.w * 3, F.h * 3); t++; };
+  tick(); setInterval(tick, 160);
+  $('s4a').append(fig('DRAWN, playing', LIME, live, 'Raise 0-165 degrees and curl 0-120 degrees, both arms.'));
+
+  const cs = [...document.querySelectorAll('canvas')];
+  const blank = cs.filter((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i] !== 0x12 || d[i + 1] !== 6 || d[i + 2] !== 0x1f) return false; return true; }).length;
+  window.__checks = { canvases: cs.length, blank, bodies: keys.length, poses: J.poses.length, bodyChecks: Object.fromEntries(keys.map((k) => [k, J.bodies[k].checks])) };
+}
+try { await main(); } catch (e) { window.__error = String(e); $('err').textContent = String(e && e.stack || e); }
+window.__ready = true;
+</script>
+</body>
+</html>

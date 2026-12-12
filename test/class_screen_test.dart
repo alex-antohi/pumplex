@@ -135,11 +135,11 @@ void main() {
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 20);
-    expect(find.byKey(const ValueKey('head-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('head-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('head-outline')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('head-done')));
+    await t.tap(find.byKey(const ValueKey('head-back')));
     await _frames(t, 20);
-    expect(find.byKey(const ValueKey('head-done')), findsNothing);
+    expect(find.byKey(const ValueKey('head-back')), findsNothing);
     expect(find.byKey(const ValueKey('head-outline')), findsOneWidget);
     expect(t.takeException(), isNull);
   });

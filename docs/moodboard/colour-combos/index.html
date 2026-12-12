@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUMPLEX colour combos: book to app</title>
+<style>
+body{margin:0;background:#12061f;color:#f6eeff;font:13px/1.5 "Space Mono",ui-monospace,Consolas,monospace;padding:20px 24px}
+h1{font:34px Anton,Impact,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#c6ff3d;margin:0}
+p{color:#c9b8e8;max-width:860px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.set{background:#1f0d36;border:2px solid #4b2a7a;padding:10px}
+.lab{font-size:10px;color:#c9b8e8;margin:7px 0 3px;text-transform:uppercase;letter-spacing:1px;display:flex;justify-content:space-between;gap:8px}
+.strip{display:flex;height:28px}.strip div{flex:1}
+.paper{padding:5px}
+.app{display:flex;gap:8px;align-items:center;background:#12061f;padding:8px;border:2px solid #0b0414}
+.card{flex:1;padding:8px;border:2px solid #0b0414;font:16px Anton,Impact,sans-serif;letter-spacing:1px}
+.ramp{display:flex;height:9px;margin-top:2px}.ramp div{flex:1}
+.chip{width:42px;height:42px;border:2px solid #0b0414}
+.note{font-size:10px;color:#c9b8e8;margin-top:6px}.note b{color:#c6ff3d;font-weight:400}.note i{color:#ffa033;font-style:normal}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:#c9b8e8;margin:8px 0 14px}
+</style></head><body>
+<h1>Book colours → PUMPLEX</h1>
+<p>24 sets from <em>A Dictionary of Color Combinations</em>, measured from the scans, refined by <code>neon-rule.mjs</code> (one rule, shared with the
+palette tool later). For each set, top to bottom:</p>
+<div class="legend"><span><b style="color:#f6eeff">BOOK</b> as scanned, on its paper</span><span><b style="color:#f6eeff">NATURAL</b> scan tint removed (for skin, natural hair)</span>
+<span><b style="color:#f6eeff">AREA</b> darker, leaning to violet (for scenes)</span><span><b style="color:#f6eeff">NEON</b> one accent neon, bases sink (clothes, cosmetics, UI), with its app card and 5-tone ramps</span></div>
+<div class="grid" id="g"></div>
+<script type="module">
+// Load the shared rule as text, so any static server works (some send .mjs with the wrong type).
+const src = await (await fetch("./neon-rule.mjs")).text();
+const { refine, parse, contrast, APP } = await import(URL.createObjectURL(new Blob([src], {type: "text/javascript"})));
+const SETS = [{"paper":"#d3d8e3","colors":["#294f1c","#0e2c54"]},{"paper":"#d3d6dd","colors":["#cad2d9","#845b9f","#cfa870","#d2aa6f"]},{"paper":"#d4d8e3","colors":["#7b6c34","#6cb4c6"]},{"paper":"#d2d5dc","colors":["#7e6d0b","#ba5d77"]},{"paper":"#d3d8e2","colors":["#58b1bb","#d29f73"]},{"paper":"#d3d6dc","colors":["#caced6","#6d6217","#c0971d"]},{"paper":"#d5d8e3","colors":["#0557a2","#e59606"]},{"paper":"#d3d5dd","colors":["#cbcdd1","#a65616","#b44312","#037089"]},{"paper":"#d4d9e3","colors":["#192428","#e35109","#be960c"]},{"paper":"#d3d5dd","colors":["#cdcfd6","#143055","#a0b8cc","#a5968a"]},{"paper":"#d3d9e3","colors":["#927b88","#ad2617","#d2c897","#907885"]},{"paper":"#d3d5dd","colors":["#c6cdd5","#c08f7a","#434020","#d2c99f"]},{"paper":"#d4d9e3","colors":["#18181c","#931019","#a1a8b9","#cdd4e0"]},{"paper":"#d3d5dc","colors":["#937d87","#94b0b5","#ad9330"]},{"paper":"#d3d5dc","colors":["#c9ccd6","#ae3843"]},{"paper":"#d4d9e3","colors":["#958221","#b24258","#171734"]},{"paper":"#d4d9e3","colors":["#05569e","#037887","#d3c99e"]},{"paper":"#d3d5dc","colors":["#d19e42","#9298b8","#cac9b3"]},{"paper":"#d4d5dc","colors":["#ccced7","#665b14","#c69468","#212020"]},{"paper":"#d3d9e3","colors":["#621911","#641814"]},{"paper":"#d4dae3","colors":["#55222d","#4e1623","#151318"]},{"paper":"#d4d9e3","colors":["#e0a743","#d0d3d9"]},{"paper":"#968c64","colors":["#d2d6dd","#817029"]},{"paper":"#ced2d8","colors":["#c6bdcb","#ab839e"]}];
+const css = c => `rgb(${c.map(Math.round)})`;
+const strip = cs => `<div class="strip">${cs.map(x=>`<div style="background:${css(x)}"></div>`).join("")}</div>`;
+const g = document.getElementById("g");
+SETS.forEach(({paper, colors}, n) => {
+  const nat = refine(colors, paper, "natural"), area = refine(colors, paper, "area"), neo = refine(colors, paper, "neon");
+  const acc = neo.colors[neo.accent], base = neo.base, light = neo.text;
+  const lifterOk = area.colors.filter(c => contrast(c, parse(APP.skin)) >= 2).length;
+  const el = document.createElement("div"); el.className = "set";
+  el.innerHTML =
+    `<div class="lab"><span>set ${n+1} · book</span><span>paper ${paper}</span></div><div class="paper" style="background:${paper}">${strip(colors.map(parse))}</div>
+     <div class="lab"><span>natural</span></div>${strip(nat.colors)}
+     <div class="lab"><span>area</span><span>lifter reads on ${lifterOk}/${area.colors.length}</span></div>${strip(area.colors)}
+     <div class="lab"><span>neon</span><span>accent ${neo.checks.accentOnGround}:1${neo.checks.textOnBase ? ` · text ${neo.checks.textOnBase}:1` : ""}</span></div>${strip(neo.colors)}
+     <div class="app" style="margin-top:6px"><div class="card" style="background:${css(base)};color:${css(light)}">LEG DAY <span style="color:${css(acc)}">+130 XP</span></div><div class="chip" style="background:${css(acc)}"></div></div>
+     ${neo.ramps.map(r=>`<div class="ramp">${r.map(x=>`<div style="background:${css(x)}"></div>`).join("")}</div>`).join("")}
+     <div class="note">${neo.notes.map(t => t.includes("NEW") ? `<i>${t}</i>` : t.startsWith("accent =") ? `<b>${t}</b>` : t).join(" · ")}</div>`;
+  g.appendChild(el);
+});
+window.__ready = true;
+</script></body></html>
