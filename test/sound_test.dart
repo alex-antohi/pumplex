@@ -115,11 +115,11 @@ void main() {
 
   testWidgets('a set plays the area sound (or critical); an undo plays set_back', (t) async {
     final (store, id) = await _open(t);
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
     expect(rec.ids.first, anyOf('set_gainsgard', 'critical'));
     rec.ids.clear();
-    await t.tap(find.byKey(const ValueKey('undo-chip')));
+    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
     await _wait(t);
     expect(rec.ids, ['set_back']);
     expect(store.setsToday(id), 3);
@@ -127,9 +127,9 @@ void main() {
 
   testWidgets('with the switch off a set and an undo are silent', (t) async {
     await _open(t, prefs: {Sfx.prefsKey: false});
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
-    await t.longPress(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
     await _wait(t);
     expect(rec.ids, isEmpty);
   });

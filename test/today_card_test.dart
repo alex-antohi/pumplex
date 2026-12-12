@@ -183,8 +183,8 @@ void main() {
     expect(store.todayIds, [a, d, c, e, b]);
   });
 
-  Future<void> openApp(WidgetTester t, LogStore store) async {
-    t.view.physicalSize = const Size(1080, 2340);
+  Future<void> openApp(WidgetTester t, LogStore store, {double height = 2340}) async {
+    t.view.physicalSize = Size(1080, height);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
     addTearDown(t.view.reset);
@@ -213,19 +213,19 @@ void main() {
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
-    expect(find.byKey(const ValueKey('undo-chip')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    expect(store.setsToday(id), 1);
+    expect(find.byKey(const ValueKey('dialogue-undo')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
-    // UNDO on the stage front takes the newest set back (D164).
-    await t.tap(find.byKey(const ValueKey('undo-chip')));
+    expect(store.setsToday(id), 2);
+    expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
+    // UNDO in the dialogue bar takes the newest set back (D230).
+    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
     await _frames(t, 20);
     expect(store.setsToday(id), 1);
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
     // EDIT: a 44 dp button; the sheet has the buttons.
     expect(t.getSize(find.byKey(const ValueKey('today-edit'))).height, greaterThanOrEqualTo(44));
     await t.tap(find.byKey(const ValueKey('today-edit')));
@@ -268,11 +268,9 @@ void main() {
       final date = t.renderObject<RenderParagraph>(find.descendant(of: label, matching: find.byType(RichText)));
       expect(date.size.width, greaterThanOrEqualTo(date.getMaxIntrinsicWidth(double.infinity)));
       expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('world-object')));
+      await t.tap(find.byKey(const ValueKey('dialogue-done')));
       await _frames(t, 70);
-      final para = t.renderObject<RenderParagraph>(
-          find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.byType(RichText)).first);
-      expect(para.didExceedMaxLines, isFalse);
+      expect(store.setsToday(id), 1);
       final ex = t.takeException();
       if (ex != null) debugPrint(ex.toString());
       expect(ex, isNull);
@@ -285,7 +283,7 @@ void main() {
     // No history: no line, no overflow.
     addCard(store, id);
     store.selectExercise(id);
-    await openApp(t, store);
+    await openApp(t, store, height: 2640); // room for two history lines under the dialogue bar (D229)
     // No navigation bar (the phone's bars are hidden, D81): with it, the
     // card (shorter since the sign strip and the stage front, D163, D164)
     // has room for one history line only.

@@ -593,7 +593,7 @@ void main() {
     expect(exerciseCatalog.byId[now[1]]!.mods['angle'], 'Incline');
     expect(store.pickedCard, now[1]);
     // The world adds the set to the card shown.
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect((store.setsToday(x), store.setsToday(now[1])), (0, 1));
     expect(t.takeException(), isNull);
@@ -612,7 +612,7 @@ void main() {
     expect(find.byKey(const ValueKey('suggested-line')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-edit')), findsNothing); // not in Today: no EDIT (D164)
     expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // no star (D190)
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
       await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
@@ -653,8 +653,7 @@ void main() {
     logSet(store, a);
     logSet(store, a);
     await _frames(t, 4);
-    // The card shows its set count (the world's badge only past the marks).
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
+    expect(store.setsToday(a), 2);
     await removeViaEdit(t);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);

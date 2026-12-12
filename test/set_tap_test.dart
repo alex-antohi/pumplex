@@ -44,7 +44,7 @@ Future<(LogStore, String)> _open(WidgetTester t) async {
 }
 
 Finder get _obj => find.byKey(const ValueKey('world-object'));
-Finder get _scene => find.byType(AreaScene);
+Finder get _done => find.byKey(const ValueKey('dialogue-done'));
 Finder get _undoText => find.byKey(const ValueKey('undo-text'));
 
 Future<void> _wait(WidgetTester t) async {
@@ -86,30 +86,15 @@ void main() {
     }
   });
 
-  testWidgets('a tap just outside the old hit box, inside the zone, adds a set', (t) async {
+  testWidgets('a tap on the object spot adds no set; the object does not sink (D229)', (t) async {
     final (store, id) = await _open(t);
-    final art = areaArt['gainsgard']!;
-    final scale = t.widget<AreaScene>(_scene).scale.toDouble();
-    final origin = t.getTopLeft(_scene);
-    // 8 art px right of the box (and inside the zone: the box + 12).
-    final p = origin + Offset((art.hitBox.right + 8) * scale, art.hitBox.center.dy * scale);
-    expect(art.hitBox.contains(p - origin), isFalse);
-    await t.tapAt(p);
-    await _wait(t);
-    expect(store.setsToday(id), 4);
-  });
-
-  testWidgets('the object sinks 1 art px while the finger is down (ticket 02)', (t) async {
-    await _open(t);
-    final scale = t.widget<AreaScene>(_scene).scale.toDouble();
     double dy() => t.widget<Transform>(find.byKey(const ValueKey('world-object-sprite'))).transform.getTranslation().y;
-    expect(dy(), 0);
     final g = await t.startGesture(t.getCenter(_obj));
     await t.pump(const Duration(milliseconds: 50));
-    expect(dy(), scale);
-    await g.up();
-    await t.pump();
     expect(dy(), 0);
+    await g.up();
+    await _wait(t);
+    expect(store.setsToday(id), 3);
   });
 
   test('setHaptic: heavy for a critical or the first set, medium for a normal one, selection past the cap (ticket 03)', () {
@@ -122,23 +107,23 @@ void main() {
   testWidgets('a set asks for a strong haptic; an undo for the light one (ticket 03)', (t) async {
     await _open(t);
     final log = _haptics(t);
-    await t.tap(_obj);
+    await t.tap(_done);
     await _wait(t);
     expect(log, isNotEmpty);
     expect(log.first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
     expect(log, isNot(contains('HapticFeedbackType.lightImpact')));
     log.clear();
-    await t.tap(find.byKey(const ValueKey('undo-chip')));
+    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
     await _wait(t);
     expect(log, ['HapticFeedbackType.lightImpact']);
   });
 
   testWidgets('an undo shows −1 SET for a short time; a set does not (ticket 04)', (t) async {
     final (store, id) = await _open(t);
-    await t.tap(_obj);
+    await t.tap(_done);
     await _wait(t);
     expect(_undoText, findsNothing);
-    await t.longPress(_obj);
+    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
     await t.pump(const Duration(milliseconds: 100));
     expect(store.setsToday(id), 3);
     expect(_undoText, findsOneWidget);
@@ -146,11 +131,5 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump();
     expect(_undoText, findsNothing);
-    // The UNDO plate shows it too.
-    await t.tap(find.byKey(const ValueKey('undo-chip')));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(store.setsToday(id), 2);
-    expect(_undoText, findsOneWidget);
-    await t.pump(const Duration(seconds: 1));
   });
 }

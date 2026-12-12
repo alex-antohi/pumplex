@@ -611,12 +611,12 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.text('SCRATCH THE WALL'), findsOneWidget); // the hint stays the area hint
-    await t.tap(find.byKey(const ValueKey('world-object'))); // 4th set
+    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // 4th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining(RegExp(r'[+][0-9]+ XP')), findsWidgets); // the burst shows the XP (D95)
     expect(find.text('CRUSHED!'), findsNothing);
     await _frames(t, 40);
-    await t.tap(find.byKey(const ValueKey('world-object'))); // 5th set
+    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // 5th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('SLASHED!'), findsOneWidget);
     expect(store.setsToday(first), 5);
@@ -637,11 +637,11 @@ void main() {
     await t.tapAt(Offset(dot.center.dx, dot.bottom + 5));
     await _frames(t, 10);
     expect(store.pickedCard, store.todayIds[1], reason: 'a tap in the slop under the dot');
-    for (final k in ['today-edit', 'undo-chip']) {
+    for (final k in ['today-edit', 'dialogue-undo']) {
       expect(t.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(44), reason: k);
     }
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-    // With a set on the card, the hint is the hold that takes it back.
+    // With a set on the card, the hint stays the area hint.
     logSet(store, store.todayIds.first);
     await _frames(t);
     expect(t.widget<Tag>(hint).text, 'SCRATCH THE WALL');
@@ -1249,7 +1249,7 @@ void main() {
     expect(pushes.pushes, 1); // the home route
   });
 
-  testWidgets('workout: tap adds a working set, long-press takes one away', (t) async {
+  testWidgets('workout: DONE adds a working set, UNDO takes one away (D229, D230)', (t) async {
     final (store, _) = await _openApp(t);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the app opens on the workout
     expect(find.text('TRAIN'), findsNothing);
@@ -1259,7 +1259,7 @@ void main() {
     final first = store.variantFor(firstCard).id;
     expect(find.text('NO SETS YET'), findsNothing); // no sets on the card (D74): they show in the world
 
-    final card = find.byKey(const ValueKey('world-object'));
+    final card = find.byKey(const ValueKey('dialogue-done'));
     await t.tap(card);
     await _frames(t, 70); // level-up intro card
     // A tap on a level-up card only closes it; let it close by itself.
@@ -1278,7 +1278,7 @@ void main() {
     await closeCard();
     await _frames(t, 20);
     expect(find.byKey(ValueKey('exercise-${firstCard.key}')), findsOneWidget); // no targets: it stays
-    await t.longPress(card);
+    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
     await _frames(t, 70);
     expect(store.setsToday(first), 5);
     expect(find.textContaining('SETS · +'), findsNothing); // no set line on the card (D74)
@@ -1324,7 +1324,7 @@ void main() {
     expect(find.byKey(const ValueKey('today-dot-3')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // Up / down does nothing to the exercise carousel (D65).
-    final before = t.getRect(find.byKey(const ValueKey('undo-chip')));
+    final before = t.getRect(find.byKey(const ValueKey('dialogue-undo')));
     await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(0, -200));
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
@@ -1332,7 +1332,7 @@ void main() {
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-60, -260), 1200);
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    expect(t.getRect(find.byKey(const ValueKey('undo-chip'))), before);
+    expect(t.getRect(find.byKey(const ValueKey('dialogue-undo'))), before);
     // No tag row (D82): no class label, no difficulty, class, BODY PART or
     // star tags; the class shows in the outfit and the lifter profile.
     expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
@@ -1352,7 +1352,7 @@ void main() {
     await t.fling(carousel, const Offset(-300, 0), 1000); // next
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[1]}')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
       await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
@@ -1404,7 +1404,7 @@ void main() {
     await _frames(t, 10);
     expect(find.text(picked.name.toUpperCase()), findsOneWidget); // the picked exercise is the title (D75)
     // The world adds the set to the exercise picked.
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(picked.id), 1);
     expect(store.groupSetsToday('move:bench press'), 1);
@@ -1902,7 +1902,7 @@ void main() {
     final sets = store.setsToday(id);
     final level = levelFor(store.totalXp).level;
     await t.pump();
-    final world = find.byKey(const ValueKey('world-object'));
+    final world = find.byKey(const ValueKey('dialogue-done'));
     await t.tap(world); // no level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, level);
@@ -1924,7 +1924,7 @@ void main() {
     final (store, _) = await _openApp(t);
     final id = store.pickedCard!;
     final lifter = t.getCenter(find.byKey(const ValueKey('workout-character')));
-    await t.tap(find.byKey(const ValueKey('world-object'))); // the first set: a level-up
+    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // the first set: a level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
     await t.tapAt(lifter);
@@ -1937,7 +1937,7 @@ void main() {
 
   testWidgets('a level-up shows the freeze-frame card', (t) async {
     final (store, _) = await _openApp(t);
-    await t.tap(find.byKey(const ValueKey('world-object'))); // first set: +50 and more
+    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // first set: +50 and more
     await t.pump(const Duration(milliseconds: 600));
     final level = levelFor(store.totalXp).level;
     expect(level, greaterThan(1));

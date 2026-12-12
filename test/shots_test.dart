@@ -249,7 +249,7 @@ Future<void> _app(WidgetTester t) async {
   addCard(fresh, _squat);
   fresh.selectExercise(_squat);
   await _pumpApp(t, fresh);
-  await t.tap(_k('world-object'));
+  await t.tap(_k('dialogue-done'));
   await t.pump(const Duration(milliseconds: 600));
   await shot(t, 'levelup');
   await _frames(t, 80);

@@ -410,9 +410,9 @@ void main() {
         expect(find.byKey(const ValueKey('card-info')), findsNothing);
         if (withLast) expect(rect('last-time-label').bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards): 63 dp of
-        // top bar, the 48 dp sign strip, the 300 dp scene and the 44 dp
-        // stage front (D163, D164).
-        expect(rect('exercise-part').top, moreOrLessEquals(455, epsilon: 4));
+        // top bar, the 48 dp sign strip, the 300 dp scene and the 117 dp
+        // stage front with the dialogue bar (D163, D164, D229).
+        expect(rect('exercise-part').top, moreOrLessEquals(528, epsilon: 4));
         expect(t.takeException(), isNull);
       });
     }

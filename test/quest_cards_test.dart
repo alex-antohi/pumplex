@@ -127,7 +127,7 @@ void main() {
     final n = store.questTemplate(store.questOptions.first).length;
     expect(n, greaterThan(0));
     expect(find.textContaining('▪', skipOffstage: false), findsNWidgets(n));
-    expect(find.textContaining('MORE', skipOffstage: false), findsNothing);
+    expect(find.textContaining(RegExp(r'\+\d+ MORE'), skipOffstage: false), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -229,12 +229,10 @@ void main() {
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
     logSet(store, store.todayIds.first);
     await _frames(t, 10);
-    expect(find.byKey(const ValueKey('card-set-count')), findsOneWidget);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
-    // The set count and FINISH are no longer in the dots row: both are above it.
+    // FINISH is no longer in the dots row: it is above it.
     final dots = t.getRect(find.byKey(const ValueKey('exercise-counter')));
-    expect(t.getRect(find.byKey(const ValueKey('card-set-count'))).bottom, lessThan(dots.top));
     expect(t.getRect(find.byKey(const ValueKey('complete-quest'))).bottom, lessThan(dots.top));
     expect(t.takeException(), isNull);
   });

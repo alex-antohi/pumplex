@@ -21,11 +21,11 @@ import 'package:gym_app/views/area_life.dart';
 import 'package:gym_app/views/area_loops.dart';
 import 'package:gym_app/views/area_scene.dart';
 
-Widget _scene(String area, {VoidCallback? onHit, bool still = false, bool loops = false}) => MaterialApp(
+Widget _scene(String area, {bool live = false, bool still = false, bool loops = false}) => MaterialApp(
       theme: pumplexTheme(Brightness.dark),
       home: MediaQuery(
         data: MediaQueryData(size: const Size(400, 800), disableAnimations: still),
-        child: AreaScene(art: areaArt[area]!, scale: 2, onHit: onHit, loops: loops),
+        child: AreaScene(art: areaArt[area]!, scale: 2, live: live, loops: loops),
       ),
     );
 
@@ -83,7 +83,7 @@ void main() {
 
   for (final id in areaArt.keys) {
     testWidgets('$id: loops run with LifeFx on and stop with animations off', (t) async {
-      await t.pumpWidget(_scene(id, onHit: () {}));
+      await t.pumpWidget(_scene(id, live: true));
       SceneLoopPainter painter() => t.widget<CustomPaint>(find.byKey(ValueKey('scene-loops-$id'))).painter! as SceneLoopPainter;
       final f0 = painter().frame.value;
       await t.pump(const Duration(milliseconds: 1000));
@@ -92,7 +92,7 @@ void main() {
       expect(painter().frame.value, f0 + loopFps + loopFps ~/ 2);
       await t.pumpWidget(const SizedBox());
 
-      await t.pumpWidget(_scene(id, onHit: () {}, still: true));
+      await t.pumpWidget(_scene(id, live: true, still: true));
       expect(find.byKey(ValueKey('scene-loops-$id')), findsNothing);
       await t.pump(const Duration(seconds: 2));
       expect(find.byKey(ValueKey('scene-loops-$id')), findsNothing);
@@ -120,12 +120,12 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a still card (no onHit) has no loops, and LifeFx off has none', (t) async {
+  testWidgets('a still card (not live) has no loops, and LifeFx off has none', (t) async {
     await t.pumpWidget(_scene('riptide'));
     expect(find.byKey(const ValueKey('scene-loops-riptide')), findsNothing);
     await t.pumpWidget(const SizedBox());
     LifeFx.enabled = false;
-    await t.pumpWidget(_scene('riptide', onHit: () {}));
+    await t.pumpWidget(_scene('riptide', live: true));
     expect(find.byKey(const ValueKey('scene-loops-riptide')), findsNothing);
     await t.pumpAndSettle(); // nothing endless is running
     await t.pumpWidget(const SizedBox());

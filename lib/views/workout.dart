@@ -52,6 +52,7 @@ import 'area_scene.dart';
 import 'area_signs.dart';
 import 'carousel.dart';
 import 'chalk.dart';
+import 'dialogue_bar.dart';
 import 'exercise_edit.dart';
 import 'set_log.dart';
 import 'workout_layout.dart';
@@ -202,8 +203,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// Takes back the last set of the exercise on the card (the hold on the
-  /// world, the UNDO plate on the stage front).
+  /// Takes back the last set of the exercise on the card (UNDO in the
+  /// dialogue bar, D230).
   void _undo() {
     final e = _current;
     if (e == null) return;
@@ -483,14 +484,23 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
           // The stage front (D164): the front face of the floor, under the
-          // scene. Its plates only with an exercise card in a workout; the
-          // band is always there, so nothing moves.
+          // scene, with the dialogue bar on it (D229, D230). The bar is always
+          // there, so nothing moves; with no exercise card its buttons are off.
           _StageFront(
             rect: frame.front,
             floor: Color(area.floor),
             lit: !empty,
             still: still,
-            child: e == null ? null : _plates(context, e, sets: sets),
+            child: widget.mini
+                ? null
+                : DialogueBar(
+                    onDone: e == null ? null : _hit,
+                    onUndo: e == null || sets == 0 ? null : _undo,
+                    // HOME (no workout): no move to act on, so only DONE's place shows.
+                    onNext: !empty && index < count - 1 ? () => jump(index + 1) : null,
+                    onTip: e == null ? null : () {}, // ticket 07
+                    onMore: e == null ? null : () {}, // ticket 04
+                  ),
           ),
           _ExercisePanel(
             maxHeight: max(0.0, box.maxHeight - frame.front.bottom),
@@ -504,7 +514,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             stripGap: e == null && !onCopy ? stripRoom : 0,
             dots: _dotsRow(onCopy),
           ),
-          // The scene. TAP THE OBJECT = one working set, HOLD IT = take one back.
+          // The scene. The object takes no tap: DONE logs a set (D229).
           Positioned.fromRect(
             rect: scene,
             child: _Lights(
@@ -521,9 +531,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 burstText: _burst,
                 burstMuted: _burstMuted,
                 burstColor: _burstColor,
-                hitLabel: t('workout.hitLabel', {'hint': area.hint}),
-                onHit: e == null ? null : _hit,
-                onUndo: e == null ? null : _undo,
+                live: e != null,
                 ink: inkColors[store.profile?.ink],
               ),
             ),
@@ -542,10 +550,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                   ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom + (tip ? tipBox.height : 0))
                   : (tip ? tipBox : Rect.zero),
             ),
-          // Tap the lifter to open the lifter profile (D59). The bigger lifter
-          // (D220) stops where the set tap zone starts (D186): a tap there is a set.
+          // Tap the lifter to open the lifter profile (D59). The world tap
+          // logs no set any more (D229), so the whole lifter is the tap zone.
           Positioned.fromRect(
-            rect: Rect.fromLTRB(widget.stage.left, widget.stage.top, max(widget.stage.left + 1, min(widget.stage.right, scene.left + hitZone(art).left * scale)), widget.stage.bottom),
+            rect: widget.stage,
             child: GestureDetector(
               key: const ValueKey('workout-character'),
               behavior: HitTestBehavior.opaque,
@@ -610,41 +618,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           // The last sessions with this move (D159): finished ones only,
           // a workout finished earlier today too (data-schema 7.4).
           lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
-        ),
-      ),
-    );
-  }
-
-  /// The plates on the stage front for exercise [e] (D164): UNDO (off at 0
-  /// sets) and the set count at the left. EDIT is next to the name (D191),
-  /// the star is gone (D190). The whole row shrinks when it is wider than
-  /// the screen (long words, large text).
-  Widget _plates(BuildContext context, TodayEntry e, {required int sets}) {
-    final undo = t('nav.undo');
-    return LayoutBuilder(
-      builder: (context, box) => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: box.maxWidth),
-          child: IntrinsicWidth(
-            child: Row(
-              children: [
-                _Plate(
-                  key: const ValueKey('undo-chip'),
-                  icon: 'undo',
-                  text: undo.toUpperCase(),
-                  label: undo,
-                  haptic: false, // _undo has its own
-                  onTap: sets > 0 ? _undo : null,
-                ),
-                if (sets > 0) ...[
-                  const SizedBox(width: 8),
-                  _CountPlate(label: tn('sets', sets), pulse: _hitRun),
-                ],
-                const Spacer(),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -721,103 +694,6 @@ class _RenderTapSlop extends RenderProxyBox {
     }
     final edge = Offset(position.dx, position.dy.clamp(0.0, size.height - 0.01));
     return super.hitTest(result, position: edge);
-  }
-}
-
-/// A plate on the stage front (D164): night fill, a 2 dp chalk border, a
-/// hard 2 dp shadow, the [icon] and an optional [text] in Anton 13. The
-/// plate is 32 dp high in a 44 dp high tap area, at least 44 dp wide. With
-/// no [onTap] it is off: 35 % opacity and no tap. [label] is for screen
-/// readers.
-class _Plate extends StatelessWidget {
-  const _Plate({
-    super.key,
-    required this.icon,
-    this.text,
-    required this.label,
-    this.onTap,
-    this.haptic = true,
-  });
-
-  final String icon, label;
-  final String? text;
-  final VoidCallback? onTap;
-  final bool haptic;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = onTap != null;
-    final face = Container(
-      height: 32,
-      constraints: const BoxConstraints(minWidth: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 9),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: kNight,
-        border: Border.all(color: kChalk, width: 2),
-        boxShadow: const [BoxShadow(color: Color(0x8C000000), offset: Offset(2, 2))],
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PxIcon(icon, size: 18, color: kChalk),
-            if (text != null) ...[
-              const SizedBox(width: 6),
-              Text(text!, maxLines: 1, style: display(13, kChalk).copyWith(letterSpacing: 1)),
-            ],
-          ],
-        ),
-      ),
-    );
-    return Semantics(
-      button: true,
-      enabled: on,
-      label: label,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: on ? 1 : 0.35,
-        child: Pressable(
-          shift: 2,
-          haptic: haptic,
-          onTap: onTap,
-          child: SizedBox(height: 44, child: Center(widthFactor: 1, child: face)),
-        ),
-      ),
-    );
-  }
-}
-
-/// The set count on the stage front ("2 SETS", key `card-set-count`), next
-/// to UNDO: lime on night, no button (UNDO is the button). It pulses once
-/// after a set ([pulse] counts the sets); no motion with reduced motion.
-class _CountPlate extends StatelessWidget {
-  const _CountPlate({required this.label, required this.pulse});
-
-  final String label;
-  final int pulse;
-
-  @override
-  Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
-    return TweenAnimationBuilder<double>(
-      key: ValueKey('pulse-$pulse'),
-      tween: Tween(begin: 0, end: 1),
-      duration: still || pulse == 0 ? Duration.zero : const Duration(milliseconds: 440),
-      builder: (context, v, child) => Transform.scale(scale: 1 + 0.18 * sin(v * pi), child: child),
-      child: Container(
-        key: const ValueKey('card-set-count'),
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: kNight, border: Border.all(color: kNight, width: 2)),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(label, maxLines: 1, style: display(13, Pal.of(context).lime).copyWith(letterSpacing: 1)),
-        ),
-      ),
-    );
   }
 }
 
@@ -1569,7 +1445,10 @@ class _ExerciseText extends StatelessWidget {
         mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
+          // The title row never takes more than the room: at a large font
+          // on the least room (under the dialogue bar, D229) the title shrinks.
+          Container(
+            constraints: BoxConstraints(maxHeight: max(44.0, room - (room - 44).clamp(0.0, 8.0) - (room - 52).clamp(0.0, 4.0))),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

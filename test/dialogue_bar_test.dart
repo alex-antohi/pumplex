@@ -1,0 +1,153 @@
+// The dialogue bar under the world (lifting buddy ticket 01, D229, D230):
+// DONE – YOUR TURN is the only way to log a set; UNDO takes one back; NEXT
+// MOVE goes one card on; TIP and ONE MORE SET are there (no-ops for now).
+// A tap or a hold on the world object does nothing for sets.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/main.dart';
+import 'package:gym_app/store.dart';
+import 'fixtures/started.dart';
+
+const _profile = Profile(
+  character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+  classId: 'paladin',
+  difficultyId: 'sweat',
+  areaId: 'gainsgard',
+);
+
+/// The app on a 360 x 780 dp phone, in a workout with 3 cards; the first
+/// card has [sets] sets.
+Future<(LogStore, List<String>)> _open(WidgetTester t, {int sets = 3}) async {
+  t.view.physicalSize = const Size(360 * 3, 780 * 3);
+  t.view.devicePixelRatio = 3;
+  addTearDown(t.view.reset);
+  SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+  final prefs = await SharedPreferences.getInstance();
+  final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
+  final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+  startWorkout(store, ids);
+  for (var i = 0; i < sets; i++) {
+    logSet(store, ids.first); // the level-ups (and their intro cards) happen here
+  }
+  store.selectExercise(ids.first);
+  await t.pumpWidget(GymApp(store: store));
+  await t.pump(const Duration(seconds: 1));
+  return (store, ids);
+}
+
+Future<void> _settle(WidgetTester t) async {
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 400));
+  await t.pump(const Duration(milliseconds: 400));
+}
+
+Finder _k(String k) => find.byKey(ValueKey(k));
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+  setUp(() => I18n.instance.useJson(langFiles));
+  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+
+  testWidgets('the bar is under the world: DONE full width on top, then TIP, NEXT MOVE, ONE MORE SET, UNDO, each 48 dp or more', (t) async {
+    await _open(t);
+    final world = t.getRect(_k('stage-front'));
+    final done = t.getRect(_k('dialogue-done'));
+    expect(done.top, greaterThanOrEqualTo(world.top));
+    expect(done.width, greaterThan(300));
+    expect(find.text('DONE – YOUR TURN'), findsOneWidget);
+    var x = 0.0;
+    for (final k in ['dialogue-tip', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+      final r = t.getRect(_k(k));
+      expect(r.height, greaterThanOrEqualTo(48), reason: k);
+      expect(r.width, greaterThanOrEqualTo(48), reason: k);
+      expect(r.top, greaterThan(done.bottom), reason: k);
+      expect(r.left, greaterThan(x), reason: k);
+      x = r.left;
+    }
+    expect(done.height, greaterThan(t.getRect(_k('dialogue-tip')).height));
+  });
+
+  testWidgets('DONE adds one set to the card shown', (t) async {
+    final (store, ids) = await _open(t);
+    await t.tap(_k('dialogue-done'));
+    await _settle(t);
+    expect(store.setsToday(ids.first), 4);
+  });
+
+  testWidgets('UNDO takes one set back; at 0 sets it does nothing', (t) async {
+    final (store, ids) = await _open(t, sets: 1);
+    await t.tap(_k('dialogue-undo'));
+    await _settle(t);
+    expect(store.setsToday(ids.first), 0);
+    await t.tap(_k('dialogue-undo'), warnIfMissed: false);
+    await _settle(t);
+    expect(store.setsToday(ids.first), 0);
+  });
+
+  testWidgets('NEXT MOVE shows card 2; on the last card it is off', (t) async {
+    final (store, ids) = await _open(t);
+    await t.tap(_k('dialogue-next'));
+    await _settle(t);
+    await t.tap(_k('dialogue-done'));
+    await _settle(t);
+    expect((store.setsToday(ids.first), store.setsToday(ids[1])), (3, 1));
+    // Card 3, then ADD EXERCISE: the last card.
+    await t.tap(_k('dialogue-next'));
+    await _settle(t);
+    await t.tap(_k('dialogue-next'));
+    await _settle(t);
+    expect(_k('open-chalk'), findsWidgets);
+    final next = t.widget<Semantics>(find.descendant(of: _k('dialogue-next'), matching: find.byType(Semantics)).first);
+    expect(next.properties.enabled, isFalse);
+  });
+
+  testWidgets('a tap and a hold on the world object add and take back nothing', (t) async {
+    final (store, ids) = await _open(t);
+    await t.tap(_k('world-object'), warnIfMissed: false);
+    await _settle(t);
+    expect(store.setsToday(ids.first), 3);
+    await t.longPress(_k('world-object'), warnIfMissed: false);
+    await _settle(t);
+    expect(store.setsToday(ids.first), 3);
+  });
+
+  testWidgets('TIP and ONE MORE SET are there and log nothing (tickets 07, 04)', (t) async {
+    final (store, ids) = await _open(t);
+    final xp = store.totalXp;
+    await t.tap(_k('dialogue-tip'));
+    await t.tap(_k('dialogue-more'));
+    await _settle(t);
+    expect((store.setsToday(ids.first), store.totalXp), (3, xp));
+  });
+
+  testWidgets('HOME (no workout): the bar is there, every button off', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    await t.pumpWidget(GymApp(store: store));
+    await t.pump(const Duration(seconds: 1));
+    expect(store.started, isFalse);
+    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+      final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
+      expect(sem.properties.enabled, isFalse, reason: k);
+    }
+  });
+
+  testWidgets('360 x 780 dp: the bar, the card and the dots fit, no overflow', (t) async {
+    await _open(t);
+    expect(t.takeException(), isNull);
+    expect(t.getRect(_k('dialogue-undo')).bottom, lessThanOrEqualTo(780));
+    expect(t.getRect(_k('exercise-counter')).bottom, lessThanOrEqualTo(780));
+  });
+}

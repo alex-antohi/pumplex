@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import '../game/area_art.dart';
 import 'area_scene.dart';
+import 'dialogue_bar.dart' show dialogueBarHeight;
 
 /// The sign strip above the scene (D163): EXIT, the hint and FINISH.
 const signStripHeight = 48.0;
@@ -17,8 +18,9 @@ const signStripHeight = 48.0;
 /// the signs then sit over the top of the scene.
 const thinSkyHeight = 8.0;
 
-/// The stage front under the scene (D164): UNDO, the set count, EDIT, the star.
-const stageFrontHeight = 44.0;
+/// The stage front under the scene (D164): the dialogue bar sits on it
+/// (D229, D230).
+const stageFrontHeight = dialogueBarHeight;
 
 /// The least room the exercise part under the stage front keeps: the
 /// exercise (title, history lines, tags) and the dots row.
