@@ -24,6 +24,29 @@ enum BuddyEvent {
 
   /// UNDO took a set back.
   undo,
+
+  /// TIP asked for a form cue (D234).
+  tip,
+}
+
+/// The form cues per movement pattern (D69, D234): `buddy.tip.<pattern>.<n>`,
+/// n from 1. `any` is for a card with no pattern (or one not here), and it
+/// follows the cues of each pattern, so TIP always steps.
+const buddyTips = <String, int>{
+  'hpush': 2, 'vpush': 2, 'hpull': 2, 'vpull': 2, 'squat': 2, 'hinge': 2, //
+  'single': 1, 'calves': 1, 'biceps': 1, 'triceps': 1, 'rear': 1, 'flex': 1, 'antiext': 1,
+  'forearms': 1, 'abductor': 1, 'adductor': 1, 'fly': 1, 'raise': 1, 'shrug': 1, 'hamcurl': 1,
+  'rotation': 1, 'plyo': 1, 'power': 1, 'carry': 1, 'cardio': 1, 'any': 1,
+};
+
+/// The i18n keys of the cues TIP steps through for [pattern], in order.
+List<String> buddyTipKeys(String? pattern) {
+  final p = buddyTips.containsKey(pattern) ? pattern! : 'any';
+  return [
+    for (var n = 1; n <= buddyTips[p]!; n++) 'buddy.tip.$p.$n',
+    if (p != 'any')
+      for (var n = 1; n <= buddyTips['any']!; n++) 'buddy.tip.any.$n',
+  ];
 }
 
 /// A coach line: the i18n [key] and its values. Kilos are [double]s.
@@ -45,6 +68,8 @@ int buddyTarget(int? lastTimeSets) => lastTimeSets == null || lastTimeSets <= 0 
 ///   move with no load reads as a bodyweight set.
 /// - [lastCard]: the card is the last move of the day; [target] its planned sets.
 /// - [firstWorkout]: no workout before; the first card adds the working-set rule.
+/// - [pattern], [tipStep]: TIP's cue: the [tipStep]th (from 0, round and
+///   round) of the card's pattern.
 BuddyLine? buddyLine(
   BuddyEvent event, {
   required String name,
@@ -56,6 +81,8 @@ BuddyLine? buddyLine(
   bool lastCard = false,
   int target = buddyDefaultTarget,
   bool firstWorkout = false,
+  String? pattern,
+  int tipStep = 0,
 }) {
   switch (event) {
     case BuddyEvent.show:
@@ -66,6 +93,9 @@ BuddyLine? buddyLine(
       return (key: 'buddy.nextMove', args: {'name': name});
     case BuddyEvent.more:
       return (key: 'buddy.oneMore', args: const {});
+    case BuddyEvent.tip:
+      final keys = buddyTipKeys(pattern);
+      return (key: keys[tipStep % keys.length], args: const {});
     case BuddyEvent.undo:
       return (key: 'buddy.undo', args: {'n': sets + 1});
     case BuddyEvent.done:

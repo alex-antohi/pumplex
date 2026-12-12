@@ -133,11 +133,15 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   BuddyEvent? _lineEvent;
   int _lineRun = 0;
 
+  /// TIP's next cue per card (D234): it steps round and round.
+  final Map<String, int> _tipStep = {};
+
   /// The buddy says the line for [event] on card [e] (no setState: the
   /// caller builds).
   void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false}) {
     if (e == null) return;
-    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout);
+    final step = event == BuddyEvent.tip ? (_tipStep[e.id] = (_tipStep[e.id] ?? -1) + 1) : 0;
+    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tipStep: step);
     final text = line == null ? null : coachText(line);
     if (text != _line || e.id != _lineFor) _lineRun++;
     _line = text;
@@ -528,7 +532,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     onUndo: e == null || sets == 0 ? null : _undo,
                     // HOME (no workout): no move to act on, so only DONE's place shows.
                     onNext: !empty && index < count - 1 ? _next : null,
-                    onTip: e == null ? null : () {}, // ticket 07
+                    onTip: e == null ? null : () => setState(() => _tell(e, BuddyEvent.tip)), // D234
                     onMore: e == null ? null : () => setState(() => _tell(e, BuddyEvent.more)), // ticket 04: the row
                   ),
           ),

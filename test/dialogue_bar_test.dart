@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:gym_app/game/buddy.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -185,5 +186,19 @@ void main() {
     expect(store.setsToday(ids[2]), 3);
     expect(line(), 'Last move. FINISH when you are done.');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('TIP puts a cue of the card\'s pattern in the bubble; a second TIP shows the next one (D234)', (t) async {
+    final (store, ids) = await _open(t);
+    String line() => t.widget<Text>(_k('coach-line')).data!;
+    final keys = buddyTipKeys(exerciseCatalog.byId[ids.first]!.pattern);
+    await t.tap(_k('dialogue-tip'));
+    await _settle(t);
+    expect(line(), I18n.instance.t(keys[0]));
+    await t.tap(_k('dialogue-tip'));
+    await _settle(t);
+    expect(line(), I18n.instance.t(keys[1 % keys.length]));
+    expect(line(), isNot(I18n.instance.t(keys[0])));
+    expect(store.setsToday(ids.first), 3); // TIP logs nothing
   });
 }
