@@ -111,7 +111,8 @@ class _WeightDialsState extends State<WeightDials> {
       widget.onSet(next);
     }
     if (taken != 0) {
-      setState(() => _delta = (_delta ?? 0) + taken * step);
+      // The badge only while a finger holds a dial (not for a screen reader's step).
+      if (_delta != null) setState(() => _delta = _delta! + taken * step);
       if (carry || onLast) {
         HapticFeedback.mediumImpact();
       } else if (step == bigDialKg) {

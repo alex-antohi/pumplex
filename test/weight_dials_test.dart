@@ -364,6 +364,7 @@ void main() {
       t.semantics.performAction(find.semantics.byValue('40 kilograms, step 10'), SemanticsAction.increase);
       await _frames(t, 2);
       expect(_kg(store, id), 50);
+      expect(_k('dial-delta'), findsNothing, reason: 'no badge without a drag');
       h.dispose();
     });
 
