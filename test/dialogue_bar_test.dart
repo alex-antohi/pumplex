@@ -150,4 +150,40 @@ void main() {
     expect(t.getRect(_k('dialogue-undo')).bottom, lessThanOrEqualTo(780));
     expect(t.getRect(_k('exercise-counter')).bottom, lessThanOrEqualTo(780));
   });
+
+  testWidgets('the coach bubble says the line for the card, DONE, UNDO, ONE MORE SET, NEXT MOVE and the last move (D231)', (t) async {
+    final (store, ids) = await _open(t, sets: 1);
+    String line() => t.widget<Text>(_k('coach-line')).data!;
+    Future<void> tap(String k) async {
+      await t.tap(_k('dialogue-$k'));
+      await _settle(t);
+      // A level-up card closes by itself; a tap would only close it.
+      if (_k('intro-card').evaluate().isNotEmpty) await t.pump(const Duration(seconds: 3));
+      await _settle(t);
+    }
+
+    expect(_k('coach-bubble'), findsOneWidget);
+    expect(line(), startsWith('Set 2.')); // the set plan of the card in front
+    await tap('done');
+    expect(store.setsToday(ids.first), 2);
+    expect(line(), 'Good set. My turn.');
+    await t.pump(const Duration(seconds: 30)); // the line stays until the next one
+    expect(line(), 'Good set. My turn.');
+    await tap('undo');
+    expect(store.setsToday(ids.first), 1);
+    expect(line(), 'Set 2 taken back.');
+    await tap('more');
+    expect(line(), 'One more set added.');
+    await tap('next');
+    expect(line(), 'Next up: ${displayName(exerciseCatalog.byId[ids[1]]!)}.');
+    // NEXT MOVE again: the last card. At its target (3 sets, no history) DONE says the last move.
+    await tap('next');
+    logSet(store, ids[2]);
+    logSet(store, ids[2]);
+    await _settle(t);
+    await tap('done');
+    expect(store.setsToday(ids[2]), 3);
+    expect(line(), 'Last move. FINISH when you are done.');
+    expect(t.takeException(), isNull);
+  });
 }

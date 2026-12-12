@@ -186,7 +186,7 @@ void main() {
 
   for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite']) {
     for (final scale in [1.0, 1.6]) {
-      testWidgets('$id at 360 x 780, text scale $scale: EXIT, the hint and FINISH in the strip; the plates on the stage front; no overflow', (t) async {
+      testWidgets('$id at 360 x 780, text scale $scale: EXIT and FINISH in the strip, the coach bubble under it; the plates on the stage front; no overflow', (t) async {
         final store = await open(t, areaId: id, sets: 2, scale: scale);
         final view = t.getRect(find.byType(WorkoutView));
         final f = workoutFrame(view.size);
@@ -194,7 +194,7 @@ void main() {
         final strip = f.strip.shift(view.topLeft), front = f.front.shift(view.topLeft);
         expect(find.byType(ExitSign), findsOneWidget);
         expect(find.byType(FinishSign), findsOneWidget);
-        final exit = rect(t, 'cancel-workout'), finish = rect(t, 'complete-quest'), hint = rect(t, 'sky-hint');
+        final exit = rect(t, 'cancel-workout'), finish = rect(t, 'complete-quest'), bubble = rect(t, 'coach-bubble');
         expect(exit.size, exitSignSize);
         expect(exit.left, view.left + 8);
         expect(finish.width, 120);
@@ -204,11 +204,12 @@ void main() {
           expect(r.top, greaterThanOrEqualTo(strip.top));
           expect(r.bottom, lessThanOrEqualTo(strip.bottom));
         }
-        // The hint: next to EXIT, in the middle of the strip, never under FINISH.
-        expect(hint.left, greaterThanOrEqualTo(exit.right));
-        expect(hint.right, lessThan(finish.left));
-        expect(hint.width, lessThanOrEqualTo(151));
-        expect((hint.center.dy - strip.center.dy).abs(), lessThan(3));
+        // The coach bubble (D231): under the signs, inside the world, over the stage front.
+        expect(bubble.top, greaterThan(strip.bottom));
+        expect(bubble.left, greaterThanOrEqualTo(view.left + 8));
+        expect(bubble.right, lessThanOrEqualTo(view.right - 8));
+        expect(bubble.bottom, lessThan(front.top));
+        expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
         // The stage front and the dialogue bar on it (D229, D230).
         expect(rect(t, 'stage-front'), front);
         for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {

@@ -136,7 +136,7 @@ void main() {
     expect(store.setsToday(id), 3);
   });
 
-  testWidgets('a HOLD on the object undoes nothing (D229); the hint stays the area hint', (t) async {
+  testWidgets('a HOLD on the object undoes nothing (D229)', (t) async {
     final (store, id) = await _open(t);
     await _hit(t);
     await t.longPress(_obj, warnIfMissed: false);

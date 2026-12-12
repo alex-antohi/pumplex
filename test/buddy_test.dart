@@ -1,0 +1,96 @@
+// The lifting buddy's line picker (D231, ticket 02): one line per event,
+// coach talk only.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/game/buddy.dart';
+import 'package:gym_app/game/model.dart' show SetLog;
+
+/// Records hold their map by identity: compare the key and the values.
+void same(Object? line, String key, Map<String, Object> args) {
+  final l = line as BuddyLine?;
+  expect([l?.key, l?.args], [key, args]);
+}
+
+void main() {
+  BuddyLine? say(BuddyEvent e, {int sets = 0, SetLog next = const SetLog(), SetLog? done, List<SetLog> last = const [], bool loaded = true, bool lastCard = false, int target = 3, bool first = false}) =>
+      buddyLine(e, name: 'Back Squat', sets: sets, next: next, done: done, lastTime: last, loaded: loaded, lastCard: lastCard, target: target, firstWorkout: first);
+
+  group('card show: the set plan', () {
+    test('a weighted set: set number, kilos and reps', () {
+      same(say(BuddyEvent.show, sets: 1, next: const SetLog(kg: 60, reps: 8)), 'buddy.setPlan', {'n': 2, 'kg': 60.0, 'reps': 8});
+    });
+    test('a bodyweight set: no kilos', () {
+      same(say(BuddyEvent.show, next: const SetLog(kg: 0, reps: 12), loaded: false), 'buddy.setPlanBw', {'n': 1, 'reps': 12});
+      same(say(BuddyEvent.show, next: const SetLog(reps: 12)), 'buddy.setPlanBw', {'n': 1, 'reps': 12});
+    });
+    test('added weight on a bodyweight move shows the kilos', () {
+      expect(say(BuddyEvent.show, next: const SetLog(kg: 10, reps: 6), loaded: false)?.key, 'buddy.setPlan');
+    });
+    test('no values yet: the set number only', () {
+      same(say(BuddyEvent.show, sets: 2), 'buddy.setOnly', {'n': 3});
+    });
+    test('the first workout adds the working-set rule, before the first set only', () {
+      final l = say(BuddyEvent.show, next: const SetLog(kg: 20, reps: 10), first: true)!;
+      expect(l.key, 'buddy.firstSet');
+      same(l.args['plan'], 'buddy.setPlan', {'n': 1, 'kg': 20.0, 'reps': 10});
+      expect(say(BuddyEvent.show, sets: 1, next: const SetLog(kg: 20, reps: 10), first: true)?.key, 'buddy.setPlan');
+    });
+  });
+
+  group('DONE', () {
+    test('my turn', () {
+      expect(say(BuddyEvent.done, sets: 1, done: const SetLog(kg: 50, reps: 8))?.key, 'buddy.myTurn');
+    });
+    test('beat last time: more kilos than the same set last time', () {
+      final last = [const SetLog(kg: 50, reps: 8), const SetLog(kg: 55, reps: 6)];
+      same(say(BuddyEvent.done, sets: 2, done: const SetLog(kg: 57.5, reps: 6), last: last), 'buddy.beatLast', {'kg': 57.5, 'lastKg': 55.0});
+      // Fewer kilos, or more reps at the same kilos: my turn.
+      expect(say(BuddyEvent.done, sets: 2, done: const SetLog(kg: 50, reps: 6), last: last)?.key, 'buddy.myTurn');
+      expect(say(BuddyEvent.done, sets: 2, done: const SetLog(kg: 55, reps: 7), last: last)?.key, 'buddy.myTurn');
+      // A set past last time's count has nothing to beat.
+      expect(say(BuddyEvent.done, sets: 3, done: const SetLog(kg: 90, reps: 6), last: last)?.key, 'buddy.myTurn');
+    });
+    test('same as last time', () {
+      expect(say(BuddyEvent.done, sets: 1, done: const SetLog(kg: 50, reps: 8), last: [const SetLog(kg: 50, reps: 8)])?.key, 'buddy.sameAsLast');
+      expect(say(BuddyEvent.done, sets: 1, done: const SetLog(), last: [const SetLog()])?.key, 'buddy.myTurn');
+    });
+    test('the last card at its target: last move', () {
+      same(say(BuddyEvent.done, sets: 3, done: const SetLog(kg: 90, reps: 6), lastCard: true), 'buddy.lastMove', const <String, Object>{});
+      expect(say(BuddyEvent.done, sets: 2, lastCard: true)?.key, 'buddy.myTurn'); // under the target
+      expect(say(BuddyEvent.done, sets: 4, lastCard: false)?.key, 'buddy.myTurn'); // not the last card
+      expect(say(BuddyEvent.done, sets: 5, lastCard: true, target: 5)?.key, 'buddy.lastMove');
+    });
+  });
+
+  test('NEXT MOVE, ONE MORE SET and UNDO', () {
+    same(say(BuddyEvent.next), 'buddy.nextMove', {'name': 'Back Squat'});
+    expect(say(BuddyEvent.more)?.key, 'buddy.oneMore');
+    // UNDO took set 3 back: 2 sets are left.
+    same(say(BuddyEvent.undo, sets: 2), 'buddy.undo', {'n': 3});
+  });
+
+  test('the target: last time\'s set count, else 3', () {
+    expect(buddyTarget(null), 3);
+    expect(buddyTarget(0), 3);
+    expect(buddyTarget(5), 5);
+  });
+
+  test('every line is in en and ro, with the same values; no joke words', () {
+    final files = {for (final l in ['en', 'ro']) l: (jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map).cast<String, String>()};
+    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other'];
+    final holes = RegExp(r'\{(\w+)\}');
+    for (final k in keys) {
+      final en = files['en']!['buddy.$k'], ro = files['ro']!['buddy.$k'];
+      expect(en, isNotNull, reason: k);
+      expect(ro, isNotNull, reason: k);
+      expect(holes.allMatches(ro!).map((m) => m[1]).toSet(), holes.allMatches(en!).map((m) => m[1]).toSet(), reason: k);
+      expect(en, isNot(contains('!')), reason: 'coach talk, calm: $k');
+      for (final w in ['beast', 'crush', 'awesome', 'lol', 'haha', 'legend']) {
+        expect(en.toLowerCase(), isNot(contains(w)), reason: k);
+      }
+    }
+  });
+}
