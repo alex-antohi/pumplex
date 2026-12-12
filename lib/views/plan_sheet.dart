@@ -169,7 +169,7 @@ class _PlanSheetState extends State<PlanSheet> {
     if (days.isEmpty) return;
     _edit(() {
       _days = days.take(maxPlanDays).toList();
-      _openId = null;
+      _openId = _days.first.id; // D200: BUILD A PLAN opens DAY 1
     });
   }
 
@@ -473,7 +473,21 @@ class _PlanSheetState extends State<PlanSheet> {
               ),
               _arrow(p, 'plan-day-up-$i', Icons.arrow_upward, t('today.moveEarlier'), i > 0 ? () => _shiftDay(i, -1) : null),
               _arrow(p, 'plan-day-down-$i', Icons.arrow_downward, t('today.moveLater'), i < _days.length - 1 ? () => _shiftDay(i, 1) : null),
-              _cardIcon(p, 'plan-day-edit-$i', open ? 'check' : 'edit', open ? t('chalk.done') : t('today.edit'), toggle),
+              // D199: a chevron shows that the day opens and closes.
+              Semantics(
+                button: true,
+                expanded: open,
+                label: open ? t('chalk.done') : t('today.edit'),
+                child: Pressable(
+                  key: ValueKey('plan-day-edit-$i'),
+                  onTap: toggle,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(child: Icon(open ? Icons.expand_less : Icons.expand_more, size: 26, color: p.ink)),
+                  ),
+                ),
+              ),
               _cardIcon(p, 'plan-remove-$i', 'trash', t('summary.planRemove'), () => _remove(d)),
             ],
           ),

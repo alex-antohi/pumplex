@@ -53,7 +53,7 @@ void main() {
       for (var i = 1; i <= 10; i++) {
         expect(m.containsKey('title.$i'), isTrue, reason: '$lang title.$i');
       }
-      for (final k in ['level.newTitle', 'recap.title', 'recap.line', 'recap.crit']) {
+      for (final k in ['level.newTitle', 'recap.line']) {
         expect(m.containsKey(k), isTrue, reason: '$lang $k');
       }
     }
@@ -89,36 +89,13 @@ void main() {
       addTearDown(t.view.reset);
     }
 
-    testWidgets('shows the last day once; a tap closes it; not again on the next start', (t) async {
+    testWidgets('D198: no LAST TIME card on start, even with a past day', (t) async {
       phone(t);
       final (store, prefs) = await pastDayStore();
-      expect(store.recapSession?.date, '2026-11-21');
       await t.pumpWidget(GymApp(store: store));
-      await _frames(t);
-      expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('intro-card')), matching: find.text('LAST TIME')), findsOneWidget);
-      expect(find.textContaining('3 SETS'), findsOneWidget);
-      expect(prefs.getString(LogStore.recapSeenKey), store.history.first.id); // the session id (D150)
-      await t.tap(find.byKey(const ValueKey('intro-card')));
-      await _frames(t);
+      await _frames(t, 60);
       expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-      // A new start with the same phone data: no card.
-      await t.pumpWidget(const SizedBox());
-      final again = LogStore(prefs, clock: () => now);
-      expect(again.recapSession, isNull);
-      await t.pumpWidget(GymApp(store: again));
-      await _frames(t);
-      expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    });
-
-    testWidgets('closes by itself after 4 s', (t) async {
-      phone(t);
-      final (store, _) = await pastDayStore();
-      await t.pumpWidget(GymApp(store: store));
-      await _frames(t, 40); // 2 s
-      expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-      await _frames(t, 50); // 4.5 s
-      expect(find.byKey(const ValueKey('intro-card')), findsNothing);
+      expect(prefs.getString(LogStore.recapSeenKey), isNull);
     });
 
     testWidgets('no recap when today already has sets', (t) async {

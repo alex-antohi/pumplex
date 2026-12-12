@@ -102,12 +102,10 @@ class _GameShellState extends State<GameShell> {
     _life = AppLifecycleListener(onResume: () {
       hideSystemBars(); // the phone may show its bars again while away (D81)
       _onStore(); // the open session stays open on a new day (D150); HOME texts may change
-      _maybeRecap();
     });
     _store.addListener(_onStore);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _onStore();
-      _maybeRecap();
     });
   }
 
@@ -463,26 +461,7 @@ class _GameShellState extends State<GameShell> {
         _introRun++;
       });
 
-  /// The recap card (D97): once per past day, on start and on resume.
-  void _maybeRecap() {
-    if (!mounted || _scene != Scene.workout || _intro != null) return;
-    final s = _store.recapSession;
-    if (s == null) return;
-    _store.setRecapSeen(s.id);
-    var line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
-    var crit = 0;
-    final seen = <String, int>{};
-    for (final e in s.exercises) {
-      final g = exerciseCatalog.groupKeyOf(e.exerciseId);
-      for (var i = 0; i < e.sets; i++) {
-        final n = seen[g] = (seen[g] ?? 0) + 1;
-        if (n <= xpSetsPerExercise && isCritical(s.id, g, n)) crit++;
-      }
-    }
-    if (crit > 0) line += t('recap.crit', {'n': crit});
-    _showIntro((title: t('recap.title'), subtitle: line, color: Pal.of(context).lime),
-        hold: const Duration(seconds: 4));
-  }
+  // D198: no LAST TIME recap card on start or resume.
 
   /// FINISH (D151): the shared confirm dialog first. Yes with a set: the
   /// card, a heavy haptic and a short shake; after the card, the KEEP /

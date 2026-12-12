@@ -10,7 +10,7 @@
 // on the arcade keyboard, and it is kept as typed. The BODY row is one chip;
 // a tap opens the parts. The muscles come under it. The body and muscle
 // chips look like the variation chips of the exercise cards. An optional
-// NICKNAME uses the same keyboard (QWERTY, a Romanian row, no digits).
+// NICKNAME uses the same keyboard (QWERTY, no digits, no diacritics: D197).
 // While the keyboard is up, BODY and MUSCLE hide. The content scrolls inside
 // the sheet.
 //
@@ -1042,7 +1042,7 @@ class _LootCard extends StatelessWidget {
   }
 }
 
-/// The arcade keyboard (D72): QWERTY, a Romanian row (Ă Â Î Ș Ț), then DEL,
+/// The arcade keyboard (D72): QWERTY, then DEL,
 /// SPACE and OK. No digits. It is not the phone's keyboard.
 class ArcadeKeyboard extends StatelessWidget {
   const ArcadeKeyboard({super.key, required this.onKey, required this.onDelete, required this.onOk});
@@ -1050,7 +1050,8 @@ class ArcadeKeyboard extends StatelessWidget {
   final ValueChanged<String> onKey;
   final VoidCallback onDelete, onOk;
 
-  static const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM', 'ĂÂÎȘȚ'];
+  // D197: no diacritics row (D72 had one: Ă Â Î Ș Ț).
+  static const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
   @override
   Widget build(BuildContext context) {
