@@ -1059,7 +1059,7 @@ void main() {
     expect(find.byKey(const ValueKey('arcade-keyboard')), findsOneWidget);
     expect(find.byKey(const ValueKey('key-1')), findsNothing); // no digits
     expect(find.byKey(const ValueKey('forge-muscle-lats')), findsNothing);
-    for (final k in ['B', 'E', 'N', 'C', 'H', 'Ș']) {
+    for (final k in ['B', 'E', 'N', 'C', 'H', 'S']) {
       await t.tap(find.byKey(ValueKey('key-$k')));
     }
     await t.tap(find.byKey(const ValueKey('key-del')));

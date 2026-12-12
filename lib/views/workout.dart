@@ -36,7 +36,6 @@ import 'package:flutter/services.dart';
 
 import '../dates.dart';
 import '../game/area_art.dart';
-import '../game/chalk.dart' show ChalkIndex;
 import '../game/content.dart';
 import '../game/exercises.dart';
 import '../game/model.dart' show SessionFrom, SetLog;
@@ -216,13 +215,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// The star saves the exercise shown (D72), not the card.
-  void _star(TodayEntry e) {
-    HapticFeedback.selectionClick();
-    setState(() => _keep(e.id)); // stay on this card
-    _store.toggleFavorite(e.id);
-  }
-
   /// A chip changes the variation of this card (D82): [id] takes its place.
   void _pick(TodayEntry e, String id) {
     HapticFeedback.selectionClick();
@@ -296,7 +288,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     });
   }
 
-  /// The EDIT button: the sheet with the variations, the order and SWAP.
+  /// The EDIT pencil next to the name (D191): the sheet with the variations, the order and SWAP.
   Future<void> _editCard(TodayEntry e) async {
     HapticFeedback.selectionClick();
     final act = await showExerciseEdit(context, _store, e, onPick: (id) => _pick(e, id));
@@ -415,6 +407,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   Widget build(BuildContext context) {
     final store = _store;
     final pick = store.pickedCard;
+    // The index of the card shown before the store picked another (D194).
+    final from = pick != _seenPick ? index : null;
     if (pick != _seenPick) {
       _seenPick = pick;
       _currentKey = pick;
@@ -441,6 +435,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     _items = [..._lead, if (!empty) ...cards, if (!empty) _emptyKey];
     _todayCount = todayIds.length;
     _todayStart = _lead.length;
+    // A card the store picked (CHALK "+", COPY, FORGE IT, a delete) slides in
+    // from the side it lies on, like a dot tap (D194): it passes no step() or
+    // jump(), so the direction is set here.
+    if (from != null && index != from) dir = index > from ? 1 : -1;
     final e = _current;
     // A HOME card: no Today dot, no weight strip.
     final onCopy = index < _todayStart;
@@ -478,7 +476,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             floor: Color(area.floor),
             lit: !empty,
             still: still,
-            child: e == null ? null : _plates(context, e, sets: sets, preview: preview),
+            child: e == null ? null : _plates(context, e, sets: sets),
           ),
           _ExercisePanel(
             maxHeight: max(0.0, box.maxHeight - frame.front.bottom),
@@ -593,7 +591,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           g: e.card,
           full: exerciseCatalog.byKey[e.card.key] ?? e.card,
           v: e.exercise,
-          hard: store.isHard(e.exercise),
+          onEdit: preview ? null : () => _editCard(e),
           // The last sessions with this move (D159): finished ones only,
           // a workout finished earlier today too (data-schema 7.4).
           lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
@@ -603,12 +601,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// The plates on the stage front for exercise [e] (D164): UNDO (off at 0
-  /// sets) and the set count at the left; EDIT (not on the CHALK [preview],
-  /// which is not in Today) and the star at the right. The whole row
-  /// shrinks when it is wider than the screen (long words, large text).
-  Widget _plates(BuildContext context, TodayEntry e, {required int sets, required bool preview}) {
-    final p = Pal.of(context);
-    final favorite = _store.isFavorite(e.id);
+  /// sets) and the set count at the left. EDIT is next to the name (D191),
+  /// the star is gone (D190). The whole row shrinks when it is wider than
+  /// the screen (long words, large text).
+  Widget _plates(BuildContext context, TodayEntry e, {required int sets}) {
     final undo = t('nav.undo');
     return LayoutBuilder(
       builder: (context, box) => FittedBox(
@@ -631,25 +627,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                   _CountPlate(label: tn('sets', sets), pulse: _hitRun),
                 ],
                 const Spacer(),
-                const SizedBox(width: 8),
-                if (!preview) ...[
-                  _Plate(
-                    key: const ValueKey('today-edit'),
-                    icon: 'edit',
-                    text: t('workout.editShort'),
-                    label: t('today.edit'),
-                    onTap: () => _editCard(e),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                _Plate(
-                  key: const ValueKey('favorite-star'),
-                  icon: 'star',
-                  iconColor: favorite ? p.orange : kChalk,
-                  selected: favorite,
-                  label: favorite ? t('workout.favRemove') : t('workout.favAdd'),
-                  onTap: () => _star(e),
-                ),
               ],
             ),
           ),
@@ -736,7 +713,7 @@ class _RenderTapSlop extends RenderProxyBox {
 /// hard 2 dp shadow, the [icon] and an optional [text] in Anton 13. The
 /// plate is 32 dp high in a 44 dp high tap area, at least 44 dp wide. With
 /// no [onTap] it is off: 35 % opacity and no tap. [label] is for screen
-/// readers; [selected] marks a toggle that is on (the star).
+/// readers.
 class _Plate extends StatelessWidget {
   const _Plate({
     super.key,
@@ -744,16 +721,12 @@ class _Plate extends StatelessWidget {
     this.text,
     required this.label,
     this.onTap,
-    this.iconColor,
-    this.selected,
     this.haptic = true,
   });
 
   final String icon, label;
   final String? text;
   final VoidCallback? onTap;
-  final Color? iconColor;
-  final bool? selected;
   final bool haptic;
 
   @override
@@ -774,7 +747,7 @@ class _Plate extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            PxIcon(icon, size: 18, color: iconColor ?? kChalk),
+            PxIcon(icon, size: 18, color: kChalk),
             if (text != null) ...[
               const SizedBox(width: 6),
               Text(text!, maxLines: 1, style: display(13, kChalk).copyWith(letterSpacing: 1)),
@@ -786,7 +759,6 @@ class _Plate extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: on,
-      selected: selected,
       label: label,
       excludeSemantics: true,
       child: Opacity(
@@ -1538,15 +1510,15 @@ class _QuestCard extends StatelessWidget {
   }
 }
 
-/// The card shown under the world: the exercise picked as the title (the
-/// full width: its buttons are on the stage front, D164), the HARD badge,
-/// then the history lines and the tags. The sets show in the world (D74).
+/// The card shown under the world: the exercise picked as the title with
+/// the EDIT pencil at its right (D191), then the history lines (no tags, no
+/// HARD badge: D189, D192). The sets show in the world (D74).
 class _ExerciseText extends StatelessWidget {
   const _ExerciseText({
     required this.g,
     required this.full,
     required this.v,
-    this.hard = false,
+    this.onEdit,
     this.lasts = const [],
   });
 
@@ -1563,8 +1535,9 @@ class _ExerciseText extends StatelessWidget {
   /// The exercise picked.
   final CatalogExercise v;
 
-  /// Above your mode (D89): a HARD badge by the title.
-  final bool hard;
+  /// The EDIT pencil at the right end of the title row (D191); null on the
+  /// CHALK preview (not in Today): no button, the same room.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -1573,7 +1546,10 @@ class _ExerciseText extends StatelessWidget {
     return SizedBox(
       height: room,
       child: Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      // The pencil's 44 dp row is the least this card needs (D191). On a
+      // short panel the room under the log strip (D196) may be less than
+      // 44 + 12 dp: the padding gives way first, so nothing overflows.
+      padding: EdgeInsets.only(top: (room - 44).clamp(0.0, 8.0), bottom: (room - 52).clamp(0.0, 4.0)),
       child: Column(
         mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1596,19 +1572,32 @@ class _ExerciseText extends StatelessWidget {
                   ),
                 ),
               ),
-              if (hard)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6, top: 6),
-                  child: Tag(t('workout.hard'), key: const ValueKey('hard-badge'), bg: p.pink, fg: p.on, size: 11, angle: -3),
-                ),
+              // The same room with and without the pencil: no jump (D191).
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: onEdit == null
+                    ? null
+                    : Semantics(
+                        button: true,
+                        label: t('today.edit'),
+                        excludeSemantics: true,
+                        child: Pressable(
+                          key: const ValueKey('today-edit'),
+                          shift: 2,
+                          haptic: false, // _editCard has its own
+                          onTap: onEdit,
+                          child: Center(child: PxIcon('edit', size: 22, color: p.ink)),
+                        ),
+                      ),
+              ),
             ],
           ),
           ),
           // No subtitle and no sets here (D74): the sets show in the world.
           // The history lines (D159, put back after commit 0a275b3): the
           // date of each last session with this move, then its weight, reps
-          // and sets, newest first; then the tags (the variation chips moved
-          // to the EDIT sheet). The area takes all the room the card has
+            // and sets, newest first (the variation chips are in the EDIT sheet). The area takes all the room the card has
           // (the same for every card on a phone, so nothing jumps): as many
           // past sessions as fit (1 to 5), then the tags; on a short screen
           // it scrolls up and down.
@@ -1616,7 +1605,7 @@ class _ExerciseText extends StatelessWidget {
             child: LayoutBuilder(
               key: const ValueKey('mod-area'),
               builder: (context, box) {
-                final fit = ((box.maxHeight - 6 - tagsReserve) / pastLineHeight).floor().clamp(1, maxPastDays);
+                final fit = ((box.maxHeight - 6) / pastLineHeight).floor().clamp(1, maxPastDays);
                 final shown = lasts.take(fit).toList();
                 return Padding(
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
@@ -1625,7 +1614,6 @@ class _ExerciseText extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         for (var i = 0; i < shown.length; i++) _pastLine(context, p, shown[i], i),
-                        _info(p, top: shown.isEmpty ? 0 : 6),
                       ],
                     ),
                   ),
@@ -1689,36 +1677,6 @@ class _ExerciseText extends StatelessWidget {
       ),
     );
   }
-
-  /// "BODY · MUSCLE", or the name once when both are equal in this language.
-  String _bodyMuscle(String partId) {
-    final b = bodyPartLabel(partId), m = muscleLabel(v.muscle);
-    return b.toLowerCase() == m.toLowerCase() ? b : '$b · $m';
-  }
-
-  /// The tool and body · muscle of [v] as read-only chips (no tap, no
-  /// lime: nothing to pick).
-  Widget _info(Pal p, {double top = 10}) {
-    final tags = ChalkIndex.of(exerciseCatalog).tagsOf(v);
-    Widget chip(String id, String label) => Container(
-          key: ValueKey(id),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink.withValues(alpha: 0.5), width: 2)),
-          child: Text(label.toUpperCase(), style: display(13, p.inkSoft)),
-        );
-    return Padding(
-      key: const ValueKey('card-info'),
-      padding: EdgeInsets.only(top: top),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          if (tags.tool case final tool?) chip('card-info-tool', chalkLabel(tool)),
-          if (tags.part case final part?) chip('card-info-body', _bodyMuscle(part.id)),
-        ],
-      ),
-    );
-  }
 }
 
 /// The history lines of the card's body under the title (D159): one line per
@@ -1726,9 +1684,6 @@ class _ExerciseText extends StatelessWidget {
 const pastLineHeight = 26.0;
 const pastDateWidth = 46.0;
 const maxPastDays = 5;
-
-/// The room kept for the tag row (two chip lines) when the past days are counted.
-const tagsReserve = 80.0;
 
 /// "19 NOV": the start day of a past session (yyyy-MM-dd).
 String lastDateText(String date) {

@@ -198,6 +198,57 @@ void main() {
     expect(_rowIds(t), isEmpty);
   });
 
+  testWidgets('D201: a tap on a tool never moves the tools in the rack', (t) async {
+    final store = await _open(t, chalk: false);
+    await _openChalk(t);
+    await t.tap(find.byKey(const ValueKey('chalk-gear-card')));
+    await _frames(t, 6);
+    Finder tool(String key) => find.descendant(of: find.byKey(const ValueKey('chalk-gear-rack')), matching: find.byKey(ValueKey('chalk-$key')));
+    Map<String, Offset> slots() => {
+          for (final w in chalkRackTools) w.id: t.getTopLeft(tool(w.key)),
+        };
+    final before = slots();
+    expect(before.length, chalkRackTools.length);
+    for (final id in ['dumbbell', 'rings', 'bodyweight', 'cable']) {
+      await t.ensureVisible(tool('tool.$id'));
+      await t.tap(tool('tool.$id'));
+      await _frames(t, 4);
+      // ensureVisible may scroll: compare the places to the first tool.
+      final now = slots();
+      final shift = now.values.first - before.values.first;
+      expect({for (final e in now.entries) e.key: e.value - shift}, before, reason: 'after a tap on $id');
+    }
+    expect(store.litTools, isNot(contains('rings')));
+  });
+
+  testWidgets('D202: 1 tool to 0 tools: the rack and the list keep their place', (t) async {
+    final store = await _open(t, chalk: false);
+    store.toggleGear('rings'); // bodyweight only
+    await _openChalk(t);
+    await t.tap(find.byKey(const ValueKey('chalk-gear-card')));
+    await _frames(t, 6);
+    final rows = _rowIds(t);
+    expect(rows, isNotEmpty);
+    double y(String key) => t.getTopLeft(find.byKey(ValueKey(key))).dy;
+    final rack = y('chalk-gear-rack'), gear = y('chalk-gear-card'), focus = y('chalk-focus-card'), head = y('chalk-row-head-${rows.first}');
+    final icons = t.getSize(find.byKey(const ValueKey('chalk-gear-icons'))).height;
+    final cards = t.getSize(find.byKey(const ValueKey('chalk-gear-card'))).height;
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('chalk-gear-rack')), matching: find.byKey(const ValueKey('chalk-tool.bodyweight'))));
+    await _frames(t, 6);
+    expect(store.litTools, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-rows-empty')), findsOneWidget);
+    expect(y('chalk-gear-rack'), rack);
+    expect(y('chalk-gear-card'), gear);
+    expect(y('chalk-focus-card'), focus);
+    // The empty space starts where the first row began, and is as tall as a list.
+    expect(y('chalk-rows-empty-space'), head);
+    expect(t.getSize(find.byKey(const ValueKey('chalk-rows-empty-space'))).height, greaterThan(200));
+    expect(t.getSize(find.byKey(const ValueKey('chalk-gear-card'))).height, cards);
+    // The gear icon row keeps its height with no icon.
+    expect(t.getSize(find.byKey(const ValueKey('chalk-gear-icons'))).height, icons);
+    expect(find.descendant(of: find.byKey(const ValueKey('chalk-gear-icons')), matching: find.byType(Image)), findsNothing);
+  });
+
   testWidgets('ADD keeps CHALK open and the card shows IN TODAY; there is no FILTERS and no map', (t) async {
     final store = await _open(t);
     final add = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('chalk-result-add-')).first;
@@ -365,6 +416,17 @@ void main() {
     await t.tap(find.byKey(const ValueKey('chalk-gear-card')));
     await _frames(t);
     expect(find.byKey(const ValueKey('chalk-gear-rack')), findsOneWidget);
+  });
+
+  test('D201: rackOrder is the class tools first, then the rest, each tool once', () {
+    for (final c in classGear.keys) {
+      final ids = [for (final w in rackOrder(c)) w.id];
+      expect(ids.toSet().length, ids.length, reason: c);
+      expect(ids.length, chalkRackTools.length, reason: c);
+      final own = {...classGear[c]!, 'bodyweight'};
+      expect(ids.take(own.length).toSet(), own, reason: c);
+      expect(ids.skip(own.length).toList(), [for (final w in chalkRackTools) if (!own.contains(w.id)) w.id], reason: c);
+    }
   });
 
   test('P6: Band-Assisted Pull-Up needs the band tool; the builder never picks Ab Wheel Rollout', () {

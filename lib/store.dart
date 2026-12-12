@@ -697,15 +697,13 @@ class LogStore extends ChangeNotifier {
   static const _pickedPerCard = 8;
 
   /// The exercise to show for card [g] (one of its exercises that pass the
-  /// filters): the one picked last that passes, else a favorite, else the
-  /// one used last today, else the rack default (R1 of the variation fixes).
+  /// filters): the one picked last that passes, else the one used last
+  /// today, else the rack default (R1 of the variation fixes). A favorite
+  /// does not count any more (D190: the star is gone, its data stays).
   CatalogExercise variantFor(ExerciseGroup g) {
     final ids = {for (final v in g.variants) v.id};
     final picked = _picked[g.key]?.where(ids.contains).firstOrNull;
     if (picked != null) return exerciseCatalog.byId[picked]!;
-    // A favorite exercise of the card (D72), when nothing was picked.
-    final fav = g.variants.where((v) => _favorites.contains(v.id)).firstOrNull;
-    if (fav != null) return fav;
     final used = _open?.exercises.lastWhere((e) => ids.contains(e.exerciseId) && e.sets > 0,
         orElse: () => const SessionExercise(exerciseId: ''));
     if (used != null && used.exerciseId.isNotEmpty) return exerciseCatalog.byId[used.exerciseId]!;
@@ -1145,7 +1143,8 @@ class LogStore extends ChangeNotifier {
       cancelWorkout();
       return false;
     }
-    final done = s.copyWith(endedAt: _now, open: false);
+    // An exercise with 0 sets (all its sets taken back, D193) is not saved.
+    final done = s.copyWith(endedAt: _now, open: false, exercises: [for (final e in s.exercises) if (e.sets > 0) e]);
     _sessions[done.id] = done;
     _saveSessions();
     _open = null;
@@ -1677,7 +1676,8 @@ class LogStore extends ChangeNotifier {
     // A weighted move logs the set's weight and reps (D84), carried from
     // the set before (this session, else the last session with this exercise).
     // The first set takes what the strip set before it (D85).
-    final first = setsToday(id) == 0 ? _next.remove(id) : null;
+    // After an UNDO the set takes the undone set's values (D193).
+    final first = _next.remove(id);
     final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? _defaultLog(id, setsToday(id))] : null;
     _open = _open!.copyWith(setOrder: [..._open!.setOrder, id]);
     _edit((l) {
@@ -1690,9 +1690,18 @@ class LogStore extends ChangeNotifier {
   }
 
   /// Hold on the world: one working set less (for a wrong tap), with its
-  /// weight and reps (D84). An exercise with no sets left leaves the session.
+  /// weight and reps (D84). The next set starts with the values of the one
+  /// taken back (D193). An exercise with no sets left keeps its card and
+  /// its entry, with 0 sets.
   void removeSet(String id) {
-    if (setsToday(id) == 0) return;
+    final n = setsToday(id);
+    if (n == 0) return;
+    final undone = _logPadded(id, n).last;
+    if (isWeighted(id) && !undone.isEmpty) {
+      _next[id] = undone;
+    } else {
+      _next.remove(id);
+    }
     final order = [..._open!.setOrder];
     final k = order.lastIndexOf(id);
     if (k >= 0) order.removeAt(k);
@@ -1700,9 +1709,7 @@ class LogStore extends ChangeNotifier {
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       final e = l[i];
-      return e.sets == 1
-          ? (l..removeAt(i))
-          : (l..[i] = e.copyWith(sets: e.sets - 1, log: e.log.take(e.sets - 1).toList()));
+      return l..[i] = e.copyWith(sets: e.sets - 1, log: e.log.take(e.sets - 1).toList());
     });
   }
 
@@ -1774,8 +1781,8 @@ class LogStore extends ChangeNotifier {
     return null;
   }
 
-  /// The coming first set of exercise [id] (D85): what the strip shows
-  /// before any set in this session. In memory only.
+  /// The coming set of exercise [id] when set by hand (D85, the first set)
+  /// or by an UNDO (D193, the set taken back). In memory only.
   final Map<String, SetLog> _next = {};
 
   /// The values the first set of [id] in this session will get: the

@@ -206,7 +206,7 @@ void main() {
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
       final counter = t.getRect(find.byKey(const ValueKey('exercise-counter')));
       final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
-      final star = t.getRect(find.byKey(const ValueKey('favorite-star')));
+      final edit = t.getRect(find.byKey(const ValueKey('today-edit')));
       // At the bottom of the view, right under the stage front (D164).
       expect(part.bottom, moreOrLessEquals(view.bottom));
       expect(part.top, moreOrLessEquals(front.bottom));
@@ -216,9 +216,11 @@ void main() {
       // No tag row (D82), no dead band: the card starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
       expect(title.top - part.top, lessThan(20));
-      // The star is on the stage front, not on the card; no trash (D165).
-      expect(star.top, greaterThanOrEqualTo(front.top - 0.01));
-      expect(star.bottom, lessThanOrEqualTo(front.bottom + 0.01));
+      // The pencil is on the title row, at its right end (D191); no star (D190); no trash (D165).
+      expect(edit.right, lessThanOrEqualTo(view.right));
+      expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
+      expect(edit.top, greaterThanOrEqualTo(front.bottom));
+      expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
       expect(find.byKey(const ValueKey('today-remove')), findsNothing);
       expect(counter.right, lessThanOrEqualTo(view.right));
       // The scene does not move.
@@ -346,7 +348,7 @@ void main() {
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: the past line (D159), then the tags, one panel height', (t) async {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: the past line (D159), no tags (D189), one panel height', (t) async {
         _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
@@ -370,13 +372,10 @@ void main() {
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
-        final info = rect('card-info');
-        // The past-session line (D159) at the top of the body, then the
-        // tags; the spare room of the fixed body stays under them.
+        // The past-session line (D159) at the top of the body; no tags (D189).
         expect(find.byKey(const ValueKey('last-time-label')), withLast ? findsOneWidget : findsNothing);
-        final lines = rect('mod-area').top + (withLast ? pastLineHeight + 6 : 0);
-        expect(info.top - lines, lessThanOrEqualTo(8), reason: 'tags right under the lines');
-        expect(info.bottom, lessThanOrEqualTo(rect('mod-area').bottom));
+        expect(find.byKey(const ValueKey('card-info')), findsNothing);
+        if (withLast) expect(rect('last-time-label').bottom, lessThanOrEqualTo(rect('mod-area').bottom));
         // One panel height for every card (no jump between cards): 63 dp of
         // top bar, the 48 dp sign strip, the 300 dp scene and the 44 dp
         // stage front (D163, D164).
@@ -417,11 +416,11 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout layout: on a short screen the chip area scrolls up and down', (t) async {
+  testWidgets('workout layout: on a short screen the card has no overflow and no tags (D189)', (t) async {
     _phone(t);
     t.platformDispatcher.textScaleFactorTestValue = 1.6; // the body is higher than the room
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    t.view.physicalSize = const Size(1080, 1400);
+    t.view.physicalSize = const Size(1080, 1850); // D196: the log strip is 44 dp higher, so 1400 left no room
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
@@ -435,11 +434,8 @@ void main() {
     await _frames(t);
     final area = find.byKey(const ValueKey('mod-area'));
     expect(area, findsOneWidget);
-    ScrollPosition pos() => t.state<ScrollableState>(find.descendant(of: area, matching: find.byType(Scrollable)).first).position;
-    expect(pos().maxScrollExtent, greaterThan(0), reason: 'the chips do not fit this short screen');
-    await t.drag(find.byKey(const ValueKey('mod-area')), const Offset(0, -200));
-    await _frames(t, 10);
-    expect(pos().pixels, greaterThan(0));
+    expect(find.byKey(const ValueKey('card-info')), findsNothing);
+    expect(find.byKey(const ValueKey('today-edit')), findsOneWidget);
     expect(store.pickedCard, store.variantFor(g).id);
     expect(t.takeException(), isNull);
   });
@@ -566,8 +562,8 @@ void _pastDaysTests() {
     expect(find.text('18 NOV'), findsOneWidget); // the newest first
     expect(find.textContaining('102×4'), findsWidgets);
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
-    final info = t.getRect(find.byKey(const ValueKey('card-info')));
-    expect(info.bottom, lessThanOrEqualTo(body.bottom));
+    expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
+    expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).bottom, lessThanOrEqualTo(body.bottom));
     expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).top - body.top, lessThanOrEqualTo(pastLineHeight / 2 + 6), reason: 'the lines at the top of the body');
   });
 }

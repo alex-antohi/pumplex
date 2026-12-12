@@ -636,7 +636,7 @@ void main() {
     await t.tapAt(Offset(dot.center.dx, dot.bottom + 5));
     await _frames(t, 10);
     expect(store.pickedCard, store.todayIds[1], reason: 'a tap in the slop under the dot');
-    for (final k in ['favorite-star', 'today-edit', 'undo-chip']) {
+    for (final k in ['today-edit', 'undo-chip']) {
       expect(t.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(44), reason: k);
     }
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
@@ -718,7 +718,7 @@ void main() {
     _now = DateTime(2026, 11, 23, 9);
     logSet(store, _squat); // a set taken back: a session with no sets
     store.removeSet(_squat);
-    expect(store.openSession!.exercises, isEmpty);
+    expect(store.openSession!.totalSets, 0); // the entry stays with 0 sets (D193)
     store.finishWorkout();
     expect(store.sessions.length, 1);
     expect(store.history.map((s) => s.date), ['2026-11-21']);
@@ -758,8 +758,9 @@ void main() {
     store.toggleGear('cable');
     store.toggleGear('barbell');
     expect(store.litTools, ['ezbar', 'dumbbell', 'kettlebell', 'bodyweight', 'cable']);
-    expect(rackOrder(store.litTools).take(5).map((w) => w.id), store.litTools);
-    expect(rackOrder(store.litTools).length, chalkRackTools.length);
+    // D201: the rack order is fixed: the class tools first, also a class tool put out (barbell).
+    expect(rackOrder(store.gameClass.id).take(5).map((w) => w.id), ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight']);
+    expect(rackOrder(store.gameClass.id).length, chalkRackTools.length);
     expect(store.fitsMyGear(exerciseCatalog.byId['Barbell_Bench_Press_-_Medium_Grip']!), isFalse);
     expect(gear(_cards(store).first), 0); // now an EZ bar card first
     // Saved, and in the backup; toggling back undoes it.
@@ -1259,7 +1260,7 @@ void main() {
     expect(find.byKey(const ValueKey('today-dot-3')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // Up / down does nothing to the exercise carousel (D65).
-    final before = t.getRect(find.byKey(const ValueKey('favorite-star')));
+    final before = t.getRect(find.byKey(const ValueKey('undo-chip')));
     await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(0, -200));
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
@@ -1267,7 +1268,7 @@ void main() {
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-60, -260), 1200);
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    expect(t.getRect(find.byKey(const ValueKey('favorite-star'))), before);
+    expect(t.getRect(find.byKey(const ValueKey('undo-chip'))), before);
     // No tag row (D82): no class label, no difficulty, class, BODY PART or
     // star tags; the class shows in the outfit and the lifter profile.
     expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
@@ -1346,23 +1347,20 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout: the star button (D53); no star tag (D82)', (t) async {
+  testWidgets('no star button (D190); a favorite no longer picks the variation', (t) async {
     final (store, _) = await _openApp(t);
     final carousel = find.byKey(const ValueKey('exercise-card'));
     await t.fling(carousel, const Offset(-300, 0), 1000);
     await _frames(t, 10);
-    final second = _cards(store)[1].key;
-    final shown = store.variantFor(_cards(store)[1]).id;
-    await t.tap(find.byKey(const ValueKey('favorite-star')));
-    await _frames(t, 10);
-    expect(store.favorites, {shown}); // the exercise shown (D72)
-    expect(find.byKey(ValueKey('exercise-$second')), findsOneWidget); // the card stays
-    expect(find.byKey(const ValueKey('filter-favorites')), findsNothing); // no star tag (D82)
-    // Unstar it: the card stays in Today.
-    await t.tap(find.byKey(const ValueKey('favorite-star')));
-    await _frames(t, 10);
-    expect(store.favorites, isEmpty);
-    expect(find.byKey(ValueKey('exercise-$second')), findsOneWidget);
+    final card = _cards(store)[1];
+    expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
+    expect(find.byKey(const ValueKey('filter-favorites')), findsNothing);
+    // The data stays, but variantFor ignores it: the rack default.
+    final other = card.variants.firstWhere((v) => v.id != store.variantFor(card).id);
+    final before = store.variantFor(card).id;
+    store.toggleFavorite(other.id);
+    expect(store.favorites, {other.id});
+    expect(store.variantFor(card).id, before);
     expect(t.takeException(), isNull);
   });
 

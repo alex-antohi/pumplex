@@ -170,7 +170,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pad-point')));
     await t.tap(find.byKey(const ValueKey('pad-5')));
     await t.pump();
-    expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '70,5_');
+    expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '70,5');
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
     expect(store.setLogs(id).single.kg, 70.5);

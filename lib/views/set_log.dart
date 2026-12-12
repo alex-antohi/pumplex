@@ -20,6 +20,7 @@ import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'area_life.dart' show LifeFx;
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -200,7 +201,7 @@ class _LogStripState extends State<LogStrip> {
   }
 }
 
-/// [−] value unit [+]. A hold on a button repeats it, by 5 (D85). The value is muted
+/// Value unit on top, [−] [+] below it (D196). A hold on a button repeats it, by 5 (D85). The value is muted
 /// while it is carried, in full ink once typed.
 class _Stepper extends StatelessWidget {
   const _Stepper({
@@ -222,15 +223,20 @@ class _Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return Row(
+    // D196: the number and unit on top, the steppers below it, so a thumb on
+    // a button does not cover the number.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _RepeatButton(id: 'log-$id-minus', label: '−', onStep: (hold) => onStep(-1, hold)),
-        Expanded(
-          child: Pressable(
-            shift: 2, haptic: false,
-            key: ValueKey('log-$id-value'),
-            behavior: HitTestBehavior.opaque,
-            onTap: onType,
+        Pressable(
+          shift: 2, haptic: false,
+          key: ValueKey('log-$id-value'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onType,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
@@ -245,7 +251,14 @@ class _Stepper extends StatelessWidget {
             ),
           ),
         ),
-        _RepeatButton(id: 'log-$id-plus', label: '+', onStep: (hold) => onStep(1, hold)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _RepeatButton(id: 'log-$id-minus', label: '−', onStep: (hold) => onStep(-1, hold)),
+            const SizedBox(width: 12),
+            _RepeatButton(id: 'log-$id-plus', label: '+', onStep: (hold) => onStep(1, hold)),
+          ],
+        ),
       ],
     );
   }
@@ -293,8 +306,7 @@ class _RepeatButtonState extends State<_RepeatButton> {
       },
       onLongPressEnd: (_) => _stop(),
       onLongPressCancel: _stop,
-      // The tap box is 48 x 44 dp; the visible button stays 34 dp. Not 48
-      // high: the strip must keep its height (see [LogStrip]).
+      // The tap box is 48 x 44 dp; the visible button stays 34 dp.
       child: SizedBox(
         width: 48,
         height: 44,
@@ -334,6 +346,30 @@ class ArcadeKeypad extends StatefulWidget {
 class _ArcadeKeypadState extends State<ArcadeKeypad> {
   late String _s = widget.start;
 
+  /// D195: the cursor `_` after the value always shows and blinks (~500 ms).
+  /// It stays on when animations are off (system setting, or LifeFx off in tests).
+  bool _cursorOn = true;
+  Timer? _blink;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _blink?.cancel();
+    _blink = null;
+    _cursorOn = true;
+    if (LifeFx.enabled && !MediaQuery.disableAnimationsOf(context)) {
+      _blink = Timer.periodic(const Duration(milliseconds: 500), (_) {
+        if (mounted) setState(() => _cursorOn = !_cursorOn);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _blink?.cancel();
+    super.dispose();
+  }
+
   /// The start value is selected: the first digit replaces it, DEL clears it,
   /// "." keeps it. Any key ends this.
   late bool _selected = widget.start.isNotEmpty;
@@ -342,6 +378,7 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
   String get _point => t('num.decimal');
 
   void _key(String k) => setState(() {
+    _cursorOn = true;
     final sel = _selected;
     _selected = false;
     if (k == _point) {
@@ -414,10 +451,17 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
+                  // D195: the value, then a blinking `_` (also when empty or selected).
                   Text(
-                    _s.isEmpty ? '—' : (_selected ? _s : '${_s}_'),
+                    _s,
                     key: const ValueKey('pad-value'),
                     style: display(28, _selected ? p.on : p.lime),
+                  ),
+                  ExcludeSemantics(
+                    child: Opacity(
+                      opacity: _cursorOn ? 1 : 0,
+                      child: Text('_', key: const ValueKey('pad-cursor'), style: display(28, _selected ? p.on : p.lime)),
+                    ),
                   ),
                   if (widget.unit.isNotEmpty) ...[
                     const SizedBox(width: 6),
