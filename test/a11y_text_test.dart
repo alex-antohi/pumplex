@@ -171,7 +171,7 @@ void main() {
     expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '70,5');
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
-    expect(store.setLogs(id).single.kg, 70.5);
+    expect(store.nextSetLog(id).kg, 70.5); // the strip sets the coming set (D236)
     expect(parseKg('22.5'), 22.5);
     expect(parseKg('22,5'), 22.5);
   });

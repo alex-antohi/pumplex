@@ -12,6 +12,7 @@
 // Log only: weight and reps never change XP.
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +22,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart' show LifeFx;
+import 'reps_slider.dart';
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -32,11 +34,11 @@ double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 /// One set in the trail: 22×10, —×8.
 String pipText(SetLog l) => l.kg == 0 ? '×${l.reps ?? '—'}' : '${kgText(l.kg)}×${l.reps ?? '—'}';
 
-/// The strip for exercise [id]: the weight and reps steppers. Before the
-/// first set it sets the coming set; after it, the set [editing] (0 = the
-/// first; null: the newest). The card's set rows show which set that is and
-/// pick it (lifting buddy ticket 04, D235: the SET n label and the trail
-/// of pips moved there). Empty on moves that are not weighted.
+/// The strip for exercise [id]: the weight stepper and the reps slider. It
+/// sets the coming set (the next DONE logs it, D236), or the done set
+/// [editing] (0 = the first) picked on the card's set rows (D235: the SET n
+/// label and the trail of pips moved there). Empty on moves that are not
+/// weighted.
 class LogStrip extends StatefulWidget {
   const LogStrip({super.key, required this.store, required this.id, this.editing});
 
@@ -44,9 +46,9 @@ class LogStrip extends StatefulWidget {
   final String id;
   final int? editing;
 
-  /// The set the strip edits for [editing] when there are [sets] sets
-  /// today: 0 before the first set (the coming set).
-  static int editedSet(int sets, int? editing) => sets == 0 ? 0 : (editing ?? sets - 1).clamp(0, sets - 1);
+  /// The done set the strip edits for [editing] when there are [sets] sets
+  /// today; null: the coming set.
+  static int? editedSet(int sets, int? editing) => editing == null || sets == 0 ? null : editing.clamp(0, sets - 1);
 
   @override
   State<LogStrip> createState() => _LogStripState();
@@ -59,10 +61,15 @@ class _LogStripState extends State<LogStrip> {
     final p = Pal.of(context);
     final logs = store.setLogs(widget.id);
     if (!store.isWeighted(widget.id)) return const SizedBox.shrink();
-    // Before the first set: the coming set (D85).
-    final coming = logs.isEmpty;
-    final at = LogStrip.editedSet(logs.length, widget.editing);
+    // The coming set (D85, D236), else the done set picked on the rows.
+    final picked = LogStrip.editedSet(logs.length, widget.editing);
+    final coming = picked == null;
+    final at = picked ?? logs.length;
     final l = coming ? store.nextSetLog(widget.id) : logs[at];
+    // Last time's reps for this set (the slider's ghost mark): set k of the
+    // last day, else its last set.
+    final lastLog = store.lastDaySets(widget.id)?.log.where((x) => x.reps != null).toList();
+    final ghost = lastLog == null || lastLog.isEmpty ? null : lastLog[min(at, lastLog.length - 1)].reps;
     void save({double? kg, int? reps}) => coming
         ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
         : store.setSetLog(widget.id, at, kg: kg, reps: reps);
@@ -70,7 +77,7 @@ class _LogStripState extends State<LogStrip> {
     void setReps(int v) => save(reps: v.clamp(0, 999));
     // The value now (a held stepper repeats from the newest value).
     SetLog now() {
-      if (store.setLogs(widget.id).isEmpty) return store.nextSetLog(widget.id);
+      if (coming) return store.nextSetLog(widget.id);
       final all = store.setLogs(widget.id);
       return at < all.length ? all[at] : const SetLog();
     }
@@ -106,12 +113,12 @@ class _LogStripState extends State<LogStrip> {
                   ),
                 ),
                 Expanded(
-                  child: _Stepper(
-                    id: 'reps',
-                    value: '${l.reps ?? '—'}',
-                    unit: t('log.reps'),
+                  // The reps slider (D236, ticket 05) in place of the reps stepper.
+                  child: RepsSlider(
+                    value: l.reps,
+                    ghost: ghost,
                     typed: l.repsTyped,
-                    onStep: (d, hold) => setReps((now().reps ?? 0) + d * (hold ? 5 : 1)),
+                    onChanged: setReps,
                     onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
                       final v = int.tryParse(s);
                       if (v != null) setReps(v);

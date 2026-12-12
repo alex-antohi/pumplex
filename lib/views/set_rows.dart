@@ -18,10 +18,11 @@ import 'set_log.dart' show kgText;
 typedef SetRow = ({SetLog log, bool done});
 
 /// The rows of exercise [id]: the sets done today, then ghost rows up to
-/// the planned count (D230, D235).
+/// the planned count, and at least the coming set's row (D230, D235, D236).
 List<SetRow> setRowsOf(LogStore store, String id) {
   final done = store.setLogs(id);
-  final n = max(store.plannedSets(id), done.length);
+  // Always one row for the coming set (the mockup's): past the target too.
+  final n = max(store.plannedSets(id), done.length + 1);
   return [for (var k = 0; k < n; k++) k < done.length ? (log: done[k], done: true) : (log: store.plannedSetLog(id, k), done: false)];
 }
 

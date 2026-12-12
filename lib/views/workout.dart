@@ -223,10 +223,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// for exercise [id] at [sets] sets. A new set or an UNDO drops it.
   ({String id, int sets, int at})? _edit;
 
-  /// The edited set of [id] at [sets] sets; null: the newest.
+  /// The done set picked for [id] at [sets] sets; null: the coming set (D236).
   int? _editingOf(String id, int sets) {
     final e = _edit;
-    return e != null && e.id == id && e.sets == sets && e.at < sets - 1 ? e.at : null;
+    return e != null && e.id == id && e.sets == sets && e.at < sets ? e.at : null;
   }
 
   /// ONE MORE SET (D230): one more planned row on the card. No set, no XP.
@@ -640,8 +640,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           // The best set of this variation; with none, of the variation
           // LAST TIME shows (D159), so the two numbers match.
           best: store.bestSet(e.id) ?? (last?.other == null ? null : store.bestSet(last!.other!)),
-          edit: store.isWeighted(e.id) ? (sets == 0 ? 0 : LogStrip.editedSet(sets, _editingOf(e.id, sets))) : null,
-          onTapDone: store.isWeighted(e.id) && !preview ? (i) => setState(() => _edit = (id: e.id, sets: sets, at: i)) : null,
+          // The strip sets the coming row, or a done row picked (a second tap lets go, D236).
+          edit: store.isWeighted(e.id) ? LogStrip.editedSet(sets, _editingOf(e.id, sets)) ?? sets : null,
+          onTapDone: store.isWeighted(e.id) && !preview ? (i) => setState(() => _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i)) : null,
           onEdit: preview ? null : () => _editCard(e),
         ),
       ),
