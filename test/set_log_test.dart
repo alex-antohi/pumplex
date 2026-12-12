@@ -101,7 +101,7 @@ void main() {
     expect(SessionExercise.fromJson({'exerciseId': db, 'sets': 2}).log, isEmpty); // old sets stay valid
   });
 
-  testWidgets('the strip: there from the start (D85), edits the newest, steppers, hold by 5, keypad; the set rows pick the set (D235)', (t) async {
+  testWidgets('the strip: there from the start (D85), sets the coming set (D236), steppers, hold by 5, keypad; the set rows pick a done set (D235)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -123,15 +123,14 @@ void main() {
     expect(store.setLogs(db).single, const SetLog(kg: 2.5, kgTyped: true)); // the set took it
     // The set rows show the set (D235; the trail of D107 moved there).
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '2.5');
-    // Steppers: 2.5 kg and 1 rep, saved as typed.
+    // After a set the strip sets the next one (D236): steppers by 2.5 kg, typed.
     for (var i = 0; i < 3; i++) {
       await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     }
-    await t.tap(find.byKey(const ValueKey('log-reps-plus')));
     await t.pump();
-    final l = store.setLogs(db).single;
-    expect((l.kg, l.reps, l.kgTyped, l.repsTyped), (10.0, 1, true, true));
-    // A tap on the number: the arcade keypad.
+    expect((store.nextSetLog(db).kg, store.nextSetLog(db).kgTyped), (10.0, true));
+    expect(store.setLogs(db).single.kg, 2.5, reason: 'set 1 stays');
+    // A tap on the reps number: the arcade keypad.
     await t.tap(find.byKey(const ValueKey('log-reps-value')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('pad-point')), findsOneWidget);
@@ -139,37 +138,30 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pad-8')));
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
-    expect(store.setLogs(db).single.reps, 8);
-    // A hold steps by 5 (D85), kg and reps, and repeats.
-    final g = await t.startGesture(t.getCenter(find.byKey(const ValueKey('log-reps-plus'))));
-    await t.pump(const Duration(milliseconds: 600));
-    await g.up();
-    await t.pump();
-    expect(store.setLogs(db).single.reps, 13);
+    expect(store.nextSetLog(db).reps, 8);
+    // A hold steps by 5 (D85) and repeats.
     final h = await t.startGesture(t.getCenter(find.byKey(const ValueKey('log-kg-minus'))));
     await t.pump(const Duration(milliseconds: 600));
     await h.up();
     await t.pump();
-    expect(store.setLogs(db).single.kg, 5);
-    store.setSetLog(db, 0, kg: 10);
-    store.setSetLog(db, 0, reps: 8);
-    await t.pump();
-    // The next set: carried.
+    expect(store.nextSetLog(db).kg, 5);
+    store.setNextSetLog(db, kg: 10);
     logSet(store, db);
     await _frames(t, 4);
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-1'))).data, '10');
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-1'))).data, '8');
-    // A tap on the first row edits set 1; a tap on the newest goes back.
+    // A tap on the first row fixes set 1; a second tap lets it go.
     await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('log-reps-minus')));
+    await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     await t.pump();
-    expect(store.setLogs(db).map((l) => l.reps), [7, 8]);
-    await t.tap(find.byKey(const ValueKey('set-row-1')));
+    expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
+    await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('log-reps-minus')));
+    await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     await t.pump();
-    expect(store.setLogs(db).map((l) => l.reps), [7, 7]);
+    expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
+    expect(store.nextSetLog(db).kg, 12.5, reason: 'the coming set 3');
     expect(t.takeException(), isNull);
   });
 
@@ -257,7 +249,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('D196: the value is above the steppers, centered, no overflow at 360 x 640', (t) async {
+  testWidgets('D196: the weight is above its steppers, centered; the reps slider beside its number (D236); no overflow at 360 x 640', (t) async {
     t.view.physicalSize = const Size(360, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -268,7 +260,7 @@ void main() {
     store.setSetLog(db, 0, kg: 102.5, reps: 100);
     await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
     await t.pump();
-    for (final id in ['kg', 'reps']) {
+    for (final id in ['kg']) {
       final v = t.getRect(find.byKey(ValueKey('log-$id-value')));
       final m = t.getRect(find.byKey(ValueKey('log-$id-minus')));
       final p = t.getRect(find.byKey(ValueKey('log-$id-plus')));
@@ -278,6 +270,9 @@ void main() {
       expect(v.height, greaterThanOrEqualTo(44), reason: id);
       expect((v.center.dx - (m.left + p.right) / 2).abs(), lessThan(1), reason: id);
     }
+    final rv = t.getRect(find.byKey(const ValueKey('log-reps-value'))), rs = t.getRect(find.byKey(const ValueKey('log-reps-slider')));
+    expect(rv.right, lessThanOrEqualTo(rs.left));
+    expect(rv.height, greaterThanOrEqualTo(44));
     expect(t.takeException(), isNull);
   });
 
@@ -292,7 +287,7 @@ void main() {
     store.setSetLog(db, 0, kg: 102.5, reps: 100);
     await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
     await t.pump();
-    for (final k in ['log-kg-minus', 'log-kg-plus', 'log-reps-minus', 'log-reps-plus']) {
+    for (final k in ['log-kg-minus', 'log-kg-plus', 'log-reps-slider']) {
       final s = t.getSize(find.byKey(ValueKey(k)));
       expect(s.width, greaterThanOrEqualTo(48), reason: k);
       expect(s.height, greaterThanOrEqualTo(44), reason: k);
@@ -318,25 +313,27 @@ void main() {
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
     expect(store.nextSetLog(id), const SetLog(kg: 0));
     expect(find.descendant(of: find.byKey(const ValueKey('log-kg-value')), matching: find.text('0')), findsOneWidget);
-    // Reps work as on a weighted move.
-    await t.tap(find.byKey(const ValueKey('log-reps-plus')));
+    // Reps work as on a weighted move: two taps over the slider's marker
+    // (it starts at 8 with no history, D236).
+    final slider = t.getRect(find.byKey(const ValueKey('log-reps-slider')));
+    await t.tapAt(slider.topCenter + const Offset(0, 6));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('log-reps-plus')));
+    await t.tapAt(slider.topCenter + const Offset(0, 6));
     await t.pump();
-    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 2, repsTyped: true));
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 10, repsTyped: true));
     logSet(store, id);
     await _frames(t, 4);
-    expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 2, repsTyped: true));
+    expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 10, repsTyped: true));
     // The set row shows the reps only.
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '—');
-    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '2');
-    // Added weight is possible.
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '10');
+    // Added weight is possible (on the coming set, D236).
     await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     await t.pump();
-    expect(store.setLogs(id).single.kg, 2.5);
-    // The next set carries the weight and reps; the XP rule is the same as before (not loaded).
+    expect(store.nextSetLog(id).kg, 2.5);
+    // The next set takes the weight and carries the reps; the XP rule is the same as before (not loaded).
     logSet(store, id);
-    expect(store.setLogs(id)[1], const SetLog(kg: 2.5, reps: 2));
+    expect((store.setLogs(id)[1].kg, store.setLogs(id)[1].reps), (2.5, 10));
     expect(store.openSession!.exercises.single.loaded, isFalse);
     expect(t.takeException(), isNull);
   });

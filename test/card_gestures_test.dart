@@ -75,7 +75,7 @@ void main() {
 
   for (final withSet in [false, true]) {
     testWidgets(
-        'weight and reps steppers (${withSet ? 'set 1 done, its row shown' : 'coming set'}): a step per tap, 48 x 44 dp box, edge tap works',
+        'weight steppers (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a step per tap, 48 x 44 dp box, edge tap works (reps: the slider, reps_slider_test)',
         (t) async {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
@@ -83,18 +83,21 @@ void main() {
         logSet(store, _squat);
         await _frames(t);
         expect(find.byKey(const ValueKey('set-row-0')), findsOneWidget);
+        // The strip sets the coming set (D236): pick set 1 on its row to fix it.
+        await t.tap(find.byKey(const ValueKey('set-row-0')));
+        await _frames(t, 2);
       }
       expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);
       Finder f(String id) => find.byKey(ValueKey(id));
 
-      for (final id in ['log-kg-minus', 'log-kg-plus', 'log-reps-minus', 'log-reps-plus']) {
+      for (final id in ['log-kg-minus', 'log-kg-plus']) {
         final size = t.getSize(f(id));
         expect(size.width, greaterThanOrEqualTo(48), reason: '$id tap box width');
         expect(size.height, greaterThanOrEqualTo(44), reason: '$id tap box height');
       }
 
-      final kg0 = now().kg ?? 0, reps0 = now().reps ?? 0;
+      final kg0 = now().kg ?? 0;
       // A tap in the middle.
       await t.tap(f('log-kg-plus'));
       await _frames(t, 2);
@@ -105,12 +108,6 @@ void main() {
       await t.tap(f('log-kg-minus'));
       await _frames(t, 2);
       expect(now().kg, kg0 + 2.5, reason: 'kg - steps 2.5');
-      await t.tap(f('log-reps-plus'));
-      await _frames(t, 2);
-      expect(now().reps, reps0 + 1, reason: 'reps + steps 1');
-      await t.tap(f('log-reps-minus'));
-      await _frames(t, 2);
-      expect(now().reps, reps0, reason: 'reps - steps 1');
 
       // A tap near the box corner, outside the 34 dp visual button (it sits
       // 7 dp from the sides and 5 dp from the top and bottom of the box).
@@ -118,8 +115,6 @@ void main() {
         for (final (id, field) in [
           ('log-kg-plus', 'kg'),
           ('log-kg-minus', 'kg'),
-          ('log-reps-plus', 'reps'),
-          ('log-reps-minus', 'reps'),
         ]) {
           final r = t.getRect(f(id));
           final p = topLeft ? r.topLeft + const Offset(2, 2) : r.bottomRight - const Offset(2, 2);

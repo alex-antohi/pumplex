@@ -1856,7 +1856,8 @@ class LogStore extends ChangeNotifier {
     return _planned[id] ?? targetSets(id);
   }
 
-  /// ONE MORE SET: one planned row past the target, and past the sets done.
+  /// ONE MORE SET: one planned row past the target, and past the coming
+  /// set's row (the card always shows that one).
   void addPlannedSet(String id) {
     final s = _open;
     if (s == null) return;
@@ -1864,7 +1865,7 @@ class LogStore extends ChangeNotifier {
       _planned.clear();
       _plannedOf = s.id;
     }
-    _planned[id] = max(plannedSets(id), setsToday(id)) + 1;
+    _planned[id] = max(plannedSets(id), setsToday(id) + 1) + 1;
     notifyListeners();
   }
 

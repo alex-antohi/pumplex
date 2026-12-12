@@ -101,7 +101,7 @@ void main() {
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
   group('store', () {
-    test('target: the last day\'s set count, else 3; ONE MORE SET adds one past the target and past the sets done', () async {
+    test('target: the last day\'s set count, else 3; ONE MORE SET adds one past the target and past the coming row', () async {
       final store = await _store(past: true);
       startWorkout(store, [_bench, _squat]);
       expect((store.targetSets(_bench), store.targetSets(_squat)), (3, LogStore.defaultTargetSets));
@@ -111,7 +111,7 @@ void main() {
         logSet(store, _bench);
       }
       store.addPlannedSet(_bench);
-      expect(store.plannedSets(_bench), 7, reason: '6 sets done: the new row is the 7th');
+      expect(store.plannedSets(_bench), 8, reason: '6 sets done, the coming row is the 7th: the new row is the 8th');
       expect(store.setsToday(_bench), 6, reason: 'ONE MORE SET logs nothing');
       // A new session starts from the target again.
       finishWorkout(store);
@@ -147,7 +147,7 @@ void main() {
     expect(_rows(t), [true, false, false, false]);
     // The other card keeps its own rows.
     await _press(t, 'dialogue-next');
-    expect(_rows(t), [true, true, true]);
+    expect(_rows(t), [true, true, true, false], reason: 'the squat: 3 done, the coming row');
     expect(t.takeException(), isNull);
   });
 
@@ -159,7 +159,7 @@ void main() {
       await _press(t, 'dialogue-done');
     }
     expect(store.setsToday(_bench), 4);
-    expect(_rows(t), [true, true, true, true]);
+    expect(_rows(t), [true, true, true, true, false], reason: 'and the coming set\'s row (D236)');
     final ghost = await _open(t);
     expect(ghost.setsToday(_bench), 0);
     final kg = t.widget<Text>(_k('set-row-kg-0'));
@@ -209,20 +209,22 @@ void main() {
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
   });
 
-  testWidgets('a tap on a done row: the weight strip edits that set; a new set goes back to the newest', (t) async {
+  testWidgets('the strip sets the next set (D236); a tap on a done row fixes that set, a second tap lets it go', (t) async {
     final store = await _open(t, past: true);
     for (var i = 0; i < 2; i++) {
       await _press(t, 'dialogue-done');
     }
-    // The strip edits the newest set: set 2.
-    await _press(t, 'log-reps-plus');
-    expect(store.setLogs(_bench).map((l) => l.reps), [8, 7]);
-    await _press(t, 'set-row-0');
-    await _press(t, 'log-reps-plus');
-    expect(store.setLogs(_bench).map((l) => l.reps), [9, 7]);
-    await _press(t, 'dialogue-done');
+    // The coming set 3 has the pink frame and takes the strip's value.
     await _press(t, 'log-kg-plus');
-    expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5, 65], reason: 'set 3, the newest, changed');
+    expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5]);
+    expect(store.nextSetLog(_bench).kg, 65);
+    expect(_text(t, 'set-row-kg-2'), '65');
+    await _press(t, 'set-row-0');
+    await _press(t, 'log-kg-plus');
+    expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
+    await _press(t, 'set-row-0');
+    await _press(t, 'dialogue-done');
+    expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5, 65], reason: 'DONE logged the coming set');
   });
 
   for (final (w, h, scale) in [(360.0, 780.0, 1.0), (360.0, 791.0, 1.0), (360.0, 780.0, 1.3), (320.0, 640.0, 1.6)]) {
