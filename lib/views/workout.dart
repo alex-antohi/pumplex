@@ -55,6 +55,7 @@ import 'chalk.dart';
 import 'dialogue_bar.dart';
 import 'exercise_edit.dart';
 import 'set_log.dart';
+import 'set_rows.dart';
 import 'workout_layout.dart';
 
 class WorkoutView extends StatefulWidget {
@@ -216,6 +217,22 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       _burst = null; // undo has no burst, only the −1 SET sign
       _undoRun++;
     });
+  }
+
+  /// The set the weight strip edits, picked on the card's rows (D235):
+  /// for exercise [id] at [sets] sets. A new set or an UNDO drops it.
+  ({String id, int sets, int at})? _edit;
+
+  /// The edited set of [id] at [sets] sets; null: the newest.
+  int? _editingOf(String id, int sets) {
+    final e = _edit;
+    return e != null && e.id == id && e.sets == sets && e.at < sets - 1 ? e.at : null;
+  }
+
+  /// ONE MORE SET (D230): one more planned row on the card. No set, no XP.
+  void _oneMore(String id) {
+    HapticFeedback.selectionClick();
+    _store.addPlannedSet(id);
   }
 
   /// A chip changes the variation of this card (D82): [id] takes its place.
@@ -499,7 +516,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     // HOME (no workout): no move to act on, so only DONE's place shows.
                     onNext: !empty && index < count - 1 ? () => jump(index + 1) : null,
                     onTip: e == null ? null : () {}, // ticket 07
-                    onMore: e == null ? null : () {}, // ticket 04
+                    onMore: e == null ? null : () => _oneMore(e.id),
                   ),
           ),
           _ExercisePanel(
@@ -509,7 +526,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             card: _card(context, e, onCopy: onCopy, preview: preview),
             // Weight and reps of the set just done (D84): under the chips,
             // above the dots; only after a set on a weighted move.
-            strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id),
+            strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: _editingOf(e.id, sets)),
             // HOME cards (onCopy) take that room too: the day card lists all its moves (D181).
             stripGap: e == null && !onCopy ? stripRoom : 0,
             dots: _dotsRow(onCopy),
@@ -606,18 +623,26 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final key = _keyOf(_items[index]);
     if (onCopy) return slide('quest-$key', _questCard(key) ?? const SizedBox());
     if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
+    final sets = store.setsToday(e.id);
+    final today = index - _todayStart;
+    final last = store.lastDaySets(e.id, sameMove: true);
     return slide(
       _slideId(index),
       _TopLine(
         on: preview,
         child: _ExerciseText(
-          g: e.card,
-          full: exerciseCatalog.byKey[e.card.key] ?? e.card,
           v: e.exercise,
+          rows: setRowsOf(store, e.id),
+          counter: preview || today < 0 || today >= _todayCount ? null : '${today + 1} / $_todayCount',
+          // The last session with this move (D159): a finished one, a
+          // workout finished earlier today too (data-schema 7.4).
+          last: last,
+          // The best set of this variation; with none, of the variation
+          // LAST TIME shows (D159), so the two numbers match.
+          best: store.bestSet(e.id) ?? (last?.other == null ? null : store.bestSet(last!.other!)),
+          edit: store.isWeighted(e.id) ? (sets == 0 ? 0 : LogStrip.editedSet(sets, _editingOf(e.id, sets))) : null,
+          onTapDone: store.isWeighted(e.id) && !preview ? (i) => setState(() => _edit = (id: e.id, sets: sets, at: i)) : null,
           onEdit: preview ? null : () => _editCard(e),
-          // The last sessions with this move (D159): finished ones only,
-          // a workout finished earlier today too (data-schema 7.4).
-          lasts: store.lastDaysSets(e.id, days: maxPastDays, sameMove: true),
         ),
       ),
     );
@@ -1401,183 +1426,151 @@ class _QuestCard extends StatelessWidget {
   }
 }
 
-/// The card shown under the world: the exercise picked as the title with
-/// the EDIT pencil at its right (D191), then the history lines (no tags, no
-/// HARD badge: D189, D192). The sets show in the world (D74).
+/// The card shown under the world (lifting buddy ticket 04, D235): the
+/// exercise picked as the title, the x / y counter and the EDIT pencil
+/// (D191) on one line; then the dark LAST TIME / ALL-TIME BEST box; then the
+/// set rows (done rows filled, planned rows ghosts). Numbers only: no tags,
+/// no HARD badge (D189, D192).
 class _ExerciseText extends StatelessWidget {
-  const _ExerciseText({
-    required this.g,
-    required this.full,
-    required this.v,
-    this.onEdit,
-    this.lasts = const [],
-  });
-
-  /// The last sessions with this exercise, newest first (at most
-  /// [maxPastDays]): the history lines (D111, D116, D159).
-  final List<({String date, List<SetLog> log, int sets, String? other})> lasts;
-
-  /// The card (all its exercises, D82).
-  final ExerciseGroup g;
-
-  /// The same move with all its exercises (D89: no chip is greyed by class).
-  final ExerciseGroup full;
+  const _ExerciseText({required this.v, required this.rows, this.counter, this.last, this.best, this.edit, this.onTapDone, this.onEdit});
 
   /// The exercise picked.
   final CatalogExercise v;
+
+  /// The set rows (D235).
+  final List<SetRow> rows;
+
+  /// "2 / 5": the card's place among the Today cards; null on a preview.
+  final String? counter;
+
+  /// The last session with this move (D111, D159), null with none.
+  final ({String date, List<SetLog> log, int sets, String? other})? last;
+
+  /// The best set ever ([LogStore.bestSet]), null with none.
+  final SetLog? best;
+
+  /// The row the weight strip edits; a tap on a done row edits it.
+  final int? edit;
+  final ValueChanged<int>? onTapDone;
 
   /// The EDIT pencil at the right end of the title row (D191); null on the
   /// CHALK preview (not in Today): no button, the same room.
   final VoidCallback? onEdit;
 
+  /// The title row's height: [titleHeight] with room, down to
+  /// [titleLeast] on a short card (large fonts), so the box and one line
+  /// of rows always show.
+  static const titleHeight = 30.0, titleLeast = 20.0;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final room = _CardRoom.of(context);
+    final counter = this.counter;
+    // The box's line at the clamped font size, and one line of rows.
+    final box = LastBestBox.heightFor(MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3));
+    const rowsLeast = setRowHeight + 9;
+    var pad = 4.0, gap = 3.0;
+    var title = room - pad - gap - box - gap - rowsLeast;
+    if (title < 24) {
+      pad = gap = 2;
+      title = room - pad - gap - box - gap - rowsLeast;
+    }
+    final titleH = title.clamp(titleLeast, titleHeight);
+    // On less room still (a tiny screen) the card is cut off at the bottom.
+    final least = max(room, pad + titleH + gap + box + gap + rowsLeast);
     return SizedBox(
       height: room,
-      child: Padding(
-      // The pencil's 44 dp row is the least this card needs (D191). On a
-      // short panel the room under the log strip (D196) may be less than
-      // 44 + 12 dp: the padding gives way first, so nothing overflows.
-      padding: EdgeInsets.only(top: (room - 44).clamp(0.0, 8.0), bottom: (room - 52).clamp(0.0, 4.0)),
-      child: Column(
-        mainAxisSize: MainAxisSize.max,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The title row never takes more than the room: at a large font
-          // on the least room (under the dialogue bar, D229) the title shrinks.
-          Container(
-            constraints: BoxConstraints(maxHeight: max(44.0, room - (room - 44).clamp(0.0, 8.0) - (room - 52).clamp(0.0, 4.0))),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The exercise picked is the title (D75).
-              Expanded(
-                child: GestureDetector(
-                  key: const ValueKey('exercise-title-area'),
-                  behavior: HitTestBehavior.opaque,
-                  child: ShadowTitle(
-                    displayName(v).toUpperCase(),
-                    textKey: const ValueKey('exercise-title'),
-                    size: 28,
-                    shadowColor: p.orange,
-                  ),
-                ),
-              ),
-              // The same room with and without the pencil: no jump (D191).
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: onEdit == null
-                    ? null
-                    : Semantics(
-                        button: true,
-                        label: t('today.edit'),
-                        excludeSemantics: true,
-                        child: Pressable(
-                          key: const ValueKey('today-edit'),
-                          shift: 2,
-                          haptic: false, // _editCard has its own
-                          onTap: onEdit,
-                          child: Center(child: PxIcon('edit', size: 22, color: p.ink)),
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          minHeight: least,
+          maxHeight: least,
+          // The numbers keep their size up to 1.3x: the room is fixed.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(12, pad, 9, 0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.max,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: titleH,
+                        child: Row(
+                          children: [
+                            // The exercise picked is the title (D75).
+                            Expanded(
+                              child: GestureDetector(
+                                key: const ValueKey('exercise-title-area'),
+                                behavior: HitTestBehavior.opaque,
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: ShadowTitle(displayName(v).toUpperCase(), textKey: const ValueKey('exercise-title'), size: 22, maxLines: 1, shadowColor: p.orange),
+                                ),
+                              ),
+                            ),
+                            if (counter != null)
+                              Container(
+                                key: const ValueKey('card-counter'),
+                                margin: const EdgeInsets.only(left: 6),
+                                padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
+                                color: kNight,
+                                child: Text(counter, style: display(12, p.chalk).copyWith(letterSpacing: 1.1)),
+                              ),
+                            // The pencil's room, the same with and without it: no jump (D191).
+                            const SizedBox(width: 40),
+                          ],
                         ),
                       ),
-              ),
-            ],
-          ),
-          ),
-          // No subtitle and no sets here (D74): the sets show in the world.
-          // The history lines (D159, put back after commit 0a275b3): the
-          // date of each last session with this move, then its weight, reps
-            // and sets, newest first (the variation chips are in the EDIT sheet). The area takes all the room the card has
-          // (the same for every card on a phone, so nothing jumps): as many
-          // past sessions as fit (1 to 5), then the tags; on a short screen
-          // it scrolls up and down.
-          Expanded(
-            child: LayoutBuilder(
-              key: const ValueKey('mod-area'),
-              builder: (context, box) {
-                final fit = ((box.maxHeight - 6) / pastLineHeight).floor().clamp(1, maxPastDays);
-                final shown = lasts.take(fit).toList();
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < shown.length; i++) _pastLine(context, p, shown[i], i),
-                      ],
+                      SizedBox(height: gap),
+                      LastBestBox(lastDate: last == null ? null : lastDateText(last!.date), lastSets: last == null ? null : lastSetsText(last!), best: best == null ? null : setText(best!)),
+                      SizedBox(height: gap),
+                      Expanded(
+                        child: SetRowsBox(key: const ValueKey('mod-area'), rows: rows, edit: edit, onTapDone: onTapDone),
+                      ),
+                    ],
+                  ),
+                ),
+                // EDIT (D191): a 44 x 44 dp tap box at the right end of the title
+                // row; the icon sits in the row's middle, the box reaches down
+                // over the box's right end (it has no taps).
+                if (onEdit != null)
+                  Positioned(
+                    top: pad,
+                    right: 7,
+                    width: 44,
+                    height: 44,
+                    child: Semantics(
+                      button: true,
+                      label: t('today.edit'),
+                      excludeSemantics: true,
+                      child: Pressable(
+                        key: const ValueKey('today-edit'),
+                        shift: 2,
+                        haptic: false, // _editCard has its own
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onEdit,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: Padding(
+                            padding: EdgeInsets.only(top: max(0.0, (titleH - 20) / 2)),
+                            child: PxIcon('edit', size: 20, color: p.ink),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                );
-              },
+              ],
             ),
           ),
-        ],
-      ),
-      ),
-    );
-  }
-
-  /// One past session on one line: the date in a fixed column (the sets of
-  /// every line start at the same x), then the sets in full (they scroll
-  /// sideways only when longer than the line), then, only if room is left,
-  /// the short name of the other variation in the soft style.
-  Widget _pastLine(BuildContext context, Pal p, ({String date, List<SetLog> log, int sets, String? other}) day, int i) {
-    final other = exerciseCatalog.byId[day.other];
-    final setsText = lastSetsText(day), setsStyle = mono(15, p.ink), softStyle = _axisNameStyle(p.inkSoft);
-    final scaler = MediaQuery.textScalerOf(context);
-    double width(String s, TextStyle st) =>
-        (TextPainter(text: TextSpan(text: s, style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout()).width;
-    return SizedBox(
-      height: pastLineHeight,
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final sets = Text(setsText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-sets') : null, style: setsStyle);
-          final dateText = lastDateText(day.date);
-          final dateW = max(max(pastDateWidth, width('88 MMM', softStyle)), width(dateText, softStyle)).ceilToDouble() + 2;
-          final setsW = width(setsText, setsStyle);
-          final left = box.maxWidth - dateW - 8 - setsW - 8;
-          return Row(
-            children: [
-              SizedBox(
-                width: dateW,
-                child: Text(dateText, maxLines: 1, softWrap: false, key: i == 0 ? const ValueKey('last-time-label') : ValueKey('past-day-$i'), style: softStyle),
-              ),
-              const SizedBox(width: 8),
-              if (other != null && left >= 36) ...[
-                sets,
-                const SizedBox(width: 8),
-                Expanded(child: Text(displayName(other).toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: softStyle)),
-              ] else
-                Expanded(
-                  child: LayoutBuilder(builder: (context, room) {
-                    final scroll = SingleChildScrollView(scrollDirection: Axis.horizontal, child: sets);
-                    if (setsW <= room.maxWidth) return scroll;
-                    // Longer than the line: fade the right edge so the cut shows.
-                    return ShaderMask(
-                      key: const ValueKey('past-sets-fade'),
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (r) => const LinearGradient(colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, 0.85, 1]).createShader(r),
-                      child: scroll,
-                    );
-                  }),
-                ),
-            ],
-          );
-        },
+        ),
       ),
     );
   }
 }
-
-/// The history lines of the card's body under the title (D159): one line per
-/// past session, a fixed height, so the card never jumps after a set.
-const pastLineHeight = 26.0;
-const pastDateWidth = 46.0;
-const maxPastDays = 5;
 
 /// "19 NOV": the start day of a past session (yyyy-MM-dd).
 String lastDateText(String date) {
@@ -1585,10 +1578,12 @@ String lastDateText(String date) {
   return '${d.day} ${t('date.month.${d.month}')}'.toUpperCase();
 }
 
+/// One set as "102×4" (the language's decimal sign), "×12" with no weight.
+String setText(SetLog l) => pipText(l).replaceAll('.', t('num.decimal'));
+
 /// The sets of a past session as "102×4 · 72×12"; with no values at all (a
 /// bodyweight move) "3 SETS".
-String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) =>
-    last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(' · ');
+String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) => last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map(setText).join(' · ');
 
 /// The room of the weight strip (D84) when a card has none (a bodyweight
 /// move, a HOME card, ADD EXERCISE): the panel keeps one height.

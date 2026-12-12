@@ -1836,6 +1836,69 @@ class LogStore extends ChangeNotifier {
     return carried.kg == null && !isLoadedMove(id) ? SetLog(kg: 0, reps: carried.reps) : carried;
   }
 
+  // ------------------------------------------------ the card's set rows (D235)
+
+  /// The planned sets of a move with no last day (the mockup's three rows).
+  static const defaultTargetSets = 3;
+
+  /// The target of exercise [id]: the set count of its last day (D111),
+  /// else [defaultTargetSets].
+  int targetSets(String id) => lastDaySets(id, sameMove: true)?.sets ?? defaultTargetSets;
+
+  /// ONE MORE SET (D230): the planned rows of each card of the open
+  /// session ([_plannedOf] is its id). In memory only: no set, no XP.
+  final Map<String, int> _planned = {};
+  String? _plannedOf;
+
+  /// The rows the card of [id] plans: the target, or more after ONE MORE SET.
+  int plannedSets(String id) {
+    if (_plannedOf != _open?.id) return targetSets(id);
+    return _planned[id] ?? targetSets(id);
+  }
+
+  /// ONE MORE SET: one planned row past the target, and past the sets done.
+  void addPlannedSet(String id) {
+    final s = _open;
+    if (s == null) return;
+    if (_plannedOf != s.id) {
+      _planned.clear();
+      _plannedOf = s.id;
+    }
+    _planned[id] = max(plannedSets(id), setsToday(id)) + 1;
+    notifyListeners();
+  }
+
+  /// The values a ghost row [k] (0 = set 1, at or past the sets done) of
+  /// [id] shows: the coming set's, else set k of the last day, else the
+  /// coming set's again. Weighted moves only have values.
+  SetLog plannedSetLog(String id, int k) {
+    final n = setsToday(id);
+    final next = nextSetLog(id);
+    if (k <= n || !isWeighted(id)) return next;
+    final last = lastDaySets(id);
+    if (last != null && k < last.log.length && !last.log[k].isEmpty) return last.log[k].carried;
+    return next.carried;
+  }
+
+  /// The best set of exercise [id] in the finished sessions: the heaviest,
+  /// then the most reps; on a move with no weight, the most reps. Null with
+  /// no set that has values.
+  SetLog? bestSet(String id) {
+    SetLog? best;
+    for (final s in _sessions.values) {
+      for (final e in s.exercises) {
+        if (e.exerciseId != id) continue;
+        for (final l in e.log.take(e.sets)) {
+          if (l.isEmpty) continue;
+          final b = best;
+          final kg = l.kg ?? 0, reps = l.reps ?? 0;
+          if (b == null || kg > (b.kg ?? 0) || (kg == (b.kg ?? 0) && reps > (b.reps ?? 0))) best = l.carried;
+        }
+      }
+    }
+    return best;
+  }
+
   /// The lifter sets the coming first set of [id]: a value given is typed.
   void setNextSetLog(String id, {double? kg, int? reps}) {
     final old = nextSetLog(id);

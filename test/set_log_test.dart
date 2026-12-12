@@ -101,7 +101,7 @@ void main() {
     expect(SessionExercise.fromJson({'exerciseId': db, 'sets': 2}).log, isEmpty); // old sets stay valid
   });
 
-  testWidgets('the strip: there from the start (D85), edits the newest, steppers, hold by 5, keypad, trail', (t) async {
+  testWidgets('the strip: there from the start (D85), edits the newest, steppers, hold by 5, keypad; the set rows pick the set (D235)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -113,7 +113,7 @@ void main() {
     await _frames(t);
     // There before the first set (D85): it sets the coming set 1.
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
-    expect(find.text('SET 1'), findsOneWidget);
+    expect(find.text('SET 1'), findsNothing); // the set rows show the set (D235)
     expect(find.text('OPTIONAL'), findsNothing); // no text in the corner (D85)
     await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     await t.pump();
@@ -121,10 +121,8 @@ void main() {
     logSet(store, db);
     await _frames(t, 4);
     expect(store.setLogs(db).single, const SetLog(kg: 2.5, kgTyped: true)); // the set took it
-    expect(find.text('SET 1'), findsOneWidget);
-    // The trail shows the set from the first set on (D107).
-    expect(find.byKey(const ValueKey('log-pip-0')), findsOneWidget);
-    expect(find.text('1 · ${pipText(store.setLogs(db).single)}'), findsOneWidget);
+    // The set rows show the set (D235; the trail of D107 moved there).
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '2.5');
     // Steppers: 2.5 kg and 1 rep, saved as typed.
     for (var i = 0; i < 3; i++) {
       await t.tap(find.byKey(const ValueKey('log-kg-plus')));
@@ -159,18 +157,19 @@ void main() {
     // The next set: carried.
     logSet(store, db);
     await _frames(t, 4);
-    expect(find.text('SET 2'), findsOneWidget);
-    expect(find.text('2 · 10×8'), findsOneWidget);
-    // A tap on the first pip edits set 1; the last pip goes back.
-    await t.tap(find.byKey(const ValueKey('log-pip-0')));
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-1'))).data, '10');
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-1'))).data, '8');
+    // A tap on the first row edits set 1; a tap on the newest goes back.
+    await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    expect(find.text('SET 1'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('log-reps-minus')));
     await t.pump();
     expect(store.setLogs(db).map((l) => l.reps), [7, 8]);
-    await t.tap(find.byKey(const ValueKey('log-pip-1')));
+    await t.tap(find.byKey(const ValueKey('set-row-1')));
     await t.pump();
-    expect(find.text('SET 2'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('log-reps-minus')));
+    await t.pump();
+    expect(store.setLogs(db).map((l) => l.reps), [7, 7]);
     expect(t.takeException(), isNull);
   });
 
@@ -298,14 +297,10 @@ void main() {
       expect(s.width, greaterThanOrEqualTo(48), reason: k);
       expect(s.height, greaterThanOrEqualTo(44), reason: k);
     }
-    // The strip is as high as before the bigger tap boxes (the label, a
-    // 34 dp button, 16 dp of padding and gap, the 3 dp borders): a higher
-    // strip takes room from the chip rows above it (seen on a 360 x 790 dp
-    // phone: the third chip row was cut).
-    final label = t.getSize(find.byKey(const ValueKey('log-set'))).height;
-    // The pip of set 1 shows, and it is not higher than the label (D107).
-    expect(t.getSize(find.byKey(const ValueKey('log-pip-0'))).height, lessThanOrEqualTo(label));
-    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, label + 100); // D196: the value row (44) is new
+    // The strip: the value row (44, D196), the 44 dp tap boxes, the 3 dp
+    // borders and padding. Its SET n label and trail moved to the set
+    // rows (D235), so the card has that room.
+    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, 94);
     expect(t.takeException(), isNull);
   });
 
@@ -332,8 +327,9 @@ void main() {
     logSet(store, id);
     await _frames(t, 4);
     expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 2, repsTyped: true));
-    // The trail shows the reps only.
-    expect(find.text('1 · ×2'), findsOneWidget);
+    // The set row shows the reps only.
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '—');
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '2');
     // Added weight is possible.
     await t.tap(find.byKey(const ValueKey('log-kg-plus')));
     await t.pump();

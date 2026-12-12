@@ -277,7 +277,7 @@ void main() {
     });
   }
 
-  testWidgets('history lines (D159): none with no past session; a workout finished earlier today counts; two on one day: the newest first', (t) async {
+  testWidgets('LAST TIME (D159, D235): none with no past session; a workout finished earlier today counts; two on one day: the newest', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await newStore(); // 19 Nov
     // No history: no line, no overflow.
@@ -309,7 +309,7 @@ void main() {
     await _frames(t);
     expect(t.widget<Text>(find.byKey(const ValueKey('last-time-label'))).data, '19 NOV');
     expect(t.widget<Text>(find.byKey(const ValueKey('last-time-sets'))).data, '60×3');
-    expect(find.text('50×5'), findsOneWidget); // the older one on the next line
+    expect(find.text('50×5'), findsNothing); // one LAST TIME line only (D235)
     expect(t.takeException(), isNull);
   });
 

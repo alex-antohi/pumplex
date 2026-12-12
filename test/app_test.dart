@@ -1318,8 +1318,10 @@ void main() {
     final (store, _) = await _openApp(t);
     final list = [for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)]; // 3 cards (D82: only Today shows)
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    // D79: no total, one dot per Today card, and no SUGGESTED label (D81).
-    expect(find.text('1 / ${list.length}'), findsNothing);
+    // One dot per Today card, and no SUGGESTED label (D81). The x / y
+    // counter is in the card's title row (D235, ticket 04), not by the dots.
+    expect(find.text('1 / ${list.length}'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('exercise-counter')), matching: find.text('1 / ${list.length}')), findsNothing);
     expect(find.byKey(const ValueKey('today-dot-2')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-dot-3')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);

@@ -583,7 +583,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no floor band, the past lines (D159), one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no floor band, the LAST TIME box (D159, D235), one body height for 0, 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
@@ -597,6 +597,9 @@ void _pastDaysTests() {
     final body = t.getRect(find.byKey(const ValueKey('mod-area')));
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
     expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).bottom, lessThanOrEqualTo(body.bottom));
-    expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).top - body.top, lessThanOrEqualTo(pastLineHeight / 2 + 6), reason: 'the lines at the top of the body');
+    // The last day is in the LAST TIME box over the set rows (D235).
+    final last = t.getRect(find.byKey(const ValueKey('last-best')));
+    expect(last.contains(t.getRect(find.byKey(const ValueKey('last-time-label'))).center), isTrue);
+    expect(last.bottom, lessThanOrEqualTo(body.top));
   });
 }

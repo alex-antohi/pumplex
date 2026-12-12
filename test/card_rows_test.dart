@@ -1,0 +1,241 @@
+// The numbers-only exercise card (lifting buddy ticket 04, D235): the LAST
+// TIME / ALL-TIME BEST box and the set rows. A row fills only on DONE; the
+// planned rows are ghost rows; ONE MORE SET adds one ghost row (D230); UNDO
+// makes the row a ghost again. The card fits a 360 x 780 dp phone with the
+// dialogue bar.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/main.dart';
+import 'package:gym_app/pumplex.dart';
+import 'package:gym_app/store.dart';
+import 'fixtures/started.dart';
+
+const _profile = Profile(
+  character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+  classId: 'paladin',
+  difficultyId: 'sweat',
+  areaId: 'gainsgard',
+);
+
+const _bench = 'Barbell_Bench_Press_-_Medium_Grip';
+const _squat = 'Barbell_Squat';
+
+/// A past session on 18 Nov with 3 bench sets, best 62.5 x 6.
+final _past = jsonEncode({
+  '2026-11-18': {
+    'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
+    'exercises': [
+      {'exerciseId': _bench, 'sets': 3, 'log': [{'kg': 60, 'reps': 8}, {'kg': 62.5, 'reps': 6}, {'kg': 62.5, 'reps': 5}]},
+    ],
+  },
+});
+
+Future<LogStore> _store({bool past = false}) async {
+  SharedPreferences.setMockInitialValues({
+    'profile_v1': jsonEncode(_profile.toJson()),
+    if (past) 'sessions_v3': _past,
+  });
+  return LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+}
+
+/// The app on a 360 x 780 dp phone (a 40 dp status bar), in a workout with
+/// the bench and the squat; the bench card shown. The squat has 3 sets: the
+/// level-ups of the first sets (and their intro cards) happen before the app.
+Future<LogStore> _open(WidgetTester t, {bool past = false}) async {
+  t.view.physicalSize = const Size(360 * 3, 780 * 3);
+  t.view.devicePixelRatio = 3;
+  t.view.padding = const FakeViewPadding(top: 120);
+  addTearDown(t.view.reset);
+  final store = await _store(past: past);
+  startWorkout(store, [_bench, _squat], {_squat: 3});
+  store.selectExercise(_bench);
+  await t.pumpWidget(GymApp(store: store));
+  await _settle(t);
+  return store;
+}
+
+Future<void> _settle(WidgetTester t) async {
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 80));
+  }
+}
+
+Finder _k(String k) => find.byKey(ValueKey(k));
+
+/// A tap on [key], then time for a level-up card (it holds a few seconds).
+Future<void> _press(WidgetTester t, String key) async {
+  await t.tap(_k(key));
+  await t.pump(const Duration(seconds: 5));
+  await t.pump(const Duration(seconds: 5));
+  await _settle(t);
+}
+
+/// The rows on the card: true for a filled (done) row, false for a ghost.
+List<bool> _rows(WidgetTester t) {
+  final out = <bool>[];
+  for (var i = 0; _k('set-row-$i').evaluate().isNotEmpty; i++) {
+    final c = t.widget<Container>(_k('set-row-$i'));
+    out.add((c.decoration! as BoxDecoration).color == Pal.of(t.element(_k('set-row-$i'))).lime);
+  }
+  return out;
+}
+
+String _text(WidgetTester t, String key) => t.widget<Text>(_k(key)).data!;
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+  setUp(() => I18n.instance.useJson(langFiles));
+  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+
+  group('store', () {
+    test('target: the last day\'s set count, else 3; ONE MORE SET adds one past the target and past the sets done', () async {
+      final store = await _store(past: true);
+      startWorkout(store, [_bench, _squat]);
+      expect((store.targetSets(_bench), store.targetSets(_squat)), (3, LogStore.defaultTargetSets));
+      store.addPlannedSet(_bench);
+      expect(store.plannedSets(_bench), 4);
+      for (var i = 0; i < 6; i++) {
+        logSet(store, _bench);
+      }
+      store.addPlannedSet(_bench);
+      expect(store.plannedSets(_bench), 7, reason: '6 sets done: the new row is the 7th');
+      expect(store.setsToday(_bench), 6, reason: 'ONE MORE SET logs nothing');
+      // A new session starts from the target again.
+      finishWorkout(store);
+      startWorkout(store, [_bench]);
+      expect(store.plannedSets(_bench), 6, reason: 'the last day now has 6 sets');
+    });
+
+    test('ghost values: the coming set, then set k of the last day; best: the heaviest, then the most reps', () async {
+      final store = await _store(past: true);
+      startWorkout(store, [_bench]);
+      expect(store.plannedSetLog(_bench, 0), const SetLog(kg: 60, reps: 8));
+      expect(store.plannedSetLog(_bench, 2), const SetLog(kg: 62.5, reps: 5));
+      expect(store.bestSet(_bench), const SetLog(kg: 62.5, reps: 6));
+      expect(store.bestSet(_squat), isNull);
+    });
+  });
+
+  testWidgets('2 DONE: 2 filled rows and the rest ghost; ONE MORE SET: one more ghost row; UNDO: the row is a ghost again', (t) async {
+    final store = await _open(t);
+    expect(_rows(t), [false, false, false], reason: 'no last day: 3 planned rows');
+    await _press(t, 'dialogue-done');
+    await _press(t, 'dialogue-done');
+    expect(store.setsToday(_bench), 2);
+    expect(_rows(t), [true, true, false]);
+    await _press(t, 'dialogue-more');
+    expect(_rows(t), [true, true, false, false]);
+    expect(store.setsToday(_bench), 2, reason: 'ONE MORE SET logs nothing');
+    // The new row is on the second line: the box scrolls to it.
+    final box = t.getRect(_k('set-rows')), added = t.getRect(_k('set-row-3'));
+    expect(added.top, greaterThanOrEqualTo(box.top));
+    expect(added.bottom, lessThanOrEqualTo(box.bottom));
+    await _press(t, 'dialogue-undo');
+    expect(_rows(t), [true, false, false, false]);
+    // The other card keeps its own rows.
+    await _press(t, 'dialogue-next');
+    expect(_rows(t), [true, true, true]);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('DONE past the target fills a new row; the ghost rows show the planned values in grey', (t) async {
+    final store = await _open(t, past: true);
+    expect(_text(t, 'set-row-kg-1'), '62.5');
+    expect(_text(t, 'set-row-reps-2'), '5');
+    for (var i = 0; i < 4; i++) {
+      await _press(t, 'dialogue-done');
+    }
+    expect(store.setsToday(_bench), 4);
+    expect(_rows(t), [true, true, true, true]);
+    final ghost = await _open(t);
+    expect(ghost.setsToday(_bench), 0);
+    final kg = t.widget<Text>(_k('set-row-kg-0'));
+    expect(kg.style!.color, Pal.of(t.element(_k('set-row-kg-0'))).inkSoft, reason: 'a ghost row is grey');
+  });
+
+  testWidgets('the LAST TIME / ALL-TIME BEST box: the last day and the best set; none with no history', (t) async {
+    await _open(t, past: true);
+    expect(_text(t, 'last-time-label'), '18 NOV');
+    expect(_text(t, 'last-time-sets'), '60×8 · 62.5×6 · 62.5×5');
+    expect(_text(t, 'all-time-best'), '62.5×6');
+    expect(find.text('LAST TIME'), findsOneWidget);
+    expect(find.text('ALL-TIME BEST'), findsOneWidget);
+    await _open(t);
+    expect(_k('last-time-sets'), findsNothing);
+    expect(_k('all-time-best'), findsNothing);
+  });
+
+  testWidgets('BEST follows LAST TIME: with no set of this variation, the best of the variation LAST TIME shows', (t) async {
+    final other = exerciseCatalog.groupOf(_bench)!.variants.firstWhere((v) => v.id != _bench).id;
+    SharedPreferences.setMockInitialValues({
+      'profile_v1': jsonEncode(_profile.toJson()),
+      'sessions_v3': _past.replaceAll(_bench, other),
+    });
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    startWorkout(store, [_bench]);
+    store.selectExercise(_bench);
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(GymApp(store: store));
+    await _settle(t);
+    expect(store.bestSet(_bench), isNull);
+    expect(_text(t, 'last-time-sets'), '60×8 · 62.5×6 · 62.5×5');
+    expect(_text(t, 'all-time-best'), '62.5×6');
+  });
+
+  testWidgets('a tap on a done row: the weight strip edits that set; a new set goes back to the newest', (t) async {
+    final store = await _open(t, past: true);
+    for (var i = 0; i < 2; i++) {
+      await _press(t, 'dialogue-done');
+    }
+    // The strip edits the newest set: set 2.
+    await _press(t, 'log-reps-plus');
+    expect(store.setLogs(_bench).map((l) => l.reps), [8, 7]);
+    await _press(t, 'set-row-0');
+    await _press(t, 'log-reps-plus');
+    expect(store.setLogs(_bench).map((l) => l.reps), [9, 7]);
+    await _press(t, 'dialogue-done');
+    await _press(t, 'log-kg-plus');
+    expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5, 65], reason: 'set 3, the newest, changed');
+  });
+
+  for (final (w, h, scale) in [(360.0, 780.0, 1.0), (360.0, 791.0, 1.0), (360.0, 780.0, 1.3), (320.0, 640.0, 1.6)]) {
+    testWidgets('the card fits $w x $h dp at text scale $scale: title, box, one line of rows, the strip under it', (t) async {
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      t.view.padding = const FakeViewPadding(top: 120);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.view.reset);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final store = await _store(past: true);
+      startWorkout(store, [_bench, _squat]);
+      store.selectExercise(_bench);
+      logSet(store, _bench);
+      store.addPlannedSet(_bench);
+      await t.pumpWidget(GymApp(store: store));
+      await _settle(t);
+      expect(t.takeException(), isNull);
+      if (h < 700) return; // a short screen: no overflow is enough
+      final card = t.getRect(_k('exercise-card'));
+      final rows = t.getRect(_k('set-rows'));
+      expect(t.getRect(_k('last-best')).top, greaterThan(t.getRect(_k('exercise-title-area')).top));
+      expect(rows.top, greaterThan(t.getRect(_k('last-best')).bottom));
+      expect(rows.bottom, lessThanOrEqualTo(t.getRect(_k('log-strip')).top), reason: 'the rows over the strip');
+      expect(rows.left, greaterThanOrEqualTo(card.left));
+      // Set 1 to 3 on the first line.
+      final r0 = t.getRect(_k('set-row-0')), r2 = t.getRect(_k('set-row-2'));
+      expect(r2.top, r0.top);
+      expect(r0.bottom, lessThanOrEqualTo(rows.bottom));
+    });
+  }
+}
