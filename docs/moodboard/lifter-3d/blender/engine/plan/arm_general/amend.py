@@ -1,0 +1,106 @@
+import io, sys
+fn = sys.argv[1]; raw = io.open(fn, encoding='utf-8', newline='').read(); assert '\r\n' not in raw
+i0 = raw.index('## Arm rules (round 6): general hand paths and timing'); head, sec = raw[:i0], raw[i0:]; L = sec.split('\n')
+def line(prefix, new=None, after=None):
+    hits = [i for i, l in enumerate(L) if l.startswith(prefix)]; assert len(hits) == 1, (prefix, len(hits)); i = hits[0]
+    if new is not None: L[i:i + 1] = new.split('\n')
+    if after is not None: i = [k for k, l in enumerate(L) if l.startswith(prefix if new is None else new.split('\n')[0][:40])][0]; L[i + 1:i + 1] = after.split('\n')
+def block(first, last, new):
+    a = [i for i, l in enumerate(L) if l.startswith(first)]; assert len(a) == 1, first; b = [i for i, l in enumerate(L) if l.startswith(last) and i >= a[0]]; assert b, last; L[a[0]:b[0] + 1] = new.split('\n')
+
+line('Planning only. No engine file', after="""
+**Amended 2026-12-11 after the owner's answers.** Order approved: round 4c, then round 5 (hand model), then round 6. The owner picks no form: every form question is now a RULE read from the joints and the limb lengths (H8, H9, section 5), and the rep is a curve in time, not 24 frames (section 3). Changed parts: H1, H4, H8, H9, sections 3, 4, 5, the marked rows of 7 and 8, all of 9 and 10. The joint scans are new and coarse (grip in 5 to 10 % steps); the full runs at the derived grips cover curl_bar, the upright row and press_bar only.""")
+line('`ag.py` = the rules below', after="Amendment scratch: `anat.py`, `anat2.py` = what the joints allow (bar curl range, row elbow height, press forearm) per grip width (`anat.log`, `anat2.log`); `derived.log` = full runs at the derived grips; `cont.py` = the rep as a curve (`cont.log`, M04 and F00); `ag.py --free` = the fewest whole frames per lift (`ag_free.log`). `DIAGNOSIS.before_amend.md` = this file before the amendment.")
+line('| `from`, `to` | start and end', '| `from`, `to` | start and end, as NAMED key positions | see H1; for a pull the end is `elbows_level` (H8) |')
+line('| optional | overrides', '| optional | overrides of the defaults, never needed for correct form | `grip`, `width`, `weight` |')
+line('| **H7 Free dumbbells**', after="""| **H8 A pull ends when the elbows are level with the shoulder joints, never above** (upright row, high pull). The elbows lead: they are never under the fists. | The end key `elbows_level` = the highest bar position on the body front at which the elbow, inside every joint limit and near the scapular plane, sits at shoulder-joint height. If no grip lets the elbow get there, the highest elbow the joints allow is the end. `lower_chest`, `sternum`, `chin` are no longer pull ends. Scanned (`anat2.py`), not yet a path end in `ag.py`. |
+| **H9 A range is the joints' range.** No lift stops short of what the joints allow, and no frame is over a limit (true wrist range: 20 deg to the thumb side, 30 to the little-finger side; 1 deg kept inside every limit). | Bar curl: with the derived grip (section 5) the whole bend to the chest is legal on all five bodies. |""")
+line('| **H4 Where the elbow goes', None, None)
+i = [k for k, l in enumerate(L) if l.startswith('| **H4 Where the elbow goes')][0]; assert '10 deg lean-in from the front' in L[i]; L[i] = L[i].replace('10 deg lean-in from the front', 'from the front 10 deg lean-in today; 0 once the press grip is the derived one, section 5; the runs here still used 10')
+line('- **Upright row:** a straight line', '- **Upright row:** a straight line up the body front to `elbows_level`; the elbows go out in the scapular plane and end level with the shoulders, 5 to 15 px over the fists.')
+
+block('### 3. Timing rules (no tempo)', '| **T6 Weight**', """### 3. Timing rules (no tempo, no frame count)
+
+**The rep is stored as a curve in time; anyone samples it at any rate.** Chosen over "frame count as an engine output", because:
+- the fewest whole frames that keep the step limits differ by lift AND by body (`ag.py --free`: shrug 13, row 20 to 23, press 23 or 25, raise 25 to 27, high pull 23 to 28, y-raise 40 to 45), so every lift and body would get its own count;
+- whole frames cannot hold 1 : 1.6 (10-0-15, 8-1-12, 9-0-14 are 1 : 1.5 to 1 : 1.56);
+- the live renderer draws every 12 ms (about 83 pictures a second): it would blend between stored frames anyway. Better to store the thing it blends.
+
+What is stored per lift and body: **knots** (solved poses at path positions, as joint ROTATIONS), the **time law** (path position over rep time 0..1) and the **rep length** (a factor on the standard rep). `rep.pose_at(track, t)` blends the two neighbouring knots.
+
+| Rule | What the engine does | Numbers |
+|---|---|---|
+| **T0 Knots** | Enough knots that a blended pose keeps the fist on the path. Blend rotations, not angle numbers: on every press there is one place where the same pose is written with other angle numbers, and blending the numbers there threw the fist 8 to 24 px (measured). | 41 knots: fist error <= 0.11 px; 81 knots: <= 0.04 px (12 lifts, M04 and F00, angle blend with that one place left out) |
+| **T1 Down is slower than up** | rise : fall = 1 : `ecc`, exact (real numbers). | `ecc` 1.6 on every lift and body |
+| **T2 Speed limits lengthen the REP, never bend the ratio** | The step limits become speed limits, same numbers, read per 1/24 of a standard rep: turn 25 / 27 deg, fist 0.25 arm (10 at most), jump 0.6 on a 240-sample run. Over a limit: the whole rep gets longer by that factor. A long way takes longer. | rep length M04 / F00: y_raise 1.77 / 1.88, raise 1.10 / 1.19, high_pull 1.07 / 1.19, front_raise 1.00 / 1.08, press_bar 1.04 / 1.00, every other lift 1.00 to 1.01 |
+| **T3 Slow where it is hardest** | lever = horizontal distance from the prime-mover joint to the load / the longest it can be (press: the larger of shoulder and elbow; shrug: 1). Time on a path step = its motion (round 3 units: 18 deg, 8 px) x (1 + `t_load` x effort x lever). | `t_load` 0.5 |
+| **T4 A hold only at real peak contraction** | Only if something is held still (an isolation lift) AND the lever at the top is 0.5 or more: 1/24 of the rep, 2/24 from 0.9. Press, row, pull: none. No hold at any bottom. | lever at the top: curl 0.6 to 0.95, raise 1.0, shrug 1, y-raise 0.63, press 0.15 to 0.3, row 0.33 to 0.56 |
+| **T5 Smooth starts and stops** | the straight-ramp trapezoid of round 3 (`rep.trap`, ease 0.25), on the weighted motion. | |
+| **T6 Weight** | effort = weight / the body's default weight for this lift (1 with the defaults). A heavier set makes the rep longer by T2 (the weighted motion grows), no longer capped by 24 frames. | see section 6 |
+
+The y-raise fist-step fault is gone as a fault: its hand travels about 100 px, so its rep is 1.8 standard reps long (peak fist speed 16.8 px per 1/24 rep at standard length, limit 9.5). The flip-book page samples the curve at 24 x rep length pictures.""")
+
+block('{"id": "upright",', '                      "variants"', '{"id": "upright",     "gear": "bar_short", "mover": "shoulder_abduction", "from": "hang", "to": "elbows_level"}')
+line('{"id": "high_pull",', '{"id": "high_pull",      "gear": "bar_short", "mover": "shoulder_abduction", "from": "hang", "to": "elbows_level"}')
+line('Plus `title`. Overrides', 'Plus `title`. Overrides exist (`"grip": "over"` for a reverse curl, `"width"`, `"weight"`) but no lift needs one for correct form. The row has no variants any more: "safe" and "ref" were two typed heights; H8 gives one. The high pull has the same arm line as the row; what makes it a high pull (leg drive, speed, load) is body and weight, not the arm path (risk 3).')
+
+block('- **Bar width** = where the fists hang', '- **As close as the limits allow:**', """- **Bar width is derived per body, no typed width and no factor** (`anat.py`, `anat2.py`; shoulder widths, order M04 / F00 / M44 / M00 / F44):
+  - **Curl (elbow flexion, palm up): the widest grip at which the whole bend is inside the joints with the upper arm still.** 0.95 / 0.80 / 0.95 / 0.80 / 0.90. Wider, the forearm twist (limit 85) stops the curl: at 1.0 it ends at elbow 96 to 107, at 1.2 at 76 to 85. At the derived grip the wrist needs 3 deg sideways at most.
+  - **Row and high pull: the narrowest grip at which the elbows reach shoulder height (H8).** 1.4 / 1.9 / 1.3 / 1.9 / 1.4. Narrower, the elbow stays under: M04 at 1.0 -17 px, 1.2 -10, 1.3 -4. On the thin bodies no grip up to 1.9 gets there: the best is 3 to 4 px under the shoulder at 1.9, where the scan stopped (risk 2).
+  - **Press: the grip at which the forearm is vertical from the front at the rack.** 1.175 / 1.425 / 1.175 / 1.25 / 1.175 (today 1.25 on every body). Thin bodies come out wider because the fists must clear the head.
+  - Shrug: where the fists hang (no joint decides more).
+- **A grip the joints refuse** still widens to the nearest one inside the limits and says so (press_front_db start, M04 and M44 +28 % / +24 %). The pulls no longer need it.""")
+
+line('Arm in the chest frame, 24 frames.', 'Arm in the chest frame, 24 samples per rep (the old whole-frame run, kept as the comparison with today). Rows marked AMENDED are full runs at the derived grips (`derived.log`); the other rows are as before the amendment. Rep lengths: section 3, T2.')
+line('| press_bar | 18.9 / 20.3', '| press_bar AMENDED (grip 1.175 / 1.425 / 1.175 / 1.25 / 1.175) | 18.9 / 21.3 / 19.4 / 20.2 / 18.3 | 8.76 / 9.35 / 9.04 / 9.38 / 8.80 | 0.46 to 0.53 | 10-0-14 or 9-0-15 | 18.8 / 18.3 / 19.5 / 17.8 / 20.2 | 8.34 / 8.35 / 8.65 / 8.18 / 8.95 | 2.6 on M04 (the grip) | head gap 1.31 / 1.61 / 1.37 / 1.56 / 1.54; limit excess 0; forearm within 2 deg of vertical from the front at the rack (scan) |')
+block('| upright safe |', '| upright ref |', '| upright AMENDED (one form; grip 1.4 / 1.9 / 1.3 / 1.9 / 1.4; run to the lower chest as a stand-in for `elbows_level`) | 12.4 / 15.5 / 11.6 / 11.7 / 12.9 | 5.47 / 7.12 / 5.14 / 5.23 / 5.79 | 0.38 to 0.54 | 9-0-15 | 79.7 / 87.9 / 75.3 / 96.0 / 83.4 | 4.2 to 6.5 | 15.3 on M04 (the grip) | hand off bar 0.0 (today 57 to 78 deg); excess 0; elbow OVER the fist at the top +9.4 / +5.4 / +7.5 / +14.7 / +4.9 px (before the amendment 11 to 18 under). Scan of the true end: elbow at the shoulder +0.4 / -4.1 / +1.0 / -3.3 / +0.5 px, bar 13 / 23 / 3 / 21 / 9 px under the shoulder joint |')
+line('| curl_bar | 16.5', '| curl_bar AMENDED (grip 0.95 / 0.80 / 0.95 / 0.80 / 0.90) | 18.8 / 18.8 / 17.1 / 19.1 / 18.8 | 7.72 / 7.74 / 7.05 / 7.86 / 7.68 | 0.46 to 0.50 | 9-1-14 (F44 9-0-15) | 17.6 / 19.3 / 15.0 / 19.3 / 15.1 | 6.2 to 8.1 | 4.1 / 4.6 on M04 / F00 | hand off bar 0.0 (today 11 to 13); the FULL bend: elbow 136 / 134 / 126 / 135 / 135 (M44 ends at the chest), limit excess 0.0, no frame over a limit |')
+line('| high_pull (new) |', '| high_pull (new) AMENDED | as the upright row (same end, same grip, H8) | | | | round 4c: turn 75 to 95, F00 crash | | | run to the CHIN at the derived grip as a cross-check: 2.8 to 5.8 deg over a limit on four bodies, elbow 22 px under the bar: the chin is not a legal end, the rule is right to stop at `elbows_level` |')
+line('| y_raise (new) |', '| y_raise (new) AMENDED | 17.4 to 17.7 at 24 samples | 12.7 / 14.2 / 12.7 / 14.2 / 13.1 at 24 samples | 0.41 | rep length 1.77 (M04), 1.88 (F00) | | | | no fault any more: at its own rep length the peak speeds are at the limits by construction (T2) |')
+line('- Turn <= 25 (M04) / 27, fist <= 9.5', after="""- AMENDED rows: the same limits pass on all 15 runs at the derived grips (largest turn 21.3, fist 9.38, jump 0.54; limit excess 0.0). The posture and leg checks were NOT re-run at the derived grips.
+- With 1 : 1.6 exact at the standard rep length (M04 and F00, old grips): peak speed over the limit by 4 % (press_bar M04), 1 % (press_db M04, curl_db F00), 8 to 19 % (raise, front_raise F00, high_pull), 77 to 88 % (y_raise); T2 turns each into the rep length.""")
+
+line('| Upright row arm turn |', '| Upright row arm turn | 75 to 101 deg | 11.6 to 15.5 (AMENDED) | one path, one cost along the whole rep; the grip is the one the shoulder needs |')
+line('| Bar curl / shrug / front raise hand off the bar |', after="""| Upright row elbow height (AMENDED) | a wish that flips the arm | level with the shoulder on the three wide bodies, 3 to 4 px under on the thin ones | H8 + the derived grip |
+| Bar curl range (AMENDED) | 135 only with the hand 11 to 13 deg skew on the bar | 126 to 136 with the hand on the bar, excess 0 | the derived grip; the joints never stop a straight-bar curl short |
+| y-raise fist step (AMENDED) | - | none | the rep is a curve with its own length |""")
+line('**Round 5 (hand model) and the order.**', None, None)
+i = [k for k, l in enumerate(L) if l.startswith('**Round 5 (hand model) and the order.**')][0]; assert '(running), then round 5, then round 6.**' in L[i]; L[i] = L[i].replace('(running), then round 5, then round 6.**', '(running), then round 5, then round 6.** Approved by the owner 2026-12-11.')
+
+block('### 9. Risks', '10. Solve time doubles', """### 9. Risks (amended)
+
+Closed by the owner's answers: the short bar curl (old 1: the joints do not stop it, the grip was too wide), the low row elbows (old 2: H8), rise and fall off 1 : 1.6 (old 3: the curve).
+
+1. **The row is now a WIDE-grip row.** 1.3 to 1.4 shoulder widths on the wide bodies (97 px on M04, today 72), 1.9 on the thin ones. It is what "elbows to shoulder height inside the shoulder limits" gives on this skeleton: the shoulder turn-in limit (90) is what a narrow grip breaks. It will look unlike today's row.
+2. **Thin bodies cannot get the elbows level** at any grip up to 1.9 shoulder widths (3 to 4 px short). The scan stopped at 1.9 and the elbow was still rising 4 px per 0.1; which joint stops it was not printed. A1 must scan on to the arm's reach and print the joint. If nothing gets there, the rule's own fallback (highest legal elbow) decides, and the page shows a thin body rowing a little lower.
+3. **The high pull has the same arm line as the row** under H8. The chin end is over the limits (measured). If it must look different, the difference has to come from the body (leg drive) and the rep length, which round 4c owns.
+4. **The "ref" row variant is gone.** Two typed heights became one derived height. The app's lift list may still name both.
+5. **Rep lengths differ:** the y-raise takes 1.8 standard reps, the raise 1.1 to 1.2. Honest (the hand goes further), but sets no longer tick at one beat. Rep lengths were measured on M04 and F00 only, at the old grips.
+6. **The scans are coarse:** grip in 5 % (curl), 10 % (row), 2.5 % (press) steps, 72 elbow positions, 1 deg margin. Derived grips can move by one step. The press rule was scanned at the rack only; the elbow cost still aims at 10 deg lean-in (H4) and must be set to 0 with it.
+7. **`elbows_level` was scanned, not run as a path end.** The full row runs used the lower chest as a stand-in (elbow 5 to 15 px over the fist); the scan puts the bar 3 to 23 px under the shoulder joint.
+8. **Not re-run at the derived grips:** posture and leg checks, default weights, the knot and rep-length numbers.
+9. **Blending knots needs rotations** (T0). An angle blend is a 8 to 24 px jump on every press. The app's renderer must use the same blend as the engine.
+10. **Round 4c's "carried" switch sits on the shoulder line**, where straight-arm raises end: the front raise gets a 5 to 6 deg upper-back lean, the y-raise too. Better: measure `s` from the RISEN shoulder joint and count clearance (R4) only when head or chest really is between load and shoulder line. Its own small prototype after G10. (Unchanged.)
+11. **Looks that change without anyone asking:** press grip 6 % narrower on the wide bodies and 14 % wider on F00; bar curl grip narrower than the shoulders (0.80 to 0.95); no lockout hold on the press; dumbbell press straight up in the middle; raise shoulders rise 2.7 px instead of 0.9; curl_db on M44 stops at 113 (plate at the chest).
+12. **Still guesses:** the default weights (section 6), the cost weights (today's press weights; still 4 deg, plane 8 deg, lead 6 px written once), head gap 2.0, hold threshold 0.5, "near the scapular plane" = within 20 deg in the row scan.
+13. **Not prototyped:** the fixed-hand arm solve (H7 uses sweeps), a real Arnold press, cross-body lifts, the face-free check on the new tracks, anything rendered.
+14. Solve time doubles for hanging loads (4 to 7 s); the grip scans add about 30 s per bar lift and body as written (cache per body).""")
+
+block('### 10. Builder steps', '| STOP |', """### 10. Builder steps (amended; after round 4c G10 and round 5; one change each; numbers only; tests in `tests/a<N>_*.py` on the 5 bodies; reference = `plan/arm_general/` logs, re-made once after round 5)
+
+| Step | Change | PASS test |
+|---|---|---|
+| A1 | `families.json` `_arm` (the numbers of H1 to H9, each with its why) and `_keys` (the key-position table, with `elbows_level`). `solve.key_point(sk, L, name, gear, grip, x)` and `solve.derived_width(sk, L, lift)` (the three scans of section 5, finer: 2.5 % steps, the row on to the arm's reach, the stopping joint printed). Pure, nothing calls them. | press rack and overhead equal today's route ends within 0.3 px (M04) / 0.8; derived grips equal section 5 within one scan step; the row scan prints the joint that stops the thin bodies; no key point inside a body box except the declared rack contact |
+| A2 | `solve.plan_path(sk, L, lift)` -> `goal_fn(u)` (H2, H3, H6, H8: outline path, swings, shoulder block, head, pull end). Not wired. | press_bar path within 0.5 px (M04) / 1.8 of `press_route` at 41 samples (today's grip passed in); gear to head >= 0.9 on 161 samples, all lifts; curl and raise paths are exact circles (radius spread < 1e-6) |
+| A3 | `rep.arm_cost(g, r)` = H4 in place of `press_cost`; goals carry `s`, the still direction, the plane, the wrist limits (H5, true sideways range -20..30). press_bar only, today's grip and tempo. | `tests/step6.py` passes; press_bar turn / fist / jump within 0.5 / 0.3 / 0.05 of the G-round numbers; every other track byte-equal |
+| A4 | The track becomes a curve: knots as rotations + time law + rep length (T0 to T5); `rep.pose_at(track, t)`; `run_lifts.py` and the page sample it at 24 x rep length. press_bar only. | blended fist within 0.15 px of the path at 400 times; no step over 25 / 27 deg, 0.25 arm, jump 0.6 on a 240-sample run; rise : fall = 1 : 1.6 within 0.01; rep length within 0.03 of section 3 |
+| A5 | Press grip = derived (forearm vertical at the rack), front lean-in aim 0; press_db on A2 to A4; both press lift files cut to section 4. | `step6.py --db` passes; forearm within 2 deg of vertical from the front at the rack; section 7 rows within 0.5; head gap >= 0.9 |
+| A6 | Upright row on the search: one form, end `elbows_level`, derived grip. | elbow within 1 px of shoulder-joint height at the top on M04, M44, F44 and never above; thin bodies: the printed best; elbow over the fist on every body; turn <= 21, limit excess 0, hand within 2 deg of the bar, jump <= 0.6 |
+| A7 | curl_bar (derived grip), front_raise, shrug on the search (still parts, H3 end, second pass for the shoulder rhythm). | curl_bar: elbow at the top >= 125 on all five (or the chest ends it), limit excess 0 on every knot, wrist sideways <= 5; hand within 2 deg of the bar; turn <= 20; gear to thigh >= 1 px, to chest >= 0.5 |
+| A8 | The sweep for free dumbbells (H7): curl_db, hammer, raise. | curl_db turn <= 25 (was 43); forearm twist within 10 deg of the grip value at the top, wrist straight; plates to thigh >= 0 on all 5 bodies; raise inside the speed limits at its own rep length |
+| A9 | Defaults: palm side, weight (`_defaults`, section 6); `solve.lift_weight(sk, lift)` feeds `balance_posture` and T6. All lift files become section 4 (one `upright`). The family blocks, `tempo`, `path_solver` per implement, `wrist_open`, `elbow_wish`, `wishes`, the row variants and the old `FrameSolver` go to `plan/retired/`. | default weights equal the section 6 table to 0.01; `posture_checks` and `leg_checks` listed per lift at the derived grips (the front raise line of risk 10 is expected to fail until `s` is fixed) |
+| A10 | `tests/a10_new_lifts.py`: press_front_db, high_pull, y_raise, defined in the test only. | no crash; limit excess 0, goal moved 0; inside the speed limits at their own rep lengths (y_raise 1.7 to 1.9); high_pull ends at `elbows_level` |
+| A11 | Full numbers run, all lift keys x 5 bodies, arm and posture, at the derived grips. | every AMENDED line of section 7 within 0.5, the other lines re-made and listed; rep lengths listed for all five bodies; total solve under 8 min |
+| A12 | Re-solve M04 (`run_lifts.py`), render side view only, one Blender at a time; rebuild the existing `technique.html`: every lift, side view, M04, one result per lift, no variants, no numbers; each lift plays at its own rep length. | 24 x rep length pngs per lift; the page loads, 9 lifts play, no console errors; open 4 frames (row top, bar curl top, press lockout, raise top) |
+| STOP | The owner judges each lift, and risks 1 to 5. | |""")
+out = head + '\n'.join(L); io.open(fn, 'w', encoding='utf-8', newline='').write(out); print('ok', len(raw), len(out))

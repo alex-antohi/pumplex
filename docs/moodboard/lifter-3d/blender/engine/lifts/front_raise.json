@@ -1,0 +1,4 @@
+{"load_share": {"total": 0.16, "why": "2 x 6 kg (share of the body mass at the hands, both hands together; step L2)"}, "id": "front_raise", "title": "Dumbbell front raise (new)", "family": "arc",
+ "implement": {"type": "dumbbell", "grip": "over"},
+ "arc": {"from": {"plane": 70}, "to": {"plane": 88, "up": -0.09}}, "handle": "bar_axis",
+ "why": {"handle": "front raise: both dumbbells are held on one line in front of the body (a lateral raise is not)", "arc": "top goal 0.06 arm lower than the family: straight in front the fist sits further out, so the same goal would end above the shoulder"}}

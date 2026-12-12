@@ -1,0 +1,11 @@
+{"_about": "realistic working-set load as a share of the body mass, TOTAL for both hands (a dumbbell lift: 2 x each). Typical trained lifter, 8 to 12 reps. today = what families.json _load_share gives.",
+ "press_bar":   {"total": 0.50, "today": 0.35, "note": "40 kg on 80 kg; beginner 0.3, strong 0.75"},
+ "press_db":    {"total": 0.40, "today": 0.30, "note": "2 x 16 kg"},
+ "curl_bar":    {"total": 0.35, "today": 0.35, "note": "28 kg"},
+ "curl_db":     {"total": 0.30, "today": 0.30, "note": "2 x 12 kg"},
+ "hammer":      {"total": 0.30, "today": 0.30, "note": "2 x 12 kg"},
+ "raise":       {"total": 0.16, "today": 0.30, "note": "2 x 6 kg: today's share is twice too heavy for a straight-arm raise"},
+ "front_raise": {"total": 0.16, "today": 0.30, "note": "2 x 6 kg"},
+ "upright_safe":{"total": 0.35, "today": 0.20, "note": "28 kg"},
+ "upright_ref": {"total": 0.35, "today": 0.20, "note": "28 kg"},
+ "shrug":       {"total": 1.00, "today": 0.35, "note": "80 kg; the heaviest lift of the set"}}

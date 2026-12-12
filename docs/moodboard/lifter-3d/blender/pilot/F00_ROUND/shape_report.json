@@ -1,0 +1,1297 @@
+{
+ "body": "F00",
+ "variant": "ROUND",
+ "frame": "world X right, Y back (face -Y), Z up, art px, incl. the +16 length lift; cell row r spans world Z -(r) - 1 + 16 .. -(r) + 16",
+ "parts": {
+  "blade_L": {
+   "box": {
+    "x": [
+     -11.0,
+     0.0
+    ],
+    "y": [
+     1.0,
+     8.0
+    ],
+    "z": [
+     -48.0,
+     -42.0
+    ]
+   },
+   "voxels": 182,
+   "faces": 298
+  },
+  "blade_R": {
+   "box": {
+    "x": [
+     0.0,
+     11.0
+    ],
+    "y": [
+     1.0,
+     8.0
+    ],
+    "z": [
+     -48.0,
+     -42.0
+    ]
+   },
+   "voxels": 182,
+   "faces": 298
+  },
+  "fore_L": {
+   "box": {
+    "x": [
+     -22.0,
+     -14.0
+    ],
+    "y": [
+     -3.0,
+     3.0
+    ],
+    "z": [
+     -85.0,
+     -60.0
+    ]
+   },
+   "voxels": 801,
+   "faces": 710
+  },
+  "fore_R": {
+   "box": {
+    "x": [
+     14.0,
+     22.0
+    ],
+    "y": [
+     -3.0,
+     3.0
+    ],
+    "z": [
+     -85.0,
+     -60.0
+    ]
+   },
+   "voxels": 801,
+   "faces": 710
+  },
+  "hand_L": {
+   "box": {
+    "x": [
+     -22.0,
+     -14.0
+    ],
+    "y": [
+     -4.0,
+     3.0
+    ],
+    "z": [
+     -91.0,
+     -79.0
+    ]
+   },
+   "voxels": 364,
+   "faces": 390
+  },
+  "hand_R": {
+   "box": {
+    "x": [
+     14.0,
+     22.0
+    ],
+    "y": [
+     -4.0,
+     3.0
+    ],
+    "z": [
+     -91.0,
+     -79.0
+    ]
+   },
+   "voxels": 364,
+   "faces": 390
+  },
+  "M04_head": {
+   "box": {
+    "x": [
+     -9.0,
+     9.0
+    ],
+    "y": [
+     -11.0,
+     9.0
+    ],
+    "z": [
+     -34.0,
+     -7.0
+    ]
+   },
+   "voxels": 6005,
+   "faces": 2388
+  },
+  "shin_L": {
+   "box": {
+    "x": [
+     -17.0,
+     -2.0
+    ],
+    "y": [
+     -7.0,
+     8.0
+    ],
+    "z": [
+     -128.0,
+     -99.0
+    ]
+   },
+   "voxels": 3454,
+   "faces": 1730
+  },
+  "shin_R": {
+   "box": {
+    "x": [
+     2.0,
+     17.0
+    ],
+    "y": [
+     -7.0,
+     8.0
+    ],
+    "z": [
+     -128.0,
+     -99.0
+    ]
+   },
+   "voxels": 3454,
+   "faces": 1730
+  },
+  "shoe_L": {
+   "box": {
+    "x": [
+     -17.0,
+     -2.0
+    ],
+    "y": [
+     -20.0,
+     9.0
+    ],
+    "z": [
+     -142.0,
+     -121.0
+    ]
+   },
+   "voxels": 6228,
+   "faces": 2362
+  },
+  "shoe_R": {
+   "box": {
+    "x": [
+     2.0,
+     17.0
+    ],
+    "y": [
+     -20.0,
+     9.0
+    ],
+    "z": [
+     -142.0,
+     -121.0
+    ]
+   },
+   "voxels": 6228,
+   "faces": 2362
+  },
+  "shorts": {
+   "box": {
+    "x": [
+     -18.0,
+     18.0
+    ],
+    "y": [
+     -8.0,
+     12.0
+    ],
+    "z": [
+     -84.0,
+     -68.0
+    ]
+   },
+   "voxels": 6982,
+   "faces": 2826
+  },
+  "shoulder_L": {
+   "box": {
+    "x": [
+     -22.0,
+     -14.0
+    ],
+    "y": [
+     -3.0,
+     3.0
+    ],
+    "z": [
+     -42.0,
+     -34.0
+    ]
+   },
+   "voxels": 328,
+   "faces": 306
+  },
+  "shoulder_R": {
+   "box": {
+    "x": [
+     14.0,
+     22.0
+    ],
+    "y": [
+     -3.0,
+     3.0
+    ],
+    "z": [
+     -42.0,
+     -34.0
+    ]
+   },
+   "voxels": 328,
+   "faces": 306
+  },
+  "thigh_L": {
+   "box": {
+    "x": [
+     -18.0,
+     -1.0
+    ],
+    "y": [
+     -7.0,
+     8.0
+    ],
+    "z": [
+     -110.0,
+     -81.0
+    ]
+   },
+   "voxels": 4606,
+   "faces": 2028
+  },
+  "thigh_R": {
+   "box": {
+    "x": [
+     1.0,
+     18.0
+    ],
+    "y": [
+     -7.0,
+     8.0
+    ],
+    "z": [
+     -110.0,
+     -81.0
+    ]
+   },
+   "voxels": 4606,
+   "faces": 2028
+  },
+  "torso_belly": {
+   "box": {
+    "x": [
+     -14.0,
+     14.0
+    ],
+    "y": [
+     -10.0,
+     8.0
+    ],
+    "z": [
+     -73.0,
+     -43.0
+    ]
+   },
+   "voxels": 10960,
+   "faces": 3890
+  },
+  "torso_chest": {
+   "box": {
+    "x": [
+     -14.0,
+     14.0
+    ],
+    "y": [
+     -12.0,
+     7.0
+    ],
+    "z": [
+     -48.0,
+     -33.0
+    ]
+   },
+   "voxels": 4428,
+   "faces": 2370
+  },
+  "trap_L": {
+   "box": {
+    "x": [
+     -14.0,
+     -5.0
+    ],
+    "y": [
+     -9.0,
+     6.0
+    ],
+    "z": [
+     -37.0,
+     -33.0
+    ]
+   },
+   "voxels": 323,
+   "faces": 396
+  },
+  "trap_R": {
+   "box": {
+    "x": [
+     5.0,
+     14.0
+    ],
+    "y": [
+     -9.0,
+     6.0
+    ],
+    "z": [
+     -37.0,
+     -33.0
+    ]
+   },
+   "voxels": 323,
+   "faces": 396
+  },
+  "upper_L": {
+   "box": {
+    "x": [
+     -22.0,
+     -14.0
+    ],
+    "y": [
+     -3.0,
+     3.0
+    ],
+    "z": [
+     -66.0,
+     -36.0
+    ]
+   },
+   "voxels": 984,
+   "faces": 840
+  },
+  "upper_R": {
+   "box": {
+    "x": [
+     14.0,
+     22.0
+    ],
+    "y": [
+     -3.0,
+     3.0
+    ],
+    "z": [
+     -66.0,
+     -36.0
+    ]
+   },
+   "voxels": 984,
+   "faces": 840
+  }
+ },
+ "depth_rows": {
+  "48": {
+   "torso_chest": {
+    "front": 3.0,
+    "back": 2.0
+   }
+  },
+  "49": {
+   "torso_chest": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "50": {
+   "torso_chest": {
+    "front": 8.0,
+    "back": 7.0
+   }
+  },
+  "51": {
+   "torso_chest": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "52": {
+   "torso_chest": {
+    "front": 10.0,
+    "back": 7.0
+   }
+  },
+  "53": {
+   "torso_chest": {
+    "front": 10.0,
+    "back": 7.0
+   }
+  },
+  "54": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 7.0
+   }
+  },
+  "55": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 7.0
+   }
+  },
+  "56": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 7.0
+   }
+  },
+  "57": {
+   "torso_chest": {
+    "front": 12.0,
+    "back": 7.0
+   }
+  },
+  "58": {
+   "torso_chest": {
+    "front": 12.0,
+    "back": 4.0
+   },
+   "torso_belly": {
+    "front": 9.0,
+    "back": 6.0
+   }
+  },
+  "59": {
+   "torso_chest": {
+    "front": 12.0,
+    "back": 4.0
+   },
+   "torso_belly": {
+    "front": 9.0,
+    "back": 6.0
+   }
+  },
+  "60": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 4.0
+   },
+   "torso_belly": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "61": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 5.0
+   },
+   "torso_belly": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "62": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 5.0
+   },
+   "torso_belly": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "63": {
+   "torso_chest": {
+    "front": 11.0,
+    "back": 5.0
+   },
+   "torso_belly": {
+    "front": 10.0,
+    "back": 8.0
+   }
+  },
+  "64": {
+   "torso_belly": {
+    "front": 10.0,
+    "back": 8.0
+   }
+  },
+  "65": {
+   "torso_belly": {
+    "front": 10.0,
+    "back": 8.0
+   }
+  },
+  "66": {
+   "torso_belly": {
+    "front": 10.0,
+    "back": 8.0
+   }
+  },
+  "67": {
+   "torso_belly": {
+    "front": 10.0,
+    "back": 8.0
+   }
+  },
+  "68": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 8.0
+   }
+  },
+  "69": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 8.0
+   }
+  },
+  "70": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 8.0
+   }
+  },
+  "71": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "72": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 7.0
+   }
+  },
+  "73": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 7.0
+   }
+  },
+  "74": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 6.0
+   }
+  },
+  "75": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 6.0
+   }
+  },
+  "76": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 6.0
+   }
+  },
+  "77": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 6.0
+   }
+  },
+  "78": {
+   "torso_belly": {
+    "front": 8.0,
+    "back": 6.0
+   }
+  },
+  "79": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "80": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "81": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 8.0
+   }
+  },
+  "82": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 8.0
+   }
+  },
+  "83": {
+   "torso_belly": {
+    "front": 9.0,
+    "back": 8.0
+   },
+   "shorts": {
+    "front": 7.0,
+    "back": 8.0
+   }
+  },
+  "84": {
+   "torso_belly": {
+    "front": 7.0,
+    "back": 7.0
+   },
+   "shorts": {
+    "front": 8.0,
+    "back": 9.0
+   }
+  },
+  "85": {
+   "torso_belly": {
+    "front": 7.0,
+    "back": 7.0
+   },
+   "shorts": {
+    "front": 8.0,
+    "back": 9.0
+   }
+  },
+  "86": {
+   "torso_belly": {
+    "front": 7.0,
+    "back": 7.0
+   },
+   "shorts": {
+    "front": 8.0,
+    "back": 10.0
+   }
+  },
+  "87": {
+   "torso_belly": {
+    "front": 7.0,
+    "back": 7.0
+   },
+   "shorts": {
+    "front": 8.0,
+    "back": 10.0
+   }
+  },
+  "88": {
+   "torso_belly": {
+    "front": 7.0,
+    "back": 7.0
+   },
+   "shorts": {
+    "front": 8.0,
+    "back": 11.0
+   }
+  },
+  "89": {
+   "shorts": {
+    "front": 7.0,
+    "back": 11.0
+   }
+  },
+  "90": {
+   "shorts": {
+    "front": 7.0,
+    "back": 12.0
+   }
+  },
+  "91": {
+   "shorts": {
+    "front": 7.0,
+    "back": 12.0
+   }
+  },
+  "92": {
+   "shorts": {
+    "front": 7.0,
+    "back": 12.0
+   }
+  },
+  "93": {
+   "shorts": {
+    "front": 7.0,
+    "back": 12.0
+   }
+  },
+  "94": {
+   "shorts": {
+    "front": 7.0,
+    "back": 10.0
+   }
+  },
+  "95": {
+   "shorts": {
+    "front": 7.0,
+    "back": 9.0
+   }
+  },
+  "96": {
+   "shorts": {
+    "front": 7.0,
+    "back": 8.0
+   },
+   "thigh_L": {
+    "front": 3.0,
+    "back": 4.0
+   }
+  },
+  "97": {
+   "shorts": {
+    "front": 7.0,
+    "back": 8.0
+   },
+   "thigh_L": {
+    "front": 5.0,
+    "back": 6.0
+   }
+  },
+  "98": {
+   "shorts": {
+    "front": 7.0,
+    "back": 8.0
+   },
+   "thigh_L": {
+    "front": 6.0,
+    "back": 7.0
+   }
+  },
+  "99": {
+   "shorts": {
+    "front": 7.0,
+    "back": 8.0
+   },
+   "thigh_L": {
+    "front": 6.0,
+    "back": 7.0
+   }
+  },
+  "100": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 8.0
+   }
+  },
+  "101": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 8.0
+   }
+  },
+  "102": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 8.0
+   }
+  },
+  "103": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 8.0
+   }
+  },
+  "104": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "105": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "106": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "107": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "108": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "109": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "110": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "111": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "112": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "113": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "114": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 6.0
+   },
+   "shin_L": {
+    "front": 3.0,
+    "back": 3.0
+   }
+  },
+  "115": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 6.0
+   },
+   "shin_L": {
+    "front": 5.0,
+    "back": 4.0
+   }
+  },
+  "116": {
+   "thigh_L": {
+    "front": 6.0,
+    "back": 6.0
+   },
+   "shin_L": {
+    "front": 5.0,
+    "back": 5.0
+   }
+  },
+  "117": {
+   "thigh_L": {
+    "front": 6.0,
+    "back": 6.0
+   },
+   "shin_L": {
+    "front": 6.0,
+    "back": 5.0
+   }
+  },
+  "118": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 6.0
+   },
+   "shin_L": {
+    "front": 7.0,
+    "back": 5.0
+   }
+  },
+  "119": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 6.0
+   },
+   "shin_L": {
+    "front": 7.0,
+    "back": 5.0
+   }
+  },
+  "120": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 5.0
+   },
+   "shin_L": {
+    "front": 7.0,
+    "back": 6.0
+   }
+  },
+  "121": {
+   "thigh_L": {
+    "front": 7.0,
+    "back": 5.0
+   },
+   "shin_L": {
+    "front": 7.0,
+    "back": 6.0
+   }
+  },
+  "122": {
+   "thigh_L": {
+    "front": 6.0,
+    "back": 5.0
+   },
+   "shin_L": {
+    "front": 7.0,
+    "back": 6.0
+   }
+  },
+  "123": {
+   "thigh_L": {
+    "front": 6.0,
+    "back": 5.0
+   },
+   "shin_L": {
+    "front": 7.0,
+    "back": 7.0
+   }
+  },
+  "124": {
+   "thigh_L": {
+    "front": 5.0,
+    "back": 4.0
+   },
+   "shin_L": {
+    "front": 6.0,
+    "back": 7.0
+   }
+  },
+  "125": {
+   "thigh_L": {
+    "front": 4.0,
+    "back": 3.0
+   },
+   "shin_L": {
+    "front": 6.0,
+    "back": 7.0
+   }
+  },
+  "126": {
+   "shin_L": {
+    "front": 6.0,
+    "back": 7.0
+   }
+  },
+  "127": {
+   "shin_L": {
+    "front": 6.0,
+    "back": 8.0
+   }
+  },
+  "128": {
+   "shin_L": {
+    "front": 6.0,
+    "back": 8.0
+   }
+  },
+  "129": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 8.0
+   }
+  },
+  "130": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 8.0
+   }
+  },
+  "131": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 8.0
+   }
+  },
+  "132": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 8.0
+   }
+  },
+  "133": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 7.0
+   }
+  },
+  "134": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 7.0
+   }
+  },
+  "135": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 7.0
+   }
+  },
+  "136": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 6.0
+   },
+   "shoe_L": {
+    "front": 5.0,
+    "back": 5.0
+   }
+  },
+  "137": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 6.0
+   },
+   "shoe_L": {
+    "front": 5.0,
+    "back": 5.0
+   }
+  },
+  "138": {
+   "shin_L": {
+    "front": 5.0,
+    "back": 5.0
+   },
+   "shoe_L": {
+    "front": 7.0,
+    "back": 6.0
+   }
+  },
+  "139": {
+   "shin_L": {
+    "front": 4.0,
+    "back": 5.0
+   },
+   "shoe_L": {
+    "front": 9.0,
+    "back": 7.0
+   }
+  },
+  "140": {
+   "shin_L": {
+    "front": 4.0,
+    "back": 4.0
+   },
+   "shoe_L": {
+    "front": 12.0,
+    "back": 8.0
+   }
+  },
+  "141": {
+   "shin_L": {
+    "front": 4.0,
+    "back": 4.0
+   },
+   "shoe_L": {
+    "front": 14.0,
+    "back": 8.0
+   }
+  },
+  "142": {
+   "shin_L": {
+    "front": 3.0,
+    "back": 3.0
+   },
+   "shoe_L": {
+    "front": 16.0,
+    "back": 8.0
+   }
+  },
+  "143": {
+   "shin_L": {
+    "front": 1.0,
+    "back": 1.0
+   },
+   "shoe_L": {
+    "front": 18.0,
+    "back": 8.0
+   }
+  },
+  "144": {
+   "shoe_L": {
+    "front": 19.0,
+    "back": 8.0
+   }
+  },
+  "145": {
+   "shoe_L": {
+    "front": 19.0,
+    "back": 8.0
+   }
+  },
+  "146": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "147": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "148": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "149": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "150": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "151": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "152": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 8.0
+   }
+  },
+  "153": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 9.0
+   }
+  },
+  "154": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 9.0
+   }
+  },
+  "155": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 9.0
+   }
+  },
+  "156": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 9.0
+   }
+  },
+  "157": {
+   "shoe_L": {
+    "front": 20.0,
+    "back": 9.0
+   }
+  }
+ },
+ "toe": {
+  "front_Y": -20.0,
+  "tip_Z": -142.0,
+  "heel_Y": 9.0
+ },
+ "joints": {
+  "fore_L": [
+   -18.0,
+   0.0,
+   -63.0
+  ],
+  "fore_R": [
+   18.0,
+   0.0,
+   -63.0
+  ],
+  "hand_L": [
+   -18.0,
+   0.0,
+   -82.0
+  ],
+  "hand_R": [
+   18.0,
+   0.0,
+   -82.0
+  ],
+  "hip_L": [
+   -9.466,
+   0.0,
+   -85.5
+  ],
+  "hip_R": [
+   9.466,
+   0.0,
+   -85.5
+  ],
+  "j_arms": [
+   0.0,
+   0.0,
+   -39.5
+  ],
+  "j_belt": [
+   0.0,
+   3.0,
+   -67.5
+  ],
+  "j_chest": [
+   0.0,
+   3.0,
+   -48.0
+  ],
+  "j_hips": [
+   0.0,
+   0.0,
+   -85.5
+  ],
+  "shin_L": [
+   -10.052,
+   0.0,
+   -104.5
+  ],
+  "shin_R": [
+   10.052,
+   0.0,
+   -104.5
+  ],
+  "shoe_L": [
+   -9.122,
+   0.0,
+   -123.5
+  ],
+  "shoe_R": [
+   9.122,
+   0.0,
+   -123.5
+  ],
+  "shoulder_L": [
+   -18.0,
+   0.0,
+   -39.0
+  ],
+  "shoulder_R": [
+   18.0,
+   0.0,
+   -39.0
+  ]
+ },
+ "belly_front_depth_row60": 9.0
+}

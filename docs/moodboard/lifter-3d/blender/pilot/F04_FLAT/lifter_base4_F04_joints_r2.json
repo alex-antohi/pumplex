@@ -1,0 +1,181 @@
+{
+ "about": "Body F04. lifter_base4.blend = lifter_base3.blend + two TRAP parts and two shoulder-BLADE parts (blade_L, blade_R, the back shell of the chest) (trap_L, trap_R) cut out of the top of torso_chest (parent j_chest, like the chest). Body F04. lifter_base3.blend: L16 legs variant C (gap, hips 12.5 each side) + torso split B25 (chest + belly, hidden neck) + arms U4_F2, lightdetail parts. World [X, Y, Z] incl. the +16 length lift; face looks to -Y. Tree: M04_torso (turntable, empty) > legs, j_hips > shorts, j_belt > torso_belly, j_chest > torso_chest, head, j_arms > arms_root > shoulder > upper > fore > hand. Spine joints j_belt, j_chest are LOCKED (rotation 0) by default; limits below in degrees (split_poses.py). Traps: see traps/TRAPS.md (skinned between the chest and the shoulder block).",
+ "joint_world": {
+  "j_hips": [
+   0.0,
+   0.0,
+   -85.5
+  ],
+  "j_belt": [
+   0.0,
+   3.0,
+   -67.5
+  ],
+  "j_chest": [
+   0.0,
+   3.0,
+   -51.0
+  ],
+  "j_arms": [
+   0.0,
+   0.0,
+   -42.5
+  ],
+  "shoulder_L": [
+   -27.5,
+   0.0,
+   -42.0
+  ],
+  "fore_L": [
+   -27.5,
+   0.0,
+   -63.0
+  ],
+  "hand_L": [
+   -28.0,
+   0.0,
+   -82.0
+  ],
+  "knee_L": [
+   -13.2583,
+   0.0,
+   -104.5
+  ],
+  "ankle_L": [
+   -12.0,
+   0.0,
+   -123.5
+  ],
+  "toe_L": [
+   -12.0,
+   -20.5,
+   -141.0
+  ],
+  "hip_R": [
+   12.4656,
+   0.0,
+   -85.5
+  ],
+  "knee_R": [
+   13.2583,
+   0.0,
+   -104.5
+  ],
+  "ankle_R": [
+   12.0,
+   0.0,
+   -123.5
+  ],
+  "toe_R": [
+   12.0,
+   -20.5,
+   -141.0
+  ],
+  "shin_L": [
+   -13.2583,
+   0.0,
+   -104.5
+  ],
+  "hip_L": [
+   -12.4656,
+   0.0,
+   -85.5
+  ]
+ },
+ "limits_deg": {
+  "chest": {
+   "fwd": 35,
+   "back": 15,
+   "side": 15,
+   "twist": 25
+  },
+  "belt": {
+   "fwd": 25,
+   "back": 10,
+   "side": 12,
+   "twist": 10
+  }
+ },
+ "spine_pivot_y": 3.0,
+ "landmarks_z": {
+  "elbow": -63.0,
+  "wrist": -82.0,
+  "fingertips": -91.0,
+  "mid_thigh_canon": -91.0,
+  "crotch_canon": -78.0,
+  "knee": -104.5,
+  "ankle": -123.5,
+  "sole": -142.0,
+  "hip": -85.5
+ },
+ "traps": {
+  "objects": [
+   "trap_L",
+   "trap_R"
+  ],
+  "parent": "j_chest",
+  "bones": [
+   "chest (fk part \"chest\")",
+   "shoulder cap (fk part \"shoulder_cap_<side>\")"
+  ],
+  "params_xn_xs_zb_zt": {
+   "L": [
+    -6,
+    -20,
+    -40.0,
+    -33.0
+   ],
+   "R": [
+    6,
+    20,
+    -40.0,
+    -33.0
+   ]
+  },
+  "bunch_px_at_elevation_6": 1.5,
+  "lattice": {
+   "L_x": [
+    1,
+    14
+   ],
+   "R_x": [
+    27,
+    40
+   ],
+   "rows": [
+    2,
+    8
+   ]
+  },
+  "code": "traps/trap_fk.py"
+ },
+ "blades": {
+  "objects": [
+   "blade_L",
+   "blade_R"
+  ],
+  "parent": "j_chest",
+  "attributes": [
+   "blade_w",
+   "blade_g"
+  ],
+  "lattice": {
+   "L_x": [
+    6,
+    20
+   ],
+   "R_x": [
+    21,
+    35
+   ],
+   "rows": [
+    11,
+    21
+   ],
+   "depth": 3
+  },
+  "code": "traps/trap_fk.py (blade_bone, blade_deform)",
+  "medial_px_per_unit": 1.0,
+  "crease_px": 2.5
+ }
+}

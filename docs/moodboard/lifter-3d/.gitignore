@@ -1,0 +1,20 @@
+# Lean commit: engine, scripts, data, final base models and current pages.
+# Test blends, old frame sets, logs and scratch stay local.
+*.blend
+*.blend1
+!blender/lifter_base3.blend
+!blender/lifter_base4.blend
+__pycache__/
+*.bak
+*.npy
+blender/frames*/
+blender/snap_lightdetail/
+blender/legs2/frames_*/
+blender/shoulders/turn_*/
+blender/engine/logs/
+blender/engine/logs_run_all.txt
+blender/engine/lifts_flat/
+blender/engine/live/out/
+blender/engine/live/ref_seed/
+blender/engine/live/_*
+blender/engine/plan/diag_thin/*.txt

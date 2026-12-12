@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lifter moves: open questions</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; background: #1c1530; color: #eee; margin: 0; padding: 24px; max-width: 860px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.note { color: #b9b0d0; margin: 0 0 20px; }
+  .q { background: #2a2045; border-radius: 8px; padding: 14px 16px; margin: 0 0 14px; }
+  .q h2 { font-size: 16px; margin: 0 0 4px; }
+  .q .why { color: #b9b0d0; font-size: 13px; margin: 0 0 10px; }
+  .q label { display: block; padding: 4px 0; cursor: pointer; }
+  .q label small { color: #b9b0d0; }
+  textarea { width: 100%; box-sizing: border-box; background: #1c1530; color: #eee; border: 1px solid #4a3d70; border-radius: 4px; padding: 6px; margin-top: 8px; min-height: 34px; font: inherit; }
+  a { color: #7fe0ff; }
+  .bar { position: sticky; bottom: 0; background: #1c1530; padding: 12px 0; display: flex; gap: 10px; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 0; background: #c8ff3c; color: #1c1530; font-weight: 700; cursor: pointer; }
+  #status { color: #b9b0d0; }
+  .done { color: #c8ff3c; }
+</style>
+</head>
+<body>
+<h1>Lifter moves: open questions</h1>
+<p class="note">Look at the moves on <a href="moves.html" target="_blank">moves.html</a> (switches for every variant), then pick here. Answers save in this browser. When done, press <b>Copy answers</b> and paste them in the chat. The curl is approved, the flex is skipped for now.</p>
+<div id="qs"></div>
+<div class="bar"><button id="copy">Copy answers</button><span id="status"></span></div>
+<script>
+const Q = [
+  { id: 'press-reach', t: 'Press: how high does the bar go?', why: 'The boxy arms are short, so the arm must stretch to get the bar over the head. Switch "Press reach" on moves.html.', o: [
+    ['P1', 'P1: arm stretches 6 px at most, the bar ends behind the top of the head'],
+    ['P2', 'P2: arm stretches until the bar is above the head (M04: 13 px, a third longer)'],
+    ['P3', 'P3: narrower grip (only about 1 row better than P1)']] },
+  { id: 'press-elbow', t: 'Press: the elbow when the bar is at the shoulders', why: 'The upper arm peeked out past the forearm and made a square elbow. Switch "elbow" on the press.', o: [
+    ['plan', 'as now (square)'], ['rounded', 'rounded: the corner cut at an angle'], ['tucked', 'tucked: the forearm covers the end of the upper arm']] },
+  { id: 'press-db', t: 'Press with dumbbells: should Standing Dumbbell Press play the press too?', why: 'Same arms, the app draws two dumbbells instead of the bar. Switch "Press gear" to see it.', o: [
+    ['yes', 'yes, add Standing Dumbbell Press'], ['no', 'no, only Barbell Shoulder Press']] },
+  { id: 'raise-height', t: 'Lateral raise: how high do the arms go?', why: 'Switch "height" on the lateral raise.', o: [
+    ['70', '70 degrees (below the shoulder)'], ['84', '84 degrees (just under the shoulder, the plan)'], ['90', '90 degrees (level with the shoulder)']] },
+  { id: 'raise-z', t: 'Lateral raise: arm in front of the body or behind it?', why: 'Your idea: the arm comes out from behind the torso. Switch "arm" on the lateral raise.', o: [
+    ['front', 'arm in front (the plan, with the shoulder cap)'], ['behind', 'arm behind the body (no cap needed)']] },
+  { id: 'raise-room', t: 'Lateral raise: the dumbbells reach up to 28 px past the frame on wide bodies', why: 'Stepping aside does not really help, because the raise goes out on both sides.', o: [
+    ['bigger', 'make the lifter area wider for this move'], ['smaller', 'draw the lifter a little smaller during the raise'], ['clip', 'let the dumbbells go past the edge (they may be cut off)']] },
+  { id: 'curl-cards', t: 'Curl: which cards play it?', why: 'Now: Barbell Curl (bar) and Dumbbell Biceps Curl (dumbbells).', o: [
+    ['only2', 'only those two'], ['close', 'also the close ones: reverse, EZ-bar, close and wide grip, hammer, reverse dumbbell']] },
+  { id: 'cap', t: 'Shoulder with an outfit: when the arm lifts, the shoulder shows bare skin over the top', why: 'Until the outfit step (N4) gives the outfits sleeves on moving arms. Pick an outfit on moves.html and switch "shoulder cap".', o: [
+    ['ok', 'fine until N4'], ['sleeves', 'sleeves must come before the moves go to all 50 bodies']] },
+];
+const KEY = 'pumplex-moves-questions';
+const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+const root = document.getElementById('qs');
+for (const q of Q) {
+  const d = document.createElement('div'); d.className = 'q';
+  d.innerHTML = `<h2>${q.t}</h2><div class="why">${q.why}</div>` +
+    q.o.map(([v, l]) => `<label><input type="radio" name="${q.id}" value="${v}"${saved[q.id] === v ? ' checked' : ''}> ${l}</label>`).join('') +
+    `<textarea placeholder="note (optional)" data-note="${q.id}">${saved[q.id + ':note'] || ''}</textarea>`;
+  root.appendChild(d);
+}
+const save = () => {
+  const a = {};
+  for (const q of Q) { const r = document.querySelector(`input[name="${q.id}"]:checked`); if (r) a[q.id] = r.value; const n = document.querySelector(`[data-note="${q.id}"]`).value.trim(); if (n) a[q.id + ':note'] = n; }
+  localStorage.setItem(KEY, JSON.stringify(a));
+  const n = Q.filter((q) => a[q.id]).length;
+  document.getElementById('status').innerHTML = `<span class="${n === Q.length ? 'done' : ''}">${n} of ${Q.length} answered</span>`;
+  return a;
+};
+root.addEventListener('input', save); save();
+document.getElementById('copy').onclick = async () => {
+  const a = save();
+  const text = Q.map((q) => `${q.t}: ${a[q.id] ? q.o.find((o) => o[0] === a[q.id])[1] : '(no answer)'}${a[q.id + ':note'] ? ' / note: ' + a[q.id + ':note'] : ''}`).join('\n');
+  try { await navigator.clipboard.writeText(text); document.getElementById('status').textContent = 'Copied. Paste it in the chat.'; }
+  catch { prompt('Copy this:', text); }
+};
+</script>
+</body>
+</html>

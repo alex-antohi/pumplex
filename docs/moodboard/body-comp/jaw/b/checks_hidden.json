@@ -1,0 +1,6482 @@
+{
+ "run": {
+  "src": "new",
+  "bodies": 50,
+  "total": 50,
+  "deterministic": true
+ },
+ "forecast": {},
+ "bodies": {
+  "M00": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 46,
+    "jawPx": 14,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 36,
+    "inner84": 34
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 37,
+    "thighLeft": 37,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -13,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 8,
+     "elbow": 8,
+     "wrist": 6,
+     "hand": 8
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 8,
+    "pivotRow": 39,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 37,
+    "shortsEdgeBefore": 37,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 0,
+    "waistDrop": 0,
+    "waistDropRow": 0,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 32.5,
+    "pivotOuter": 28,
+    "pivotInner": 37,
+    "notchFill": []
+   }
+  },
+  "M01": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 47,
+    "jawPx": 14,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 34,
+    "inner84": 32
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 35,
+    "thighLeft": 35,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -16,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 11,
+     "elbow": 11,
+     "wrist": 8,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 0,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 11,
+    "pivotRow": 40,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 35,
+    "shortsEdgeBefore": 35,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 0,
+    "waistDrop": 0,
+    "waistDropRow": 0,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 29,
+    "pivotOuter": 23,
+    "pivotInner": 35,
+    "notchFill": []
+   }
+  },
+  "M02": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 62,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 28,
+    "inner84": 27
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 33,
+    "thighLeft": 34,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -18,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 12,
+     "wrist": 9,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 31,
+    "widestGap": 5,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 34,
+    "shortsEdgeBefore": 33,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 71,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 25.5,
+    "pivotOuter": 18,
+    "pivotInner": 33,
+    "notchFill": []
+   }
+  },
+  "M03": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 79,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 24,
+    "inner84": 23
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 32,
+    "thighLeft": 32,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 6,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -22,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 16,
+     "elbow": 14,
+     "wrist": 11,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 39,
+    "widestGap": 8,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 16,
+    "pivotRow": 42,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 32,
+    "shortsEdgeBefore": 32,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 20.5,
+    "pivotOuter": 12,
+    "pivotInner": 29,
+    "notchFill": [
+     [
+      "fore",
+      12,
+      60
+     ],
+     [
+      "fore",
+      12,
+      59
+     ],
+     [
+      "upper",
+      12,
+      58
+     ],
+     [
+      "hand",
+      26,
+      78
+     ],
+     [
+      "hand",
+      26,
+      77
+     ],
+     [
+      "hand",
+      26,
+      76
+     ]
+    ]
+   }
+  },
+  "M04": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 82,
+    "jawPx": 9,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 22,
+    "inner84": 21
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 30,
+    "thighLeft": 31,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -24,
+    "upTipRow": 3
+   },
+   "N8": {
+    "widths": {
+     "top": 19,
+     "elbow": 17,
+     "wrist": 12,
+     "hand": 13
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 39,
+    "widestGap": 9,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 19,
+    "pivotRow": 44,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 31,
+    "shortsEdgeBefore": 30,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 11,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 17,
+    "pivotOuter": 7,
+    "pivotInner": 27,
+    "notchFill": []
+   }
+  },
+  "M10": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 46,
+    "jawPx": 14,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 33,
+    "inner84": 31
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 34,
+    "thighLeft": 34,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -17,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 9,
+     "elbow": 9,
+     "wrist": 7,
+     "hand": 9
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 9,
+    "pivotRow": 39,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 34,
+    "shortsEdgeBefore": 34,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 0,
+    "waistDrop": 0,
+    "waistDropRow": 0,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 29,
+    "pivotOuter": 24,
+    "pivotInner": 34,
+    "notchFill": []
+   }
+  },
+  "M11": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 45,
+    "jawPx": 14,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 32,
+    "inner84": 31
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 32,
+    "thighLeft": 32,
+    "hem": 1,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 1,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -18,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 12,
+     "wrist": 9,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 0,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 1
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 1,
+    "hemAuto": 1,
+    "lastShorts": 83,
+    "thighEdge": 32,
+    "shortsEdgeBefore": 33,
+    "hemRows": 10,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 79,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 26.5,
+    "pivotOuter": 20,
+    "pivotInner": 33,
+    "notchFill": [
+     [
+      "hand",
+      33,
+      84
+     ]
+    ]
+   }
+  },
+  "M12": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 62,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 25,
+    "inner84": 24
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 30,
+    "thighLeft": 31,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 7,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -21,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 13,
+     "wrist": 9,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 28,
+    "widestGap": 5,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 31,
+    "shortsEdgeBefore": 30,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 4,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 22.5,
+    "pivotOuter": 15,
+    "pivotInner": 30,
+    "notchFill": [
+     [
+      "fore",
+      14,
+      63
+     ],
+     [
+      "fore",
+      14,
+      62
+     ],
+     [
+      "fore",
+      14,
+      61
+     ],
+     [
+      "fore",
+      15,
+      75
+     ],
+     [
+      "fore",
+      15,
+      69
+     ],
+     [
+      "fore",
+      15,
+      68
+     ],
+     [
+      "fore",
+      15,
+      67
+     ]
+    ]
+   }
+  },
+  "M13": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 75,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 23,
+    "inner84": 22
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 29,
+    "thighLeft": 29,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -23,
+    "upTipRow": 1
+   },
+   "N8": {
+    "widths": {
+     "top": 17,
+     "elbow": 15,
+     "wrist": 11,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 34,
+    "widestGap": 6,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 17,
+    "pivotRow": 43,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 29,
+    "shortsEdgeBefore": 29,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 19,
+    "pivotOuter": 10,
+    "pivotInner": 28,
+    "notchFill": []
+   }
+  },
+  "M14": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 82,
+    "jawPx": 9,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 21,
+    "inner84": 20
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 27,
+    "thighLeft": 28,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -25,
+    "upTipRow": 3
+   },
+   "N8": {
+    "widths": {
+     "top": 19,
+     "elbow": 17,
+     "wrist": 12,
+     "hand": 13
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 37,
+    "widestGap": 7,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 19,
+    "pivotRow": 44,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 28,
+    "shortsEdgeBefore": 27,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 11,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 16,
+    "pivotOuter": 6,
+    "pivotInner": 26,
+    "notchFill": []
+   }
+  },
+  "M20": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 44,
+    "jawPx": 14,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 30,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 31,
+    "thighLeft": 31,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -19,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 10,
+     "elbow": 10,
+     "wrist": 8,
+     "hand": 9
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 10,
+    "pivotRow": 39,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 31,
+    "shortsEdgeBefore": 31,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 26.5,
+    "pivotOuter": 21,
+    "pivotInner": 32,
+    "notchFill": []
+   }
+  },
+  "M21": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 61,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 28,
+    "inner84": 26
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 29,
+    "thighLeft": 29,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -21,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 12,
+     "wrist": 10,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 29,
+    "shortsEdgeBefore": 29,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 23.5,
+    "pivotOuter": 17,
+    "pivotInner": 30,
+    "notchFill": []
+   }
+  },
+  "M22": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 60,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 24,
+    "inner84": 23
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 27,
+    "thighLeft": 28,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -22,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 14,
+     "wrist": 11,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 1,
+    "widestGap": 1,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 28,
+    "shortsEdgeBefore": 27,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 2,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 21,
+    "pivotOuter": 13,
+    "pivotInner": 29,
+    "notchFill": []
+   }
+  },
+  "M23": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 74,
+    "jawPx": 6,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 22,
+    "inner84": 21
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 25,
+    "thighLeft": 26,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -24,
+    "upTipRow": 1
+   },
+   "N8": {
+    "widths": {
+     "top": 17,
+     "elbow": 16,
+     "wrist": 11,
+     "hand": 13
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 18,
+    "widestGap": 4,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 17,
+    "pivotRow": 43,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 26,
+    "shortsEdgeBefore": 25,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 19,
+    "waistDrop": 2,
+    "waistDropRow": 75,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 18,
+    "pivotOuter": 9,
+    "pivotInner": 27,
+    "notchFill": []
+   }
+  },
+  "M24": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 81,
+    "jawPx": 9,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 20,
+    "inner84": 19
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 24,
+    "thighLeft": 25,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -26,
+    "upTipRow": 3
+   },
+   "N8": {
+    "widths": {
+     "top": 19,
+     "elbow": 18,
+     "wrist": 12,
+     "hand": 14
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 22,
+    "widestGap": 5,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 19,
+    "pivotRow": 44,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 25,
+    "shortsEdgeBefore": 24,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 28,
+    "waistDrop": 2,
+    "waistDropRow": 77,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 15,
+    "pivotOuter": 5,
+    "pivotInner": 25,
+    "notchFill": []
+   }
+  },
+  "M30": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 57,
+    "jawPx": 12,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 27,
+    "inner84": 25
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 28,
+    "thighLeft": 28,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -22,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 11,
+     "elbow": 11,
+     "wrist": 9,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 11,
+    "pivotRow": 40,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 28,
+    "shortsEdgeBefore": 28,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 23,
+    "pivotOuter": 17,
+    "pivotInner": 29,
+    "notchFill": []
+   }
+  },
+  "M31": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 62,
+    "jawPx": 12,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 25,
+    "inner84": 23
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 26,
+    "thighLeft": 26,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -24,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 13,
+     "elbow": 13,
+     "wrist": 11,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 13,
+    "pivotRow": 41,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 26,
+    "shortsEdgeBefore": 26,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 20,
+    "pivotOuter": 13,
+    "pivotInner": 27,
+    "notchFill": []
+   }
+  },
+  "M32": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 81,
+    "jawPx": 12,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 21,
+    "inner84": 20
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 24,
+    "thighLeft": 25,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -25,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 14,
+     "wrist": 11,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 1,
+    "widestGap": 1,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 25,
+    "shortsEdgeBefore": 24,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 2,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 18,
+    "pivotOuter": 10,
+    "pivotInner": 26,
+    "notchFill": []
+   }
+  },
+  "M33": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 79,
+    "jawPx": 23,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 20,
+    "inner84": 19
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 22,
+    "thighLeft": 23,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -26,
+    "upTipRow": 1
+   },
+   "N8": {
+    "widths": {
+     "top": 17,
+     "elbow": 16,
+     "wrist": 12,
+     "hand": 13
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 17,
+    "pivotRow": 43,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 23,
+    "shortsEdgeBefore": 22,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 16,
+    "pivotOuter": 7,
+    "pivotInner": 25,
+    "notchFill": []
+   }
+  },
+  "M34": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 86,
+    "jawPx": 30,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 18,
+    "inner84": 17
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 21,
+    "thighLeft": 22,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -28,
+    "upTipRow": 3
+   },
+   "N8": {
+    "widths": {
+     "top": 19,
+     "elbow": 18,
+     "wrist": 13,
+     "hand": 14
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 18,
+    "widestGap": 3,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 19,
+    "pivotRow": 44,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 22,
+    "shortsEdgeBefore": 21,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 15,
+    "waistDrop": 2,
+    "waistDropRow": 75,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 13,
+    "pivotOuter": 3,
+    "pivotInner": 23,
+    "notchFill": []
+   }
+  },
+  "M40": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 57,
+    "jawPx": 12,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 24,
+    "inner84": 22
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 25,
+    "thighLeft": 25,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -25,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 12,
+     "wrist": 10,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 25,
+    "shortsEdgeBefore": 25,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 19.5,
+    "pivotOuter": 13,
+    "pivotInner": 26,
+    "notchFill": []
+   }
+  },
+  "M41": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 61,
+    "jawPx": 12,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 23,
+    "inner84": 22
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 23,
+    "thighLeft": 23,
+    "hem": 1,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -26,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 14,
+     "wrist": 11,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 0,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 1
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 1,
+    "hemAuto": 1,
+    "lastShorts": 83,
+    "thighEdge": 23,
+    "shortsEdgeBefore": 24,
+    "hemRows": 10,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 2,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 17.5,
+    "pivotOuter": 10,
+    "pivotInner": 25,
+    "notchFill": []
+   }
+  },
+  "M42": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 77,
+    "jawPx": 12,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 21,
+    "inner84": 19
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 22,
+    "thighLeft": 22,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 3,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -26,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 16,
+     "elbow": 15,
+     "wrist": 11,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 16,
+    "pivotRow": 42,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 22,
+    "shortsEdgeBefore": 22,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 16.5,
+    "pivotOuter": 8,
+    "pivotInner": 25,
+    "notchFill": [
+     [
+      "fore",
+      8,
+      60
+     ],
+     [
+      "fore",
+      8,
+      59
+     ],
+     [
+      "upper",
+      8,
+      58
+     ]
+    ]
+   }
+  },
+  "M43": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 79,
+    "jawPx": 23,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 19,
+    "inner84": 17
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 20,
+    "thighLeft": 20,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -28,
+    "upTipRow": 1
+   },
+   "N8": {
+    "widths": {
+     "top": 17,
+     "elbow": 16,
+     "wrist": 12,
+     "hand": 13
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 17,
+    "pivotRow": 43,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 20,
+    "shortsEdgeBefore": 20,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 14,
+    "pivotOuter": 5,
+    "pivotInner": 23,
+    "notchFill": []
+   }
+  },
+  "M44": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 86,
+    "jawPx": 30,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 18,
+    "inner84": 16
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 19,
+    "thighLeft": 19,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -29,
+    "upTipRow": 3
+   },
+   "N8": {
+    "widths": {
+     "top": 19,
+     "elbow": 18,
+     "wrist": 13,
+     "hand": 14
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 19,
+    "pivotRow": 44,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 19,
+    "shortsEdgeBefore": 19,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": false,
+    "waistNeed": 1,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 12,
+    "pivotOuter": 2,
+    "pivotInner": 22,
+    "notchFill": []
+   }
+  },
+  "F00": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 28,
+    "jawPx": 26,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 37,
+    "inner84": 36
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 37,
+    "thighLeft": 37,
+    "hem": 1,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -12,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 8,
+     "elbow": 7,
+     "wrist": 6,
+     "hand": 8
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 18,
+    "widestGap": 3,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 1
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 8,
+    "pivotRow": 39,
+    "hem": 1,
+    "hemAuto": 1,
+    "lastShorts": 83,
+    "thighEdge": 37,
+    "shortsEdgeBefore": 38,
+    "hemRows": 10,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 10,
+    "waistDrop": 2,
+    "waistDropRow": 65,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 33.5,
+    "pivotOuter": 29,
+    "pivotInner": 38,
+    "notchFill": []
+   }
+  },
+  "F01": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 30,
+    "jawPx": 34,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 36,
+    "inner84": 35
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 35,
+    "thighLeft": 35,
+    "hem": 2,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -14,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 10,
+     "elbow": 9,
+     "wrist": 8,
+     "hand": 9
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 0,
+    "innerStepPx": 1,
+    "gapRows": 18,
+    "widestGap": 3,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 2
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 10,
+    "pivotRow": 39,
+    "hem": 2,
+    "hemAuto": 2,
+    "lastShorts": 83,
+    "thighEdge": 35,
+    "shortsEdgeBefore": 37,
+    "hemRows": 10,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 11,
+    "waistDrop": 2,
+    "waistDropRow": 65,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 31.5,
+    "pivotOuter": 26,
+    "pivotInner": 37,
+    "notchFill": []
+   }
+  },
+  "F02": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 43,
+    "jawPx": 30,
+    "differ": 0,
+    "hemPxChangedAtRest": 40,
+    "restChanged": [
+     [
+      38,
+      57
+     ],
+     [
+      65,
+      57
+     ],
+     [
+      38,
+      58
+     ],
+     [
+      65,
+      58
+     ],
+     [
+      38,
+      59
+     ],
+     [
+      65,
+      59
+     ],
+     [
+      38,
+      60
+     ],
+     [
+      65,
+      60
+     ],
+     [
+      38,
+      61
+     ],
+     [
+      65,
+      61
+     ],
+     [
+      38,
+      62
+     ],
+     [
+      65,
+      62
+     ],
+     [
+      38,
+      63
+     ],
+     [
+      65,
+      63
+     ],
+     [
+      36,
+      64
+     ],
+     [
+      37,
+      64
+     ],
+     [
+      66,
+      64
+     ],
+     [
+      67,
+      64
+     ],
+     [
+      37,
+      57
+     ],
+     [
+      66,
+      57
+     ],
+     [
+      37,
+      58
+     ],
+     [
+      66,
+      58
+     ],
+     [
+      37,
+      59
+     ],
+     [
+      66,
+      59
+     ],
+     [
+      36,
+      60
+     ],
+     [
+      67,
+      60
+     ],
+     [
+      37,
+      60
+     ],
+     [
+      66,
+      60
+     ],
+     [
+      36,
+      61
+     ],
+     [
+      67,
+      61
+     ],
+     [
+      37,
+      61
+     ],
+     [
+      66,
+      61
+     ],
+     [
+      36,
+      62
+     ],
+     [
+      67,
+      62
+     ],
+     [
+      37,
+      62
+     ],
+     [
+      66,
+      62
+     ],
+     [
+      36,
+      63
+     ],
+     [
+      67,
+      63
+     ],
+     [
+      37,
+      63
+     ],
+     [
+      66,
+      63
+     ]
+    ],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 33,
+    "inner84": 31
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 34,
+    "thighLeft": 34,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -15,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 10,
+     "wrist": 8,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 2,
+    "innerStepPx": 1,
+    "gapRows": 17,
+    "widestGap": 3,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 34,
+    "shortsEdgeBefore": 34,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 26,
+    "waistDrop": 3,
+    "waistDropRow": 65,
+    "waistAdded": 26,
+    "waistRest": 52,
+    "waistWant": [
+     [
+      38,
+      53
+     ],
+     [
+      38,
+      54
+     ],
+     [
+      38,
+      55
+     ],
+     [
+      38,
+      56
+     ],
+     [
+      37,
+      57
+     ],
+     [
+      38,
+      57
+     ],
+     [
+      37,
+      58
+     ],
+     [
+      38,
+      58
+     ],
+     [
+      37,
+      59
+     ],
+     [
+      38,
+      59
+     ],
+     [
+      36,
+      60
+     ],
+     [
+      37,
+      60
+     ],
+     [
+      38,
+      60
+     ],
+     [
+      36,
+      61
+     ],
+     [
+      37,
+      61
+     ],
+     [
+      38,
+      61
+     ],
+     [
+      36,
+      62
+     ],
+     [
+      37,
+      62
+     ],
+     [
+      38,
+      62
+     ],
+     [
+      36,
+      63
+     ],
+     [
+      37,
+      63
+     ],
+     [
+      38,
+      63
+     ],
+     [
+      35,
+      64
+     ],
+     [
+      36,
+      64
+     ],
+     [
+      37,
+      64
+     ],
+     [
+      34,
+      71
+     ]
+    ],
+    "waistSkipped": 0,
+    "pivotX": 29.5,
+    "pivotOuter": 23,
+    "pivotInner": 36,
+    "notchFill": []
+   }
+  },
+  "F03": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 59,
+    "jawPx": 38,
+    "differ": 0,
+    "hemPxChangedAtRest": 54,
+    "restChanged": [
+     [
+      35,
+      68
+     ],
+     [
+      68,
+      68
+     ],
+     [
+      34,
+      69
+     ],
+     [
+      69,
+      69
+     ],
+     [
+      33,
+      70
+     ],
+     [
+      70,
+      70
+     ],
+     [
+      33,
+      68
+     ],
+     [
+      70,
+      68
+     ],
+     [
+      34,
+      68
+     ],
+     [
+      69,
+      68
+     ],
+     [
+      32,
+      69
+     ],
+     [
+      71,
+      69
+     ],
+     [
+      33,
+      69
+     ],
+     [
+      70,
+      69
+     ],
+     [
+      37,
+      59
+     ],
+     [
+      66,
+      59
+     ],
+     [
+      37,
+      60
+     ],
+     [
+      66,
+      60
+     ],
+     [
+      36,
+      61
+     ],
+     [
+      67,
+      61
+     ],
+     [
+      36,
+      62
+     ],
+     [
+      67,
+      62
+     ],
+     [
+      36,
+      63
+     ],
+     [
+      67,
+      63
+     ],
+     [
+      35,
+      64
+     ],
+     [
+      68,
+      64
+     ],
+     [
+      35,
+      65
+     ],
+     [
+      68,
+      65
+     ],
+     [
+      35,
+      66
+     ],
+     [
+      68,
+      66
+     ],
+     [
+      35,
+      67
+     ],
+     [
+      68,
+      67
+     ],
+     [
+      36,
+      59
+     ],
+     [
+      67,
+      59
+     ],
+     [
+      36,
+      60
+     ],
+     [
+      67,
+      60
+     ],
+     [
+      35,
+      61
+     ],
+     [
+      68,
+      61
+     ],
+     [
+      35,
+      62
+     ],
+     [
+      68,
+      62
+     ],
+     [
+      35,
+      63
+     ],
+     [
+      68,
+      63
+     ],
+     [
+      34,
+      64
+     ],
+     [
+      69,
+      64
+     ],
+     [
+      34,
+      65
+     ],
+     [
+      69,
+      65
+     ],
+     [
+      33,
+      66
+     ],
+     [
+      70,
+      66
+     ],
+     [
+      34,
+      66
+     ],
+     [
+      69,
+      66
+     ],
+     [
+      33,
+      67
+     ],
+     [
+      70,
+      67
+     ],
+     [
+      34,
+      67
+     ],
+     [
+      69,
+      67
+     ]
+    ],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 29,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 31,
+    "thighLeft": 32,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -18,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 13,
+     "elbow": 11,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 26,
+    "widestGap": 6,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 13,
+    "pivotRow": 41,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 32,
+    "shortsEdgeBefore": 31,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 30,
+    "waistDrop": 2,
+    "waistDropRow": 71,
+    "waistAdded": 30,
+    "waistRest": 60,
+    "waistWant": [
+     [
+      37,
+      58
+     ],
+     [
+      36,
+      59
+     ],
+     [
+      37,
+      59
+     ],
+     [
+      36,
+      60
+     ],
+     [
+      37,
+      60
+     ],
+     [
+      35,
+      61
+     ],
+     [
+      36,
+      61
+     ],
+     [
+      35,
+      62
+     ],
+     [
+      36,
+      62
+     ],
+     [
+      35,
+      63
+     ],
+     [
+      36,
+      63
+     ],
+     [
+      34,
+      64
+     ],
+     [
+      35,
+      64
+     ],
+     [
+      34,
+      65
+     ],
+     [
+      35,
+      65
+     ],
+     [
+      33,
+      66
+     ],
+     [
+      34,
+      66
+     ],
+     [
+      35,
+      66
+     ],
+     [
+      33,
+      67
+     ],
+     [
+      34,
+      67
+     ],
+     [
+      35,
+      67
+     ],
+     [
+      33,
+      68
+     ],
+     [
+      34,
+      68
+     ],
+     [
+      35,
+      68
+     ],
+     [
+      32,
+      69
+     ],
+     [
+      33,
+      69
+     ],
+     [
+      34,
+      69
+     ],
+     [
+      32,
+      70
+     ],
+     [
+      33,
+      70
+     ],
+     [
+      31,
+      71
+     ]
+    ],
+    "waistSkipped": 0,
+    "pivotX": 26,
+    "pivotOuter": 19,
+    "pivotInner": 33,
+    "notchFill": []
+   }
+  },
+  "F04": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 60,
+    "jawPx": 43,
+    "differ": 0,
+    "hemPxChangedAtRest": 54,
+    "restChanged": [
+     [
+      34,
+      68
+     ],
+     [
+      69,
+      68
+     ],
+     [
+      33,
+      69
+     ],
+     [
+      70,
+      69
+     ],
+     [
+      32,
+      70
+     ],
+     [
+      71,
+      70
+     ],
+     [
+      32,
+      68
+     ],
+     [
+      71,
+      68
+     ],
+     [
+      33,
+      68
+     ],
+     [
+      70,
+      68
+     ],
+     [
+      31,
+      69
+     ],
+     [
+      72,
+      69
+     ],
+     [
+      32,
+      69
+     ],
+     [
+      71,
+      69
+     ],
+     [
+      36,
+      59
+     ],
+     [
+      67,
+      59
+     ],
+     [
+      36,
+      60
+     ],
+     [
+      67,
+      60
+     ],
+     [
+      35,
+      61
+     ],
+     [
+      68,
+      61
+     ],
+     [
+      35,
+      62
+     ],
+     [
+      68,
+      62
+     ],
+     [
+      35,
+      63
+     ],
+     [
+      68,
+      63
+     ],
+     [
+      34,
+      64
+     ],
+     [
+      69,
+      64
+     ],
+     [
+      34,
+      65
+     ],
+     [
+      69,
+      65
+     ],
+     [
+      34,
+      66
+     ],
+     [
+      69,
+      66
+     ],
+     [
+      34,
+      67
+     ],
+     [
+      69,
+      67
+     ],
+     [
+      35,
+      59
+     ],
+     [
+      68,
+      59
+     ],
+     [
+      35,
+      60
+     ],
+     [
+      68,
+      60
+     ],
+     [
+      34,
+      61
+     ],
+     [
+      69,
+      61
+     ],
+     [
+      34,
+      62
+     ],
+     [
+      69,
+      62
+     ],
+     [
+      34,
+      63
+     ],
+     [
+      69,
+      63
+     ],
+     [
+      33,
+      64
+     ],
+     [
+      70,
+      64
+     ],
+     [
+      33,
+      65
+     ],
+     [
+      70,
+      65
+     ],
+     [
+      32,
+      66
+     ],
+     [
+      71,
+      66
+     ],
+     [
+      33,
+      66
+     ],
+     [
+      70,
+      66
+     ],
+     [
+      32,
+      67
+     ],
+     [
+      71,
+      67
+     ],
+     [
+      33,
+      67
+     ],
+     [
+      70,
+      67
+     ]
+    ],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 28,
+    "inner84": 27
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 30,
+    "thighLeft": 31,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -19,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 13,
+     "wrist": 10,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 26,
+    "widestGap": 6,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 31,
+    "shortsEdgeBefore": 30,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 30,
+    "waistDrop": 2,
+    "waistDropRow": 71,
+    "waistAdded": 30,
+    "waistRest": 60,
+    "waistWant": [
+     [
+      36,
+      58
+     ],
+     [
+      35,
+      59
+     ],
+     [
+      36,
+      59
+     ],
+     [
+      35,
+      60
+     ],
+     [
+      36,
+      60
+     ],
+     [
+      34,
+      61
+     ],
+     [
+      35,
+      61
+     ],
+     [
+      34,
+      62
+     ],
+     [
+      35,
+      62
+     ],
+     [
+      34,
+      63
+     ],
+     [
+      35,
+      63
+     ],
+     [
+      33,
+      64
+     ],
+     [
+      34,
+      64
+     ],
+     [
+      33,
+      65
+     ],
+     [
+      34,
+      65
+     ],
+     [
+      32,
+      66
+     ],
+     [
+      33,
+      66
+     ],
+     [
+      34,
+      66
+     ],
+     [
+      32,
+      67
+     ],
+     [
+      33,
+      67
+     ],
+     [
+      34,
+      67
+     ],
+     [
+      32,
+      68
+     ],
+     [
+      33,
+      68
+     ],
+     [
+      34,
+      68
+     ],
+     [
+      31,
+      69
+     ],
+     [
+      32,
+      69
+     ],
+     [
+      33,
+      69
+     ],
+     [
+      31,
+      70
+     ],
+     [
+      32,
+      70
+     ],
+     [
+      30,
+      71
+     ]
+    ],
+    "waistSkipped": 0,
+    "pivotX": 24,
+    "pivotOuter": 16,
+    "pivotInner": 32,
+    "notchFill": []
+   }
+  },
+  "F10": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 28,
+    "jawPx": 26,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 35,
+    "inner84": 34
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 34,
+    "thighLeft": 34,
+    "hem": 2,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -15,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 9,
+     "elbow": 9,
+     "wrist": 7,
+     "hand": 9
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 2
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 9,
+    "pivotRow": 39,
+    "hem": 2,
+    "hemAuto": 2,
+    "lastShorts": 83,
+    "thighEdge": 34,
+    "shortsEdgeBefore": 36,
+    "hemRows": 10,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 2,
+    "waistDrop": 1,
+    "waistDropRow": 76,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 31,
+    "pivotOuter": 26,
+    "pivotInner": 36,
+    "notchFill": []
+   }
+  },
+  "F11": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 30,
+    "jawPx": 34,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 34,
+    "inner84": 33
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 32,
+    "thighLeft": 32,
+    "hem": 3,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -16,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 11,
+     "elbow": 11,
+     "wrist": 8,
+     "hand": 9
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 0,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 3
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 11,
+    "pivotRow": 40,
+    "hem": 3,
+    "hemAuto": 3,
+    "lastShorts": 83,
+    "thighEdge": 32,
+    "shortsEdgeBefore": 35,
+    "hemRows": 10,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 3,
+    "waistDrop": 1,
+    "waistDropRow": 75,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 29,
+    "pivotOuter": 23,
+    "pivotInner": 35,
+    "notchFill": []
+   }
+  },
+  "F12": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 43,
+    "jawPx": 30,
+    "differ": 0,
+    "hemPxChangedAtRest": 18,
+    "restChanged": [
+     [
+      35,
+      59
+     ],
+     [
+      68,
+      59
+     ],
+     [
+      35,
+      60
+     ],
+     [
+      68,
+      60
+     ],
+     [
+      34,
+      62
+     ],
+     [
+      69,
+      62
+     ],
+     [
+      34,
+      63
+     ],
+     [
+      69,
+      63
+     ],
+     [
+      33,
+      64
+     ],
+     [
+      70,
+      64
+     ],
+     [
+      34,
+      59
+     ],
+     [
+      69,
+      59
+     ],
+     [
+      34,
+      60
+     ],
+     [
+      69,
+      60
+     ],
+     [
+      33,
+      62
+     ],
+     [
+      70,
+      62
+     ],
+     [
+      33,
+      63
+     ],
+     [
+      70,
+      63
+     ]
+    ],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 30,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 31,
+    "thighLeft": 31,
+    "hem": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 1,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -18,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 10,
+     "wrist": 8,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 17,
+    "widestGap": 4,
+    "gapRows1px": 1,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 0
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 0,
+    "hemAuto": 0,
+    "lastShorts": 83,
+    "thighEdge": 31,
+    "shortsEdgeBefore": 31,
+    "hemRows": 0,
+    "hemPx": 0,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 13,
+    "waistDrop": 2,
+    "waistDropRow": 65,
+    "waistAdded": 13,
+    "waistRest": 26,
+    "waistWant": [
+     [
+      35,
+      58
+     ],
+     [
+      34,
+      59
+     ],
+     [
+      35,
+      59
+     ],
+     [
+      34,
+      60
+     ],
+     [
+      35,
+      60
+     ],
+     [
+      34,
+      61
+     ],
+     [
+      33,
+      62
+     ],
+     [
+      34,
+      62
+     ],
+     [
+      33,
+      63
+     ],
+     [
+      34,
+      63
+     ],
+     [
+      32,
+      64
+     ],
+     [
+      33,
+      64
+     ],
+     [
+      31,
+      71
+     ]
+    ],
+    "waistSkipped": 0,
+    "pivotX": 26.5,
+    "pivotOuter": 20,
+    "pivotInner": 33,
+    "notchFill": [
+     [
+      "hand",
+      32,
+      76
+     ]
+    ]
+   }
+  },
+  "F13": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 55,
+    "jawPx": 38,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 29,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 29,
+    "thighLeft": 29,
+    "hem": 1,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -19,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 12,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 18,
+    "widestGap": 4,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 1
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 1,
+    "hemAuto": 1,
+    "lastShorts": 83,
+    "thighEdge": 29,
+    "shortsEdgeBefore": 30,
+    "hemRows": 10,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 14,
+    "waistDrop": 2,
+    "waistDropRow": 65,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 24.5,
+    "pivotOuter": 17,
+    "pivotInner": 32,
+    "notchFill": []
+   }
+  },
+  "F14": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 60,
+    "jawPx": 43,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 28,
+    "inner84": 27
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 28,
+    "thighLeft": 28,
+    "hem": 1,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -20,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 13,
+     "wrist": 10,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 24,
+    "widestGap": 4,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 1
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 1,
+    "hemAuto": 1,
+    "lastShorts": 83,
+    "thighEdge": 28,
+    "shortsEdgeBefore": 29,
+    "hemRows": 10,
+    "hemPx": 10,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 13,
+    "waistDrop": 2,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 23,
+    "pivotOuter": 15,
+    "pivotInner": 31,
+    "notchFill": []
+   }
+  },
+  "F20": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 27,
+    "jawPx": 26,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 33,
+    "inner84": 32
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 31,
+    "thighLeft": 31,
+    "hem": 3,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -16,
+    "upTipRow": -7
+   },
+   "N8": {
+    "widths": {
+     "top": 10,
+     "elbow": 10,
+     "wrist": 8,
+     "hand": 9
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 3
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 10,
+    "pivotRow": 39,
+    "hem": 3,
+    "hemAuto": 3,
+    "lastShorts": 83,
+    "thighEdge": 31,
+    "shortsEdgeBefore": 34,
+    "hemRows": 10,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 4,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 29.5,
+    "pivotOuter": 24,
+    "pivotInner": 35,
+    "notchFill": []
+   }
+  },
+  "F21": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 42,
+    "jawPx": 30,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 31,
+    "inner84": 30
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 29,
+    "thighLeft": 29,
+    "hem": 3,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -18,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 11,
+     "elbow": 11,
+     "wrist": 9,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 3
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 11,
+    "pivotRow": 40,
+    "hem": 3,
+    "hemAuto": 3,
+    "lastShorts": 83,
+    "thighEdge": 29,
+    "shortsEdgeBefore": 32,
+    "hemRows": 10,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 4,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 27,
+    "pivotOuter": 21,
+    "pivotInner": 33,
+    "notchFill": []
+   }
+  },
+  "F22": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 41,
+    "jawPx": 30,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 29,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 28,
+    "thighLeft": 28,
+    "hem": 2,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -19,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 13,
+     "elbow": 12,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 2,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 2
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 13,
+    "pivotRow": 41,
+    "hem": 2,
+    "hemAuto": 2,
+    "lastShorts": 83,
+    "thighEdge": 28,
+    "shortsEdgeBefore": 30,
+    "hemRows": 10,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 3,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 25,
+    "pivotOuter": 18,
+    "pivotInner": 32,
+    "notchFill": []
+   }
+  },
+  "F23": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 54,
+    "jawPx": 38,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 28,
+    "inner84": 27
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 26,
+    "thighLeft": 26,
+    "hem": 3,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -20,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 13,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 3
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 3,
+    "hemAuto": 3,
+    "lastShorts": 83,
+    "thighEdge": 26,
+    "shortsEdgeBefore": 29,
+    "hemRows": 10,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 4,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 23.5,
+    "pivotOuter": 16,
+    "pivotInner": 31,
+    "notchFill": []
+   }
+  },
+  "F24": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 59,
+    "jawPx": 43,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 26,
+    "inner84": 25
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 25,
+    "thighLeft": 25,
+    "hem": 2,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -22,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 13,
+     "wrist": 10,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 16,
+    "widestGap": 3,
+    "gapRows1px": 2,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 2
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 2,
+    "hemAuto": 2,
+    "lastShorts": 83,
+    "thighEdge": 25,
+    "shortsEdgeBefore": 27,
+    "hemRows": 10,
+    "hemPx": 22,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 12,
+    "waistDrop": 2,
+    "waistDropRow": 65,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 21,
+    "pivotOuter": 13,
+    "pivotInner": 29,
+    "notchFill": []
+   }
+  },
+  "F30": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 43,
+    "jawPx": 34,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 31,
+    "inner84": 30
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 28,
+    "thighLeft": 28,
+    "hem": 4,
+    "hemPx": 52,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -18,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 11,
+     "elbow": 11,
+     "wrist": 9,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 1,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 4
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 11,
+    "pivotRow": 40,
+    "hem": 4,
+    "hemAuto": 4,
+    "lastShorts": 83,
+    "thighEdge": 28,
+    "shortsEdgeBefore": 32,
+    "hemRows": 12,
+    "hemPx": 52,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 5,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 27,
+    "pivotOuter": 21,
+    "pivotInner": 33,
+    "notchFill": []
+   }
+  },
+  "F31": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 44,
+    "jawPx": 32,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 29,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 26,
+    "thighLeft": 26,
+    "hem": 4,
+    "hemPx": 52,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -20,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 12,
+     "wrist": 10,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 4
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 4,
+    "hemAuto": 4,
+    "lastShorts": 83,
+    "thighEdge": 26,
+    "shortsEdgeBefore": 30,
+    "hemRows": 12,
+    "hemPx": 52,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 5,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 24.5,
+    "pivotOuter": 18,
+    "pivotInner": 31,
+    "notchFill": []
+   }
+  },
+  "F32": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 60,
+    "jawPx": 40,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 27,
+    "inner84": 26
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 25,
+    "thighLeft": 25,
+    "hem": 3,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -21,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 13,
+     "elbow": 12,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 3
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 13,
+    "pivotRow": 41,
+    "hem": 3,
+    "hemAuto": 3,
+    "lastShorts": 83,
+    "thighEdge": 25,
+    "shortsEdgeBefore": 28,
+    "hemRows": 10,
+    "hemPx": 32,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 4,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 23,
+    "pivotOuter": 16,
+    "pivotInner": 30,
+    "notchFill": []
+   }
+  },
+  "F33": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 59,
+    "jawPx": 53,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 26,
+    "inner84": 25
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 23,
+    "thighLeft": 23,
+    "hem": 4,
+    "hemPx": 42,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 4,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -22,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 13,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 4
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 4,
+    "hemAuto": 4,
+    "lastShorts": 83,
+    "thighEdge": 23,
+    "shortsEdgeBefore": 27,
+    "hemRows": 12,
+    "hemPx": 42,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 21.5,
+    "pivotOuter": 14,
+    "pivotInner": 29,
+    "notchFill": [
+     [
+      "hand",
+      15,
+      76
+     ],
+     [
+      "fore",
+      15,
+      69
+     ],
+     [
+      "fore",
+      15,
+      68
+     ],
+     [
+      "fore",
+      15,
+      67
+     ]
+    ]
+   }
+  },
+  "F34": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 66,
+    "jawPx": 60,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 25,
+    "inner84": 24
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 22,
+    "thighLeft": 22,
+    "hem": 4,
+    "hemPx": 42,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -23,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 14,
+     "wrist": 10,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 4
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 4,
+    "hemAuto": 4,
+    "lastShorts": 83,
+    "thighEdge": 22,
+    "shortsEdgeBefore": 26,
+    "hemRows": 12,
+    "hemPx": 42,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 72,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 20,
+    "pivotOuter": 12,
+    "pivotInner": 28,
+    "notchFill": []
+   }
+  },
+  "F40": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 45,
+    "jawPx": 34,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 29,
+    "inner84": 28
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 25,
+    "thighLeft": 25,
+    "hem": 5,
+    "hemPx": 80,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -20,
+    "upTipRow": -5
+   },
+   "N8": {
+    "widths": {
+     "top": 12,
+     "elbow": 12,
+     "wrist": 10,
+     "hand": 10
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 5
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 12,
+    "pivotRow": 40,
+    "hem": 5,
+    "hemAuto": 5,
+    "lastShorts": 83,
+    "thighEdge": 25,
+    "shortsEdgeBefore": 30,
+    "hemRows": 15,
+    "hemPx": 80,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 24.5,
+    "pivotOuter": 18,
+    "pivotInner": 31,
+    "notchFill": []
+   }
+  },
+  "F41": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 43,
+    "jawPx": 32,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 28,
+    "inner84": 27
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 23,
+    "thighLeft": 23,
+    "hem": 6,
+    "hemPx": 96,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -21,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 13,
+     "elbow": 13,
+     "wrist": 11,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 0,
+    "outerStepOutPx": 1,
+    "innerStepPx": 0,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 6
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 13,
+    "pivotRow": 41,
+    "hem": 6,
+    "hemAuto": 6,
+    "lastShorts": 83,
+    "thighEdge": 23,
+    "shortsEdgeBefore": 29,
+    "hemRows": 15,
+    "hemPx": 96,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 7,
+    "waistDrop": 1,
+    "waistDropRow": 59,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 23,
+    "pivotOuter": 16,
+    "pivotInner": 30,
+    "notchFill": []
+   }
+  },
+  "F42": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 56,
+    "jawPx": 40,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 26,
+    "inner84": 25
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 22,
+    "thighLeft": 22,
+    "hem": 5,
+    "hemPx": 72,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 4,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -22,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 13,
+     "wrist": 9,
+     "hand": 11
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 5
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 5,
+    "hemAuto": 5,
+    "lastShorts": 83,
+    "thighEdge": 22,
+    "shortsEdgeBefore": 27,
+    "hemRows": 15,
+    "hemPx": 72,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 21.5,
+    "pivotOuter": 14,
+    "pivotInner": 29,
+    "notchFill": [
+     [
+      "hand",
+      15,
+      76
+     ],
+     [
+      "fore",
+      15,
+      69
+     ],
+     [
+      "fore",
+      15,
+      68
+     ],
+     [
+      "fore",
+      15,
+      67
+     ]
+    ]
+   }
+  },
+  "F43": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 59,
+    "jawPx": 53,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 24,
+    "inner84": 23
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 20,
+    "thighLeft": 20,
+    "hem": 5,
+    "hemPx": 72,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 3,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 33,
+    "raisedLeftX": -24,
+    "upTipRow": -3
+   },
+   "N8": {
+    "widths": {
+     "top": 14,
+     "elbow": 13,
+     "wrist": 10,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 5
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 14,
+    "pivotRow": 41,
+    "hem": 5,
+    "hemAuto": 5,
+    "lastShorts": 83,
+    "thighEdge": 20,
+    "shortsEdgeBefore": 25,
+    "hemRows": 15,
+    "hemPx": 72,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 19.5,
+    "pivotOuter": 12,
+    "pivotInner": 27,
+    "notchFill": [
+     [
+      "fore",
+      11,
+      63
+     ],
+     [
+      "fore",
+      11,
+      62
+     ],
+     [
+      "fore",
+      11,
+      61
+     ]
+    ]
+   }
+  },
+  "F44": {
+   "written": true,
+   "mustFailed": [],
+   "N1": {
+    "ok": true,
+    "neckPx": 66,
+    "jawPx": 60,
+    "differ": 0,
+    "hemPxChangedAtRest": 0,
+    "restChanged": [],
+    "fromFiles": 0
+   },
+   "N2": {
+    "ok": true,
+    "P2": true,
+    "P3pieces": {},
+    "P4open": {},
+    "headOpen": 0,
+    "P5": [],
+    "P6": []
+   },
+   "N3": {
+    "ok": true,
+    "shape": {
+     "upper": 0,
+     "fore": 0,
+     "hand": 0,
+     "thigh": 0,
+     "shin": 0,
+     "shoe": 0,
+     "torso": 0,
+     "shorts": 0,
+     "head": 0,
+     "caps": 0
+    }
+   },
+   "N4": {
+    "ok": true,
+    "lastRow": 85,
+    "lastRowInkOnly": true,
+    "inner83": 23,
+    "inner84": 22
+   },
+   "N5": {
+    "ok": true,
+    "hemLeft": 19,
+    "thighLeft": 19,
+    "hem": 5,
+    "hemPx": 72,
+    "hemRestPx": 0,
+    "thighPxChanged": 0
+   },
+   "N6": {
+    "notchFill": 0,
+    "touchPx": [],
+    "ok": true,
+    "pixelsTouchingEmpty": 0,
+    "closedPocketPx": 0,
+    "capOnHead": 0,
+    "armTopRow": 34,
+    "raisedLeftX": -25,
+    "upTipRow": -1
+   },
+   "N8": {
+    "widths": {
+     "top": 15,
+     "elbow": 14,
+     "wrist": 10,
+     "hand": 12
+    },
+    "handWiderThanWristPx": 2,
+    "outerStepOutPx": 1,
+    "innerStepPx": 1,
+    "gapRows": 0,
+    "widestGap": 0,
+    "gapRows1px": 0,
+    "outerTicks": 0,
+    "thighWiderThanHemPx": 5
+   },
+   "hidden": {
+    "armTop": 33,
+    "wTop": 15,
+    "pivotRow": 42,
+    "hem": 5,
+    "hemAuto": 5,
+    "lastShorts": 83,
+    "thighEdge": 19,
+    "shortsEdgeBefore": 24,
+    "hemRows": 15,
+    "hemPx": 72,
+    "hemRestPx": 0,
+    "hip": true,
+    "waistNeed": 6,
+    "waistDrop": 1,
+    "waistDropRow": 70,
+    "waistAdded": 0,
+    "waistRest": 0,
+    "waistWant": [],
+    "waistSkipped": 0,
+    "pivotX": 18,
+    "pivotOuter": 10,
+    "pivotInner": 26,
+    "notchFill": []
+   }
+  }
+ }
+}

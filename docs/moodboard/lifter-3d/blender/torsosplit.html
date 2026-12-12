@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>M04 torso split, Blender voxels</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#e8e0f0;font:16px system-ui,sans-serif;color:#2a2438;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
+#stage{width:640px;height:640px;max-width:92vw;max-height:92vw;background:#f6f2fa;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:ew-resize;touch-action:none;user-select:none}
+#stage img{width:100%;height:100%;image-rendering:pixelated;pointer-events:none;-webkit-user-drag:none}
+input[type=range]{width:640px;max-width:92vw}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.lab{font-size:13px;letter-spacing:.08em;color:#6a5f84;min-width:64px;text-align:right}
+button{font:inherit;padding:8px 16px;border-radius:8px;border:0;background:#4a3d6a;color:#fff;cursor:pointer}
+button.off{background:#b9aed0}
+button:disabled{opacity:.35;cursor:default}
+#note{font-size:14px;color:#6a5f84;max-width:640px;text-align:center;min-height:20px}
+</style></head><body>
+<div id="stage"><img id="f" alt="lifter"></div>
+<input id="s" type="range" min="0" max="23" step="1" value="0">
+<div class="row"><span class="lab">TRUNK</span><span id="trunk"></span></div>
+<div class="row"><span class="lab">CUT</span><span id="cut"></span></div>
+<div class="row"><span class="lab">POSE</span><span id="pose"></span></div>
+<div class="row"><button id="b">SPIN</button></div>
+<div id="note"></div>
+<script>
+const N=24,img=document.getElementById('f'),sl=document.getElementById('s'),btn=document.getElementById('b'),st=document.getElementById('stage');
+const TRUNK=[['A','ONE BLOCK','today: one stiff plank, one joint at the belt'],['B','CHEST + BELLY','two blocks, a hidden belly piece inside the chest and the shorts'],['C','FAN','the belly as thin slabs, the bend shared out']];
+const CUT=[['25','LOW (UNDER THE LAST ABS ROW)'],['21','HIGH (UNDER THE MIDDLE ABS ROW)']];
+const POSE=[['rest','REST'],['crunch','CRUNCH'],['situp','SIT-UP'],['sidebend','SIDE BEND'],['twist','TWIST'],['arch','BACK ARCH'],['deadlift','DEADLIFT, SPINE LOCKED']];
+let pos=0,spin=true,last=0,trunk='B',cut='25',pose='crunch';
+const key=()=>trunk==='A'?'A':trunk+cut;
+const url=(k,p,a)=>'frames_lifter_split_'+k+'/'+p+'_'+String(a*15).padStart(3,'0')+'.png';
+function show(){const k=((Math.round(pos)%N)+N)%N;img.src=url(key(),pose,k);sl.value=k;}
+function preload(){for(let a=0;a<N;a++)new Image().src=url(key(),pose,a);}
+function mk(id,list,get,set){const el=document.getElementById(id);el.innerHTML='';for(const it of list){const b=document.createElement('button');b.textContent=it[1];b.dataset.v=it[0];b.onclick=()=>{set(it[0]);paint();show();preload();};el.appendChild(b);}}
+function paint(){
+ for(const [id,get] of [['trunk',()=>trunk],['cut',()=>cut],['pose',()=>pose]])for(const b of document.getElementById(id).children)b.className=b.dataset.v===get()?'':'off';
+ for(const b of document.getElementById('cut').children)b.disabled=trunk==='A';
+ document.getElementById('note').textContent=TRUNK.find(t=>t[0]===trunk)[2];
+}
+mk('trunk',TRUNK);mk('cut',CUT);mk('pose',POSE);
+for(const [id,set] of [['trunk',v=>trunk=v],['cut',v=>cut=v],['pose',v=>pose=v]])for(const b of document.getElementById(id).children)b.onclick=()=>{set(b.dataset.v);paint();show();preload();};
+sl.oninput=()=>{pos=+sl.value;spin=false;btn.textContent='SPIN';show();};
+btn.onclick=()=>{spin=!spin;btn.textContent=spin?'STOP':'SPIN';};
+let drag=null;
+st.onpointerdown=e=>{drag={x:e.clientX,p:pos};spin=false;btn.textContent='SPIN';st.setPointerCapture(e.pointerId);};
+st.onpointermove=e=>{if(!drag)return;pos=drag.p+(e.clientX-drag.x)/st.clientWidth*N;show();};
+st.onpointerup=st.onpointercancel=()=>{drag=null;};
+function tick(t){if(spin){pos+=(t-last)/1000*6;show();}last=t;requestAnimationFrame(tick);}
+paint();btn.textContent='STOP';show();preload();requestAnimationFrame(tick);
+</script></body></html>

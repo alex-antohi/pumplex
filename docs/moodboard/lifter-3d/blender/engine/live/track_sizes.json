@@ -1,0 +1,52 @@
+{
+ "channels_table": [
+  "0 pelvis.translate_x",
+  "1 pelvis.translate_y",
+  "2 pelvis.translate_z",
+  "3 pelvis.flexion_extension",
+  "4 pelvis.side_bend",
+  "5 pelvis.twist",
+  "6 j_belt.flexion_extension",
+  "7 j_belt.side_bend",
+  "8 j_belt.twist",
+  "9 j_chest.flexion_extension",
+  "10 j_chest.side_bend",
+  "11 j_chest.twist",
+  "12 neck.flexion_extension",
+  "13 neck.side_bend",
+  "14 neck.twist",
+  "15 scapula.elevation_depression",
+  "16 scapula.protraction_retraction",
+  "17 scapula.upward_rotation",
+  "18 shoulder.flexion_extension",
+  "19 shoulder.abduction_adduction",
+  "20 shoulder.internal_external_rotation",
+  "21 elbow.flexion",
+  "22 forearm_twist.pronation_supination",
+  "23 wrist.flexion_extension",
+  "24 wrist.radial_ulnar_deviation",
+  "25 hip.flexion_extension",
+  "26 hip.abduction_adduction",
+  "27 hip.internal_external_rotation",
+  "28 knee.flexion",
+  "29 ankle.dorsiflexion_plantarflexion"
+ ],
+ "sizes": {
+  "curl_bar": {
+   "bytes": 61,
+   "gzip": 67,
+   "frames": 12,
+   "varying": 2,
+   "const": 1,
+   "bytes_per_frame_varying_only": 4
+  },
+  "press_bar_v1": {
+   "bytes": 211,
+   "gzip": 204,
+   "frames": 12,
+   "varying": 8,
+   "const": 1,
+   "bytes_per_frame_varying_only": 16
+  }
+ }
+}

@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><title>Shoulders turn</title>
+<style>
+body{margin:0;background:#ece8e0;font:700 28px Arial,sans-serif;color:#222;text-align:center}
+.row{display:flex;justify-content:center;gap:2vw;padding-top:10px}.col{flex:1;max-width:48vw}
+img{width:100%;image-rendering:pixelated;display:block}
+.bar{display:flex;gap:10px;justify-content:center;align-items:center;padding:10px;flex-wrap:wrap}
+button{font:700 20px Arial;padding:10px 20px;border:2px solid #222;background:#fff;border-radius:8px;cursor:pointer}
+button.on{background:#222;color:#fff}input[type=range]{width:50vw}
+</style>
+<div class=row><div class=col>TODAY<img id=a></div><div class=col>NARROWER<img id=b></div></div>
+<div class=bar><input id=s type=range min=0 max=23 value=0><button id=sp>SPIN</button></div>
+<div class=bar id=p><button data-p=stand class=on>STAND</button><button data-p=curl>CURL</button><button data-p=hands>HANDS TOGETHER</button></div>
+<script>
+let pose='stand',k=0,spin=false;const A=document.getElementById('a'),B=document.getElementById('b'),S=document.getElementById('s');
+const f=v=>`turn_${v}/${pose}_${String(k*15).padStart(3,'0')}.png`;
+function show(){A.src=f('A');B.src=f('B');S.value=k}
+S.oninput=()=>{k=+S.value;show()};
+document.getElementById('sp').onclick=e=>{spin=!spin;e.target.classList.toggle('on',spin)};
+document.getElementById('p').onclick=e=>{const p=e.target.dataset.p;if(!p)return;pose=p;[...e.currentTarget.children].forEach(c=>c.classList.toggle('on',c===e.target));show()};
+let drag=null;document.querySelector('.row').onpointerdown=e=>{drag=e.clientX;spin=false};
+addEventListener('pointerup',()=>drag=null);addEventListener('pointermove',e=>{if(drag===null)return;const d=Math.round((e.clientX-drag)/20);if(d){k=((k+d)%24+24)%24;drag=e.clientX;show()}});
+setInterval(()=>{if(spin){k=(k+1)%24;show()}},90);
+for(const v of['A','B'])for(const p of['stand','curl','hands'])for(let i=0;i<24;i++)new Image().src=`turn_${v}/${p}_${String(i*15).padStart(3,'0')}.png`;
+show();
+</script>

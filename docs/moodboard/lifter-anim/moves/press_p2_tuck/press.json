@@ -1,0 +1,287 @@
+{
+ "move": "press",
+ "variant": "press_p2_tuck",
+ "how": "ik",
+ "kind": "ik",
+ "fps": 10,
+ "cell": [
+  168,
+  144
+ ],
+ "origin": [
+  32,
+  16
+ ],
+ "loop": true,
+ "ticks": [
+  {
+   "f": 0
+  },
+  {
+   "f": 0
+  },
+  {
+   "f": 0
+  },
+  {
+   "f": 0,
+   "dip": true
+  },
+  {
+   "f": 0,
+   "dip": true
+  },
+  {
+   "f": 1
+  },
+  {
+   "f": 2
+  },
+  {
+   "f": 3
+  },
+  {
+   "f": 4
+  },
+  {
+   "f": 5
+  },
+  {
+   "f": 6
+  },
+  {
+   "f": 7,
+   "lag": true
+  },
+  {
+   "f": 7
+  },
+  {
+   "f": 7
+  },
+  {
+   "f": 7
+  },
+  {
+   "f": 6
+  },
+  {
+   "f": 5
+  },
+  {
+   "f": 4
+  },
+  {
+   "f": 3
+  },
+  {
+   "f": 2
+  },
+  {
+   "f": 1
+  },
+  {
+   "f": 0,
+   "dip": true
+  }
+ ],
+ "gear": [
+  "bar",
+  "dumbbell"
+ ],
+ "gearFront": false,
+ "armsBackFlag": "blue channel 1 in arms_N.png = drawn UNDER the still body (shoulder, upper arm, cap); 0 = over it",
+ "zOrder": [
+  "bar if behind[f] (bar above the skull: behind head and hair)",
+  "hair-back",
+  "arms with blue=1",
+  "still body",
+  "outfit",
+  "beard",
+  "hair",
+  "gear (bar or dumbbells) when not behind[f]: OVER the shoulders, upper arms and torso",
+  "arms with blue=0 (forearms, hands): over the bar, the fists hold it"
+ ],
+ "cap": true,
+ "behind": false,
+ "elbow": "tuck",
+ "press": "P2",
+ "bodies": {
+  "M04": {
+   "cell": [
+    0,
+    4
+   ],
+   "hx": [
+    -4,
+    -4,
+    -4,
+    -4,
+    -4,
+    -4,
+    -4,
+    -4
+   ],
+   "hy": [
+    37,
+    35,
+    32,
+    28,
+    10,
+    5,
+    1,
+    -2
+   ],
+   "hw": 7,
+   "left": -12,
+   "U": [
+    33,
+    39,
+    48,
+    60,
+    106,
+    120,
+    131,
+    148
+   ],
+   "F": [
+    160,
+    165,
+    170,
+    176,
+    -180,
+    176,
+    171,
+    160
+   ],
+   "Lu": [
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22,
+    22
+   ],
+   "behind": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+   ],
+   "bar": [
+    37,
+    35,
+    32,
+    28,
+    10,
+    5,
+    1,
+    -2
+   ],
+   "grip": 21,
+   "stretch": 13,
+   "lockout": -2,
+   "rows": {
+    "rack": 37,
+    "chin": 28,
+    "brow": 10,
+    "push": 4,
+    "lock": -2
+   }
+  },
+  "F44": {
+   "cell": [
+    4,
+    9
+   ],
+   "hx": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "hy": [
+    37,
+    35,
+    32,
+    28,
+    10,
+    6,
+    3,
+    0
+   ],
+   "hw": 6,
+   "left": -7,
+   "U": [
+    28,
+    35,
+    46,
+    60,
+    111,
+    123,
+    131,
+    147
+   ],
+   "F": [
+    161,
+    167,
+    174,
+    -179,
+    -176,
+    179,
+    176,
+    165
+   ],
+   "Lu": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+   ],
+   "behind": [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+   ],
+   "bar": [
+    37,
+    35,
+    32,
+    28,
+    10,
+    6,
+    3,
+    0
+   ],
+   "grip": 17,
+   "stretch": 6,
+   "lockout": 0,
+   "rows": {
+    "rack": 37,
+    "chin": 28,
+    "brow": 10,
+    "push": 5,
+    "lock": 0
+   }
+  }
+ }
+}

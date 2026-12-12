@@ -1,0 +1,35 @@
+{
+ "body": "M04",
+ "part": "head",
+ "box": {
+  "width": 30,
+  "height": 31,
+  "depth": 24
+ },
+ "hairSides": "drawn",
+ "carve": true,
+ "note": "STYLE.md variant B (round + coloured edge, flat fills). codes: R = group (0 ink / visor, 1 skin, 2 hair), G = column, A 0 = empty, B = 1 marks a lit-rim texel (no ink outside it).",
+ "rects": {
+  "side": {
+   "x": 0,
+   "y": 0,
+   "w": 24,
+   "h": 31,
+   "view": "left side; u 0 = back of head, u 23 = front; the right side is this mirrored"
+  },
+  "back": {
+   "x": 24,
+   "y": 0,
+   "w": 30,
+   "h": 31,
+   "view": "seen from behind (natural reading); the loader flips it into the box"
+  },
+  "top": {
+   "x": 0,
+   "y": 31,
+   "w": 30,
+   "h": 24,
+   "view": "seen from above: rows = depth back (0) to front (23), columns = box x"
+  }
+ }
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Lifter bodies from parts: before / after (analysis 2)</title>
+<style>
+  @font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+  @font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+  :root { --bg:#12061f; --surface:#1f0d36; --raised:#2a1148; --ink:#0b0414; --text:#f6eeff; --dim:#c9b8e8;
+          --pink:#ff5fb0; --lime:#c6ff3d; --sky:#3fd2ff; --gold:#ffd447; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.55 "Space Mono",ui-monospace,monospace; padding:24px 28px 60px; }
+  h1 { font:40px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--lime); margin:0 0 6px; font-weight:400; }
+  h2 { font:28px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; margin:44px 0 8px; font-weight:400; }
+  h2 b { color:var(--pink); font-weight:400; }
+  p { color:var(--dim); max-width:1000px; margin:6px 0; }
+  b { color:var(--text); }
+  code, .cell { color:var(--sky); font-size:12px; }
+  a { color:var(--sky); }
+  ul { color:var(--dim); max-width:1000px; }
+  li { margin:6px 0; }
+  .row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; margin:12px 0; }
+  .group { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start; padding:10px; background:var(--surface); border:2px solid var(--raised); }
+  .group > .name { flex-basis:100%; font:18px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; color:var(--text); }
+  figure { margin:0; flex:none; }
+  canvas { image-rendering:pixelated; display:block; background:#12061f; border:2px solid var(--ink); box-shadow:4px 4px 0 var(--raised); }
+  .tag { font:16px Anton,Impact,sans-serif; letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:6px; }
+  table { border-collapse:collapse; margin:10px 0; font-size:13px; background:var(--surface); }
+  th, td { border:2px solid var(--raised); padding:6px 12px; text-align:left; vertical-align:top; }
+  th { font:15px Anton,Impact,sans-serif; letter-spacing:1px; color:var(--text); font-weight:400; text-transform:uppercase; }
+  td { color:var(--dim); }
+  td:first-child { color:var(--text); }
+  #err { color:var(--pink); white-space:pre-wrap; }
+  #err:empty { display:none; }
+  label { color:var(--text); cursor:pointer; margin-right:16px; }
+  .ctl { position:sticky; top:0; z-index:5; background:var(--bg); padding:8px 0; border-bottom:2px solid var(--raised); }
+  select { font:inherit; background:var(--surface); color:var(--text); border:2px solid var(--raised); padding:2px 6px; margin-right:16px; }
+</style>
+</head>
+<body>
+<pre id="err"></pre>
+<h1>Lifter bodies from parts: before / after (analysis 2)</h1>
+<p>Write-up: <a href="ANALYSIS-2.md">ANALYSIS-2.md</a>. The drawn parts page: <a href="drawn.html">drawn.html</a>. BEFORE = the part-made set before the analysis 2 changes, AFTER = after them. Every picture uses the controls below.</p>
+<p>The part-made set has 8 bodies, the 4 corners per sex. The 42 in-between bodies do not exist yet.</p>
+<div class="ctl"><label><input type="radio" name="skin" value="light" checked> light skin</label><label><input type="radio" name="skin" value="ebony"> dark skin</label>
+  <label>hair <select id="hair"></select></label><label>beard <select id="beard"></select></label></div>
+
+<h2><b>0.</b> Female head: the owner chose B</h2>
+<p>The female head is the male head of the same fat and muscle, 4 px narrower (20 px), 2 px shorter, neck 4 px thinner, with a soft jaw and a smaller chin, no nose line (one nose tip stays), a blush block on each cheek (#D98A8A) and lips in a fixed berry colour (#A83C66, 4 x 2 px). Owner's choice: variant B. Not chosen: A (the soft jaw alone, with the nose line and no blush) and C (B plus a lash tick at each top corner of the visor: the lashes are not visible, so not necessary).</p>
+<p>Body rows 0-44 of the cell, bald, no beard. This section ignores the skin, hair and beard controls: each corner shows light skin and ebony skin. 8x pictures show the centre 56 columns; 2x pictures show the whole cell width.</p>
+<div id="s0"></div>
+
+<h2><b>1.</b> All bodies at 2x</h2>
+<div id="s1" class="row"></div>
+
+<h2><b>2.</b> All bodies at 4x</h2>
+<div id="s2" class="row"></div>
+
+<h2><b>3.</b> Male and female side by side (4x)</h2>
+<p>For each corner: BEFORE M | F, then AFTER M | F.</p>
+<div id="s3"></div>
+
+<h2><b>4.</b> Heads (8x)</h2>
+<p>Rows 0 to 44 of each body cell, plus the 16 layer rows above so tall hair shows. BEFORE | AFTER.</p>
+<div id="s4" class="row"></div>
+
+<h2><b>5.</b> What changed</h2>
+<ul>
+  <li><b>Female head:</b> taken from the male head of the same fat and muscle. 20 px wide on every female body (24 px at the jowls on the heavy ones), 2 px shorter, centred. The male head is 24 px on every body (28 px at the jowls on the heavy ones). So the female head is always 4 px narrower and 2 px shorter.</li>
+  <li><b>Female face:</b> soft jaw, a smaller chin, no nose line, a blush block on each cheek, lips in a fixed berry colour that reads on every skin.</li>
+  <li><b>Female neck</b> 4 px thinner (12 px; 16 px on F heavy).</li>
+  <li><b>The head does not grow with muscle</b> (tried at +4 px, the owner found it too big).</li>
+  <li><b>Heavy, no muscle</b> (M heavy, F heavy): neck 4 px thicker.</li>
+  <li><b>F thin:</b> chest 30 -&gt; 28, a waist of 24 px (rows 48-63, a 2 px slit beside each arm), hips 34 -&gt; 36.</li>
+  <li><b>F heavy + strong:</b> arm set XL -&gt; L (16 px upper arm, the male keeps 20): shoulders 92 -&gt; 84.</li>
+  <li><b>Hair and beards:</b> rebuilt for the 8 bodies from the male layers with the same column and row changes; beards clipped to the female jaw.</li>
+  <li><b>Two new fixed colours</b> (lips, blush): the palette gets 2 columns when this ships.</li>
+  <li><b>Unchanged:</b> all male bodies below the neck, F strong and F heavy below the neck, all legs and shoes.</li>
+</ul>
+
+<h2><b>6.</b> The numbers</h2>
+<p>Atlas px (2 px = 1 art px), before -&gt; after.</p>
+<table>
+<tr><th>body</th><th>head</th><th>neck</th><th>shoulders</th><th>chest</th><th>waist</th><th>hip</th><th>head : shoulders</th><th>shoulders : hip</th></tr>
+<tr><td>M thin</td><td>24</td><td>16</td><td>48</td><td>32</td><td>30</td><td>34</td><td>0.50</td><td>1.41</td></tr>
+<tr><td>M strong</td><td>24</td><td>traps</td><td>90</td><td>52</td><td>38</td><td>46</td><td>0.27</td><td>1.96</td></tr>
+<tr><td>M heavy</td><td>24 (jowls 28)</td><td>16 -&gt; 20</td><td>78</td><td>60</td><td>56</td><td>58</td><td>0.36</td><td>1.34</td></tr>
+<tr><td>M heavy + strong</td><td>24 (jowls 28)</td><td>traps</td><td>100</td><td>62</td><td>62</td><td>70</td><td>0.28</td><td>1.43</td></tr>
+<tr><td>F thin</td><td>21 -&gt; 20</td><td>15 -&gt; 12</td><td>46</td><td>30 -&gt; 28</td><td>28 -&gt; 24</td><td>34 -&gt; 36</td><td>0.46 -&gt; 0.43</td><td>1.35 -&gt; 1.28</td></tr>
+<tr><td>F strong</td><td>21 -&gt; 20</td><td>traps</td><td>72</td><td>42</td><td>32</td><td>52</td><td>0.29 -&gt; 0.28</td><td>1.38</td></tr>
+<tr><td>F heavy</td><td>21 (jowls 23) -&gt; 20 (jowls 24)</td><td>15 -&gt; 16</td><td>68</td><td>52</td><td>50</td><td>58</td><td>0.34 -&gt; 0.35</td><td>1.17</td></tr>
+<tr><td>F heavy + strong</td><td>21 (jowls 23) -&gt; 20 (jowls 24)</td><td>traps</td><td>92 -&gt; 84</td><td>54</td><td>54</td><td>70</td><td>0.25 -&gt; 0.29</td><td>1.31 -&gt; 1.20</td></tr>
+</table>
+<p>Head width, male vs female, after (rows 4-16 / jowls). Head height: M 26 rows, F 24 rows.</p>
+<table>
+<tr><th>body</th><th>male</th><th>female</th></tr>
+<tr><td>thin</td><td>24</td><td>20</td></tr>
+<tr><td>strong</td><td>24</td><td>20</td></tr>
+<tr><td>heavy</td><td>24 / 28</td><td>20 / 24</td></tr>
+<tr><td>heavy + strong</td><td>24 / 28</td><td>20 / 24</td></tr>
+</table>
+
+<script type="module">
+const CW = 104, CH = 128, LH = 144, BG = '#12061f', PINK = '#ff5fb0', LIME = '#c6ff3d';
+const SKINS = ['porcelain', 'fair', 'light', 'tan', 'olive', 'deep', 'brown', 'ebony'];
+const HAIRS = ['black', 'darkbrown', 'brown', 'auburn', 'ginger', 'blonde', 'platinum', 'silver', 'neon1', 'neon2', 'neon3', 'neon4'];
+const HAIR_STYLES = ['afro', 'bun', 'buzz', 'crop', 'long', 'mohawk', 'pigtails', 'spikes'];
+const BEARDS = ['full', 'goatee', 'long', 'moustache', 'stubble'];
+const BODIES = { M00: [0, 0, 'M thin'], M04: [0, 4, 'M strong'], M40: [4, 0, 'M heavy'], M44: [4, 4, 'M heavy + strong'],
+                 F00: [0, 5, 'F thin'], F04: [0, 9, 'F strong'], F40: [4, 5, 'F heavy'], F44: [4, 9, 'F heavy + strong'] };
+const ORDER = Object.keys(BODIES);
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+async function loadData(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+  const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
+  return { w: bmp.width, h: bmp.height, data: ctx.getImageData(0, 0, bmp.width, bmp.height).data };
+}
+function over(buf, o, r, g, b, a) {
+  if (a <= 0) return;
+  const da = buf[o + 3] / 255, oa = a + da * (1 - a);
+  buf[o] = (r * a + buf[o] * da * (1 - a)) / oa; buf[o + 1] = (g * a + buf[o + 1] * da * (1 - a)) / oa; buf[o + 2] = (b * a + buf[o + 2] * da * (1 - a)) / oa; buf[o + 3] = oa * 255;
+}
+let PAL;
+function addIndex(buf, bw, img, sx, sy, cw, ch, offX, offY, skinRow, hairRow) {
+  const d = img.data, p = PAL.data, pw = PAL.w, bh = buf.length / 4 / bw;
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const i = ((sy + y) * img.w + sx + x) * 4, a = d[i + 3]; if (!a) continue;
+    const X = x + offX, Y = y + offY; if (X < 0 || Y < 0 || X >= bw || Y >= bh) continue;
+    const g = d[i], col = d[i + 1], bl = d[i + 2], row = g === 0 ? 0 : g === 1 ? skinRow : hairRow;
+    const pi = (row * pw + col) * 4, sa = (bl === 0 ? 1 : bl / 255) * (a / 255);
+    over(buf, (Y * bw + X) * 4, p[pi], p[pi + 1], p[pi + 2], sa);
+  }
+}
+const toCanvas = (buf, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(buf, w, h), 0, 0); return c; };
+function blit(src, sx, sy, sw, sh, scale) {
+  const c = document.createElement('canvas'); c.width = sw * scale; c.height = sh * scale;
+  const ctx = c.getContext('2d'); ctx.fillStyle = BG; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw * scale, sh * scale);
+  return c;
+}
+function fig(label, color, canvas) {
+  const f = el('figure'), t = el('span', 'tag', label); t.style.color = color; f.append(t, canvas); return f;
+}
+
+async function main() {
+  const L = '../../../assets/body/lifter/', O = './drawn/out/';
+  PAL = await loadData(O + 'palette.png'); /* 30 columns: the 28 of the shipped palette + lips + blush */
+  const bodies = { BEFORE: await loadData('./drawn/before/body.png'), AFTER: await loadData(O + 'body.png') };
+  const dir = { BEFORE: L, AFTER: O };
+  const COLOR = { BEFORE: PINK, AFTER: LIME };
+  const layers = { BEFORE: {}, AFTER: {} };
+  const names = [];
+  for (const h of HAIR_STYLES) names.push('hair_' + h);
+  names.push('hair_long_back');
+  for (const b of BEARDS) names.push('face_' + b);
+  for (const set of ['BEFORE', 'AFTER']) for (const n of names) layers[set][n] = await loadData(dir[set] + n + '.png');
+
+  const hs = $('hair'), bs = $('beard');
+  hs.append(new Option('none', ''), ...HAIR_STYLES.map((h) => new Option(h, h)));
+  bs.append(new Option('none', ''), ...BEARDS.map((h) => new Option(h, h)));
+
+  const look = () => {
+    const skin = document.querySelector('input[name=skin]:checked').value;
+    return { sr: 1 + SKINS.indexOf(skin), hr: 9 + HAIRS.indexOf(skin === 'ebony' ? 'black' : 'brown'), hair: hs.value, beard: bs.value };
+  };
+  /* one cell, 104 x 144 (body at y 16, layers above). Order: hair back, body, beard, hair front */
+  function cell(set, key, lk) {
+    const [cx, cy] = BODIES[key], L_ = layers[set];
+    const buf = new Uint8ClampedArray(CW * LH * 4);
+    const layer = (img) => addIndex(buf, CW, img, cx * CW, cy * LH, CW, LH, 0, 0, lk.sr, lk.hr);
+    if (lk.hair === 'long') layer(L_.hair_long_back);
+    addIndex(buf, CW, bodies[set], cx * CW, cy * CH, CW, CH, 0, 16, lk.sr, lk.hr);
+    if (lk.beard) layer(L_['face_' + lk.beard]);
+    if (lk.hair) layer(L_['hair_' + lk.hair]);
+    return toCanvas(buf, CW, LH);
+  }
+  const pic = (set, key, lk, scale, rows) => fig(`${set}: ${BODIES[key][2]}`, COLOR[set], blit(cell(set, key, lk), 0, 0, CW, rows || LH, scale));
+  const pair = (key, lk, scale, rows) => { const g = el('div', 'group'); g.append(el('div', 'name', `${BODIES[key][2]} <span class="cell">cell ${BODIES[key][0]},${BODIES[key][1]}</span>`), pic('BEFORE', key, lk, scale, rows), pic('AFTER', key, lk, scale, rows)); return g; };
+
+  /* section 0: bald body rows 0-44 of one cell, fixed skin rows (same as the light / dark radio buttons) */
+  const SK0 = { light: 1 + SKINS.indexOf('light'), ebony: 1 + SKINS.indexOf('ebony') };
+  function bald(img, key, skinRow) {
+    const [cx, cy] = BODIES[key], buf = new Uint8ClampedArray(CW * 45 * 4);
+    addIndex(buf, CW, img, cx * CW, cy * CH, CW, 45, 0, 0, skinRow, 9 + HAIRS.indexOf('brown'));
+    return toCanvas(buf, CW, 45);
+  }
+  function draw0() {
+    const heads = (m, f) => [['MALE', bodies.AFTER, m, '#3fd2ff'], ['FEMALE', bodies.AFTER, f, LIME]];
+    const corners = [['thin', 'M00', 'F00'], ['strong', 'M04', 'F04'], ['heavy', 'M40', 'F40'], ['heavy + strong', 'M44', 'F44']];
+    $('s0').replaceChildren(...corners.map(([n, m, f]) => {
+      const g = el('div', 'group'); g.style.margin = '10px 0';
+      g.append(el('div', 'name', `${n} <span class="cell">male cell ${BODIES[m][0]},${BODIES[m][1]} / female cell ${BODIES[f][0]},${BODIES[f][1]}</span>`));
+      for (const sk of ['light', 'ebony']) {
+        const line = el('div', 'row'); line.style.margin = '0'; line.style.flexBasis = '100%';
+        for (const [lab, img, key, color] of heads(m, f)) {
+          const src = bald(img, key, SK0[sk]);
+          const box = el('div'); box.style.cssText = 'display:flex;gap:12px;align-items:flex-start';
+          box.append(fig(`${lab}, ${sk}, 8x`, color, blit(src, 24, 0, 56, 45, 8)), fig(`2x`, color, blit(src, 0, 0, CW, 45, 2)));
+          line.append(box);
+        }
+        g.append(line);
+      }
+      return g;
+    }));
+  }
+  draw0();
+
+  function draw() {
+    const lk = look();
+    $('s1').replaceChildren(...ORDER.map((k) => pair(k, lk, 2)));
+    $('s2').replaceChildren(...ORDER.map((k) => pair(k, lk, 4)));
+    $('s3').replaceChildren(...[['thin', 'M00', 'F00'], ['strong', 'M04', 'F04'], ['heavy', 'M40', 'F40'], ['heavy + strong', 'M44', 'F44']].map(([n, m, f]) => {
+      const g = el('div', 'group'); g.style.margin = '10px 0';
+      g.append(el('div', 'name', n), pic('BEFORE', m, lk, 4), pic('BEFORE', f, lk, 4), pic('AFTER', m, lk, 4), pic('AFTER', f, lk, 4));
+      return g;
+    }));
+    $('s4').replaceChildren(...ORDER.map((k) => pair(k, lk, 8, 61)));
+  }
+  draw();
+  document.querySelectorAll('input, select').forEach((i) => i.addEventListener('change', draw));
+}
+try { await main(); } catch (e) { window.__error = String(e); $('err').textContent = String(e && e.stack || e); }
+window.__ready = true;
+</script>
+</body>
+</html>

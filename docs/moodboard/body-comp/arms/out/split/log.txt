@@ -1,0 +1,14 @@
+M00 split: P1 0 px differ (from files 0) | P2 ok | P3 ok | P4 ok | P5 ok | P6 ok | head open 0
+   P7 mirror diff {"upper":9,"fore":25,"hand":3,"thigh":2,"shin":6,"shoe":6}  P8 widths L {"upper":5,"fore":9,"hand":11,"thigh":14} R {"upper":5,"fore":7,"hand":11,"thigh":14}
+M10 split: P1 0 px differ (from files 0) | P2 ok | P3 ok | P4 ok | P5 ok | P6 ok | head open 0
+   P7 mirror diff {"upper":9,"fore":27,"hand":0,"thigh":0,"shin":6,"shoe":6}  P8 widths L {"upper":9,"fore":9,"hand":11,"thigh":16} R {"upper":9,"fore":7,"hand":11,"thigh":16}
+M20 split: P1 0 px differ (from files 0) | P2 ok | P3 ok | P4 ok | P5 ok | P6 ok | head open 0
+   P7 mirror diff {"upper":9,"fore":1,"hand":3,"thigh":2,"shin":6,"shoe":6}  P8 widths L {"upper":9,"fore":9,"hand":13,"thigh":20} R {"upper":9,"fore":9,"hand":13,"thigh":20}
+M30 split: P1 0 px differ (from files 0) | P2 ok | P3 ok | P4 ok | P5 ok | P6 ok | head open 0
+   P7 mirror diff {"upper":8,"fore":14,"hand":4,"thigh":3,"shin":5,"shoe":5}  P8 widths L {"upper":11,"fore":9,"hand":13,"thigh":22} R {"upper":11,"fore":9,"hand":13,"thigh":22}
+M40 split: P1 0 px differ (from files 0) | P2 ok | P3 ok | P4 ok | P5 ok | P6 ok | head open 0
+   P7 mirror diff {"upper":8,"fore":17,"hand":0,"thigh":0,"shin":6,"shoe":6}  P8 widths L {"upper":12,"fore":11,"hand":14,"thigh":26} R {"upper":12,"fore":11,"hand":14,"thigh":26}
+F30 split: P1 0 px differ (from files 0) | P2 ok | P3 ok | P4 FAIL {"head":22,"shinL":2,"shinR":2} | P5 ok | P6 ok | head open 22
+   P7 mirror diff {"upper":7,"fore":1,"hand":0,"thigh":0,"shin":10,"shoe":10}  P8 widths L {"upper":10,"fore":9,"hand":13,"thigh":25} R {"upper":10,"fore":9,"hand":13,"thigh":25}
+P1 passes 50/50, P2 passes 50/50, split bodies 6/50, deterministic true
+A MUST check failed.

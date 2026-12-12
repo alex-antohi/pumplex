@@ -1,0 +1,55 @@
+{
+ "slabs": [
+  {
+   "name": "torso_slab3",
+   "rows": [
+    26,
+    28
+   ],
+   "pivot_z": -76
+  },
+  {
+   "name": "torso_slab2",
+   "rows": [
+    29,
+    31
+   ],
+   "pivot_z": -79
+  },
+  {
+   "name": "torso_slab1",
+   "rows": [
+    32,
+    33
+   ],
+   "pivot_z": -81
+  },
+  {
+   "name": "torso_slab0",
+   "rows": [
+    34,
+    36
+   ],
+   "pivot_z": null
+  }
+ ],
+ "chest_pivot_z": -73,
+ "cut_row": 25,
+ "belt_pivot_z": -83.5,
+ "spine_y": 3.0,
+ "kind": "C",
+ "limits": {
+  "chest": {
+   "fwd": 35,
+   "back": 15,
+   "side": 15,
+   "twist": 25
+  },
+  "belt": {
+   "fwd": 25,
+   "back": 10,
+   "side": 12,
+   "twist": 10
+  }
+ }
+}

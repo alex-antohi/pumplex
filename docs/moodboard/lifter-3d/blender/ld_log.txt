@@ -1,0 +1,15 @@
+﻿
+neck centre Y in the head file 1.3710298538208008 -> head Y shift -0.8710298538208008
+LIGHT {'frames': 48, 'tones': [65426, 105904, 21820, 1068], 'single_px_left': 0, 'detail_px': 49254}
+CHECK render time 123.3 s for 48 frames (2.57 s/frame)
+done L16 133s
+neck centre Y in the head file 1.3710298538208008 -> head Y shift -0.8710298538208008
+LIGHT {'frames': 48, 'tones': [62412, 97956, 20278, 1056], 'single_px_left': 0, 'detail_px': 49062}
+CHECK render time 91.0 s for 48 frames (1.90 s/frame)
+done L8 99s
+neck centre Y in the head file 1.3710298538208008 -> head Y shift -0.8710298538208008
+LIGHT {'frames': 48, 'tones': [59485, 88955, 19810, 1004], 'single_px_left': 0, 'detail_px': 49118}
+CHECK render time 72.8 s for 48 frames (1.52 s/frame)
+done L0 78s
+
+

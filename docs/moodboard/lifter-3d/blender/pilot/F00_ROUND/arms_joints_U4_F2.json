@@ -1,0 +1,179 @@
+{
+ "frame": "cell coords (x right, y down, edge coordinates, the 2D lifter cell); Blender X = x - 52, Y = -z (face toward -Y), Z = 35 - y; the body axis x = 52, y = 0; same as the head",
+ "rest_pose": "standing, arms hanging; every part object has its origin at its joint; locations are relative to the parent",
+ "chain": [
+  "shoulder_X",
+  "upper_X",
+  "fore_X",
+  "hand_X"
+ ],
+ "parent_of_shoulder": "arms_root (at the origin; the spin turns it)",
+ "bend": "rotate fore_X about its x axis: euler X = -90 degrees swings the forearm forward (toward the viewer, -Y), the curl direction",
+ "joints_cell_full": {
+  "L": {
+   "sho": [
+    34.0,
+    39
+   ],
+   "elb": [
+    34.0,
+    63
+   ],
+   "wri": [
+    34.0,
+    82
+   ]
+  },
+  "R": {
+   "sho": [
+    70.0,
+    39
+   ],
+   "elb": [
+    70.0,
+    63
+   ],
+   "wri": [
+    70.0,
+    82
+   ]
+  }
+ },
+ "joints_blender": {
+  "L": {
+   "sho": [
+    -18.0,
+    0,
+    -4
+   ],
+   "elb": [
+    -18.0,
+    0,
+    -28
+   ],
+   "wri": [
+    -18.0,
+    0,
+    -47
+   ]
+  },
+  "R": {
+   "sho": [
+    18.0,
+    0,
+    -4
+   ],
+   "elb": [
+    18.0,
+    0,
+    -28
+   ],
+   "wri": [
+    18.0,
+    0,
+    -47
+   ]
+  }
+ },
+ "part_rows": {
+  "shoulder(cap)": [
+   33,
+   42
+  ],
+  "upper": [
+   42,
+   63
+  ],
+  "fore": [
+   63,
+   82
+  ],
+  "hand": [
+   82,
+   93
+  ]
+ },
+ "length": {
+  "upper_extra_slices": 4,
+  "fore_extra_slices": 2,
+  "landmark_rows_cell": {
+   "shoulder": 39,
+   "elbow": 63,
+   "wrist": 82,
+   "fingertips": 93
+  }
+ },
+ "joint_shapes": {
+  "shoulder": "ball r=2.6 (both shoulder and upper)",
+  "elbow": "cylinder along x r=2.8 (upper and fore)",
+  "wrist": "cylinder along x r=2.658 (fore and hand)"
+ },
+ "pivots_parts_json": {
+  "upperL": [
+   33.5,
+   39
+  ],
+  "upperR": [
+   69.5,
+   39
+  ],
+  "foreL": [
+   33.5,
+   59
+  ],
+  "foreR": [
+   69.5,
+   59
+  ],
+  "handL": [
+   33.5,
+   76
+  ],
+  "handR": [
+   69.5,
+   76
+  ],
+  "capL": [
+   33.5,
+   39
+  ],
+  "capR": [
+   69.5,
+   39
+  ]
+ },
+ "object_stats_voxels_faces": {
+  "shoulder_L": [
+   328,
+   306
+  ],
+  "upper_L": [
+   984,
+   840
+  ],
+  "fore_L": [
+   801,
+   710
+  ],
+  "hand_L": [
+   364,
+   390
+  ],
+  "shoulder_R": [
+   328,
+   306
+  ],
+  "upper_R": [
+   984,
+   840
+  ],
+  "fore_R": [
+   801,
+   710
+  ],
+  "hand_R": [
+   364,
+   390
+  ]
+ }
+}

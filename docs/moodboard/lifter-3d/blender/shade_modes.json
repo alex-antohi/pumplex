@@ -1,0 +1,135 @@
+{
+ "about": "Shade modes of the head, torso and arms. drawn = today's art (unchanged). flat = one mid tone per material + feature lines. light = the model carries flat colours + smooth normals, shaded at RENDER time by light_render.render_lit() (fixed world sun + ambient, cast shadows, light quantised into dark/mid/light + one up-facing highlight tone of the material's own palette ramp). Build: blender -b -P make_<part>.py -- --shade=<mode>; render: blender -b -P render_<part>.py -- --shade=<mode>.",
+ "light_render": {
+  "function": "render_lit(blend, angles, out_dir, light_dir, *, rotate, cam, res, ramps, ink, poses=None, prefix=...)",
+  "light_dir_to_sun": [
+   -0.45,
+   -0.75,
+   0.48
+  ],
+  "ambient": 0.2,
+  "thresholds_dark_mid_light_highlight": [
+   0.42,
+   0.84,
+   0.94
+  ],
+  "highlight_needs_normal_z_at_least": 0.35,
+  "note": "build the .blend with light_render.NormalField / prep_light_mesh / set_smooth_normals (see make_head.py)"
+ },
+ "head": {
+  "drawn": {
+   "blend": "M04_head.blend",
+   "frames": "frames"
+  },
+  "flat": {
+   "blend": "M04_head_flat.blend",
+   "frames": "frames_head_flat"
+  },
+  "light": {
+   "blend": "M04_head_light.blend",
+   "frames": "frames_head_light",
+   "render_with": "light_render"
+  },
+  "lightdetail": {
+   "blend": "M04_head_lightdetail.blend",
+   "frames": "frames_head_lightdetail",
+   "render_with": "light_render",
+   "ladders": "pass ladders=[...] (see render_head.py LADS)",
+   "debug_picture": "detail_head.png"
+  }
+ },
+ "torso": {
+  "drawn": {
+   "blend": "torso.blend",
+   "frames": "frames_torso"
+  },
+  "flat": {
+   "blend": "torso_flat.blend",
+   "frames": "frames_torso_flat"
+  },
+  "light": {
+   "blend": "torso_light.blend",
+   "frames": "frames_torso_light",
+   "render_with": "light_render"
+  },
+  "lightdetail": {
+   "blend": "torso_lightdetail.blend",
+   "frames": "frames_torso_lightdetail",
+   "render_with": "light_render",
+   "ladders": "pass ladders=[...] (see render_torso.py LADS)",
+   "debug_picture": "detail_torso.png"
+  }
+ },
+ "arms": {
+  "drawn": {
+   "blend": "arms.blend",
+   "frames": "frames_arms"
+  },
+  "flat": {
+   "blend": "arms_flat.blend",
+   "frames": "frames_arms_flat"
+  },
+  "light": {
+   "blend": "arms_light.blend",
+   "frames": "frames_arms_light",
+   "render_with": "light_render"
+  },
+  "lightdetail": {
+   "blend": "arms_lightdetail.blend",
+   "frames": "frames_arms_lightdetail",
+   "render_with": "light_render",
+   "ladders": "pass ladders=[...] (see render_arms.py LADS)",
+   "debug_picture": "detail_arms.png"
+  }
+ },
+ "legs": {
+  "about": "see legs_modes.json (variants L0/L8/L16 x drawn|flat|lightdetail)",
+  "lightdetail": {
+   "L0": {
+    "blend": "legs_L0_lightdetail.blend",
+    "frames": "frames_legs_L0_lightdetail",
+    "joints": "legs_joints_L0.json",
+    "render_with": "light_render",
+    "debug_picture": "detail_legs_L0.png"
+   },
+   "L8": {
+    "blend": "legs_L8_lightdetail.blend",
+    "frames": "frames_legs_L8_lightdetail",
+    "joints": "legs_joints_L8.json",
+    "render_with": "light_render",
+    "debug_picture": "detail_legs_L8.png"
+   },
+   "L16": {
+    "blend": "legs_L16_lightdetail.blend",
+    "frames": "frames_legs_L16_lightdetail",
+    "joints": "legs_joints_L16.json",
+    "render_with": "light_render",
+    "debug_picture": "detail_legs_L16.png"
+   }
+  }
+ },
+ "lightdetail_about": "lightdetail = light + the drawn DETAIL marks (thin 1-2 voxel lines darker/lighter than their surroundings, and every non-fill code: ink, visor, eyes, strap, shorts seams, shoe sole) kept in their drawn tone on top of the lit SHADE areas; a detail mark follows the light by one step (shadow band: one tone darker, never above the surface; highlight band: one tone lighter). Classifier: light_render.classify_detail; render_lit(..., ladders=[{'ladder','mid','tone_idx'}]).",
+ "arms_new_size": {
+  "drawn": {
+   "blend": "arms_U2_F0.blend",
+   "frames": "frames_arms_U2_F0",
+   "joints": "arms_joints_U2_F0.json"
+  },
+  "flat": {
+   "blend": "arms_U2_F0_flat.blend",
+   "frames": "frames_arms_U2_F0_flat",
+   "joints": "arms_joints_U2_F0.json"
+  },
+  "light": {
+   "blend": "arms_U2_F0_light.blend",
+   "frames": "frames_arms_U2_F0_light",
+   "joints": "arms_joints_U2_F0.json"
+  },
+  "lightdetail": {
+   "blend": "arms_U2_F0_lightdetail.blend",
+   "frames": "frames_arms_U2_F0_lightdetail",
+   "joints": "arms_joints_U2_F0.json"
+  }
+ },
+ "proportions": "proportions.json (legs --length=-10; arms --upper=2 --fore=0; head and torso unchanged)"
+}

@@ -1,0 +1,83 @@
+00:01.421  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:01.843  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:02.078  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:02.593  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:02.750  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:03.078  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:03.296  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:03.593  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:03.734  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:04.031  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:04.187  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:04.453  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:04.562  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:04.906  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:05.140  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:05.953  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:06.546  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:07.234  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:07.546  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:08.296  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:08.562  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:08.890  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:09.109  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:09.406  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:09.546  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:09.859  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:10.031  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:10.296  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:10.406  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:10.765  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:10.984  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:11.312  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:11.453  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:11.765  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:12.031  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:12.296  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:12.484  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:12.859  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:13.093  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:13.390  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:13.578  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:14.031  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:14.375  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:14.718  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:15.031  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:15.937  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:16.265  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:16.640  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:16.843  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:17.375  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:17.828  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:18.156  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:18.343  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:18.875  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:19.156  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:19.531  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:19.765  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:20.125  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:20.328  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:20.625  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:20.781  blend            | Read blend: "C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\lifter_base3.blend"
+00:21.390  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:21.875  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+00:22.343  render           | Saved: 'C:\Users\Anca\source\repos\pumplex\.claude\worktrees\agent-aba9a25e1d68018a5\docs\moodboard\lifter-3d\blender\engine\live\ref\_raw_pass.png'
+REF rest_000 seconds 1.3
+REF rest_045 seconds 1.0
+REF rest_090 seconds 0.8
+REF rest_135 seconds 2.0
+REF curl_000 seconds 2.0
+REF curl_045 seconds 1.0
+REF curl_090 seconds 0.9
+REF curl_135 seconds 1.0
+REF press_000 seconds 1.0
+REF press_045 seconds 1.1
+REF press_090 seconds 1.4
+REF press_135 seconds 1.8
+REF raise_000 seconds 1.5
+REF raise_045 seconds 1.4
+REF raise_090 seconds 1.0
+REF raise_135 seconds 1.9
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit

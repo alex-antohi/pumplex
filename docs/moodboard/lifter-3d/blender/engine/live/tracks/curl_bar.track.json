@@ -1,0 +1,58 @@
+{
+ "lift": "curl_bar",
+ "name": "Barbell curl",
+ "frames": 12,
+ "scale": 64.0,
+ "mirror_R_from_L": true,
+ "channels": [
+  {
+   "id": 21,
+   "joint": "elbow_L",
+   "axis": "flexion",
+   "const": false,
+   "q": [
+    1664,
+    1664,
+    2920,
+    5817,
+    8092,
+    8320,
+    8165,
+    7222,
+    5742,
+    4093,
+    2647,
+    1773
+   ]
+  },
+  {
+   "id": 22,
+   "joint": "forearm_twist_L",
+   "axis": "pronation_supination",
+   "const": true,
+   "q": [
+    5440
+   ]
+  },
+  {
+   "id": 18,
+   "joint": "shoulder_L",
+   "axis": "flexion_extension",
+   "const": false,
+   "q": [
+    512,
+    512,
+    560,
+    672,
+    759,
+    768,
+    762,
+    726,
+    669,
+    605,
+    550,
+    516
+   ]
+  }
+ ]
+}

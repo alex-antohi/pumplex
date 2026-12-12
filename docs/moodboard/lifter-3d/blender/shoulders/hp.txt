@@ -1,0 +1,5 @@
+HP = json.load(open(os.path.join(sh, 'hands_%s.json' % VAR)))['p']
+def hands_pose(b):
+    sx, sz, fx, fz = HP
+    for s, sg in (('L', 1), ('R', -1)):
+        b.data.objects['shoulder_' + s].rotation_euler = (math.radians(-sx), 0, math.radians(sg * sz)); b.data.objects['fore_' + s].rotation_euler = (math.radians(-fx), math.radians(sg * fz), 0)

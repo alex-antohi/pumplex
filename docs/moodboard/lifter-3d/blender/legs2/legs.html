@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Lifter legs: four looks</title>
+<style>
+body{margin:0;padding:16px 20px;background:#1b1a22;color:#e8e4f0;font:15px/1.4 system-ui,sans-serif}
+h1{font-size:20px;margin:0 0 4px}
+p.n{margin:0 0 12px;color:#b9b3c9;max-width:1200px}
+.bar{display:flex;gap:8px;margin:10px 0;align-items:center;flex-wrap:wrap}
+.bar b{margin-right:4px;color:#b9b3c9;font-weight:600}
+button{background:#2c2a38;color:#e8e4f0;border:2px solid #4a4660;border-radius:6px;padding:7px 14px;font:inherit;cursor:pointer}
+button.on{background:#6b4fd0;border-color:#a58cff}
+button:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.cell{width:340px}
+.cell h2{font-size:16px;margin:0 0 2px}
+.cell small{display:block;color:#b9b3c9;min-height:2.8em;margin-bottom:4px}
+.view{width:340px;height:360px;overflow:hidden;background:#f4f1f8;border-radius:6px;position:relative}
+.view img{position:absolute;left:-70px;top:-110px;width:480px;height:480px;image-rendering:pixelated}
+</style></head><body>
+<h1>Lifter legs: four looks, same length, same shorts</h1>
+<p class="n">The upper body is today's. Only the legs change. Pick by looking: the gap between the legs from the front, the knee and calf from the side, the two shoes, and how the bent legs look in the squat.</p>
+<div class="bar"><b>POSE</b><button id="pStand" class="on">STAND</button><button id="pSquat">SQUAT</button>
+<b style="margin-left:18px">VIEW</b><button data-a="000" class="on">0 FRONT</button><button data-a="045" id="a45">45 DIAGONAL</button><button data-a="090">90 SIDE</button></div>
+<div class="row" id="row"></div>
+<script>
+var V=[["A","A  TODAY","One block from the crotch to the ankle, one dark shoe slab, straight column from the side."],
+["B","B  GAP","Gap opens from mid thigh, shins and ankles apart, two shoes, a knee, a calf, a narrow ankle. Hips as today."],
+["C","C  GAP, WIDER HIPS","As B, the legs two pixels further apart on each side; the shorts hem a little wider."],
+["D","D  SLIMMER","As B, thighs and calves about a sixth thinner all round."]];
+var pose="stand",ang="000";
+var row=document.getElementById("row");
+V.forEach(function(v){var d=document.createElement("div");d.className="cell";d.innerHTML="<h2>"+v[1]+"</h2><small>"+v[2]+"</small><div class='view'><img id='i"+v[0]+"'></div>";row.appendChild(d)});
+function show(){V.forEach(function(v){document.getElementById("i"+v[0]).src="frames_"+v[0]+"/"+pose+"_"+ang+".png"});
+ document.getElementById("pStand").className=pose=="stand"?"on":"";document.getElementById("pSquat").className=pose=="squat"?"on":"";
+ document.getElementById("a45").disabled=(pose=="squat");
+ document.querySelectorAll("button[data-a]").forEach(function(b){b.className=b.dataset.a==ang?"on":""})}
+document.getElementById("pStand").onclick=function(){pose="stand";show()};
+document.getElementById("pSquat").onclick=function(){pose="squat";if(ang=="045")ang="000";show()};
+document.querySelectorAll("button[data-a]").forEach(function(b){b.onclick=function(){ang=b.dataset.a;show()}});
+show();
+</script></body></html>

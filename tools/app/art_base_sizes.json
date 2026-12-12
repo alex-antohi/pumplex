@@ -222,6 +222,9 @@
 "assets/body/anim/curl/arms_6.png":[840,1440],
 "assets/body/anim/curl/arms_7.png":[840,1440],
 "assets/body/anim/curl/arms_off.png":[520,1280],
+"assets/body/parts/beard.png":[520,1280],
+"assets/body/parts/body.png":[520,1280],
+"assets/body/parts/palette.png":[30,7],
 "assets/icons/moves/bench.png":[24,24],
 "assets/icons/moves/bridge.png":[24,24],
 "assets/icons/moves/crunch.png":[24,24],
@@ -244,4 +247,9 @@
 "assets/icons/moves/row.png":[24,24],
 "assets/icons/moves/shrug.png":[24,24],
 "assets/icons/moves/squat.png":[24,24],
-"assets/icons/moves/wristcurl.png":[24,24]}
+"assets/icons/moves/wristcurl.png":[24,24],
+"assets/body/parts/parts.png":[1024,75],
+"assets/body/parts/rest.png":[520,1280],
+"assets/body/parts-new/parts.png":[1024,792],
+"assets/body/parts-new/raised.png":[200,6400],
+"assets/body/parts-new/rest.png":[520,1280]}

@@ -1,0 +1,1842 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>STOP 1: 8 lifts, hand-keyed and engine</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>table{border-collapse:collapse;font-size:13px}td,th{padding:3px 10px;border-bottom:1px solid #d6cce6;text-align:left}td.ok{color:#2a8a4a}td.bad{color:#c0302a}details.lf{margin:8px 0}.fam{font-size:13px;color:#6a5d8a;margin:4px 0}body{margin:0;background:#e8e0f0;font:15px system-ui,sans-serif;color:#2a2438;padding:16px 24px;max-width:1200px;margin:auto}h1{font-size:22px}h2{margin:4px 0}h4{margin:4px 0;font-size:13px;text-transform:uppercase;color:#6a5d8a}
+#bar{position:sticky;top:0;background:#e8e0f0;padding:8px 0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap}button{font:inherit;padding:6px 14px;border-radius:8px;border:0;background:#4a3d6a;color:#fff;cursor:pointer}button.off{background:#b9aed0}
+.card{background:#f6f2fa;border-radius:12px;padding:12px 16px;margin:14px 0}.pair{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:300px;text-align:center}figure img{width:100%;max-width:520px;image-rendering:pixelated;background:#fff;border-radius:8px}
+figcaption{font-size:12px;color:#6a5d8a}.lines{display:flex;gap:24px;flex-wrap:wrap}ul{margin:2px 0;padding-left:0;list-style:none}li{padding:1px 0}li.ok b{color:#2a8a4a}li.bad b{color:#c0302a}.vars{margin:4px 0}pre{background:#fff;padding:8px;border-radius:8px;font-size:11px;overflow:auto;max-height:340px}pre.file{font-size:13px;max-height:none;text-align:left}.nl{font-size:13px}</style></head><body>
+<h1>STOP 1: the lift engine against the hand-keyed lifts</h1>
+<p>Left: the hand-keyed animation from <code>frames_moves</code> (it is the older version, on the old base with 4 px shorter arms, so the look is not identical). Right: the engine, from a short lift file, on the new base. Both play in step. Under each animation: its lift file and what it takes from the family rules. Pass rule: engine as good or better on at least 6 of 8 by your eye, and all automatic checks pass.</p>
+<div id="bar"><b>angle</b><button class="ang" data-a="0">0</button><button class="ang off" data-a="45">45</button><button class="ang off" data-a="90">90</button><button class="ang off" data-a="135">135</button><button id="pp">PAUSE</button><span style="font-size:12px">checks and "numbers" under each lift; numbers are hidden unless ticked</span></div>
+<section class="card" data-hand="curl_bar" data-eng='["curl_bar"]'>
+  <h2>Barbell curl</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="bad"><b>FAIL</b> smooth loop (0.71)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> bar rigid and level</li><li class="ok"><b>pass</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> upper arm stays still (elbow moves 4 px or less)</li><li class="ok"><b>pass</b> hand roll matches the grip (worst frame 13 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 6.6 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: gear; head moved up to 0 deg, gear off goal up to 0 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>curl_bar.json</code>: 2 lines</summary><pre class="file">{"id": "curl_bar", "title": "Barbell curl", "family": "curl",
+ "implement": {"type": "bar", "grip": "under", "width": 1.05}}</pre><p class="fam">from the family <b>curl</b> (families.json): tempo, yield, upper, elbow.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 202.5,
+ "relaxed": [],
+ "check_seconds": 79.4,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow_drift_px (<=4)": 3.97,
+  "upper-arm angle range (deg)": 10.6,
+  "elbow flex start..top": [
+   27,
+   135
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.41,
+ "speed_at_loop_start_vs_peak": 0.19,
+ "bar_width_range": [
+  72.45,
+  72.45
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0,
+ "contacts": {
+  "fist_error_max_px": 0.001,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  5,
+  5,
+  5,
+  6,
+  6,
+  7,
+  8,
+  9,
+  11,
+  12,
+  13,
+  13,
+  12,
+  11,
+  10,
+  8,
+  8,
+  7,
+  6,
+  6,
+  6,
+  5,
+  5,
+  5
+ ],
+ "grip_roll_error_max_deg": 13,
+ "fist_step_max_px (<=5)": 6.6,
+ "joint_step_max_deg": 15,
+ "forearm_lean_side_deg": [
+  33,
+  36,
+  46,
+  61,
+  77,
+  87,
+  71,
+  55,
+  42,
+  35,
+  33,
+  33,
+  35,
+  39,
+  48,
+  59,
+  71,
+  83,
+  85,
+  73,
+  61,
+  50,
+  40,
+  35
+ ],
+ "forearm_lean_side_max_deg": 87,
+ "face_visible_at_90": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 49,
+ "frame_side_px_to_edge": 23.4,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -8.5,
+   -4.6
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 3.8,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "gear",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 3.5,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "elbow_drift_px (<=4)": 1.19,
+  "upper-arm angle range (deg)": 4,
+  "elbow flex start..top": [
+   26,
+   130
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.71,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": [
+  68,
+  68
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0
+}</pre></div>
+</section>
+<section class="card" data-hand="curl_db" data-eng='["curl_db"]'>
+  <h2>Dumbbell curl</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="bad"><b>FAIL</b> smooth loop (0.82)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> upper arm stays still (elbow moves 4 px or less)</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 37 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 7.7 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: gear; head moved up to 0 deg, gear off goal up to 0 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>curl_db.json</code>: 2 lines</summary><pre class="file">{"id": "curl_db", "title": "Dumbbell curl", "family": "curl",
+ "implement": {"type": "dumbbell", "grip": [[0, "neutral"], [0.5, "under"], [1, "under"]]}}</pre><p class="fam">from the family <b>curl</b> (families.json): tempo, yield, upper, elbow.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 25.2,
+ "relaxed": [],
+ "check_seconds": 21.9,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow_drift_px (<=4)": 2.69,
+  "upper-arm angle range (deg)": 8,
+  "elbow flex start..top": [
+   8,
+   122
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.41,
+ "speed_at_loop_start_vs_peak": 0.18,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null,
+ "contacts": {
+  "fist_error_max_px": 0,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  10,
+  14,
+  25,
+  37,
+  21,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  13,
+  29,
+  37,
+  29,
+  19,
+  12
+ ],
+ "grip_roll_error_max_deg": 37,
+ "fist_step_max_px (<=5)": 7.7,
+ "joint_step_max_deg": 15.8,
+ "forearm_lean_side_deg": [
+  10,
+  14,
+  24,
+  41,
+  58,
+  75,
+  88,
+  72,
+  58,
+  50,
+  49,
+  49,
+  50,
+  55,
+  64,
+  76,
+  88,
+  79,
+  67,
+  54,
+  41,
+  28,
+  18,
+  12
+ ],
+ "forearm_lean_side_max_deg": 88,
+ "face_visible_at_90": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 56.3,
+ "frame_side_px_to_edge": 28.3,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -7.6,
+   -1.6
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 5.9,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "gear",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 3.4,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "elbow_drift_px (<=4)": 2.37,
+  "upper-arm angle range (deg)": 8,
+  "elbow flex start..top": [
+   8,
+   125
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.82,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null
+}</pre></div>
+</section>
+<section class="card" data-hand="hammer" data-eng='["hammer"]'>
+  <h2>Hammer curl</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="bad"><b>FAIL</b> smooth loop (0.71)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> upper arm stays still (elbow moves 4 px or less)</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 132 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 7.2 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: gear; head moved up to 0 deg, gear off goal up to 0 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>hammer.json</code>: 2 lines</summary><pre class="file">{"id": "hammer", "title": "Hammer curl", "family": "curl",
+ "implement": {"type": "dumbbell", "grip": "neutral"}}</pre><p class="fam">from the family <b>curl</b> (families.json): tempo, yield, upper, elbow.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 4.9,
+ "relaxed": [],
+ "check_seconds": 21.6,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow_drift_px (<=4)": 2.66,
+  "upper-arm angle range (deg)": 8,
+  "elbow flex start..top": [
+   8,
+   122
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.41,
+ "speed_at_loop_start_vs_peak": 0.21,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null,
+ "contacts": {
+  "fist_error_max_px": 0,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  10,
+  14,
+  24,
+  41,
+  58,
+  75,
+  91,
+  108,
+  123,
+  131,
+  132,
+  132,
+  131,
+  125,
+  116,
+  104,
+  91,
+  79,
+  66,
+  53,
+  41,
+  28,
+  18,
+  12
+ ],
+ "grip_roll_error_max_deg": 132,
+ "fist_step_max_px (<=5)": 7.2,
+ "joint_step_max_deg": 15.8,
+ "forearm_lean_side_deg": [
+  10,
+  14,
+  24,
+  41,
+  58,
+  75,
+  88,
+  72,
+  57,
+  49,
+  48,
+  48,
+  49,
+  55,
+  64,
+  76,
+  88,
+  79,
+  66,
+  54,
+  41,
+  28,
+  18,
+  12
+ ],
+ "forearm_lean_side_max_deg": 88,
+ "face_visible_at_90": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 50.2,
+ "frame_side_px_to_edge": 34.2,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -7.6,
+   -1.6
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 5.9,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "gear",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 4,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "elbow_drift_px (<=4)": 2.08,
+  "upper-arm angle range (deg)": 7,
+  "elbow flex start..top": [
+   8,
+   120
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.71,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null
+}</pre></div>
+</section>
+<section class="card" data-hand="raise" data-eng='["raise"]'>
+  <h2>Lateral raise</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="bad"><b>FAIL</b> smooth loop (0.71)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> hands stay below shoulder height</li><li class="ok"><b>pass</b> elbow bend stays fixed</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 75 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 8 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: both; head moved up to 0 deg, gear off goal up to 0 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>raise.json</code>: 3 lines</summary><pre class="file">{"id": "raise", "title": "Lateral raise", "family": "arc",
+ "implement": {"type": "dumbbell", "grip": "neutral"},
+ "arc": {"from": {"plane": 26}, "to": {"plane": 20}}}</pre><p class="fam">from the family <b>arc</b> (families.json): tempo, elbow, arc, yield.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 6.4,
+ "relaxed": [],
+ "check_seconds": 17.9,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow flex range (fixed, deg)": 0,
+  "fist above shoulder joint px (<=0)": -1.7,
+  "fist above elbow px (<=0)": -1.4,
+  "top arm elevation from down (deg)": 89.1
+ },
+ "speed_jump_ratio (<0.7)": 0.39,
+ "speed_at_loop_start_vs_peak": 0.19,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null,
+ "contacts": {
+  "fist_error_max_px": 0,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  15,
+  16,
+  19,
+  24,
+  29,
+  34,
+  41,
+  51,
+  63,
+  72,
+  75,
+  75,
+  72,
+  67,
+  57,
+  48,
+  41,
+  36,
+  31,
+  27,
+  24,
+  20,
+  17,
+  16
+ ],
+ "grip_roll_error_max_deg": 75,
+ "fist_step_max_px (<=5)": 8,
+ "joint_step_max_deg": 11.4,
+ "forearm_lean_side_deg": [
+  15,
+  16,
+  19,
+  25,
+  32,
+  40,
+  50,
+  65,
+  80,
+  88,
+  89,
+  89,
+  88,
+  82,
+  73,
+  61,
+  50,
+  42,
+  35,
+  30,
+  25,
+  21,
+  18,
+  16
+ ],
+ "forearm_lean_side_max_deg": 89,
+ "face_visible_at_90": [
+  1,
+  1,
+  1,
+  1,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  1,
+  1,
+  1,
+  1
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 46.2,
+ "frame_side_px_to_edge": 7.7,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -5.5,
+   -2.3
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 3.2,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "both",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 5.4,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "elbow flex range (fixed, deg)": 0,
+  "fist above shoulder joint px (<=0)": -2.9,
+  "fist above elbow px (<=0)": -0.9,
+  "top arm elevation from down (deg)": 83.7
+ },
+ "speed_jump_ratio (<0.7)": 0.71,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null
+}</pre></div>
+</section>
+<section class="card" data-hand="shrug" data-eng='["shrug"]'>
+  <h2>Barbell shrug</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="ok"><b>pass</b> smooth loop (0.59)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> bar rigid and level</li><li class="ok"><b>pass</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> arms stay straight</li><li class="ok"><b>pass</b> shoulders rise about a quarter of a head</li><li class="ok"><b>pass</b> hand roll matches the grip (worst frame 5 deg off)</li><li class="ok"><b>pass</b> no frame jump: hands move at most 1.3 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: gear; head moved up to 0 deg, gear off goal up to 0 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>shrug.json</code>: 2 lines</summary><pre class="file">{"id": "shrug", "title": "Barbell shrug", "family": "shrug",
+ "implement": {"type": "bar", "grip": "over", "width": 1.04}}</pre><p class="fam">from the family <b>shrug</b> (families.json): tempo, elbow, lift, path, yield.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 24.5,
+ "relaxed": [],
+ "check_seconds": 22.9,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow flex range (deg)": 0,
+  "arm joint range (deg)": 0.03,
+  "shoulder lift px": 6
+ },
+ "speed_jump_ratio (<0.7)": 0.44,
+ "speed_at_loop_start_vs_peak": 0.02,
+ "bar_width_range": [
+  71.76,
+  71.76
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0,
+ "contacts": {
+  "fist_error_max_px": 0,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5,
+  5
+ ],
+ "grip_roll_error_max_deg": 5,
+ "fist_step_max_px (<=5)": 1.3,
+ "joint_step_max_deg": 0,
+ "forearm_lean_side_deg": [
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19,
+  19
+ ],
+ "forearm_lean_side_max_deg": 19,
+ "face_visible_at_90": [
+  1,
+  0.98,
+  0.98,
+  0.96,
+  0.95,
+  0.94,
+  0.93,
+  0.91,
+  0.91,
+  0.91,
+  0.91,
+  0.91,
+  0.91,
+  0.91,
+  0.91,
+  0.91,
+  0.93,
+  0.94,
+  0.95,
+  0.95,
+  0.96,
+  0.98,
+  0.98,
+  0.98
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 83.2,
+ "frame_side_px_to_edge": 27.9,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -4.9,
+   -4.9
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 0,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "gear",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 6.6,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "elbow flex range (deg)": 0,
+  "arm joint range (deg)": 0,
+  "shoulder lift px": 6
+ },
+ "speed_jump_ratio (<0.7)": 0.59,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": [
+  74,
+  74
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0
+}</pre></div>
+</section>
+<section class="card" data-hand="press_bar" data-eng='["press_bar"]'>
+  <h2>Overhead press, barbell</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="ok"><b>pass</b> smooth loop (0.6)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="bad"><b>FAIL</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="bad"><b>FAIL</b> bar rigid and level</li><li class="bad"><b>FAIL</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> arms locked out at the top</li><li class="ok"><b>pass</b> head back level at lockout (it goes back only while the bar passes the face)</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 91 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 7.2 px per frame</li><li class="bad"><b>FAIL</b> side view: forearm stays vertical (worst 42 deg; 5 of 24 frames over 15)</li><li class="bad"><b>FAIL</b> face readable from the side in 14 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 2 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="bad"><b>FAIL</b> gear never inside the body (family yields: body; head moved up to 20 deg, gear off goal up to 0.68 px; contacts: chest)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="bad"><b>FAIL</b> reach: grip widened 1 px; goal moved to the nearest reachable point 0.68 px</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>press_bar.json</code>: 2 lines</summary><pre class="file">{"id": "press_bar", "title": "Overhead press, barbell", "family": "press_load",
+ "implement": {"type": "bar", "grip": "over", "width": 1.25}}</pre><p class="fam">from the family <b>press_load</b> (families.json): tempo, scapula_free, head, yield, contacts, path, elbow_wish, lift, lockout.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 281.3,
+ "relaxed": [
+  {
+   "u": 0.595238,
+   "what": "grip widened",
+   "by": 1,
+   "unit": "px",
+   "frames": [
+    6
+   ]
+  },
+  {
+   "u": 0.925926,
+   "what": "goal moved to the nearest reachable point",
+   "by": 0.68,
+   "unit": "px",
+   "frames": [
+    14
+   ]
+  }
+ ],
+ "check_seconds": 50.7,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [
+  [
+   7,
+   "shoulder flexion -162"
+  ],
+  [
+   11,
+   "shoulder flexion -179"
+  ],
+  [
+   12,
+   "shoulder flexion -179"
+  ],
+  [
+   15,
+   "shoulder flexion -169"
+  ],
+  [
+   16,
+   "shoulder flexion -162"
+  ]
+ ],
+ "engine_range_flags": [],
+ "rules": {
+  "fist path x / y range px": [
+   0,
+   19.61
+  ],
+  "forearm tilt from vertical at top (deg)": 10,
+  "top elbow bend (<=12)": 0,
+  "fist z at top (old frame)": 2.2,
+  "head tilt at top (|x|<=3)": -4.5,
+  "head tilt back max": 22.5,
+  "lift max": 6
+ },
+ "speed_jump_ratio (<0.7)": 0.93,
+ "speed_at_loop_start_vs_peak": 0.04,
+ "bar_width_range": [
+  86.24,
+  87.25
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0,
+ "contacts": {
+  "fist_error_max_px": 0.681,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [
+  {
+   "u": 0.595238,
+   "what": "grip widened",
+   "by": 1,
+   "unit": "px",
+   "frames": [
+    6
+   ]
+  },
+  {
+   "u": 0.925926,
+   "what": "goal moved to the nearest reachable point",
+   "by": 0.68,
+   "unit": "px",
+   "frames": [
+    14
+   ]
+  }
+ ],
+ "grip_roll_error_deg": [
+  24,
+  22,
+  17,
+  12,
+  13,
+  14,
+  51,
+  76,
+  90,
+  35,
+  20,
+  15,
+  15,
+  32,
+  35,
+  91,
+  76,
+  56,
+  14,
+  14,
+  12,
+  14,
+  19,
+  23
+ ],
+ "grip_roll_error_max_deg": 91,
+ "fist_step_max_px (<=5)": 7.2,
+ "joint_step_max_deg": 81.9,
+ "forearm_lean_side_deg": [
+  11,
+  11,
+  9,
+  8,
+  8,
+  5,
+  39,
+  42,
+  9,
+  3,
+  0,
+  1,
+  1,
+  1,
+  4,
+  25,
+  42,
+  42,
+  6,
+  8,
+  8,
+  8,
+  9,
+  11
+ ],
+ "forearm_lean_side_max_deg": 42,
+ "face_visible_at_90": [
+  0.99,
+  0.97,
+  0.86,
+  0.79,
+  0.69,
+  0.56,
+  0.23,
+  0.11,
+  0.05,
+  0.06,
+  0.39,
+  0.47,
+  0.47,
+  0.2,
+  0.02,
+  0.05,
+  0.11,
+  0.21,
+  0.55,
+  0.67,
+  0.73,
+  0.83,
+  0.9,
+  0.97
+ ],
+ "face_visible_frames_ge_40pct": 14,
+ "frame_shift_px": 2,
+ "frame_gear_top_px_below_edge": 4.8,
+ "frame_side_px_to_edge": 26.9,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -6.5,
+   0.1
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 6.3,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "body",
+  "head_moved_max_deg": 20,
+  "gear_moved_off_goal_max_px": 0.68,
+  "contacts_declared": [
+   {
+    "part": "chest",
+    "from": 0,
+    "to": 0.3
+   }
+  ],
+  "clearance_penetration_max_px": 0.4
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 6.2,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "fist path x / y range px": [
+   0,
+   12.04
+  ],
+  "forearm tilt from vertical at top (deg)": 5.9,
+  "top elbow bend (<=12)": 13.3,
+  "fist z at top (old frame)": -16.3,
+  "head tilt at top (|x|<=3)": 3,
+  "head tilt back max": 14,
+  "lift max": 6
+ },
+ "speed_jump_ratio (<0.7)": 0.6,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": [
+  75.92,
+  76.05
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0
+}</pre></div>
+</section>
+<section class="card" data-hand="press_db" data-eng='["press_db"]'>
+  <h2>Overhead press, dumbbells</h2>
+  
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="ok"><b>pass</b> smooth loop (0.63)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="bad"><b>FAIL</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> arms locked out at the top</li><li class="ok"><b>pass</b> head back level at lockout (it goes back only while the bar passes the face)</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 89 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 8 px per frame</li><li class="bad"><b>FAIL</b> side view: forearm stays vertical (worst 41 deg; 9 of 24 frames over 15)</li><li class="bad"><b>FAIL</b> face readable from the side in 15 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: body; head moved up to 0 deg, gear off goal up to 0.02 px; contacts: chest)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>press_db.json</code>: 2 lines</summary><pre class="file">{"id": "press_db", "title": "Overhead press, dumbbells", "family": "press_load",
+ "implement": {"type": "dumbbell", "grip": "over"}}</pre><p class="fam">from the family <b>press_load</b> (families.json): tempo, scapula_free, head, yield, contacts, path, elbow_wish, lift, lockout.<br>overrides of the family: none</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 303.8,
+ "relaxed": [],
+ "check_seconds": 44.6,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [
+  [
+   6,
+   "shoulder flexion -167"
+  ],
+  [
+   7,
+   "shoulder flexion -158"
+  ],
+  [
+   8,
+   "shoulder flexion -156"
+  ],
+  [
+   14,
+   "shoulder flexion -172"
+  ],
+  [
+   15,
+   "shoulder flexion -154"
+  ],
+  [
+   16,
+   "shoulder flexion -158"
+  ],
+  [
+   17,
+   "shoulder flexion -166"
+  ]
+ ],
+ "engine_range_flags": [],
+ "rules": {
+  "fist path x / y range px": [
+   13.83,
+   19.11
+  ],
+  "forearm tilt from vertical at top (deg)": 2.7,
+  "top elbow bend (<=12)": 0,
+  "fist z at top (old frame)": 2.6,
+  "head tilt at top (|x|<=3)": 0,
+  "head tilt back max": 7.4,
+  "lift max": 6
+ },
+ "speed_jump_ratio (<0.7)": 0.94,
+ "speed_at_loop_start_vs_peak": 0.06,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null,
+ "contacts": {
+  "fist_error_max_px": 0.015,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  21,
+  20,
+  17,
+  13,
+  10,
+  35,
+  66,
+  78,
+  87,
+  73,
+  53,
+  25,
+  25,
+  67,
+  89,
+  86,
+  78,
+  68,
+  45,
+  4,
+  13,
+  14,
+  18,
+  20
+ ],
+ "grip_roll_error_max_deg": 89,
+ "fist_step_max_px (<=5)": 8,
+ "joint_step_max_deg": 63,
+ "forearm_lean_side_deg": [
+  11,
+  11,
+  10,
+  9,
+  11,
+  33,
+  41,
+  38,
+  29,
+  2,
+  0,
+  1,
+  1,
+  0,
+  11,
+  32,
+  38,
+  41,
+  37,
+  18,
+  9,
+  9,
+  10,
+  11
+ ],
+ "forearm_lean_side_max_deg": 41,
+ "face_visible_at_90": [
+  1,
+  1,
+  0.97,
+  0.92,
+  0.81,
+  0.24,
+  0.15,
+  0.28,
+  0.4,
+  0.37,
+  0.51,
+  0.57,
+  0.57,
+  0.48,
+  0.51,
+  0.36,
+  0.28,
+  0.2,
+  0.13,
+  0.76,
+  0.85,
+  0.93,
+  0.97,
+  1
+ ],
+ "face_visible_frames_ge_40pct": 15,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 7.6,
+ "frame_side_px_to_edge": 19.7,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -5.9,
+   -0.1
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 5.6,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "body",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0.02,
+  "contacts_declared": [
+   {
+    "part": "chest",
+    "from": 0,
+    "to": 0.3
+   }
+  ],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 7.6,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "fist path x / y range px": [
+   10.02,
+   5.03
+  ],
+  "forearm tilt from vertical at top (deg)": 5.1,
+  "top elbow bend (<=12)": 15.8,
+  "fist z at top (old frame)": -18.1,
+  "head tilt at top (|x|<=3)": 0,
+  "head tilt back max": 0,
+  "lift max": 4
+ },
+ "speed_jump_ratio (<0.7)": 0.63,
+ "speed_at_loop_start_vs_peak": 0,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null
+}</pre></div>
+</section>
+<section class="card" data-hand="upright" data-eng='["upright_safe","upright_ref"]'>
+  <h2>Upright row</h2>
+  <div class="vars"><button class="var" data-v="0">safe (bar to the lower chest)</button><button class="var off" data-v="1">ref (bar to the collarbone, elbows ~ear height)</button></div>
+  <div class="pair"><figure><img class="hi" alt=""><figcaption>HAND-KEYED (older version, old base, arms 4 px shorter)</figcaption></figure>
+  <figure><img class="ei" alt=""><figcaption>ENGINE (new base, today's shoulders, arms +4)</figcaption></figure></div>
+  <div class="lines"><div><h4>hand-keyed</h4><ul><li class="ok"><b>pass</b> nothing clipped</li><li class="ok"><b>pass</b> joints inside the old limits</li><li class="ok"><b>pass</b> smooth loop (0.61)</li></ul></div>
+  <div class="eng"><div class="ev" data-v="0" ><h4>engine safe (bar to the lower chest)</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> bar rigid and level</li><li class="bad"><b>FAIL</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> elbows lead: above the hands at the top</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 47 deg off)</li><li class="ok"><b>pass</b> no frame jump: hands move at most 4.8 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: gear; head moved up to 0 deg, gear off goal up to 0.01 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div><div class="ev" data-v="1" hidden><h4>engine ref (bar to the collarbone, elbows ~ear height)</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="ok"><b>pass</b> bar rigid and level</li><li class="bad"><b>FAIL</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> elbows lead: above the hands at the top</li><li class="bad"><b>FAIL</b> hand roll matches the grip (worst frame 48 deg off)</li><li class="ok"><b>pass</b> no frame jump: hands move at most 4.7 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: gear; head moved up to 0 deg, gear off goal up to 0.01 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <details class="lf" open><summary>lift file <code>upright.json</code>: 7 lines</summary><pre class="file">{"id": "upright", "title": "Upright row", "family": "row",
+ "implement": {"type": "bar_short", "grip": "over", "width": 0.96},
+ "path": [{"u": 0.5, "at": "lower_chest", "fwd": 0.05, "up": -0.31}, {"u": 1, "at": "lower_chest", "fwd": 0.13, "up": 0.06}],
+ "variants": {"safe": {},
+  "ref": {"why": {"path": "reference row: bar to the collarbone", "elbow_wish": "elbows near ear height", "lift": "shoulders rise more at the top"},
+          "path": [{"u": 0.5, "at": "lower_chest", "fwd": 0.05, "up": -0.31}, {"u": 1, "at": "sternum", "fwd": 0.13}],
+          "elbow_wish": [{"u": 0.5, "out": 0.5, "fwd": 0.25, "up": -0.3}, {"u": 1, "out": 0.82, "fwd": 0.32, "up": 0.31}], "lift": {"top": 0.14, "from": 0.4}}}}</pre><p class="fam">from the family <b>row</b> (families.json): tempo, lift, elbow_wish, yield, wrist_open, start (straight arms).<br>overrides of the family: elbow_wish: elbows near ear height; lift: shoulders rise more at the top</p></details>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label>
+  <div class="nums" hidden><pre data-v="0" >{
+ "solve_seconds": 281.1,
+ "relaxed": [],
+ "check_seconds": 46.3,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow above hand px at top (>=0)": 8,
+  "elbow z at top (old frame, -63..-56)": -42.2,
+  "start pose rx/ry/tw": [
+   -8,
+   -5,
+   6
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.91,
+ "speed_at_loop_start_vs_peak": 0.11,
+ "bar_width_range": [
+  66.24,
+  66.25
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0,
+ "contacts": {
+  "fist_error_max_px": 0.01,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  7,
+  7,
+  8,
+  10,
+  12,
+  14,
+  38,
+  38,
+  45,
+  46,
+  44,
+  42,
+  43,
+  45,
+  47,
+  44,
+  38,
+  36,
+  14,
+  13,
+  11,
+  9,
+  7,
+  7
+ ],
+ "grip_roll_error_max_deg": 47,
+ "fist_step_max_px (<=5)": 4.8,
+ "joint_step_max_deg": 53,
+ "forearm_lean_side_deg": [
+  25,
+  29,
+  39,
+  51,
+  63,
+  74,
+  61,
+  55,
+  48,
+  44,
+  46,
+  48,
+  47,
+  45,
+  45,
+  50,
+  55,
+  55,
+  77,
+  68,
+  57,
+  46,
+  36,
+  28
+ ],
+ "forearm_lean_side_max_deg": 77,
+ "face_visible_at_90": [
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.97,
+  0.97,
+  0.96,
+  0.96,
+  0.96,
+  0.97,
+  0.97,
+  0.97,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 62.1,
+ "frame_side_px_to_edge": 41.9,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -5.1,
+   -3.4
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 1.5,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "gear",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0.01,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre data-v="1" hidden>{
+ "solve_seconds": 73.4,
+ "relaxed": [],
+ "check_seconds": 23.9,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow above hand px at top (>=0)": 9.7,
+  "elbow z at top (old frame, -63..-56)": -37.5,
+  "start pose rx/ry/tw": [
+   -8,
+   -5,
+   6
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.92,
+ "speed_at_loop_start_vs_peak": 0.1,
+ "bar_width_range": [
+  66.24,
+  66.26
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0,
+ "contacts": {
+  "fist_error_max_px": 0.01,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  7,
+  7,
+  8,
+  10,
+  12,
+  14,
+  42,
+  43,
+  47,
+  44,
+  40,
+  39,
+  39,
+  42,
+  47,
+  48,
+  43,
+  41,
+  14,
+  12,
+  11,
+  9,
+  7,
+  7
+ ],
+ "grip_roll_error_max_deg": 48,
+ "fist_step_max_px (<=5)": 4.7,
+ "joint_step_max_deg": 57,
+ "forearm_lean_side_deg": [
+  25,
+  29,
+  39,
+  51,
+  63,
+  74,
+  57,
+  48,
+  38,
+  36,
+  41,
+  44,
+  43,
+  39,
+  37,
+  41,
+  48,
+  50,
+  77,
+  67,
+  57,
+  46,
+  36,
+  28
+ ],
+ "forearm_lean_side_max_deg": 77,
+ "face_visible_at_90": [
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.97,
+  0.96,
+  0.94,
+  0.87,
+  0.86,
+  0.87,
+  0.91,
+  0.95,
+  0.96,
+  0.97,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99,
+  0.99
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 59.1,
+ "frame_side_px_to_edge": 41.9,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -5.2,
+   -3.4
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 1.5,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "gear",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0.01,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre><pre>hand-keyed (frames_moves/checks.json): {
+ "check_seconds": 12.6,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "rules": {
+  "elbow above hand px at top (>=0)": 7.1,
+  "elbow z at top (old frame, -63..-56)": -58.9,
+  "start pose rx/ry/tw": [
+   -23,
+   19,
+   98
+  ]
+ },
+ "speed_jump_ratio (<0.7)": 0.61,
+ "speed_at_loop_start_vs_peak": 0.01,
+ "bar_width_range": [
+  65.93,
+  66.06
+ ],
+ "bar_height_diff_max_px": 0,
+ "bar_tilt_max_deg": 0
+}</pre></div>
+</section>
+<section class="card"><h2>Reach on the four extreme bodies</h2><p>Narrow with long arms (F00), widest (M44), and two more (M00, F44). Every goal that could not be met exactly is listed, never hidden; "goal moved" means the hands were put on the nearest reachable point.</p><table><tr><th>lift</th><th>F00</th><th>M44</th><th>M00</th><th>F44</th></tr><tr><td>curl_bar</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>curl_db</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>front_raise</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>hammer</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>press_bar</td><td class="bad">goal moved 10.00 px in 6 step(s)</td><td class="bad">goal moved 10.03 px in 5 step(s)</td><td class="bad">goal moved 1.00 px in 12 step(s)</td><td class="bad">goal moved 10.00 px in 4 step(s)</td></tr><tr><td>press_db</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>raise</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>shrug</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td></tr><tr><td>upright_ref</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="bad">goal moved 0.44 px in 3 step(s)</td></tr><tr><td>upright_safe</td><td class="ok">reached</td><td class="ok">reached</td><td class="ok">reached</td><td class="bad">goal moved 0.43 px in 3 step(s)</td></tr></table></section>
+<section class="card" data-hand="" data-eng='["front_raise"]' id="front"><h2>New lift: dumbbell front raise (nobody keyed it)</h2>
+  <div class="pair"><figure><img class="ei" alt=""><figcaption>ENGINE</figcaption></figure><figure><pre class="file">{"id": "front_raise", "title": "Dumbbell front raise (new)", "family": "arc",
+ "implement": {"type": "dumbbell", "grip": "over"},
+ "arc": {"from": {"plane": 70}, "to": {"plane": 88, "up": -0.09}},
+ "why": {"arc": "top goal 0.06 arm lower than the family: straight in front the fist sits further out, so the same goal would end above the shoulder"}}
+</pre><p class="fam">the family arc supplies the elbow bend, the tempo and the top height (86 deg)</p><figcaption>its whole lift file (family arc: the arm swings forward about the shoulder; every other value comes from the arc family)</figcaption></figure></div>
+  <div class="lines"><div class="eng"><div class="ev" data-v="0"><h4>engine</h4><ul><li class="ok"><b>pass</b> hands on their goal in every frame</li><li class="ok"><b>pass</b> every joint inside its limits (shoulder twist, straight wrist included)</li><li class="ok"><b>pass</b> nothing clipped: weights clear of the body, arms not in the body</li><li class="bad"><b>FAIL</b> smooth loop, no jump in speed</li><li class="ok"><b>pass</b> hand roll matches the grip (worst frame 17 deg off)</li><li class="bad"><b>FAIL</b> no frame jump: hands move at most 7.8 px per frame</li><li class="ok"><b>pass</b> face readable from the side in 24 of 24 frames</li><li class="ok"><b>pass</b> gear keeps 4 px from the picture edge (camera raised 0 px for this lift)</li><li class="ok"><b>pass</b> balanced: centre of mass over the feet in every frame</li><li class="ok"><b>pass</b> gear never inside the body (family yields: both; head moved up to 0 deg, gear off goal up to 0 px; contacts: none)</li><li class="ok"><b>pass</b> left and right mirror each other</li><li class="ok"><b>pass</b> lifter inside the picture at all four angles</li><li class="ok"><b>pass</b> reach: nothing had to be relaxed</li></ul></div></div></div>
+  <label class="nl"><input type="checkbox" class="numtog"> numbers</label><div class="nums" hidden><pre data-v="0">{
+ "check_seconds": 16.1,
+ "gear_overlap_faces": 0,
+ "gear_overlap_frames": [],
+ "gear_overlap_with": {},
+ "arm_into_body_px": 0,
+ "range_violations": [],
+ "engine_range_flags": [],
+ "rules": {
+  "elbow flex range (fixed, deg)": 0,
+  "fist above shoulder joint px (<=0)": 0,
+  "fist above elbow px (<=0)": 2.4,
+  "top arm elevation from down (deg)": 87.5
+ },
+ "speed_jump_ratio (<0.7)": 0.7,
+ "speed_at_loop_start_vs_peak": 0.3,
+ "bar_width_range": null,
+ "bar_height_diff_max_px": null,
+ "bar_tilt_max_deg": null,
+ "contacts": {
+  "fist_error_max_px": 0,
+  "feet": "fixed (pelvis root, legs at rest): 0 px slide"
+ },
+ "symmetry": {
+  "fist_mirror_error_px": 0
+ },
+ "visible": {
+  "inside_frame_at_0_45_90_135": true,
+  "outside": []
+ },
+ "reach": [],
+ "grip_roll_error_deg": [
+  17,
+  7,
+  5,
+  6,
+  6,
+  6,
+  4,
+  3,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  6,
+  6,
+  5,
+  5,
+  12
+ ],
+ "grip_roll_error_max_deg": 17,
+ "fist_step_max_px (<=5)": 7.8,
+ "joint_step_max_deg": 10.4,
+ "forearm_lean_side_deg": [
+  19,
+  21,
+  27,
+  37,
+  47,
+  57,
+  68,
+  78,
+  87,
+  89,
+  88,
+  88,
+  89,
+  88,
+  83,
+  75,
+  68,
+  60,
+  52,
+  44,
+  37,
+  29,
+  23,
+  20
+ ],
+ "forearm_lean_side_max_deg": 89,
+ "face_visible_at_90": [
+  1,
+  1,
+  1,
+  1,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  0.98,
+  1,
+  1,
+  1,
+  1
+ ],
+ "face_visible_frames_ge_40pct": 24,
+ "frame_shift_px": 0,
+ "frame_gear_top_px_below_edge": 54.8,
+ "frame_side_px_to_edge": 19,
+ "balance": {
+  "balanced_all_frames": true,
+  "bad_frames": [],
+  "com_y_range_px": [
+   -12.7,
+   -3.6
+  ],
+  "foot_y_range_px": [
+   -15.7,
+   4.7
+  ],
+  "largest_com_shift_px": 9.1,
+  "joints_moved_for_balance": "none: not corrected by the solver yet (feet and pelvis fixed)"
+ },
+ "yielded": {
+  "family_yield": "both",
+  "head_moved_max_deg": 0,
+  "gear_moved_off_goal_max_px": 0,
+  "contacts_declared": [],
+  "clearance_penetration_max_px": 0
+ }
+}</pre></div></section>
+<script>
+let ang=0,frame=0,playing=true,acc=0,last=0;const A=[0,45,90,135],pad=(n,w)=>String(n).padStart(w,'0');
+const cards=[...document.querySelectorAll('.card')];cards.forEach(c=>{c._v=0;});
+function show(){for(const c of cards){if(!c.dataset.eng)continue;const h=c.dataset.hand,e=JSON.parse(c.dataset.eng)[c._v];const hi=c.querySelector('.hi');if(hi&&h)hi.src='../frames_moves/'+h+'/a'+pad(A[ang],3)+'_'+pad(frame>>1,2)+'.png';c.querySelector('.ei').src='frames/'+e+'/f'+pad(frame,2)+'_'+pad(A[ang],3)+'.png';}}
+document.querySelectorAll('.ang').forEach(b=>b.onclick=()=>{ang=A.indexOf(+b.dataset.a);document.querySelectorAll('.ang').forEach(x=>x.classList.toggle('off',x!==b));show();});
+document.getElementById('pp').onclick=e=>{playing=!playing;e.target.textContent=playing?'PAUSE':'PLAY';};
+document.querySelectorAll('.var').forEach(b=>b.onclick=()=>{const c=b.closest('.card');c._v=+b.dataset.v;c.querySelectorAll('.var').forEach(x=>x.classList.toggle('off',x!==b));c.querySelectorAll('[data-v]').forEach(x=>{if(!x.classList.contains('var'))x.hidden=(+x.dataset.v!==c._v);});show();});
+document.querySelectorAll('.numtog').forEach(t=>t.onchange=()=>{t.closest('.card').querySelector('.nums').hidden=!t.checked;});
+function tick(t){if(playing){acc+=t-last;while(acc>50){acc-=50;frame=(frame+1)%24;show();}}last=t;requestAnimationFrame(tick);}
+show();requestAnimationFrame(tick);
+</script></body></html>

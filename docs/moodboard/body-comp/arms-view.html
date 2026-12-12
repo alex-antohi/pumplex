@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Clean arms on today's bodies (Step 1b)</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;background:#1b1626;color:#eee;margin:16px}
+h1{font-size:18px;margin:0 0 4px} h2{font-size:16px;margin:0 0 6px}
+.note{color:#b9afc9;max-width:1000px;margin:0 0 12px}
+.body{border-top:1px solid #4a3f66;padding:12px 0 18px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+figure{margin:0} figcaption{font-size:12px;color:#b9afc9;margin-top:3px;max-width:620px}
+canvas{background:#e8e0f0;image-rendering:pixelated;display:block}
+.ok{color:#7fe08a} .bad{color:#ff6b6b;font-weight:600} .num{color:#ffd54d;font-weight:600}
+pre{margin:6px 0 0;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-width:1000px}
+.marks{margin:8px 0 0;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.marks button{font:13px system-ui;padding:3px 10px;border-radius:4px;border:1px solid #6b5c8f;background:#2a2140;color:#eee;cursor:pointer}
+.marks button.on-pass{background:#1f6b36;border-color:#7fe08a} .marks button.on-fail{background:#7a2222;border-color:#ff6b6b}
+.marks textarea{width:420px;height:44px;background:#251d38;color:#eee;border:1px solid #4a3f66;font:12px system-ui}
+.chg{color:#ffb347;font-weight:600}
+.tog{font:12px system-ui;margin-top:3px;cursor:pointer;background:#2a2140;color:#eee;border:1px solid #6b5c8f;border-radius:4px;padding:2px 8px}
+</style></head><body>
+<h1>Clean arms on today's bodies (Step 1b)</h1>
+<p class="note">Per body, 6x, light skin, no hair, no outfit. 1 today; 2 the new rest pose (the button shows the pixels that differ from today in red); 3 the parts apart: torso with its closed ring, the flared shorts, the straight arms as stored, the shoulder caps (pink, hidden at rest), pivots as dots; 4 both arms raised 90 degrees about the shoulder pivots, joined by the caps (built here from the stored parts); 5 the numbers and the checks. PASS / FAIL and notes are kept in this browser (localStorage) and also read from <code>arms-marks.json</code> (a file the tool never writes); a rebuild never loses them. Address: <code>?batch=1b.1</code>, or <code>?batch=all</code>.</p>
+<div id="out">loading...</div>
+<script>
+const CW = 104, CH = 128, S = 6, M = 28, SKIN_ROW = 1; // M = margin (art px) around the cell in views 3 and 4
+const BATCHES = { '1b.1': ['M00', 'M10', 'M20', 'M30', 'M40'], '1b.2': ['F00', 'F10', 'F20', 'F30', 'F40'], '1b.3': ['M01', 'M11', 'M21', 'M31', 'M41'], '1b.4': ['F01', 'F11', 'F21', 'F31', 'F41'], '1b.5': ['M02', 'M12', 'M22', 'M32', 'M42'], '1b.6': ['F02', 'F12', 'F22', 'F32', 'F42'], '1b.7': ['M03', 'M13', 'M23', 'M33', 'M43'], '1b.8': ['F03', 'F13', 'F23', 'F33', 'F43'], '1b.9': ['M04', 'M14', 'M24', 'M34', 'M44'], '1b.10': ['F04', 'F14', 'F24', 'F34', 'F44'] };
+const base = './', A = '../../../assets/body/parts/', MARK_KEY = 'pumplex.armsview.marks.v1';
+const loadImg = (u) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('cannot load ' + u)); i.src = u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(); });
+const pix = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height); };
+const getJson = (u, dflt) => fetch(u, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : dflt)).catch(() => dflt);
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    const [json, rules, sheetI, restI, todayI, palI, fileMarks] = await Promise.all([
+      getJson(A + 'parts.json'), getJson(A + 'checks_rules.json'), loadImg(A + 'parts.png'), loadImg(A + 'rest.png'), loadImg(base + 'grid/today/body.png'), loadImg(A + '../index/palette.png'), getJson(base + 'arms-marks.json', {})]);
+    const sheet = pix(sheetI), rest = pix(restI), today = pix(todayI), pal = pix(palI);
+    const col = (g, c) => { const i = ((g === 0 ? 0 : SKIN_ROW) * pal.width + c) * 4; return [pal.data[i], pal.data[i + 1], pal.data[i + 2]]; };
+    let marks = {}; try { marks = JSON.parse(localStorage.getItem(MARK_KEY) || '{}'); } catch (e) { marks = {}; }
+    const saveMarks = () => { try { localStorage.setItem(MARK_KEY, JSON.stringify(marks)); } catch (e) { /* storage off: marks stay on the page only */ } };
+    const q = new URLSearchParams(location.search).get('batch') || '1b.1';
+    const names = Object.keys(json.bodies).filter((n) => json.bodies[n].rest && (q === 'all' || (BATCHES[q] || []).includes(n)));
+    out.textContent = ''; let drawn = 0; const errors = [];
+    const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; return c; };
+    const put = (ctx, x, y, rgb, a = 1) => { ctx.fillStyle = a < 1 ? `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})` : `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; ctx.fillRect(Math.round(x * S), Math.round(y * S), S, S); };
+    const dot = (ctx, x, y) => { ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc((x + 0.5) * S, (y + 0.5) * S, 5, 0, 7); ctx.fill(); ctx.stroke(); };
+    const fig = (row, c, text) => { const f = document.createElement('figure'); f.appendChild(c); const cap = document.createElement('figcaption'); cap.innerHTML = text; f.appendChild(cap); row.appendChild(f); c.dataset.drawn = 1; drawn++; return f; };
+    // pixels of a rect in parts.png: [{x, y, rgb, seam}] in cell coordinates
+    const rectPx = (r, x0, y0) => { const o = []; for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const i = ((r.y + y) * sheet.width + r.x + x) * 4, a = sheet.data[i + 3]; if (a) o.push({ x: x0 + x, y: y0 + y, g: sheet.data[i], c: sheet.data[i + 1], rgb: col(sheet.data[i], sheet.data[i + 1]), seam: a !== 255 }); } return o; };
+    const isArm = (id) => /^(upper|fore|hand)[LR]$/.test(id);
+    for (const name of names) {
+      const b = json.bodies[name], R = rules.bodies[name], [cx, cy] = b.cell, ck = R ? R.checks : null;
+      const parts = [...b.parts].sort((a, c) => a.z - c.z);
+      const todayAt = (x, y) => { const i = ((cy * CH + y) * today.width + cx * CW + x) * 4; return today.data[i + 3] ? [today.data[i], today.data[i + 1]] : null; };
+      const restAt = (x, y) => { const i = ((cy * CH + y) * rest.width + cx * CW + x) * 4; return rest.data[i + 3] ? [rest.data[i], rest.data[i + 1]] : null; };
+      // 1 today, 2 rest (+ diff counted here from the pictures)
+      const c1 = mk(CW, CH), x1 = c1.getContext('2d'), c2 = mk(CW, CH), x2 = c2.getContext('2d'); let diff = 0; const dk = [];
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const t = todayAt(x, y), r = restAt(x, y);
+        if (t) put(x1, x, y, col(t[0], t[1]));
+        if (r) put(x2, x, y, col(r[0], r[1]));
+        if (!((!t && !r) || (t && r && t[0] === r[0] && t[1] === r[1]))) { diff++; dk.push([x, y]); }
+      }
+      // 3 parts apart: rest pieces of the body parts, straight arms, caps
+      const c3 = mk(CW + 2 * M, CH + 2 * M), x3 = c3.getContext('2d');
+      for (const p of parts) {
+        const r = isArm(p.id) && p.straight ? p.straight : p, px = rectPx(r.rect, r.x0, r.y0), cxp = r.x0 + r.w / 2, cyp = r.y0 + r.h / 2, dx = (cxp - 51.5) * 0.35, dy = (cyp - 64) * 0.35;
+        const isCap = p.id.startsWith('cap');
+        for (const o of px) if (o.seam) put(x3, o.x + M + dx, o.y + M + dy, isCap ? o.rgb : [255, 105, 180], isCap ? 0.55 : 0.8);
+        for (const o of px) if (!o.seam) put(x3, o.x + M + dx, o.y + M + dy, o.rgb);
+        const pv = isArm(p.id) && p.straight ? p.straight.pivot : p.pivot;
+        if (pv && !(isArm(p.id) && p.id.slice(0, -1) !== 'upper' && false)) dot(x3, pv[0] + M + dx, pv[1] + M + dy);
+      }
+      // 4 raised: left straight arm (upper + fore + hand as stored) turned -90 about the upper pivot, base cut to the cap's round, cap on top; the right side is the mirror
+      const c4 = mk(CW + 2 * M, CH + 2 * M), x4 = c4.getContext('2d'), raised = new Map(), key = (x, y) => x + ',' + y;
+      const mirrorKey = (k) => { const [x, y] = k.split(',').map(Number); return key(103 - x, y); };
+      const straight = new Map(); for (const p of parts) if (/^(upper|fore|hand)L$/.test(p.id) && p.straight) for (const o of rectPx(p.straight.rect, p.straight.x0, p.straight.y0)) if (!o.seam) straight.set(o.y * CW + o.x, o.rgb);
+      const [pxv, pyv] = b.pivots.upperL, wTop = b.rest.widths.top, R0 = (wTop + 2) / 2, pxi = Math.floor(pxv), inDisc = (x, y) => (x + 0.5 - pxv - 0.5) ** 2 + (y + 0.5 - pyv - 0.5) ** 2 <= R0 * R0 + 0.01;
+      for (const p of parts) if (!isArm(p.id) && !p.id.startsWith('cap')) for (const o of rectPx(p.rect, p.x0, p.y0)) if (!o.seam) raised.set(key(o.x, o.y), o.rgb);
+      const rot = new Map(), ca = Math.cos(-Math.PI / 2), sa = Math.sin(-Math.PI / 2);
+      for (let Y = -M; Y < CH + M; Y++) for (let X = -M; X < CW + M; X++) {
+        const u = X + 0.5 - (pxv + 0.5), v = Y + 0.5 - (pyv + 0.5), sx = Math.floor(u * ca - v * sa + pxv + 0.5), sy = Math.floor(u * sa + v * ca + pyv + 0.5);
+        const rgb = sx >= 0 && sx < CW && sy >= 0 && sy < CH ? straight.get(sy * CW + sx) : null; if (rgb && !(X > pxi && !inDisc(X, Y))) rot.set(key(X, Y), rgb);
+      }
+      const capP = parts.find((p) => p.id === 'capL'), cap = new Map(); if (capP) for (const o of rectPx(capP.rect, capP.x0, capP.y0)) cap.set(key(o.x, o.y), o.rgb);
+      for (const m of [rot, cap]) for (const [k, rgb] of m) { raised.set(k, rgb); raised.set(mirrorKey(k), rgb); }
+      for (const [k, rgb] of raised) { const [x, y] = k.split(',').map(Number); put(x4, x + M, y + M, rgb); }
+      // checks
+      const fmt = (ok) => (ok ? '<span class="ok">ok</span>' : '<span class="bad">FAIL</span>');
+      const lines = [];
+      if (R) {
+        const w = R.widths, c2r = ck.R2, over = c2r.differ > c2r.limit;
+        lines.push(`class <span class="num">${R.class}</span>  turn <span class="num">${R.degrees} degrees</span> (t ${R.t})  arm widths top ${w.top} / elbow ${w.elbow} / wrist ${w.wrist} / hand ${w.hand} (today's arm ${R.arm.w0})  shoulder pivot row ${R.arm.pivotRow}  hem ${R.hem.d} px  mirror ${R.mirrorPx} px  ring px ${R.ringPx}`);
+        lines.push(`R-2 px differ from today: <span class="${over ? 'bad' : 'num'}">${c2r.differ}</span> (limit ${c2r.limit}); by rows 34-45 ${c2r.byRows['34-45']}, 46-58 ${c2r.byRows['46-58']}, 59-75 ${c2r.byRows['59-75']}, 76-86 ${c2r.byRows['76-86']}; outline px ${c2r.outline} (limit ${c2r.outlineLimit}); rows 0-33 and 91-127: ${c2r.rowsOutsideArea} px differ ${fmt(c2r.ok)}`);
+        const names2 = { R1: 'parts at rest = rest.png', R3: 'symmetry', R4: 'closed outlines', R5: 'arm never over cloth', R6: 'gap rule', R7: 'pose', R8: 'hem', R9: 'raise 90 no holes', R10: 'widths', R11: 'trial match', R12: 'hand ends in today\'s row' };
+        lines.push(Object.entries(names2).map(([k, v]) => `${k.replace('R', 'R-')} ${v} ${ck[k] ? (ck[k].skipped ? '<span class="ok">-</span>' : fmt(ck[k].ok)) : '-'}`).join('   '));
+        lines.push(`R-6 gap: widest ${ck.R6.widestGap} px (today ${ck.R6.todayWidestGap}); short pockets ${JSON.stringify(ck.R6.pockets)}.  R-7: forearm rows over 1 px per 2 rows ${ck.R7.foreRowsOver}; outer-edge steps over 1 px ${ck.R7.outerStepsOver1}; one-row ticks ${ck.R7.outerTicks} (+ ${ck.R7.plannedTicks} next to the taper rows / wrist, the rule's own step).  R-8: hem edge ${ck.R8.hemLeft} against thigh edge ${ck.R8.thighLeft}; right thigh sticks out ${ck.R8.rightThighOutPx} px past the mirror; slope ${ck.R8.slopePer2Rows} px per 2 rows.  R-10 widths now ${JSON.stringify(ck.R10.widthsNow)} today ${JSON.stringify(ck.R10.widthsToday)}.`);
+        if (ck.R6.hangs) lines.push(`Straight arm (no turn, no following of the waist). Gap beside the waist, px per row (row:gap, rows with a gap only): ${ck.R6.gapRows || 'none'}`);
+        if (ck.R11 && !ck.R11.skipped) lines.push(`R-11 against the approved trial: rest outline ${ck.R11.rest.occupancy} px, ink ${ck.R11.rest.ink} px, shades ${ck.R11.rest.shade} px (${ck.R11.rest.shadeRows.length} rows); raised outline ${ck.R11.raised.occupancy} px, ink ${ck.R11.raised.ink} px, shades ${ck.R11.raised.shade} px.`);
+        if (R.overrides) lines.push('overrides: ' + JSON.stringify(R.overrides));
+      } else lines.push('no rules numbers for this body in checks_rules.json');
+      if (diff !== (R ? R.differ : diff)) errors.push(name + ': page counts ' + diff + ', tool says ' + R.differ);
+      const sig = R ? [R.differ, R.t, R.hem.d, R.mirrorPx, R.widths.top, R.arm.pivotRow].join('/') : '';
+      const div = document.createElement('div'); div.className = 'body'; div.dataset.body = name; div.dataset.diff = diff;
+      div.innerHTML = `<h2>${name} (${b.sex === 'M' ? 'male' : 'female'}, fat ${b.fat}, muscle ${b.muscle})</h2>`;
+      const row = document.createElement('div'); row.className = 'row';
+      fig(row, c1, '1. today\'s picture');
+      const f2 = fig(row, c2, `2. NEW REST: <span class="num">${diff} px differ from today</span>${R ? `, limit ${R.limit}` : ''}`);
+      const tg = document.createElement('button'); tg.className = 'tog'; tg.textContent = 'show differing pixels'; let on = false;
+      tg.onclick = () => { on = !on; x2.clearRect(0, 0, c2.width, c2.height); for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) { const r = restAt(x, y); if (r) put(x2, x, y, col(r[0], r[1]), on ? 0.35 : 1); } if (on) for (const [x, y] of dk) put(x2, x, y, [255, 0, 0]); tg.textContent = on ? 'show the picture' : 'show differing pixels'; }; f2.appendChild(tg);
+      fig(row, c3, '3. parts apart: closed torso, flared shorts, the straight arms as stored (pink = hidden seam, pale = caps), dots = pivots');
+      fig(row, c4, '4. arms raised 90 degrees about the shoulder pivots, rounded cap at the shoulder');
+      div.appendChild(row);
+      const pre = document.createElement('pre'); pre.innerHTML = lines.join('\n'); div.appendChild(pre);
+      // marks
+      const m0 = marks[name] || fileMarks[name] || {}, mk2 = document.createElement('div'); mk2.className = 'marks';
+      const bp = document.createElement('button'), bf = document.createElement('button'), bc = document.createElement('button'), ta = document.createElement('textarea'), chg = document.createElement('span');
+      bp.textContent = 'PASS'; bf.textContent = 'FAIL'; bc.textContent = 'clear'; ta.placeholder = 'note (a PASS with a note is still a wish)'; ta.value = m0.note || '';
+      const paint = () => { const m = marks[name] || {}; bp.className = m.mark === 'pass' ? 'on-pass' : ''; bf.className = m.mark === 'fail' ? 'on-fail' : ''; chg.textContent = m.mark && m.sig && sig && m.sig !== sig ? 'changed since you marked it' : ''; chg.className = 'chg'; };
+      const set = (patch) => { marks[name] = { ...(marks[name] || m0), ...patch, sig: (patch.mark !== undefined || !(marks[name] || m0).sig) ? sig : (marks[name] || m0).sig, at: new Date().toISOString() }; saveMarks(); paint(); };
+      if (!marks[name] && (m0.mark || m0.note)) marks[name] = m0;
+      bp.onclick = () => set({ mark: 'pass' }); bf.onclick = () => set({ mark: 'fail' }); bc.onclick = () => { delete marks[name]; ta.value = ''; saveMarks(); paint(); };
+      ta.oninput = () => set({ note: ta.value });
+      mk2.append(bp, bf, bc, ta, chg); div.appendChild(mk2); paint();
+      out.appendChild(div);
+    }
+    const ex = document.createElement('p'); ex.className = 'note';
+    const eb = document.createElement('button'); eb.className = 'tog'; eb.textContent = 'show my marks as JSON (copy it into arms-marks.json to keep it in the repo)';
+    const pre = document.createElement('pre'); eb.onclick = () => { pre.textContent = JSON.stringify(marks, null, 1); }; ex.appendChild(eb); ex.appendChild(pre); out.appendChild(ex);
+    document.title += ` - ${drawn} canvases drawn` + (errors.length ? ' - ERRORS: ' + errors.join('; ') : '');
+    if (errors.length) console.error(errors.join('\n'));
+  } catch (e) { out.textContent = 'Error: ' + e.message; console.error(e); }
+})();
+</script></body></html>

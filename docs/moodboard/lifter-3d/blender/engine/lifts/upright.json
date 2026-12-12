@@ -1,0 +1,7 @@
+{"load_share": {"total": 0.35, "why": "28 kg (share of the body mass at the hands, both hands together; step L2)"}, "id": "upright", "title": "Upright row", "family": "row",
+ "implement": {"type": "bar_short", "grip": "over", "width": 0.96},
+ "path": [{"u": 0.5, "at": "lower_chest", "fwd": 0.05, "up": -0.31}, {"u": 1, "at": "lower_chest", "fwd": 0.13, "up": 0.06}],
+ "variants": {"safe": {},
+  "ref": {"why": {"path": "reference row: bar to the collarbone", "elbow_wish": "elbows near ear height", "lift": "shoulders rise more at the top"},
+          "path": [{"u": 0.5, "at": "lower_chest", "fwd": 0.05, "up": -0.31}, {"u": 1, "at": "sternum", "fwd": 0.13}],
+          "elbow_wish": [{"u": 0.5, "out": 0.5, "fwd": 0.25, "up": -0.3}, {"u": 1, "out": 0.82, "fwd": 0.32, "up": 0.31}], "lift": {"top": 0.14, "from": 0.4}}}}
