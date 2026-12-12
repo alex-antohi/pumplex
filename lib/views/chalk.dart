@@ -350,8 +350,9 @@ class BodyTags extends StatelessWidget {
 }
 
 /// The gear rack: one pixel-icon slot per tool, six to a row, on a dark
-/// pegboard (D87). The lit tools (D89: class gear and my gear) come first;
-/// a long-press on a tool adds it to my gear or removes it. Public, so that
+/// pegboard (D87). The order is fixed (D201: the class tools first, then the
+/// rest); the lit tools (D89: class gear and my gear) are only drawn lit.
+/// A long-press on a tool adds it to my gear or removes it. Public, so that
 /// the plan sheet can host it (GEAR). With [onPick] null a tap does the same
 /// as the long-press (it lights or puts out the tool: "my gear").
 class GearRack extends StatelessWidget {
@@ -366,7 +367,8 @@ class GearRack extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final lit = store.litTools;
-    final tools = rackOrder(lit);
+    // D201: a fixed order (the class tools first); a tap never moves a tool.
+    final tools = rackOrder(store.gameClass.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -654,6 +656,8 @@ class _GearFocusCardsState extends State<GearFocusCards> {
               Row(
                 key: ValueKey('$prefix-gear-icons'),
                 children: [
+                  // D202: the row keeps its height at 0 tools.
+                  const SizedBox(height: 24),
                   for (final id in store.litTools)
                     Container(
                       width: 24,
@@ -1171,6 +1175,10 @@ class ChalkRows extends StatelessWidget {
   /// FORGE IT, at the end of the list (D82).
   final VoidCallback? onForge;
 
+  /// The height of the empty state (D202): about a screen of list under the
+  /// cards, so that going from 1 tool to 0 keeps the layout in place.
+  static double _emptyHeight(BuildContext context) => (MediaQuery.sizeOf(context).height * 0.6).clamp(240.0, 600.0);
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -1189,11 +1197,19 @@ class ChalkRows extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 0, 12),
               child: GearFocusCards(key: const ValueKey('chalk-gear-focus'), store: store, keyPrefix: 'chalk'),
             ),
-            // No lit tool, or no move for the FOCUS: one plain line.
+            // No lit tool, or no move for the FOCUS: the message sits in a
+            // space as tall as a list, so the screen does not jump (D202).
             if (rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 0, 12),
-                child: Text(t('chalk.forge'), key: const ValueKey('chalk-rows-empty'), style: mono(12, p.inkSoft)),
+              SizedBox(
+                key: const ValueKey('chalk-rows-empty-space'),
+                height: _emptyHeight(context),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 0, 12),
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: Text(t('chalk.forge'), key: const ValueKey('chalk-rows-empty'), style: mono(12, p.inkSoft)),
+                  ),
+                ),
               ),
             for (final r in rows) _PartRow(key: ValueKey('chalk-row-${r.id}'), store: store, row: r, index: index),
             if (onForge != null)
