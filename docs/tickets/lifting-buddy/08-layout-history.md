@@ -49,3 +49,9 @@ Phone check (OPPO LRV4L7TSW8T4BECU, 360 x 791 dp, release build with the upload 
 - The kg and reps steppers (`_Stepper`, `_RepeatButton`) are gone: the dials and the slider replace them.
 - The strip is now 88 dp, not 94 dp. The slider (82 dp) sets its height; the 94 dp came from the old steppers. The card gets the 6 dp.
 - Set rows: the weight takes 3/5 of a row and the reps 2/5; both shrink to fit, so "117.5" shows whole (`test/set_rows_test.dart`).
+
+Phone check after the 06 merge (OPPO, release build, head f8fb89f):
+
+- The dials fit the new order: world, card, strip with dials and slider, dots, bar, DONE. Nothing clipped (`phone_t06_merged_layout.png`).
+- The rows show "117.5" whole.
+- A quarter turn on the fine dial: 117.5 -> 125 (3 notches). A sideways swipe that starts on the big dial: the card stays put, but the dial reads it as a turn (125 -> 95). DONE logged 95 as set 4; the coming set 5 shows 95 (`phone_t06_merged_dials.png`).
