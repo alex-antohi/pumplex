@@ -141,11 +141,14 @@ void main() {
       expect(signInk('no-such-area', exit: false), signInk('arcade', exit: false));
     });
 
-    test('both languages have the EXIT and EDIT words', () {
+    test('both languages have the EXIT word and the EDIT label', () {
       for (final lang in I18n.languages) {
         final m = jsonDecode(langFiles[lang]!) as Map;
         expect(m['workout.exit'], lang == 'en' ? 'EXIT' : 'IEȘIRE');
-        expect(m['workout.editShort'], isNotEmpty);
+        expect(m['today.edit'], isNotEmpty);
+        for (final k in ['workout.editShort', 'workout.favAdd', 'workout.favRemove', 'workout.hard']) {
+          expect(m.containsKey(k), isFalse, reason: k); // the star, HARD and EDIT-word texts are gone
+        }
       }
     });
   });
@@ -203,15 +206,24 @@ void main() {
         expect((hint.center.dy - strip.center.dy).abs(), lessThan(3));
         // The stage front and its plates.
         expect(rect(t, 'stage-front'), front);
-        for (final k in ['undo-chip', 'card-set-count', 'today-edit', 'favorite-star']) {
+        for (final k in ['undo-chip', 'card-set-count']) {
           final r = rect(t, k);
           expect(r.top, greaterThanOrEqualTo(front.top - 0.01), reason: k);
           expect(r.bottom, lessThanOrEqualTo(front.bottom + 0.01), reason: k);
           expect(r.left, greaterThanOrEqualTo(view.left), reason: k);
           expect(r.right, lessThanOrEqualTo(view.right), reason: k);
         }
+        expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // D190
+        // EDIT is a pencil at the right end of the title row (D191), inside the view.
+        final edit = rect(t, 'today-edit'), title = rect(t, 'exercise-title-area');
+        expect(edit.width, greaterThanOrEqualTo(44));
+        expect(edit.height, greaterThanOrEqualTo(44));
+        expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
+        expect(edit.right, lessThanOrEqualTo(view.right));
+        expect((edit.top - title.top).abs(), lessThan(1));
+        expect(edit.top, greaterThanOrEqualTo(front.bottom));
         expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
-        // The card has the title over the full width, and no buttons.
+        // The card has the title and the pencil, and no other buttons.
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
         expect(rect(t, 'exercise-part').top, moreOrLessEquals(front.bottom));
         // Every card done: the sign turns loud; still no overflow.
@@ -310,15 +322,66 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the star plate: orange when a favourite, with the toggle labels', (t) async {
+  testWidgets('EDIT pencil (D191): named EDIT, opens the sheet; the name itself opens nothing', (t) async {
+    final store = await open(t);
+    final handle = t.ensureSemantics();
+    expect(find.bySemanticsLabel('Edit this exercise'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('exercise-title')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('edit-swap')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('edit-swap')), findsOneWidget);
+    expect(store.todayIds.length, 3);
+    handle.dispose();
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('UNDO of the last set keeps the card; the next set gets the undone values (D193)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
-    await t.tap(find.byKey(const ValueKey('favorite-star')));
-    await _frames(t, 4);
-    expect(store.isFavorite(id), isTrue);
-    final star = t.widget<Semantics>(find.descendant(of: find.byKey(const ValueKey('favorite-star')), matching: find.byType(Semantics)).first);
-    expect(star.properties.selected, isTrue);
-    expect(star.properties.label, 'Remove from favorites');
+    store.setNextSetLog(id, kg: 40, reps: 8);
+    await t.tap(find.byKey(const ValueKey('world-object')));
+    await _frames(t, 40);
+    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
+      await t.pump(const Duration(milliseconds: 4100));
+      await _frames(t, 4);
+    }
+    store.setSetLog(id, 0, kg: 45, reps: 6);
+    await t.tap(find.byKey(const ValueKey('undo-chip')));
+    await _frames(t, 10);
+    expect(store.setsToday(id), 0);
+    expect(store.todayIds.first, id); // the card stays
+    expect(find.byKey(ValueKey('exercise-${exerciseCatalog.groupKeyOf(id)}')), findsOneWidget);
+    expect(store.nextSetLog(id).kg, 45);
+    expect(store.nextSetLog(id).reps, 6);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('an exercise added from CHALK slides in from the right (D194)', (t) async {
+    final store = await open(t);
+    final old = store.todayIds.first;
+    final used = {for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)};
+    final added = exerciseCatalog.all.firstWhere((e) => !used.contains(exerciseCatalog.groupKeyOf(e.id))).id;
+    // A stale direction: the last move was a step back (a dot to the left).
+    await t.tap(find.byKey(const ValueKey('today-dot-2')));
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('today-dot-0')));
+    await _frames(t, 20);
+    expect(store.pickedCard, old);
+    final oldKey = ValueKey('exercise-${exerciseCatalog.groupKeyOf(old)}'), newKey = ValueKey('exercise-${exerciseCatalog.groupKeyOf(added)}');
+    expect(find.byKey(oldKey), findsOneWidget);
+    store.addToToday(added); // what the CHALK "+" calls
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    // Mid-slide both cards are there: the new one comes from the right.
+    expect(find.byKey(oldKey), findsOneWidget);
+    expect(find.byKey(newKey), findsOneWidget);
+    expect(t.getRect(find.byKey(newKey)).left, greaterThan(t.getRect(find.byKey(oldKey)).left));
+    await _frames(t, 30);
+    expect(find.byKey(oldKey), findsNothing);
+    expect(find.byKey(newKey), findsOneWidget);
+    expect(store.pickedCard, added);
     expect(t.takeException(), isNull);
   });
 
