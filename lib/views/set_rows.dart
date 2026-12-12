@@ -170,8 +170,15 @@ class _SetRowsBoxState extends State<SetRowsBox> {
             color: r.done ? kNight : null,
             child: Text('${i + 1}', style: num),
           ),
+          // The weight takes 3/5 of the room and shrinks to fit, never cut:
+          // "117.5" is wider than "12" (ticket 08 phone check).
           Expanded(
-            child: Text(rowKgText(r.log), key: ValueKey('set-row-kg-$i'), textAlign: TextAlign.end, maxLines: 1, style: val),
+            flex: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(rowKgText(r.log), key: ValueKey('set-row-kg-$i'), maxLines: 1, softWrap: false, style: val),
+            ),
           ),
           SizedBox(
             width: 12,
@@ -182,7 +189,12 @@ class _SetRowsBoxState extends State<SetRowsBox> {
             ),
           ),
           Expanded(
-            child: Text(reps, key: ValueKey('set-row-reps-$i'), maxLines: 1, style: val),
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(reps, key: ValueKey('set-row-reps-$i'), maxLines: 1, softWrap: false, style: val),
+            ),
           ),
         ],
       ),

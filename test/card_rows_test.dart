@@ -17,6 +17,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 
 const _profile = Profile(
@@ -215,12 +216,12 @@ void main() {
       await _press(t, 'dialogue-done');
     }
     // The coming set 3 has the pink frame and takes the strip's value.
-    await _press(t, 'log-kg-plus');
+    await notches(t, 'dial-fine', 1); // one notch: 2.5 kg (D237)
     expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5]);
     expect(store.nextSetLog(_bench).kg, 65);
     expect(_text(t, 'set-row-kg-2'), '65');
     await _press(t, 'set-row-0');
-    await _press(t, 'log-kg-plus');
+    await notches(t, 'dial-fine', 1);
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
     await _press(t, 'set-row-0');
     await _press(t, 'dialogue-done');

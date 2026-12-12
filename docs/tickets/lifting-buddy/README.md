@@ -9,7 +9,7 @@ Spec: `SPEC.md`. Decisions D228–D237. Mockup: `docs/moodboard/lifting-buddy/in
 | 03 | Buddy turn: generic lift, then idle | answered: reuse squat frames | 01 | done |
 | 04 | Card rework: LAST/BEST box, rows, ghost rows, ONE MORE SET | no | 01 | done |
 | 05 | Vertical reps slider | no | 04 | done |
-| 06 | Two weight dials | answered: keypad stays | 04 | open |
+| 06 | Two weight dials | answered: keypad stays | 04 | done |
 | 07 | TIP cues per pattern | answered: draft and build, owner reviews after | 02 | done |
 | 08 | New order (world, card, bar at bottom); HISTORY button; larger dials | answered (D238-D240) | integration of 01-07 | done |
 

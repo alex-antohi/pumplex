@@ -4,8 +4,8 @@
 //    previous exercise of Today; a tap on a chip still picks that chip.
 // 2. Bench Press: its chips do not fit, so the chip area scrolls up and down
 //    and the card keeps its exercise.
-// 3. The - and + steppers of the weight strip and of reps: a step per tap, a
-//    tap box of at least 48 x 44 dp, a tap near the box edge still works.
+// 3. The weight dials of the strip: a notch per drag, a tap does nothing, a
+//    tap box of at least 48 x 44 dp.
 
 import 'dart:convert';
 import 'dart:io';
@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -75,7 +76,7 @@ void main() {
 
   for (final withSet in [false, true]) {
     testWidgets(
-        'weight steppers (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a step per tap, 48 x 44 dp box, edge tap works (reps: the slider, reps_slider_test)',
+        'weight dials (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a notch per drag, a tap does nothing, 48 x 44 dp box (reps: the slider, reps_slider_test)',
         (t) async {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
@@ -91,40 +92,32 @@ void main() {
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);
       Finder f(String id) => find.byKey(ValueKey(id));
 
-      for (final id in ['log-kg-minus', 'log-kg-plus']) {
+      for (final id in ['dial-big', 'dial-fine']) {
         final size = t.getSize(f(id));
         expect(size.width, greaterThanOrEqualTo(48), reason: '$id tap box width');
         expect(size.height, greaterThanOrEqualTo(44), reason: '$id tap box height');
       }
 
       final kg0 = now().kg ?? 0;
-      // A tap in the middle.
-      await t.tap(f('log-kg-plus'));
-      await _frames(t, 2);
-      expect(now().kg, kg0 + 2.5, reason: 'kg + steps 2.5');
-      await t.tap(f('log-kg-plus'));
-      await _frames(t, 2);
-      expect(now().kg, kg0 + 5);
-      await t.tap(f('log-kg-minus'));
-      await _frames(t, 2);
-      expect(now().kg, kg0 + 2.5, reason: 'kg - steps 2.5');
+      // The weight dials (D237): 1/12 of a turn on the fine dial is 2.5 kg,
+      // on the big dial 10 kg; back takes it off; a tap does nothing.
+      Future<void> notch(String id, int sign) async {
+        await notches(t, id, sign);
+        await _frames(t, 2);
+      }
 
-      // A tap near the box corner, outside the 34 dp visual button (it sits
-      // 7 dp from the sides and 5 dp from the top and bottom of the box).
-      for (final topLeft in [true, false]) {
-        for (final (id, field) in [
-          ('log-kg-plus', 'kg'),
-          ('log-kg-minus', 'kg'),
-        ]) {
-          final r = t.getRect(f(id));
-          final p = topLeft ? r.topLeft + const Offset(2, 2) : r.bottomRight - const Offset(2, 2);
-          final num before = (field == 'kg' ? now().kg : now().reps) ?? 0;
-          await t.tapAt(p);
-          await _frames(t, 2);
-          final num after = (field == 'kg' ? now().kg : now().reps) ?? 0;
-          final step = field == 'kg' ? 2.5 : 1;
-          expect(after, before + (id.endsWith('plus') ? step : -step), reason: 'edge tap (${topLeft ? 'top left' : 'bottom right'}) on $id');
-        }
+      await notch('dial-fine', 1);
+      expect(now().kg, kg0 + 2.5, reason: 'fine dial up: 2.5');
+      await notch('dial-fine', 1);
+      expect(now().kg, kg0 + 5);
+      await notch('dial-fine', -1);
+      expect(now().kg, kg0 + 2.5, reason: 'fine dial down: 2.5');
+      await notch('dial-big', 1);
+      expect(now().kg, kg0 + 12.5, reason: 'big dial up: 10');
+      for (final id in ['dial-big', 'dial-fine']) {
+        await t.tap(f(id));
+        await _frames(t, 2);
+        expect(now().kg, kg0 + 12.5, reason: 'a tap on $id does nothing');
       }
       expect(t.takeException(), isNull);
     });

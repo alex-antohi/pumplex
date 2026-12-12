@@ -5,8 +5,9 @@
 // carry over from the set before (muted until touched).
 //
 // - The header names the set the strip edits (no other text, D85).
-// - Steppers: a tap steps 2.5 kg or 1 rep; a hold repeats by 5 (kg and
-//   reps, D85). A tap on a number opens the arcade keypad (digits only).
+// - Weight: two dials (D237, weight_dials.dart); reps: a stepper, a tap
+//   steps 1 rep, a hold repeats by 5 (D85). A tap on a number opens the
+//   arcade keypad (digits only, D101).
 // - The trail: today's sets as pips (weight×reps); a tap edits that set,
 //   a tap on the last goes back to the newest.
 // Log only: weight and reps never change XP.
@@ -23,6 +24,7 @@ import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart' show LifeFx;
 import 'reps_slider.dart';
+import 'weight_dials.dart';
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -99,13 +101,16 @@ class _LogStripState extends State<LogStrip> {
           children: [
             Row(
               children: [
+                // Ticket 06 (D237): two weight dials in place of the kg stepper.
+                // They take 3/5 of the width: two 61 dp dials and the total.
                 Expanded(
-                  child: _Stepper(
-                    id: 'kg',
-                    value: kgText(l.kg),
-                    unit: t('log.kg'),
+                  flex: 3,
+                  child: WeightDials(
+                    kg: l.kg,
                     typed: l.kgTyped,
-                    onStep: (d, hold) => setKg((now().kg ?? 0) + d * (hold ? 5 : 2.5)),
+                    unit: t('log.kg'),
+                    last: t('log.last', {'kg': kgText(_lastKg(store, widget.id, at))}),
+                    onTurn: (d) => setKg((now().kg ?? 0) + d), // never below 0: setKg clamps
                     onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
                       final v = parseKg(s);
                       if (v != null) setKg(v);
@@ -113,6 +118,7 @@ class _LogStripState extends State<LogStrip> {
                   ),
                 ),
                 Expanded(
+                  flex: 2, // ticket 06: 2/5 of the width (the dials take 3/5)
                   // The reps slider (D236, ticket 05) in place of the reps stepper.
                   child: RepsSlider(
                     value: l.reps,
@@ -133,6 +139,13 @@ class _LogStripState extends State<LogStrip> {
     );
   }
 
+  /// Last time's weight for set [k] (0 = the first): set k of the last day
+  /// of this move, or its last set when that day had fewer (D237); null: none.
+  static double? _lastKg(LogStore store, String id, int k) {
+    final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
+    return log.isEmpty ? null : log[k.clamp(0, log.length - 1)].kg;
+  }
+
   Future<void> _type(
     BuildContext context,
     String start,
@@ -147,133 +160,6 @@ class _LogStripState extends State<LogStrip> {
       builder: (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
     );
     if (s != null && s.isNotEmpty) done(s);
-  }
-}
-
-/// Value unit on top, [−] [+] below it (D196). A hold on a button repeats it, by 5 (D85). The value is muted
-/// while it is carried, in full ink once typed.
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.id,
-    required this.value,
-    required this.unit,
-    required this.typed,
-    required this.onStep,
-    required this.onType,
-  });
-
-  final String id, value, unit;
-  final bool typed;
-
-  /// A step of [sign] (−1 or +1); [hold]: the repeat of a hold.
-  final void Function(int sign, bool hold) onStep;
-  final VoidCallback onType;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    // D196: the number and unit on top, the steppers below it, so a thumb on
-    // a button does not cover the number.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Pressable(
-          shift: 2, haptic: false,
-          key: ValueKey('log-$id-value'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onType,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(value, style: display(24, typed ? p.ink : p.inkSoft)),
-                  const SizedBox(width: 3),
-                  Text(unit, style: mono(10, typed ? p.ink : p.inkSoft)),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _RepeatButton(id: 'log-$id-minus', label: '−', onStep: (hold) => onStep(-1, hold)),
-            const SizedBox(width: 12),
-            _RepeatButton(id: 'log-$id-plus', label: '+', onStep: (hold) => onStep(1, hold)),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A stepper button: a tap steps once; a hold repeats (onStep(true)).
-class _RepeatButton extends StatefulWidget {
-  const _RepeatButton({required this.id, required this.label, required this.onStep});
-
-  final String id, label;
-  final ValueChanged<bool> onStep;
-
-  @override
-  State<_RepeatButton> createState() => _RepeatButtonState();
-}
-
-class _RepeatButtonState extends State<_RepeatButton> {
-  Timer? _timer;
-
-  void _stop() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  @override
-  void dispose() {
-    _stop();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return GestureDetector(
-      key: ValueKey(widget.id),
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.onStep(false);
-      },
-      onLongPressStart: (_) {
-        HapticFeedback.mediumImpact();
-        widget.onStep(true);
-        _timer = Timer.periodic(const Duration(milliseconds: 160), (_) => widget.onStep(true));
-      },
-      onLongPressEnd: (_) => _stop(),
-      onLongPressCancel: _stop,
-      // The tap box is 48 x 44 dp; the visible button stays 34 dp.
-      child: SizedBox(
-        width: 48,
-        height: 44,
-        child: Center(
-          child: Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: p.sky,
-              border: Border.all(color: p.ink, width: 2),
-              boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))],
-            ),
-            child: Text(widget.label, style: display(20, p.on)),
-          ),
-        ),
-      ),
-    );
   }
 }
 

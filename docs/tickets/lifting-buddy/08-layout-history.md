@@ -41,3 +41,11 @@ Phone check (OPPO LRV4L7TSW8T4BECU, 360 x 791 dp, release build with the upload 
 - Order: world, card (rows, weight, reps slider, dots), the five small buttons, DONE at the very bottom. Nothing clipped, no overlap (`docs/moodboard/lifting-buddy/phone_t08_layout.png`).
 - HISTORY: tap 1 "Last time: 42×4, 32×8, 22×16.", tap 2 "Your best: 42 kilos for 4 reps.", tap 3 last time again. A 3-line TIP cue fits the bubble (`phone_t08_history.png`).
 - Seen, not from 08: in the set rows, 117.5 kg shows as "117." (the 3-column rows of ticket 04 cut the number).
+
+## Merge of 06 (dials) into `lifting-buddy`
+
+- Ticket 05's rule wins: the strip sets the coming set; a done set changes only after a tap on its row. 06's `store.carryToNext` call and the method are removed.
+- LAST under the total now names the coming set's number (it was set 1 whenever the strip showed the coming set).
+- The kg and reps steppers (`_Stepper`, `_RepeatButton`) are gone: the dials and the slider replace them.
+- The strip is now 88 dp, not 94 dp. The slider (82 dp) sets its height; the 94 dp came from the old steppers. The card gets the 6 dp.
+- Set rows: the weight takes 3/5 of a row and the reps 2/5; both shrink to fit, so "117.5" shows whole (`test/set_rows_test.dart`).
