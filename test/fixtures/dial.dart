@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/views/weight_dials.dart' show dialSize;
 
-/// The centre of dial [key] (the face is on top, its label under it).
-Offset dialCentre(WidgetTester t, String key) => t.getRect(find.byKey(ValueKey(key))).topCenter + const Offset(0, dialSize / 2);
+/// The centre of dial [key]: the face sits in the middle of its hit box (ticket 09).
+Offset dialCentre(WidgetTester t, String key) => t.getRect(find.byKey(ValueKey(key))).center;
 
 /// Drags round dial [key] by [degrees] (clockwise > 0), from [from] degrees
 /// (0 = 3 o'clock, -90 = 12 o'clock), at 0.35 of the dial's size from the

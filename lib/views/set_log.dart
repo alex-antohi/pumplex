@@ -56,6 +56,10 @@ class LogStrip extends StatefulWidget {
   State<LogStrip> createState() => _LogStripState();
 }
 
+/// The height of the strip's row (dials and slider): the strip is 94 dp
+/// with its borders (ticket 09).
+const stripRowHeight = 88.0;
+
 class _LogStripState extends State<LogStrip> {
   @override
   Widget build(BuildContext context) {
@@ -72,17 +76,12 @@ class _LogStripState extends State<LogStrip> {
     // last day, else its last set.
     final lastLog = store.lastDaySets(widget.id)?.log.where((x) => x.reps != null).toList();
     final ghost = lastLog == null || lastLog.isEmpty ? null : lastLog[min(at, lastLog.length - 1)].reps;
+    final lastKg = _lastKg(store, widget.id, at);
     void save({double? kg, int? reps}) => coming
         ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
         : store.setSetLog(widget.id, at, kg: kg, reps: reps);
     void setKg(double v) => save(kg: (v.clamp(0, 999) * 2).round() / 2);
     void setReps(int v) => save(reps: v.clamp(0, 999));
-    // The value now (a held stepper repeats from the newest value).
-    SetLog now() {
-      if (coming) return store.nextSetLog(widget.id);
-      final all = store.setLogs(widget.id);
-      return at < all.length ? all[at] : const SetLog();
-    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 4, 18, 6),
@@ -99,39 +98,47 @@ class _LogStripState extends State<LogStrip> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                // Ticket 06 (D237): two weight dials in place of the kg stepper.
-                // They take 3/5 of the width: two 61 dp dials and the total.
-                Expanded(
-                  flex: 3,
-                  child: WeightDials(
-                    kg: l.kg,
-                    typed: l.kgTyped,
-                    unit: t('log.kg'),
-                    last: t('log.last', {'kg': kgText(_lastKg(store, widget.id, at))}),
-                    onTurn: (d) => setKg((now().kg ?? 0) + d), // never below 0: setKg clamps
-                    onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
-                      final v = parseKg(s);
-                      if (v != null) setKg(v);
-                    }),
+            // Ticket 09 (D241), on the 316 dp inside of a 360 dp phone: the
+            // 10 kg dial (84 dp box), the total, the 2.5 kg dial (84 dp box),
+            // 8 dp, the reps slider (52 dp). 88 dp high: the strip is 94 dp.
+            SizedBox(
+              height: stripRowHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: WeightDials(
+                      kg: l.kg,
+                      typed: l.kgTyped,
+                      unit: t('log.kg'),
+                      last: t('log.last', {'kg': kgText(lastKg)}),
+                      lastKg: lastKg,
+                      // In memory per notch; a done set is saved when the drag ends.
+                      onSet: (v) => coming ? store.setNextSetLog(widget.id, kg: v) : store.setSetLog(widget.id, at, kg: v, persist: false),
+                      onEnd: coming ? null : store.saveOpenSession,
+                      onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
+                        final v = parseKg(s);
+                        if (v != null) setKg(v);
+                      }),
+                    ),
                   ),
-                ),
-                Expanded(
-                  flex: 2, // ticket 06: 2/5 of the width (the dials take 3/5)
+                  const SizedBox(width: 8),
                   // The reps slider (D236, ticket 05) in place of the reps stepper.
-                  child: RepsSlider(
-                    value: l.reps,
-                    ghost: ghost,
-                    typed: l.repsTyped,
-                    onChanged: setReps,
-                    onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
-                      final v = int.tryParse(s);
-                      if (v != null) setReps(v);
-                    }),
+                  SizedBox(
+                    width: repsSliderWidth,
+                    child: RepsSlider(
+                      value: l.reps,
+                      ghost: ghost,
+                      typed: l.repsTyped,
+                      onChanged: setReps,
+                      onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
+                        final v = int.tryParse(s);
+                        if (v != null) setReps(v);
+                      }),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),

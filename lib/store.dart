@@ -1654,13 +1654,21 @@ class LogStore extends ChangeNotifier {
       .where((e) => exerciseCatalog.groupKeyOf(e.exerciseId) == key)
       .fold(0, (a, e) => a + e.sets);
 
-  /// Changes the open session's sets. No session open: nothing.
-  void _edit(List<SessionExercise> Function(List<SessionExercise> list) edit) {
+  /// Changes the open session's sets. No session open: nothing. [mark]:
+  /// it is a new set mark (a log edit is not, ticket 09); [persist]: save
+  /// to disk now (a dial saves once, at the end of its drag).
+  void _edit(List<SessionExercise> Function(List<SessionExercise> list) edit, {bool mark = true, bool persist = true}) {
     final s = _open;
     if (s == null) return;
-    _open = s.copyWith(lastMarkAt: _now, exercises: edit([...s.exercises]));
-    _saveOpen();
+    _open = mark ? s.copyWith(lastMarkAt: _now, exercises: edit([...s.exercises])) : s.copyWith(exercises: edit([...s.exercises]));
+    if (persist) _saveOpen();
     notifyListeners();
+  }
+
+  /// Saves the open session to disk: after a dial drag that edited a done
+  /// set with [setSetLog] `persist: false`.
+  void saveOpenSession() {
+    if (_open != null) _saveOpen();
   }
 
   /// Tap on the world: one more working set of exercise [id] in the open
@@ -1913,8 +1921,10 @@ class LogStore extends ChangeNotifier {
   }
 
   /// The lifter sets set [index] (0 = the first) of exercise [id] today: a
-  /// value given is saved as typed. Log only: XP does not change.
-  void setSetLog(String id, int index, {double? kg, int? reps}) {
+  /// value given is saved as typed. Log only: XP does not change, and the
+  /// session's last mark stays. [persist] false: in memory until
+  /// [saveOpenSession] (a dial drag).
+  void setSetLog(String id, int index, {double? kg, int? reps, bool persist = true}) {
     final n = setsToday(id);
     if (index < 0 || index >= n) return;
     final log = _logPadded(id, n);
@@ -1928,7 +1938,7 @@ class LogStore extends ChangeNotifier {
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return l..[i] = l[i].copyWith(log: log);
-    });
+    }, mark: false, persist: persist);
   }
 
   // ------------------------------------------------------------------- XP

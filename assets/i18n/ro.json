@@ -1091,6 +1091,7 @@
   "log.last": "ULTIMA {kg}",
   "log.dialBig": "Disc mare de greutate, 10 kilograme pe treaptă",
   "log.dialFine": "Disc fin de greutate, 2,5 kilograme pe treaptă",
+  "log.dialValue": "{kg} kilograme, pas {step}",
   "chalk.wholeBody": "TOT CORPUL:",
   "chalk.vibe": "ALEGE VIBE-UL",
   "chalk.moveFold": "ALEGE MIȘCAREA",

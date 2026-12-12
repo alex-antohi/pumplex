@@ -12,6 +12,7 @@ Spec: `SPEC.md`. Decisions D228–D237. Mockup: `docs/moodboard/lifting-buddy/in
 | 06 | Two weight dials | answered: keypad stays | 04 | done |
 | 07 | TIP cues per pattern | answered: draft and build, owner reviews after | 02 | done |
 | 08 | New order (world, card, bar at bottom); HISTORY button; larger dials | answered (D238-D240) | integration of 01-07 | done |
+| 09 | Weight dials done right (recognizer, live hand, haptics, bounds, 76 dp) | answered (D241) | 06 merged on lifting-buddy | done |
 
 Order (overnight, one after the other, each branch cut from the previous one): 01, 04, 02, 03, 05, 06, 07. They all touch `workout.dart`, so they do not run in parallel.
 

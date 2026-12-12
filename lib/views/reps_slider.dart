@@ -21,6 +21,13 @@ import '../pumplex.dart';
 const repsMin = 1, repsMax = 30;
 const repsNotch = 14.0;
 
+/// The slider's width in the strip (ticket 09): the number on top, the
+/// ruler under it.
+const repsSliderWidth = 52.0;
+
+/// The number's height over the ruler.
+const _valueHeight = 24.0;
+
 class RepsSlider extends StatefulWidget {
   const RepsSlider({super.key, required this.value, this.ghost, required this.typed, required this.onChanged, required this.onType});
 
@@ -107,53 +114,48 @@ class _RepsSliderState extends State<RepsSlider> {
       decreasedValue: '${(_start - 1).clamp(repsMin, repsMax)}',
       onIncrease: () => _step(1),
       onDecrease: () => _step(-1),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The number: a tap opens the keypad (D101).
-          Flexible(
+          SizedBox(
+            height: _valueHeight,
             child: Pressable(
               shift: 2,
               haptic: false,
               key: const ValueKey('log-reps-value'),
               behavior: HitTestBehavior.opaque,
               onTap: widget.onType,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 48),
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(_pos == null ? (value == null ? '—' : '$value') : '${_snap(pos)}', style: display(24, ink)),
-                      const SizedBox(width: 3),
-                      Text(t('log.reps'), style: mono(10, ink)),
-                    ],
-                  ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(_pos == null ? (value == null ? '—' : '$value') : '${_snap(pos)}', style: display(22, ink)),
+                    const SizedBox(width: 2),
+                    Text(t('log.reps'), style: mono(9, ink)),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 6),
           // The ruler: the whole box takes the drag (a thumb needs room).
-          GestureDetector(
-            key: const ValueKey('log-reps-slider'),
-            behavior: HitTestBehavior.opaque,
-            dragStartBehavior: DragStartBehavior.down,
-            onVerticalDragStart: _begin,
-            onVerticalDragUpdate: _update,
-            onVerticalDragEnd: _end,
-            onVerticalDragCancel: _end,
-            // A tap over the marker is one more rep, under it one fewer: a
-            // drag needs 18 dp (the touch slop) before it moves at all.
-            onTapUp: (d) => _step(d.localPosition.dy < 41 ? 1 : -1),
-            child: SizedBox(
-              width: 64,
-              height: 82,
-              child: CustomPaint(painter: _RulerPainter(pos: pos, ghost: widget.ghost, p: p)),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => GestureDetector(
+                key: const ValueKey('log-reps-slider'),
+                behavior: HitTestBehavior.opaque,
+                dragStartBehavior: DragStartBehavior.down,
+                onVerticalDragStart: _begin,
+                onVerticalDragUpdate: _update,
+                onVerticalDragEnd: _end,
+                onVerticalDragCancel: _end,
+                // A tap over the marker is one more rep, under it one fewer: a
+                // drag needs 18 dp (the touch slop) before it moves at all.
+                onTapUp: (d) => _step(d.localPosition.dy < box.maxHeight / 2 ? 1 : -1),
+                child: CustomPaint(size: box.biggest, painter: _RulerPainter(pos: pos, ghost: widget.ghost, p: p)),
+              ),
             ),
           ),
         ],
@@ -179,7 +181,7 @@ class _RulerPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     // The rail.
-    final rail = Rect.fromLTWH(size.width / 2 - 6, 0, 12, size.height);
+    final rail = Rect.fromLTWH(6, 0, 12, size.height);
     canvas.drawRect(rail, Paint()..color = p.ink);
     final tick = Paint()..color = p.ink.withValues(alpha: 0.55);
     for (var n = repsMin; n <= repsMax; n++) {
@@ -211,7 +213,7 @@ class _RulerPainter extends CustomPainter {
     }
     canvas.restore();
     // The marker: a sky block on the rail, fixed in the middle (drawn over the fades).
-    final marker = Rect.fromCenter(center: Offset(size.width / 2, mid), width: 30, height: 18);
+    final marker = Rect.fromCenter(center: Offset(rail.center.dx, mid), width: 24, height: 16);
     // Fades at the ends: the ruler goes on.
     final fade = Paint()
       ..shader = ui.Gradient.linear(Offset.zero, Offset(0, size.height), [p.panel, p.panel.withValues(alpha: 0), p.panel.withValues(alpha: 0), p.panel], [0, 0.18, 0.82, 1]);

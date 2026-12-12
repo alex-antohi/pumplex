@@ -907,6 +907,7 @@
   "log.last": "LAST {kg}",
   "log.dialBig": "Big weight dial, 10 kilos a notch",
   "log.dialFine": "Fine weight dial, 2.5 kilos a notch",
+  "log.dialValue": "{kg} kilograms, step {step}",
   "chalk.wholeBody": "WHOLE BODY:",
   "chalk.vibe": "VIBE SELECTION",
   "chalk.moveFold": "MOVE SELECTION",

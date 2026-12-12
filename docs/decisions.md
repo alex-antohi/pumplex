@@ -248,6 +248,7 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D238 | New order of the workout screen, top to bottom: the world, the card, the dialogue bar. DONE – YOUR TURN is the lowest and biggest button, in the thumb zone. | 12 Dec 2026 | Owner: "the button in the middle of the screen could be hard to reach". Changes D228 (the bar was under the world). |
 | D239 | LAST TIME and ALL-TIME BEST leave the card. A small HISTORY button in the dialogue bar asks the buddy: the first tap says last time's sets, the second tap says the all-time best, then it cycles. | 12 Dec 2026 | Owner: the screen was crowded. Changes D235 (the card had a LAST TIME / ALL-TIME BEST box). |
 | D240 | The weight dials are slightly larger (about 15–20 %), in the room the history box gave back. | 12 Dec 2026 | Owner. |
+| D241 | The dials stay and are made properly: 76 dp each, a turn of 30° per notch, one finger only, the dial owns every touch that starts in its box, the hand follows the finger and snaps on release, no fling, a refused step at 0 instead of a clamp, haptics per notch and on a carry, a delta badge while dragging, and a LAST ghost mark. | 12 Dec 2026 | Owner: "still want them, just better made". Spec: `docs/tickets/lifting-buddy/09-dials-done-right.md` (from two Fable advisor reviews). |
 
 ## 2. Where the current boards conflict
 

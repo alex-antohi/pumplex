@@ -245,7 +245,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('D196: the weight dials with the total between them; the reps slider beside its number (D236); no overflow at 360 x 640', (t) async {
+  testWidgets('D196: the weight dials with the total between them; the reps slider under its number (D236, ticket 09); no overflow at 360 x 640', (t) async {
     t.view.physicalSize = const Size(360, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -262,8 +262,9 @@ void main() {
     expect(kgV.right, lessThan(t.getRect(find.byKey(const ValueKey('dial-fine'))).left + 0.5));
     expect(kgV.height, greaterThanOrEqualTo(44));
     final rv = t.getRect(find.byKey(const ValueKey('log-reps-value'))), rs = t.getRect(find.byKey(const ValueKey('log-reps-slider')));
-    expect(rv.right, lessThanOrEqualTo(rs.left));
-    expect(rv.height, greaterThanOrEqualTo(44));
+    // Ticket 09: the slider is 52 dp wide, the number on top of the ruler.
+    expect(rv.bottom, lessThanOrEqualTo(rs.top + 0.01));
+    expect(rv.height, greaterThanOrEqualTo(24));
     expect(t.takeException(), isNull);
   });
 
@@ -283,10 +284,9 @@ void main() {
       expect(s.width, greaterThanOrEqualTo(48), reason: k);
       expect(s.height, greaterThanOrEqualTo(44), reason: k);
     }
-    // The strip: the 82 dp reps slider and the 3 dp
-    // borders. Its SET n label and trail moved to the set
-    // rows (D235), so the card has that room.
-    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, 88);
+    // The strip: an 88 dp row and the 3 dp borders (ticket 09). Its SET n
+    // label and trail moved to the set rows (D235).
+    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, 94);
     expect(t.takeException(), isNull);
   });
 
