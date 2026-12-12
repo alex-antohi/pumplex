@@ -333,3 +333,36 @@ class LifterGearPainter extends CustomPainter {
   @override
   bool shouldRepaint(LifterGearPainter old) => old.px != px || old.body != body || old.dumbbells != dumbbells || !listEquals(old.rows, rows);
 }
+
+// ---------- the generic lift (D233) ----------
+
+/// The generic lift of v1: the front squat of docs/moodboard/animation (animation.json, front_squat). Its
+/// pixels are the old bodies (before D226), so the app keeps only its poses and timing: each pose is how
+/// many art rows the head drops in those frames (top 0, d1 2, d2 3, d3 5, bottom 6), drawn on the
+/// lifter's own body by taking that many leg rows out of every layer (the height model, D64). Two reps
+/// with the top pause between them: 2.3 s. Arms down and no bar: a bodyweight squat.
+const squatSteps = <({int drop, int ms})>[
+  (drop: 2, ms: 140), (drop: 3, ms: 140), (drop: 5, ms: 160), (drop: 6, ms: 260), (drop: 3, ms: 90), (drop: 2, ms: 90),
+  (drop: 0, ms: 500),
+  (drop: 2, ms: 140), (drop: 3, ms: 140), (drop: 5, ms: 160), (drop: 6, ms: 260), (drop: 3, ms: 90), (drop: 2, ms: 90),
+];
+
+/// The leg rows the squat takes out, in this order: the straight part of the legs between the hands and
+/// the shoes (art rows 44..53 of the 52 x 64 cell), spread so no two neighbours go first.
+const squatLegRows = [49, 46, 51, 44, 52, 47, 45, 53, 48, 50];
+
+/// [rows] (a height model, [heightRows]) with [drop] leg rows taken out: the first copy of each row of
+/// [squatLegRows] that is in it, until [drop] are gone.
+List<int> squatRows(List<int> rows, int drop) {
+  if (drop <= 0) return rows;
+  final out = [...rows];
+  var n = 0;
+  for (final r in squatLegRows) {
+    if (n == drop) break;
+    final i = out.indexOf(r);
+    if (i < 0) continue;
+    out.removeAt(i);
+    n++;
+  }
+  return out;
+}

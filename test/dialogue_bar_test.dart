@@ -15,6 +15,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/area_life.dart' show LifterFx;
 import 'fixtures/started.dart';
 
 const _profile = Profile(
@@ -82,6 +83,17 @@ void main() {
     await t.tap(_k('dialogue-done'));
     await _settle(t);
     expect(store.setsToday(ids.first), 4);
+  });
+
+  testWidgets('DONE fires the buddy\'s lift once; UNDO does not (D232)', (t) async {
+    await _open(t);
+    final before = LifterFx.lift.value;
+    await t.tap(_k('dialogue-done'));
+    await _settle(t);
+    expect(LifterFx.lift.value, before + 1);
+    await t.tap(_k('dialogue-undo'));
+    await _settle(t);
+    expect(LifterFx.lift.value, before + 1);
   });
 
   testWidgets('UNDO takes one set back; at 0 sets it does nothing', (t) async {

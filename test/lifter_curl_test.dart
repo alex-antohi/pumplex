@@ -99,30 +99,38 @@ void main() {
     });
   });
 
-  testWidgets('a curl card, then a dumbbell curl card: the arms play the rep and loop, the gear shows; null: standing', (t) async {
+  testWidgets('a curl card, then a dumbbell curl card: DONE plays the rep once with the gear, then the lifter idles (D232)', (t) async {
     LifeFx.enabled = true;
     final move = ValueNotifier<String?>(null);
     await t.pumpWidget(_lifter(move));
-    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing);
-    expect(find.byKey(const ValueKey('lifter-curl-gear')), findsNothing);
     for (final m in ['curl', 'curl-db']) {
       move.value = m;
+      await t.pump();
+      expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: '$m: no rep before DONE');
+      LifterFx.lift.value++;
       await _until(t, () => find.byKey(const ValueKey('lifter-curl-gear')).evaluate().isNotEmpty);
       expect(find.byKey(const ValueKey('lifter-curl-gear')), findsOneWidget, reason: m);
-      expect(find.byKey(const ValueKey('lifter-press-arms')), findsOneWidget);
       final seen = <int>[];
-      for (var i = 0; i < 44; i++) {
+      for (var i = 0; i < 30 && find.byKey(const ValueKey('lifter-press-arms')).evaluate().isNotEmpty; i++) {
         final a = (t.widget<AtlasSprite>(find.byKey(const ValueKey('lifter-press-arms'))).image as PaletteAtlas).asset;
         seen.add(int.parse(a.split('/').last.replaceAll(RegExp(r'[^0-9]'), '')));
         await t.pump(const Duration(milliseconds: 100));
       }
+      expect(seen.length, 22, reason: '$m: one rep of 22 ticks, no loop');
       expect(seen.toSet().length, 8, reason: 'all 8 arm poses show');
-      expect(seen.sublist(0, 22), seen.sublist(22), reason: 'it loops');
+      expect(find.byKey(const ValueKey('lifter-curl-gear')), findsNothing, reason: '$m: idle after the rep');
     }
+    // A new DONE in the middle of the rep starts it again.
+    LifterFx.lift.value++;
+    await _until(t, () => find.byKey(const ValueKey('lifter-press-arms')).evaluate().isNotEmpty);
+    await t.pump(const Duration(milliseconds: 1500));
+    LifterFx.lift.value++;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1500));
+    expect(find.byKey(const ValueKey('lifter-press-arms')), findsOneWidget, reason: 'restarted: 1.5 s into the new rep');
     move.value = null;
     await t.pump();
-    expect(find.byKey(const ValueKey('lifter-curl-gear')), findsNothing);
-    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing);
+    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: 'another card stops the curl');
     await t.pumpWidget(const SizedBox());
   });
 }

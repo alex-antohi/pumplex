@@ -218,6 +218,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             : rw.firstOfSession
                 ? p.lime
                 : null;
+    LifterFx.lift.value++; // the buddy's turn (D232)
     playSetHaptic(setHaptic(critical: rw.critical, first: rw.firstOfSession, capped: muted));
     Sfx.playAll(setSounds(area: area.id, critical: rw.critical, first: rw.firstOfSession, capped: muted, fifth: sets % 5 == 0));
     setState(() {
