@@ -758,8 +758,9 @@ void main() {
     store.toggleGear('cable');
     store.toggleGear('barbell');
     expect(store.litTools, ['ezbar', 'dumbbell', 'kettlebell', 'bodyweight', 'cable']);
-    expect(rackOrder(store.litTools).take(5).map((w) => w.id), store.litTools);
-    expect(rackOrder(store.litTools).length, chalkRackTools.length);
+    // D201: the rack order is fixed: the class tools first, also a class tool put out (barbell).
+    expect(rackOrder(store.gameClass.id).take(5).map((w) => w.id), ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight']);
+    expect(rackOrder(store.gameClass.id).length, chalkRackTools.length);
     expect(store.fitsMyGear(exerciseCatalog.byId['Barbell_Bench_Press_-_Medium_Grip']!), isFalse);
     expect(gear(_cards(store).first), 0); // now an EZ bar card first
     // Saved, and in the backup; toggling back undoes it.

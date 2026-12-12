@@ -230,12 +230,16 @@ class MyGear {
   }
 }
 
-/// The rack in the order of [lit] tools first (D89), then the dim ones in
-/// rack order.
-List<ChalkWord> rackOrder(List<String> lit) => [
-      for (final id in lit) ...chalkRackTools.where((w) => w.id == id),
-      for (final w in chalkRackTools) if (!lit.contains(w.id)) w,
-    ];
+/// The rack order (D201): the class tools first (D89: the class gear and
+/// Bodyweight), then the other tools in rack order. It depends on the class
+/// only, never on the lit state, so a tap on a tool does not move the tools.
+List<ChalkWord> rackOrder(String classId) {
+  final own = {...?classGear[classId], 'bodyweight'}.toList(); // a set: no tool twice
+  return [
+    for (final id in own) ...chalkRackTools.where((w) => w.id == id),
+    for (final w in chalkRackTools) if (!own.contains(w.id)) w,
+  ];
+}
 
 /// The TOOL word id of exercise [e] (not the towel, a second tool), or null.
 String? chalkToolOf(CatalogExercise e) {

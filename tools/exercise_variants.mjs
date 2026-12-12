@@ -725,6 +725,7 @@ const CARDS = {
   },
   'Push-Up': {
     score: 2, // the floor push-up: most beginners do a few
+    none: { angle: 'Floor' }, // D203: no value of the angle is the floor, not Flat
     change: { Knee: -1, Incline: -1, Decline: 1, 'Close Grip': 1, 'Reverse Grip': 1, Plyo: 2, Archer: 2, 'Pseudo Planche': 2,
       'One Arm': 4, Rings: 1 },
     tools: {
@@ -895,6 +896,7 @@ const CARDS = {
   },
   Crunch: {
     score: 2, // the floor crunch
+    none: { angle: 'Floor' }, // D203
     change: { Decline: 1 },
     tools: {
       Bodyweight: { axes: { angle: [null, 'Decline'] } }, // the typical crunch (S4: Bodyweight first)
@@ -927,9 +929,13 @@ const CARDS = {
     tools: {
       Dumbbell: { axes: { angle: [null, 'Incline', 'Decline'], side: [null, 'One Arm'] }, not: [{ side: 'One Arm', angle: ['Incline', 'Decline'] }] },
       // The cable crossover is a cable fly (owner, Q7): one arm comes with it.
-      Cable: { axes: { angle: [null, 'Incline', 'Decline'], side: [null, 'One Arm'] }, not: [{ side: 'One Arm', angle: ['Incline', 'Decline'] }] },
+      // D203: the cable and band fly are standing: the angle's "no value" is Standing, not Flat.
+      Cable: {
+        axes: { angle: [null, 'Incline', 'Decline'], side: [null, 'One Arm'] }, not: [{ side: 'One Arm', angle: ['Incline', 'Decline'] }],
+        none: { angle: 'Standing' },
+      },
       Machine: {},
-      Bands: {}, // the band crossover
+      Bands: { none: { angle: 'Standing' } }, // the band crossover
     },
     keep: { Bodyweight_Flyes: 'an odd old row on an EZ bar (OBSCURE)' },
   },
@@ -947,12 +953,14 @@ const CARDS = {
   },
   'Lateral Raise': {
     score: 2,
+    // D203: a bench on a raise is a position (Standing, Incline Bench), like the curls (R5).
+    remap: { angle: { Incline: ['position', 'Incline Bench'] } },
     none: { position: 'Standing' },
     tools: {
       Dumbbell: {
         axes: { position: [null, 'Seated'], side: [null, 'Alternating', 'One Arm'] },
         not: [{ position: 'Seated', side: 'One Arm' }],
-        add: [{ side: 'One Arm', position: 'Lying' }, { angle: 'Incline', side: 'One Arm' }], // the incline one: on a bench
+        add: [{ side: 'One Arm', position: 'Lying' }, { position: 'Incline Bench', side: 'One Arm' }], // the incline one: on a bench
       },
       Cable: { axes: { position: [null, 'Seated'], side: [null, 'One Arm'] }, not: [{ position: 'Seated', side: 'One Arm' }] },
       Machine: {},
@@ -1059,6 +1067,7 @@ const CARDS = {
   },
   'Sit-Up': {
     score: 2,
+    none: { angle: 'Floor' }, // D203
     change: { Decline: 1, Weighted: 1 },
     tools: { Bodyweight: { axes: { angle: [null, 'Decline'], load: [null, 'Weighted'] } } },
     keep: { 'Weighted_Sit-Ups_-_With_Bands': 'gear other in the database (not in the app list)' },
@@ -1085,11 +1094,13 @@ const CARDS = {
     score: 2,
     tools: {
       Machine: { axes: { angle: [null, 'Incline', 'Decline'] } }, // plate-loaded is an alias (R3)
-      Cable: { axes: { position: [null, 'Seated'] }, add: [{ angle: 'Incline' }], fold: { position: 'Standing' } },
+      // D203: the cable press is standing: the angle's "no value" is Standing, not Flat.
+      Cable: { axes: { position: [null, 'Seated'] }, add: [{ angle: 'Incline' }], fold: { position: 'Standing' }, none: { angle: 'Standing' } },
     },
   },
   'Inverted Row': {
     score: 2, // a bar at waist height, heels on the floor
+    none: { angle: 'Floor' }, // D203
     change: { Decline: 1, 'One Arm': 3, Rings: 1 },
     tools: {
       Bodyweight: {
@@ -1102,8 +1113,11 @@ const CARDS = {
   },
   'Front Raise': {
     score: 2,
+    // D203: a bench on a raise is a position (Standing, Incline Bench), like the curls (R5).
+    remap: { angle: { Incline: ['position', 'Incline Bench'] } },
+    none: { position: 'Standing' },
     tools: {
-      Dumbbell: { axes: { side: [null, 'Alternating'] }, add: [{ angle: 'Incline' }] }, // the incline one: on a bench
+      Dumbbell: { axes: { side: [null, 'Alternating'] }, add: [{ position: 'Incline Bench' }] }, // the incline one: on a bench
       Barbell: {},
       Cable: {},
       Bands: { from: 'Cable' },
@@ -1182,7 +1196,7 @@ const CARDS = {
       Rings: { from: 'Bodyweight' },
     },
   },
-  'Reverse Crunch': { score: 2, change: { Decline: 1 }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } }, Cable: {} } },
+  'Reverse Crunch': { score: 2, change: { Decline: 1 }, none: { angle: 'Floor' }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } }, Cable: {} } },
   // A concentration curl is seated, with a dumbbell (the nonsense list, R8).
   'Concentration Curl': { score: 2, tools: { Dumbbell: {} } },
   'Front Squat': {
@@ -1208,7 +1222,7 @@ const CARDS = {
   },
   'Arnold Press': { score: 3, tools: { Dumbbell: {}, Kettlebell: {} } }, // a dumbbell shoulder press with a turn
   'Straight-Arm Pulldown': { score: 2, none: { attach: 'Straight Bar' }, tools: { Cable: { add: [{}, { attach: 'Rope' }] } } },
-  'Pike Push-Up': { score: 3, change: { Decline: 1 }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } } } },
+  'Pike Push-Up': { score: 3, change: { Decline: 1 }, none: { angle: 'Floor' }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } } } },
   'Pistol Squat': {
     score: 5, // a full one-leg squat: a skill
     tools: { Bodyweight: {}, Kettlebell: {} },
@@ -1260,7 +1274,7 @@ const CARDS = {
     keep: { Reverse_Band_Sumo_Deadlift: 'reverse bands: a rare powerlifting row (OBSCURE)' },
   },
   'Pallof Press': { score: 2, tools: { Cable: {}, Bands: { from: 'Cable' } } },
-  'Oblique Crunch': { score: 2, change: { Decline: 1 }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } } } },
+  'Oblique Crunch': { score: 2, change: { Decline: 1 }, none: { angle: 'Floor' }, tools: { Bodyweight: { axes: { angle: [null, 'Decline'] } } } },
   'Leg Pull-In': { score: 2, tools: { Bodyweight: { axes: { position: [null, 'Seated'] }, none: { position: 'Lying' } } } },
   'Internal Rotation': { score: 2, tools: { Cable: {}, Bands: {} } },
   'Nordic Curl': {
