@@ -29,7 +29,7 @@ Status: done (12 Dec 2026, branch lifting-buddy-06). Needs owner: answered (a ta
 
 ## Choices (owner asleep; change any of them)
 
-- Turn = a drag up (more) or down (less), 18 dp a notch, with a selection haptic per notch. Not a turn round the dial as in the mockup: the dial is small, and a drag round it starts sideways, so the card swipe (D66) won it. A sideways swipe over a dial still changes the card. The hands still move like a clock.
+- Turn = a drag round the dial: 1/12 of a turn (30°) a notch, clockwise more, anticlockwise less, a selection haptic per notch. Both faces have 12 ticks, so the hand follows the finger; the right face reads 0 / 2.5 / 5 / 7.5 three times round. The next notch comes 0.7 of a notch past the last one (21°), so 1/12 of a turn is exactly one notch and a small wobble is none. A touch that starts on a dial face is the dial's, so it never moves the card (D66). A swipe that starts off the dials still changes the card.
 - A tap on a dial does nothing. A tap on the total opens the keypad (D101, the owner's answer).
 - Never below 0 kg. The top is the old 999 kg cap (no wall at 150).
 - LAST = the weight of the same set number on the last day of this move; past that day's sets, its last set; "—" with no last day.
@@ -42,3 +42,21 @@ Status: done (12 Dec 2026, branch lifting-buddy-06). Needs owner: answered (a ta
 - If 05 removes `_Stepper` and `_RepeatButton`, nothing in 06 uses them.
 - The strip row's two `Expanded` now have `flex: 3` (weight) and `flex: 2` (reps). Keep 2/5 or more for the reps slider, or give the dials less room.
 - Tests: 06 changed only the kg parts of `set_log_test.dart` and `card_gestures_test.dart` (a `_dial` helper; the kg stepper loops are now dial drags).
+
+## Fix after the owner's phone test (12 Dec 2026): "the dials don't really work and sometimes trigger horizontal scroll"
+
+- Cause (found with the diagnosing-bugs loop: a failing widget test first, then the phone):
+  1. The dial took only a drag up or down (`onVerticalDrag`), 18 dp a notch. The dial looks like a clock, so the owner turned it round. A turn round a dial starts sideways, so nothing happened.
+  2. The card's sideways swipe (SwipeCarousel, D66) wins the gesture arena after 18 dp of sideways movement. A turn that started sideways became a card swipe: the "horizontal scroll".
+- Fix:
+  1. `_DialDrag`, a pan recognizer that wins the arena on the pointer down when the touch is on the round face (`resolvePointer(accepted)` in `addAllowedPointer`). The carousel and any scroll lose at once.
+  2. The turn is now an angle: the finger's angle round the centre (`atan2`), the change wrapped to (−π, π] (past 9 o'clock atan2 jumps from π to −π), summed, and 1/12 of a turn a notch, with the 0.7 rule above. Near the centre (under 12 % of the dial's size) the angle is skipped. Each notch adds to the stored value (`onTurn`), so fast notches before a rebuild all count.
+  3. A straight sideways swipe over a dial is a turn too: over the top half, left to right is clockwise.
+- Size: the dials stay 61 dp (about 17 % over the first 52 dp, the owner's 15–20 %).
+- Tests: `test/fixtures/dial.dart` (`turnDial`, `notches`: a drag along an arc, in 3° steps). New in `weight_dials_test.dart`: a sideways drag across a dial turns it and the card stays, while a swipe off the dials still moves the card; 1/12 of a turn = one notch each way from 12, 3, 6 and 9 o'clock, one haptic each, a 12° wobble = none, a whole turn = 12 notches. set_log, card_gestures and card_rows turn the dials with arcs now.
+- Phone (OPPO, release build with the upload key, real touches with `adb shell input motionevent` DOWN / MOVE / UP along arcs): big dial 1/12 turn clockwise 70 -> 80; fine dial 1/12 turn back 80 -> 77.5; big dial about a quarter turn 77.5 -> 107.5 (3 notches); a straight sideways `input swipe` over the top of the fine dial 107.5 -> 117.5, and the card stayed on 2 / 3; DONE logged 117.5. Shots: `build/phone/t06b_*.png` of the worktree (not in git).
+- Seen, not changed here (ticket 04 or 08): a set row cuts "117.5" to "117." in the rows box.
+
+## Merge note with ticket 05 (update)
+
+- Ticket 05 makes the whole strip set the coming set (`LogStrip.editedSet` returns null for the coming set). After that merge, `store.carryToNext` in `save()` is not needed for the newest set any more, and it would copy an edit of a tapped done row into the coming set when that row is the newest. At the merge, take 05's `save()` and drop the `carryToNext` call (and the method, if nothing else uses it).

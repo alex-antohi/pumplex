@@ -16,6 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 
 const _profile = Profile(
@@ -205,8 +206,7 @@ void main() {
     await _press(t, 'log-reps-plus');
     expect(store.setLogs(_bench).map((l) => l.reps), [9, 7]);
     await _press(t, 'dialogue-done');
-    await t.dragFrom(t.getCenter(_k('dial-fine')), const Offset(0, -24)); // one notch: 2.5 kg (D237)
-    await t.pump();
+    await notches(t, 'dial-fine', 1); // one notch: 2.5 kg (D237)
     expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5, 65], reason: 'set 3, the newest, changed');
   });
 

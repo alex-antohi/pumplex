@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -95,10 +96,10 @@ void main() {
       }
 
       final kg0 = now().kg ?? 0, reps0 = now().reps ?? 0;
-      // The weight dials (D237): a drag up of a notch on the fine dial is
-      // 2.5 kg, down takes it off; a tap does nothing.
+      // The weight dials (D237): 1/12 of a turn on the fine dial is 2.5 kg,
+      // back takes it off; a tap does nothing.
       Future<void> notch(String id, int sign) async {
-        await t.dragFrom(t.getCenter(f(id)), Offset(0, -sign * 24.0));
+        await notches(t, id, sign);
         await _frames(t, 2);
       }
 

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -34,12 +35,8 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-/// [n] notches on weight dial [key] (D237): a drag up (n < 0: down), 18 dp a notch.
-Future<void> _dial(WidgetTester t, String key, int n) async {
-  final c = t.getCenter(find.byKey(ValueKey(key)));
-  await t.dragFrom(c, Offset(0, -(n * 18.0 + n.sign * 6)));
-  await t.pump();
-}
+/// [n] notches on weight dial [key] (D237): 1/12 of a turn each (n < 0: back).
+Future<void> _dial(WidgetTester t, String key, int n) => notches(t, key, n);
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};

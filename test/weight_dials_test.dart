@@ -1,7 +1,8 @@
 // The two weight dials (lifting buddy ticket 06, D237): the left dial is
 // 10 kg a notch, the right one 2.5 kg (0 / 2.5 / 5 / 7.5, it wraps into the
 // left one). The total shows big between them with LAST under it; a tap on
-// the total opens the keypad (D101). Only a drag turns a dial.
+// the total opens the keypad (D101). Only a drag turns a dial: round it,
+// 1/12 of a turn a notch; a touch that starts on a dial is the dial's.
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 
 const _profile = Profile(
@@ -62,11 +64,9 @@ Future<(LogStore, String)> _open(WidgetTester t, {double? lastKg}) async {
   return (store, id);
 }
 
-/// One notch up on dial [key] ([sign] -1: down, one notch back): a drag
-/// of 24 dp (a notch is 18).
+/// One notch on dial [key] ([sign] -1: back): 1/12 of a turn round it.
 Future<void> _notch(WidgetTester t, String key, {int sign = 1}) async {
-  final r = t.getRect(_k(key));
-  await t.dragFrom(r.center, Offset(0, -sign * 24.0));
+  await notches(t, key, sign);
   await _frames(t, 2);
 }
 
@@ -111,17 +111,55 @@ void main() {
     expect(find.descendant(of: _k('log-kg-value'), matching: find.text('30')), findsOneWidget);
   });
 
-  testWidgets('a sideways swipe on a dial is the card swipe (D66), not a turn', (t) async {
+  testWidgets('a touch that starts on a dial is the dial\'s: a sideways drag across it turns it and never moves the card (D66)', (t) async {
     final (store, id) = await _open(t);
     final other = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
     addCard(store, other);
     store.selectExercise(id);
     await _frames(t, 4);
+    store.setNextSetLog(id, kg: 20);
+    await _frames(t, 2);
+    // A straight sideways swipe over the top half of the fine dial, right to
+    // left: round the top, so the hand goes back (anticlockwise).
+    final c = dialCentre(t, 'dial-fine');
+    await t.flingFrom(c + const Offset(20, -14), const Offset(-40, 0), 1200);
+    await _frames(t, 10);
+    expect(store.pickedCard, id, reason: 'the card did not move');
+    expect(_kg(store, id), lessThan(20));
+    // Left to right over the big dial: clockwise, more.
     final kg = _kg(store, id);
-    await t.flingFrom(t.getCenter(_k('dial-fine')), const Offset(-220, 0), 1200);
+    await t.dragFrom(dialCentre(t, 'dial-big') + const Offset(-20, -14), const Offset(40, 0));
+    await _frames(t, 10);
+    expect(store.pickedCard, id);
+    expect(_kg(store, id), greaterThan(kg));
+    // A swipe that starts on the card, off the dials, still moves the card.
+    final strip = t.getRect(_k('log-strip'));
+    await t.flingFrom(Offset(strip.center.dx, strip.top - 30), const Offset(-220, 0), 1200);
     await _frames(t, 10);
     expect(store.pickedCard, other);
-    expect(_kg(store, id), kg);
+  });
+
+  testWidgets('1/12 of a turn is exactly one notch, both ways, a haptic each; a small wobble is none', (t) async {
+    final (store, id) = await _open(t);
+    final log = <String>[];
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') log.add(call.arguments as String);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    store.setNextSetLog(id, kg: 40);
+    await _frames(t, 2);
+    for (final (from, deg, kg) in [(-90.0, 30.0, 42.5), (0.0, -30.0, 40.0), (90.0, 30.0, 42.5), (180.0, -30.0, 40.0)]) {
+      await turnDial(t, 'dial-fine', deg, from: from);
+      expect(_kg(store, id), kg, reason: 'from $from by $deg');
+    }
+    expect(log, List.filled(4, 'HapticFeedbackType.selectionClick'));
+    await turnDial(t, 'dial-big', 12);
+    await turnDial(t, 'dial-big', -12);
+    expect(_kg(store, id), 40, reason: 'a wobble');
+    // A whole turn: 12 notches.
+    await turnDial(t, 'dial-big', 360);
+    expect(_kg(store, id), 160);
   });
 
   testWidgets('a tap on a dial does nothing; no wall at 150 kg; never below 0', (t) async {
