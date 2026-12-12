@@ -44,6 +44,10 @@ class LifterFx {
   /// The move of the card in front on the workout (D225, lifterMoveOf): 'press', 'curl', 'curl-db' or null.
   /// The workout sets it; [CharacterSprite] plays it.
   static final move = ValueNotifier<String?>(null);
+
+  /// DONE on the workout adds 1: the buddy's turn (D232). [CharacterSprite] plays the lift of the card in
+  /// front once (the curl on a curl card, else the generic squat, D233), then idles. A new DONE restarts it.
+  static final lift = ValueNotifier<int>(0);
 }
 
 // ------------------------------------------------------------------ pixels

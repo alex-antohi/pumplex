@@ -282,28 +282,33 @@ class _CharacterSpriteState extends State<CharacterSprite>
   Timer? _breathTimer;
   bool _still = false;
 
-  // The move (D225): the files are loaded before the first frame shows (_pressing); a missing or broken
-  // file, or animations off, leave the lifter standing. [_tick] is the tick of the rep, 10 per second.
+  // The buddy's turn (D232, D233): on [LifterFx.lift] the lifter plays the move of the card once, then
+  // idles: the curl on a curl card (D227), the generic squat on every other card. The move's files are
+  // loaded when its card shows; a missing or broken file plays the squat; animations off play nothing.
+  // [_tick] is the tick of the rep, [fps] per second.
   final _tick = ValueNotifier<int>(0);
   Timer? _tickTimer;
   MoveAnim? _anim;
-  bool _pressing = false, _loading = false, _gaveUp = false;
+  bool _pressing = false, _loading = false;
   int _gen = 0;
+
+  /// The squat: the step of [squatSteps] that shows, null when it does not play.
+  int? _squat;
+  Timer? _squatTimer;
+
+  bool get _lifting => _pressing || _loading || _squat != null;
 
   @override
   void initState() {
     super.initState();
     LifterFx.flex.addListener(_onFlex);
     LifterFx.jump.addListener(_onJump);
+    LifterFx.lift.addListener(_onLift);
     widget.move?.addListener(_syncPress);
   }
 
-  bool get _wantsPress {
-    final v = widget.move?.value;
-    return !_still && (v == 'press' || (v != null && v.startsWith('curl')));
-  }
-
-  /// The kind of move a card value stands for: 'curl' and 'curl-db' are the same arm frames with other gear (D227).
+  /// The kind of move a card value stands for: 'curl' and 'curl-db' are the same arm frames with other gear
+  /// (D227). Null: the generic squat.
   String? get _kind {
     final v = widget.move?.value;
     return v == null ? null : (v.startsWith('curl') ? 'curl' : v);
@@ -311,58 +316,89 @@ class _CharacterSpriteState extends State<CharacterSprite>
 
   String? _playingKind;
 
-  /// Starts or stops the press to match the card.
+  Future<MoveAnim?> _load(String kind) => kind == 'curl' ? CurlAnim.load() : PressAnim.load();
+
+  /// Another card: a lift of another kind stops; the files of the new card's move are loaded.
   void _syncPress() {
     if (!mounted) return;
-    if (_wantsPress) {
-      if (_pressing && _playingKind != _kind) {
-        _endPress();
-        _beginPress();
-      } else if (_pressing) {
-        setState(() {}); // the same move on another card: only the gear differs
-      } else if (!_loading && !_gaveUp) {
-        _beginPress();
-      }
-    } else {
-      _gaveUp = false;
-      if (_pressing || _loading) _endPress();
+    final kind = _kind;
+    if ((_pressing || _loading) && _playingKind != kind) {
+      _endPress();
+    } else if (_pressing) {
+      setState(() {}); // the same move on another card: only the gear differs
+    }
+    if (_squat != null && kind != null) _stopSquat();
+    if (!_still && kind != null) _preload(kind);
+  }
+
+  /// Reads the files of [kind] and its pictures, so the first lift starts at once.
+  Future<void> _preload(String kind) async {
+    final anim = await _load(kind);
+    if (anim == null || !mounted) return;
+    final c = widget.character;
+    for (final p in [_pressBody(c, anim), for (var i = 0; i < 8; i++) _pressArms(c, i, anim)]) {
+      precacheImage(p, context, onError: (Object e, StackTrace? st) {});
     }
   }
 
-  Future<void> _beginPress() async {
+  /// DONE: the lift of the card in front, from its start (a new DONE restarts it).
+  void _onLift() {
+    if (!mounted || _still || widget.move == null) return;
+    final kind = _kind;
+    if (kind == null) {
+      _endPress();
+      _startSquat();
+    } else {
+      _stopSquat();
+      _beginPress(kind);
+    }
+  }
+
+  Future<void> _beginPress(String kind) async {
+    if (_pressing && _playingKind == kind) {
+      _tick.value = 0;
+      _startTicks(_anim!);
+      return;
+    }
     final gen = ++_gen;
     _loading = true;
-    final kind = _kind;
-    final MoveAnim? anim = kind == 'curl' ? await CurlAnim.load() : await PressAnim.load();
-    if (anim == null || !mounted || gen != _gen || !_wantsPress) {
-      if (gen == _gen) {
-        _loading = false;
-        _gaveUp = true;
-      }
+    _playingKind = kind;
+    final anim = await _load(kind);
+    var failed = anim == null;
+    if (anim != null && mounted && gen == _gen) {
+      final c = widget.character;
+      await Future.wait([
+        for (final p in [_pressBody(c, anim), for (var i = 0; i < 8; i++) _pressArms(c, i, anim)]) precacheImage(p, context, onError: (Object e, StackTrace? st) => failed = true),
+      ]);
+    }
+    if (!mounted || gen != _gen || _kind != kind) {
+      if (gen == _gen) _loading = false;
       return;
     }
-    final c = widget.character;
-    var failed = false;
-    await Future.wait([
-      for (final p in [_pressBody(c, anim), for (var i = 0; i < 8; i++) _pressArms(c, i, anim)]) precacheImage(p, context, onError: (Object e, StackTrace? st) => failed = true),
-    ]);
-    if (failed || !mounted || gen != _gen || !_wantsPress) {
-      if (gen == _gen) {
-        _loading = false;
-        _gaveUp = failed;
-      }
+    if (failed || anim == null) {
+      _loading = false;
+      _startSquat(); // the files are missing or broken: the generic lift instead
       return;
     }
-    _breathTimer?.cancel();
-    _breathTimer = null;
-    _breath.value = 0;
+    _stopBreath();
     _tick.value = 0;
-    _tickTimer = Timer.periodic(Duration(milliseconds: 1000 ~/ anim.fps), (_) => _tick.value = (_tick.value + 1) % anim.ticks.length);
+    _startTicks(anim);
     setState(() {
       _anim = anim;
-      _playingKind = kind;
       _pressing = true;
       _loading = false;
+    });
+  }
+
+  /// One rep: the ticks play once, then the lifter idles.
+  void _startTicks(MoveAnim anim) {
+    _tickTimer?.cancel();
+    _tickTimer = Timer.periodic(Duration(milliseconds: 1000 ~/ anim.fps), (_) {
+      if (_tick.value + 1 >= anim.ticks.length) {
+        _endPress();
+      } else {
+        _tick.value++;
+      }
     });
   }
 
@@ -374,13 +410,55 @@ class _CharacterSpriteState extends State<CharacterSprite>
     _tick.value = 0;
     if (_pressing) {
       _pressing = false;
-      if (notify) setState(() {});
+      if (notify && mounted) setState(() {});
     }
     _startBreath();
   }
 
+  void _startSquat() {
+    _stopBreath();
+    _squatTimer?.cancel();
+    setState(() => _squat = 0);
+    _nextSquatStep();
+  }
+
+  void _nextSquatStep() {
+    _squatTimer = Timer(Duration(milliseconds: squatSteps[_squat!].ms), () {
+      if (!mounted) return;
+      if (_squat! + 1 >= squatSteps.length) {
+        _stopSquat();
+      } else {
+        setState(() => _squat = _squat! + 1);
+        _nextSquatStep();
+      }
+    });
+  }
+
+  void _stopSquat({bool notify = true}) {
+    _squatTimer?.cancel();
+    _squatTimer = null;
+    if (_squat != null) {
+      _squat = null;
+      if (notify && mounted) setState(() {});
+    }
+    _startBreath();
+  }
+
+  void _stopBreath() {
+    _breathTimer?.cancel();
+    _breathTimer = null;
+    _breath.value = 0;
+  }
+
   void _startBreath() {
-    if (!_still && !_pressing) _breathTimer ??= Timer.periodic(const Duration(milliseconds: 750), (_) => _breath.value = (_breath.value + 1) % 4);
+    if (!_still && !_lifting) _breathTimer ??= Timer.periodic(const Duration(milliseconds: 750), (_) => _breath.value = (_breath.value + 1) % 4);
+  }
+
+  /// The source rows of the body now: the height model (D64), with leg rows out while the squat dips.
+  List<int> get _rows {
+    final rows = heightRows(widget.character.height);
+    final i = _squat;
+    return i == null ? rows : squatRows(rows, squatSteps[i].drop);
   }
 
   /// The body while a move plays: the press's own still.png, or (the curl, D227) the app's body.png with the rest arms taken off.
@@ -393,19 +471,20 @@ class _CharacterSpriteState extends State<CharacterSprite>
     super.didChangeDependencies();
     _still = !LifeFx.on(context);
     if (_still) {
-      _breathTimer?.cancel();
-      _breathTimer = null;
-      _breath.value = 0;
+      _stopBreath();
       _flex.value = 0;
       _jump.value = 0;
+      if (_pressing || _loading) _endPress(notify: false);
+      _stopSquat(notify: false);
     } else {
       _startBreath();
     }
     _syncPress();
   }
 
+  /// The flex of a new set; not while the lifter does his lift (it replaces the flex).
   void _onFlex() {
-    if (!_still && mounted) _flex.forward(from: 0);
+    if (!_still && !_lifting && mounted) _flex.forward(from: 0);
   }
 
   void _onJump() {
@@ -421,9 +500,9 @@ class _CharacterSpriteState extends State<CharacterSprite>
     }
     // Another body or skin needs its own press files: load them again.
     if (spriteCell(old.character) != spriteCell(widget.character) || old.character.skin != widget.character.skin) {
-      _gaveUp = false;
       if (_pressing || _loading) _endPress(notify: false);
     }
+    if (widget.move == null) _stopSquat(notify: false);
     _syncPress();
     if (spriteFrame(old.character) != spriteFrame(widget.character) ||
         nearestStop(old.character.height) != nearestStop(widget.character.height) ||
@@ -436,9 +515,11 @@ class _CharacterSpriteState extends State<CharacterSprite>
   void dispose() {
     LifterFx.flex.removeListener(_onFlex);
     LifterFx.jump.removeListener(_onJump);
+    LifterFx.lift.removeListener(_onLift);
     widget.move?.removeListener(_syncPress);
     _gen++;
     _tickTimer?.cancel();
+    _squatTimer?.cancel();
     _tick.dispose();
     _breathTimer?.cancel();
     _breath.dispose();
@@ -453,7 +534,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
   /// One layer in a box of the body's size; hair reaches up out of it (not clipped). The body layer
   /// keeps its key whether it is body.png or the press's still.png.
   Widget _layer(SpriteLayer l, ImageProvider image, double w, double s) {
-    final rows = heightRows(widget.character.height);
+    final rows = _rows;
     return SizedBox(
       width: w,
       height: rows.length * s,
@@ -480,7 +561,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
 
   /// The press's bar at the hands, in front of the hair or (at the lockout) behind it.
   Widget _bar(PressAnim anim, PressBody body, double s, double w, {required bool behind}) {
-    final rows = heightRows(widget.character.height);
+    final rows = _rows;
     return Positioned(
       left: 0,
       top: 0,
@@ -494,7 +575,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
 
   /// The curl's gear at the hands, over the arms (D227): a barbell, or two dumbbells on the dumbbell card.
   Widget _gear(CurlAnim anim, CurlBody body, double s, double w) {
-    final rows = heightRows(widget.character.height);
+    final rows = _rows;
     return Positioned(
       left: 0,
       top: 0,
@@ -511,7 +592,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
 
   /// Both arms of the move at the current tick, in register with the body cell.
   Widget _arms(MoveAnim anim, double s) {
-    final rows = heightRows(widget.character.height);
+    final rows = _rows;
     final aw = anim.artWidth * s, ah = (rows.length + anim.originY) * s;
     return Positioned(
       left: -anim.originX * s,
@@ -587,12 +668,12 @@ class _CharacterSpriteState extends State<CharacterSprite>
               AnimatedBuilder(
                 animation: Listenable.merge([_bounce, _flex, _jump, _breath, _tick]),
                 builder: (context, child) {
-                  final rows = heightRows(widget.character.height).length;
+                  final rows = _rows.length;
                   final m = lifterPose(
                     bounce: _bounce.value,
                     flex: _flex.isAnimating ? _flex.value : 0,
                     jump: _jump.isAnimating ? _jump.value : 0,
-                    breath: anim == null ? _breath.value : 0,
+                    breath: anim == null && _squat == null ? _breath.value : 0,
                     rows: rows,
                     px: s,
                     drop: rows * s * 0.35,
