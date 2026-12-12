@@ -79,11 +79,11 @@ void main() {
     final xp = store.xpToday(db);
     store.setSetLog(db, 2, kg: 200, reps: 1);
     expect(store.xpToday(db), xp);
-    // The undo takes the last set and its values.
+    // The undo takes the last set; the next set gets the undone set's values (D193).
     store.removeSet(db);
     expect(store.setLogs(db).length, 2);
     logSet(store, db);
-    expect(store.setLogs(db)[2], const SetLog(kg: 24, reps: 10)); // carried from set 2, not the undone one
+    expect(store.setLogs(db)[2], const SetLog(kg: 200, reps: 1, kgTyped: true, repsTyped: true));
     // A bodyweight move logs from 0 kg (D122); cardio has no log.
     logSet(store, body);
     expect(store.setLogs(body).single, const SetLog(kg: 0));
@@ -309,5 +309,43 @@ void main() {
     // Saved and read back, the 0 stays.
     final j = jsonDecode(jsonEncode(const SetLog(kg: 0, reps: 12).toJson())) as Map<String, dynamic>;
     expect(SetLog.fromJson(j), const SetLog(kg: 0, reps: 12));
+  });
+
+  test('UNDO (D193): the next set gets the undone set\'s kg and reps; the last set leaves 0 sets and the card', () async {
+    final (store, _) = await newStore();
+    final db = firstWith('dumbbell');
+    startWorkout(store, [db], {db: 1});
+    store.setSetLog(db, 0, kg: 30, reps: 7);
+    logSet(store, db);
+    store.setSetLog(db, 1, kg: 32.5, reps: 5);
+    final xp = store.xpToday(db);
+    store.removeSet(db);
+    expect(store.setsToday(db), 1);
+    expect(store.nextSetLog(db).kg, 32.5);
+    expect(store.nextSetLog(db).reps, 5);
+    logSet(store, db);
+    expect(store.setLogs(db)[1].kg, 32.5);
+    expect(store.setLogs(db)[1].reps, 5);
+    expect(store.xpToday(db), xp);
+    // Undo down to 0 sets: the card and the entry stay, the values wait.
+    store.removeSet(db);
+    store.removeSet(db);
+    expect(store.setsToday(db), 0);
+    expect(store.todayIds, contains(db));
+    expect(store.openSession!.exercises.single.sets, 0);
+    expect(store.openSession!.totalSets, 0);
+    expect(store.xpToday(db), 0);
+    expect(store.nextSetLog(db).kg, 30);
+    expect(store.nextSetLog(db).reps, 7);
+    logSet(store, db);
+    expect(store.setLogs(db).single.kg, 30);
+    expect(store.setLogs(db).single.reps, 7);
+    // FINISH with another exercise: a 0-set entry is not saved.
+    final other = firstWith('barbell');
+    store.addToToday(other);
+    logSet(store, other);
+    store.removeSet(db);
+    store.finishWorkout();
+    expect([for (final e in store.history.single.exercises) e.exerciseId], [other]);
   });
 }

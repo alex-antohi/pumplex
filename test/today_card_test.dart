@@ -11,12 +11,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gym_app/game/chalk.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
@@ -338,17 +336,18 @@ void main() {
   });
 
   for (final lang in ['ro', 'en']) {
-    testWidgets('tag shows a name once when body and muscle match ($lang)', (t) async {
+    testWidgets('the card has no tool or body chips and no HARD tag (D189, D192) ($lang)', (t) async {
       I18n.instance.useJson(langFiles, lang: lang);
-      final same = exerciseCatalog.all.where((e) => e.category != 'cardio').firstWhere(
-          (e) => bodyPartLabel(ChalkIndex.of(exerciseCatalog).tagsOf(e).part!.id).toLowerCase() == muscleLabel(e.muscle).toLowerCase(),
-          orElse: () => throw StateError('no matching move'));
       final (store, _) = await newStore();
-      addCard(store, same.id);
-      store.selectExercise(same.id);
+      final hard = exerciseCatalog.all.firstWhere((e) => e.category != 'cardio' && store.isHard(e));
+      addCard(store, hard.id);
+      store.selectExercise(hard.id);
       await openApp(t, store);
-      final label = bodyPartLabel(ChalkIndex.of(exerciseCatalog).tagsOf(same).part!.id).toUpperCase();
-      expect(find.descendant(of: find.byKey(const ValueKey('card-info-body')), matching: find.text(label)), findsOneWidget);
+      expect(find.byKey(const ValueKey('exercise-title')), findsOneWidget);
+      for (final k in ['card-info', 'card-info-tool', 'card-info-body', 'hard-badge']) {
+        expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
+      }
+      expect(store.isHard(hard), isTrue); // the plan builder keeps its rule
     });
   }
 

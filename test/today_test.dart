@@ -611,7 +611,7 @@ void main() {
     expect(find.byKey(ValueKey('exercise-$gKey')), findsOneWidget);
     expect(find.byKey(const ValueKey('suggested-line')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-edit')), findsNothing); // not in Today: no EDIT (D164)
-    expect(find.byKey(const ValueKey('favorite-star')), findsOneWidget);
+    expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // no star (D190)
     await t.tap(find.byKey(const ValueKey('world-object')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {

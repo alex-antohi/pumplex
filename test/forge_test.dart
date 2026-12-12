@@ -285,17 +285,11 @@ void main() {
       await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
       await _frames(t, 20);
       expect(store.chalk, isEmpty);
-      // The Today card: the Romanian name, and its info under the title.
+      // The Today card: the Romanian name; no info chips (D189).
       expect(t.widget<Text>(find.byKey(const ValueKey('exercise-title'))).data, 'HELCOMETRU CU KETTLEBELL');
-      expect(find.byKey(const ValueKey('card-info')), findsOneWidget);
-      expect(
-        find.descendant(of: find.byKey(const ValueKey('card-info-tool')), matching: find.text('KETTLEBELL')),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: find.byKey(const ValueKey('card-info-body')), matching: find.text('SPATE · DORSALI')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('card-info')), findsNothing);
+      expect(find.byKey(const ValueKey('card-info-tool')), findsNothing);
+      expect(find.byKey(const ValueKey('card-info-body')), findsNothing);
       expect(t.takeException(), isNull);
       I18n.instance.useJson(langFiles);
     },
