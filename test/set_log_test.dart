@@ -18,6 +18,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/play.dart' show SessionPage;
+import 'package:gym_app/views/area_life.dart' show LifeFx;
 import 'package:gym_app/views/set_log.dart';
 
 const _profile = Profile(
@@ -181,36 +182,36 @@ void main() {
 
   testWidgets('keypad: the first digit replaces the start value; unit shown', (t) async {
     await pad(t, '72');
-    expect(val(t), '72'); // selected: no trailing _
+    expect(val(t), '72'); // selected: the cursor follows the value (D195)
     expect(find.text('KG'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('pad-8')));
     await t.pump();
-    expect(val(t), '8_');
+    expect(val(t), '8');
     await t.tap(find.byKey(const ValueKey('pad-0')));
     await t.pump();
-    expect(val(t), '80_'); // normal: digits append
+    expect(val(t), '80'); // normal: digits append
   });
 
   testWidgets('keypad: DEL clears a selected value, then removes one character', (t) async {
     await pad(t, '72');
     await t.tap(find.byKey(const ValueKey('pad-del')));
     await t.pump();
-    expect(val(t), '—');
+    expect(val(t), ''); // no dash: just the cursor (D195)
     await t.tap(find.byKey(const ValueKey('pad-1')));
     await t.tap(find.byKey(const ValueKey('pad-2')));
     await t.tap(find.byKey(const ValueKey('pad-del')));
     await t.pump();
-    expect(val(t), '1_');
+    expect(val(t), '1');
   });
 
   testWidgets('keypad: "." keeps a selected value; then digits append', (t) async {
     await pad(t, '72');
     await t.tap(find.byKey(const ValueKey('pad-point')));
     await t.pump();
-    expect(val(t), '72._');
+    expect(val(t), '72.');
     await t.tap(find.byKey(const ValueKey('pad-5')));
     await t.pump();
-    expect(val(t), '72.5_');
+    expect(val(t), '72.5');
   });
 
   testWidgets('keypad: an empty start is not selected (digits append)', (t) async {
@@ -218,7 +219,67 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pad-4')));
     await t.tap(find.byKey(const ValueKey('pad-5')));
     await t.pump();
-    expect(val(t), '45_');
+    expect(val(t), '45');
+  });
+
+  testWidgets('D195: the cursor shows after the value, when empty and when selected', (t) async {
+    await pad(t, '72');
+    final cursor = find.byKey(const ValueKey('pad-cursor'));
+    expect(cursor, findsOneWidget);
+    expect(t.widget<Opacity>(find.ancestor(of: cursor, matching: find.byType(Opacity)).first).opacity, 1);
+    await t.tap(find.byKey(const ValueKey('pad-del')));
+    await t.pump();
+    expect(val(t), '');
+    expect(find.text('—'), findsNothing);
+    expect(cursor, findsOneWidget);
+  });
+
+  testWidgets('D195: the cursor blinks about every 500 ms, and is static with animations off', (t) async {
+    LifeFx.enabled = true;
+    addTearDown(() => LifeFx.enabled = false);
+    double op() => t.widget<Opacity>(find.ancestor(of: find.byKey(const ValueKey('pad-cursor')), matching: find.byType(Opacity)).first).opacity;
+    await pad(t, '');
+    expect(op(), 1);
+    await t.pump(const Duration(milliseconds: 510));
+    expect(op(), 0);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(op(), 1);
+    await t.pumpWidget(const SizedBox()); // the timer goes with the widget
+    // Animations off: always on.
+    await t.pumpWidget(MaterialApp(
+      theme: pumplexTheme(Brightness.dark),
+      builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
+      home: const Scaffold(body: ArcadeKeypad(start: '', decimal: true, unit: 'KG')),
+    ));
+    await t.pump(const Duration(milliseconds: 510));
+    expect(op(), 1);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(op(), 1);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('D196: the value is above the steppers, centered, no overflow at 360 x 640', (t) async {
+    t.view.physicalSize = const Size(360, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final (store, _) = await newStore();
+    final db = firstWith('dumbbell');
+    addCard(store, db);
+    logSet(store, db);
+    store.setSetLog(db, 0, kg: 102.5, reps: 100);
+    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
+    await t.pump();
+    for (final id in ['kg', 'reps']) {
+      final v = t.getRect(find.byKey(ValueKey('log-$id-value')));
+      final m = t.getRect(find.byKey(ValueKey('log-$id-minus')));
+      final p = t.getRect(find.byKey(ValueKey('log-$id-plus')));
+      expect(v.bottom, lessThanOrEqualTo(m.top + 0.5), reason: id);
+      expect(m.top, p.top, reason: id);
+      expect(m.right, lessThan(p.left), reason: id);
+      expect(v.height, greaterThanOrEqualTo(44), reason: id);
+      expect((v.center.dx - (m.left + p.right) / 2).abs(), lessThan(1), reason: id);
+    }
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('stepper buttons: tap box at least 48 x 44, the strip keeps its height, no overflow at 360 dp', (t) async {
@@ -244,7 +305,7 @@ void main() {
     final label = t.getSize(find.byKey(const ValueKey('log-set'))).height;
     // The pip of set 1 shows, and it is not higher than the label (D107).
     expect(t.getSize(find.byKey(const ValueKey('log-pip-0'))).height, lessThanOrEqualTo(label));
-    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, label + 56);
+    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, label + 100); // D196: the value row (44) is new
     expect(t.takeException(), isNull);
   });
 

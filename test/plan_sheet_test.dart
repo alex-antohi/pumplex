@@ -228,6 +228,48 @@ void main() {
       expect(got!.days.length, greaterThanOrEqualTo(2));
     });
 
+    testWidgets('D200: after BUILD A PLAN day 1 is open and the others are closed', (t) async {
+      _phone(t);
+      final store = await _store();
+      await _open(t, store, initial: two);
+      await _tap(t, 'plan-build');
+      await _tap(t, 'plan-confirm-confirm');
+      expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('plan-add-move-1')), findsNothing);
+      Icon chev(int i) => t.widget<Icon>(find.descendant(of: find.byKey(ValueKey('plan-day-edit-$i')), matching: find.byType(Icon)));
+      expect(chev(0).icon, Icons.expand_less);
+      expect(chev(1).icon, Icons.expand_more);
+      // D199: the closed day has no move count in the row (D180).
+      expect(find.byKey(const ValueKey('plan-day-edit-0')), findsOneWidget);
+      // The pencil on the name stays (rename).
+      expect(find.byKey(const ValueKey('plan-name-0')), findsOneWidget);
+    });
+
+    testWidgets('D199: the day chevron exposes expanded state to Semantics', (t) async {
+      _phone(t);
+      final store = await _store();
+      final h = t.ensureSemantics();
+      await _open(t, store, initial: two);
+      expect(t.getSemantics(find.byKey(const ValueKey('plan-day-edit-0'))).getSemanticsData().flagsCollection.hasExpandedState, isTrue);
+      expect(t.getSemantics(find.byKey(const ValueKey('plan-day-edit-0'))).getSemanticsData().flagsCollection.isExpanded, isFalse);
+      await _tap(t, 'plan-day-edit-0');
+      expect(t.getSemantics(find.byKey(const ValueKey('plan-day-edit-0'))).getSemanticsData().flagsCollection.isExpanded, isTrue);
+      h.dispose();
+    });
+
+    testWidgets('D197: the keyboard has three letter rows and no diacritics', (t) async {
+      await t.pumpWidget(MaterialApp(
+        theme: pumplexTheme(Brightness.dark),
+        home: Scaffold(body: ArcadeKeyboard(onKey: (_) {}, onDelete: () {}, onOk: () {})),
+      ));
+      expect(ArcadeKeyboard.rows, ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']);
+      for (final c in 'ĂÂÎȘȚ'.split('')) {
+        expect(find.byKey(ValueKey('key-$c')), findsNothing, reason: c);
+      }
+      expect(find.byKey(const ValueKey('key-Q')), findsOneWidget);
+      expect(find.byKey(const ValueKey('key-ok')), findsOneWidget);
+    });
+
     testWidgets('BUILD A PLAN is off while a workout is open', (t) async {
       _phone(t);
       final store = await _store();
@@ -545,16 +587,16 @@ void main() {
       expect(t.widget<Pressable>(find.byKey(const ValueKey('plan-day-down-2'))).onTap, isNull);
       await _tap(t, 'plan-day-down-0');
       await _tap(t, 'plan-day-up-2');
-      // Edit opens the day, its icon is then a check; the check closes it.
+      // D199: the chevron shows the state: expand_more closed, expand_less open.
       expect(find.byKey(const ValueKey('plan-add-move-0')), findsNothing);
-      PxIcon icon(int i) => t.widget<PxIcon>(find.descendant(of: find.byKey(ValueKey('plan-day-edit-$i')), matching: find.byType(PxIcon)));
-      expect(icon(0).id, 'edit');
+      IconData chev(int i) => t.widget<Icon>(find.descendant(of: find.byKey(ValueKey('plan-day-edit-$i')), matching: find.byType(Icon))).icon!;
+      expect(chev(0), Icons.expand_more);
       await _tap(t, 'plan-day-edit-0');
       expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
-      expect(icon(0).id, 'check');
+      expect(chev(0), Icons.expand_less);
       await _tap(t, 'plan-day-edit-0');
       expect(find.byKey(const ValueKey('plan-add-move-0')), findsNothing);
-      expect(icon(0).id, 'edit');
+      expect(chev(0), Icons.expand_more);
       expect(t.widget<PxIcon>(find.descendant(of: find.byKey(const ValueKey('plan-remove-1')), matching: find.byType(PxIcon))).id, 'trash');
       await _trash(t, 'plan-remove-1');
       await _done(t);

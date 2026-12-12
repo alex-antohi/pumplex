@@ -421,7 +421,7 @@ void main() {
     _phone(t);
     t.platformDispatcher.textScaleFactorTestValue = 1.6; // the body is higher than the room
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    t.view.physicalSize = const Size(1080, 1400);
+    t.view.physicalSize = const Size(1080, 1850); // D196: the log strip is 44 dp higher, so 1400 left no room
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
