@@ -81,3 +81,13 @@ Choices (the owner was not asked):
 - The delta badge is a night chip at the top of the total: lime for +, pink for −.
 - The ghost tip is a hollow square in the dial's own colour (pink or lime) at LAST's notch.
 - The top stays 999 kg (the old cap).
+
+Phone check (OPPO LRV4L7TSW8T4BECU, 360 x 791 dp, release build, head 3a8a812). The touches were real arcs from `adb shell input motionevent` (not a human thumb), and the values were read from the UI dump after each step:
+
+1. 60 -> 82.5 (two 10 kg notches, one 2.5 kg notch), five tries: 82.5 each time, about 0.5 s each (script speed).
+2. Ten sloppy sideways drags that start on the box edges and corners of both dials: the card never moved (always SEATED BARBELL SHOULDER PRESS, 2 / 3). Each drag turned its dial.
+3. Ten taps on the dials: 105 stayed 105.
+4. Overshoot and correct without lifting (+65°, back to +30°): exactly one notch, 105 -> 107.5.
+5. Three notches (90°) on the 10 kg dial: exactly +30 (107.5 -> 137.5).
+
+Seen: when a hand points down (about 6 o'clock), its tip can cover the "10" / "2.5" label under the hub. Shot: `docs/moodboard/lifting-buddy/phone_t09_dials.png`.
