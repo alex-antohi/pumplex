@@ -4,9 +4,9 @@
 //
 // You act in the world, you read on the card (D163, D164, D165). Top to
 // bottom:
-// - The sign strip (D163): the EXIT sign (CANCEL) at the left, the area
-//   hint next to it, the FINISH sign (the day line and FINISH) at the
-//   right. Each area has its own sign looks (lib/views/area_signs.dart).
+// - The sign strip (D163): the EXIT sign (CANCEL) at the left, the FINISH
+//   sign (the day line and FINISH) at the right. The coach bubble (D231)
+//   hangs under it, next to the buddy. Each area has its own sign looks (lib/views/area_signs.dart).
 //   While picking it holds WHAT'S TODAY?. On a short screen the strip is a
 //   thin band of sky and the signs sit over the top of the scene.
 // - The world: the area scene (design PNG layers, lib/views/area_scene.dart)
@@ -36,6 +36,7 @@ import 'package:flutter/services.dart';
 
 import '../dates.dart';
 import '../game/area_art.dart';
+import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
@@ -52,6 +53,7 @@ import 'area_scene.dart';
 import 'area_signs.dart';
 import 'carousel.dart';
 import 'chalk.dart';
+import 'coach_bubble.dart';
 import 'dialogue_bar.dart';
 import 'exercise_edit.dart';
 import 'set_log.dart';
@@ -126,6 +128,24 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// Goes up on every undo: the −1 SET sign in the world.
   int _undoRun = 0;
 
+  /// The coach bubble (D231): the newest line, the card it is for, the
+  /// event that made it and a count that pops the bubble on a new line.
+  String? _line, _lineFor;
+  BuddyEvent? _lineEvent;
+  int _lineRun = 0;
+
+  /// The buddy says the line for [event] on card [e] (no setState: the
+  /// caller builds).
+  void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false}) {
+    if (e == null) return;
+    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout);
+    final text = line == null ? null : coachText(line);
+    if (text != _line || e.id != _lineFor) _lineRun++;
+    _line = text;
+    _lineFor = e.id;
+    _lineEvent = event;
+  }
+
   /// The carousel (D82), refreshed on every build: on an empty Today the
   /// COPY A PAST DAY card (if a past day has cards) and the OPEN CHALK card
   /// (their [String] keys), else the Today cards; then the CHALK preview
@@ -166,6 +186,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final e = _current;
     if (e == null) return;
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
+    _tell(e, BuddyEvent.done);
     final sets = _store.setsToday(e.id);
     final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
     final rw = _store.lastSetReward(e.id);
@@ -213,6 +234,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     HapticFeedback.lightImpact(); // a set is medium or heavy: undo feels different
     Sfx.play('set_back');
     widget.onRemove(e.id);
+    _tell(e, BuddyEvent.undo);
     setState(() {
       _burst = null; // undo has no burst, only the −1 SET sign
       _undoRun++;
@@ -233,6 +255,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   void _oneMore(String id) {
     HapticFeedback.selectionClick();
     _store.addPlannedSet(id);
+  }
+
+  /// NEXT MOVE (D230): the next card, and the buddy names its move.
+  void _next() {
+    jump(index + 1);
+    _tell(_current, BuddyEvent.next);
   }
 
   /// A chip changes the variation of this card (D82): [id] takes its place.
@@ -484,6 +512,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final firstTime = store.history.where((s) => !s.legacy || s.classId.isNotEmpty).isEmpty;
     // The first-workout tip (app-flow §4.2), until the first set.
     final tip = firstTime && sets == 0;
+    // The coach bubble (D231): a card with a move says its set plan (kept up
+    // to date) until DONE, UNDO, NEXT MOVE or ONE MORE SET says another line.
+    if (e != null && !widget.mini && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
     // EXIT and FINISH: at all times in a started workout, also at 0 sets
     // and on the ADD EXERCISE card (D151, D163). Not in the minimised tile.
     final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
@@ -492,11 +523,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final frame = workoutFrame(box.biggest, inset);
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
       final world = workoutWorld(box.biggest, inset);
-      // The hint sits next to the EXIT sign, and never under FINISH.
-      final hintLeft = signs ? 66.0 : 12.0;
-      final hintMax = min(150.0, strip.width - hintLeft - (signs ? finishSignSize.width + 8 + 6 : 12));
-      // The first-workout tip hangs just under the strip, on the scene.
-      final tipBox = Rect.fromLTWH(hintLeft - 4, strip.bottom, 230, 30);
+      // The coach bubble (D231) hangs under the sign strip, next to the
+      // buddy's head (off his body), its tail at him. Not in the minimised tile.
+      final line = e == null || widget.mini ? null : _line;
+      final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage);
       return Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
@@ -514,9 +544,14 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     onDone: e == null ? null : _hit,
                     onUndo: e == null || sets == 0 ? null : _undo,
                     // HOME (no workout): no move to act on, so only DONE's place shows.
-                    onNext: !empty && index < count - 1 ? () => jump(index + 1) : null,
+                    onNext: !empty && index < count - 1 ? _next : null,
                     onTip: e == null ? null : () {}, // ticket 07
-                    onMore: e == null ? null : () => _oneMore(e.id),
+                    onMore: e == null
+                        ? null
+                        : () {
+                            _oneMore(e.id); // ticket 04: the ghost row
+                            setState(() => _tell(e, BuddyEvent.more)); // ticket 02: the line
+                          },
                   ),
           ),
           _ExercisePanel(
@@ -555,7 +590,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           ),
           // More sets than mark spots (the arcade has its own counter).
           // It stays off the signs: under the strip, or off the signs when
-          // they sit over the scene, and off the first-workout tip.
+          // they sit over the scene, and off the coach bubble.
           if (sets > art.markPositions.length && art.ledRect == null)
             _SetCountBadge(
               art: art,
@@ -563,9 +598,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               scale: scale,
               sets: sets,
               bounds: Rect.fromLTRB(world.left + 6, frame.signsOnScene ? world.top + 6 : strip.bottom + 2, world.right - 6, world.bottom - 6),
-              avoid: frame.signsOnScene
-                  ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom + (tip ? tipBox.height : 0))
-                  : (tip ? tipBox : Rect.zero),
+              avoid: Rect.fromLTRB(world.left, frame.signsOnScene ? world.top : strip.bottom, world.right, line != null ? bubble.bottom : strip.bottom),
             ),
           // Tap the lifter to open the lifter profile (D59). The world tap
           // logs no set any more (D229), so the whole lifter is the tap zone.
@@ -578,8 +611,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             ),
           ),
           // The sign strip (D163). Not in the minimised tile: the square
-          // crop cuts it (D100). The hint and the title let taps through.
-          if (e != null && !widget.mini) _SkyHint(strip: strip, left: hintLeft, maxWidth: hintMax, area: area, tip: tip),
+          // crop cuts it (D100). The bubble and the title let taps through.
+          if (line != null)
+            Positioned(
+              left: bubble.left,
+              top: bubble.top,
+              child: IgnorePointer(child: CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun)),
+            ),
           // PICKING: WHAT'S TODAY? in the strip, over the dim world.
           if (!widget.mini && empty) _PickTitle(strip: strip),
           if (signs) ...[
@@ -993,62 +1031,6 @@ class _SetCountBadge extends StatelessWidget {
             color: kNight,
             child: Text(tn('sets', sets), style: display(15, markLaps[(markLap(0, sets, spots) - 1) % markLaps.length])),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The area hint in the sign strip (D163): next to the EXIT sign ([left]),
-/// in the middle of the strip, at most [maxWidth] wide (it shrinks when
-/// wider). The first-workout [tip] hangs just under the strip, on the scene,
-/// while it lasts. The HOLD that takes a set back is a hidden shortcut (the
-/// UNDO plate shows the way).
-class _SkyHint extends StatelessWidget {
-  const _SkyHint({required this.strip, required this.left, required this.maxWidth, required this.area, required this.tip});
-
-  final Rect strip;
-  final double left, maxWidth;
-  final Area area;
-  final bool tip;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Positioned(
-      left: left,
-      top: strip.top,
-      // No width: the tip under the strip may be wider than the hint.
-      child: IgnorePointer(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: max(0.0, maxWidth),
-              height: strip.height,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Tag(
-                    area.hint,
-                    key: const ValueKey('sky-hint'),
-                    bg: kNight,
-                    fg: Color(area.accent),
-                    size: 13,
-                    angle: -2,
-                  ),
-                ),
-              ),
-            ),
-            if (tip)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Tag(t('workout.firstTip'), bg: p.lime, fg: p.on, size: 11, angle: 1),
-              ),
-          ],
         ),
       ),
     );

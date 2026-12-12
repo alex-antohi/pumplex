@@ -5,7 +5,7 @@ Spec: `SPEC.md`. Decisions D228–D237. Mockup: `docs/moodboard/lifting-buddy/in
 | # | Ticket | Needs owner | Depends on | Status |
 |---|---|---|---|---|
 | 01 | Dialogue bar; DONE logs, world tap off | no | – | done |
-| 02 | Coach bubble and lines (en, ro) | no | 01 | open |
+| 02 | Coach bubble and lines (en, ro) | no | 01 | done |
 | 03 | Buddy turn: generic lift, then idle | answered: reuse squat frames | 01 | open |
 | 04 | Card rework: LAST/BEST box, rows, ghost rows, ONE MORE SET | no | 01 | done |
 | 05 | Vertical reps slider | no | 04 | open |
