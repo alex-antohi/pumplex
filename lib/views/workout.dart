@@ -1546,7 +1546,10 @@ class _ExerciseText extends StatelessWidget {
     return SizedBox(
       height: room,
       child: Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      // The pencil's 44 dp row is the least this card needs (D191). On a
+      // short panel the room under the log strip (D196) may be less than
+      // 44 + 12 dp: the padding gives way first, so nothing overflows.
+      padding: EdgeInsets.only(top: (room - 44).clamp(0.0, 8.0), bottom: (room - 52).clamp(0.0, 4.0)),
       child: Column(
         mainAxisSize: MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.start,
