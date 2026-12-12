@@ -40,7 +40,7 @@ Rect coachBubbleRect({required Rect world, required double top, required Rect li
     bubble.left > lifter.center.dx ? (x: 24.0, lean: -16.0) : (x: lifter.center.dx - bubble.left, lean: 0.0);
 
 /// The coach line for [event] on the card of exercise [e].
-BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false}) {
+BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tipStep = 0}) {
   final id = e.id;
   final sets = store.setsToday(id);
   final last = store.lastDaySets(id);
@@ -57,6 +57,8 @@ BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool fi
     lastCard: today.isNotEmpty && today.last == id,
     target: buddyTarget(last?.sets),
     firstWorkout: firstWorkout,
+    pattern: e.exercise.pattern ?? e.card.pattern,
+    tipStep: tipStep,
   );
 }
 

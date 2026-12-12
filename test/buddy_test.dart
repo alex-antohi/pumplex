@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/game/buddy.dart';
+import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart' show SetLog;
 
 /// Records hold their map by identity: compare the key and the values.
@@ -92,5 +93,32 @@ void main() {
         expect(en.toLowerCase(), isNot(contains(w)), reason: k);
       }
     }
+  });
+
+  group('TIP cues (D234)', () {
+    test('every pattern a card uses has a cue in en and ro', () {
+      final catalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
+      final files = {for (final l in ['en', 'ro']) l: (jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map).cast<String, String>()};
+      final patterns = {for (final g in catalog.groups) g.pattern};
+      for (final p in patterns) {
+        expect(buddyTips.containsKey(p) || p == null, isTrue, reason: 'no cues for pattern $p');
+        for (final k in buddyTipKeys(p)) {
+          for (final l in ['en', 'ro']) {
+            expect(files[l]![k], isNotEmpty, reason: '$l $k');
+          }
+        }
+      }
+      // No cue key without a text, and no text without a key.
+      final all = {for (final p in buddyTips.keys) ...buddyTipKeys(p)};
+      expect(files['en']!.keys.where((k) => k.startsWith('buddy.tip.')).toSet(), all);
+      expect(files['ro']!.keys.where((k) => k.startsWith('buddy.tip.')).toSet(), all);
+    });
+
+    test('TIP steps through the cues of the pattern, then the general cue, round and round', () {
+      String? tip(String? p, int n) => buddyLine(BuddyEvent.tip, name: 'x', sets: 0, pattern: p, tipStep: n)?.key;
+      expect([for (var n = 0; n < 4; n++) tip('hpush', n)], ['buddy.tip.hpush.1', 'buddy.tip.hpush.2', 'buddy.tip.any.1', 'buddy.tip.hpush.1']);
+      expect([tip('biceps', 0), tip('biceps', 1)], ['buddy.tip.biceps.1', 'buddy.tip.any.1']);
+      expect([tip(null, 0), tip('nope', 3)], ['buddy.tip.any.1', 'buddy.tip.any.1']);
+    });
   });
 }
