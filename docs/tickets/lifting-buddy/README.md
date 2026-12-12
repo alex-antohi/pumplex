@@ -11,5 +11,8 @@ Spec: `SPEC.md`. Decisions D228–D237. Mockup: `docs/moodboard/lifting-buddy/in
 | 05 | Vertical reps slider | no | 04 | open |
 | 06 | Two weight dials | answered: keypad stays | 04 | open |
 | 07 | TIP cues per pattern | answered: draft and build, owner reviews after | 02 | done |
+| 08 | New order (world, card, bar at bottom); HISTORY button; larger dials | answered (D238-D240) | integration of 01-07 | done |
 
 Order (overnight, one after the other, each branch cut from the previous one): 01, 04, 02, 03, 05, 06, 07. They all touch `workout.dart`, so they do not run in parallel.
+
+Update 12 Dec 2026 evening: 02, 03 and 04 ran in parallel from 01; 05 and 06 run in parallel from 04; 07 from 02. Integration branch `lifting-buddy` merges them all, and ticket 08 is built on that branch.

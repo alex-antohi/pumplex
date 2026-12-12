@@ -13,13 +13,12 @@
 //   with the lifter in it. TAP THE OBJECT = one working set for the
 //   exercise shown below, HOLD IT = take the last set back (D17). The marks
 //   stay in the world.
-// - The stage front (D164), the front face of the floor: UNDO and the set
-//   count at the left, EDIT and the star at the right.
-// - The exercise carousel, one card at a time: the title, the history
-//   lines and the tags. No buttons on the card, no trash anywhere (D165):
-//   REMOVE is in the EDIT sheet. Swipe it both ways, round and round. No
-//   targets (D52). No tag row: the class shows in the outfit and the
-//   lifter profile (D82).
+// - The exercise carousel, one card at a time: the title, the set rows
+//   and the strip. No trash anywhere (D165): REMOVE is in the EDIT sheet.
+//   Swipe it both ways, round and round. No tag row: the class shows in
+//   the outfit and the lifter profile (D82).
+// - The stage front (D164) at the very bottom (D238): the dialogue bar
+//   (D229, D230), the small options over DONE – YOUR TURN, the lowest.
 // - TODAY (D79, D82): one card per Today exercise (variation), with dots
 //   and no total, and "+ CHALK" at the right end of the dots row (CHALK is
 //   the only way to the catalog). An exercise a CHALK row selected that is
@@ -34,13 +33,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/services.dart';
 
-import '../dates.dart';
 import '../game/area_art.dart';
 import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
-import '../game/model.dart' show SessionFrom, SetLog;
+import '../game/model.dart' show SessionFrom;
 import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
@@ -137,12 +135,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// TIP's next cue per card (D234): it steps round and round.
   final Map<String, int> _tipStep = {};
 
+  /// HISTORY's next line per card (D239): last time, the best, round and round.
+  final Map<String, int> _historyStep = {};
+
   /// The buddy says the line for [event] on card [e] (no setState: the
   /// caller builds).
   void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false}) {
     if (e == null) return;
     final step = event == BuddyEvent.tip ? (_tipStep[e.id] = (_tipStep[e.id] ?? -1) + 1) : 0;
-    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tipStep: step);
+    final hist = event == BuddyEvent.history ? (_historyStep[e.id] = (_historyStep[e.id] ?? -1) + 1) : 0;
+    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tipStep: step, historyStep: hist);
     final text = line == null ? null : coachText(line);
     if (text != _line || e.id != _lineFor) _lineRun++;
     _line = text;
@@ -535,11 +537,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       return Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
-          // The stage front (D164): the front face of the floor, under the
-          // scene, with the dialogue bar on it (D229, D230). The bar is always
-          // there, so nothing moves; with no exercise card its buttons are off.
+          // The stage front (D164) with the dialogue bar on it (D229, D230), at
+          // the bottom of the view (D238): DONE in the thumb zone, over the
+          // bottom inset. The bar is always there, so nothing moves; with no
+          // exercise card its buttons are off.
           _StageFront(
-            rect: frame.front,
+            rect: Rect.fromLTRB(frame.front.left, frame.front.top, frame.front.right, frame.front.bottom + inset),
+            inset: inset,
             floor: Color(area.floor),
             lit: !empty,
             still: still,
@@ -551,6 +555,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     // HOME (no workout): no move to act on, so only DONE's place shows.
                     onNext: !empty && index < count - 1 ? _next : null,
                     onTip: e == null ? null : () => setState(() => _tell(e, BuddyEvent.tip)), // D234
+                    onHistory: e == null ? null : () => setState(() => _tell(e, BuddyEvent.history)), // D239
                     onMore: e == null
                         ? null
                         : () {
@@ -559,9 +564,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                           },
                   ),
           ),
+          // The card between the world and the bar (D238).
           _ExercisePanel(
-            maxHeight: max(0.0, box.maxHeight - frame.front.bottom),
-            inset: inset,
+            maxHeight: max(0.0, frame.front.top - scene.bottom),
+            bottom: box.maxHeight - frame.front.top,
             swipe: swipe,
             card: _card(context, e, onCopy: onCopy, preview: preview),
             // Weight and reps of the set just done (D84): under the chips,
@@ -668,7 +674,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
     final sets = store.setsToday(e.id);
     final today = index - _todayStart;
-    final last = store.lastDaySets(e.id, sameMove: true);
     return slide(
       _slideId(index),
       _TopLine(
@@ -677,12 +682,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           v: e.exercise,
           rows: setRowsOf(store, e.id),
           counter: preview || today < 0 || today >= _todayCount ? null : '${today + 1} / $_todayCount',
-          // The last session with this move (D159): a finished one, a
-          // workout finished earlier today too (data-schema 7.4).
-          last: last,
-          // The best set of this variation; with none, of the variation
-          // LAST TIME shows (D159), so the two numbers match.
-          best: store.bestSet(e.id) ?? (last?.other == null ? null : store.bestSet(last!.other!)),
           edit: store.isWeighted(e.id) ? (sets == 0 ? 0 : LogStrip.editedSet(sets, _editingOf(e.id, sets))) : null,
           onTapDone: store.isWeighted(e.id) && !preview ? (i) => setState(() => _edit = (id: e.id, sets: sets, at: i)) : null,
           onEdit: preview ? null : () => _editCard(e),
@@ -765,14 +764,16 @@ class _RenderTapSlop extends RenderProxyBox {
   }
 }
 
-/// The stage front (D164): the front face of the floor, under the scene,
-/// full width. The area's [floor] colour at about half its lightness, a
+/// The stage front (D164): the face the dialogue bar sits on, at the
+/// bottom of the view (D238), full width. The area's [floor] colour at about half its lightness, a
 /// 3 dp lighter top edge and faint vertical seams. It dims with the world's
 /// lights while picking. The plates ([child]) sit on it; null: an empty band.
 class _StageFront extends StatelessWidget {
-  const _StageFront({required this.rect, required this.floor, required this.lit, required this.still, this.child});
+  const _StageFront({required this.rect, this.inset = 0, required this.floor, required this.lit, required this.still, this.child});
 
+  /// The face, over the bottom [inset] too (the gesture bar): the bar stays above it.
   final Rect rect;
+  final double inset;
   final Color floor;
   final bool lit, still;
   final Widget? child;
@@ -799,7 +800,7 @@ class _StageFront extends StatelessWidget {
             key: const ValueKey('stage-front'),
             painter: _StageFrontPainter(face(floor), edge(floor)),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 3, 10, 0), // the top edge
+              padding: EdgeInsets.fromLTRB(10, 3, 10, inset), // the top edge; the bottom inset
               child: child ?? const SizedBox.expand(),
             ),
           ),
@@ -931,16 +932,16 @@ class _PickTitle extends StatelessWidget {
       );
 }
 
-/// The exercise part: at the bottom, [maxHeight] tall (all the room under
-/// the stage front; a taller card is cut off there), so an empty Today has
-/// no floor band above it.
+/// The exercise part: between the scene and the stage front at the bottom
+/// (D238), [maxHeight] tall, [bottom] over the view's bottom (a taller
+/// card is cut off), so an empty Today has no floor band above it.
 /// No tag row (D82): the class shows in the outfit and the lifter profile.
 /// The world adds sets to the exercise on the [card]; the [dots] row is
 /// under it, and both swipe the carousel.
 class _ExercisePanel extends StatelessWidget {
   const _ExercisePanel({
     required this.maxHeight,
-    required this.inset,
+    required this.bottom,
     required this.swipe,
     required this.card,
     this.strip,
@@ -948,7 +949,7 @@ class _ExercisePanel extends StatelessWidget {
     required this.dots,
   });
 
-  final double maxHeight, inset;
+  final double maxHeight, bottom;
   final Widget Function({required Key key, required Widget child, String? label}) swipe;
   final Widget card, dots;
 
@@ -964,10 +965,10 @@ class _ExercisePanel extends StatelessWidget {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: 0,
+      bottom: bottom,
       // As tall as its content (the card body has one fixed height, the
       // strip's room is kept on a move with no strip), at most all the room
-      // under the stage front.
+      // between the scene and the stage front.
       child: SizedBox(
         height: maxHeight,
         child: DecoratedBox(
@@ -997,7 +998,6 @@ class _ExercisePanel extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: inset),
             ],
           ),
         ),
@@ -1415,11 +1415,11 @@ class _QuestCard extends StatelessWidget {
 
 /// The card shown under the world (lifting buddy ticket 04, D235): the
 /// exercise picked as the title, the x / y counter and the EDIT pencil
-/// (D191) on one line; then the dark LAST TIME / ALL-TIME BEST box; then the
-/// set rows (done rows filled, planned rows ghosts). Numbers only: no tags,
-/// no HARD badge (D189, D192).
+/// (D191) on one line; then the set rows (done rows filled, planned rows
+/// ghosts). LAST TIME and the best are in HISTORY (D239), not on the card.
+/// Numbers only: no tags, no HARD badge (D189, D192).
 class _ExerciseText extends StatelessWidget {
-  const _ExerciseText({required this.v, required this.rows, this.counter, this.last, this.best, this.edit, this.onTapDone, this.onEdit});
+  const _ExerciseText({required this.v, required this.rows, this.counter, this.edit, this.onTapDone, this.onEdit});
 
   /// The exercise picked.
   final CatalogExercise v;
@@ -1430,12 +1430,6 @@ class _ExerciseText extends StatelessWidget {
   /// "2 / 5": the card's place among the Today cards; null on a preview.
   final String? counter;
 
-  /// The last session with this move (D111, D159), null with none.
-  final ({String date, List<SetLog> log, int sets, String? other})? last;
-
-  /// The best set ever ([LogStore.bestSet]), null with none.
-  final SetLog? best;
-
   /// The row the weight strip edits; a tap on a done row edits it.
   final int? edit;
   final ValueChanged<int>? onTapDone;
@@ -1445,8 +1439,8 @@ class _ExerciseText extends StatelessWidget {
   final VoidCallback? onEdit;
 
   /// The title row's height: [titleHeight] with room, down to
-  /// [titleLeast] on a short card (large fonts), so the box and one line
-  /// of rows always show.
+  /// [titleLeast] on a short card (large fonts), so one line of rows
+  /// always shows.
   static const titleHeight = 30.0, titleLeast = 20.0;
 
   @override
@@ -1454,18 +1448,17 @@ class _ExerciseText extends StatelessWidget {
     final p = Pal.of(context);
     final room = _CardRoom.of(context);
     final counter = this.counter;
-    // The box's line at the clamped font size, and one line of rows.
-    final box = LastBestBox.heightFor(MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3));
+    // One line of rows.
     const rowsLeast = setRowHeight + 9;
     var pad = 4.0, gap = 3.0;
-    var title = room - pad - gap - box - gap - rowsLeast;
+    var title = room - pad - gap - rowsLeast;
     if (title < 24) {
       pad = gap = 2;
-      title = room - pad - gap - box - gap - rowsLeast;
+      title = room - pad - gap - rowsLeast;
     }
     final titleH = title.clamp(titleLeast, titleHeight);
     // On less room still (a tiny screen) the card is cut off at the bottom.
-    final least = max(room, pad + titleH + gap + box + gap + rowsLeast);
+    final least = max(room, pad + titleH + gap + rowsLeast);
     return SizedBox(
       height: room,
       child: ClipRect(
@@ -1513,8 +1506,6 @@ class _ExerciseText extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: gap),
-                      LastBestBox(lastDate: last == null ? null : lastDateText(last!.date), lastSets: last == null ? null : lastSetsText(last!), best: best == null ? null : setText(best!)),
-                      SizedBox(height: gap),
                       Expanded(
                         child: SetRowsBox(key: const ValueKey('mod-area'), rows: rows, edit: edit, onTapDone: onTapDone),
                       ),
@@ -1523,7 +1514,7 @@ class _ExerciseText extends StatelessWidget {
                 ),
                 // EDIT (D191): a 44 x 44 dp tap box at the right end of the title
                 // row; the icon sits in the row's middle, the box reaches down
-                // over the box's right end (it has no taps).
+                // over the rows' right end.
                 if (onEdit != null)
                   Positioned(
                     top: pad,
@@ -1558,19 +1549,6 @@ class _ExerciseText extends StatelessWidget {
     );
   }
 }
-
-/// "19 NOV": the start day of a past session (yyyy-MM-dd).
-String lastDateText(String date) {
-  final d = parseDateKey(date);
-  return '${d.day} ${t('date.month.${d.month}')}'.toUpperCase();
-}
-
-/// One set as "102×4" (the language's decimal sign), "×12" with no weight.
-String setText(SetLog l) => pipText(l).replaceAll('.', t('num.decimal'));
-
-/// The sets of a past session as "102×4 · 72×12"; with no values at all (a
-/// bodyweight move) "3 SETS".
-String lastSetsText(({String date, List<SetLog> log, int sets, String? other}) last) => last.log.every((l) => l.isEmpty) ? tn('sets', last.sets) : last.log.map(setText).join(' · ');
 
 /// The room of the weight strip (D84) when a card has none (a bodyweight
 /// move, a HOME card, ADD EXERCISE): the panel keeps one height.

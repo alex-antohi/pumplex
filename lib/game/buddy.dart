@@ -27,6 +27,9 @@ enum BuddyEvent {
 
   /// TIP asked for a form cue (D234).
   tip,
+
+  /// HISTORY asked for last time or the best (D239).
+  history,
 }
 
 /// The form cues per movement pattern (D69, D234): `buddy.tip.<pattern>.<n>`,
@@ -70,6 +73,10 @@ int buddyTarget(int? lastTimeSets) => lastTimeSets == null || lastTimeSets <= 0 
 /// - [firstWorkout]: no workout before; the first card adds the working-set rule.
 /// - [pattern], [tipStep]: TIP's cue: the [tipStep]th (from 0, round and
 ///   round) of the card's pattern.
+/// - [historyLast], [historyLastSets], [best], [historyStep]: HISTORY's
+///   line (D239): last time's sets (null: no last time) and their count,
+///   the best set ever. Step 0 says last time, step 1 the best, round and
+///   round; with only one of them, that one.
 BuddyLine? buddyLine(
   BuddyEvent event, {
   required String name,
@@ -83,6 +90,10 @@ BuddyLine? buddyLine(
   bool firstWorkout = false,
   String? pattern,
   int tipStep = 0,
+  List<SetLog>? historyLast,
+  int historyLastSets = 0,
+  SetLog? best,
+  int historyStep = 0,
 }) {
   switch (event) {
     case BuddyEvent.show:
@@ -96,6 +107,18 @@ BuddyLine? buddyLine(
     case BuddyEvent.tip:
       final keys = buddyTipKeys(pattern);
       return (key: keys[tipStep % keys.length], args: const {});
+    case BuddyEvent.history:
+      final lines = [
+        if (historyLast != null)
+          historyLast.every((l) => l.isEmpty)
+              ? (key: 'buddy.history.lastCount', args: <String, Object>{'count': historyLastSets})
+              : (key: 'buddy.history.last', args: <String, Object>{'sets': historyLast}),
+        if (best != null && best.reps != null)
+          best.kg == null || best.kg == 0
+              ? (key: 'buddy.history.bestBw', args: <String, Object>{'reps': best.reps!})
+              : (key: 'buddy.history.best', args: <String, Object>{'kg': best.kg!, 'reps': best.reps!}),
+      ];
+      return lines.isEmpty ? (key: 'buddy.history.none', args: const {}) : lines[historyStep % lines.length];
     case BuddyEvent.undo:
       return (key: 'buddy.undo', args: {'n': sets + 1});
     case BuddyEvent.done:

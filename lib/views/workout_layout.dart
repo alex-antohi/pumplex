@@ -18,11 +18,11 @@ const signStripHeight = 48.0;
 /// the signs then sit over the top of the scene.
 const thinSkyHeight = 8.0;
 
-/// The stage front under the scene (D164): the dialogue bar sits on it
-/// (D229, D230).
+/// The stage front (D164) at the bottom of the view, over the bottom inset
+/// (D238): the dialogue bar sits on it (D229, D230), DONE the lowest.
 const stageFrontHeight = dialogueBarHeight;
 
-/// The least room the exercise part under the stage front keeps: the
+/// The least room the exercise part between the scene and the stage front keeps: the
 /// exercise (title, history lines, tags) and the dots row.
 const _exerciseMin = 220.0;
 
@@ -53,7 +53,8 @@ bool workoutHasStrip(Size area, [double bottomInset = 0]) =>
 /// Where the parts of the workout go in a view of [area], top to bottom:
 /// [strip] is the 48 dp band of the signs (over the top of the scene when
 /// [signsOnScene]), [scene] the scene at whole-number [scale], and [front]
-/// the stage front under it. The exercise part takes the rest, at least
+/// the stage front at the bottom, right above the bottom inset (D238). The
+/// exercise part takes the room between them, at least
 /// 220 dp: on a view too short even for the thin sky, the scene goes up
 /// and its top is cut off (as the world did before the strip, D75). It
 /// depends on the size only, so the scene (and the lifter the shell draws
@@ -68,15 +69,15 @@ bool workoutHasStrip(Size area, [double bottomInset = 0]) =>
     strip: Rect.fromLTWH(0, 0, area.width, signStripHeight),
     scene: scene,
     scale: scale,
-    front: Rect.fromLTWH(0, scene.bottom, area.width, stageFrontHeight),
+    front: Rect.fromLTWH(0, area.height - bottomInset - stageFrontHeight, area.width, stageFrontHeight),
     signsOnScene: !strip,
   );
 }
 
 /// The world in a workout view of [area] (D75, D163): the whole width, from
 /// the top down to the bottom of the scene; the sign strip (or the thin sky)
-/// and the scene. The stage front is under it, then the exercise part; the
-/// world's floor colour fills any space between them. The workout is no
+/// and the scene. The exercise part is under it, then the stage front at
+/// the bottom (D238). The workout is no
 /// card (only when minimised).
 Rect workoutWorld(Size area, [double bottomInset = 0]) =>
     Rect.fromLTRB(0, 0, area.width, workoutFrame(area, bottomInset).scene.bottom);

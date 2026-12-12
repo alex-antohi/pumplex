@@ -81,7 +81,7 @@ void main() {
 
   test('every line is in en and ro, with the same values; no joke words', () {
     final files = {for (final l in ['en', 'ro']) l: (jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map).cast<String, String>()};
-    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other'];
+    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.none'];
     final holes = RegExp(r'\{(\w+)\}');
     for (final k in keys) {
       final en = files['en']!['buddy.$k'], ro = files['ro']!['buddy.$k'];
@@ -119,6 +119,31 @@ void main() {
       expect([for (var n = 0; n < 4; n++) tip('hpush', n)], ['buddy.tip.hpush.1', 'buddy.tip.hpush.2', 'buddy.tip.any.1', 'buddy.tip.hpush.1']);
       expect([tip('biceps', 0), tip('biceps', 1)], ['buddy.tip.biceps.1', 'buddy.tip.any.1']);
       expect([tip(null, 0), tip('nope', 3)], ['buddy.tip.any.1', 'buddy.tip.any.1']);
+    });
+  });
+
+  group('HISTORY (D239)', () {
+    BuddyLine? hist(int step, {List<SetLog>? last, int lastSets = 0, SetLog? best}) =>
+        buddyLine(BuddyEvent.history, name: 'x', sets: 0, historyLast: last, historyLastSets: lastSets, best: best, historyStep: step);
+    const last = [SetLog(kg: 80, reps: 8), SetLog(kg: 80, reps: 8), SetLog(kg: 77.5, reps: 7)];
+    const best = SetLog(kg: 85, reps: 6);
+
+    test('tap 1: last time, tap 2: the best, then round again', () {
+      same(hist(0, last: last, lastSets: 3, best: best), 'buddy.history.last', {'sets': last});
+      same(hist(1, last: last, lastSets: 3, best: best), 'buddy.history.best', {'kg': 85.0, 'reps': 6});
+      same(hist(2, last: last, lastSets: 3, best: best), 'buddy.history.last', {'sets': last});
+    });
+    test('no history: one line', () {
+      same(hist(0), 'buddy.history.none', const {});
+      same(hist(1), 'buddy.history.none', const {});
+    });
+    test('only one of the two: it says that one each tap', () {
+      same(hist(1, best: best), 'buddy.history.best', {'kg': 85.0, 'reps': 6});
+      same(hist(1, last: last, lastSets: 3), 'buddy.history.last', {'sets': last});
+    });
+    test('a bodyweight move: set count last time, reps for the best', () {
+      same(hist(0, last: const [SetLog(), SetLog()], lastSets: 2, best: const SetLog(kg: 0, reps: 15)), 'buddy.history.lastCount', {'count': 2});
+      same(hist(1, last: const [SetLog(), SetLog()], lastSets: 2, best: const SetLog(kg: 0, reps: 15)), 'buddy.history.bestBw', {'reps': 15});
     });
   });
 }

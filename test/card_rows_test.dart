@@ -1,5 +1,6 @@
-// The numbers-only exercise card (lifting buddy ticket 04, D235): the LAST
-// TIME / ALL-TIME BEST box and the set rows. A row fills only on DONE; the
+// The numbers-only exercise card (lifting buddy tickets 04 and 08, D235,
+// D239): the set rows under the title; the last time and the best come from
+// HISTORY in the coach bubble. A row fills only on DONE; the
 // planned rows are ghost rows; ONE MORE SET adds one ghost row (D230); UNDO
 // makes the row a ghost again. The card fits a 360 x 780 dp phone with the
 // dialogue bar.
@@ -90,6 +91,9 @@ List<bool> _rows(WidgetTester t) {
 
 String _text(WidgetTester t, String key) => t.widget<Text>(_k(key)).data!;
 
+/// The text of the coach bubble.
+String _bubble(WidgetTester t) => t.widget<Text>(find.descendant(of: _k('coach-bubble'), matching: find.byType(Text))).data!;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -162,19 +166,27 @@ void main() {
     expect(kg.style!.color, Pal.of(t.element(_k('set-row-kg-0'))).inkSoft, reason: 'a ghost row is grey');
   });
 
-  testWidgets('the LAST TIME / ALL-TIME BEST box: the last day and the best set; none with no history', (t) async {
+  testWidgets('HISTORY (D239): the last day, then the best set, then the last day again; none with no history; the card has no box', (t) async {
     await _open(t, past: true);
-    expect(_text(t, 'last-time-label'), '18 NOV');
-    expect(_text(t, 'last-time-sets'), '60×8 · 62.5×6 · 62.5×5');
-    expect(_text(t, 'all-time-best'), '62.5×6');
-    expect(find.text('LAST TIME'), findsOneWidget);
-    expect(find.text('ALL-TIME BEST'), findsOneWidget);
-    await _open(t);
+    expect(_k('last-best'), findsNothing);
     expect(_k('last-time-sets'), findsNothing);
     expect(_k('all-time-best'), findsNothing);
+    await t.tap(_k('dialogue-history'));
+    await _settle(t);
+    expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
+    await t.tap(_k('dialogue-history'));
+    await _settle(t);
+    expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
+    await t.tap(_k('dialogue-history'));
+    await _settle(t);
+    expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
+    await _open(t);
+    await t.tap(_k('dialogue-history'));
+    await _settle(t);
+    expect(_bubble(t), 'No history for this move yet.');
   });
 
-  testWidgets('BEST follows LAST TIME: with no set of this variation, the best of the variation LAST TIME shows', (t) async {
+  testWidgets('HISTORY: with no set of this variation, the best of the variation last time was shows', (t) async {
     final other = exerciseCatalog.groupOf(_bench)!.variants.firstWhere((v) => v.id != _bench).id;
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
@@ -189,8 +201,12 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _settle(t);
     expect(store.bestSet(_bench), isNull);
-    expect(_text(t, 'last-time-sets'), '60×8 · 62.5×6 · 62.5×5');
-    expect(_text(t, 'all-time-best'), '62.5×6');
+    await t.tap(_k('dialogue-history'));
+    await _settle(t);
+    expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
+    await t.tap(_k('dialogue-history'));
+    await _settle(t);
+    expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
   });
 
   testWidgets('a tap on a done row: the weight strip edits that set; a new set goes back to the newest', (t) async {
@@ -210,7 +226,7 @@ void main() {
   });
 
   for (final (w, h, scale) in [(360.0, 780.0, 1.0), (360.0, 791.0, 1.0), (360.0, 780.0, 1.3), (320.0, 640.0, 1.6)]) {
-    testWidgets('the card fits $w x $h dp at text scale $scale: title, box, one line of rows, the strip under it', (t) async {
+    testWidgets('the card fits $w x $h dp at text scale $scale: title, one line of rows, the strip under it', (t) async {
       t.view.physicalSize = Size(w * 3, h * 3);
       t.view.devicePixelRatio = 3;
       t.view.padding = const FakeViewPadding(top: 120);
@@ -228,8 +244,8 @@ void main() {
       if (h < 700) return; // a short screen: no overflow is enough
       final card = t.getRect(_k('exercise-card'));
       final rows = t.getRect(_k('set-rows'));
-      expect(t.getRect(_k('last-best')).top, greaterThan(t.getRect(_k('exercise-title-area')).top));
-      expect(rows.top, greaterThan(t.getRect(_k('last-best')).bottom));
+      expect(_k('last-best'), findsNothing);
+      expect(rows.top, greaterThan(t.getRect(_k('exercise-title-area')).bottom - 1));
       expect(rows.bottom, lessThanOrEqualTo(t.getRect(_k('log-strip')).top), reason: 'the rows over the strip');
       expect(rows.left, greaterThanOrEqualTo(card.left));
       // Set 1 to 3 on the first line.

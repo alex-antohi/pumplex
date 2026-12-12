@@ -1,4 +1,4 @@
-// The dialogue bar under the world (lifting buddy ticket 01, D229, D230):
+// The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08; D229, D230, D238):
 // DONE – YOUR TURN is the only way to log a set; UNDO takes one back; NEXT
 // MOVE goes one card on; TIP and ONE MORE SET are there (no-ops for now).
 // A tap or a hold on the world object does nothing for sets.
@@ -59,23 +59,28 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('the bar is under the world: DONE full width on top, then TIP, NEXT MOVE, ONE MORE SET, UNDO, each 48 dp or more', (t) async {
+  testWidgets('the bar is at the bottom, under the card (D238): TIP, HISTORY, NEXT MOVE, ONE MORE SET, UNDO, each 48 dp or more; DONE full width, the lowest', (t) async {
     await _open(t);
-    final world = t.getRect(_k('stage-front'));
+    final front = t.getRect(_k('stage-front'));
+    final card = t.getRect(_k('exercise-part'));
     final done = t.getRect(_k('dialogue-done'));
-    expect(done.top, greaterThanOrEqualTo(world.top));
+    expect(front.top, greaterThanOrEqualTo(card.bottom - 0.01), reason: 'the bar is under the card');
+    expect(done.top, greaterThanOrEqualTo(front.top));
     expect(done.width, greaterThan(300));
     expect(find.text('DONE – YOUR TURN'), findsOneWidget);
     var x = 0.0;
-    for (final k in ['dialogue-tip', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
       final r = t.getRect(_k(k));
       expect(r.height, greaterThanOrEqualTo(48), reason: k);
       expect(r.width, greaterThanOrEqualTo(48), reason: k);
-      expect(r.top, greaterThan(done.bottom), reason: k);
+      expect(r.bottom, lessThan(done.top), reason: k);
       expect(r.left, greaterThan(x), reason: k);
       x = r.left;
     }
     expect(done.height, greaterThan(t.getRect(_k('dialogue-tip')).height));
+    // DONE is the lowest widget that takes a tap: nothing under it but the edge.
+    final view = t.getRect(find.byType(MaterialApp));
+    expect(view.bottom - done.bottom, lessThan(12));
   });
 
   testWidgets('DONE adds one set to the card shown', (t) async {
@@ -151,7 +156,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     expect(store.started, isFalse);
-    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
       final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
       expect(sem.properties.enabled, isFalse, reason: k);
     }
@@ -212,5 +217,46 @@ void main() {
     expect(line(), I18n.instance.t(keys[1 % keys.length]));
     expect(line(), isNot(I18n.instance.t(keys[0])));
     expect(store.setsToday(ids.first), 3); // TIP logs nothing
+  });
+
+  testWidgets('HISTORY (D239): tap 1 says last time, tap 2 the best, then round again; a move with no history says so; the card has no history box', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
+    var now = DateTime(2026, 11, 20, 10);
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => now);
+    final ids = store.chalkCards(const {}).take(2).map((g) => store.variantFor(g).id).toList();
+    // Yesterday: three sets of the first move.
+    startWorkout(store, [ids.first], {ids.first: 3});
+    for (final (i, (kg, reps)) in [(80.0, 8), (80.0, 8), (77.5, 7)].indexed) {
+      store.setSetLog(ids.first, i, kg: kg, reps: reps);
+    }
+    expect(finishWorkout(store), isTrue);
+    now = DateTime(2026, 11, 21, 10);
+    startWorkout(store, ids);
+    store.selectExercise(ids.first);
+    await t.pumpWidget(GymApp(store: store));
+    await t.pump(const Duration(seconds: 1));
+    String line() => t.widget<Text>(_k('coach-line')).data!;
+    Future<void> tap(String k) async {
+      await t.tap(_k('dialogue-$k'));
+      await _settle(t);
+    }
+
+    expect(_k('last-best'), findsNothing);
+    expect(find.text('LAST TIME'), findsNothing);
+    await tap('history');
+    expect(line(), 'Last time: 80×8, 80×8, 77.5×7.');
+    await tap('history');
+    expect(line(), 'Your best: 80 kilos for 8 reps.');
+    await tap('history');
+    expect(line(), 'Last time: 80×8, 80×8, 77.5×7.');
+    // The count is kept per card: the second move has no history.
+    await tap('next');
+    await tap('history');
+    expect(line(), 'No history for this move yet.');
+    expect(store.setsToday(ids.first), 0); // HISTORY logs nothing
+    expect(t.takeException(), isNull);
   });
 }

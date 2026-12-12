@@ -1,7 +1,8 @@
 // The dialogue bar of the lifting buddy (D229, D230,
-// docs/tickets/lifting-buddy/01): under the world, always on screen.
-// DONE – YOUR TURN on top, full width, the biggest and brightest; under it
-// one row of smaller options: TIP, NEXT MOVE, ONE MORE SET, UNDO.
+// docs/tickets/lifting-buddy/01): at the bottom of the screen, under the
+// card (D238), always on screen. One row of smaller options: TIP, HISTORY
+// (D239), NEXT MOVE, ONE MORE SET, UNDO; under it DONE – YOUR TURN, full
+// width, the biggest and brightest and the lowest, in the thumb zone.
 
 import 'package:flutter/material.dart';
 
@@ -9,7 +10,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 
 /// The bar's parts, in dp: the top gap (under the stage front's 3 dp edge),
-/// DONE, the gap, the option row and the bottom gap.
+/// the option row, the gap, DONE and the bottom gap.
 const dialogueTopGap = 4.0, dialogueDoneHeight = 52.0, dialogueGap = 6.0, dialogueOptionHeight = 48.0, dialogueBottomGap = 4.0;
 
 /// The whole bar, the stage front's 3 dp edge included.
@@ -18,9 +19,9 @@ const dialogueBarHeight = 3 + dialogueTopGap + dialogueDoneHeight + dialogueGap 
 /// The dialogue bar. A null callback shows its button off (dimmed, no tap).
 /// DONE has no haptic of its own: the set path plays the set's feel (D94).
 class DialogueBar extends StatelessWidget {
-  const DialogueBar({super.key, this.onDone, this.onTip, this.onNext, this.onMore, this.onUndo});
+  const DialogueBar({super.key, this.onDone, this.onTip, this.onHistory, this.onNext, this.onMore, this.onUndo});
 
-  final VoidCallback? onDone, onTip, onNext, onMore, onUndo;
+  final VoidCallback? onDone, onTip, onHistory, onNext, onMore, onUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -30,26 +31,27 @@ class DialogueBar extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
-            height: dialogueDoneHeight,
-            child: _DoneButton(key: const ValueKey('dialogue-done'), label: t('dialogue.done'), onTap: onDone),
-          ),
-          const SizedBox(height: dialogueGap),
-          SizedBox(
             height: dialogueOptionHeight,
             child: Row(
               children: [
                 for (final (i, (key, text, tap)) in [
                   ('dialogue-tip', t('dialogue.tip'), onTip),
+                  ('dialogue-history', t('dialogue.history'), onHistory),
                   ('dialogue-next', t('dialogue.next'), onNext),
                   ('dialogue-more', t('dialogue.more'), onMore),
                   ('dialogue-undo', undo, onUndo),
                 ].indexed) ...[
-                  if (i > 0) const SizedBox(width: 6),
+                  if (i > 0) const SizedBox(width: 5),
                   // UNDO has its own light haptic (the set path, D94).
                   Expanded(child: _Option(key: ValueKey(key), label: text, onTap: tap, haptic: key != 'dialogue-undo')),
                 ],
               ],
             ),
+          ),
+          const SizedBox(height: dialogueGap),
+          SizedBox(
+            height: dialogueDoneHeight,
+            child: _DoneButton(key: const ValueKey('dialogue-done'), label: t('dialogue.done'), onTap: onDone),
           ),
         ],
       ),

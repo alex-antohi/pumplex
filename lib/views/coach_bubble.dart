@@ -14,7 +14,8 @@ import '../game/buddy.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'set_log.dart' show kgText;
+import '../game/model.dart' show SetLog;
+import 'set_log.dart' show kgText, pipText;
 
 /// The bubble's height at the normal text size, and its tail.
 const coachBubbleHeight = 58.0, coachTailHeight = 10.0;
@@ -40,12 +41,13 @@ Rect coachBubbleRect({required Rect world, required double top, required Rect li
     bubble.left > lifter.center.dx ? (x: 24.0, lean: -16.0) : (x: lifter.center.dx - bubble.left, lean: 0.0);
 
 /// The coach line for [event] on the card of exercise [e].
-BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tipStep = 0}) {
+BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tipStep = 0, int historyStep = 0}) {
   final id = e.id;
   final sets = store.setsToday(id);
   final last = store.lastDaySets(id);
   final logs = store.setLogs(id);
   final today = store.todayIds;
+  final hist = event == BuddyEvent.history ? store.lastDaySets(id, sameMove: true) : null;
   return buddyLine(
     event,
     name: displayName(e.exercise),
@@ -59,6 +61,13 @@ BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool fi
     firstWorkout: firstWorkout,
     pattern: e.exercise.pattern ?? e.card.pattern,
     tipStep: tipStep,
+    // HISTORY (D239): the data the card's LAST TIME / BEST box had (D159):
+    // last time with this move; the best of this variation, else of the
+    // variation last time was.
+    historyLast: hist?.log,
+    historyLastSets: hist?.sets ?? 0,
+    best: event != BuddyEvent.history ? null : store.bestSet(id) ?? (hist?.other == null ? null : store.bestSet(hist!.other!)),
+    historyStep: historyStep,
   );
 }
 
@@ -70,6 +79,8 @@ String coachText(BuddyLine line) => t(line.key, {
         key: switch (value) {
           final BuddyLine l => coachText(l),
           final double kg => kgText(kg),
+          final List<SetLog> sets => sets.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(', '),
+          final int n when key == 'count' => tn('sets', n).toLowerCase(),
           final int n when key == 'reps' => tn('buddy.reps', n),
           _ => value,
         },
