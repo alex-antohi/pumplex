@@ -75,14 +75,14 @@ void main() {
 
   for (final withSet in [false, true]) {
     testWidgets(
-        'weight and reps steppers (${withSet ? 'set 1 done, trail shown' : 'coming set'}): a step per tap, 48 x 44 dp box, edge tap works',
+        'weight and reps steppers (${withSet ? 'set 1 done, its row shown' : 'coming set'}): a step per tap, 48 x 44 dp box, edge tap works',
         (t) async {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
         store.setNextSetLog(_squat, kg: 60, reps: 8);
         logSet(store, _squat);
         await _frames(t);
-        expect(find.byKey(const ValueKey('log-pip-0')), findsOneWidget);
+        expect(find.byKey(const ValueKey('set-row-0')), findsOneWidget);
       }
       expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);

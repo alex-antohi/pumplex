@@ -32,23 +32,27 @@ double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 /// One set in the trail: 22×10, —×8.
 String pipText(SetLog l) => l.kg == 0 ? '×${l.reps ?? '—'}' : '${kgText(l.kg)}×${l.reps ?? '—'}';
 
-/// The strip for exercise [id]. Hidden (empty) before its first set today
-/// and on moves that are not weighted.
+/// The strip for exercise [id]: the weight and reps steppers. Before the
+/// first set it sets the coming set; after it, the set [editing] (0 = the
+/// first; null: the newest). The card's set rows show which set that is and
+/// pick it (lifting buddy ticket 04, D235: the SET n label and the trail
+/// of pips moved there). Empty on moves that are not weighted.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id});
+  const LogStrip({super.key, required this.store, required this.id, this.editing});
 
   final LogStore store;
   final String id;
+  final int? editing;
+
+  /// The set the strip edits for [editing] when there are [sets] sets
+  /// today: 0 before the first set (the coming set).
+  static int editedSet(int sets, int? editing) => sets == 0 ? 0 : (editing ?? sets - 1).clamp(0, sets - 1);
 
   @override
   State<LogStrip> createState() => _LogStripState();
 }
 
 class _LogStripState extends State<LogStrip> {
-  /// The set the strip edits (0 = the first); null: the newest.
-  int? _editing;
-  int _lastCount = 0;
-
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
@@ -57,12 +61,7 @@ class _LogStripState extends State<LogStrip> {
     if (!store.isWeighted(widget.id)) return const SizedBox.shrink();
     // Before the first set: the coming set (D85).
     final coming = logs.isEmpty;
-    // A new set (or an undo): back to the newest.
-    if (logs.length != _lastCount) {
-      _lastCount = logs.length;
-      _editing = null;
-    }
-    final at = coming ? 0 : (_editing ?? logs.length - 1).clamp(0, logs.length - 1);
+    final at = LogStrip.editedSet(logs.length, widget.editing);
     final l = coming ? store.nextSetLog(widget.id) : logs[at];
     void save({double? kg, int? reps}) => coming
         ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
@@ -80,10 +79,7 @@ class _LogStripState extends State<LogStrip> {
       padding: const EdgeInsets.fromLTRB(14, 4, 18, 6),
       child: Container(
         key: const ValueKey('log-strip'),
-        // The stepper tap boxes are 48 x 44 dp around the 34 dp buttons. The
-        // boxes take the place of the old padding and gaps, so the strip is
-        // exactly as high as with 34 dp boxes: a higher strip cuts the chip
-        // rows above it on a 360 x 790 dp phone.
+        // The stepper tap boxes are 48 x 44 dp around the 34 dp buttons.
         padding: const EdgeInsets.fromLTRB(3, 0, 3, 0),
         decoration: BoxDecoration(
           color: p.panel,
@@ -94,60 +90,6 @@ class _LogStripState extends State<LogStrip> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // SET n, then the trail of the sets done (D107): in one line, so the
-            // strip has one height with and without sets and the chips above
-            // it keep their room.
-            Padding(
-              padding: const EdgeInsets.only(top: 6, left: 7, right: 7),
-              child: Row(
-                children: [
-                  Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
-                  const SizedBox(width: 10),
-                  if (logs.isNotEmpty)
-                    Expanded(
-                      child: SingleChildScrollView(
-                        key: const ValueKey('log-trail'),
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        child: Row(
-                          spacing: 5,
-                          children: [
-                            for (final (i, s) in logs.indexed)
-                              Pressable(
-                                shift: 2, haptic: false,
-                                key: ValueKey('log-pip-$i'),
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  setState(() => _editing = i == logs.length - 1 ? null : i);
-                                },
-                                child: Container(
-                                  // As high as the SET n label (15 dp), so the pips do not make
-                                  // the strip higher: 10 dp text, 0.5 dp gaps, 2 dp borders.
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0.5),
-                                  decoration: BoxDecoration(
-                                    color: i == at ? p.lime : p.panel,
-                                    border: Border.all(color: p.ink, width: 2),
-                                  ),
-                                  // On the lime fill: night ink ([Pal.on]), in both themes.
-                                  child: Text(
-                                    '${i + 1} · ${pipText(s)}',
-                                    key: ValueKey('log-pip-text-$i'),
-                                    style: mono(
-                                      10,
-                                      s.kgTyped || s.repsTyped
-                                          ? (i == at ? p.on : p.ink)
-                                          : (i == at ? p.onSoft : p.inkSoft),
-                                    ).copyWith(height: 1),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
             Row(
               children: [
                 Expanded(
