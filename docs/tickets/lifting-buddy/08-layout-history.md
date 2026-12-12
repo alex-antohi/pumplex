@@ -35,3 +35,9 @@ Choices to review (the owner was not asked):
 - Sets in the line are joined with ", " and use the language's decimal mark: "Last time: 80×8, 80×8, 77.5×7."
 - The `LastBestBox` widget, its helpers and the `card.lastTime` / `card.best` keys are deleted.
 - New i18n keys: `dialogue.history`, `buddy.history.last`, `.lastCount`, `.best`, `.bestBw`, `.none` (en, ro).
+
+Phone check (OPPO LRV4L7TSW8T4BECU, 360 x 791 dp, release build with the upload key, 05 merged, 06 not yet):
+
+- Order: world, card (rows, weight, reps slider, dots), the five small buttons, DONE at the very bottom. Nothing clipped, no overlap (`docs/moodboard/lifting-buddy/phone_t08_layout.png`).
+- HISTORY: tap 1 "Last time: 42×4, 32×8, 22×16.", tap 2 "Your best: 42 kilos for 4 reps.", tap 3 last time again. A 3-line TIP cue fits the bubble (`phone_t08_history.png`).
+- Seen, not from 08: in the set rows, 117.5 kg shows as "117." (the 3-column rows of ticket 04 cut the number).
