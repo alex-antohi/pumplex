@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workout buddy 07a: climbing pencil</title>
+<style>
+@font-face { font-family: 'Anton'; src: url('../../../../assets/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; src: url('../../../../assets/fonts/SpaceMono-Bold.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; src: url('../../../../assets/fonts/SpaceMono-Regular.ttf'); }
+:root { --bg: #12061F; --ink: #F6EEFF; --pink: #FF5FB0; --lime: #C6FF3D; --sky: #3FD2FF; --panel: #1F0D36; --night: #1A0B3B; --chalk: #F4F1FF; --orange: #FFA033; --shade: #0c0816; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #2b2440; color: var(--ink); font-family: 'Space Mono', monospace; font-weight: 700; padding: 20px 26px 30px; }
+h1 { font-family: 'Anton'; font-weight: 400; font-size: 26px; letter-spacing: 1px; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 24px 30px; }
+.fig { width: 360px; }
+.cap { font-family: 'Anton'; font-weight: 400; font-size: 17px; letter-spacing: 1px; color: var(--lime); height: 28px; white-space: nowrap; }
+.phone { width: 360px; height: 780px; background: var(--bg); position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 6px var(--shade), 8px 8px 0 6px rgba(0,0,0,.35); }
+.anton { font-family: 'Anton'; font-weight: 400; }
+
+/* top bar */
+.top { height: 60px; flex: none; background: var(--panel); display: flex; align-items: center; padding: 0 10px 0 14px; border-bottom: 5px solid var(--ink); box-shadow: 0 5px 0 #a679ff; position: relative; z-index: 2; margin-bottom: 5px; }
+.logo { font-size: 31px; line-height: 1; background: linear-gradient(90deg, #FF7A7A, #FFA033, #C6FF3D); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)); }
+.lvl { margin-left: auto; color: var(--pink); font-size: 18px; }
+.xpbar { width: 20px; height: 12px; border: 2px solid var(--ink); margin: 0 8px; background: linear-gradient(90deg, var(--lime) 30%, transparent 30%); }
+.xp { font-size: 11px; }
+
+/* world */
+.world { height: 296px; flex: none; position: relative; overflow: hidden; border-bottom: 3px solid var(--ink); }
+.world svg.art { display: block; width: 360px; height: 100%; }
+.exit { position: absolute; left: 10px; top: 14px; padding: 4px; background: repeating-linear-gradient(135deg, #FFD400 0 6px, #17110a 6px 12px); box-shadow: 3px 3px 0 var(--shade); }
+.exit span { display: block; background: #17110a; color: #FFD400; font-size: 14px; letter-spacing: 1.4px; padding: 1px 8px; }
+.signs { position: absolute; right: 8px; top: 6px; width: 120px; border: 3px solid #4a2b16; box-shadow: 3px 3px 0 var(--shade); text-align: center; color: var(--night); background: var(--lime); }
+.signs div { font-size: 14px; letter-spacing: 1px; padding: 1px 0; }
+.signs div + div { border-top: 3px solid #4a2b16; }
+.bubble { position: absolute; right: 10px; top: 74px; width: 200px; min-height: 48px; background: var(--chalk); color: var(--night); border: 3px solid var(--night); box-shadow: 4px 4px 0 var(--night); padding: 8px 11px; font-size: 12.5px; line-height: 1.3; display: flex; align-items: center; }
+.bubble::after { content: ""; position: absolute; left: 14px; bottom: -13px; border-top: 11px solid var(--chalk); border-right: 18px solid transparent; }
+
+/* card */
+.card { flex: 1; min-height: 0; padding: 7px 12px 0; display: flex; flex-direction: column; gap: 7px; }
+.ctitle { display: flex; align-items: center; gap: 8px; height: 30px; flex: none; }
+.ctitle .t { font-size: 24px; letter-spacing: .5px; line-height: 1; text-shadow: 2px 2px 0 var(--orange); margin-right: auto; white-space: nowrap; }
+.cnt { font-size: 14px; letter-spacing: 1px; background: var(--night); padding: 2px 8px; }
+.box { border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); background: var(--panel); flex: none; }
+.sets { height: 66px; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 30px; column-gap: 3px; align-content: start; }
+.sr { display: grid; grid-template-columns: 22px 1fr; align-items: center; height: 30px; font-size: 12px; text-align: center; white-space: nowrap; }
+.sr .n { font-family: 'Anton'; font-weight: 400; font-size: 15px; height: 100%; display: flex; align-items: center; justify-content: center; }
+.sr .v { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.sr i { font-style: normal; opacity: .6; }
+.sr.send { background: var(--lime); color: var(--night); }
+.sr.send .n { background: var(--night); color: var(--lime); }
+.sr.fail { border: 3px solid var(--orange); background: #3a1f12; color: var(--orange); }
+.sr.fail .n { background: var(--orange); color: var(--night); }
+.sr.fail .v::after { content: "\2715"; font-size: 13px; line-height: 1; }
+.sr.open { border: 3px solid var(--pink); }
+.sr.sel { outline: 3px solid var(--pink); outline-offset: 0; border-color: var(--pink); position: relative; z-index: 1; }
+.sr.wait { opacity: .55; }
+.sw { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--night); outline: 1px solid var(--ink); flex: none; }
+.colors .sr { font-size: 10px; }
+.colors .sr .v { gap: 3px; }
+
+/* grade control */
+.grade { height: 152px; display: flex; padding: 8px 8px 8px 0; }
+.mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.big { font-size: 56px; line-height: 1; display: flex; align-items: center; gap: 8px; }
+.big.word { font-size: 40px; }
+.big .sw { width: 24px; height: 24px; border-width: 3px; }
+.sub { font-size: 14px; letter-spacing: 1px; }
+.last { font-size: 11px; letter-spacing: 1px; opacity: .65; }
+.ruler { width: 150px; position: relative; flex: none; }
+.rail { position: absolute; left: 30px; top: 4px; bottom: 4px; width: 14px; background: var(--ink); }
+.notch { position: absolute; left: 50px; right: 0; height: 0; }
+.notch::before { content: ""; position: absolute; left: 0; top: -1px; width: 16px; height: 3px; background: var(--ink); opacity: .6; }
+.notch > span { position: absolute; left: 24px; top: -10px; font-size: 14px; line-height: 20px; white-space: nowrap; display: flex; align-items: center; gap: 5px; opacity: .75; }
+.notch.on > span { opacity: 1; color: var(--sky); }
+.colors .notch > span { font-size: 10.5px; left: 20px; }
+.thumb { position: absolute; left: 12px; width: 50px; height: 22px; margin-top: -11px; background: var(--sky); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--shade); }
+.ghost { position: absolute; left: 6px; width: 62px; height: 20px; margin-top: -10px; border: 3px solid var(--pink); }
+
+.dots { display: flex; justify-content: center; gap: 14px; margin-top: auto; padding-bottom: 7px; }
+.dot { width: 11px; height: 11px; border: 2px solid var(--ink); }
+.dot.on { background: var(--lime); }
+
+/* dialogue bar */
+.bar { height: 122px; flex: none; background: repeating-linear-gradient(90deg, #53321f 0 58px, #3f2516 58px 60px); border-top: 3px solid #c98d63; padding: 6px 10px 0; display: flex; flex-direction: column; gap: 9px; }
+.opts, .bigs { display: flex; gap: 8px; }
+.opt { flex: 1; min-width: 0; height: 44px; border: 3px solid var(--ink); background: var(--night); box-shadow: 2px 2px 0 var(--shade); display: flex; align-items: center; justify-content: center; font-size: 13.5px; letter-spacing: .6px; white-space: nowrap; }
+.go { flex: 1; height: 52px; border: 3px solid var(--ink); background: var(--lime); color: var(--night); box-shadow: 3px 3px 0 var(--ink); display: flex; align-items: center; justify-content: center; font-size: 27px; letter-spacing: 3px; }
+.go.sky { background: var(--sky); font-size: 21px; letter-spacing: 1px; }
+.go.fell { background: var(--orange); }
+.go.two { flex: 2; }
+
+/* sheet (showBrutalSheet) */
+.under { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 3; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; background: var(--bg); border-top: 4px solid var(--ink); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.sheet h2 { font-family: 'Anton'; font-weight: 400; font-size: 22px; letter-spacing: .5px; }
+.lab { font-size: 10.5px; opacity: .7; letter-spacing: 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 3px solid var(--ink); padding: 5px 9px; font-family: 'Anton'; font-weight: 400; font-size: 14px; letter-spacing: .6px; }
+.chip.on { background: var(--lime); color: var(--night); border-color: var(--night); box-shadow: 2px 2px 0 var(--ink); }
+.act { height: 44px; border: 3px solid var(--ink); background: var(--sky); color: var(--night); box-shadow: 3px 3px 0 var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Anton'; font-size: 17px; letter-spacing: 1px; flex: none; }
+</style>
+</head>
+<body>
+<h1>WORKOUT BUDDY 07a · THE CLIMBING PENCIL</h1>
+<div class="row" id="row"></div>
+<script>
+/* ---------- world art ---------- */
+const r = (x, y, w, h, f, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${extra}/>`;
+function art(h) {
+  const floor = h - 46;
+  let s = r(0, 0, 360, h, '#24123f');
+  s += `<path d="M16 ${floor}V52L84 22H312L348 70V${floor}Z" fill="#5b4a78" stroke="#0c0816" stroke-width="4"/>`;
+  for (let x = 84; x < 330; x += 76) s += r(x, 24, 3, floor - 24, '#46376a');
+  for (let y = 100; y < floor; y += 66) s += r(18, y, 328, 3, '#46376a');
+  const C = ['#C6FF3D', '#FF5FB0', '#3FD2FF', '#FFA033', '#F4F1FF', '#ff4a4a'];
+  [[40,82],[70,140],[44,206],[96,62],[124,118],[104,190],[170,48],[196,104],[166,160],[210,206],[248,66],[282,130],[244,172],[318,100],[304,196],[322,226],[150,224],[64,238],[262,230]]
+    .filter(p => p[1] < floor - 12)
+    .forEach(([x, y], i) => { const c = C[i % 6]; s += r(x, y + 3, 16, 9, '#0c0816') + r(x, y, 16, 8, c) + r(x + 4, y - 4, 8, 4, c) + r(x + 6, y + 2, 3, 3, '#0c0816'); });
+  s += r(0, floor, 360, 46, '#3a2a52') + r(0, floor, 360, 3, '#0c0816');
+  s += r(14, floor + 4, 332, 28, '#2f6fb0', 'stroke="#0c0816" stroke-width="3"') + r(17, floor + 7, 326, 5, '#4f95d6') + r(124, floor + 7, 4, 24, '#1f4f82') + r(234, floor + 7, 4, 24, '#1f4f82');
+  /* buddy */
+  const o = 'stroke="#0c0816" stroke-width="3"', by = floor + 18;
+  const p = (x, y, w, ht, f) => r(62 + x, by - 148 + y, w, ht, f, o);
+  s += r(58, by - 4, 82, 8, 'rgba(0,0,0,.35)');
+  s += p(18, 92, 18, 48, '#d39a6b') + p(42, 92, 18, 48, '#d39a6b') + p(14, 134, 24, 14, '#2b2118') + p(40, 134, 24, 14, '#2b2118');
+  s += p(16, 82, 46, 24, '#5a3d2a') + p(12, 40, 54, 44, '#FFA033') + p(0, 42, 14, 50, '#e3ac7c') + p(64, 42, 14, 50, '#e3ac7c');
+  s += p(2, 82, 12, 12, '#F4F1FF') + p(64, 82, 12, 12, '#F4F1FF') + p(22, 6, 34, 36, '#e3ac7c') + p(20, 0, 38, 12, '#f4e6b0') + r(84, by - 130, 34, 7, '#3FD2FF', o);
+  return `<svg class="art" viewBox="0 0 360 ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">${s}</svg>`;
+}
+
+/* ---------- parts ---------- */
+const top_ = () => `<div class="top"><span class="logo anton">PUMPLEX</span><span class="lvl anton">LVL 16</span><span class="xpbar"></span><span class="xp">90/360 XP ›</span></div>`;
+const world = say => `<div class="world">${art(296)}<div class="exit anton"><span>EXIT</span></div><div class="signs anton"><div>CLIMBING</div><div>FINISH</div></div><div class="bubble">${say}</div></div>`;
+const COL = { WHITE: ['#F4F1FF', 'V0'], GREEN: ['#3ccf5a', 'V1-2'], BLUE: ['#2f7bff', 'V3-4'], RED: ['#ff3b3b', 'V5-6'], BLACK: ['#050308', 'V7+'] };
+const sw = g => `<span class="sw" style="background:${COL[g][0]}"></span>`;
+/* row: [grade, tries or null, look] */
+const rows = (list, colors) => `<div class="box sets">${list.map(([g, t, look], i) =>
+  `<div class="sr ${look}"><span class="n">${i + 1}</span><span class="v">${colors ? sw(g) : ''}<span>${g}${t ? ` <i>×</i>${t}` : ''}</span></span></div>`).join('')}</div>`;
+function control(grades, val, last, colors) { /* grades: low to high */
+  const y = i => 12 + (grades.length - 1 - i) * (130 - 24) / (grades.length - 1);
+  const big = colors
+    ? `<div class="big word anton">${sw(val)}${val}</div><div class="sub">${COL[val][1]}</div>`
+    : `<div class="big anton">${val}</div>`;
+  return `<div class="box grade"><div class="mid">${big}<div class="last">LAST ${last}</div></div><div class="ruler"><div class="rail"></div>` +
+    `<div class="ghost" style="top:${y(grades.indexOf(last))}px"></div><div class="thumb" style="top:${y(grades.indexOf(val))}px"></div>` +
+    grades.map((g, i) => `<div class="notch${g === val ? ' on' : ''}" style="top:${y(i)}px"><span>${colors ? sw(g) : ''}${g}</span></div>`).join('') + `</div></div>`;
+}
+const opts = l => `<div class="opts">${l.map(t => `<div class="opt anton">${t}</div>`).join('')}</div>`;
+const bar = (small, bigs) => `<div class="bar">${opts(small)}<div class="bigs">${bigs.map(([t, c]) => `<div class="go anton ${c || ''}">${t}</div>`).join('')}</div></div>`;
+const A = ['TIP', 'HISTORY', 'NO SEND', 'UNDO'];
+const SEND = [['+1 TRY', 'sky'], ['SEND', 'two']]; /* chosen: A2 */
+
+/* ---------- workout screen ---------- */
+function screen(o) {
+  const d = Object.assign({ say: 'V4. Try 2.', title: 'GYM BOULDERS', count: '2 SENDS', dot: 0, small: A, bigs: SEND,
+    list: [['V3', 1, 'send'], ['V4', 3, 'send'], ['V5', 2, 'fail'], ['V4', 2, 'open']],
+    grades: ['V2', 'V3', 'V4', 'V5', 'V6'], val: 'V4', last: 'V3', colors: false }, o);
+  return top_() + world(d.say) +
+    `<div class="card${d.colors ? ' colors' : ''}"><div class="ctitle"><span class="t anton">${d.title}</span><span class="cnt anton">${d.count}</span>
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="#F6EEFF"><path d="M0 18l1-5L13 1l4 4L5 17z"/></svg></div>` +
+    rows(d.list, d.colors) + control(d.grades, d.val, d.last, d.colors) +
+    `<div class="dots">${[0, 1, 2].map(i => `<span class="dot${i === d.dot ? ' on' : ''}"></span>`).join('')}</div></div>` + bar(d.small, d.bigs);
+}
+
+
+const gym = { say: 'V4. Try 2.', grades: ['V2', 'V3', 'V4', 'V5', 'V6'], val: 'V4', last: 'V3',
+  list: [['V3', 1, 'send'], ['V4', 3, 'send'], ['V5', 2, 'fail'], ['V4', 2, 'open']] };
+const under = o => screen(o);
+const sheet = (o, title, list, on) => under(o) + `<div class="under"></div><div class="sheet"><h2>${title}</h2><div class="lab">SCALE</div><div class="chips">${list.map(t => `<div class="chip${t === on ? ' on' : ''}">${t}</div>`).join('')}</div><div class="act">DONE</div></div>`;
+const routes = { title: 'ROUTES', dot: 2, say: '6b+. Try 2.', grades: ['6a', '6a+', '6b', '6b+', '6c', '6c+'], val: '6b+', last: '6b',
+  list: [['6a', 1, 'send'], ['6b', 3, 'send'], ['6c', 2, 'fail'], ['6b+', 2, 'open']] };
+
+const FRAMES = [
+  ['ROUTES PENCIL (D324)', sheet(routes, 'ROUTES', ['FRENCH', 'YDS'], 'FRENCH')],
+  ['GYM PENCIL · NO COLOURS (D325)', sheet(gym, 'GYM BOULDERS', ['V', 'FONT'], 'V')],
+  ['GYM CARD (D325)', screen(gym)],
+  ['AFTER FRENCH → YDS (D326)', screen({ title: 'ROUTES', dot: 2, say: '5.10d. Try 2.', grades: ['5.10a', '5.10b', '5.10c', '5.10d', '5.11a', '5.11b'], val: '5.10d', last: '5.10c',
+    list: [['6a', 1, 'send'], ['6b', 3, 'send'], ['6c', 2, 'fail'], ['5.10d', 2, 'open']] })],
+];
+document.getElementById('row').innerHTML = FRAMES.map(([c, h]) => `<div class="fig"><div class="cap anton">${c}</div><div class="phone">${h}</div></div>`).join('');
+</script>
+</body>
+</html>
