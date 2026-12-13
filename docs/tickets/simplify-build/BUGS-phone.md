@@ -272,3 +272,12 @@ passes. Possible fix: `MediaQuery.removePadding` (top and bottom) around the `Ch
 ## State of the test app now
 
 The round 5 test character, no sets, 3 plan days (DAY 3 has one exercise), language EN, font size 1.0.
+
+# Round 7: the R6-1 fix
+
+13 Dec 2026, build 150b9cd (simplify-build cf80c36), OPPO CPH2781, EN 1.0. Screenshots:
+`docs/moodboard/simplify-build/phone/r7/`. No new bugs.
+
+- R6-1 fixed: with 3 plan days and 3 set rows, the scroll bar shows at the right edge of the day rows. The thumb
+  moves with a swipe, and the hidden row (DAY 3) comes into view. When all rows fit, there is no bar.
+- The CHALK scroll bar still shows.
