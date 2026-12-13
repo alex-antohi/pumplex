@@ -45,3 +45,8 @@ Remove-Item "$env:TEMP\pumplex-emulator.lock"       # always release the lock
 
 `check.ps1` drives the head editor; for other screens, drive the app with adb taps and screenshots
 (`adb -s emulator-5554 shell input tap x y`, `exec-out screencap -p`). Reach a screen with the app's own features.
+
+The emulator has little free space: if the debug APK does not install, build
+`flutter build apk --release --target-platform android-x64`. With Impeller it draws the lifter upside down (not an app
+bug): start the app with `am start -n com.alex.pumplex/.MainActivity --ez enable-impeller false`.
+

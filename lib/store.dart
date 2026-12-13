@@ -614,8 +614,8 @@ class LogStore extends ChangeNotifier {
 
   /// Saves the setup. A changed body goes into [bodyHistory].
   ///
-  /// Class, difficulty and area can change any time. Each session keeps
-  /// the ones it was made with, so its XP never changes. The open session
+  /// Class, difficulty and area can change any time (XP does not depend on
+  /// them, D406). Each session keeps the ones it was made with; the open one
   /// takes the new choices only while it has no sets (with sets only the
   /// area, D64). It is never deleted.
   void setProfile(Profile p) {
@@ -1695,7 +1695,6 @@ class LogStore extends ChangeNotifier {
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return i < 0
-          // The score now sets the XP tier of the session's sets (D91).
           ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score, loaded: isLoadedMove(id) && !forgedMoves.containsKey(id))))
           : (l..[i] = l[i].copyWith(sets: l[i].sets + 1, log: log));
     });
@@ -1754,10 +1753,10 @@ class LogStore extends ChangeNotifier {
   // -------------------------------------------------- weight and reps (D84)
 
   /// The tools that load a weight (D84, D93): barbell, dumbbell, kettlebell,
-  /// cable, machine (and Smith machine), EZ bar. They pay the loaded XP rate.
+  /// cable, machine (and Smith machine), EZ bar.
   static const weightedEquipment = {'barbell', 'dumbbell', 'kettlebells', 'cable', 'machine', 'e-z curl bar'};
 
-  /// Whether exercise [id] is a loaded move (D93). XP only, not the log.
+  /// Whether exercise [id] is a loaded move: it takes a weight (no XP effect).
   bool isLoadedMove(String id) {
     final e = exerciseCatalog.byId[id];
     if (forgedById(id)?.typedTool != null) return true; // a typed tool (gear other) loads a weight
@@ -1953,20 +1952,18 @@ class LogStore extends ChangeNotifier {
 
   // ------------------------------------------------------------------- XP
 
-  /// Set XP of a session (docs/rules.md §1, set by set; the tier of each
-  /// entry's saved score, D91), only for card
+  /// Set XP of a session (docs/rules.md §1, set by set), only for card
   /// [key] or only for exercise [id] when given. Sets count per card: all
   /// the exercises of one move share the 10-set cap and the set numbers
   /// (D55), also when they are separate Today cards (D82).
   static int _setsXp(Session s, [String? key, String? id]) {
-    final d = difficultyIndex(s.difficultyId);
     final n = <String, int>{};
     var xp = 0;
     for (final e in s.exercises) {
       final g = exerciseCatalog.groupKeyOf(e.exerciseId);
       for (var i = 0; i < e.sets; i++) {
         final k = n[g] = (n[g] ?? 0) + 1;
-        if ((key == null || key == g) && (id == null || id == e.exerciseId)) xp += xpForSet(setNumber: k, difficulty: d, score: e.score, loaded: e.loaded, critical: isCritical(s.id, g, k));
+        if ((key == null || key == g) && (id == null || id == e.exerciseId)) xp += xpForSet(setNumber: k, critical: isCritical(s.id, g, k));
       }
     }
     return xp;
@@ -2050,7 +2047,7 @@ class LogStore extends ChangeNotifier {
     }
     if (s == null || entry == null || entry.sets == 0) return (xp: 0, critical: false, firstOfSession: false, moveSet: 0);
     final crit = n <= xpSetsPerExercise && isCritical(s.id, g, n);
-    var xp = xpForSet(setNumber: n, difficulty: difficultyIndex(s.difficultyId), score: entry.score, loaded: entry.loaded, critical: crit);
+    var xp = xpForSet(setNumber: n, critical: crit);
     final first = s.totalSets == 1;
     if (first && !_events.any((e) => e.ref == s.id && e.source == 'workout')) xp += xpFirstSetOfSession;
     return (xp: xp, critical: crit, firstOfSession: first, moveSet: n);

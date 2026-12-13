@@ -37,8 +37,8 @@ void main() {
     expect(levelTitleLevels, [1, 3, 6, 10, 15, 20, 25, 30, 40, 50]);
     expect(levelTitle(1), 'Fresh Spawn');
     expect(levelTitle(2), 'Fresh Spawn');
-    expect(levelTitle(3), 'Sweat Rookie');
-    expect(levelTitle(5), 'Sweat Rookie');
+    expect(levelTitle(3), 'Gym Rookie');
+    expect(levelTitle(5), 'Gym Rookie');
     expect(levelTitle(6), 'Rep Goblin');
     expect(levelTitle(25), 'Rack Tyrant');
     expect(levelTitle(30), 'Chalk Baron');

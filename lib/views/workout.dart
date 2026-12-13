@@ -240,7 +240,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final muted = rw.moveSet > xpSetsPerExercise;
     final String text;
     if (muted) {
-      text = "${t('workout.plusOne')}\n${t('workout.noXp')}";
+      text = t('workout.plusOne');
     } else {
       final top = rw.critical
           ? t('workout.critShort')
@@ -448,8 +448,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// START WORKOUT (D150): a new session opens with the card's moves and
-  /// no sets, a burst in the world, and the carousel goes to the first card
-  /// (the store picks it).
+  /// no sets, and the carousel goes to the first card (the store picks it).
+  /// No burst (D381): the first set shows its own.
   void _accept(String key) {
     final store = _store;
     if (key == _lastKey) {
@@ -464,10 +464,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final ids = store.todayIds;
     setState(() {
       if (ids.isNotEmpty) _keep(ids.first);
-      _burst = t('today.quest.accepted');
-      _burstMuted = false;
-      _burstColor = Pal.of(context).lime;
-      _hitRun++;
+      _burst = null;
+      _hitRun++; // the lifter's flex
     });
   }
 

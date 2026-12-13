@@ -26,21 +26,21 @@ void main() {
 
   test('inkOpen, nextInkLevel and inkAtLevel', () {
     expect(inkOpen('natural', 1), isTrue);
-    expect(inkOpen('sky', 4), isFalse);
-    expect(inkOpen('sky', 5), isTrue);
+    expect(inkOpen('sky', 5), isFalse);
+    expect(inkOpen('sky', 6), isTrue); // a title level (D410)
     expect(inkOpen('pink', 19), isFalse);
     expect(inkOpen('pink', 20), isTrue);
     expect(inkOpen('nope', 99), isFalse);
-    expect(nextInkLevel(1), 5);
-    expect(nextInkLevel(5), 10);
+    expect(nextInkLevel(1), 6);
+    expect(nextInkLevel(6), 10);
     expect(nextInkLevel(19), 20);
     expect(nextInkLevel(20), isNull);
-    expect(inkAtLevel(5), 'sky');
+    expect(inkAtLevel(6), 'sky');
     expect(inkAtLevel(10), 'orange');
     expect(inkAtLevel(15), 'violet');
     expect(inkAtLevel(20), 'pink');
     expect(inkAtLevel(1), isNull);
-    expect(inkAtLevel(6), isNull);
+    expect(inkAtLevel(5), isNull);
   });
 
   test('markColor: no ink is as before', () {
@@ -72,12 +72,12 @@ void main() {
   }
 
   test('setInk refuses a locked ink and saves an open one', () async {
-    final s = await store(xp: 25 + 50 + 75 + 99); // level 4
-    expect(levelFor(s.totalXp).level, 4);
+    final s = await store(xp: 25 + 50 + 75 + 100 + 149); // level 5
+    expect(levelFor(s.totalXp).level, 5);
     s.setInk('sky');
     expect(s.profile!.ink, 'natural');
-    final s2 = await store(xp: 25 + 50 + 75 + 100); // level 5
-    expect(levelFor(s2.totalXp).level, greaterThanOrEqualTo(5));
+    final s2 = await store(xp: 25 + 50 + 75 + 100 + 150); // level 6
+    expect(levelFor(s2.totalXp).level, greaterThanOrEqualTo(6));
     s2.setInk('sky');
     expect(s2.profile!.ink, 'sky');
     s2.setInk('pink');

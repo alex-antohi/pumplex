@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dates.dart';
 import 'files.dart';
+import 'game/area_art.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
@@ -17,7 +18,8 @@ import 'store.dart';
 import 'views/area_life.dart';
 import 'views/dialogue_bar.dart' show dialogueBarHeight;
 import 'views/ink_row.dart';
-import 'views/intro.dart';
+import 'views/area_scene.dart' show burstTextMs;
+import 'views/level_burst.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
 import 'views/plan_sheet.dart';
@@ -272,6 +274,7 @@ class _GameShellState extends State<GameShell> {
 
   /// Opens the lifter profile: the workout shrinks (D59).
   void _openLifter({int prop = 0}) => setState(() {
+        _level = null;
         _resetDraft();
         _lifter = true;
         _focus = _Focus.lifter;
@@ -397,7 +400,7 @@ class _GameShellState extends State<GameShell> {
       _resultId = null;
       _scene = to;
       _motion = motion;
-      _intro = null;
+      _level = null;
     });
   }
 
@@ -445,41 +448,53 @@ class _GameShellState extends State<GameShell> {
     _store.addSet(id);
     // The haptic of the set (critical: heavy, D94) is the workout's: setHaptic.
     final after = levelFor(_store.totalXp).level;
-    if (after > before) {
-      HapticFeedback.heavyImpact();
-      Sfx.play('levelup');
-      final newInk = inkAtLevel(after);
-      final inkLine = newInk == null ? null : t('level.newInk', {'ink': t('ink.$newInk')});
-      final titleLine = isTitleLevel(after) ? t('level.newTitle', {'title': levelTitle(after).toUpperCase()}) : null;
-      _showIntro((
-        title: t('level.up', {'n': after}),
-        subtitle: [titleLine, inkLine].whereType<String>().isNotEmpty
-            ? [titleLine, inkLine].whereType<String>().join('\n')
-            : levelUpLines[after % 5],
-        color: Pal.of(context).pink,
-      ), hold: inkLine == null ? null : const Duration(seconds: 4), seeInk: inkLine != null);
-    }
+    if (after > before) _levelUp(before, after);
     setState(() {});
   }
 
   void _removeSet(String id, [int? at]) => _store.removeSet(id, at);
 
-  // ------------------------------------------------------- freeze-frame card
+  // ------------------------------------------------------- the LEVEL burst
 
-  IntroSpec? _intro;
-  int _introRun = 0; // a new pick restarts the card
+  /// The level-up that shows now (D411); null: none.
+  ({int run, int level, List<String> lines, Duration delay})? _level;
+  int _levelRun = 0;
 
-  Duration _introHold = introHold;
+  /// What the levels after [before] up to [after] opened: the new title and
+  /// the new mark colour, else one level-up line.
+  void _levelUp(int before, int after) {
+    final reached = [for (var l = before + 1; l <= after; l++) l];
+    final ink = reached.map(inkAtLevel).nonNulls.lastOrNull;
+    final opened = [
+      if (reached.any(isTitleLevel)) t('level.newTitle', {'title': levelTitle(after)}),
+      if (ink != null) t('level.newInk', {'ink': t('ink.$ink')}),
+    ];
+    final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
+    _level = (
+      run: ++_levelRun,
+      level: after,
+      lines: opened.isEmpty ? [levelUpLines[after % 5]] : opened,
+      // After the set's own burst: FIRST SET!, then LEVEL (D431).
+      delay: Duration(milliseconds: burstTextMs(areaArt[area.id]!)),
+    );
+  }
 
-  /// The card has the SEE IT button (D110): it opens the AREA property.
-  bool _introSeeInk = false;
-
-  void _showIntro(IntroSpec spec, {Duration? hold, bool seeInk = false}) => setState(() {
-        _intro = spec;
-        _introSeeInk = seeInk;
-        _introHold = hold ?? (spec.subtitle.isEmpty ? introHold : const Duration(milliseconds: 2600));
-        _introRun++;
-      });
+  Widget _levelBurst() {
+    final up = _level!;
+    return LevelBurst(
+      key: ValueKey(up.run),
+      title: t('level.up', {'n': up.level}),
+      lines: up.lines,
+      delay: up.delay,
+      onShow: () {
+        HapticFeedback.heavyImpact();
+        Sfx.play('levelup');
+      },
+      onDone: () {
+        if (mounted) setState(() => _level = null);
+      },
+    );
+  }
 
   // D198: no LAST TIME recap card on start or resume.
 
@@ -521,24 +536,6 @@ class _GameShellState extends State<GameShell> {
       _shakeRun++;
     });
   }
-
-  void _introClosed() {
-    if (mounted) setState(() => _intro = null);
-  }
-
-  Widget _introCard() => IntroCard(
-        key: ValueKey(_introRun),
-        spec: _intro!,
-        hold: _introHold,
-        onDone: _introClosed,
-        actionLabel: _introSeeInk ? t('level.see') : null,
-        onAction: _introSeeInk
-            ? () {
-                setState(() => _intro = null);
-                _openLifter(prop: lifterProps.indexOf(Scene.area));
-              }
-            : null,
-      );
 
   // ------------------------------------------------------------------ build
 
@@ -682,14 +679,9 @@ class _GameShellState extends State<GameShell> {
                     duration: const Duration(milliseconds: 560),
                     curve: Curves.easeInOutCubic,
                     child: IgnorePointer(
-                      // Frozen in greyscale while the intro card shows.
                       child: Opacity(
                         // The head editor draws its own lifter (D212).
                         opacity: _scene == Scene.create && _head ? 0 : 1,
-                        child: ColorFiltered(
-                        colorFilter: _intro == null
-                            ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                            : freezeFilter,
                         child: CharacterSprite(
                           character: char,
                           classId: classId,
@@ -697,9 +689,8 @@ class _GameShellState extends State<GameShell> {
                           pedestal: _scene != Scene.workout && _scene != Scene.area,
                           pixelScale: pixelScale,
                           // The press plays on a press card of the workout (D225).
-                          move: _scene == Scene.workout && !_lifter && _intro == null ? LifterFx.move : null,
+                          move: _scene == Scene.workout && !_lifter ? LifterFx.move : null,
                         ),
-                      ),
                       ),
                     ),
                   ),
@@ -863,8 +854,10 @@ class _GameShellState extends State<GameShell> {
                               rect: window.inflate(2),
                               child: MiniWorkoutFrame(t: t, onTap: _lifter ? _closeLifter : null),
                             ),
-                          // Freeze-frame intro card: level-ups, over the whole view.
-                          if (_intro != null) Positioned.fill(child: _introCard()),
+                          // The LEVEL burst (D411): in the world, under the bubble and over the
+                          // card and the bar.
+                          if (_level != null && _scene == Scene.workout && !_lifter)
+                            Positioned(top: 130, left: 0, right: 0, child: _levelBurst()),
                         ],
                       );
                     },

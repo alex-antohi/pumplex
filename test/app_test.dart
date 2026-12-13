@@ -343,14 +343,11 @@ void main() {
   // ------------------------------------------------------------ fixed data
 
   test('rules table: set XP (no targets, D52), cap, critical, level curve', () {
-    expect(difficultyRules.first.xpMultiplier, 1.0);
-    expect(difficultyRules.last.xpMultiplier, 2.0);
-    int set(int n, {bool crit = false, int d = 0}) => xpForSet(setNumber: n, difficulty: d, critical: crit);
+    int set(int n, {bool crit = false}) => xpForSet(setNumber: n, critical: crit);
     expect(set(1), 10);
     expect(set(xpSetsPerExercise), 10);
     expect(set(xpSetsPerExercise + 1), 0); // no farming
     expect(set(1, crit: true), 30);
-    expect(set(1, d: 5), 20);
     // The old target rules, kept for the one-time freeze (D54).
     expect([for (final n in [3, 4, 6, 7]) oldSetXp(setNumber: n, target: 3, difficulty: 0)], [10, 15, 15, 0]);
     expect(xpPerLegacySession, 150);
@@ -364,25 +361,13 @@ void main() {
     expect(levelFor(25 + 7), (level: 2, into: 7, need: 50));
   });
 
-  test('D91: the score sets HARD and the XP tier (six tiers); XP already earned stays', () async {
-    // The rate: min(mode rate, rate of mode n for score n), for all six scores in all six modes.
-    for (var score = 1; score <= 6; score++) {
-      for (var d = 0; d < 6; d++) {
-        final want = difficultyRules[d < score - 1 ? d : score - 1].xpMultiplier;
-        expect(xpRate(difficulty: d, score: score), want, reason: 'score $score mode $d');
-      }
-    }
-    // Nightmare (2.0) pays a score-n set at most mode n's rate.
-    expect([for (var s = 1; s <= 6; s++) xpForSet(setNumber: 1, difficulty: 5, score: s)], [10, 12, 14, 16, 18, 20]);
-    expect(xpForSet(setNumber: 1, difficulty: 0, score: 6), 10); // Sofa stays Sofa
-    expect(xpForSet(setNumber: 1, difficulty: 5), 20); // no score (old set, forged move): the mode's rate
+  test('D91: the score sets HARD; every set pays 10 XP (D406)', () async {
     // HARD: score > mode index + 1 (1 Sofa .. 6 Nightmare).
     final pull = exerciseCatalog.byId['Pullups']!; // score 4
     expect([for (var d = 0; d < 6; d++) isHardFor(pull, d)], [true, true, true, false, false, false]);
     const forged = CatalogExercise(id: 'custom_1', name: 'x', category: 'strength', equipment: 'body only', force: null, mechanic: null, muscle: 'chest');
     expect(isHardFor(forged, 0), isFalse);
-    // In the store: a new set saves the score, and the tier applies. An old
-    // saved set (no score) keeps the mode's rate, so XP already earned stays.
+    // A set saved before D91 (no score) pays 10 XP like a new one.
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.copyWith(difficultyId: 'nightmare').toJson()),
       'sessions_v3': jsonEncode({
@@ -393,19 +378,14 @@ void main() {
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
     expect(store.isHard(pull), isFalse);
-    final old = store.sessions['2026-11-20']!;
-    expect(old.exercises.single.score, isNull);
+    final g = exerciseCatalog.groupKeyOf('Face_Pull');
     expect(store.xpEvents.where((e) => e.source == 'sets' && e.ref == '2026-11-20').single.amount,
-        isCritical('2026-11-20', exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 60 : 20);
-    logSet(store, 'Face_Pull'); // score 2, but loaded
-    expect(store.openSession!.exercises.single.score, 2);
-    expect(store.openSession!.exercises.single.toJson()['score'], 2);
-    expect(store.openSession!.exercises.single.loaded, isTrue); // a cable move is loaded (D93): the full mode rate, no score cap
-    expect(store.xpToday('Face_Pull'), isCritical(store.openSession!.date, exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 60 : 20);
+        isCritical('2026-11-20', g, 1) ? 30 : 10);
+    logSet(store, 'Face_Pull');
+    expect(store.xpToday('Face_Pull'), isCritical(store.openSession!.id, g, 1) ? 30 : 10);
   });
 
   test('fixed data: difficulty numbers, classes, the exercise list', () {
-    expect(difficultyRules.length, difficulties.length);
     expect(gameClasses.map((c) => c.equipment).toSet().length, gameClasses.length);
     final all = exerciseCatalog.all;
     // The common exercises only (D67, D69), with the added bench presses
@@ -590,7 +570,6 @@ void main() {
   test('design data: 6 difficulty modes, 5 areas, one default area per class', () {
     expect(difficulties.map((d) => d.id), ['sofa', 'warmup', 'sweat', 'pain', 'brutal', 'nightmare']);
     expect(difficulties.every((d) => d.name.endsWith('Mode')), isTrue);
-    expect([for (final r in difficultyRules) r.xpMultiplier], [1.0, 1.2, 1.4, 1.6, 1.8, 2.0]);
     expect(areas.length, 5);
     for (final c in gameClasses) {
       expect(areas.where((a) => a.defaultFor == c.id).length, 1, reason: c.id);
@@ -880,7 +859,7 @@ void main() {
     int expected(Session s) => [
           for (final e in s.exercises)
             for (var n = 1; n <= e.sets; n++)
-              xpForSet(setNumber: n, difficulty: _d, score: e.score, loaded: e.loaded, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
+              xpForSet(setNumber: n, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
         ].fold(0, (a, b) => a + b);
     final sat = store.openSession!;
     expect(store.xpEvents.where((e) => e.source == 'sets').single.amount, expected(sat));
@@ -1893,59 +1872,41 @@ void main() {
     expect(store.backupJson(), before);
   });
 
-  testWidgets('3 quick world taps, the 2nd a level-up: 2 sets, the 3rd tap only closes the card', (t) async {
+  testWidgets('3 quick LOG SET taps, the 2nd a level-up: 3 sets, the LEVEL burst takes no tap (D411)', (t) async {
     final (store, _) = await _openApp(t);
     final id = store.pickedCard!;
     _oneSetBeforeLevelUp(store, id);
     final sets = store.setsToday(id);
     final level = levelFor(store.totalXp).level;
     await t.pump();
-    final world = find.byKey(const ValueKey('dialogue-done'));
-    await t.tap(world); // no level-up
+    final log = find.byKey(const ValueKey('dialogue-done'));
+    await t.tap(log); // no level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, level);
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await t.tap(world); // the level-up
-    await t.pump(const Duration(milliseconds: 80)); // the card is in its slam
-    expect(levelFor(store.totalXp).level, greaterThan(level));
-    expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-    await t.tap(world, warnIfMissed: false); // on the card: it only closes it
+    await t.tap(log); // the level-up
     await t.pump(const Duration(milliseconds: 80));
-    expect(store.setsToday(id), sets + 2);
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('tile-session')), findsNothing); // no lifter profile
+    expect(levelFor(store.totalXp).level, greaterThan(level));
+    await t.tap(log);
+    await t.pump(const Duration(milliseconds: 80));
+    expect(store.setsToday(id), sets + 3);
+    await _frames(t, 100);
+    expect(find.byKey(const ValueKey('level-burst')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a tap on the lifter during the level-up card only closes the card', (t) async {
-    final (store, _) = await _openApp(t);
-    final id = store.pickedCard!;
-    final lifter = t.getCenter(find.byKey(const ValueKey('workout-character')));
-    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // the first set: a level-up
-    await t.pump(const Duration(milliseconds: 80));
-    expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-    await t.tapAt(lifter);
-    await t.pump(const Duration(milliseconds: 80));
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('tile-session')), findsNothing); // the profile did not open
-    expect(store.setsToday(id), 1);
-  });
-
-  testWidgets('a level-up shows the freeze-frame card', (t) async {
+  testWidgets('a level-up shows the LEVEL burst, which goes by itself', (t) async {
     final (store, _) = await _openApp(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done'))); // first set: +50 and more
-    await t.pump(const Duration(milliseconds: 600));
+    await _frames(t, 30);
     final level = levelFor(store.totalXp).level;
     expect(level, greaterThan(1));
-    expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('level-burst')), findsOneWidget);
     expect(find.text('LEVEL $level'), findsOneWidget);
-    // A subtitle shows: a joke line, or the new title on a title level (D96).
+    // A line under it: a level-up line, or the new title on a title level (D96).
     final sub = isTitleLevel(level) ? I18n.instance.t('level.newTitle', {'title': levelTitle(level)}) : levelUpLines[level % 5];
     expect(find.text(sub.toUpperCase()), findsOneWidget);
     await _frames(t, 70);
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
+    expect(find.byKey(const ValueKey('level-burst')), findsNothing);
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)
   });
 

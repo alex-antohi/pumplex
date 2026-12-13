@@ -35,7 +35,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 
 const _button = ValueKey('complete-quest');
 const _cancel = ValueKey('cancel-workout');
-const _card = ValueKey('intro-card');
+const _card = ValueKey('level-burst');
 const _backHome = ValueKey('dialogue-back-home');
 
 void main() {

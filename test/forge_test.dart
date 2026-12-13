@@ -16,7 +16,6 @@ import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/forge.dart';
 import 'package:gym_app/game/model.dart';
-import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
@@ -186,7 +185,6 @@ void main() {
     expect(move.score, 2);
     expect(isHardFor(move, 0), isTrue); // Sofa
     expect(isHardFor(move, 1), isFalse); // Warm-up
-    expect(xpRate(difficulty: 5, score: move.score), xpRate(difficulty: 1));
   });
 
   testWidgets('FORGE from CHALK with only a pattern word: PICK A MOVE, the MOVE slot is pink, FORGE IT is off', (

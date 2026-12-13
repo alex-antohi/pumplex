@@ -9,7 +9,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
@@ -93,12 +92,7 @@ int _oldTotal(SharedPreferences prefs, Map<String, dynamic> days) {
       for (var i = 0; i < (e['sets'] as int); i++) {
         final k = n[g] = (n[g] ?? 0) + 1;
         sets++;
-        xp += xpForSet(
-            setNumber: k,
-            difficulty: difficultyIndex(s['difficultyId'] as String),
-            score: e['score'] as int?,
-            loaded: e['loaded'] == true,
-            critical: isCritical(date, g, k));
+        xp += xpForSet(setNumber: k, critical: isCritical(date, g, k));
       }
     }
     if (sets > 0) xp += xpFirstSetOfSession;

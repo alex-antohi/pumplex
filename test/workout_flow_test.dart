@@ -161,12 +161,7 @@ void main() {
     for (final s in sessions) {
       var xp = 0;
       for (var k = 1; k <= 12; k++) {
-        xp += xpForSet(
-            setNumber: k,
-            difficulty: 0,
-            score: s.exercises.single.score,
-            loaded: s.exercises.single.loaded,
-            critical: isCritical(s.id, exerciseCatalog.groupKeyOf(ids[0]), k));
+        xp += xpForSet(setNumber: k, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(ids[0]), k));
       }
       ten.add(xp + xpFirstSetOfSession);
       expect(store.xpOfSession(s), xp + xpFirstSetOfSession);

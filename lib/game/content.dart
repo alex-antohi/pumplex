@@ -54,9 +54,8 @@ GameClass classById(String? id) =>
     gameClasses.firstWhere((c) => c.id == id, orElse: () => gameClasses.first);
 
 /// Difficulty modes, easiest first (docs/moodboard/README.md "Difficulty":
-/// 6 levels, every name is `<WORD> MODE`, proposals). The numbers
-/// (XP multiplier) are in rules.dart,
-/// same order. The gems are a picture of the multiplier, not the number.
+/// 6 levels, every name is `<WORD> MODE`, proposals). A mode shapes
+/// only the plan, never XP (D406, D409). The gems are a picture of the step.
 class Difficulty {
   const Difficulty(this.id);
 
@@ -210,7 +209,7 @@ const facialHairLooks = [
 /// Kicker line of the class-select step (design: marketing working name).
 String get pathsKicker => t('class.kicker');
 
-/// Joke lines for the level-up intro card (one per level, in turn).
+/// The lines of the LEVEL burst when nothing new opens (one per level, in turn).
 List<String> get levelUpLines => [for (var i = 1; i <= 5; i++) t('levelup.$i')];
 
 /// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.

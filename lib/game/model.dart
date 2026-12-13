@@ -274,14 +274,10 @@ class SessionExercise {
   /// weighted exercise; shorter (or empty) for old sets and other moves.
   final List<SetLog> log;
 
-  /// The exercise's difficulty score (D91) when its first set was done: it
-  /// sets the XP tier of these sets, so a later list change never changes
-  /// XP already earned. Null for entries from before D91 (and forged
-  /// moves): the mode's rate, as before.
+  /// The difficulty score and the loaded flag of the exercise when its first
+  /// set was done. Saved, but XP no longer reads them (D406); the smaller
+  /// record drops them (D418).
   final int? score;
-
-  /// A loaded move (D93) when its first set was done: it pays the mode's
-  /// full rate, with no score cap. False for entries saved before D93.
   final bool loaded;
 
   SessionExercise copyWith({int? sets, List<SetLog>? log}) =>

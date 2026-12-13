@@ -61,7 +61,7 @@ class CatalogExercise {
 
   /// The difficulty score (D91): 1 Sofa .. 6 Nightmare, one per mode. It
   /// replaces the 3 database levels in the app. A forged move has 2 (D92).
-  /// Null: not scored: no HARD badge and no XP tier.
+  /// Null: not scored: no HARD badge. No XP effect (D406).
   final int? score;
 
   /// push, pull, static, or null.

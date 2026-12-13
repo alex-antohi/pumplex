@@ -19,33 +19,28 @@ CANCEL (D151) does not break this rule. CANCEL is the user's own choice, and it 
 
 ## 1. XP
 
+Changed on 13 December 2026, built (D406 to D411): one XP rate for every set.
+
 | Source | XP | Idea from |
 |---|---|---|
-| Working set | 10 × XP rate (the difficulty multiplier, capped by the exercise score: D91) | Habitica XP per task |
-| ~~Set above the target~~ | Removed (D52): there are no targets. | |
-| Set 11 and later of one exercise in one session (`xpSetsPerExercise` = 10) | 0 | No farming (Habitica diminishing returns). **Changed by D160:** it was "on one day". Not built yet: the code still counts by the day. |
-| First set of each session (`xpFirstSetOfDay` = 50) | + 50 | Session bonus. **Changed by D160:** it was "First set of the day". Not built yet: the code still counts by the day. |
-| Sets of a cancelled session | Their XP is removed (D151). The level goes down if the XP falls below it. Not built yet. | The user's own CANCEL; nothing else removes XP. |
+| Working set | 10, the same in every mode (D406) | Habitica XP per task |
+| Set 11 and later of one exercise in one workout (`xpSetsPerExercise` = 10) | 0; the burst shows only "+1 SET" (D407) | No farming (Habitica diminishing returns). |
+| First set of each workout (`xpFirstSetOfSession` = 50) | + 50 | Session bonus (D160). |
+| Removed, undone or discarded sets | Their XP goes: the total is a fresh count of the sets that are left (D428) | |
 | Critical set | 8% chance, × 3 XP. The burst shows "CRITICAL!" and the XP (D94, D95). | Habitica crits |
-| Loaded move (barbell, dumbbell, kettlebell, cable, machine, Smith machine, EZ bar) | The full mode rate, no score cap (D93). | |
-| Bounty done | + 100 to + 300 | Gloomhaven battle goals |
+| Bounty done | + 100 to + 300 (not built) | Gloomhaven battle goals |
 | Old session (beta) | 150 each | Legacy conversion |
 | ~~Weekly streak~~ | Removed (D34). The old streak XP stays as saved `streak` XP events. | Habitica streak bonus |
 | ~~Achievement~~ | Removed (D35). The old achievement XP stays as saved `achievement` XP events. | Habitica achievements |
 | Old workout | Sessions from before D50 keep their XP (old target rules) as a saved `workout` XP event (D54). | |
 
-**Difficulty multiplier:** 1.0 at the lowest difficulty, rising in even steps to 2.0 at the highest.
-
-**Six XP tiers (D91):** the maximum rate per exercise score. Score 1: 1.0, score 2: 1.2, score 3: 1.4, score 4: 1.6, score 5: 1.8, score 6: 2.0. The score is saved with the day's sets, so a later change of the list never changes XP already earned.
+The mode shapes only the plan (D409). The mode rate, the score cap (D91) and the loaded rule (D93) are removed.
 
 **Order of calculation for one set:**
 
-1. Base = 10 × XP rate. The rate is the lower of the mode's multiplier and the multiplier of mode n, where n is the exercise's difficulty score 1-6 (D71, D77, D91). A set saved before D91 has no score and keeps the mode's multiplier. A loaded move uses the mode's multiplier with no score cap (D93). The day's entry saves `loaded` with its first set.
-2. If the set number (for this exercise, in this session; D160, it was "on this day") is above 10: 0. There are no targets (D52).
+1. If the set number (for this exercise, in this workout) is above 10: 0.
+2. Base = 10.
 3. Critical roll (8%): × 3.
-4. Round to a whole number.
-
-There is no streak step (D34).
 
 The roll for a critical set must be repeatable (use a seed from the date, the exercise and the set number), so recalculating XP gives the same total.
 
