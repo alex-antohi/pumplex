@@ -97,7 +97,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
     await _frames(t, 20);
@@ -110,7 +110,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('editor-tab-1'))).height, greaterThanOrEqualTo(48));
@@ -131,7 +131,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 20);

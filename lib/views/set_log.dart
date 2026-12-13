@@ -1,26 +1,27 @@
-// MINIMAL weight and reps (D84, D85, docs/moodboard/today-logging/
-// MINIMAL.md). On a weighted move, a small strip on the exercise card shows
-// from the start: before the first set it sets the coming set (SET 1),
-// after a set it fixes the set just done. Doing nothing is fine: the values
-// carry over from the set before (muted until touched).
+// MINIMAL weight and reps (D84, D85). The controls of the card's open set
+// row (D277): before DONE they set the coming set, on a done row picked
+// they fix that set. Doing nothing is fine: the values carry over from the
+// set before (muted until touched).
 //
-// - The header names the set the strip edits (no other text, D85).
-// - Steppers: a tap steps 2.5 kg or 1 rep; a hold repeats by 5 (kg and
-//   reps, D85). A tap on a number opens the arcade keypad (digits only).
-// - The trail: today's sets as pips (weight×reps); a tap edits that set,
-//   a tap on the last goes back to the newest.
+// - Weight: two dials (D237, weight_dials.dart); reps: a slider (D236). A
+//   tap on a number opens the arcade keypad (digits only, D101).
+// - A bodyweight move has only the slider ([hasWeight]).
 // Log only: weight and reps never change XP.
 
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../game/exercises.dart';
 import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart' show LifeFx;
+import 'reps_slider.dart';
+import 'weight_dials.dart';
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -32,154 +33,132 @@ double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 /// One set in the trail: 22×10, —×8.
 String pipText(SetLog l) => l.kg == 0 ? '×${l.reps ?? '—'}' : '${kgText(l.kg)}×${l.reps ?? '—'}';
 
-/// The strip for exercise [id]. Hidden (empty) before its first set today
-/// and on moves that are not weighted.
+/// Whether exercise [id] has a weight on its card: every weighted move but a
+/// bodyweight one (D277). A Weighted variation, and a move done with a weight
+/// today or last time, keep theirs.
+bool hasWeight(LogStore store, String id) {
+  if (!store.isWeighted(id)) return false;
+  if (store.isLoadedMove(id) || exerciseCatalog.byId[id]?.equipment != 'body only') return true;
+  if (id.toLowerCase().contains('weighted')) return true;
+  return [...store.setLogs(id), ...?store.lastDaySets(id)?.log].any((l) => (l.kg ?? 0) > 0);
+}
+
+/// Last time's set [k] (0 = the first) of the move of [id]: set k of its
+/// last day, or that day's last set when it had fewer (D237); null: none.
+SetLog? lastSetOf(LogStore store, String id, int k) {
+  final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
+  return log.isEmpty ? null : log[k.clamp(0, log.length - 1)];
+}
+
+/// The open set row of exercise [id]: [leading] (its number), the weight
+/// dials and the reps slider, and [footer] under them. It sets the coming set (the next DONE logs it,
+/// D236), or the done set [editing] (0 = the first) picked on the card's set
+/// rows (D235). Empty on cardio.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id});
+  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading, this.footer});
 
   final LogStore store;
   final String id;
+  final int? editing;
+  final Widget? leading;
+
+  /// The history line (D277), under the controls, inside the frame.
+  final Widget? footer;
+
+  /// The done set the strip edits for [editing] when there are [sets] sets
+  /// today; null: the coming set.
+  static int? editedSet(int sets, int? editing) => editing == null || sets == 0 ? null : editing.clamp(0, sets - 1);
 
   @override
   State<LogStrip> createState() => _LogStripState();
 }
 
-class _LogStripState extends State<LogStrip> {
-  /// The set the strip edits (0 = the first); null: the newest.
-  int? _editing;
-  int _lastCount = 0;
+/// The height of the strip's row (dials and slider): 94 dp with the frame
+/// (ticket 09), without the history line under it.
+const stripRowHeight = 88.0;
 
+class _LogStripState extends State<LogStrip> {
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
     final p = Pal.of(context);
     final logs = store.setLogs(widget.id);
     if (!store.isWeighted(widget.id)) return const SizedBox.shrink();
-    // Before the first set: the coming set (D85).
-    final coming = logs.isEmpty;
-    // A new set (or an undo): back to the newest.
-    if (logs.length != _lastCount) {
-      _lastCount = logs.length;
-      _editing = null;
-    }
-    final at = coming ? 0 : (_editing ?? logs.length - 1).clamp(0, logs.length - 1);
+    // The coming set (D85, D236), else the done set picked on the rows.
+    final picked = LogStrip.editedSet(logs.length, widget.editing);
+    final coming = picked == null;
+    final at = picked ?? logs.length;
     final l = coming ? store.nextSetLog(widget.id) : logs[at];
+    // Last time's reps for this set (the slider's ghost mark): set k of the
+    // last day, else its last set.
+    final lastLog = store.lastDaySets(widget.id)?.log.where((x) => x.reps != null).toList();
+    final ghost = lastLog == null || lastLog.isEmpty ? null : lastLog[min(at, lastLog.length - 1)].reps;
+    final lastKg = lastSetOf(store, widget.id, at)?.kg;
     void save({double? kg, int? reps}) => coming
         ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
         : store.setSetLog(widget.id, at, kg: kg, reps: reps);
     void setKg(double v) => save(kg: (v.clamp(0, 999) * 2).round() / 2);
     void setReps(int v) => save(reps: v.clamp(0, 999));
-    // The value now (a held stepper repeats from the newest value).
-    SetLog now() {
-      if (store.setLogs(widget.id).isEmpty) return store.nextSetLog(widget.id);
-      final all = store.setLogs(widget.id);
-      return at < all.length ? all[at] : const SetLog();
-    }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 4, 18, 6),
-      child: Container(
-        key: const ValueKey('log-strip'),
-        // The stepper tap boxes are 48 x 44 dp around the 34 dp buttons. The
-        // boxes take the place of the old padding and gaps, so the strip is
-        // exactly as high as with 34 dp boxes: a higher strip cuts the chip
-        // rows above it on a 360 x 790 dp phone.
-        padding: const EdgeInsets.fromLTRB(3, 0, 3, 0),
-        decoration: BoxDecoration(
-          color: p.panel,
-          border: Border.all(color: p.ink, width: 3),
-          boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // SET n, then the trail of the sets done (D107): in one line, so the
-            // strip has one height with and without sets and the chips above
-            // it keep their room.
-            Padding(
-              padding: const EdgeInsets.only(top: 6, left: 7, right: 7),
-              child: Row(
-                children: [
-                  Text(t('log.set', {'n': at + 1}), key: const ValueKey('log-set'), style: display(15, p.ink)),
-                  const SizedBox(width: 10),
-                  if (logs.isNotEmpty)
-                    Expanded(
-                      child: SingleChildScrollView(
-                        key: const ValueKey('log-trail'),
-                        scrollDirection: Axis.horizontal,
-                        reverse: true,
-                        child: Row(
-                          spacing: 5,
-                          children: [
-                            for (final (i, s) in logs.indexed)
-                              Pressable(
-                                shift: 2, haptic: false,
-                                key: ValueKey('log-pip-$i'),
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  setState(() => _editing = i == logs.length - 1 ? null : i);
-                                },
-                                child: Container(
-                                  // As high as the SET n label (15 dp), so the pips do not make
-                                  // the strip higher: 10 dp text, 0.5 dp gaps, 2 dp borders.
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0.5),
-                                  decoration: BoxDecoration(
-                                    color: i == at ? p.lime : p.panel,
-                                    border: Border.all(color: p.ink, width: 2),
-                                  ),
-                                  // On the lime fill: night ink ([Pal.on]), in both themes.
-                                  child: Text(
-                                    '${i + 1} · ${pipText(s)}',
-                                    key: ValueKey('log-pip-text-$i'),
-                                    style: mono(
-                                      10,
-                                      s.kgTyped || s.repsTyped
-                                          ? (i == at ? p.on : p.ink)
-                                          : (i == at ? p.onSoft : p.inkSoft),
-                                    ).copyWith(height: 1),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Row(
+    final slider = SizedBox(
+      width: repsSliderWidth,
+      child: RepsSlider(
+        value: l.reps,
+        ghost: ghost,
+        typed: l.repsTyped,
+        onChanged: setReps,
+        onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
+          final v = int.tryParse(s);
+          if (v != null) setReps(v);
+        }),
+      ),
+    );
+    final weight = hasWeight(store, widget.id);
+    return Container(
+      key: const ValueKey('log-strip'),
+      decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.pink, width: 3)),
+      // Ticket 09 (D241): the 10 kg dial (84 dp box), the total, the 2.5 kg
+      // dial (84 dp box), 8 dp, the reps slider (52 dp). 88 dp high.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The dials' boxes are 84 dp round their 76 dp faces.
+          Container(
+            height: stripRowHeight,
+            padding: const EdgeInsets.only(right: 3),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: _Stepper(
-                    id: 'kg',
-                    value: kgText(l.kg),
-                    unit: t('log.kg'),
-                    typed: l.kgTyped,
-                    onStep: (d, hold) => setKg((now().kg ?? 0) + d * (hold ? 5 : 2.5)),
-                    onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
-                      final v = parseKg(s);
-                      if (v != null) setKg(v);
-                    }),
-                  ),
-                ),
-                Expanded(
-                  child: _Stepper(
-                    id: 'reps',
-                    value: '${l.reps ?? '—'}',
-                    unit: t('log.reps'),
-                    typed: l.repsTyped,
-                    onStep: (d, hold) => setReps((now().reps ?? 0) + d * (hold ? 5 : 1)),
-                    onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
-                      final v = int.tryParse(s);
-                      if (v != null) setReps(v);
-                    }),
-                  ),
-                ),
+                ?widget.leading,
+                if (weight)
+                  Expanded(
+                    child: WeightDials(
+                      kg: l.kg,
+                      typed: l.kgTyped,
+                      unit: t('log.kg'),
+                      last: t('log.last', {'kg': kgText(lastKg)}),
+                      lastKg: lastKg,
+                      // In memory per notch; a done set is saved when the drag ends.
+                      onSet: (v) => coming ? store.setNextSetLog(widget.id, kg: v) : store.setSetLog(widget.id, at, kg: v, persist: false),
+                      onEnd: coming ? null : store.saveOpenSession,
+                      onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
+                        final v = parseKg(s);
+                        if (v != null) setKg(v);
+                      }),
+                    ),
+                  )
+                else
+                  const Spacer(), // bodyweight: the slider alone, in the middle
+                const SizedBox(width: 8),
+                // The reps slider (D236, ticket 05).
+                slider,
+                if (!weight) const Spacer(),
               ],
             ),
-          ],
-        ),
+          ),
+          ?widget.footer,
+        ],
       ),
     );
   }
@@ -198,133 +177,6 @@ class _LogStripState extends State<LogStrip> {
       builder: (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
     );
     if (s != null && s.isNotEmpty) done(s);
-  }
-}
-
-/// Value unit on top, [−] [+] below it (D196). A hold on a button repeats it, by 5 (D85). The value is muted
-/// while it is carried, in full ink once typed.
-class _Stepper extends StatelessWidget {
-  const _Stepper({
-    required this.id,
-    required this.value,
-    required this.unit,
-    required this.typed,
-    required this.onStep,
-    required this.onType,
-  });
-
-  final String id, value, unit;
-  final bool typed;
-
-  /// A step of [sign] (−1 or +1); [hold]: the repeat of a hold.
-  final void Function(int sign, bool hold) onStep;
-  final VoidCallback onType;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    // D196: the number and unit on top, the steppers below it, so a thumb on
-    // a button does not cover the number.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Pressable(
-          shift: 2, haptic: false,
-          key: ValueKey('log-$id-value'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onType,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(value, style: display(24, typed ? p.ink : p.inkSoft)),
-                  const SizedBox(width: 3),
-                  Text(unit, style: mono(10, typed ? p.ink : p.inkSoft)),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _RepeatButton(id: 'log-$id-minus', label: '−', onStep: (hold) => onStep(-1, hold)),
-            const SizedBox(width: 12),
-            _RepeatButton(id: 'log-$id-plus', label: '+', onStep: (hold) => onStep(1, hold)),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// A stepper button: a tap steps once; a hold repeats (onStep(true)).
-class _RepeatButton extends StatefulWidget {
-  const _RepeatButton({required this.id, required this.label, required this.onStep});
-
-  final String id, label;
-  final ValueChanged<bool> onStep;
-
-  @override
-  State<_RepeatButton> createState() => _RepeatButtonState();
-}
-
-class _RepeatButtonState extends State<_RepeatButton> {
-  Timer? _timer;
-
-  void _stop() {
-    _timer?.cancel();
-    _timer = null;
-  }
-
-  @override
-  void dispose() {
-    _stop();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return GestureDetector(
-      key: ValueKey(widget.id),
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        HapticFeedback.selectionClick();
-        widget.onStep(false);
-      },
-      onLongPressStart: (_) {
-        HapticFeedback.mediumImpact();
-        widget.onStep(true);
-        _timer = Timer.periodic(const Duration(milliseconds: 160), (_) => widget.onStep(true));
-      },
-      onLongPressEnd: (_) => _stop(),
-      onLongPressCancel: _stop,
-      // The tap box is 48 x 44 dp; the visible button stays 34 dp.
-      child: SizedBox(
-        width: 48,
-        height: 44,
-        child: Center(
-          child: Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: p.sky,
-              border: Border.all(color: p.ink, width: 2),
-              boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))],
-            ),
-            child: Text(widget.label, style: display(20, p.on)),
-          ),
-        ),
-      ),
-    );
   }
 }
 

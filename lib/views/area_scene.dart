@@ -78,9 +78,9 @@ Rect sceneLifterRect(AreaArt art, Rect scene, num scale) {
   return Rect.fromLTWH(scene.left + art.lifterPos.dx * scale, feet - h * 1.15, w, h * 1.15);
 }
 
-/// The set tap zone in art px (docs/tickets/set-logging/01): the object's
-/// hit box plus [pad] on each side, inside the scene, and never left of the
-/// lifter's right edge (a tap on the lifter opens the profile, D59).
+/// The object's spot in art px (once the set tap zone, docs/tickets/set-logging/01;
+/// no tap since D229): the object's hit box plus [pad] on each side, inside
+/// the scene, and never left of the lifter's right edge.
 Rect hitZone(AreaArt a, {double pad = 12}) {
   final r = a.hitBox.inflate(pad);
   final left = max(r.left, a.lifterPos.dx + 52);
@@ -142,9 +142,7 @@ class AreaScene extends StatefulWidget {
     this.burstText,
     this.burstMuted = false,
     this.burstColor,
-    this.onHit,
-    this.onUndo,
-    this.hitLabel = '',
+    this.live = false,
     this.ink,
     this.loops = false,
   });
@@ -174,9 +172,10 @@ class AreaScene extends StatefulWidget {
   /// first set of the day have their own colour (D94, D95).
   final Color? burstColor;
 
-  /// Null = a still picture (setup cards).
-  final VoidCallback? onHit, onUndo;
-  final String hitLabel;
+  /// A live scene (the workout): loops, critters and the keyed object
+  /// spot. False: a still picture (setup cards). The object no longer logs
+  /// or takes back a set: the dialogue bar does (D229).
+  final bool live;
 
   /// The mark colour of the first lap (D110); null: the area's own look.
   final Color? ink;
@@ -195,9 +194,6 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
 
   /// The −1 SET sign of an undo: on while this runs.
   late final _u = AnimationController(vsync: this, duration: const Duration(milliseconds: undoTextMs));
-
-  /// A finger is down on the object: it sinks 1 art px (ticket 02).
-  bool _down = false;
 
   @override
   void didUpdateWidget(AreaScene old) {
@@ -311,7 +307,7 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
         final textRise = textOn ? min(6, ms ~/ 100) : 0;
         final object = Transform.translate(
           key: const ValueKey('world-object-sprite'),
-          offset: Offset(objDx * s, _down ? s : 0),
+          offset: Offset(objDx * s, 0),
           child: Transform.rotate(
             angle: objRot,
             child: Transform.scale(
@@ -343,8 +339,8 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
                   _img(a.floor, a.floorPos, Size(sceneSize.width, sceneSize.height - a.floorPos.dy)),
                   _img(a.shadow, a.shadowPos, Size(46, 5)),
                   // Loops and critters: only on a live scene, never on a still picture.
-                  if (widget.onHit != null || widget.loops) SceneLoopsLayer(key: ValueKey('loops-layer-${a.id}'), areaId: a.id, scale: s),
-                  if (widget.onHit != null) AmbientLayer(key: ValueKey('life-layer-${a.id}'), areaId: a.id, scale: s),
+                  if (widget.live || widget.loops) SceneLoopsLayer(key: ValueKey('loops-layer-${a.id}'), areaId: a.id, scale: s),
+                  if (widget.live) AmbientLayer(key: ValueKey('life-layer-${a.id}'), areaId: a.id, scale: s),
                   if (!a.marksOverObject) ...marks,
                   Positioned(left: a.objectPos.dx * s, top: a.objectPos.dy * s, child: object),
                   if (a.ledRect != null)
@@ -404,8 +400,8 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
                         ),
                       ),
                     ),
-                  // The object: tap = one working set, hold = take one back.
-                  if (widget.onHit != null) _hitArea(),
+                  // The object's spot (no tap, no hold: D229).
+                  if (widget.live) _objectSpot(),
                 ],
               ),
             ),
@@ -446,9 +442,10 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
     );
   }
 
-  Widget _hitArea() {
+  /// The spot round the object, keyed `world-object`. It takes no taps:
+  /// a set is logged with DONE in the dialogue bar (D229).
+  Widget _objectSpot() {
     final s = widget.scale.toDouble();
-    // The zone round the object (ticket 01), at least 48 px (D100 asks for 44).
     final r = hitZone(widget.art);
     final w = max(48.0, r.width * s), h = max(48.0, r.height * s);
     return Positioned(
@@ -456,23 +453,7 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
       top: r.center.dy * s - h / 2,
       width: w,
       height: h,
-      child: Semantics(
-        button: true,
-        label: widget.hitLabel,
-        // The Listener answers at once on the finger down (the tap
-        // recognizer waits for the hold to lose first).
-        child: Listener(
-          onPointerDown: (_) => setState(() => _down = true),
-          onPointerUp: (_) => setState(() => _down = false),
-          onPointerCancel: (_) => setState(() => _down = false),
-          child: GestureDetector(
-            key: const ValueKey('world-object'),
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onHit,
-            onLongPress: widget.onUndo,
-          ),
-        ),
-      ),
+      child: const IgnorePointer(child: SizedBox.expand(key: ValueKey('world-object'))),
     );
   }
 }

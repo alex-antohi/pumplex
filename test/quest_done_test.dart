@@ -1,10 +1,11 @@
 // FINISH and CANCEL (D151): the FINISH and EXIT signs (D163), the confirm, the card, the
-// KEEP / SAVE AS sheet; no WORKOUT DONE tag (D156).
+// KEEP / SAVE AS sheet, the results state (D281); no WORKOUT DONE tag (D156).
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +16,8 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
+import 'package:gym_app/views/profile.dart';
+import 'package:gym_app/views/set_log.dart' show hasWeight;
 import 'package:gym_app/store.dart';
 
 const _profile = Profile(
@@ -33,6 +36,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 const _button = ValueKey('complete-quest');
 const _cancel = ValueKey('cancel-workout');
 const _card = ValueKey('intro-card');
+const _backHome = ValueKey('dialogue-back-home');
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -115,7 +119,7 @@ void main() {
     await _frames(t, 4);
   }
 
-  testWidgets('FINISH and CANCEL show at 0 sets, also on ADD EXERCISE; FINISH asks first; card, SAVE AS, then HOME with no tag', (t) async {
+  testWidgets('FINISH and CANCEL show at 0 sets, also on ADD EXERCISE; FINISH asks first; SAVE AS, results, then HOME with no tag', (t) async {
     phone(t);
     final (s, _) = await fresh();
     s.acceptSideQuest();
@@ -127,7 +131,7 @@ void main() {
     expect(find.text('EXIT'), findsOneWidget); // the EXIT sign is CANCEL (D163)
     // The ADD EXERCISE card (the last one) has both too.
     final ids = s.todayIds;
-    await t.tap(find.byKey(ValueKey('today-dot-${ids.length - 1}')));
+    s.selectExercise(ids.last); // no dots in a workout (D277)
     await _frames(t);
     await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0));
     await _frames(t);
@@ -147,28 +151,32 @@ void main() {
     await confirm(t, 'finish', yes: false);
     expect(s.started, isTrue);
     expect(find.byKey(_card), findsNothing);
-    // Yes: the card.
+    // Yes: no card; the sheet first (D281).
     await t.tap(find.byKey(_button));
     await _frames(t, 4);
     await confirm(t, 'finish');
-    expect(find.byKey(_card), findsOneWidget);
-    expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
-    await t.tap(find.byKey(_card));
-    await _frames(t);
+    expect(find.byKey(_card), findsNothing);
+    expect(find.byKey(_backHome), findsNothing);
     // No quest day: SAVE AS.
     expect(find.text('SAVE AS A PLAN DAY?'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('quest-save')));
     await _frames(t);
     expect(s.plan?.days.length, 1);
     expect(find.text('SAVE AS A PLAN DAY?'), findsNothing);
-    // HOME, NOT STARTED: no tag, no FINISH, no CANCEL; START WORKOUT again.
+    // The results state, then BACK HOME.
     expect(s.started, isFalse);
+    expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsNothing);
+    expect(find.byKey(_button), findsNothing);
+    await t.tap(find.byKey(_backHome));
+    await _frames(t);
+    // HOME, NOT STARTED: no tag, no FINISH, no CANCEL; START WORKOUT again.
     expect(s.history.single.totalSets, ids.length);
     expect(find.byKey(const ValueKey('quest-done-tag')), findsNothing);
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);
     expect(s.questToday, isNull);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
   });
 
   testWidgets('FINISH with no set: nothing is saved, no card, HOME shows (Q35)', (t) async {
@@ -227,7 +235,7 @@ void main() {
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     expect(s.started, isFalse);
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await t.tap(find.byKey(const ValueKey('dialogue-start')));
     await _frames(t);
     expect(s.started, isTrue);
     expect(s.todayIds, ids);
@@ -240,7 +248,7 @@ void main() {
     expect(s.started, isFalse);
     expect(s.pickedMoves, ids);
     expect(find.text('FREE WORKOUT'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
   });
 
@@ -257,11 +265,11 @@ void main() {
     await t.tap(find.byKey(_button));
     await _frames(t, 4);
     await confirm(t, 'finish');
-    await t.tap(find.byKey(_card));
     await _frames(t);
     expect(find.text('KEEP CHANGES FOR NEXT TIME?'), findsNothing);
     expect(find.text('SAVE AS A PLAN DAY?'), findsNothing);
     expect(s.started, isFalse);
+    expect(find.byKey(_backHome), findsOneWidget);
   });
 
   testWidgets('KEEP sheet when changed; KEEP saves the list', (t) async {
@@ -278,16 +286,169 @@ void main() {
     await t.tap(find.byKey(_button));
     await _frames(t, 4);
     await confirm(t, 'finish');
-    await t.tap(find.byKey(_card));
     await _frames(t);
     expect(find.text('KEEP CHANGES FOR NEXT TIME?'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('quest-keep')));
     await _frames(t);
     expect(s.plan!.dayById(day.id)!.exercises, contains(other));
-    // Then the workout ends: a past session, HOME.
+    // Then the workout ends: a past session, its results.
+    expect(find.byKey(_backHome), findsOneWidget);
     expect(s.todayIds, isEmpty);
     expect(s.started, isFalse);
     expect(s.allSets(other), 1);
+  });
+
+  String bubble(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('coach-line'))).data!;
+
+  Future<void> finish(WidgetTester t) async {
+    await t.tap(find.byKey(_button));
+    await _frames(t, 4);
+    await confirm(t, 'finish');
+    await _frames(t);
+  }
+
+  /// A plan day done once with 2 sets at 60 kg, then started again: the
+  /// first move has a heavier set, one set more in all.
+  Future<(LogStore, String)> secondRound() async {
+    final (s, _) = await fresh();
+    s.setPlan(Plan(starterCycle('paladin', 3)));
+    final day = s.plan!.days.first;
+    s.acceptQuest(day.id);
+    final id = s.todayIds.firstWhere((id) => hasWeight(s, id));
+    void log(double kg) {
+      s.setNextSetLog(id, kg: kg, reps: 5);
+      s.addSet(id);
+    }
+
+    log(60);
+    log(60);
+    s.finishWorkout();
+    // The next plan day round: back to this one.
+    s.acceptQuest(day.id);
+    log(62.5);
+    log(50);
+    log(50);
+    return (s, id);
+  }
+
+  testWidgets('results: sets against last time, the new best, the next day (D281, D282)', (t) async {
+    phone(t);
+    final (s, id) = await secondRound();
+    final name = displayName(exerciseCatalog.byId[id]!);
+    await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    await finish(t);
+    final day = planDayLabel(s.plan!.days.first, s.plan).toUpperCase();
+    final next = planDayLabel(s.nextPlanDay!, s.plan).toUpperCase();
+    expect(bubble(t), '$day: 3 sets, 1 more than last time.\nNew best on $name: 62.5 kg.\nNext up: $next.');
+    expect(find.text('3 SETS · 1 MOVE · +${sessionXp(s, s.history.first)} XP'), findsOneWidget);
+    expect(find.text('BACK HOME'), findsOneWidget);
+    expect(find.text('SEE SESSION'), findsOneWidget);
+    await t.tap(find.byKey(_backHome));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(_backHome), findsNothing);
+    expect(find.byKey(const ValueKey('result-title')), findsNothing);
+  });
+
+  testWidgets('results: SEE SESSION opens this session in the profile; back goes to HOME', (t) async {
+    phone(t);
+    final (s, _) = await secondRound();
+    await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    await finish(t);
+    await t.tap(find.byKey(const ValueKey('dialogue-see-session')));
+    await _frames(t);
+    final detail = t.widget<SessionDetail>(find.byType(SessionDetail));
+    expect(detail.session.id, s.history.first.id);
+    for (var i = 0; i < 3; i++) {
+      await t.binding.handlePopRoute();
+      await _frames(t);
+    }
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(_backHome), findsNothing);
+  });
+
+  testWidgets('results: the phone back button goes to HOME', (t) async {
+    phone(t);
+    final (s, _) = await secondRound();
+    await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    await finish(t);
+    await t.binding.handlePopRoute();
+    await _frames(t);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(_backHome), findsNothing);
+  });
+
+  testWidgets('results after SAVE AS still compare with last time', (t) async {
+    phone(t);
+    final (s, _) = await fresh();
+    final id = exerciseCatalog.byId.keys.first;
+    startWorkout(s, [id]);
+    s.addSet(id);
+    s.finishWorkout();
+    s.startLast();
+    s.addSet(id);
+    s.addSet(id);
+    await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    await finish(t);
+    await t.tap(find.byKey(const ValueKey('quest-save')));
+    await _frames(t);
+    expect(bubble(t), contains('1 more than last time.'));
+  });
+
+  testWidgets('results fit with many new bests at 360 x 780, font scale 1.6, Romanian', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    I18n.instance.setLanguage('ro');
+    addTearDown(() => I18n.instance.setLanguage('en'));
+    final (s, _) = await fresh();
+    final ids = exerciseCatalog.byId.values.where((m) => m.equipment == 'barbell').take(8).map((m) => m.id).toList();
+    void round(double kg) {
+      startWorkout(s, ids);
+      for (final id in ids) {
+        s.setNextSetLog(id, kg: kg, reps: 5);
+        s.addSet(id);
+      }
+    }
+
+    round(50);
+    s.finishWorkout();
+    round(60);
+    await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    await finish(t);
+    await t.tap(find.byKey(const ValueKey('quest-nope')));
+    await _frames(t);
+    expect(t.takeException(), isNull);
+    expect('Record nou la'.allMatches(bubble(t)).length, 8);
+    expect(t.renderObject<RenderParagraph>(find.byKey(const ValueKey('coach-line'))).didExceedMaxLines, isFalse);
+    final box = t.getRect(find.byKey(const ValueKey('coach-bubble')));
+    expect(box.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('exercise-part'))).top));
+  });
+
+  testWidgets('results fit at 360 x 780, font scale 1.6, Romanian', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearAllTestValues);
+    I18n.instance.setLanguage('ro');
+    addTearDown(() => I18n.instance.setLanguage('en'));
+    final (s, _) = await secondRound();
+    await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    await finish(t);
+    expect(t.takeException(), isNull);
+    expect(find.text('ÎNAPOI ACASĂ'), findsOneWidget);
+    expect(bubble(t), contains('Record nou la'));
+    final box = t.getRect(find.byKey(const ValueKey('coach-bubble')));
+    expect(box.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('exercise-part'))).top));
   });
 
   testWidgets('fits at 360 dp, font scale 1.6, Romanian', (t) async {

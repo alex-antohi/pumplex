@@ -6,7 +6,7 @@
 //
 // One timer per scene, one painter in a RepaintBoundary, no rebuild of any
 // other widget. Nothing runs when [LifeFx.on] is false (tests, animations
-// off). Still cards (no onHit) do not use the layer.
+// off). Still cards (not live) do not use the layer.
 
 import 'dart:async';
 import 'dart:math';

@@ -998,9 +998,10 @@ Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {
 
 /// The one dialog that asks before a delete: [title], an optional [detail]
 /// line, KEEP ([keep]) on sky and the delete ([yes]) on pink. The keys are
-/// '[keyPrefix]-dialog', '-cancel' and '-confirm'. True: delete.
+/// '[keyPrefix]-dialog', '-cancel' and '-confirm'. [yesIcon] is a [PxIcon]
+/// before [yes]. True: delete.
 Future<bool> confirmRemove(BuildContext context,
-    {required String title, String? detail, required String yes, required String keep, String keyPrefix = 'confirm'}) async {
+    {required String title, String? detail, required String yes, String? yesIcon, required String keep, String keyPrefix = 'confirm'}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) {
@@ -1039,7 +1040,16 @@ Future<bool> confirmRemove(BuildContext context,
                       small: true,
                       color: p.pink,
                       onTap: () => Navigator.pop(context, true),
-                      child: Text(yes),
+                      child: yesIcon == null
+                          ? Text(yes)
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft, // as [keep]
+                              child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                                PxIcon(yesIcon, size: 18, color: p.on),
+                                Text(yes),
+                              ]),
+                            ),
                     ),
                   ),
                 ],
@@ -1112,4 +1122,32 @@ class IconTapButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A dashed border (the "+ TYPE" tiles, the planned set rows).
+class DashedBorder extends CustomPainter {
+  DashedBorder(this.color, {this.width = 2.5});
+
+  final Color color;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const dash = 6.0, gap = 4.0;
+    final w = width;
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      final e = x + dash < size.width ? x + dash : size.width;
+      canvas.drawRect(Rect.fromLTRB(x, 0, e, w), paint);
+      canvas.drawRect(Rect.fromLTRB(x, size.height - w, e, size.height), paint);
+    }
+    for (var y = 0.0; y < size.height; y += dash + gap) {
+      final e = y + dash < size.height ? y + dash : size.height;
+      canvas.drawRect(Rect.fromLTRB(0, y, w, e), paint);
+      canvas.drawRect(Rect.fromLTRB(size.width - w, y, size.width, e), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedBorder old) => old.color != color || old.width != width;
 }

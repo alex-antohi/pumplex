@@ -21,6 +21,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_log.dart';
+import 'package:gym_app/views/set_rows.dart';
 import 'package:gym_app/views/setup.dart';
 import 'package:gym_app/views/sprite.dart';
 
@@ -121,35 +122,32 @@ void main() {
     expect(d.isLight, isFalse);
   });
 
-  testWidgets('trail: the selected pip is night ink on lime (it was near-white in the dark theme)', (t) async {
+  testWidgets('set rows (D235): a done row is night ink on lime (softer when carried), a ghost row soft ink on the panel, readable in both themes', (t) async {
     final store = await _store(setUp: true);
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
     addCard(store, id);
     store.setNextSetLog(id, kg: 60, reps: 8);
-    for (var i = 0; i < 3; i++) {
-      logSet(store, id);
-    }
-    store.setSetLog(id, 1, kg: 62.5, reps: 6);
+    logSet(store, id);
+    logSet(store, id); // carried, not typed
     for (final theme in [Brightness.dark, Brightness.light]) {
-      await t.pumpWidget(MaterialApp(theme: pumplexTheme(theme), home: Scaffold(body: LogStrip(store: store, id: id))));
+      await t.pumpWidget(MaterialApp(
+        theme: pumplexTheme(theme),
+        home: Scaffold(body: SizedBox(height: 120, child: SetLadder(rows: setRowsOf(store, id)))),
+      ));
       await t.pump(const Duration(seconds: 1)); // the theme change animates
       final p = theme == Brightness.dark ? Pal.dark : Pal.light;
-      Color pipText(int i) => t.widget<Text>(find.byKey(ValueKey('log-pip-text-$i'))).style!.color!;
-      // The newest set is selected; its values are carried (not typed): the
-      // softer night ink, still readable on lime.
-      expect(pipText(2), p.onSoft, reason: '$theme');
+      Color ink(int i) => t.widget<Text>(find.byKey(ValueKey('set-row-kg-$i'))).style!.color!;
+      expect(ink(0), p.on, reason: '$theme: done, typed');
+      expect(contrastRatio(p.on, p.lime), greaterThanOrEqualTo(4.5));
+      expect(ink(1), p.onSoft, reason: '$theme: done, carried (D84)');
       expect(contrastRatio(Color.alphaBlend(p.onSoft, p.lime), p.lime), greaterThanOrEqualTo(4.5));
-      // Set 2 was typed: night ink.
-      await t.tap(find.byKey(const ValueKey('log-pip-1')));
-      await t.pump();
-      expect(pipText(1), p.on, reason: '$theme');
-      expect(pipText(2), p.inkSoft, reason: '$theme: not selected, on the panel');
-      await t.tap(find.byKey(const ValueKey('log-pip-2')));
-      await t.pump();
+      expect(ink(2), p.inkSoft, reason: '$theme: ghost');
+      final bg = p.bg; // a ghost row has no fill (D277)
+      expect(contrastRatio(Color.alphaBlend(p.inkSoft, bg), bg), greaterThanOrEqualTo(4.5), reason: '$theme');
     }
   });
 
-  testWidgets('Romanian: the weight strip and the trail use the decimal comma; the keypad takes it', (t) async {
+  testWidgets('Romanian: the weight strip and the set rows use the decimal comma; the keypad takes it', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     _phone(t, 1);
     final store = await _store(setUp: true);
@@ -160,7 +158,7 @@ void main() {
     await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: id))));
     await t.pump();
     expect(find.text('62,5'), findsOneWidget);
-    expect(find.text('1 · 62,5×6'), findsOneWidget);
+    expect(rowKgText(store.setLogs(id).single), '62,5'); // the set row (D235)
     await t.tap(find.byKey(const ValueKey('log-kg-value')));
     await _frames(t, 10);
     expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '62,5');
@@ -173,7 +171,7 @@ void main() {
     expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '70,5');
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
-    expect(store.setLogs(id).single.kg, 70.5);
+    expect(store.nextSetLog(id).kg, 70.5); // the strip sets the coming set (D236)
     expect(parseKg('22.5'), 22.5);
     expect(parseKg('22,5'), 22.5);
   });
@@ -195,7 +193,7 @@ void main() {
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store(setUp: true)));
       await _frames(t);
-      await t.tap(find.byKey(const ValueKey('workout-character')));
+      await t.tap(find.byKey(const ValueKey('top-level')));
       await _frames(t, 20);
       await t.tap(find.byKey(const ValueKey('editor-tab-1')));
       await _frames(t, 20);

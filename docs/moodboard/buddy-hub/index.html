@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<!-- Buddy hub: the chosen design (D271-D283). Mockup, not code.
+     Spec: docs/tickets/buddy-hub/SPEC.md. Picked from the throwaway prototype on branch prototype/buddy-hub:
+     HOME A4 (day ladder), card B (Ladder), bar B (one row). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buddy hub - chosen design</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px 24px 110px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1100px;margin:6px 0 18px;font-size:13px;line-height:1.5;color:#c9b8e8}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:12px;color:#c9b8e8;margin:8px 0 0;max-width:360px;line-height:1.45}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none}
+.anton{font-family:Anton;font-weight:400;letter-spacing:.5px}
+/* top bar */
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:18px;height:10px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) 30%,transparent 30%)}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+/* world */
+.world{position:relative;flex:none;overflow:hidden;background:#2a1148;border-bottom:4px solid var(--chalk)}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:160px;cursor:pointer}
+.obj{position:absolute;image-rendering:pixelated;width:52px}
+.sign{position:absolute;top:8px;font-family:Anton;font-size:16px;padding:2px 10px;color:var(--night)}
+.exit{left:10px;background:repeating-linear-gradient(45deg,#ffd400 0 6px,var(--night) 6px 12px);border:3px solid var(--night)}
+.exit span{background:#ffd400;padding:0 4px}
+.finish{right:10px;background:var(--lime);border:3px solid var(--night)}
+.bubble{position:absolute;background:var(--chalk);color:var(--night);font-size:13px;font-weight:700;line-height:1.35;padding:8px 10px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night);min-height:44px}
+.bubble:after{content:"";position:absolute;left:24px;bottom:-12px;border:8px solid transparent;border-top-color:var(--chalk);border-left-color:var(--chalk)}
+.grey{filter:grayscale(.85) brightness(.7)}
+.tag{position:absolute;font-size:10px;background:var(--pink);color:var(--night);padding:1px 5px;font-weight:700}
+/* middle */
+.mid{flex:1;min-height:0;position:relative;overflow:hidden}
+/* bar */
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:6px 10px 8px;display:flex;flex-direction:column;gap:6px}
+.small{display:flex;gap:6px}
+.btn{flex:1;height:48px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:16px;color:var(--chalk);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;cursor:pointer}
+.btn.off{opacity:.35}
+.big{height:56px;background:var(--lime);color:var(--night);font-size:28px;border-color:var(--chalk)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+/* quest cards */
+.qcard{background:var(--panel);border:3px solid var(--chalk);box-shadow:4px 4px 0 #000;padding:10px 12px}
+.qcard h3{font-family:Anton;font-weight:400;font-size:24px;color:var(--lime);line-height:1}
+.qcard .meta{font-size:11px;color:#c9b8e8;margin:2px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11px;font-weight:700;background:var(--panel2);border:2px solid var(--violet);padding:1px 6px;color:var(--chalk)}
+.dots{display:flex;gap:10px;justify-content:center;padding:8px 0}
+.dots b{width:14px;height:14px;border:3px solid var(--chalk)}
+.dots b.on{background:var(--lime)}
+.tabs{display:flex;gap:6px;overflow:hidden;padding:8px 10px}
+.tabbtn{flex:none;height:44px;padding:0 12px;font-family:Anton;font-size:17px;display:flex;align-items:center;border:3px solid var(--chalk);background:var(--panel2);color:var(--chalk);cursor:pointer}
+.tabbtn.on{background:var(--pink);color:var(--night)}
+/* card */
+.title{display:flex;align-items:center;gap:8px;padding:6px 10px 4px}
+.title h2{font-family:Anton;font-weight:400;font-size:22px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{font-family:Anton;font-size:17px;background:var(--panel2);padding:1px 8px;color:var(--chalk)}
+.pencil{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--chalk);cursor:pointer}
+.srow{display:flex;align-items:center;height:26px;font-size:14px;font-weight:700;border:2px solid transparent;cursor:pointer}
+.srow .n{width:26px;text-align:center;font-family:Anton;font-size:16px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#8d7ab0;border:2px dashed #5a4385}
+.srow.cur{border:3px solid var(--pink);color:var(--chalk)}
+.dial{width:64px;height:64px;border-radius:50%;border:4px solid var(--chalk);background:repeating-conic-gradient(var(--sky) 0 4deg,var(--panel2) 4deg 30deg);position:relative;cursor:ns-resize}
+.dial:after{content:"";position:absolute;inset:14px;border-radius:50%;background:var(--night);border:3px solid var(--chalk)}
+.dlab{font-size:10px;text-align:center;color:#c9b8e8;margin-top:2px}
+.total{font-family:Anton;font-size:40px;line-height:1;color:var(--chalk)}
+.total small{font-family:Mono;font-size:12px;color:#c9b8e8}
+.slider{width:40px;height:100%;border:3px solid var(--chalk);background:var(--panel2);position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:2px 0;cursor:ns-resize}
+.slider .k{position:absolute;left:2px;right:2px;height:22px;background:var(--sky);border:2px solid var(--chalk)}
+.slider em{font-style:normal;font-size:9px;color:#c9b8e8;z-index:1}
+.reps{font-family:Anton;font-size:30px;color:var(--chalk);line-height:1}
+.reps small{font-family:Mono;font-size:11px;color:#c9b8e8}
+.modal{position:absolute;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:5}
+.modal .box{background:var(--panel);border:3px solid var(--chalk);padding:14px;width:280px;font-size:13px}
+.modal .box .small{margin-top:12px}
+.hint{position:absolute;right:6px;font-size:9px;color:var(--pink);font-weight:700}
+/* switcher */
+#sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;color:#000;border-radius:999px;box-shadow:0 6px 24px #000a;display:flex;align-items:center;gap:6px;padding:6px 8px;font:600 13px system-ui;z-index:99}
+#sw button{border:0;background:#eee;border-radius:999px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+#sw button.on{background:#000;color:#fff}
+#sw .lab{min-width:240px;text-align:center}
+</style>
+</head>
+<body>
+<h1 id="h"></h1>
+<p class="lead" id="lead"></p>
+<div class="row" id="stage"></div>
+
+<div id="sw" style="display:none">
+  <button data-q="home">HOME</button><button data-q="card">CARD</button><button data-q="bar">BAR</button>
+  <button id="prev">&larr;</button><span class="lab" id="lab"></span><button id="next">&rarr;</button>
+</div>
+
+<script>
+// ---------- data (stub, read-only) ----------
+const DAYS=[
+ {name:'LEGS',moves:['Back squat','Romanian deadlift','Leg press','Walking lunge','Calf raise'],last:'8 days ago'},
+ {name:'PUSH',moves:['Bench press','Overhead press','Incline DB press','Dips','Triceps pushdown'],last:'3 days ago'},
+ {name:'PULL',moves:['Deadlift','Pull-up','Barbell row','Face pull','Curl'],last:'5 days ago'},
+];
+const LAST={name:'LAST TIME',moves:DAYS[1].moves,last:'PUSH, 3 days ago'};
+const AREA='../../../assets/areas/rustbelt/';
+const BUDDY='../lifting-buddy/idle_0_rest.png';
+
+// ---------- shared components ----------
+const h=(html)=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
+const topBar=()=>`<div class="top"><span class="logo">PUMPLEX</span><span class="lvl">LVL 16 <i></i><small>80/360 XP</small></span></div>`;
+function world({height=300,bubble='',grey=false,signs='',extra='',bubbleTop=58}){
+  // art is 350 wide at 2x; crop the sky from the top when height < 300
+  return `<div class="world" style="height:${height}px">
+    <img class="layer ${grey?'grey':''}" src="${AREA}sky.png" style="bottom:0">
+    <img class="layer ${grey?'grey':''}" src="${AREA}background.png">
+    <img class="obj ${grey?'grey':''}" src="${AREA}object_idle.png" style="left:220px;bottom:16px;width:78px">
+    <img class="buddy" data-act="buddy" src="${BUDDY}" style="left:24px;bottom:6px">
+    ${signs}
+    ${bubble?`<div class="bubble" data-bubble style="left:120px;right:10px;top:${bubbleTop}px">${bubble}</div>`:''}
+    ${extra}
+  </div>`;
+}
+const signsHome=`<div class="sign" style="left:10px;background:var(--chalk)">WHAT'S TODAY?</div>`;
+const signsWork=`<div class="sign exit"><span>EXIT</span></div><div class="sign finish">PUSH 2/5 &nbsp;FINISH</div>`;
+function bar(big,smalls,{bigOff=false}={}){
+  return `<div class="bar"><div class="small">${smalls.map(s=>`<div class="btn" data-act="${s}">${s}</div>`).join('')}</div>
+  <div class="btn big ${bigOff?'off':''}" data-act="${big}">${big}</div></div>`;
+}
+const HOME_SMALL=['NEW WORKOUT','EDIT PLAN','HISTORY'];
+const WORK_SMALL=['HISTORY','NEXT MOVE','ONE MORE SET'];
+const fact=(d)=>`Next up: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`;
+const dots=(n,i)=>`<div class="dots">${Array.from({length:n},(_,k)=>`<b class="${k===i?'on':''}"></b>`).join('')}</div>`;
+
+// set rows state for the card question
+function freshSets(){return [
+  {kg:60,reps:8,done:true},{kg:60,reps:8,done:true},{kg:62.5,reps:8,done:false,cur:true},{kg:62.5,reps:6,done:false}]}
+const kg=(v)=>Number.isInteger(v)?v:v.toFixed(1);
+function dialsBlock({kgv=62.5,reps=8,compact=false}={}){
+  return `<div style="display:flex;align-items:center;gap:${compact?8:12}px;height:100%">
+    <div><div class="dial" data-act="dial10"></div><div class="dlab">10 KG</div></div>
+    <div style="text-align:center;flex:1"><div class="total" data-total>${kg(kgv)}<small>KG</small></div><div class="dlab">LAST 60 x 8</div></div>
+    <div><div class="dial" data-act="dial25"></div><div class="dlab">2.5 KG</div></div>
+    <div style="height:${compact?92:110}px;display:flex;gap:6px;align-items:center">
+      <div class="slider" data-act="slider"><em>12</em><div class="k" style="top:40%"></div><em>1</em></div>
+      <div class="reps" data-reps>${reps}<br><small>REPS</small></div></div>
+  </div>`;
+}
+const titleRow=(name,i,n)=>`<div class="title"><h2>${name}</h2><span class="count">${i} / ${n}</span><span class="pencil" data-act="edit">&#9998;</span></div>`;
+const confirmModal=`<div class="modal" data-modal><div class="box"><div class="anton" style="font-size:20px;color:var(--pink)">REMOVE SET <span data-mset></span>?</div><div style="margin-top:6px">The set and its XP go away.</div><div class="small"><div class="btn" data-act="cancel">KEEP</div><div class="btn" data-act="remove" style="background:var(--pink);color:var(--night)">&#128465; REMOVE</div></div></div></div>`;
+
+// ---------- HOME variants ----------
+const HOME={
+ A:{name:'Cards above the bar',note:'The world and bubble stay as today. One quest card under the world; swipe it to change day. The bar START WORKOUT starts the card on screen.',
+  render(i=0){const all=[...DAYS,LAST];const d=all[i%all.length];
+   return `${topBar()}${world({height:262,bubble:fact(d),grey:true,signs:signsHome})}
+   <div class="mid" style="padding:10px" data-swipe>
+     <div class="qcard"><h3>${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+       <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
+     ${dots(all.length,i%all.length)}
+   </div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ // ---- round 2: owner picked A; which way makes TODAY's quest obvious? ----
+ A1:{name:'A + TODAY ribbon',note:'Owner picked A. Today\'s card (the plan pointer, NEXT UP) gets a pink TODAY ribbon and a lime frame; the other days are dimmed and tagged OR. The bubble says which day is today when you swipe away.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;const d=all[k];const today=k===0;
+   const card=`<div class="qcard" style="position:relative;${today?'border:4px solid var(--lime);box-shadow:0 0 0 3px var(--night),0 0 18px #c6ff3d88':'opacity:.6'}">
+     ${today?`<div class="anton" style="position:absolute;top:-14px;left:10px;background:var(--pink);color:var(--night);font-size:16px;padding:0 10px;border:3px solid var(--night)">TODAY</div>`
+            :`<div class="anton" style="position:absolute;top:-12px;left:10px;background:var(--panel2);color:#c9b8e8;font-size:13px;padding:0 8px;border:2px solid #5a4385">OR</div>`}
+     <h3 style="margin-top:6px">${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+     <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>`;
+   const dd=`<div class="dots">${all.map((x,j)=>`<b class="${j===k?'on':''}" style="${j===0?'border-color:var(--pink);'+(j===k?'background:var(--pink)':''):''}"></b>`).join('')}</div>`;
+   return `${topBar()}${world({height:262,bubble:today?`Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`:`Today is ${all[0].name}. This is ${d.name}, if you want it instead.`,grey:true,signs:signsHome})}
+   <div class="mid" style="padding:18px 10px 10px" data-swipe>${card}${dd}</div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ A2:{name:'A + today big, others small',note:'Owner picked A. Only today\'s card is a full card. The other days sit under it as small OR buttons; tap one to swap it in, and BACK TO TODAY comes back. No swipe needed to see the choice.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;const d=all[k];const today=k===0;
+   const others=all.map((x,j)=>j===k?'':`<div class="tabbtn" data-day="${j}" style="height:44px;font-size:15px;${j===0?'background:var(--pink);color:var(--night)':''}">${j===0?'BACK TO TODAY: '+x.name:x.name}</div>`).join('');
+   return `${topBar()}${world({height:262,bubble:today?`Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`:`Today is ${all[0].name}. ${d.name} instead: tap START WORKOUT.`,grey:true,signs:signsHome})}
+   <div class="mid" style="padding:10px">
+     <div class="anton" style="font-size:14px;color:${today?'var(--pink)':'#c9b8e8'};margin-bottom:2px">${today?'TODAY':'INSTEAD OF TODAY'}</div>
+     <div class="qcard" style="${today?'border-color:var(--lime)':''}"><h3>${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+       <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
+     <div class="anton" style="font-size:13px;color:#c9b8e8;margin:12px 0 4px">OR</div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap">${others}</div>
+   </div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ A3:{name:'A + the world says it',note:'Owner picked A. The world sign changes from WHAT\'S TODAY? to TODAY: LEGS, the world lights up for today\'s card and goes grey for the others, and the big button carries the day name under START WORKOUT.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;const d=all[k];const today=k===0;
+   const sign=`<div class="sign" style="left:10px;background:${today?'var(--lime)':'var(--chalk)'}">${today?'TODAY: '+d.name:'TODAY: '+all[0].name+' &middot; THIS: '+d.name}</div>`;
+   return `${topBar()}${world({height:262,bubble:today?`${d.moves.length} moves. Last ${d.name}: ${d.last}.`:`Not today's day. Today is ${all[0].name}.`,grey:!today,signs:sign})}
+   <div class="mid" style="padding:10px" data-swipe>
+     <div class="qcard"><h3>${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+       <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
+     ${dots(all.length,k)}
+   </div>${bar('START WORKOUT',HOME_SMALL).replace('>START WORKOUT</div>',`><span style="display:flex;flex-direction:column;align-items:center;line-height:1">START WORKOUT<small style="font-family:Mono;font-size:11px;font-weight:700">${d.name}${today?' &middot; TODAY':''}</small></span></div>`)}`}},
+ // ---- round 3: owner wants A with the other days under it, greyed, like the card ladder (B) ----
+ A4:{name:'A + day ladder',note:'Owner: A, with the other days under it, a little grey, like the Ladder card. The open day is a full card (today has the TODAY tag and lime frame). Every other day is a thin grey row; tap a row to open it in place, and today folds into a thin row that keeps its pink TODAY tag.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;
+   const rows=all.map((d,j)=>{const today=j===0;
+     if(j===k) return `<div class="qcard" style="position:relative;margin:${today?'12px':'4px'} 0 4px;${today?'border:4px solid var(--lime)':''}">
+        ${today?`<div class="anton" style="position:absolute;top:-13px;left:10px;background:var(--pink);color:var(--night);font-size:15px;padding:0 10px;border:3px solid var(--night)">TODAY</div>`:''}
+        <h3 style="margin-top:${today?6:0}px">${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+        <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>`;
+     return `<div class="srow ghost" data-day="${j}" style="height:36px;margin-bottom:4px;padding-right:8px;${today?'border-color:var(--pink);color:var(--chalk)':''}">
+        <span class="anton" style="font-size:17px;width:auto;padding:0 10px">${d.name}</span>
+        ${today?'<span class="anton" style="background:var(--pink);color:var(--night);font-size:12px;padding:0 6px">TODAY</span>':''}
+        <span style="margin-left:auto;font-size:11px;font-weight:400">${d.moves.length} moves &middot; ${d.last}</span></div>`}).join('');
+   const d=all[k];
+   return `${topBar()}${world({height:250,bubble:k===0?`Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`:`Today is ${all[0].name}. ${d.name} instead: tap START WORKOUT.`,grey:true,signs:signsHome})}
+   <div class="mid" style="padding:4px 10px 10px">${rows}</div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ B:{name:'Day tabs, moves in the bubble',note:'No card panel. A row of day tabs under the world picks the day; the Buddy reads the moves in a big bubble. More world, fewer boxes.',
+  render(i=0){const all=[...DAYS,LAST];const d=all[i%all.length];
+   return `${topBar()}${world({height:330,grey:true,signs:signsHome,bubbleTop:48,
+      bubble:`<b>${d.name}</b> &middot; ${d.moves.length} moves &middot; last ${d.last}<br><span style="font-weight:400">${d.moves.join(' / ')}</span>`})}
+   <div class="mid"><div class="tabs">${all.map((x,k)=>`<div class="tabbtn ${k===i%all.length?'on':''}" data-day="${k}">${x.name}</div>`).join('')}</div>
+   <div style="padding:0 12px;font-size:11px;color:#c9b8e8">Tap a day. START WORKOUT starts the pink one.</div></div>
+   ${bar('START WORKOUT',HOME_SMALL)}`}},
+ C:{name:'The day on the world sign',note:'The day is written on the board in the world itself; swipe the world to change day. No panel at all: the world is tall and the bar is the only control.',
+  render(i=0){const all=[...DAYS,LAST];const d=all[i%all.length];
+   const board=`<div style="position:absolute;left:176px;top:120px;width:170px;background:#5a3a22;border:4px solid #2a1a0e;padding:6px 8px;box-shadow:inset 0 0 0 2px #8a5a32" data-swipe>
+      <div class="anton" style="font-size:22px;color:var(--lime);line-height:1">${d.name}</div>
+      <div style="font-size:10px;color:var(--chalk);line-height:1.4">${d.moves.map(m=>'&middot; '+m).join('<br>')}</div>
+      ${dots(all.length,i%all.length).replace('class="dots"','class="dots" style="padding:4px 0 0;gap:6px"').replaceAll('<b','<b style="width:9px;height:9px;border-width:2px"')}</div>`;
+   return `${topBar()}${world({height:440,grey:false,signs:signsHome,bubble:`Next up: ${d.name}. Last ${d.name}: ${d.last}.`,bubbleTop:48,extra:board})}
+   <div class="mid"></div>${bar('START WORKOUT',HOME_SMALL)}`}},
+};
+// NEW WORKOUT state (same for all HOME variants)
+function homeNew(v){const p=HOME[v].render(0);
+  return p.replace(/<div class="bar">[\s\S]*$/,'')
+   .replace(/(<div class="bubble" data-bubble[^>]*>)[\s\S]*?(<\/div>)/,'$1A new plan day, or just today?$2')
+   +bar('BACK',['PLAN DAY','JUST TODAY']).replace('btn big','btn big" style="background:var(--panel2);color:var(--chalk)')}
+
+// ---------- CARD variants ----------
+const CARD={
+ A:{name:'Focus row',note:'Done sets shrink to one line of chips. Only the current set is big and holds the dials and the slider. The next ghost set waits under it, small.',
+  render(s){const done=s.filter(x=>x.done),cur=s.find(x=>!x.done),rest=s.filter(x=>!x.done&&x!==cur);
+   return `${topBar()}${world({height:250,bubble:`Set ${done.length+1}. ${kg(cur?cur.kg:0)} kilos for ${cur?cur.reps:0}.`,signs:signsWork,bubbleTop:44})}
+   <div class="mid" style="padding:0 8px">${titleRow('BENCH PRESS',2,5)}
+    <div style="display:flex;gap:4px;flex-wrap:wrap;padding:0 2px 4px">${done.map((x,k)=>`<span class="chip srow done" data-row="${s.indexOf(x)}" style="height:24px;border:0">${k+1}&nbsp; ${kg(x.kg)}&times;${x.reps}</span>`).join('')}<span style="font-size:9px;color:#8d7ab0;align-self:center">hold = remove</span></div>
+    ${cur?`<div style="border:3px solid var(--pink);background:var(--panel);padding:6px 8px;height:142px;position:relative"><div class="anton" style="position:absolute;left:6px;top:2px;font-size:14px;color:var(--pink)">SET ${done.length+1}</div>${dialsBlock({kgv:cur.kg,reps:cur.reps})}</div>`:''}
+    ${rest.map(x=>`<div class="srow ghost" data-row="${s.indexOf(x)}" style="margin-top:4px"><span class="n">${s.indexOf(x)+1}</span>${kg(x.kg)} &times; ${x.reps}<span style="margin-left:auto;font-size:9px;padding-right:6px">tap = copy</span></div>`).join('')}
+   </div>${bar('LOG SET',WORK_SMALL)}${confirmModal}`}},
+ B:{name:'Ladder',note:'One list of rows, top to bottom. The current row opens in place and holds the dials; done rows stay as thin lime rows above it, ghosts below. The world is shorter.',
+  render(s){const done=s.filter(x=>x.done).length;
+   return `${topBar()}${world({height:210,bubble:`Set ${done+1}. Beat ${kg(s[done-1]?.kg??0)} from set ${done}.`,signs:signsWork,bubbleTop:40})}
+   <div class="mid" style="padding:0 8px">${titleRow('BENCH PRESS',2,5)}
+   ${s.map((x,k)=>x.done?`<div class="srow done" data-row="${k}" style="margin-bottom:3px"><span class="n">${k+1}</span>${kg(x.kg)} kg &times; ${x.reps}</div>`
+     : (s.findIndex(y=>!y.done)===k
+        ? `<div style="border:3px solid var(--pink);background:var(--panel);margin-bottom:3px;padding:4px 6px;height:150px"><div style="display:flex;gap:6px;align-items:center;height:100%"><span class="anton" style="font-size:22px;color:var(--pink);width:20px">${k+1}</span><div style="flex:1;height:100%">${dialsBlock({kgv:x.kg,reps:x.reps,compact:true})}</div></div></div>`
+        : `<div class="srow ghost" data-row="${k}" style="margin-bottom:3px"><span class="n">${k+1}</span>${kg(x.kg)} kg &times; ${x.reps}</div>`)).join('')}
+   </div>${bar('LOG SET',WORK_SMALL)}${confirmModal}`}},
+ C:{name:'Split: sets left, dials right',note:'A narrow set list on the left (all sets, always visible); the current set\'s controls on the right. No row ever grows; the card has two fixed columns.',
+  render(s){const done=s.filter(x=>x.done).length;const cur=s.find(x=>!x.done)||s[s.length-1];
+   return `${topBar()}${world({height:260,bubble:`Set ${done+1}. ${kg(cur.kg)} kilos for ${cur.reps}.`,signs:signsWork,bubbleTop:44})}
+   <div class="mid" style="padding:0 8px">${titleRow('BENCH PRESS',2,5)}
+   <div style="display:flex;gap:8px;height:180px">
+     <div style="width:112px;display:flex;flex-direction:column;gap:3px">${s.map((x,k)=>`<div class="srow ${x.done?'done':(s.indexOf(cur)===k?'cur':'ghost')}" data-row="${k}" style="font-size:12px"><span class="n">${k+1}</span>${kg(x.kg)}&times;${x.reps}</div>`).join('')}
+       <div style="font-size:9px;color:#8d7ab0;margin-top:2px">tap grey = copy<br>hold lime = remove</div></div>
+     <div style="flex:1;border:3px solid var(--chalk);background:var(--panel);padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:space-between">
+       <div class="total" data-total>${kg(cur.kg)}<small>KG</small></div>
+       <div style="display:flex;gap:10px"><div><div class="dial"></div><div class="dlab">10</div></div><div><div class="dial"></div><div class="dlab">2.5</div></div></div>
+       <div style="display:flex;gap:6px;align-items:center"><div class="btn" style="width:44px;flex:none">-</div><div class="reps" data-reps style="font-size:24px">${cur.reps} <small>REPS</small></div><div class="btn" style="width:44px;flex:none">+</div></div>
+     </div></div>
+   </div>${bar('LOG SET',WORK_SMALL)}${confirmModal}`}},
+};
+
+// ---------- BAR variants (ticket 05): the owner's Ladder card (B) on the full screen ----------
+function ladder(s,{worldH=210,plusRow=false,historyInRow=false,logInRow=false}={}){
+  const done=s.filter(x=>x.done).length;const ci=s.findIndex(y=>!y.done);
+  const rows=s.map((x,k)=>x.done?`<div class="srow done" data-row="${k}" style="margin-bottom:3px"><span class="n">${k+1}</span>${kg(x.kg)} kg &times; ${x.reps}</div>`
+   : (ci===k
+     ? `<div style="border:3px solid var(--pink);background:var(--panel);margin-bottom:3px;padding:4px 6px">
+         <div style="display:flex;gap:6px;align-items:center;height:${historyInRow?132:142}px"><span class="anton" style="font-size:22px;color:var(--pink);width:20px">${k+1}</span><div style="flex:1;height:100%">${dialsBlock({kgv:x.kg,reps:x.reps,compact:true})}</div></div>
+         ${historyInRow?`<div class="btn" data-act="HISTORY" style="height:30px;font-size:13px;margin-top:2px;background:transparent;box-shadow:none;border-width:2px">LAST 60 x 8 &middot; HISTORY &rsaquo;</div>`:''}
+         ${logInRow?`<div class="btn big" data-act="LOG SET" style="margin-top:6px">LOG SET</div>`:''}
+       </div>`
+     : `<div class="srow ghost" data-row="${k}" style="margin-bottom:3px"><span class="n">${k+1}</span>${kg(x.kg)} kg &times; ${x.reps}</div>`)).join('');
+  const plus=plusRow?`<div class="srow ghost" data-act="ONE MORE SET" style="justify-content:center;color:var(--chalk);border-color:var(--violet);height:32px">+ ONE MORE SET</div>`:'';
+  return `${topBar()}${world({height:worldH,bubble:`Set ${done+1}. ${kg(s[ci]?.kg??0)} kilos for ${s[ci]?.reps??0}.`,signs:signsWork,bubbleTop:40})}
+   <div class="mid" style="padding:0 8px;overflow:auto">${titleRow('BENCH PRESS',2,5)}${rows}${plus}</div>`;
+}
+const BAR={
+ A:{name:'Two rows (as answered)',note:'The answer as it stands: one row of HISTORY, NEXT MOVE, ONE MORE SET (about 110 dp each) over a full-width LOG SET. The bar is 117 dp; TIP and UNDO are gone from it.',
+  render(s){return ladder(s)+bar('LOG SET',WORK_SMALL)+confirmModal}},
+ B:{name:'One row: NEXT MOVE + LOG SET',note:'The bar is one 64 dp row: NEXT MOVE on the left, a wide LOG SET on the right (thumb side). ONE MORE SET becomes a "+" row at the end of the ladder; HISTORY becomes the LAST line in the open set row. The world gets about 50 dp back.',
+  render(s){return ladder(s,{worldH:250,plusRow:true,historyInRow:true})+`<div class="bar" style="flex-direction:row"><div class="btn" data-act="NEXT MOVE" style="flex:1;height:56px">NEXT<br>MOVE</div><div class="btn big" data-act="LOG SET" style="flex:2.4">LOG SET</div></div>`+confirmModal}},
+ C:{name:'LOG SET inside the open row',note:'LOG SET sits in the open set row, right under the dials it logs. The bottom bar is one 48 dp row of HISTORY, NEXT MOVE, ONE MORE SET. The big button moves up with the open row (mid-screen, not at the very bottom).',
+  render(s){return ladder(s,{worldH:180,logInRow:true})+`<div class="bar"><div class="small">${WORK_SMALL.map(x=>`<div class="btn" data-act="${x}">${x}</div>`).join('')}</div></div>`+confirmModal}},
+};
+
+function results(){
+  return `${topBar()}${world({height:300,signs:'',bubbleTop:40,bubble:`PUSH: 14 sets, 2 more than last time.<br>New best on bench: 62.5 kg.<br>Next up: PULL.`})}
+   <div class="mid" style="padding:10px"><div class="qcard"><h3>PUSH</h3><div class="meta">14 sets &middot; 5 moves &middot; +420 XP</div>
+   <div class="chips">${DAYS[1].moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div></div>
+   <div class="bar"><div class="small"><div class="btn" data-act="SEE SESSION">SEE SESSION</div></div><div class="btn big" data-act="BACK HOME">BACK HOME</div></div>`;
+}
+// ---------- switcher + interactions ----------
+const qs=new URLSearchParams(location.search);
+let q=qs.get('q')||'home', v=qs.get('v')||'A'; const FINAL=!qs.get('q');
+const state={day:0,sets:freshSets()};
+function go(nq,nv){q=nq;v=nv;state.day=0;state.sets=freshSets();const u=new URL(location);u.searchParams.set('q',q);u.searchParams.set('v',v);history.replaceState(null,'',u);draw()}
+function draw(){
+  if(FINAL){const st=document.getElementById('stage');st.innerHTML='';
+    document.getElementById('h').textContent='Buddy hub: the chosen design';
+    document.getElementById('lead').textContent='D271-D283. HOME day ladder (A4), NEW WORKOUT choice, the active workout with the Ladder card and the one-row bar (B), and the results state after FINISH. Tap around: rows, LOG SET, + ONE MORE SET, the HISTORY line, the Buddy.';
+    q='home';st.append(wrap(HOME.A4.render(state.day),'1. HOME (Buddy hub). Today is open with the TODAY tag; tap a grey row to open another day.'));
+    st.append(wrap(homeNew('A4'),'2. After NEW WORKOUT: PLAN DAY = PLAN sheet, JUST TODAY = CHALK.'));
+    q='bar';st.append(wrap(BAR.B.render(state.sets),'3. Active workout: Ladder card, one-row bar. Tap the Buddy for a TIP.'));
+    q='results';st.append(wrap(results(),'4. After FINISH (after the KEEP CHANGES sheet, when needed): results, then HOME.'));
+    return;}
+  const V=({home:HOME,card:CARD,bar:BAR})[q][v];
+  document.getElementById('h').textContent=({home:'Buddy hub on HOME: ',card:'Exercise card: ',bar:'Active workout bar: '})[q]+v+' ('+V.name+')';
+  document.getElementById('lead').textContent=V.note+(q==='home'
+    ?' Fixed for all: START WORKOUT starts the day on screen; EDIT PLAN opens that day; Buddy lines are facts only. Right phone: after NEW WORKOUT.'
+    :' Fixed for all: "2 / 5" replaces the dots; tap a lime row = edit, hold it = remove (confirm); tap a grey row = copy its values; LOG SET logs; bar = LOG SET + HISTORY, NEXT MOVE, ONE MORE SET.');
+  document.getElementById('lab').textContent=q.toUpperCase()+' '+v+' ('+V.name+')';
+  document.querySelectorAll('#sw [data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
+  const st=document.getElementById('stage');st.innerHTML='';
+  if(q==='home'){
+    st.append(wrap(V.render(state.day),'HOME. Swipe the card (or tap a tab) to change day; tap START WORKOUT.'));
+    st.append(wrap(homeNew(v),'After NEW WORKOUT: PLAN DAY opens showPlanSheet, JUST TODAY opens showChalkSheet.'));
+  }else{
+    st.append(wrap(V.render(state.sets),'Try it: LOG SET, tap a grey row, hold a lime row, tap the Buddy for a TIP.'));
+  }
+}
+function wrap(html,cap){const mode=q;const d=h(`<div><div class="phone">${html}</div><p class="cap">${cap}</p></div>`);d.dataset.mode=mode;wire(d);return d}
+const TIPS=['Feet flat. Squeeze the bar.','Shoulder blades back and down.','Bar to the lower chest.'];let tip=0;
+function say(root,t){const b=root.querySelector('[data-bubble]');if(b)b.innerHTML=t}
+function wire(root){
+  let holdT=null,held=false;
+  root.addEventListener('pointerdown',e=>{const r=e.target.closest('.srow.done,[data-row]');if(!r)return;const k=+r.dataset.row;
+    if(!state.sets[k]?.done)return;held=false;holdT=setTimeout(()=>{held=true;const m=root.querySelector('[data-modal]');m.style.display='flex';m.querySelector('[data-mset]').textContent=k+1;m.dataset.k=k},500)});
+  root.addEventListener('pointerup',()=>clearTimeout(holdT));
+  root.addEventListener('click',e=>{
+    const day=e.target.closest('[data-day]');if(day){state.day=+day.dataset.day;draw();return}
+    const sw=e.target.closest('[data-swipe]');if(sw&&!e.target.closest('[data-act]')){state.day++;draw();return}
+    const row=e.target.closest('[data-row]');
+    if(row&&root.dataset.mode==='bar'){const k=+row.dataset.row,x=state.sets[k];if(held){held=false;return}
+      const cur=state.sets.find(y=>!y.done);
+      if(x.done){say(root,`Edit set ${k+1}: the EDIT sheet opens here.`);return}
+      if(cur&&x!==cur){cur.kg=x.kg;cur.reps=x.reps;draw();return}}
+    const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+    if(act==='buddy'){say(root,root.dataset.mode==='bar'?TIPS[tip++%TIPS.length]:'Last LEGS: back squat 100 x 5.');return}
+    if(act==='LOG SET'){const cur=state.sets.find(y=>!y.done);if(cur){cur.done=true;cur.cur=false;draw();}return}
+    if(act==='ONE MORE SET'){const l=state.sets[state.sets.length-1];state.sets.push({kg:l.kg,reps:l.reps,done:false});draw();return}
+    if(act==='cancel'){a.closest('[data-modal]').style.display='none';return}
+    if(act==='remove'){const m=a.closest('[data-modal]');state.sets.splice(+m.dataset.k,1);draw();return}
+    if(act==='NEXT MOVE'){say(root,'Next up: Overhead press.');return}
+    if(act==='HISTORY'){say(root,'Last time: 60 x 8, 60 x 8, 60 x 7. Best: 65 kg.');return}
+    if(act==='START WORKOUT'){say(root,'(Prototype) The workout starts with this day.');return}
+    if(act==='EDIT PLAN'){say(root,'(Prototype) showPlanSheet opens on this day.');return}
+    if(act==='LAST TIME'){say(root,'Last time: PUSH, 3 days ago. 5 moves.');return}
+  });
+}
+document.querySelectorAll('#sw [data-q]').forEach(b=>b.onclick=()=>go(b.dataset.q,KEYS[b.dataset.q][0]));
+const KEYS={home:['A4','A1','A2','A3','A','B','C'],card:['A','B','C'],bar:['A','B','C']};
+const step=(d)=>{const ks=KEYS[q];go(q,ks[(ks.indexOf(v)+d+ks.length)%ks.length])};
+document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+draw();
+</script>
+</body>
+</html>
