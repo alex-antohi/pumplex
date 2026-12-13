@@ -2,7 +2,7 @@
 title: Shared workout flow
 labels: [wayfinder:prototype]
 status: open
-assignee:
+assignee: wb-10
 parent: MAP.md
 blocked_by: []
 ---
