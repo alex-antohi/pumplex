@@ -7,7 +7,7 @@ created: 2026-12-13
 
 # Spec: a massively simpler PUMPLEX
 
-Date: 13 Dec 2026. Decisions D374–D421 (`docs/decisions.md`). Map: [MAP.md](MAP.md) (10 closed tickets).
+Date: 13 Dec 2026. Decisions D374–D435 (D422–D435 from the Fable advisor review, owner "yes to all") (`docs/decisions.md`). Map: [MAP.md](MAP.md) (10 closed tickets).
 Baseline: [baseline.md](baseline.md) (section 10 is `main` at `c1f3251`). Terms: `GLOSSARY.md`.
 Prototype of the whole app: `docs/moodboard/simplify/new-screen-map.html`. Part prototypes in the same folder:
 `one-home.html` (layout A), `one-exercise-editor.html` (layout A), `setup-to-first-set.html`, `profile-shape.html`,
@@ -50,7 +50,7 @@ CRITICAL!, levels, titles, mark colours, FORGE with its reveal, the lifter and h
 - **Setup**: CHARACTER, then CLASS with MODE and LET'S GO!!!. LET'S GO builds the plan.
 - **Profile**: BACK, then BODY | CLASS | AREA | WORKOUTS.
 - **Rules**: 10 XP a set in every mode. The modes shape only the plan.
-- **Save**: one document, which is also the backup file. XP comes from the sets.
+- **Save**: XP comes from the sets. The backup is complete and loads all or nothing.
 
 ## User Stories
 
@@ -72,6 +72,8 @@ CRITICAL!, levels, titles, mark colours, FORGE with its reveal, the lifter and h
 14. As a lifter, I want the Buddy to give my result line once after an auto-save, so that I still see what I did (D377).
 15. As a lifter, I want SAVE to take me straight to the next plan day, with the result lines in the bubble, so that I do not tap through a results screen (D378).
 16. As a lifter, I want the result lines to name a new best weight, so that a record still feels like a win (D378, D282).
+16a. As a lifter, I want the result lines to stay until my next tap on the Buddy or my next set, so that I can read them (D430).
+16b. As a lifter with a plan, I want the LAST TIME row to stay on the ladder, so that I can repeat my last workout (D434).
 17. As a lifter, I want UNDO of my only set to end the workout with no trace, so that one wrong tap does not leave a workout open (D380).
 18. As a lifter, I want a tap on the Buddy to cycle facts, with HISTORY as one of them, so that the past is one tap away without a button (D379).
 19. As a lifter, I want my first set to show only its own burst (FIRST SET!), so that no WORKOUT STARTED! burst gets in the way (D381).
@@ -87,7 +89,8 @@ CRITICAL!, levels, titles, mark colours, FORGE with its reveal, the lifter and h
 26. As a lifter, I want the MELT question to count the sets and the plan days that use the exercise, so that I know what goes (D392).
 27. As a lifter, I want the day ladder to be my plan, so that I change a plan day on its own card and need no plan sheet (D386).
 28. As a lifter, I want a change on a plan day's card to change the plan day at once, also during a workout, so that there is one rule and no KEEP CHANGES question (D387).
-29. As a lifter, I want REMOVE or SWAP of an exercise with sets today to keep those sets in the workout, so that the plan change costs me no logged work (D387).
+29. As a lifter, I want REMOVE or SWAP of an exercise with sets today to keep its card (NOT IN THE PLAN) with those sets until FINISH, so that the plan change costs me no logged work (D387, D423).
+29a. As a lifter, I want an empty plan day to show as a row marked EMPTY, so that I can fill it or remove it (D426).
 30. As a lifter, I want DISCARD to keep my plan edits, so that I throw away only the sets (D387).
 31. As a lifter, I want a + NEW WORKOUT row at the end of the ladder that asks PLAN DAY, JUST TODAY or BACK in the bar, so that I make a new day or a one-off workout from one door (D388).
 32. As a lifter, I want PLAN DAY to add an empty day and open CHALK, so that I fill it at once (D388).
@@ -96,7 +99,7 @@ CRITICAL!, levels, titles, mark colours, FORGE with its reveal, the lifter and h
 35. As a lifter, I want the pencil on the day line to open one DAY sheet with the name, MOVE EARLIER / LATER and REMOVE DAY, so that every change to a day is in one place (D390).
 36. As a lifter on a one-off card, I want the DAY sheet to offer only SAVE AS PLAN DAY, also during a workout, so that a good one-off can join my plan (D390).
 37. As a lifter with 7 plan days, I want PLAN DAY and SAVE AS PLAN DAY to be off with PLAN IS FULL in the bubble, so that I know why (D390).
-38. As a lifter, I want to rebuild a plan by removing its days and tapping BUILD A PLAN, so that there is no REPLACE YOUR PLAN? question (D389).
+38. As a lifter, I want to rebuild a plan by removing its days and tapping BUILD A PLAN, so that there is no REPLACE YOUR PLAN? question (D389). The rebuild is fresh (D432).
 
 ### Setup
 
@@ -131,7 +134,7 @@ CRITICAL!, levels, titles, mark colours, FORGE with its reveal, the lifter and h
 
 ### Save and backup
 
-61. As a lifter, I want my XP and level to come from my sets, so that UNDO, REMOVE, DISCARD and MELT always give the right XP back (D416).
+61. As a lifter, I want my XP and level to come from my sets, so that UNDO, REMOVE, DISCARD and MELT always give the right XP back (D416). The total is a fresh count of the sets that are left (D428).
 62. As a lifter, I want SAVE BACKUP to save everything I made, including my chosen variants, so that LOAD BACKUP brings all of it back (D419).
 63. As a lifter, I want LOAD BACKUP to load a whole file or nothing, and to refuse a bad or old file with NOT A PUMPLEX BACKUP, so that a load never breaks my phone's data (D421).
 
@@ -146,22 +149,25 @@ No joke, tagline or flavour lines in new text (owner, 29 Nov 2026). The 5 `level
 
 ### Modules
 
-- **Store and save** (`lib/store.dart`, `lib/game/model.dart`, `lib/game/rules.dart`): one saved document, version 9,
-  which is also the backup file (D420). XP and the level are computed from the sets (D416). The workout record is
+- **Store and save** (`lib/store.dart`, `lib/game/model.dart`, `lib/game/rules.dart`): keep the separate save keys; the backup
+  file uses the same key names (D424, changes D420). XP and the level are computed from the sets (D416). The workout record is
   smaller (D418). All old-save code goes: legacy sessions and XP events, `oldSetXp`, the old and `*_v0_backup`
   keys, `recapSeen`, the original-app import (D417). `importBackup` has one path: check all, then load all (D421).
   The XP rules are 10 a set, the 10-set cap, FIRST SET! +50, CRITICAL! (seed as today) (D406–D408).
-  A plan-day edit during a workout writes the workout and the plan day in one store step (D387, advisor note).
-  A removed plan day with an open workout or history falls back to a one-off for that workout (advisor note).
+  A plan-day workout reads its cards from the plan day plus every exercise with sets today, so an edit writes only
+  the plan day (D423). The open workout also saves its last-set time, its card list and its set order (D427).
+  `questOptions` and `nextPlanDay` no longer skip empty days (D426). A removed plan day with history falls back
+  to a one-off for that workout (advisor note).
   "Last time" follows the exercise id after a SWAP (advisor note).
 - **Home** (`lib/views/workout.dart`, `day_ladder.dart`, `dialogue_bar.dart`, `coach_bubble.dart`, `set_rows.dart`,
-  `workout_layout.dart`, `lib/main.dart`): one state. The workout is open from the first logged set to SAVE, DISCARD
+  `workout_layout.dart`, `lib/main.dart`): one state. The open card is a draft workout in memory,
+  saved at the first set; UNDO of the only set returns to the draft (D422). The workout is open from the first logged set to SAVE, DISCARD
   or auto-save (D374, D377). Opening order (D375). Bar NEXT | LOG SET (D379). Exit sign FINISH with one dialog
-  (D376). No results state (D378). HISTORY in the Buddy fact cycle (D379). The ladder with the + NEW WORKOUT row and
+  (D376). No results state (D378); the result lines stay until the next Buddy tap or set (D430). Auto-save runs at open and on resume (`AppLifecycleListener.onResume`), and ends at the last-set time (D427, D430). One-off picks before the first set are phone state (D429). The LAST TIME row stays with a plan (D434). Burst order: LET'S GO!!!, FIRST SET!, LEVEL (D431). HISTORY in the Buddy fact cycle (D379). The ladder with the + NEW WORKOUT row and
   the chooser PLAN DAY | JUST TODAY | BACK in the bar (D388). The day-line pencil opens DAY; it hides on a plan day
   during a workout (D390). WORKOUT STARTED! goes (D381). `quest_done.dart` (H7) goes (D387).
-- **Exercise sheets** (`lib/views/chalk.dart`, `forge.dart`, `exercise_edit.dart`, `plan_sheet.dart`): CHALK holds
-  the FORGE page; phone back goes FORGE page → CHALK list → closed, and back during the reveal skips it (D384,
+- **Exercise sheets** (`lib/views/chalk.dart`, `forge.dart`, `exercise_edit.dart`, `plan_sheet.dart`): FORGE stays
+  its own route (`showForge`) with the look of a CHALK page (D425); phone back goes FORGE page → CHALK list → closed, and back during the reveal skips it (D384,
   D385, advisor note). EDIT holds variant, SWAP, MOVE EARLIER / LATER, REMOVE, and the FORGE page in edit mode with
   SAVE and MELT (D384, D392). The YOUR PLAN sheet goes; its day-name field becomes the DAY sheet (D386, D390).
   CHALK loses REMOVE; the card loses its trash; the plan loses its arrows (D384). REPLACE YOUR PLAN? goes (D389).
@@ -179,15 +185,26 @@ No joke, tagline or flavour lines in new text (owner, 29 Nov 2026). The 5 `level
   The 19 dead joke keys go (D412). Keys that the cuts make dead go too. `buddy.hub.other` no longer names
   START WORKOUT (baseline section 10).
 
-### Build order (for `/to-tickets`)
+### Build order (for `/to-tickets`, D435)
 
-1. Store and save first (D416–D421): every later ticket reads the new document and the computed XP.
-2. Rules and bursts (D406–D411): small, and they need the computed XP.
-3. One home (D374–D383), then the exercise sheets and the ladder as the plan (D384–D392): the sheets need the home's
-   day line and the + NEW WORKOUT row.
-4. Setup (D400–D405) after the home: LET'S GO opens the home on plan day 1.
-5. Profile (D394–D399): it does not depend on the home, so it can run in parallel with 3.
-6. Words and dead keys last (D412–D415): every screen is in place.
+Nine tracer-bullet tickets. Each ships something the player sees and the final words of its own screens.
+Parallel tickets each get their own worktree; expect small merges in `lib/main.dart`, `assets/i18n/*.json` and
+`test/app_test.dart`.
+
+| Ticket | Ships | Decisions | Main files | Blocked by |
+|---|---|---|---|---|
+| T1 Rules and bursts | 10 XP a set, "+1 SET", the LEVEL burst, SKY at 6, the middle-set test | D406–D411, D428, D381 | `lib/game/rules.dart`, XP part of `store.dart`, `intro.dart`, `play.dart` | – |
+| T2 Home A | the first LOG SET starts the workout (draft), opening order, bar NEXT \| LOG SET, rows fold, UNDO of the only set | D374, D375, D379, D380, D422, D426, D434 | `workout.dart`, `day_ladder.dart`, `dialogue_bar.dart`, session part of `store.dart` | T1 |
+| T3 Home B | FINISH with SAVE / DISCARD / KEEP GOING, no results state, result lines, auto-save, HISTORY fact | D376–D378, D427, D430, D431 | `main.dart`, `workout.dart`, `buddy.dart`, `coach_bubble.dart`, `quest_done.dart` | T2 |
+| T4 The card is the plan day | EDIT holds REMOVE and MOVE, no trash, no CHALK REMOVE, NOT IN THE PLAN cards, H7 goes | D384 (EDIT part), D386, D387, D423, D433 | `store.dart`, `exercise_edit.dart`, `workout.dart` | T3 |
+| T5 DAY sheet and + NEW WORKOUT | DAY sheet, + NEW WORKOUT row and chooser, BUILD A PLAN on the empty card, `plan_sheet.dart` goes | D388–D391, D432 | `plan_sheet.dart`, `day_ladder.dart`, `workout.dart` | T4 |
+| T6 Setup in 2 steps | CHARACTER, CLASS + MODE, LET'S GO builds the plan; AREA, READY? and the UPGRADE scene go | D400–D405 | `setup.dart`, scene part of `main.dart` | T2 |
+| T7 Profile | full height, BACK, 4 tabs, WORKOUTS tab with the data buttons, no workout tile | D394–D399, D414 (tab) | `lifter_editor.dart`, `profile.dart`, `mini` in `workout.dart` and `main.dart` | T3 |
+| T8 FORGE in CHALK | close after the reveal, edit and MELT from EDIT, the MELT count, back order | D384 (FORGE part), D385, D392, D425 | `chalk.dart`, `forge.dart` | T4 |
+| T9 Save and backup | migration code goes, chosen variants in the backup, safe LOAD, smaller record, dead keys | D412 (dead keys), D416–D419, D421, D424 | `store.dart`, `profile.dart`, `assets/i18n/*.json` | T5 |
+
+Order: T1 → T2 → T3 → T4 → T5 → T9. T6 runs after T2, in parallel with T3–T5. T7 runs after T3, in parallel
+with T4, T5 and T8. T8 runs after T4, in parallel with T5 and T7.
 
 ## Testing Decisions
 
@@ -217,6 +234,9 @@ No joke, tagline or flavour lines in new text (owner, 29 Nov 2026). The 5 `level
 - `tools/import_original.mjs` on `main` (uncommitted edits there): the owner decides (D417).
 
 ## Further Notes
+
+- **Known losses** (D433): "change only today" on a plan day is gone (D387), and BUILD A PLAN no longer offers a
+  focus choice first (it uses the last CHALK gear and focus). A rebuild is fresh (D432).
 
 - **The number keypad** (H6, `ArcadeKeypad` in `lib/views/set_log.dart`) is still reachable: a tap on the total
   or the reps opens it to type an exact number. No ticket reviewed it. It stays, because removing it would remove a
