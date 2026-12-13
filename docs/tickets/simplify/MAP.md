@@ -1,7 +1,7 @@
 ---
 title: Simplify PUMPLEX
 labels: [wayfinder:map]
-status: open
+status: closed
 ---
 
 # Simplify PUMPLEX
@@ -60,15 +60,15 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 - [Rules and words](06-rules-and-words.md): XP rules 11 → 5 (10 XP a set in every mode; no mode rate, no hidden score cap); 10-set cap, FIRST SET!, CRITICAL! and XP take-back kept; 6 modes shape only the plan; colours open only on title levels; LEVEL card → burst with no tap; one word each: exercise, variant, workout, gear, mode, character, forge; REMOVE / DELETE / MELT / UNDO. D406–D415.
 - [New screen map](08-new-screen-map.md): one clickable phone for the whole simple app; screens + sheets 17 → 10 (6 + 4), dialogs 10 → 7, first set 9 / 2 / 3 / 5 → 3 / 1 / 1 / 2 taps; the number keypad is left for the spec to check.
 - [Save format](11-save-format.md): XP is computed from the sets, never stored; all old-save code and the original-app import go; a workout holds only its sets; one saved document is the backup file (version 9) with the chosen variants added; LOAD is all or nothing, old files refused. D416–D421.
+- [Write the simplify spec](09-write-the-spec.md): [SPEC.md](SPEC.md), 63 stories, build order store → rules → home → sheets → setup, profile in parallel, words last; keypad kept (open point).
 
 ## Not yet specified
 
-- **Code clean-up**: which modules shrink or merge once the new screen map exists (for example `lib/views/workout.dart`,
-  `chalk.dart`, `setup.dart`, `head_editor.dart`, each above 1,000 lines). Graduates after the new screen map.
-- **i18n strings and tests**: strings and test files that the cuts make dead. Graduates with the spec.
+Nothing. The way to the destination is clear.
 
 ## Out of scope
 
 - The more-sports and multiplayer maps: separate efforts; the new design only must not block them.
 - The original (Anca) app: a separate app, never merged with main.
 - New features: this map only simplifies.
+- Code clean-up after the build (merge what is left of `workout.dart`, `chalk.dart`, `setup.dart`, `head_editor.dart`): a separate effort after the build tickets.
