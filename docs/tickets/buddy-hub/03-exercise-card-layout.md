@@ -27,3 +27,7 @@ Still open: the prototype (2 or 3 card layouts) closes this ticket.
 - "2 / 6" in the title row replaces the dots; tap-to-jump is dropped (swipe and NEXT MOVE stay). Frees 32 dp.
 - A tap on a done row still edits it (D235). A hold removes it, after a confirm (D136).
 - A tap on a ghost row copies its weight and reps to the dials and the slider.
+
+## Prototype
+
+Throwaway branch `prototype/buddy-hub` (4f2254e), file `docs/moodboard/buddy-hub/prototype.html?q=card&v=A` (variants A, B, C). Waiting for the owner's pick.

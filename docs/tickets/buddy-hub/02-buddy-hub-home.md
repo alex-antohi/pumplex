@@ -32,3 +32,7 @@ Still open: the prototype (2 or 3 HOME options) closes this ticket.
 - EDIT PLAN in the bar opens the day of the card on screen. With no plan it reads MAKE A PLAN.
 - The Buddy speaks on HOME with facts only ("Next up: Legs. 5 moves.", "Last time: Push, 3 days ago."). No greeting, no remark. D134 changes to allow these lines.
 - NEW WORKOUT turns the bar into PLAN DAY (`showPlanSheet`) and JUST TODAY (`showChalkSheet`), plus BACK.
+
+## Prototype
+
+Throwaway branch `prototype/buddy-hub` (4f2254e), file `docs/moodboard/buddy-hub/prototype.html?q=home&v=A` (variants A, B, C). Waiting for the owner's pick.
