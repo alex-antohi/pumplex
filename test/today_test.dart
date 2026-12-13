@@ -469,7 +469,6 @@ void main() {
     expect(find.byKey(const ValueKey('set-rows')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
-    expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     // LOG SET: the workout with the picked moves and 1 set.
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
@@ -477,7 +476,6 @@ void main() {
     expect(store.todayIds, [a, b]);
     expect(store.openSession!.totalSets, 1);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
-    expect(find.byKey(const ValueKey('cancel-workout')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

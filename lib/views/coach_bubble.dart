@@ -85,7 +85,7 @@ String resultDayLabel(LogStore store, Session s) {
       : planKindLabel(dayKindOf([for (final e in s.exercises) ?exerciseCatalog.byId[e.exerciseId]]));
 }
 
-/// The lines of the results state for the finished workout [s] (D281).
+/// The result lines of the saved workout [s] (D378).
 /// "Last time" is the workout before of the same plan day, or the one LAST
 /// TIME repeated; a one-off workout has none. [from]: what the workout was
 /// started from, before SAVE AS A PLAN DAY made it a new day's.
@@ -115,6 +115,7 @@ List<BuddyLine> resultLinesFor(LogStore store, Session s, {SessionFrom? from}) {
             ],
           ),
     ],
+    xp: store.xpOfSession(s),
     next: next == null ? null : planDayLabel(next, store.plan).toUpperCase(),
   );
 }

@@ -17,7 +17,6 @@ import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
 import 'views/area_life.dart';
-import 'views/dialogue_bar.dart' show dialogueBarHeight;
 import 'views/ink_row.dart';
 import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
@@ -99,8 +98,10 @@ class _GameShellState extends State<GameShell> {
   void initState() {
     super.initState();
     _resetDraft();
+    _autoSave(); // at app open (D377, D430)
     _life = AppLifecycleListener(onResume: () {
       hideSystemBars(); // the phone may show its bars again while away (D81)
+      _autoSave();
       _onStore(); // the open session stays open on a new day (D150); HOME texts may change
     });
     _store.addListener(_onStore);
@@ -121,6 +122,14 @@ class _GameShellState extends State<GameShell> {
 
   void _onStore() {
     if (mounted) setState(() {});
+  }
+
+  /// A forgotten workout is saved, and the Buddy says its result lines once.
+  void _autoSave() {
+    final s = _store.autoSave();
+    if (s == null) return;
+    _resultId = s.id;
+    _resultFrom = s.from;
   }
 
   @override
@@ -196,6 +205,7 @@ class _GameShellState extends State<GameShell> {
     setState(() {
       _resetDraft();
       _sessionId = null;
+      _resultId = null;
     });
     if (_store.profile == null) _go(_startScene);
   }
@@ -215,6 +225,7 @@ class _GameShellState extends State<GameShell> {
     setState(() {
       _resetDraft();
       _sessionId = null;
+      _resultId = null;
     });
     _go(_startScene);
   }
@@ -238,8 +249,8 @@ class _GameShellState extends State<GameShell> {
   /// The id of the session SESSION DETAIL shows (D150; null: the newest).
   String? _sessionId;
 
-  /// The workout just finished: the workout scene shows its results (D281)
-  /// until BACK HOME or SEE SESSION. Null: HOME or a workout.
+  /// The workout just saved: the bubble holds its result lines until the next
+  /// Buddy tap or set (D378, D430). Null: none.
   String? _resultId;
 
   /// What it was started from, before SAVE AS A PLAN DAY changed that.
@@ -253,18 +264,8 @@ class _GameShellState extends State<GameShell> {
         _focus = _Focus.lifter;
         _prop = prop;
         _sessionId = null;
-        _resultId = null;
         _head = false;
       });
-
-  /// SEE SESSION on the results (D281): the profile, on that past session.
-  void _seeSession(String id) {
-    _openLifter();
-    setState(() {
-      _sessionId = id;
-      _focus = _Focus.session;
-    });
-  }
 
   /// Back to the full-screen workout.
   void _closeLifter() => setState(() {
@@ -383,6 +384,9 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
+  /// Ends the LET'S GO!!! burst.
+  VoidCallback? _welcomeOff;
+
   /// LET'S GO!!! (D402): the profile is saved and the first plan is built from
   /// the class gear, whole body and the mode's size and split. HOME opens on
   /// plan day 1.
@@ -393,7 +397,7 @@ class _GameShellState extends State<GameShell> {
     }
     _store.setPlanAsked();
     _go(Scene.workout);
-    celebratePr(
+    _welcomeOff = celebratePr(
       context,
       id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
       title: t('burst.go'),
@@ -412,6 +416,10 @@ class _GameShellState extends State<GameShell> {
   // ---------------------------------------------------------------- workout
 
   void _addSet(String id) {
+    // LET'S GO!!! gives way to the set's own burst (D431).
+    _welcomeOff?.call();
+    _welcomeOff = null;
+    _resultId = null;
     final before = levelFor(_store.totalXp).level;
     _store.addSet(id);
     // The haptic of the set (critical: heavy, D94) is the workout's: setHaptic.
@@ -466,25 +474,24 @@ class _GameShellState extends State<GameShell> {
 
   // D198: no LAST TIME recap card on start or resume.
 
-  /// FINISH (D151, D281): the shared confirm dialog first. Yes: the KEEP /
-  /// SAVE AS sheet, then the session becomes a past session and its results
-  /// show, with a heavy haptic and a short shake. No XP (D4).
+  /// FINISH (D376): SAVE, DISCARD or KEEP GOING. SAVE: the KEEP / SAVE AS
+  /// sheet, then the session becomes a past one, with a heavy haptic and a
+  /// short shake; HOME shows the next plan day and the bubble its result
+  /// lines (D378). No XP (D4).
   int _shakeRun = 0;
   bool _finishing = false;
 
   Future<void> _completeQuest() async {
     if (!mounted || _finishing) return;
     if (!_store.started) return;
-    final ok = await confirmRemove(
-      context,
-      title: t('questDone.finishTitle'),
-      yes: t('questDone.button'),
-      keep: t('nav.back'),
-      keyPrefix: 'finish',
-    );
-    if (!ok || !mounted) return;
-    final s = _store.openSession;
-    if (s == null) return;
+    final choice = await askFinish(context, sets: _store.openSession!.totalSets);
+    final s = _store.openSession; // the auto-save may have closed it
+    if (!mounted || choice == null || s == null) return;
+    if (choice == FinishChoice.discard) {
+      HapticFeedback.mediumImpact();
+      _store.cancelWorkout();
+      return;
+    }
     _finishing = true;
     final from = s.from;
     await showQuestDoneSheet(context, _store);
@@ -558,8 +565,7 @@ class _GameShellState extends State<GameShell> {
               onNewPlanDay: () => editPlan(context, _store, newDay: true),
               resultId: _resultId,
               resultFrom: _resultFrom,
-              onBackHome: () => setState(() => _resultId = null),
-              onSeeSession: _seeSession,
+              onResultSeen: () => setState(() => _resultId = null),
             ),
           ),
       };
@@ -624,13 +630,9 @@ class _GameShellState extends State<GameShell> {
   @override
   Widget build(BuildContext context) => PopScope(
         // The head editor takes the back first, in setup too (D213).
-        canPop: !_lifter && !_head && _resultId == null,
+        canPop: !_lifter && !_head,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          if (_resultId != null) {
-            setState(() => _resultId = null); // the results: BACK HOME
-            return;
-          }
           if (_head && !_lifter) {
             if (!HeadEditor.back()) setState(() => _head = false);
             return;
@@ -665,8 +667,7 @@ class _GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  // The results have a two-row bar, HOME and the workout one row (D281, D379).
-                  final front = _resultId != null ? dialogueBarHeight : stageFrontHeight;
+                  const front = stageFrontHeight;
                   final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
                   final full = Offset.zero & box.biggest;
                   final mini = _tileRect(box.biggest, 0);

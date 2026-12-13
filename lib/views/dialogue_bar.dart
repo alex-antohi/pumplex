@@ -4,9 +4,8 @@
 // state (D276, D379): small options, and one big button or none. Before and
 // in a workout ([BarSet.workout]) it is one row: NEXT at the left and LOG
 // SET, about 70 % wide, at the right in the thumb zone. + NEW WORKOUT turns
-// it into PLAN DAY, JUST TODAY, BACK ([BarSet.newWorkout], D388). After
-// FINISH ([BarSet.results]): SEE SESSION over BACK HOME. HISTORY and ONE MORE
-// SET are on the card's ladder (D277), TIP is a tap on the Buddy (D279), UNDO
+// it into PLAN DAY, JUST TODAY, BACK ([BarSet.newWorkout], D388). HISTORY
+// and ONE MORE SET are on the card's ladder (D277), TIP is a tap on the Buddy (D279), UNDO
 // is the plate under the scene (D280).
 
 import 'package:flutter/material.dart';
@@ -51,13 +50,6 @@ class BarSet {
             BarButton(key: 'dialogue-just-today', label: t('buddy.hub.justToday'), onTap: onJustToday),
             BarButton(key: 'dialogue-back', label: t('nav.back'), onTap: onBack),
           ],
-        );
-
-  /// The set of the results state after FINISH (D281).
-  BarSet.results({VoidCallback? onHome, VoidCallback? onSee})
-      : this(
-          small: [BarButton(key: 'dialogue-see-session', label: t('dialogue.seeSession'), onTap: onSee)],
-          big: BarButton(key: 'dialogue-back-home', label: t('dialogue.backHome'), onTap: onHome),
         );
 
   /// The set of the workout. With no exercise card every callback is null.
@@ -128,7 +120,7 @@ class DialogueBar extends StatelessWidget {
   }
 }
 
-/// The big button (LOG SET, BACK HOME): lime, a 3 dp ink border, a hard
+/// The big button (LOG SET): lime, a 3 dp ink border, a hard
 /// shadow under it.
 class _BigButton extends StatelessWidget {
   const _BigButton({super.key, required this.label, this.onTap, this.haptic = true});

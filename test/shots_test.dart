@@ -412,10 +412,8 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'complete-loud');
   await _tap(t, _k('complete-quest'), 8);
   await shot(t, 'finish-confirm');
-  await _tap(t, _k('finish-confirm'), 30);
-  await shot(t, 'results');
-  await _tap(t, _k('dialogue-back-home'), 30);
-  await shot(t, 'after-results');
+  await _tap(t, _k('finish-save'), 30);
+  await shot(t, 'result-lines');
   addCard(q, _squat);
   logSet(q, _squat);
   await _frames(t, 30);
