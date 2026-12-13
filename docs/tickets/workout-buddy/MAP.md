@@ -40,7 +40,7 @@ multi-sport: lifting, running, walking, cycling, home cardio and climbing. The *
 - [Art tools for sport scenes and buddy loops](02-art-tools-sport-loops.md): tools move arms only; every sport needs a shared leg rig first; front view only (side/back missing); home cardio small, walk and run medium, climb and cycle large.
 - [XP for each sport](08-xp-per-sport.md): about 5 XP a minute for every sport; time sports per timer minute with a sport factor; climbing per climb, no grade bonus; +50 per workout (D251–D253).
 - [Active workout for time sports](06-time-sport-active-workout.md): a clock on the lifting screen; big hold PAUSE, or ROUND DONE for home cardio; distance on the weight dials after FINISH; no notification (D264–D270).
-- [Active workout for climbing](07-climbing-active-workout.md): +1 TRY and SEND per climb, grade on the reps slider, three swiped cards (routes, boulders, gym), WORKOUT COMPLETE card as summary (D274–D282).
+- [Active workout for climbing](07-climbing-active-workout.md): +1 TRY and SEND per climb, grade on the reps slider, three swiped cards (routes, boulders, gym), WORKOUT COMPLETE card as summary (D344–D352).
 - [Sport scenes and buddy loops](12-sport-scenes-and-loops.md): front view; all five sports loop; area background plus one code-drawn sport layer; whole-row leg moves, no leg rig (D294–D299).
 - [Sport choice in setup, hub and profile](05-sport-choice-setup-and-hub.md): sport carousel as setup step 1; guest sport from a last OTHER SPORT card on HOME; SPORT tab in the profile (D254–D263).
 - [Climbing pencil: grade scale and gym colour map](07a-climbing-pencil-scales-and-colours.md): one sheet with scale chips (French or YDS, V or Font); no gym colours (D324–D326).
