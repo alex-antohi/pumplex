@@ -28,6 +28,9 @@ double _linesHeight(int lines) => lines * (dayRowHeight + dayRowGap) + dayRowGap
 DayRow? _partner(List<DayRow> rows) =>
     rows.where((r) => r.id == LogStore.lastKey).firstOrNull ?? rows.where((r) => r.id == LogStore.freeKey).firstOrNull;
 
+/// The least height the rows take under a card: two lines.
+final double dayRowsLeast = _linesHeight(2);
+
 /// The height of [rows] (and + NEW WORKOUT when [add]) in a part [room] high
 /// under a card that needs [cardLeast]: every line, else the whole lines the
 /// card leaves, at least two (one day and the last line).

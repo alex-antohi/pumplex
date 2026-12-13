@@ -62,6 +62,25 @@ import 'set_log.dart';
 import 'set_rows.dart';
 import 'workout_layout.dart';
 
+/// The lifter's head in the world: how far its top is over the scene's bottom,
+/// and where its right side ends.
+const _headUp = 211.0, _headRight = 114.0;
+
+/// The height of the card of [e] with [rows] set rows (by default all it has
+/// now) in view.
+double _cardHeight(LogStore store, TodayEntry e, [int? rows]) =>
+    4 + _ExerciseText.titleHeight + 3 + ladderHeight(rows ?? setRowsOf(store, e.id).length, controls: store.isWeighted(e.id));
+
+/// The part under the scene that shows every card of the day whole, over two
+/// lines of day rows (D437). The most of all cards, by their planned rows, so
+/// a swipe or a logged set moves nothing. 0: no card.
+double workoutNeed(LogStore store) {
+  final cards = store.carousel;
+  if (cards.isEmpty) return 0;
+  final rows = store.plan != null || store.lastDayQuest != null ? dayRowsLeast : 0.0;
+  return 3 + cards.map((e) => _cardHeight(store, e, max(1, store.plannedSets(e.id)))).reduce(max) + rows; // 3: under the part's top line
+}
+
 class WorkoutView extends StatefulWidget {
   const WorkoutView({
     super.key,
@@ -647,8 +666,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                   onNext: index < count - 1 ? _next : null,
                 );
       final frame = workoutFrame(box.biggest, inset, bar.height);
-      final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
-      final world = workoutWorld(box.biggest, inset, bar.height);
+      // The scene gets shorter when the card needs the room (D437); the shell
+      // moves the lifter by the same [lift].
+      final lift = workoutLift(box.biggest, workoutNeed(store), inset);
+      final (scene, scale, strip) = (frame.scene.shift(Offset(0, -lift)), frame.scale, frame.strip);
+      final below = scene.bottom; // where the world ends
+      final world = Rect.fromLTRB(0, 0, box.maxWidth, below);
       // The coach bubble (D231) hangs under the sign strip, next to the
       // buddy's head (off his body), its tail at him.
       final line = e == null && started ? null : _line;
@@ -678,7 +701,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           // The card between the world and the bar (D238); before the first
           // set the other days under it (D375).
           _ExercisePanel(
-            maxHeight: max(0.0, frame.front.top - scene.bottom),
+            maxHeight: max(0.0, frame.front.top - below),
             bottom: box.maxHeight - frame.front.top,
             child: LayoutBuilder(builder: (context, part) {
                     final card = swipe(
@@ -697,7 +720,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     if (rows.isEmpty && !add) return card;
                     // An empty card is its buttons; the rows get the rest.
                     final cardLeast = e != null
-                        ? _cardHeight(e)
+                        ? _cardHeight(store, e)
                         : (_items.length > 1 ? _cardLeast : (store.plan == null ? _emptyPlanLeast : _emptyLeast));
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -737,7 +760,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           if (e != null)
             Positioned(
               right: 8,
-              bottom: box.maxHeight - scene.bottom + 2,
+              bottom: box.maxHeight - below + 2,
               child: _Plate(
                 key: const ValueKey('undo-plate'),
                 icon: 'undo',
@@ -783,13 +806,21 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 child: _fitBubble(
                   // The bubble grows with the line. Only a line taller than
                   // the scene (many new bests) shrinks, to stay over the card.
-                  Size(bubble.width, scene.bottom - bubble.top),
+                  Size(bubble.width, below - bubble.top),
                   CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun),
                 ),
               ),
             ),
           // Before the first set the strip names the open day.
-          if (picking) _DayTitle(strip: strip, name: _openDay().name, today: _openDay().today, onEdit: dayEdit),
+          if (picking)
+            _DayTitle(
+              strip: strip,
+              name: _openDay().name,
+              today: _openDay().today,
+              onEdit: dayEdit,
+              // A shorter scene brings the lifter's head up into the strip (D437).
+              aside: below - _headUp < strip.bottom,
+            ),
           // In a one-off workout the pencil is at the strip's left (D390).
           if (!picking && dayEdit != null)
             Positioned(left: 8, top: strip.top + 2, child: _DayPencil(onTap: dayEdit)),
@@ -838,12 +869,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 
   /// The set ladder of card [e] with [sets] sets today (D277). Its open row
   /// is the coming set, or a done row picked (a second tap lets go, D236).
-  /// The height of the card of [e] with all of it in view.
-  double _cardHeight(TodayEntry e) {
-    final rows = setRowsOf(_store, e.id).length;
-    return 4 + _ExerciseText.titleHeight + 3 + ladderHeight(rows, controls: _store.isWeighted(e.id));
-  }
-
   Widget _ladder(TodayEntry e, int sets, {required bool preview}) {
     final store = _store;
     final logs = store.isWeighted(e.id);
@@ -1052,7 +1077,7 @@ class _WorldBackdrop extends StatelessWidget {
 /// The name of the open day (with TODAY on today's, D272), or [name] alone,
 /// in the sign strip.
 class _DayTitle extends StatelessWidget {
-  const _DayTitle({required this.strip, required this.name, this.today = false, this.onEdit});
+  const _DayTitle({required this.strip, required this.name, this.today = false, this.onEdit, this.aside = false});
 
   final Rect strip;
   final String name;
@@ -1060,6 +1085,9 @@ class _DayTitle extends StatelessWidget {
 
   /// The pencil after the name (D390); null: none.
   final VoidCallback? onEdit;
+
+  /// At the right, clear of the lifter at the left.
+  final bool aside;
 
   @override
   Widget build(BuildContext context) {
@@ -1080,12 +1108,12 @@ class _DayTitle extends StatelessWidget {
       ),
     );
     return Positioned(
-      left: strip.left + 8,
+      left: strip.left + (aside ? _headRight : 8),
       right: 8,
       top: strip.top,
       height: strip.height,
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: aside ? MainAxisAlignment.end : MainAxisAlignment.center,
         children: [
           Flexible(child: title),
           if (onEdit case final tap?) _DayPencil(onTap: tap),

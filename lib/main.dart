@@ -527,17 +527,20 @@ class _GameShellState extends State<GameShell> {
   bool get _inSetup => _scene != Scene.workout;
 
   /// The scene and the one character, shared by every scene.
-  Widget _world(Rect stage, Character char, String classId) => Stack(
+  Widget _world(Rect stage, Character char, String classId, double shift) => Stack(
         children: [
           Positioned.fill(
             child: SceneSwitcher(
               scene: _scene,
               motion: _motion,
-              child: _view(_scene, stage),
+              child: _view(_scene, stage.shift(Offset(0, -shift))),
             ),
           ),
           Positioned.fill(
-            child: Stack(
+            // Not part of the glide: the scene under the lifter moves at once.
+            child: Transform.translate(
+              offset: Offset(0, -shift),
+              child: Stack(
               children: [
                 AnimatedPositioned.fromRect(
                   rect: stage,
@@ -558,6 +561,7 @@ class _GameShellState extends State<GameShell> {
                   ),
                 ),
               ],
+              ),
             ),
           ),
         ],
@@ -610,6 +614,8 @@ class _GameShellState extends State<GameShell> {
                   final inset = MediaQuery.paddingOf(context).bottom;
                   const front = stageFrontHeight;
                   final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
+                  // The workout's scene may be shorter (D437): its lifter moves with it.
+                  final shift = _scene == Scene.workout ? workoutLift(box.biggest, workoutNeed(_store), inset, front) : 0.0;
                   // The profile (D394) takes the whole view; the workout keeps
                   // its state behind it (the card in front, the day).
                   final open = _lifter && _scene == Scene.workout;
@@ -619,7 +625,7 @@ class _GameShellState extends State<GameShell> {
                         child: Visibility(
                           visible: !open,
                           maintainState: true,
-                          child: _world(stage, char, classId),
+                          child: _world(stage, char, classId, shift),
                         ),
                       ),
                       if (open) Positioned.fill(child: _profile(inset)),

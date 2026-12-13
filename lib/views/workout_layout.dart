@@ -91,6 +91,20 @@ bool workoutHasStrip(Size area, [double bottomInset = 0, double front = stageFro
 Rect workoutWorld(Size area, [double bottomInset = 0, double front = stageFrontHeight]) =>
     Rect.fromLTRB(0, 0, area.width, workoutFrame(area, bottomInset, front).scene.bottom);
 
+/// The least height of the world under a shorter scene (D437): the lifter at
+/// its 3x (192 dp), its feet on the floor, and room over its head.
+const _worldLeast = 232.0;
+
+/// The shorter scene of D437, when the part under it must be [need] high: how
+/// far the whole scene goes up, so that the top of the sky is cut. Whole art
+/// pixels; nothing is scaled. The floor stays: the marks keep clear of UNDO.
+double workoutLift(Size area, double need, [double bottomInset = 0, double front = stageFrontHeight]) {
+  final f = workoutFrame(area, bottomInset, front);
+  final s = f.scale;
+  final short = need - (f.front.top - f.scene.bottom), most = f.scene.bottom - _worldLeast;
+  return max(0, min((short / s).ceil(), (most / s).floor())) * s.toDouble();
+}
+
 /// The scene's rect and whole-number scale in a workout view of [area]
 /// ([workoutFrame]): the whole scene shows, so no mark is ever cut off (D75).
 (Rect, int) workoutLayout(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
