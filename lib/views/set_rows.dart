@@ -66,6 +66,7 @@ class ThinRow extends StatelessWidget {
       label: label,
       button: tap != null,
       excludeSemantics: label != null,
+      onTap: tap,
       child: tap == null
           ? row
           : GestureDetector(
@@ -202,6 +203,7 @@ class _SetLadderState extends State<SetLadder> {
       button: tap != null,
       selected: true,
       excludeSemantics: true,
+      onTap: tap,
       child: tap == null
           ? box
           : GestureDetector(

@@ -331,6 +331,7 @@ void main() {
     addCard(store, id);
     store.setNextSetLog(id, kg: 10, reps: 8);
     logSet(store, id);
+    expect(hasWeight(store, id), isTrue, reason: 'today\'s weight is never hidden');
     finishWorkout(store);
     addCard(store, id);
     expect(hasWeight(store, id), isTrue);

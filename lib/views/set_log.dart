@@ -34,13 +34,13 @@ double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 String pipText(SetLog l) => l.kg == 0 ? '×${l.reps ?? '—'}' : '${kgText(l.kg)}×${l.reps ?? '—'}';
 
 /// Whether exercise [id] has a weight on its card: every weighted move but a
-/// bodyweight one (D277). A Weighted variation, and a move last done with a
-/// weight, keep theirs.
+/// bodyweight one (D277). A Weighted variation, and a move done with a weight
+/// today or last time, keep theirs.
 bool hasWeight(LogStore store, String id) {
   if (!store.isWeighted(id)) return false;
   if (store.isLoadedMove(id) || exerciseCatalog.byId[id]?.equipment != 'body only') return true;
   if (id.toLowerCase().contains('weighted')) return true;
-  return store.lastDaySets(id)?.log.any((l) => (l.kg ?? 0) > 0) ?? false;
+  return [...store.setLogs(id), ...?store.lastDaySets(id)?.log].any((l) => (l.kg ?? 0) > 0);
 }
 
 /// The open set row of exercise [id]: [leading] (its number), the weight

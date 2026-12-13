@@ -24,7 +24,7 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D277. Mockup: `docs/moodboard/buddy-hub
 - The open row is `LogStrip` (`lib/views/set_log.dart`): the set number at the left, then the same dials and slider, in a 3 dp pink frame, 94 dp high.
 - Ticket 04 (row touches): `SetLadder.onTapDone` opens a done row in place; a tap on its number closes it. Ticket 04 adds the hold and the ghost tap to `ThinRow`.
 - The ladder scrolls. The open row never leaves the view: ONE MORE SET shows the new row only as far as the open row stays.
-- **Bodyweight** (`hasWeight`): a 'body only' move has only the slider, centred. It keeps the dials when it is a Weighted variation, or when its last day had a weight. This changes lifting-buddy ticket 06 (dials on all bodyweight moves). Bands and balls keep the dials.
+- **Bodyweight** (`hasWeight`): a 'body only' move has only the slider, centred. It keeps the dials when it is a Weighted variation, or when a set of today or of its last day had a weight. This changes lifting-buddy ticket 06 (dials on all bodyweight moves). Bands and balls keep the dials.
 - Cardio logs no values: its rows stay thin, the current one in a pink frame.
 - Rows read "10 KG × 8", or "8 REPS" with no weight. No new text keys.
 - The dots stay on HOME only, until ticket 07.
