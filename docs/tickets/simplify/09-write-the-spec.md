@@ -6,6 +6,7 @@ assignee:
 parent: MAP.md
 blocked_by:
   - 08-new-screen-map.md
+  - 11-save-format.md
 ---
 
 # Write the simplify spec

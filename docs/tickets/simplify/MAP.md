@@ -58,6 +58,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 - [Profile shape](05-profile-shape.md): level bar is the only door; no workout tile, BACK on top; tabs BODY | CLASS | AREA | SESSIONS, no flick; past sessions are a tab; SAVE / LOAD BACKUP and DELETE CHARACTER under the list. Profile screens 3 → 2. D394–D399.
 - [Setup to the first set](04-setup-to-first-set.md): setup is CHARACTER, then CLASS with difficulty and LET'S GO; AREA and READY? go (area = class home area); weight, language, sound only in the profile; LET'S GO builds the plan, home opens on plan day 1; new player 9 → 3 taps. D400–D405.
 - [Rules and words](06-rules-and-words.md): XP rules 11 → 5 (10 XP a set in every mode; no mode rate, no hidden score cap); 10-set cap, FIRST SET!, CRITICAL! and XP take-back kept; 6 modes shape only the plan; colours open only on title levels; LEVEL card → burst with no tap; one word each: exercise, variant, workout, gear, mode, character, forge; REMOVE / DELETE / MELT / UNDO. D406–D415.
+- [New screen map](08-new-screen-map.md): one clickable phone for the whole simple app; screens + sheets 17 → 10 (6 + 4), dialogs 10 → 7, first set 9 / 2 / 3 / 5 → 3 / 1 / 1 / 2 taps; the number keypad is left for the spec to check.
 
 ## Not yet specified
 
