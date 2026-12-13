@@ -16,7 +16,7 @@ import 'set_rows.dart' show ThinRow;
 typedef DayRow = ({String id, String name, String? meta, bool today});
 
 /// A day row's height and the gap under each entry.
-const dayRowHeight = 36.0, dayRowGap = 3.0;
+const dayRowHeight = 44.0, dayRowGap = 3.0;
 
 /// The least height of the open card: the title, a few moves and its button.
 /// It grows with the text size. With more rows than that leaves room for, the

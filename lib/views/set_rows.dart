@@ -292,7 +292,7 @@ class _SetLadderState extends State<SetLadder> {
     final tap = done ? _tap(i) : null;
     final box = Container(
       key: ValueKey('set-row-$i'),
-      width: 22,
+      width: 44, // the close target (D100)
       alignment: Alignment.center,
       decoration: BoxDecoration(color: done ? p.lime : null),
       child: FittedBox(fit: BoxFit.scaleDown, child: Text('${i + 1}', style: display(22, done ? p.on : p.pink))),
