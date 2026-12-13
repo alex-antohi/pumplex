@@ -166,6 +166,37 @@ const HOME={
        <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
      ${dots(all.length,i%all.length)}
    </div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ // ---- round 2: owner picked A; which way makes TODAY's quest obvious? ----
+ A1:{name:'A + TODAY ribbon',note:'Owner picked A. Today\'s card (the plan pointer, NEXT UP) gets a pink TODAY ribbon and a lime frame; the other days are dimmed and tagged OR. The bubble says which day is today when you swipe away.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;const d=all[k];const today=k===0;
+   const card=`<div class="qcard" style="position:relative;${today?'border:4px solid var(--lime);box-shadow:0 0 0 3px var(--night),0 0 18px #c6ff3d88':'opacity:.6'}">
+     ${today?`<div class="anton" style="position:absolute;top:-14px;left:10px;background:var(--pink);color:var(--night);font-size:16px;padding:0 10px;border:3px solid var(--night)">TODAY</div>`
+            :`<div class="anton" style="position:absolute;top:-12px;left:10px;background:var(--panel2);color:#c9b8e8;font-size:13px;padding:0 8px;border:2px solid #5a4385">OR</div>`}
+     <h3 style="margin-top:6px">${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+     <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>`;
+   const dd=`<div class="dots">${all.map((x,j)=>`<b class="${j===k?'on':''}" style="${j===0?'border-color:var(--pink);'+(j===k?'background:var(--pink)':''):''}"></b>`).join('')}</div>`;
+   return `${topBar()}${world({height:262,bubble:today?`Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`:`Today is ${all[0].name}. This is ${d.name}, if you want it instead.`,grey:true,signs:signsHome})}
+   <div class="mid" style="padding:18px 10px 10px" data-swipe>${card}${dd}</div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ A2:{name:'A + today big, others small',note:'Owner picked A. Only today\'s card is a full card. The other days sit under it as small OR buttons; tap one to swap it in, and BACK TO TODAY comes back. No swipe needed to see the choice.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;const d=all[k];const today=k===0;
+   const others=all.map((x,j)=>j===k?'':`<div class="tabbtn" data-day="${j}" style="height:44px;font-size:15px;${j===0?'background:var(--pink);color:var(--night)':''}">${j===0?'BACK TO TODAY: '+x.name:x.name}</div>`).join('');
+   return `${topBar()}${world({height:262,bubble:today?`Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`:`Today is ${all[0].name}. ${d.name} instead: tap START WORKOUT.`,grey:true,signs:signsHome})}
+   <div class="mid" style="padding:10px">
+     <div class="anton" style="font-size:14px;color:${today?'var(--pink)':'#c9b8e8'};margin-bottom:2px">${today?'TODAY':'INSTEAD OF TODAY'}</div>
+     <div class="qcard" style="${today?'border-color:var(--lime)':''}"><h3>${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+       <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
+     <div class="anton" style="font-size:13px;color:#c9b8e8;margin:12px 0 4px">OR</div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap">${others}</div>
+   </div>${bar('START WORKOUT',HOME_SMALL)}`}},
+ A3:{name:'A + the world says it',note:'Owner picked A. The world sign changes from WHAT\'S TODAY? to TODAY: LEGS, the world lights up for today\'s card and goes grey for the others, and the big button carries the day name under START WORKOUT.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;const d=all[k];const today=k===0;
+   const sign=`<div class="sign" style="left:10px;background:${today?'var(--lime)':'var(--chalk)'}">${today?'TODAY: '+d.name:'TODAY: '+all[0].name+' &middot; THIS: '+d.name}</div>`;
+   return `${topBar()}${world({height:262,bubble:today?`${d.moves.length} moves. Last ${d.name}: ${d.last}.`:`Not today's day. Today is ${all[0].name}.`,grey:!today,signs:sign})}
+   <div class="mid" style="padding:10px" data-swipe>
+     <div class="qcard"><h3>${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+       <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
+     ${dots(all.length,k)}
+   </div>${bar('START WORKOUT',HOME_SMALL).replace('>START WORKOUT</div>',`><span style="display:flex;flex-direction:column;align-items:center;line-height:1">START WORKOUT<small style="font-family:Mono;font-size:11px;font-weight:700">${d.name}${today?' &middot; TODAY':''}</small></span></div>`)}`}},
  B:{name:'Day tabs, moves in the bubble',note:'No card panel. A row of day tabs under the world picks the day; the Buddy reads the moves in a big bubble. More world, fewer boxes.',
   render(i=0){const all=[...DAYS,LAST];const d=all[i%all.length];
    return `${topBar()}${world({height:330,grey:true,signs:signsHome,bubbleTop:48,
@@ -271,9 +302,9 @@ function wire(root){
     if(act==='LAST TIME'){say(root,'Last time: PUSH, 3 days ago. 5 moves.');return}
   });
 }
-document.querySelectorAll('#sw [data-q]').forEach(b=>b.onclick=()=>go(b.dataset.q,'A'));
-const keys=['A','B','C'];
-const step=(d)=>go(q,keys[(keys.indexOf(v)+d+3)%3]);
+document.querySelectorAll('#sw [data-q]').forEach(b=>b.onclick=()=>go(b.dataset.q,KEYS[b.dataset.q][0]));
+const KEYS={home:['A1','A2','A3','A','B','C'],card:['A','B','C']};
+const step=(d)=>{const ks=KEYS[q];go(q,ks[(ks.indexOf(v)+d+ks.length)%ks.length])};
 document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 draw();
