@@ -11,10 +11,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../game/buddy.dart';
+import '../game/exercises.dart';
+import '../game/model.dart' show Session, SessionFrom, SetLog;
+import '../game/plan.dart' show dayKindOf;
 import '../i18n.dart';
+import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import '../game/model.dart' show SetLog;
 import 'set_log.dart' show kgText, pipText;
 
 /// The bubble's height at the normal text size, and its tail.
@@ -27,10 +30,11 @@ const coachSideMin = 170.0;
 /// Where the bubble goes in the world [world], its top at [top]: right of
 /// the [lifter] (the sprite leaves a margin in its rect, so it may overlap
 /// it by 14 dp), else across the world.
-Rect coachBubbleRect({required Rect world, required double top, required Rect lifter}) {
+/// With [wide] (many lines) it spans the world.
+Rect coachBubbleRect({required Rect world, required double top, required Rect lifter, bool wide = false}) {
   const h = coachBubbleHeight + coachTailHeight;
   final left = lifter.right - 14, right = world.right - 8;
-  if (right - left >= coachSideMin) return Rect.fromLTRB(left, top, right, top + h);
+  if (!wide && right - left >= coachSideMin) return Rect.fromLTRB(left, top, right, top + h);
   final w = min(340.0, world.width - 20);
   return Rect.fromLTWH(world.center.dx - w / 2, top, w, h);
 }
@@ -68,6 +72,49 @@ BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool fi
     historyLastSets: hist?.sets ?? 0,
     best: event != BuddyEvent.history ? null : store.bestSet(id) ?? (hist?.other == null ? null : store.bestSet(hist!.other!)),
     historyStep: historyStep,
+  );
+}
+
+/// The name of the finished workout [s]: its plan day, else its kind.
+String resultDayLabel(LogStore store, Session s) {
+  final id = s.from?.planDayId;
+  final d = id == null ? null : store.plan?.dayById(id);
+  return d != null
+      ? planDayLabel(d, store.plan)
+      : planKindLabel(dayKindOf([for (final e in s.exercises) ?exerciseCatalog.byId[e.exerciseId]]));
+}
+
+/// The lines of the results state for the finished workout [s] (D281).
+/// "Last time" is the workout before of the same plan day, or the one LAST
+/// TIME repeated; a one-off workout has none. [from]: what the workout was
+/// started from, before SAVE AS A PLAN DAY made it a new day's.
+List<BuddyLine> resultLinesFor(LogStore store, Session s, {SessionFrom? from}) {
+  final before = [for (final x in store.history) if (x.id != s.id) x];
+  final start = from ?? s.from;
+  final day = start?.planDayId;
+  final last = day != null
+      ? before.where((x) => x.from?.planDayId == day && x.totalSets > 0).firstOrNull
+      : before.where((x) => x.id == start?.sessionId).firstOrNull;
+  final next = store.nextPlanDay;
+  return resultLines(
+    day: resultDayLabel(store, s).toUpperCase(),
+    sets: s.totalSets,
+    lastSets: last?.totalSets,
+    moves: [
+      for (final e in s.exercises)
+        if (exerciseCatalog.byId[e.exerciseId] case final m?)
+          (
+            name: displayName(m),
+            bodyweight: !store.isLoadedMove(m.id) && m.equipment == 'body only' && !m.id.toLowerCase().contains('weighted'),
+            log: e.log.take(e.sets).toList(),
+            before: [
+              for (final x in before)
+                for (final o in x.exercises)
+                  if (o.exerciseId == e.exerciseId) ...o.log.take(o.sets),
+            ],
+          ),
+    ],
+    next: next == null ? null : planDayLabel(next, store.plan).toUpperCase(),
   );
 }
 

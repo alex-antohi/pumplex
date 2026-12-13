@@ -37,6 +37,7 @@ import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/model.dart' show Session, SessionFrom;
 import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
@@ -54,6 +55,7 @@ import 'coach_bubble.dart';
 import 'day_ladder.dart';
 import 'dialogue_bar.dart';
 import 'exercise_edit.dart';
+import 'profile.dart' show sessionXp;
 import 'set_log.dart';
 import 'set_rows.dart';
 import 'workout_layout.dart';
@@ -69,6 +71,10 @@ class WorkoutView extends StatefulWidget {
     this.onCompleteQuest,
     this.onEditPlan,
     this.onNewPlanDay,
+    this.resultId,
+    this.resultFrom,
+    this.onBackHome,
+    this.onSeeSession,
   });
 
   /// The FINISH sign in the sign strip (D163; null: no EXIT and no FINISH).
@@ -80,6 +86,14 @@ class WorkoutView extends StatefulWidget {
 
   /// PLAN DAY on HOME's bar (D273): the PLAN sheet on a new day.
   final VoidCallback? onNewPlanDay;
+
+  /// The workout just finished, whose results show (D281); null: none.
+  final String? resultId;
+  final SessionFrom? resultFrom;
+
+  /// The results' BACK HOME and SEE SESSION.
+  final VoidCallback? onBackHome;
+  final void Function(String id)? onSeeSession;
 
   final Rect stage;
   final LogStore store;
@@ -293,7 +307,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// next fact about the open day. It never logs a set (D229).
   void _tapBuddy() {
     if (!_store.started) {
-      if (_choosing) return;
+      if (_choosing || widget.resultId != null) return;
       HapticFeedback.selectionClick();
       setState(() {
         _factStep = _saysHistory ? 0 : _factStep + 1;
@@ -613,6 +627,25 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     );
   }
 
+  /// [bubble], scaled down to fit [room] when it is taller (null: as it is).
+  static Widget _fitResult(Size? room, Widget bubble) => room == null
+      ? bubble
+      : ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: room.width, maxHeight: max(0, room.height)),
+          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: bubble),
+        );
+
+  /// The results state's card (D281): the day, the sets, the moves, the XP.
+  Widget _resultCard(Session s) => _QuestCard(
+        title: resultDayLabel(_store, s),
+        meta: [
+          tn('sets', s.totalSets),
+          tn('buddy.hub.moves', s.exercises.length),
+          t('buddy.result.meta', {'xp': sessionXp(_store, s)}),
+        ].join(' · '),
+        moves: _movesOf([for (final e in s.exercises) e.exerciseId]),
+      );
+
   @override
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
@@ -637,6 +670,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // the picked moves (D152). No plan: NO PLAN is open, LAST TIME under it.
     // STARTED: one card per move, then ADD EXERCISE.
     final empty = !store.started;
+    // After FINISH (D281): the results of the workout just saved, before
+    // HOME. The world stays lit.
+    final resultId = widget.resultId;
+    final result = empty && !widget.mini && resultId != null ? store.sessionById(resultId) : null;
+    final lit = !empty || result != null;
     if (!empty || widget.mini) {
       _openDay = null;
       _resetHub();
@@ -680,7 +718,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e != null && !widget.mini && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
     // On HOME the bubble says the hub's line, kept up to date (D271).
     if (empty && !widget.mini) {
-      final text = coachText(_hubLine());
+      final text = result == null ? coachText(_hubLine()) : resultLinesFor(store, result, from: widget.resultFrom).map(coachText).join('\n');
       if (text != _line) _lineRun++;
       _line = text;
       _lineFor = null; // the first card of a workout says its own line
@@ -692,7 +730,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final inset = MediaQuery.paddingOf(context).bottom;
       // The bar's buttons for this state (D273, D276); its height goes into
       // the layout.
-      final bar = empty ? _homeBar() : BarSet.workout(
+      final bar = result != null
+          ? BarSet.results(
+              onHome: widget.onBackHome,
+              onSee: widget.onSeeSession == null ? null : () => widget.onSeeSession!(result.id),
+            )
+          : empty ? _homeBar() : BarSet.workout(
         onDone: e == null ? null : _hit,
         onUndo: e == null || sets == 0 ? null : _undo,
         onNext: !empty && index < count - 1 ? _next : null,
@@ -710,10 +753,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       // The coach bubble (D231) hangs under the sign strip, next to the
       // buddy's head (off his body), its tail at him. Not in the minimised tile.
       final line = widget.mini || (e == null && !empty) ? null : _line;
-      final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage);
+      // More than one new best: the results' lines take the world's width.
+      final wide = result != null && line != null && '\n'.allMatches(line).length > 2;
+      final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage, wide: wide);
       return Stack(
         children: [
-          _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
+          _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: lit, still: still),
           // The stage front (D164) with the dialogue bar on it (D229, D230), at
           // the bottom of the view (D238): DONE in the thumb zone, over the
           // bottom inset. The bar is always there, so nothing moves; with no
@@ -722,7 +767,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             rect: Rect.fromLTRB(frame.front.left, frame.front.top, frame.front.right, frame.front.bottom + inset),
             inset: inset,
             floor: Color(area.floor),
-            lit: !empty,
+            lit: lit,
             still: still,
             child: widget.mini ? null : DialogueBar(set: bar),
           ),
@@ -730,7 +775,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           _ExercisePanel(
             maxHeight: max(0.0, frame.front.top - scene.bottom),
             bottom: box.maxHeight - frame.front.top,
-            child: empty
+            child: result != null
+                ? Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Align(alignment: Alignment.topCenter, child: _resultCard(result)),
+                  )
+                : empty
                 ? DayLadder(
                     rows: [for (final k in _lead) _dayRow(k)],
                     open: _openKey,
@@ -752,7 +802,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             rect: scene,
             child: _Lights(
               key: const ValueKey('scene-lights'),
-              lit: !empty,
+              lit: lit,
               still: still,
               child: AreaScene(
                 art: art,
@@ -787,8 +837,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           Positioned.fromRect(
             rect: widget.stage,
             child: Semantics(
-              button: e != null || empty,
-              label: e != null ? t('dialogue.tip') : (empty ? t('a11y.nextFact') : null),
+              button: e != null || (empty && result == null),
+              label: e != null ? t('dialogue.tip') : (empty && result == null ? t('a11y.nextFact') : null),
               child: GestureDetector(
                 key: const ValueKey('workout-character'),
                 behavior: HitTestBehavior.opaque,
@@ -802,10 +852,20 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             Positioned(
               left: bubble.left,
               top: bubble.top,
-              child: IgnorePointer(child: CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: empty ? 4 : 3)),
+              child: IgnorePointer(
+                child: _fitResult(
+                  // The results may have many lines (one per new best): they
+                  // shrink to stay over the card.
+                  result == null ? null : Size(bubble.width, scene.bottom - bubble.top),
+                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: result != null ? 60 : (empty ? 4 : 3)),
+                ),
+              ),
             ),
           // PICKING: WHAT'S TODAY? in the strip, over the dim world.
-          if (!widget.mini && empty) _PickTitle(strip: strip),
+          if (!widget.mini && empty)
+            result == null
+                ? _PickTitle(strip: strip, text: t('today.pick.title'), textKey: const ValueKey('today-pick-title'))
+                : _PickTitle(strip: strip, text: t('questDone.title'), textKey: const ValueKey('result-title')),
           if (signs) ...[
             Positioned(
               left: 8,
@@ -1038,9 +1098,11 @@ class _Lights extends StatelessWidget {
 
 /// PICKING: WHAT'S TODAY? in the sign strip, over the dim world.
 class _PickTitle extends StatelessWidget {
-  const _PickTitle({required this.strip});
+  const _PickTitle({required this.strip, required this.text, required this.textKey});
 
   final Rect strip;
+  final String text;
+  final Key textKey;
 
   @override
   Widget build(BuildContext context) => Positioned(
@@ -1053,8 +1115,8 @@ class _PickTitle extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                t('today.pick.title'),
-                key: const ValueKey('today-pick-title'),
+                text,
+                key: textKey,
                 style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))]),
               ),
             ),

@@ -435,11 +435,11 @@ Future<void> _quest(WidgetTester t) async {
   await _frames(t, 40);
   await shot(t, 'complete-loud');
   await _tap(t, _k('complete-quest'), 8);
-  await shot(t, 'quest-complete-card-early');
-  await _frames(t, 14);
-  await shot(t, 'quest-complete-card');
-  await _frames(t, 80);
-  await shot(t, 'after-card');
+  await shot(t, 'finish-confirm');
+  await _tap(t, _k('finish-confirm'), 30);
+  await shot(t, 'results');
+  await _tap(t, _k('dialogue-back-home'), 30);
+  await shot(t, 'after-results');
   addCard(q, _squat);
   logSet(q, _squat);
   await _frames(t, 30);

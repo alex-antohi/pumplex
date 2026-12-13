@@ -3,7 +3,8 @@
 // card (D238), always on screen. It draws the button set of the screen
 // state (D273, D276): small options, and one big button or none. HOME
 // ([BarSet.home]): NEW WORKOUT, EDIT PLAN, HISTORY over START WORKOUT;
-// NEW WORKOUT turns it into PLAN DAY, JUST TODAY over a quiet BACK. Today's
+// NEW WORKOUT turns it into PLAN DAY, JUST TODAY over a quiet BACK. After
+// FINISH ([BarSet.results]): SEE SESSION over BACK HOME. Today's
 // set ([BarSet.workout]) is one row of small options: HISTORY (D239),
 // NEXT MOVE, ONE MORE SET, UNDO; under it DONE – YOUR TURN, full width, the
 // biggest and brightest and the lowest, in the thumb zone. TIP is a tap on
@@ -59,6 +60,13 @@ class BarSet {
             BarButton(key: 'dialogue-just-today', label: t('buddy.hub.justToday'), onTap: onJustToday),
           ],
           big: BarButton(key: 'dialogue-back', label: t('nav.back'), onTap: onBack, quiet: true),
+        );
+
+  /// The set of the results state after FINISH (D281).
+  BarSet.results({VoidCallback? onHome, VoidCallback? onSee})
+      : this(
+          small: [BarButton(key: 'dialogue-see-session', label: t('dialogue.seeSession'), onTap: onSee)],
+          big: BarButton(key: 'dialogue-back-home', label: t('dialogue.backHome'), onTap: onHome),
         );
 
   /// The set of the workout. With no exercise card every callback is null.

@@ -132,9 +132,45 @@ void main() {
     expect(buddyTarget(5), 5);
   });
 
+  group('results after FINISH (D281, D282)', () {
+    ({String name, bool bodyweight, List<SetLog> log, List<SetLog> before}) move(String name, List<double> now, List<double> before, {bool bw = false}) => (
+          name: name,
+          bodyweight: bw,
+          log: [for (final kg in now) SetLog(kg: kg, reps: 5)],
+          before: [for (final kg in before) SetLog(kg: kg, reps: 5)],
+        );
+
+    List<String> keys(List<BuddyLine> l) => [for (final x in l) x.key];
+
+    test('sets and the comparison with last time, then the next day', () {
+      final l = resultLines(day: 'PUSH', sets: 14, lastSets: 12, next: 'PULL');
+      expect(keys(l), ['buddy.result.more', 'buddy.result.next']);
+      expect(l.first.args, {'day': 'PUSH', 'count': 14, 'n': 2});
+      expect(l.last.args, {'day': 'PULL'});
+      expect(resultLines(day: 'PUSH', sets: 9, lastSets: 12).single.key, 'buddy.result.fewer');
+      expect(resultLines(day: 'PUSH', sets: 9, lastSets: 12).single.args['n'], 3);
+      expect(resultLines(day: 'PUSH', sets: 12, lastSets: 12).single.key, 'buddy.result.same');
+      expect(resultLines(day: 'PUSH', sets: 12).single.key, 'buddy.result.sets');
+    });
+
+    test('one line per new best weight: only above the earlier all-time best', () {
+      final l = resultLines(day: 'PUSH', sets: 3, moves: [
+        move('bench', [60, 62.5, 60], [61, 55]),
+        move('press', [40], [40]), // equal: no line
+        move('fly', [10], [12]), // lower: no line
+        move('row', [50], []), // never done with weight: no best to beat
+        move('pull-up', [10], [5], bw: true), // bodyweight: no line
+        move('squat', [100], [90]),
+      ]);
+      expect(keys(l), ['buddy.result.sets', 'buddy.result.best', 'buddy.result.best']);
+      expect(l[1].args, {'name': 'bench', 'kg': 62.5});
+      expect(l[2].args, {'name': 'squat', 'kg': 100.0});
+    });
+  });
+
   test('every line is in en and ro, with the same values; no joke words', () {
     final files = {for (final l in ['en', 'ro']) l: (jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map).cast<String, String>()};
-    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.none'];
+    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.none', 'result.sets', 'result.more', 'result.fewer', 'result.same', 'result.best', 'result.next'];
     final holes = RegExp(r'\{(\w+)\}');
     for (final k in keys) {
       final en = files['en']!['buddy.$k'], ro = files['ro']!['buddy.$k'];
