@@ -358,12 +358,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// NEXT (D230): the next card, and the buddy names it. From a NOT IN THE
-  /// PLAN card: the next plan exercise (D436).
+  /// PLAN card: the next plan exercise (D436), else ADD EXERCISE; never
+  /// another card out of the plan (D439).
   void _next() {
-    final off = _current?.id;
-    final plan = off == null ? null : _store.nextAfterOffPlan(off);
-    final at = _items.indexWhere((o) => _keyOf(o) == plan);
-    jump(plan != null && at >= 0 ? at : index + 1);
+    final id = _current?.id;
+    final off = id != null && _store.isOffPlan(id);
+    final to = off ? _store.nextAfterOffPlan(id) ?? _emptyKey : null;
+    jump(to == null ? index + 1 : _items.indexWhere((o) => _keyOf(o) == to));
     _tell(_current, BuddyEvent.next);
   }
 

@@ -40,9 +40,13 @@ export 'views/stage.dart' show Scene, stageRect;
 /// bar only). Set at start and again on every resume.
 void hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
+/// Portrait only (D438); the Android activity says so too.
+Future<void> lockPortrait() => SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   hideSystemBars();
+  await lockPortrait();
   final prefs = await SharedPreferences.getInstance();
   await I18n.instance.load(prefs);
   exerciseCatalog = await ExerciseCatalog.load();
