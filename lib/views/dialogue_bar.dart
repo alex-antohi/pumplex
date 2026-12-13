@@ -1,7 +1,9 @@
 // The dialogue bar of the lifting buddy (D229, D230,
 // docs/tickets/lifting-buddy/01): at the bottom of the screen, under the
-// card (D238), always on screen. One row of smaller options: TIP, NEXT MOVE,
-// UNDO (HISTORY and ONE MORE SET are on the card's ladder, D277); under it
+// card (D238), always on screen. It draws the button set of the screen
+// state (D273, D276): small options, and one big button or none. Today's
+// set ([BarSet.workout]) is one row of small options: TIP, NEXT MOVE, UNDO
+// (HISTORY and ONE MORE SET are on the card's ladder, D277); under it
 // DONE – YOUR TURN, full width, the biggest and brightest and the lowest, in
 // the thumb zone.
 
@@ -11,59 +13,106 @@ import '../i18n.dart';
 import '../pumplex.dart';
 
 /// The bar's parts, in dp: the top gap (under the stage front's 3 dp edge),
-/// the option row, the gap, DONE and the bottom gap.
+/// the small row, the gap, the big button and the bottom gap.
 const dialogueTopGap = 4.0, dialogueDoneHeight = 52.0, dialogueGap = 6.0, dialogueOptionHeight = 48.0, dialogueBottomGap = 4.0;
 
-/// The whole bar, the stage front's 3 dp edge included.
+/// The height of a two-row bar, the stage front's 3 dp edge included.
 const dialogueBarHeight = 3 + dialogueTopGap + dialogueDoneHeight + dialogueGap + dialogueOptionHeight + dialogueBottomGap;
 
-/// The dialogue bar. A null callback shows its button off (dimmed, no tap).
-/// DONE has no haptic of its own: the set path plays the set's feel (D94).
-class DialogueBar extends StatelessWidget {
-  const DialogueBar({super.key, this.onDone, this.onTip, this.onNext, this.onUndo});
+/// One button of the bar: its widget [key], its shown [label] and its
+/// action. A null [onTap] shows it off (dimmed, no tap). [haptic] is false
+/// when the action has a feel of its own.
+class BarButton {
+  const BarButton({required this.key, required this.label, this.onTap, this.haptic = true});
 
-  final VoidCallback? onDone, onTip, onNext, onUndo;
+  final String key, label;
+  final VoidCallback? onTap;
+  final bool haptic;
+}
+
+/// The buttons of the bar in one screen state: the [small] ones and the
+/// [big] one (or none). Two rows, the big one under the small ones; with
+/// [oneRow] (or with only one kind) one row, the big one wide at the right.
+class BarSet {
+  const BarSet({this.small = const [], this.big, this.oneRow = false});
+
+  /// The set of the workout. On HOME every callback is null: all off.
+  /// DONE and UNDO have no haptic here: the set path plays the set's feel
+  /// (D94).
+  BarSet.workout({VoidCallback? onDone, VoidCallback? onTip, VoidCallback? onNext, VoidCallback? onUndo})
+      : this(
+          small: [
+            BarButton(key: 'dialogue-tip', label: t('dialogue.tip'), onTap: onTip),
+            BarButton(key: 'dialogue-next', label: t('dialogue.next'), onTap: onNext),
+            BarButton(key: 'dialogue-undo', label: t('nav.undo'), onTap: onUndo, haptic: false),
+          ],
+          big: BarButton(key: 'dialogue-done', label: t('dialogue.done'), onTap: onDone, haptic: false),
+        );
+
+  final List<BarButton> small;
+  final BarButton? big;
+  final bool oneRow;
+
+  bool get _twoRows => !oneRow && big != null && small.isNotEmpty;
+
+  /// The whole bar, the stage front's 3 dp edge included: what the workout
+  /// layout keeps free at the bottom.
+  double get height => _twoRows
+      ? dialogueBarHeight
+      : 3 + dialogueTopGap + (big != null ? dialogueDoneHeight : dialogueOptionHeight) + dialogueBottomGap;
+}
+
+/// The dialogue bar with the buttons of [set].
+class DialogueBar extends StatelessWidget {
+  const DialogueBar({super.key, required this.set});
+
+  final BarSet set;
 
   @override
   Widget build(BuildContext context) {
-    final undo = t('nav.undo');
+    final options = [
+      for (final (i, b) in set.small.indexed) ...[
+        if (i > 0) const SizedBox(width: 5),
+        Expanded(child: _Option(key: ValueKey(b.key), label: b.label, onTap: b.onTap, haptic: b.haptic)),
+      ],
+    ];
+    final big = switch (set.big) {
+      final b? => _BigButton(key: ValueKey(b.key), label: b.label, onTap: b.onTap, haptic: b.haptic),
+      null => null,
+    };
+    Widget row(double height, List<Widget> children) =>
+        SizedBox(height: height, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children));
     return Padding(
       padding: const EdgeInsets.only(top: dialogueTopGap, bottom: dialogueBottomGap),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: dialogueOptionHeight,
-            child: Row(
-              children: [
-                for (final (i, (key, text, tap)) in [
-                  ('dialogue-tip', t('dialogue.tip'), onTip),
-                  ('dialogue-next', t('dialogue.next'), onNext),
-                  ('dialogue-undo', undo, onUndo),
-                ].indexed) ...[
-                  if (i > 0) const SizedBox(width: 5),
-                  // UNDO has its own light haptic (the set path, D94).
-                  Expanded(child: _Option(key: ValueKey(key), label: text, onTap: tap, haptic: key != 'dialogue-undo')),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: dialogueGap),
-          SizedBox(
-            height: dialogueDoneHeight,
-            child: _DoneButton(key: const ValueKey('dialogue-done'), label: t('dialogue.done'), onTap: onDone),
-          ),
+          if (set._twoRows) ...[
+            row(dialogueOptionHeight, options),
+            const SizedBox(height: dialogueGap),
+            SizedBox(height: dialogueDoneHeight, width: double.infinity, child: big),
+          ] else if (big != null)
+            row(dialogueDoneHeight, [
+              ...options,
+              if (options.isNotEmpty) const SizedBox(width: 5),
+              Expanded(flex: 2 * (set.small.isEmpty ? 1 : set.small.length), child: big),
+            ])
+          else
+            row(dialogueOptionHeight, options),
         ],
       ),
     );
   }
 }
 
-/// DONE – YOUR TURN: lime, a 3 dp ink border, a hard shadow under it.
-class _DoneButton extends StatelessWidget {
-  const _DoneButton({super.key, required this.label, this.onTap});
+/// The big button (DONE – YOUR TURN): lime, a 3 dp ink border, a hard shadow
+/// under it.
+class _BigButton extends StatelessWidget {
+  const _BigButton({super.key, required this.label, this.onTap, this.haptic = true});
 
   final String label;
   final VoidCallback? onTap;
+  final bool haptic;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +127,7 @@ class _DoneButton extends StatelessWidget {
         opacity: on ? 1 : 0.4,
         child: Pressable(
           shift: 3,
-          haptic: false, // the set has its own feel
+          haptic: haptic,
           onTap: onTap,
           child: Container(
             margin: const EdgeInsets.only(right: 3, bottom: 3),
