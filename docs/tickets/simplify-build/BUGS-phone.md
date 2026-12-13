@@ -95,3 +95,63 @@ with day rows.
 
 New character (Scrapper, Sofa mode), 2 plan days, LVL 2, one open DAY 1 workout with 1 set, language EN,
 font size 1.0.
+
+# Round 3: tickets 05 and 08, and the fixes for round-1 bugs 1–6
+
+13 Dec 2026, build c5fd90e, OPPO CPH2781 (360 x 791 dp). Screenshots: `docs/moodboard/simplify-build/phone/r3/`.
+Round-2 bugs 1–3 were not tested again (a fix is in progress).
+
+## Bugs, most severe first
+
+| # | Step | Expected | Seen | Screenshot |
+|---|------|----------|------|------------|
+| R3-1 | A plan day with other plan days, before the first set: look at the area above the day rows. EN font 1.0, and RO font 1.6 | T5: the rows stay below the card, and each row is readable | The next part of the card is cut by the rows area. At 1.0 only a thin dashed strip shows. At 1.6 in RO, "+ ÎNCĂ O SERIE" is cut through the letters. The list scrolls. | `01-sliver-above-day-row.png`, `01-one-more-set-cut-ro-16.png` |
+| R3-2 | DAY sheet → REMOVE DAY (also MELT in FORGE) | Button words are in the middle, as in the LOAD BACKUP question | KEEP / REMOVE and KEEP / MELT sit at the left of their buttons. Cosmetic. | `02-remove-day-labels-left.png` |
+
+## Round-1 bugs 1–6: all fixed
+
+- 1: phone back on the + NEW WORKOUT chooser brings back NEXT | LOG SET. The app stays open.
+- 2: the card title is not cut. LAST TIME and + NEW WORKOUT stay on one full line.
+- 3: at RO 1.6 the coach bubble grows and shows the full tip.
+- 4: at RO 1.6 the level bar goes under "NIV n XP >". The logo is whole.
+- 5: the Buddy says "Last time: 1 set." for a set with no weight and no reps.
+- 6: on Arcade Underpass, 12 loot boxes sit above UNDO.
+
+## Ticket 05: worked
+
+- Pencil on a plan day: name, MOVE EARLIER / LATER, REMOVE DAY (asks), DONE. Rename and MOVE work.
+- One-off card: the pencil gives SAVE AS PLAN DAY and DONE.
+- + NEW WORKOUT: PLAN DAY adds an empty day and opens CHALK. JUST TODAY opens an empty one-off and CHALK.
+- 7 days: PLAN DAY is off and the Buddy says "PLAN IS FULL."
+- No plan: BUILD A PLAN and ADD EXERCISE. BUILD A PLAN makes DAY 1 and DAY 2.
+- The day rows scroll. The chooser and the DAY sheet fit at font 1.6 in Romanian.
+
+## Ticket 08: worked
+
+- FORGE opens from CHALK with its look and BACK. Phone back: FORGE → CHALK → closed.
+- With nothing picked, FORGE IT is off and says PICK AN EXERCISE.
+- A tap during the reveal jumps to NEW ITEM!. Phone back during the reveal closes at once.
+- The new exercise is on the card one time. After SWAP it takes the place of the old one. A swapped exercise
+  with sets stays as NOT IN THE PLAN (D387).
+- Its EDIT sheet has the pencil → EDIT EXERCISE. MELT asks "ITS 2 SETS GO TOO" and "IT LEAVES 1 PLAN DAY",
+  then removes it.
+
+## Backup
+
+- SAVE BACKUP writes the file to Download and says BACKUP SAVED. LOAD BACKUP asks, then loads: a set logged
+  after the save is gone, and the XP and the open workout come back.
+- Forged exercises are not in the backup file yet (D78, `lib/game/forge.dart`). They stayed on this phone only
+  because the load did not remove them. A load on an empty phone was not tested.
+
+## Not tested
+
+- **Auto-save: still not.** The DAY 1 workout from 20:10 is gone: I saved it at about 20:25, because ticket 05
+  needs a start without an open workout. A new open DAY 1 workout has its last set at 13 Dec 20:41. At the first
+  app open after 14 Dec 00:45 it must be saved, and the Buddy must give its result line one time.
+- BUILD A PLAN with no gear (the GEAR rack first), SAVE AS PLAN DAY (only seen, not tapped), THE DAY IS FULL,
+  CRITICAL!, sound, haptics.
+
+## State of the test app now
+
+2 plan days, LVL 4, one open DAY 1 workout (squat sets, 4 cards), 2 forged exercises, area Arcade Underpass,
+language EN, font size 1.0. One new file in Download: `pumplex_backup_2026-12-13 (1).json`.
