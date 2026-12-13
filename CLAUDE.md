@@ -21,10 +21,19 @@
   workout FOCUS filter (e.g. ARMS for the curl cards), the exercise filters,
   search, ADD EXERCISE. Do not swipe through cards hunting for one.
 - Only `com.alex.pumplex` (test data, free to use). NEVER touch
-  `com.alex.gym_app.anca`: it holds the owner's real data.
+  `com.alex.gym_app.anca` or `com.alex.gym_app`: they hold real data.
 - Install with `adb install -r`. Never uninstall, never clear app data.
-- adb: `"$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s RZCW713YH4L`.
-  The phone is 1080 x 2340 px, 360 x 780 dp at density 3.
+- Run `adb devices` first: two phones are in use.
+  - Samsung `RZCW713YH4L`: 1080 x 2340 px, 360 x 780 dp at density 3.
+    check.ps1 uses it by default.
+  - OPPO CPH2781 `LRV4L7TSW8T4BECU`: 1080 x 2372 px, 360 x 791 dp at density 3.
+    Here `com.alex.pumplex` is a release build with TEST data (owner,
+    12 Dec 2026): tap, log, add and delete freely. check.ps1's debug APK
+    cannot replace it, so build the arm64 release with the upload key and
+    `adb install -r`, then drive the app with adb taps and screenshots.
+- adb: `"$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s <serial>`.
+- The phone stays awake on the cable (`svc power stayon usb`). Never type the
+  lock PIN: if the phone is locked, stop and tell the owner.
 
 ## Work style
 - Commit only when the owner asks.

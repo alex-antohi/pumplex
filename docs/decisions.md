@@ -262,6 +262,7 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D281 | After FINISH with sets: the KEEP CHANGES / SAVE AS A PLAN DAY? sheet first (when needed), then a short **results state** (the bubble gives the result and the next plan day; bar BACK HOME and SEE SESSION), then HOME. FINISH with 0 sets goes straight to HOME (D193). | 13 Dec 2026 | Owner, Buddy hub map (`docs/tickets/buddy-hub/`). **Changes D156**. No missed / streak words (D4, D5). |
 | D282 | The bubble may name a new best weight on a move ("New best on bench: 62.5 kg."): best weight only, one line per move, no tables. | 13 Dec 2026 | Owner, Buddy hub map (`docs/tickets/buddy-hub/`). **Changes D2** (no PRs), in line with D239. |
 | D283 | New coach lines use keys `buddy.hub.*` and `buddy.result.*`, in en and ro. Claude drafts them; the owner reviews after. No joke, tagline or flavour lines. | 13 Dec 2026 | Owner, Buddy hub map (`docs/tickets/buddy-hub/`). D231. |
+| D373 | A bodyweight move shows only the reps slider in its open set row. It keeps the weight dials only for a "Weighted" version, or when it has a logged weight today or last time. | 13 Dec 2026 | Owner, Buddy hub ticket 03 (`docs/tickets/buddy-hub-build/03-set-ladder.md`). Refines D277. D284-D372 are used on other branches. |
 
 ## 2. Where the current boards conflict
 
