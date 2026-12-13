@@ -58,6 +58,9 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 - **Shared workout safety and cost**: invite-code abuse, data retention, server cost limits;
   graduates after the backend choice.
 
+- **ROUND DONE and the move loop**: in home cardio the move loop already plays while the clock
+  runs (D298); what ROUND DONE adds on the buddy is open.
+
 ## Out of scope
 
 - Players who use the app now: there are none, so no migration (owner, 13 Dec 2026).
