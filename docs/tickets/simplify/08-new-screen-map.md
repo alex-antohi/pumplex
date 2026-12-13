@@ -10,7 +10,6 @@ blocked_by:
   - 04-setup-to-first-set.md
   - 05-profile-shape.md
   - 06-rules-and-words.md
-  - 07-buddy-hub-fit.md
 ---
 
 # New screen map

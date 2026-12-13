@@ -26,6 +26,10 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
   - Player side first. The code gets simpler as a result; a code-only clean-up is fog.
   - Baseline: `main` plus the lifting-buddy build (`origin/lifting-buddy`). The buddy-hub spec
     (`wayfinder/buddy-hub`) is input that this map may change before it is built.
+  - Update (owner, 13 Dec 2026): lifting buddy and the Buddy hub are now built and merged into `main`
+    (`c1f3251`, D228–D241, D271–D283, D373). The baseline is `main` at `c1f3251`; this branch has it merged.
+    The built hub is open to the same simplification as any screen. `baseline.md` has a buddy-hub delta section.
+    "Buddy hub fit" is closed and folded into "One home" and "One exercise editor"
   - Every capability stays, but it can move, merge or hide behind one more tap. To remove a capability fully,
     the owner approves each one by name.
   - Untouchable core: the pixel lifter and its editor, classes, areas and scenes, XP with bursts and critical
