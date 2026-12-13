@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Simplify map, ticket 06 "Rules and words" (docs/tickets/simplify/06-rules-and-words.md).
+     Shows the rules and words after ticket 06: one XP rate for every set (no mode rate, no hidden score cap),
+     10-set cap with "+1 SET" only, FIRST SET! and CRITICAL! kept, the LEVEL card becomes a burst with no tap,
+     mark colours open only on title levels, the mode only shapes the plan. Mockup, not code. Stub data. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rules and words - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+h3{font-family:Anton;font-weight:400;font-size:18px;color:var(--lime);margin:12px 0 4px}
+.lead{max-width:1150px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:#c9b8e8}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none}
+.cap{font-size:11px;color:#c9b8e8;margin:4px 0 0;width:360px}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:40px;height:10px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) var(--xp,30%),transparent var(--xp,30%))}
+.world{position:relative;flex:none;overflow:hidden;background:#2a1148;border-bottom:4px solid var(--chalk);height:230px}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:140px;left:20px;bottom:4px}
+.obj{position:absolute;image-rendering:pixelated;left:226px;bottom:14px;width:70px}
+.bubble{position:absolute;left:118px;right:10px;top:14px;background:var(--chalk);color:var(--night);font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night)}
+.burst{position:absolute;left:0;right:0;top:92px;text-align:center;font-family:Anton;font-size:30px;text-shadow:3px 3px 0 var(--night);animation:up 1.4s forwards;pointer-events:none;line-height:1.05}
+.burst small{display:block;font-size:17px}
+.burst.lv{top:70px;font-size:38px;animation:lv 3s forwards}
+@keyframes up{0%{transform:translateY(10px) scale(.7);opacity:0}15%{transform:none;opacity:1}70%{opacity:1}100%{transform:translateY(-40px);opacity:0}}
+@keyframes lv{0%{transform:scale(.4);opacity:0}10%{transform:scale(1.1);opacity:1}18%{transform:none}85%{opacity:1}100%{opacity:0}}
+.mid{flex:1;min-height:0;padding:8px 10px}
+.card{background:var(--panel);border:3px solid var(--lime);box-shadow:4px 4px 0 #000;padding:6px 8px}
+.card h2{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange)}
+.srow{display:flex;align-items:center;height:24px;margin:2px 0;font-size:12px;font-weight:700}
+.srow .n{width:26px;text-align:center;font-family:Anton;font-size:15px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#8d7ab0;border:2px dashed #5a4385}
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:8px 10px 10px;display:flex;gap:8px}
+.btn{height:56px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:20px;color:var(--chalk);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:1}
+.btn.big{flex:1.8;background:var(--lime);color:var(--night);font-size:28px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+/* setup mode card */
+.mcard{margin:16px 12px;background:var(--panel);border:3px solid var(--chalk);box-shadow:4px 4px 0 #000;padding:12px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline}
+.mhead b{font-family:Anton;font-weight:400;font-size:16px;color:var(--chalk)}
+.mhead span{font-family:Anton;font-size:24px}
+.mline{font-size:12px;line-height:1.45;color:#c9b8e8;margin:8px 0 10px;min-height:52px}
+input[type=range]{width:100%;accent-color:var(--pink)}
+.facts{margin-top:10px;font-size:12px;line-height:1.6}
+.facts div{display:flex;justify-content:space-between;border-bottom:1px dashed #5a4385}
+.facts div b{color:var(--lime)}
+.gone{font-size:11px;color:#8d7ab0;margin-top:10px;line-height:1.5}
+.side{width:440px;font-size:12px;line-height:1.5;color:#c9b8e8}
+.side button{display:block;width:100%;text-align:left;margin:4px 0;background:var(--panel2);color:var(--chalk);border:2px solid #5a4385;padding:6px 8px;font:12px Mono,monospace;cursor:pointer}
+table{border-collapse:collapse;font-size:12px;margin-top:6px;width:100%}
+td,th{border:1px solid #3a2560;padding:4px 6px;text-align:left;vertical-align:top}
+th{font-family:Anton;font-weight:400;font-size:14px;color:var(--lime)}
+td.b{color:#8d7ab0;text-decoration:line-through}
+td.a{color:var(--chalk);font-weight:700}
+.wide{max-width:1180px;margin-top:22px}
+</style>
+</head>
+<body>
+<h1>RULES AND WORDS - PROTOTYPE</h1>
+<p class="lead">Ticket 06. Left: the home with the set bursts. Tap LOG SET, or pick a case on the right (first set, critical, past the cap, level up).
+Middle: the mode card in setup. The mode now only shapes the plan, and every set pays the same XP. Below: the rules and the words, before and after. Nothing is saved.</p>
+
+<div class="row">
+  <div>
+    <div class="phone" id="home"></div>
+    <p class="cap">Home, during a workout. The LEVEL burst takes no tap and does not cover LOG SET.</p>
+  </div>
+  <div>
+    <div class="phone" id="setup"></div>
+    <p class="cap">Setup, the MODE card (was DIFFICULTY). Same slider, same 6 names.</p>
+  </div>
+  <div class="side">
+    <h3>CASES</h3>
+    <button data-c="set">Normal set: +10 XP</button>
+    <button data-c="first">First set of the workout: FIRST SET! +60 XP</button>
+    <button data-c="crit">Critical set (8%): CRITICAL! +30 XP</button>
+    <button data-c="cap">Set 11 of one exercise: +1 SET (no XP)</button>
+    <button data-c="lvl6">Level up to 6: title + colour</button>
+    <button data-c="lvl7">Level up to 7: no title (the levelup line)</button>
+    <button data-c="lvl10">Level up to 10: title + colour</button>
+    <h3>XP RULES: 11 &rarr; 5</h3>
+    <p>1. A set gives 10 XP.<br>2. Only the first 10 sets of one exercise in a workout give XP.<br>
+    3. The first set of a workout gives +50 XP.<br>4. Critical set: 8% chance, 3&times; XP.<br>
+    5. A removed, undone or discarded set takes its XP back. The level can fall.</p>
+    <p class="gone">Gone: the mode rate (&times;1.0 to &times;2.0), the hidden exercise score cap, the loaded-exercise rule,
+    "a workout keeps its mode", "+1 SET / 0 XP", the old-app day XP.</p>
+    <h3>LEVELS</h3>
+    <p>Titles at 1, 3, 6, 10, 15, 20, 25, 30, 40, 50. A mark colour opens only on a title level: SKY 6, ORANGE 10, VIOLET 15, PINK 20 (SKY was level 5).</p>
+  </div>
+</div>
+
+<div class="wide">
+<h3>WORDS: BEFORE AND AFTER</h3>
+<table id="words"></table>
+</div>
+
+<script>
+const AREA='../../../assets/areas/rustbelt/';
+const BUDDY='../lifting-buddy/idle_0_rest.png';
+const TITLES={1:'FRESH SPAWN',3:'GYM ROOKIE',6:'REP GOBLIN',10:'PUMP RAIDER',15:'IRON RONIN',20:'GAIN LORD',25:'RACK TYRANT',30:'CHALK BARON',40:'GRAVITY BULLY',50:'MYTHIC MEATHEAD'};
+const INKS={6:['SKY','var(--sky)'],10:['ORANGE','var(--orange)'],15:['VIOLET','var(--violet)'],20:['PINK','var(--pink)']};
+const LVLINES=['MORE XP. SAME BAR.','THE MIRROR NOTICED.','GAINS ACQUIRED. RECEIPT LOST.','YOUR SHOES ARE IMPRESSED.','THE BAR FEARS YOU SLIGHTLY MORE.'];
+let H={level:5,xp:62,sets:2,ex:'Bench press',burst:null,bubble:'Bench press: set 2. Last time 60 kg x 8.'};
+
+function homeHtml(){
+  const rows=[];
+  for(let i=1;i<=Math.min(H.sets,4);i++) rows.push(`<div class="srow done"><span class="n">${i}</span>60 kg &times; 8</div>`);
+  if(H.sets>4) rows.push(`<div class="srow done"><span class="n">&hellip;</span>${H.sets} sets</div>`);
+  rows.push(`<div class="srow ghost"><span class="n">${H.sets+1}</span>60 kg &times; 8</div>`);
+  return `<div class="top"><span class="logo">PUMPLEX</span><span class="lvl">LVL ${H.level} <i style="--xp:${H.xp}%"></i></span></div>
+  <div class="world"><img class="layer" src="${AREA}sky.png"><img class="layer" src="${AREA}background.png">
+    <img class="obj" src="${AREA}object_idle.png"><img class="buddy" src="${BUDDY}">
+    <div class="bubble">${H.bubble}</div>${H.burst||''}</div>
+  <div class="mid"><div class="card"><h2>${H.ex.toUpperCase()}</h2>${rows.join('')}</div></div>
+  <div class="bar"><div class="btn">NEXT</div><div class="btn big" id="log">LOG SET</div></div>`;
+}
+function renderHome(){ document.getElementById('home').innerHTML=homeHtml(); document.getElementById('log').onclick=()=>run('set'); }
+function b(text,color,small){ return `<div class="burst" style="color:${color}">${text}${small?`<small>${small}</small>`:''}</div>`; }
+function levelBurst(n){
+  const t=TITLES[n], ink=INKS[n];
+  const lines=t?[`NEW TITLE: ${t}`].concat(ink?[`NEW MARK COLOUR: <span style="color:${ink[1]}">${ink[0]}</span>`]:[]):[LVLINES[n%5]];
+  return `<div class="burst lv" style="color:var(--pink)">LEVEL ${n}${lines.map(l=>`<small style="color:var(--chalk)">${l}</small>`).join('')}</div>`;
+}
+function run(c){
+  H.burst=null; renderHome(); // restart the animation
+  setTimeout(()=>{
+    if(c==='set'){ H.sets++; H.xp=Math.min(95,H.xp+6); H.burst=b('+10 XP','var(--lime)'); H.bubble=`Bench press: set ${H.sets}.`; }
+    if(c==='first'){ H.sets=1; H.burst=b('FIRST SET!','var(--lime)','+60 XP'); H.bubble='Bench press: set 1. Last time 60 kg x 8.'; }
+    if(c==='crit'){ H.sets++; H.burst=b('CRITICAL!','var(--orange)','+30 XP'); H.bubble=`Bench press: set ${H.sets}.`; }
+    if(c==='cap'){ H.sets=11; H.burst=b('+1 SET','var(--chalk)'); H.bubble='Bench press: set 11.'; }
+    if(c.startsWith('lvl')){ const n=+c.slice(3); H.level=n; H.xp=4; H.sets++; H.burst=levelBurst(n); H.bubble=`Bench press: set ${H.sets}.`; }
+    renderHome();
+  },30);
+}
+document.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>run(x.dataset.c));
+
+// ---------- setup: mode card ----------
+const MODES=[
+ ['SOFA MODE','var(--sky)','Never lifted, or not for years. The gentlest workouts.',3,'A / B'],
+ ['WARM-UP MODE','var(--lime)','A few weeks to a few months in. Easy, steady workouts.',3,'A / B'],
+ ['SWEAT MODE','var(--chalk)','Training most weeks, for about a year. Proper sweaty workouts.',4,'upper / lower'],
+ ['PAIN MODE','var(--orange)','About two years in. Hard workouts, real effort.',5,'upper / lower'],
+ ['BRUTAL MODE','var(--pink)','Years of serious lifting. Very hard workouts.',6,'push / pull / legs'],
+ ['NIGHTMARE MODE','var(--violet)','Many years, competition level. The hardest workouts there are.',8,'push / pull / legs'],
+];
+let M=2;
+function renderSetup(){
+  const m=MODES[M];
+  document.getElementById('setup').innerHTML=`<div class="top"><span class="logo">PUMPLEX</span><span class="lvl" style="font-size:14px;color:var(--chalk)">STEP 2 OF 4</span></div>
+  <div class="mcard"><div class="mhead"><b>MODE</b><span style="color:${m[1]}">${m[0]}</span></div>
+    <div class="mline">${m[2]}</div>
+    <input type="range" min="0" max="5" step="1" value="${M}" id="mr">
+    <div class="facts"><div>Exercises per plan day<b>${m[3]}</b></div><div>Split and variants<b>by mode, as today</b></div><div>XP per set<b>10, in every mode</b></div></div>
+    <p class="gone">The facts list is for this mockup only. The app shows the name and the line, as today.
+    Before: the mode also set an XP rate from &times;1.0 (Sofa) to &times;2.0 (Nightmare).</p>
+  </div>`;
+  document.getElementById('mr').oninput=e=>{M=+e.target.value;renderSetup();};
+}
+
+// ---------- words ----------
+const WORDS=[
+ ['A movement (noun)','move, exercise, MOVES, NEXT MOVE','EXERCISE; the bar button is NEXT. "Move" stays only as a verb (MOVE EARLIER / LATER).'],
+ ['A variation','variation, variant','VARIANT'],
+ ['One training','workout, session, quest','WORKOUT on screen. "Session" stays in the glossary and the code.'],
+ ['Delete','REMOVE, DELETE, MELT, trash, CANCEL, UNDO','REMOVE (sets, exercises, days), DELETE (only the character), MELT (a forged exercise), UNDO (the newest set). CANCEL went in D376.'],
+ ['Equipment','gear, equipment, tool, loadout, load','GEAR (+ TYPE THE TOOL becomes + TYPE THE GEAR). LOAD BACKUP keeps its own meaning.'],
+ ['Hardness','mode, difficulty','MODE (the setup label DIFFICULTY becomes MODE)'],
+ ['The pixel person','character, lifter, body','CHARACTER on screen. Buddy stays the glossary name in the world.'],
+ ['Make an exercise','forge, carve, anvil, mix','FORGE'],
+ ['A set past the cap','+1 SET / 0 XP','+1 SET'],
+ ['Level up','LEVEL card (tap or 2.6 s, SEE IT)','LEVEL burst (no tap)'],
+ ['Title at level 3','Sweat Rookie (Sweat is also a mode)','Gym Rookie'],
+ ['Joke keys','25 keys, 6 show','The 5 levelup lines stay (in the LEVEL burst, when no title opens). sessions.empty2 went in D398. The 19 dead keys go.'],
+ ['Profile tab','SESSIONS, PAST SESSIONS','WORKOUTS, PAST WORKOUTS (D399 left the word to this ticket)'],
+];
+document.getElementById('words').innerHTML='<tr><th>Idea</th><th>Before</th><th>After</th></tr>'+WORDS.map(w=>`<tr><td>${w[0]}</td><td class="b">${w[1]}</td><td class="a">${w[2]}</td></tr>`).join('');
+
+renderHome(); renderSetup();
+</script>
+</body>
+</html>

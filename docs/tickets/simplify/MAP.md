@@ -18,7 +18,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 ## Notes
 
 - This map lives on `wayfinder/simplify` (worktree `.claude/worktrees/simplify`). Edit only this folder on this branch.
-  Decisions go in `docs/decisions.md`; D374–D405 are used, D406 is the next free number (13 Dec 2026).
+  Decisions go in `docs/decisions.md`; D374–D415 are used, D416 is the next free number (13 Dec 2026).
 - Charting answers (owner, 13 Dec 2026):
   - Pain, in order: too many sheets for one job (EDIT PLAN, CHALK, FORGE, EDIT sheet); two home states (HOME and
     ACTIVE WORKOUT, START / FINISH / CANCEL); 4 setup steps before the first set; PROFILE's special mechanics;
@@ -57,12 +57,12 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 - [One exercise editor](03-one-exercise-editor.md): CHALK adds and makes (FORGE inside), EDIT changes one exercise, a DAY sheet for the day; the day ladder is the plan, card edits change the plan day at once; YOUR PLAN, FORGE and H7 go; + NEW WORKOUT row on the ladder; BUILD A PLAN only with no plan. 6 exercise sheets → 3. D384–D393.
 - [Profile shape](05-profile-shape.md): level bar is the only door; no workout tile, BACK on top; tabs BODY | CLASS | AREA | SESSIONS, no flick; past sessions are a tab; SAVE / LOAD BACKUP and DELETE CHARACTER under the list. Profile screens 3 → 2. D394–D399.
 - [Setup to the first set](04-setup-to-first-set.md): setup is CHARACTER, then CLASS with difficulty and LET'S GO; AREA and READY? go (area = class home area); weight, language, sound only in the profile; LET'S GO builds the plan, home opens on plan day 1; new player 9 → 3 taps. D400–D405.
+- [Rules and words](06-rules-and-words.md): XP rules 11 → 5 (10 XP a set in every mode; no mode rate, no hidden score cap); 10-set cap, FIRST SET!, CRITICAL! and XP take-back kept; 6 modes shape only the plan; colours open only on title levels; LEVEL card → burst with no tap; one word each: exercise, variant, workout, gear, mode, character, forge; REMOVE / DELETE / MELT / UNDO. D406–D415.
 
 ## Not yet specified
 
 - **Code clean-up**: which modules shrink or merge once the new screen map exists (for example `lib/views/workout.dart`,
   `chalk.dart`, `setup.dart`, `head_editor.dart`, each above 1,000 lines). Graduates after the new screen map.
-- **Save format**: a simpler store shape now that no old save must load. Graduates after the rules and words ticket.
 - **i18n strings and tests**: strings and test files that the cuts make dead. Graduates with the spec.
 
 ## Out of scope

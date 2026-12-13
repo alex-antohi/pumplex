@@ -5,15 +5,15 @@ A gym log game: the lifter's own pixel character lives in a small world and lift
 ## Language
 
 **Buddy**:
-The lifter's own created character, shown in the world, who talks through the **Coach bubble**.
-_Avoid_: Avatar, mascot, lifter sprite
+The lifter's own created character, shown in the world, who talks through the **Coach bubble**. On screen it is called the character.
+_Avoid_: Avatar, mascot, lifter sprite, lifter or body (for the character)
 
 **Home**:
 The one workout scene: the open day card, the **Buddy** and the **Dialogue bar**. Sets are logged here; there is no separate start.
 _Avoid_: Buddy hub, active workout, workout mode, lobby, dashboard
 
 **Session**:
-One workout, open from the first logged set to FINISH (save or discard), or to the auto-save after 4 hours with no new set.
+One workout, open from the first logged set to FINISH (save or discard), or to the auto-save after 4 hours with no new set. On screen it is called a workout.
 _Avoid_: Workout run, active workout
 
 **Coach bubble**:
@@ -25,7 +25,7 @@ The row of buttons at the bottom of the screen through which the lifter answers 
 _Avoid_: Toolbar, action bar, menu
 
 **Exercise card**:
-The panel for one move on the **Home**: its name, set rows, weight dials and reps slider.
+The panel for one **Exercise** on the **Home**: its name, set rows, weight dials and reps slider.
 _Avoid_: Card panel, exercise panel
 
 **Log a set**:
@@ -37,25 +37,53 @@ All of the lifter's **Plan days**, shown as the day ladder on the **Home**.
 _Avoid_: Program, schedule, split
 
 **Plan day**:
-One saved day of the lifter's plan, with its moves; it stays for later weeks. Changes on its card change it.
+One saved day of the lifter's plan, with its exercises; it stays for later weeks. Changes on its card change it.
 _Avoid_: Template, routine, quest (in speech)
 
 **One-off workout**:
-A workout made from moves picked today (JUST TODAY) or repeated from LAST TIME, which is not a **Plan day** unless the lifter saves it as one.
+A workout made from exercises picked today (JUST TODAY) or repeated from LAST TIME, which is not a **Plan day** unless the lifter saves it as one.
 _Avoid_: Free workout, custom workout, empty workout
 
 **Forge**:
 To make the lifter's own exercise, on a page inside CHALK. A forged exercise can be edited or melted.
 _Avoid_: Create, custom exercise
 
+**Exercise**:
+One movement the lifter logs sets of, such as a bench press. "Move" is only a verb.
+_Avoid_: Move (as a noun), movement, lift
+
+**Variant**:
+One version of an **Exercise** (for example incline or with dumbbells), picked in EDIT.
+_Avoid_: Variation
+
+**Gear**:
+The equipment the lifter has, which decides the exercises a plan can use.
+_Avoid_: Equipment, tool, loadout
+
+**Mode**:
+How hard the lifter's plan is, from Sofa to Nightmare. It shapes the plan, not the XP.
+_Avoid_: Difficulty, level (for the mode)
+
+**Critical set**:
+A set that by chance gives 3 times the XP, shown with CRITICAL!.
+_Avoid_: Crit, lucky set
+
+**Title**:
+The name a level gives the lifter, for example Rep Goblin; some title levels also open a **Mark colour**.
+_Avoid_: Rank, badge
+
+**Mark colour**:
+The colour of the marks the lifter's sets leave in the area scene, picked on the AREA tab.
+_Avoid_: Ink (in speech), mark tint
+
 **Profile**:
-The lifter's page, opened from the level bar, with the tabs BODY, CLASS, AREA and SESSIONS.
+The lifter's page, opened from the level bar, with the tabs BODY, CLASS, AREA and WORKOUTS.
 _Avoid_: Lifter profile, character screen, settings
 
 **Past sessions**:
-The saved **Sessions**, newest first and read only, on the SESSIONS tab of the **Profile**.
+The saved **Sessions**, newest first and read only, on the WORKOUTS tab of the **Profile**; on screen, PAST WORKOUTS.
 _Avoid_: History, log book
 
 **Setup**:
-The two first-launch steps, CHARACTER and CLASS (with the difficulty), that make the lifter and the first **Plan**.
+The two first-launch steps, CHARACTER and CLASS (with the **Mode**), that make the lifter and the first **Plan**.
 _Avoid_: Onboarding, wizard, character creation
