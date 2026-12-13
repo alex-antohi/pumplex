@@ -25,11 +25,8 @@ const xpFirstSetOfSession = 50;
 const critChance = 0.08;
 const critMultiplier = 3;
 
-/// Beta: XP for each old-app workout day (legacy session).
-const xpPerLegacySession = 150;
-
 /// Repeatable 8% roll for set [setNumber] of [exerciseId] in the session
-/// [seed] (its id; a migrated session's id is its old date, so its rolls stay).
+/// [seed] (its id).
 bool isCritical(String seed, String exerciseId, int setNumber) {
   // FNV-1a, 32 bit: the same on every phone and every run.
   var h = 0x811c9dc5;
@@ -44,17 +41,6 @@ bool isCritical(String seed, String exerciseId, int setNumber) {
 int xpForSet({required int setNumber, bool critical = false}) {
   if (setNumber > xpSetsPerExercise) return 0;
   return critical ? xpPerSet * critMultiplier : xpPerSet;
-}
-
-/// Set XP by the rules before D52 (targets, ×1.5 over the target up to 2×
-/// the target, and a rate per mode: 1.0 to 2.0). Only for the one-time freeze
-/// of old sessions (store.dart).
-double oldSetXp({required int setNumber, required int target, required int difficulty, bool critical = false}) {
-  if (setNumber > target * 2) return 0;
-  var xp = xpPerSet * (1 + difficulty.clamp(0, 5) / 5);
-  if (setNumber > target) xp *= 1.5;
-  if (critical) xp *= critMultiplier;
-  return xp;
 }
 
 // ---------------------------------------------------------------- levels
@@ -88,8 +74,7 @@ int xpToNext(int level) {
 //   DISCARD deletes the session with its sets (and so their XP, D151).
 // - Each session has its own first-set bonus and its own set cap (D160).
 //
-// No streak (D34) and no achievements (D35). The XP they gave before is
-// kept as saved XP events (lib/store.dart).
+// No streak (D34) and no achievements (D35).
 
 // ------------------------------------------------------------- character
 

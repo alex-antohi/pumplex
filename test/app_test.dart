@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
@@ -40,7 +41,6 @@ final _oldSessions = [
     },
   {'day': 1, 'date': '2026-11-07', 'rested': false}, // same date as day 6
 ];
-const _oldWorkoutDates = 4;
 
 // Data written by the old tracking system.
 const _oldLogs = '{"S00001":{"lu1":{"name":"Bench","sets":[{"kg":100.0,"reps":5}]}}}';
@@ -240,104 +240,33 @@ void main() {
     }
   });
 
-  test('class id migration (D31): old ids become design ids once, old text kept', () async {
-    const oldProfile = '{"classId":"warrior","difficultyId":"sweat","areaId":"gainsgard","character":{}}';
-    const oldSessions = '{"2026-11-20":{"classId":"warrior","difficultyId":"sweat","areaId":"gainsgard",'
-        '"exercises":[{"position":0,"exerciseId":"warrior.squat","originalExerciseId":"warrior.bench",'
-        '"targetSets":3,"sets":2}]}}';
-    SharedPreferences.setMockInitialValues({'profile_v1': oldProfile, 'sessions_v3': oldSessions});
-    final prefs = await SharedPreferences.getInstance();
-    final store = LogStore(prefs, clock: () => _now);
-    expect(store.profile!.classId, 'paladin');
-    final s = store.history.single;
-    expect(s.classId, 'paladin');
-    // The old exercise list is dropped (D54); the day and its XP stay.
-    expect(s.legacy, isTrue);
-    expect(s.exercises, isEmpty);
-    expect(store.xpEvents.where((e) => e.source == 'workout').single.ref, '2026-11-20');
-    expect(prefs.getString('profile_v1'), isNot(contains('warrior')));
-    expect(prefs.getString('sessions_v3'), isNot(contains('warrior')));
-    final backup = jsonDecode(prefs.getString(LogStore.classIdBackupKey)!) as Map;
-    expect(backup['profile'], oldProfile);
-    expect(backup['sessions'], oldSessions);
-    // A second launch changes nothing.
-    final again = LogStore(prefs, clock: () => _now);
-    expect(again.profile!.classId, 'paladin');
-    expect(newClassId('scrapper'), 'scrapper');
-    expect(newExerciseId('custom'), 'custom');
-  });
-
-  test('area id migration (D36): old ids become design ids once, old text kept', () async {
-    const oldProfile = '{"classId":"scrapper","difficultyId":"sofa","areaId":"beach","character":{}}';
-    const oldSessions = '{"2026-11-20":{"classId":"scrapper","difficultyId":"sofa","areaId":"summit",'
-        '"exercises":[{"position":0,"exerciseId":"scrapper.pushup","originalExerciseId":"scrapper.pushup",'
-        '"targetSets":2,"sets":1}]},"2026-11-19":{"classId":"scrapper","difficultyId":"sofa","areaId":"castle",'
-        '"exercises":[{"position":0,"exerciseId":"scrapper.pushup","originalExerciseId":"scrapper.pushup",'
-        '"targetSets":2,"sets":1}]}}';
-    SharedPreferences.setMockInitialValues({'profile_v1': oldProfile, 'sessions_v3': oldSessions});
-    final prefs = await SharedPreferences.getInstance();
-    final store = LogStore(prefs, clock: () => _now);
-    expect(store.profile!.areaId, 'riptide');
-    expect({for (final s in store.history) s.date: s.areaId}, {'2026-11-20': 'frostbite', '2026-11-19': 'gainsgard'});
-    for (final old in ['beach', 'castle', 'summit']) {
-      expect('${prefs.getString('profile_v1')}${prefs.getString('sessions_v3')}', isNot(contains('"$old"')));
-    }
-    final backup = jsonDecode(prefs.getString(LogStore.areaIdBackupKey)!) as Map;
-    expect((backup['profile'], backup['sessions']), (oldProfile, oldSessions));
-    expect(prefs.containsKey(LogStore.classIdBackupKey), isFalse); // the class ids were new already
-    expect(LogStore(prefs, clock: () => _now).profile!.areaId, 'riptide');
-    expect(newAreaId('arcade'), 'arcade');
-    expect(areas.map((a) => a.id), ['riptide', 'gainsgard', 'rustbelt', 'arcade', 'frostbite']);
-  });
-
-  test('no streak (D34): the old streak bonus is saved once as XP, nothing is lost', () async {
-    // Sweat Mode: 2 training days a week made a streak week. 9 + 10 Nov is
-    // a streak week, so the session on 16 Nov had +5% set XP.
-    Map<String, Object> day(int sets) => {
-          'classId': 'paladin',
-          'difficultyId': 'sweat',
-          'areaId': 'gainsgard',
-          'exercises': [
-            {'position': 0, 'exerciseId': 'paladin.squat', 'originalExerciseId': 'paladin.squat', 'targetSets': 3, 'sets': sets},
-          ],
-        };
-    final sessions = {'2026-11-09': day(2), '2026-11-10': day(2), '2026-11-16': day(5)};
-    SharedPreferences.setMockInitialValues({
-      'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode(sessions),
-      'achievements_v1': '{"first_set":"2026-11-09T10:00:00"}',
+  test('old saves are not read: old class, area and exercise ids, sessions by day, XP events', () async {
+    // The class and area renames (D31, D36), the streak freeze (D34) and the
+    // exercise list freeze (D54) are gone: nothing reads, changes or deletes.
+    const oldProfile = '{"classId":"warrior","difficultyId":"sweat","areaId":"beach","character":{}}';
+    final old = <String, Object>{
+      'sessions_v3': '{"2026-11-20":{"classId":"warrior","difficultyId":"sweat","areaId":"summit",'
+          '"exercises":[{"exerciseId":"warrior.squat","targetSets":3,"sets":2}]}}',
       'xp_events_v1': jsonEncode([
         {'at': '2026-11-09T10:00:00', 'source': 'achievement', 'amount': 25, 'ref': 'first_set'},
+        {'at': '2026-11-16T10:00:00', 'source': 'streak', 'amount': 7, 'ref': '2026-11-16'},
       ]),
-    });
+    };
+    SharedPreferences.setMockInitialValues({'profile_v1': oldProfile, ...old});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
-    var bonus = 0, sets = 0;
-    for (var n = 1; n <= 5; n++) {
-      final xp = oldSetXp(setNumber: n, target: 3, difficulty: _d, critical: isCritical('2026-11-16', 'paladin.squat', n));
-      bonus += (xp * 1.05).round() - xp.round();
-      sets += xp.round();
+    expect(store.history, isEmpty);
+    expect(store.totalXp, 0);
+    expect(prefs.getString('profile_v1'), oldProfile);
+    for (final MapEntry(:key, :value) in old.entries) {
+      expect(prefs.getString(key), value, reason: key);
     }
-    expect(bonus, greaterThan(0));
-    final streak = store.xpEvents.where((e) => e.source == 'streak').toList();
-    expect((streak.single.ref, streak.single.amount), ('2026-11-16', bonus));
-    expect(store.xpOfSession(store.sessions['2026-11-16']!), sets + xpFirstSetOfSession + bonus);
-    // Achievement XP stays; the achievements list is gone (D35).
-    expect(store.xpEvents.where((e) => e.source == 'achievement').single.amount, 25);
-    expect(prefs.containsKey('achievements_v1'), isFalse);
-    // A second launch adds nothing; new sessions get no streak bonus.
-    final total = store.totalXp;
-    final again = LogStore(prefs, clock: () => _now);
-    expect(again.totalXp, total);
-    expect(prefs.getBool(LogStore.streakFrozenKey), isTrue);
-    logSet(again, _squat);
-    expect(again.xpEvents.where((e) => e.source == 'streak').length, 1);
-
-    // A version-3 backup (made before D34) gets its streak XP worked out on import.
-    final v3 = jsonEncode({'app': 'pumplex', 'version': 3, 'sessions_v3': sessions, 'achievements_v1': {'first_set': 'x'}});
-    await again.importBackup(v3);
-    expect(again.xpEvents.where((e) => e.source == 'streak').single.amount, bonus);
-    expect(jsonDecode(again.backupJson()), isNot(contains('achievements_v1')));
+    expect(prefs.getKeys().where((k) => k.endsWith('_v0_backup')), isEmpty);
+    logSet(store, _squat);
+    final s = store.openSession!;
+    final g = exerciseCatalog.groupKeyOf(_squat);
+    expect(store.totalXp, (isCritical(s.id, g, 1) ? 30 : 10) + xpFirstSetOfSession);
+    expect(areas.map((a) => a.id), ['riptide', 'gainsgard', 'rustbelt', 'arcade', 'frostbite']);
   });
 
   // ------------------------------------------------------------ fixed data
@@ -348,9 +277,6 @@ void main() {
     expect(set(xpSetsPerExercise), 10);
     expect(set(xpSetsPerExercise + 1), 0); // no farming
     expect(set(1, crit: true), 30);
-    // The old target rules, kept for the one-time freeze (D54).
-    expect([for (final n in [3, 4, 6, 7]) oldSetXp(setNumber: n, target: 3, difficulty: 0)], [10, 15, 15, 0]);
-    expect(xpPerLegacySession, 150);
     // Repeatable criticals, about 8% of sets.
     expect(isCritical('2026-11-21', 'paladin.squat', 1), isCritical('2026-11-21', 'paladin.squat', 1));
     final crits = [for (var i = 1; i <= 10000; i++) isCritical('2026-11-21', 'x', i)].where((c) => c).length;
@@ -370,17 +296,17 @@ void main() {
     // A set saved before D91 (no score) pays 10 XP like a new one.
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.copyWith(difficultyId: 'nightmare').toJson()),
-      'sessions_v3': jsonEncode({
-        '2026-11-20': {'classId': 'paladin', 'difficultyId': 'nightmare', 'areaId': 'gym', 'exercises': [
+      'sessions_v4': v4(jsonEncode({
+        '2026-11-20': {'exercises': [
           {'exerciseId': 'Face_Pull', 'sets': 1},
         ]},
-      }),
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
     expect(store.isHard(pull), isFalse);
     final g = exerciseCatalog.groupKeyOf('Face_Pull');
-    expect(store.xpEvents.where((e) => e.source == 'sets' && e.ref == '2026-11-20').single.amount,
-        isCritical('2026-11-20', g, 1) ? 30 : 10);
+    expect(store.xpOfSession(store.sessions['2026-11-20']!),
+        (isCritical('2026-11-20', g, 1) ? 30 : 10) + xpFirstSetOfSession);
     logSet(store, 'Face_Pull');
     expect(store.xpToday('Face_Pull'), isCritical(store.openSession!.id, g, 1) ? 30 : 10);
   });
@@ -693,7 +619,7 @@ void main() {
 
   // --------------------------------------------------------- session rule
 
-  test('a session is one workout (D150), with class, difficulty and area', () async {
+  test('a session is one workout (D150), with its start and its sets', () async {
     final (store, prefs) = await _store(setUp: true);
     expect(store.openSession, isNull);
     _now = DateTime(2026, 11, 21, 7);
@@ -704,8 +630,7 @@ void main() {
     final s = store.openSession!;
     expect(s.id, '2026-11-21T07:00:00'); // its start time
     expect(s.day, '2026-11-21');
-    expect((s.classId, s.difficultyId, s.areaId, s.legacy), ('paladin', 'sweat', 'gainsgard', false));
-    expect((s.firstMarkAt, s.lastMarkAt), ('2026-11-21T07:00:00', '2026-11-21T18:00:00'));
+    expect((s.startedAt, s.lastMarkAt), ('2026-11-21T07:00:00', '2026-11-21T18:00:00'));
     // Only exercises with sets, in the order of the first set.
     expect(s.exercises.map((e) => e.exerciseId), [_squat, _bench]);
     expect([s.exercises[0].sets, s.exercises[1].sets], [2, 1]);
@@ -717,7 +642,9 @@ void main() {
     expect(raw.single['id'], '2026-11-21T07:00:00');
     expect(raw.single['endedAt'], '2026-11-21T18:00:00');
     expect(raw.single.containsKey('moves'), isFalse);
-    expect(raw.single['exercises'][0], {'exerciseId': _squat, 'sets': 2, 'score': 3, 'loaded': true}); // the score sets the XP tier (D91)
+    expect((raw.single as Map).keys, ['id', 'day', 'startedAt', 'endedAt', 'from', 'exercises']); // D418
+    expect(raw.single['exercises'][0], {'exerciseId': _squat, 'sets': 2});
+    expect(store.history.single.duration, const Duration(hours: 11));
     expect(prefs.containsKey('sessions_v3'), isFalse);
   });
 
@@ -788,11 +715,12 @@ void main() {
     await store.importBackup(backup);
     expect(store.litTools, contains('cable'));
     expect(store.litTools, isNot(contains('barbell')));
-    // An old save (backup version 6, no my gear): the class gear only.
-    final old = jsonDecode(backup) as Map<String, dynamic>
-      ..['version'] = 6
-      ..remove(LogStore.myGearKey);
-    await store.importBackup(jsonEncode(old));
+    // An old backup (version 6) is refused and changes nothing; a file with
+    // no my gear: the class gear only.
+    final file = jsonDecode(backup) as Map<String, dynamic>..remove(LogStore.myGearKey);
+    await expectLater(store.importBackup(jsonEncode({...file, 'version': 6})), throwsFormatException);
+    expect(store.myGear.added, ['cable']);
+    await store.importBackup(jsonEncode(file));
     expect(store.myGear.added, isEmpty);
     expect(store.litTools, MyGear.none.lit('paladin'));
     // The first 5 move words follow the class; BENCH is a move word.
@@ -804,38 +732,24 @@ void main() {
         expect(chalkWordByKey('move.$m'), isNotNull, reason: m);
       }
     }
-    // A favorite saved as a card (D55, before D72) becomes its simplest
-    // exercise when the carousel is built.
-    store.toggleFavorite('move:push-up');
-    store.carousel;
-    expect(store.favorites, {exerciseCatalog.byKey['move:push-up']!.variants.first.id});
   });
 
-  test('class, difficulty and area can change; each session keeps its own', () async {
-    final (store, _) = await _store(setUp: true);
+  test('class, difficulty and area can change at any time; a session keeps none of them (D418)', () async {
+    final (store, prefs) = await _store(setUp: true);
     logSet(store, _squat);
     final xp = store.totalXp;
     const gym = Profile(character: Character(), classId: 'cablemancer', difficultyId: 'nightmare', areaId: 'riptide');
     store.setProfile(gym);
-    // The class keeps the open session once it has sets; the area shows at once (D64).
-    expect((store.openSession!.classId, store.openSession!.areaId), ('paladin', 'riptide'));
+    expect((store.profile!.classId, store.profile!.areaId), ('cablemancer', 'riptide'));
+    expect(store.openSession!.totalSets, 1); // the open workout stays
     expect(store.totalXp, xp);
     expect(store.litTools.first, 'machine'); // the class gear follows (D89)
     store.finishWorkout();
-    _now = _now.add(const Duration(days: 1));
-    logSet(store, store.variantFor(_cards(store).first).id);
-    expect(store.openSession!.areaId, 'riptide');
-    expect(store.openSession!.classId, 'cablemancer');
-    expect(store.history.single.difficultyId, 'sweat');
-
-    // With no sets, the card is a draft: the first set takes the new choices.
-    final (fresh, _) = await _store(setUp: true);
-    logSet(fresh, _squat);
-    fresh.removeSet(_squat);
-    fresh.setProfile(gym);
-    expect(fresh.started, isFalse);
-    logSet(fresh, _squat);
-    expect((fresh.openSession!.classId, fresh.openSession!.difficultyId, fresh.openSession!.areaId), ('cablemancer', 'nightmare', 'riptide'));
+    final raw = (jsonDecode(prefs.getString(LogStore.sessionsKey)!) as List).single as Map;
+    for (final k in ['classId', 'difficultyId', 'areaId']) {
+      expect(raw.containsKey(k), isFalse, reason: k);
+    }
+    expect(store.totalXp, xp);
   });
 
   test('body sliders keep a history of changes', () async {
@@ -864,8 +778,8 @@ void main() {
               xpForSet(setNumber: n, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
         ].fold(0, (a, b) => a + b);
     final sat = store.openSession!;
-    expect(store.xpEvents.where((e) => e.source == 'sets').single.amount, expected(sat));
-    expect(store.xpEvents.where((e) => e.source == 'session').single.amount, xpFirstSetOfSession);
+    expect(store.xpOfSession(sat), expected(sat) + xpFirstSetOfSession);
+    expect(store.totalXp, expected(sat) + xpFirstSetOfSession);
     expect(store.groupXpToday('move:squat'), expected(sat));
     store.finishWorkout();
 
@@ -878,63 +792,36 @@ void main() {
     final s = store.sessions.values;
     expect(s.length, 5);
     expect(store.totalXp, s.fold(0, (a, x) => a + expected(x)) + s.length * xpFirstSetOfSession);
-    expect(store.xpEvents.where((e) => e.source == 'streak' || e.source == 'achievement'), isEmpty);
     for (final x in s) {
       expect(store.xpOfSession(x), expected(x) + xpFirstSetOfSession);
     }
   });
 
-  test('removed features (D35, D38-D41): their saved keys are deleted on start', () async {
-    SharedPreferences.setMockInitialValues({
-      'profile_v1': jsonEncode(_profile.toJson()),
+  test('keys of removed features and of the old app are not read (D35, D38-D41, D417)', () async {
+    final (_, seeded) = await _store(old: true);
+    final old = <String, Object>{for (final k in seeded.getKeys()) k: seeded.get(k)!};
+    old.addAll({
       'gear_v1': '{"owned":["head.crown"],"equipped":{"head":"head.crown"}}',
       'achievements_v1': '{}',
       'chaos': true,
       'cel': true,
       'sound': true,
     });
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), ...old});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
     expect(store.profile, isNotNull);
-    for (final k in LogStore.removedKeys) {
-      expect(prefs.containsKey(k), isFalse, reason: k);
+    expect(store.history, isEmpty);
+    expect(store.totalXp, 0);
+    for (final MapEntry(:key, :value) in old.entries) {
+      expect(prefs.get(key), value, reason: key);
     }
-    expect(jsonDecode(store.backupJson()), isNot(contains('gear_v1')));
+    for (final k in old.keys) {
+      expect(store.backupJson(), isNot(contains('"$k"')), reason: k);
+    }
   });
 
-  // ------------------------------------------------------------- migration
-
-  test('migration: backup file first, then legacy sessions + XP, then delete', () async {
-    final (store, prefs) = await _store(old: true);
-    expect(store.hasOldData, isTrue);
-    expect(store.oldWorkoutCount, _oldWorkoutDates);
-
-    final backup = jsonDecode(store.oldBackupJson()) as Map;
-    expect((backup['app'], backup['version']), ('pumplex', 2));
-    expect(backup['logs'], jsonDecode(_oldLogs));
-    expect(backup['swaps'], jsonDecode(_oldSwaps));
-    expect((backup['raw'] as Map).keys.toSet(),
-        {'sessions_v2', 'logs_v2', 'swaps_v2', 'session_started_ms', 'snooze2_lu1'});
-    expect(prefs.getString('logs_v2'), _oldLogs); // nothing deleted yet
-
-    await store.migrateOld();
-    expect(store.hasOldData, isFalse);
-    for (final k in ['sessions_v2', 'logs_v2', 'swaps_v2', 'session_started_ms', 'snooze2_lu1']) {
-      expect(prefs.containsKey(k), isFalse, reason: k);
-    }
-    final legacy = store.sessions.values.where((s) => s.legacy).toList();
-    expect(legacy.map((s) => s.date).toSet(), {'2026-11-02', '2026-11-03', '2026-11-05', '2026-11-07'});
-    expect(store.sessions['2026-11-02']!.duration, const Duration(minutes: 51));
-    final events = store.xpEvents.where((e) => e.source == 'legacy').toList();
-    expect(events.length, _oldWorkoutDates);
-    expect(store.totalXp, greaterThanOrEqualTo(_oldWorkoutDates * xpPerLegacySession));
-    expect(store.history.length, _oldWorkoutDates);
-
-    await store.migrateOld(); // running it again changes nothing
-    expect(store.xpEvents.where((e) => e.source == 'legacy').length, _oldWorkoutDates);
-  });
-
-  test('backups: everything round-trips; old version-2 backups go through the migration', () async {
+  test('backups: everything round-trips; old and broken files are refused (D421)', () async {
     final (store, _) = await _store(setUp: true);
     store.setProfile(_profile);
     logSet(store, _squat);
@@ -944,10 +831,11 @@ void main() {
     store.toggleFavorite(_bench);
     final backup = store.backupJson();
     final data = jsonDecode(backup) as Map;
-    expect(data['version'], 8);
-    expect(data.keys, containsAll(['profile_v1', 'body_history_v1', 'sessions_v4', 'open_session_v1', 'xp_events_v1', 'favorites_v1', 'my_gear_v1']));
+    expect(data['version'], 9);
+    expect(data.keys, containsAll(['profile_v1', 'body_history_v1', 'sessions_v4', 'open_session_v1', 'favorites_v1', 'my_gear_v1']));
+    expect(data.containsKey('xp_events_v1'), isFalse);
 
-    final (other, otherPrefs) = await _store(old: true); // un-migrated old data on this phone
+    final (other, otherPrefs) = await _store(old: true); // old-app data on this phone
     await other.importBackup(backup);
     expect(other.profile!.classId, 'paladin');
     expect(other.sessions.length, 1);
@@ -955,27 +843,25 @@ void main() {
     expect(other.bodyHistory.length, 1);
     expect(other.setsToday(_bench), 1);
     expect(other.favorites, {_bench});
+    expect(other.totalXp, store.totalXp);
     expect(other.backupJson(), backup);
-    expect(otherPrefs.getString('logs_v2'), _oldLogs); // only the migration deletes old keys
-    await expectLater(other.importBackup('not json'), throwsA(anything));
-    await expectLater(other.importBackup('{"some": "json"}'), throwsA(anything));
-    await expectLater(other.importBackup('{"app": "pumplex", "version": 3, "sessions_v3": {"x": 1}}'),
-        throwsA(anything));
-    expect(other.backupJson(), backup); // bad imports left data alone
-
-    // A backup made by the old app (version 2).
-    await other.importBackup(jsonEncode({
-      'app': 'pumplex',
-      'version': 2,
-      'sessions': _oldSessions,
-      'logs': jsonDecode(_oldLogs),
-      'swaps': jsonDecode(_oldSwaps),
-    }));
-    expect(other.profile, isNull); // setup runs again
-    expect(other.sessions.values.every((s) => s.legacy), isTrue);
-    expect(other.sessions.length, _oldWorkoutDates);
-    expect(other.xpEvents.where((e) => e.source == 'legacy').length, _oldWorkoutDates);
-    expect(other.backupJson().contains('kg'), isFalse); // kg / reps data is gone
+    expect(otherPrefs.getString('logs_v2'), _oldLogs); // the old keys are left alone
+    for (final bad in [
+      'not json',
+      '{"some": "json"}',
+      '{"app": "pumplex", "version": 3, "sessions_v3": {"x": 1}}',
+      // A backup made by the old app (version 2).
+      jsonEncode({
+        'app': 'pumplex',
+        'version': 2,
+        'sessions': _oldSessions,
+        'logs': jsonDecode(_oldLogs),
+        'swaps': jsonDecode(_oldSwaps),
+      }),
+    ]) {
+      await expectLater(other.importBackup(bad), throwsFormatException, reason: bad);
+      expect(other.backupJson(), backup, reason: bad); // bad imports left data alone
+    }
   });
 
   // -------------------------------------------------------------- widgets
@@ -1102,7 +988,9 @@ void main() {
     expect(find.byKey(const ValueKey('path-paladin')), findsNothing);
     expect(shown(), 'SCRAPPER');
     expect(find.text('NO GEAR'), findsOneWidget);
-    expect(find.text(classById('scrapper').style), findsNothing); // no description under the tags (D63)
+    // The card holds the name and the equipment only: no description (D63).
+    expect({for (final w in t.widgetList<Text>(find.descendant(of: classCard, matching: find.byType(Text)))) w.data},
+        {'SCRAPPER', 'NO GEAR'});
     await t.fling(classCard, const Offset(-300, 0), 1000); // swipe left: next
     await _frames(t, 10);
     expect(shown(), 'BARGAIN BRUISER');
@@ -1303,7 +1191,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('today-edit')));
     await _frames(t, 10);
     // Rows for equipment and angle; no Smith machine for a Paladin (greyed).
-    expect(find.text('EQUIPMENT'), findsOneWidget);
+    expect(find.text('GEAR'), findsOneWidget);
     expect(find.text('ANGLE'), findsOneWidget);
     final angle = find.byKey(const ValueKey('mod-angle-Incline'));
     await t.ensureVisible(angle);
@@ -1441,14 +1329,15 @@ void main() {
 
   /// A store with three past days and a set today: 18 Nov (squat with kg
   /// and reps, bench with reps only, a move with no log), 20 Nov (bench),
-  /// 5 Nov (an old-app day).
+  /// 5 Nov (one squat set).
   Future<LogStore> pastDays() async {
-    Map<String, Object> day(List<Map<String, Object>> exercises) =>
-        {'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false, 'exercises': exercises};
+    Map<String, Object> day(List<Map<String, Object>> exercises) => {'exercises': exercises};
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode({
-        '2026-11-05': {'classId': '', 'difficultyId': '', 'areaId': '', 'legacy': true, 'exercises': []},
+      'sessions_v4': v4(jsonEncode({
+        '2026-11-05': day([
+          {'exerciseId': _squat, 'sets': 1},
+        ]),
         '2026-11-18': day([
           {
             'exerciseId': _squat,
@@ -1471,9 +1360,10 @@ void main() {
         '2026-11-20': day([
           {'exerciseId': _bench, 'sets': 1},
         ]),
-      }),
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+    expect(store.history.length, 3);
     logSet(store, _squat);
     store.finishWorkout(); // a workout finished today is a past session too
     return store;
@@ -1504,8 +1394,8 @@ void main() {
     expect(inRow(today, find.textContaining('TODAY · ')), findsOneWidget);
     expect(inRow('2026-11-18', find.text('3 EX · 7 SETS')), findsOneWidget);
     expect(inRow('2026-11-18', find.text('+${store.xpOfSession(store.sessions['2026-11-18']!)} XP')), findsOneWidget);
-    expect(inRow('2026-11-05', find.text('OLD WORKOUT')), findsOneWidget);
-    expect(inRow('2026-11-05', find.text('+$xpPerLegacySession XP')), findsOneWidget);
+    expect(inRow('2026-11-05', find.text('1 EX · 1 SET')), findsOneWidget);
+    expect(inRow('2026-11-05', find.text('+${store.xpOfSession(store.sessions['2026-11-05']!)} XP')), findsOneWidget);
 
     // A tap opens the day: every exercise in order, with kg and reps.
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-18')));
@@ -1544,14 +1434,14 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
 
-    // An old-app day: no exercise list, a short OLD WORKOUT line.
+    // The oldest day, one set with no log.
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     await t.scrollUntilVisible(find.byKey(const ValueKey('session-row-2026-11-05')), 100, scrollable: find.byType(Scrollable).last);
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-05')));
     await _frames(t);
-    expect(inDetail(find.textContaining('OLD WORKOUT')), findsOneWidget);
-    expect(inDetail(find.text('+$xpPerLegacySession XP')), findsOneWidget);
+    expect(inDetail(find.textContaining('${nameOf(_squat)}  1')), findsOneWidget);
+    expect(inDetail(find.text('+${store.xpOfSession(store.sessions['2026-11-05']!)} XP')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-back')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -1596,13 +1486,9 @@ void main() {
     final long = [...exerciseCatalog.all]..sort((a, b) => displayName(b).length.compareTo(displayName(a).length));
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode({
+      'sessions_v4': v4(jsonEncode({
         for (var d = 10; d <= 20; d++)
           '2026-11-$d': {
-            'classId': 'paladin',
-            'difficultyId': 'sweat',
-            'areaId': 'gainsgard',
-            'legacy': false,
             'exercises': [
               for (final e in long.take(8))
                 {
@@ -1612,10 +1498,10 @@ void main() {
                 },
             ],
           },
-      }),
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-    store.setRecapSeen(store.history.first.date); // no recap card over the list
+    expect(store.history.length, 11);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
@@ -1636,29 +1522,23 @@ void main() {
     expect(back.bottom, lessThanOrEqualTo(t.view.physicalSize.height / t.view.devicePixelRatio));
   });
 
-  /// 40 past training days, newest 20 Nov; the oldest is an old-app day.
+  /// 40 past training days, newest 20 Nov.
   Future<LogStore> manyDays() async {
     final days = [for (var i = 0; i < 40; i++) dateKey(DateTime(2026, 11, 20).subtract(Duration(days: i)))];
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode({
-        for (final (i, d) in days.indexed)
-          d: i == days.length - 1
-              ? {'classId': '', 'difficultyId': '', 'areaId': '', 'legacy': true, 'exercises': []}
-              : {
-                  'classId': 'paladin',
-                  'difficultyId': 'sweat',
-                  'areaId': 'gainsgard',
-                  'legacy': false,
-                  'exercises': [
-                    {'exerciseId': _squat, 'sets': 3},
-                    {'exerciseId': _bench, 'sets': 2},
-                  ],
-                },
-      }),
+      'sessions_v4': v4(jsonEncode({
+        for (final d in days)
+          d: {
+            'exercises': [
+              {'exerciseId': _squat, 'sets': 3},
+              {'exerciseId': _bench, 'sets': 2},
+            ],
+          },
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-    store.setRecapSeen(store.history.first.date); // no recap card over the list
+    expect(store.history.length, 40);
     return store;
   }
 
@@ -1767,7 +1647,7 @@ void main() {
     expect(rows[1].top, greaterThan(rows[0].bottom));
   });
 
-  testWidgets('LOAD BACKUP refuses an original-app file (version 2 with logs): a clear snack, no data change', (t) async {
+  testWidgets('LOAD BACKUP refuses an original-app file (version 2): a clear snack, no data change', (t) async {
     final (store, _) = await _openApp(t);
     logSet(store, _squat);
     final before = store.backupJson();
@@ -1781,18 +1661,16 @@ void main() {
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
-    expect(find.text(t2('en', 'backup.original')), findsOneWidget);
-    expect(find.textContaining('pumplex_import_'), findsOneWidget);
+    expect(find.text(t2('en', 'backup.notBackup')), findsOneWidget);
     expect(store.backupJson(), before);
     expect(store.setsToday(_squat), 1);
-    // Version 2 with no logs: as before, the replace question.
+    // Version 2 with no logs: refused too (D421).
     original = jsonEncode({'app': 'pumplex', 'version': 2, 'sessions': []});
     await _frames(t, 40); // the snack goes
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
-    expect(find.byKey(const ValueKey('backup-replace-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('backup-replace-cancel')));
-    await _frames(t, 12);
+    expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
+    expect(find.text(t2('en', 'backup.notBackup')), findsOneWidget);
     expect(store.backupJson(), before);
   });
 
@@ -2253,33 +2131,39 @@ void main() {
   // ------------------------------------------------- backup buttons, import
 
   // Made by `node tools/import_original.mjs test/fixtures/original_backup.json
-  // test/fixtures/original_import.json` (no --into: no profile).
+  // test/fixtures/original_import.json` (no --into: no profile). Version 7.
   final scriptFile = File('test/fixtures/original_import.json').readAsStringSync();
 
-  test('a backup with no profile (the import script) replaces only sessions and XP', () async {
-    final (store, _) = await _store(setUp: true);
+  /// A version-9 file with the training days of [scriptFile].
+  String scriptDays() => jsonEncode({
+        'app': 'pumplex',
+        'version': 9,
+        'profile_v1': _profile.toJson(),
+        'sessions_v4': jsonDecode(v4(jsonEncode((jsonDecode(scriptFile) as Map)['sessions_v3']))),
+      });
+
+  test('the import script\'s file (version 7) is refused and changes nothing (D421)', () async {
+    final (store, prefs) = await _store(setUp: true);
     store.toggleFavorite(_squat);
     store.toggleGear('cable');
-    logSet(store, _squat); // today's day is replaced too
-    final body = store.bodyHistory.length;
-    final gear = store.myGear.toJson();
-    expect(LogStore.backupKeepsProfile(jsonDecode(scriptFile) as Map), isTrue);
-    await store.importBackup(scriptFile);
-    expect(store.profile!.toJson(), _profile.toJson());
-    expect(store.favorites, {_squat});
-    expect(store.myGear.toJson(), gear);
-    expect(store.bodyHistory.length, body);
+    logSet(store, _squat);
+    Map<String, Object?> all() => {for (final k in prefs.getKeys()) k: prefs.get(k)};
+    final before = all();
+    await expectLater(store.importBackup(scriptFile), throwsFormatException);
+    expect(all(), before);
+    expect(store.setsToday(_squat), 1);
+  });
+
+  test('the days of the import script in a version-9 file: all sets, logs and XP', () async {
+    final (store, _) = await _store(setUp: true);
+    await store.importBackup(scriptDays());
     expect(store.openSession, isNull);
     // The owner's file: 9 training days, 175 sets, every id in the list.
     expect(store.history.length, 9);
     expect(store.history.fold(0, (a, s) => a + s.totalSets), 175);
     for (final s in store.history) {
-      expect(s.legacy, isFalse);
-      // The sessions take the current class, mode and area.
-      expect((s.classId, s.difficultyId, s.areaId), ('paladin', 'sweat', 'gainsgard'));
       for (final e in s.exercises) {
         expect(exerciseCatalog.byId[e.exerciseId], isNotNull, reason: e.exerciseId);
-        expect(e.score, exerciseCatalog.byId[e.exerciseId]!.score);
         expect(e.log.length, e.sets);
       }
     }
@@ -2293,22 +2177,24 @@ void main() {
     expect(xp, greaterThan(9 * xpFirstSetOfSession));
   });
 
-  test('a backup with a profile still replaces everything', () async {
+  test('a backup replaces everything', () async {
     final (store, _) = await _store(setUp: true);
     store.toggleFavorite(_squat);
     final file = jsonDecode(store.backupJson()) as Map<String, dynamic>;
     file['favorites_v1'] = <String>[];
     file['profile_v1'] = {...file['profile_v1'] as Map, 'difficultyId': 'pain'};
-    expect(LogStore.backupKeepsProfile(file), isFalse);
+    logSet(store, _squat); // not in the file: it goes
     await store.importBackup(jsonEncode(file));
     expect(store.favorites, isEmpty);
     expect(store.profile!.difficultyId, 'pain');
+    expect(store.started, isFalse);
+    expect(store.totalXp, 0);
   });
 
   testWidgets('SAVE BACKUP and LOAD BACKUP sit under the past workouts', (t) async {
     final (store, _) = await _openApp(t);
     final saved = _fakeSaveDialog(true);
-    String? open = scriptFile;
+    String? open = scriptDays();
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async {
       if (call.method == 'saveText') {
         saved.add((call.arguments as Map)['content'] as String);
@@ -2336,7 +2222,7 @@ void main() {
     // LOAD, then back out: nothing changes.
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
-    expect(find.textContaining('YOUR CHARACTER, FAVORITES AND GEAR STAY'), findsOneWidget);
+    expect(find.textContaining('IT REPLACES ALL THE DATA ON THIS PHONE'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('backup-replace-cancel')));
     await _frames(t, 12);
     expect(store.history, isEmpty);

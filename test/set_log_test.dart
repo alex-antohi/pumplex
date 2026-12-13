@@ -320,7 +320,6 @@ void main() {
     // The done row shows the reps only.
     expect(find.byKey(const ValueKey('set-row-kg-0')), findsNothing);
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '10');
-    expect(store.openSession!.exercises.single.loaded, isFalse);
     expect(t.takeException(), isNull);
   });
 

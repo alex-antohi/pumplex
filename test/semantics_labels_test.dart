@@ -44,7 +44,7 @@ void main() {
   test('every language has the a11y keys', () {
     for (final l in I18n.languages) {
       final json = jsonDecode(langFiles[l]!) as Map<String, dynamic>;
-      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel', 'a11y.headOpen', 'a11y.headClose']) {
+      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel', 'a11y.headOpen']) {
         expect(json.containsKey(k), isTrue, reason: '$l has $k');
       }
     }

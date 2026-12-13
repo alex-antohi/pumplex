@@ -29,11 +29,12 @@ DayRow? _partner(List<DayRow> rows) =>
     rows.where((r) => r.id == LogStore.lastKey).firstOrNull ?? rows.where((r) => r.id == LogStore.freeKey).firstOrNull;
 
 /// The height of [rows] (and + NEW WORKOUT when [add]) in a part [room] high
-/// under a card that needs [cardLeast]: every line, else what the card leaves,
-/// at least two lines (one day and the last line).
+/// under a card that needs [cardLeast]: every line, else the whole lines the
+/// card leaves, at least two (one day and the last line).
 double dayRowsHeight(List<DayRow> rows, {required bool add, required double room, required double cardLeast}) {
   final lines = rows.length + (add && _partner(rows) == null ? 1 : 0);
-  return min(_linesHeight(lines), max(_linesHeight(min(lines, 2)), room - cardLeast));
+  final fit = ((room - cardLeast - dayRowGap) / (dayRowHeight + dayRowGap)).floor();
+  return _linesHeight(max(min(lines, 2), min(lines, fit)));
 }
 
 class DayRows extends StatelessWidget {

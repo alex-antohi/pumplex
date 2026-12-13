@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/content.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
@@ -206,7 +207,11 @@ Future<void> _setup(WidgetTester t) async {
     await _frames(t, 10);
   }
   await shot(t, 'head-edited');
-  await _tap(t, _text('nav.done'), 30);
+  // Back: from the part to the whole lifter, then out (D213).
+  for (var i = 0; i < 2; i++) {
+    await t.binding.handlePopRoute();
+    await _frames(t, 30);
+  }
   await _tap(t, _text('nav.nextClass'), 30);
   for (final c in gameClasses) {
     await _tap(t, _k('class-dot-${c.id}'), 12);
@@ -245,26 +250,17 @@ Future<void> _app(WidgetTester t) async {
       };
   final store = await _store({
     'profile_v1': jsonEncode(_profile.toJson()),
-    'sessions_v3': jsonEncode({
+    'sessions_v4': v4(jsonEncode({
       _pastDay: {
-        'classId': 'paladin',
-        'difficultyId': 'sweat',
-        'areaId': 'gainsgard',
-        'legacy': false,
         'exercises': [
           ex(_squat, [[60, 8], [62.5, 6], [62.5, 6]]),
           ex(_bench, [[40, 10], [42.5, 8]]),
           {'exerciseId': 'Pushups', 'sets': 3},
         ],
       },
-    }),
+    })),
   });
   await _pumpApp(t, store);
-  // The recap of the last day shows on the first start (D97).
-  if (_k('intro-card').evaluate().isNotEmpty) {
-    await shot(t, 'recap');
-    await _tap(t, _k('intro-card'), 30);
-  }
   await _frames(t, 40);
   await shot(t, 'home-lasttime');
 
@@ -346,15 +342,14 @@ Future<LogStore> _questStore({bool plan = false, bool seedPast = true}) async {
   final store = await _store({
     'profile_v1': jsonEncode(_profile.toJson()),
     if (seedPast)
-      'sessions_v3': jsonEncode({
+      'sessions_v4': v4(jsonEncode({
         _pastDay: {
-          'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
           'exercises': [
             {'exerciseId': _squat, 'sets': 1, 'log': [{'kg': 60.0, 'reps': 8}]},
             {'exerciseId': _bench, 'sets': 1, 'log': [{'kg': 40.0, 'reps': 8}]},
           ],
         },
-      }),
+      })),
   });
   if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd2', kind: 'pull', exercises: buildDay('pull', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd3', kind: 'legs', exercises: buildDay('legs', difficulty: store.difficulty, fits: store.fitsMyGear))]));
   return store;

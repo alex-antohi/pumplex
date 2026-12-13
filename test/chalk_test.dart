@@ -1,6 +1,6 @@
 // CHALK, the exercise search (D72, D81): word tiles narrow the list over ALL
 // exercises (no class, no filters); a second tap unpicks a tile; the
-// results sit at the bottom; a tap selects a card; BACK TO TODAY; 0
+// results sit at the bottom; a tap selects a card; DONE; 0
 // matches offers FORGE. No ANGLE or GRIP (chips on the card).
 
 import 'open_chalk_helper.dart';
@@ -793,25 +793,26 @@ void main() {
     });
   }
 
-  testWidgets('BACK TO TODAY (D81): wipes the words, closes CHALK, the carousel goes to the first Today card', (t) async {
+  testWidgets('DONE: wipes the words, closes CHALK, the picked card stays', (t) async {
     final store = await _openApp(t);
     final a = _cards(store)[2], b = _cards(store)[5];
     addCard(store, store.variantFor(a).id);
     addCard(store, store.variantFor(b).id);
     store.setChalk({'tool.barbell', 'move.press'});
     await _frames(t, 4);
-    await openChalkSheet(t);
+    await openChalkSheet(t); // from the ADD EXERCISE card
     await _frames(t, 10);
+    final before = store.pickedCard;
     await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('chalk-back-today')), findsNothing); // closed
     expect(store.chalk, isEmpty);
-    expect(store.pickedCard, store.variantFor(a).id);
-    expect(find.byKey(ValueKey('exercise-${a.key}')), findsOneWidget);
+    expect(store.pickedCard, before);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('BACK TO TODAY with an empty Today: the start of the list', (t) async {
+  testWidgets('DONE with an empty Today: the start of the list', (t) async {
     final store = await _openApp(t);
     store.setChalk({'tool.barbell', 'move.press'});
     store.selectExercise(ChalkIndex.of(exerciseCatalog).results(store.chalk)[1].exercise.id);

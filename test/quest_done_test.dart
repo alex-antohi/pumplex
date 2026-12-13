@@ -107,14 +107,14 @@ void main() {
     expect(s.history.single.from?.planDayId, d.id);
   });
 
-  test('the backup has no quest_done_v1 any more (version 8)', () async {
+  test('the backup has no quest_done_v1 any more (version 9)', () async {
     final (s, _) = await fresh();
     openSideQuest(s);
     logSet(s, s.todayIds.first);
     s.finishWorkout();
     final file = jsonDecode(s.backupJson()) as Map<String, dynamic>;
-    expect(file.containsKey(LogStore.questDoneKey), isFalse);
-    expect(file['version'], 8);
+    expect(file.containsKey('quest_done_v1'), isFalse);
+    expect(file['version'], 9);
   });
 
   /// FINISH's question: [choice] is save, discard or keep.

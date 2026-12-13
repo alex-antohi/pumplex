@@ -45,8 +45,8 @@ void main() {
       // A CHALK search does not change the saved pick.
       again.setChalk({'tool.barbell', 'move.press'});
       expect(again.variantFor(card).id, 'Decline_Barbell_Bench_Press');
-      // Not in the backup.
-      expect(again.backupJson(), isNot(contains(LogStore.pickedVariantsKey)));
+      // In the backup (D419).
+      expect(again.backupJson(), contains(LogStore.pickedVariantsKey));
     });
 
     test('an old saved filter (before D82) is ignored', () async {

@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import '../dates.dart';
 import '../game/model.dart';
-import '../game/rules.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
@@ -55,11 +54,8 @@ class SessionsCard extends StatelessWidget {
 String sessionDate(LogStore store, Session s) =>
     (s.date == store.today ? '${t('session.today')} · ' : '') + shortDate(parseDateKey(s.date)).toUpperCase();
 
-/// The XP of a training day, as the session tile shows it.
-int sessionXp(LogStore store, Session s) => s.legacy && s.classId.isEmpty ? xpPerLegacySession : store.xpOfSession(s);
-
 /// One compact row of the past sessions: the date, then exercises and sets
-/// (5 EX · 18 SETS), and the XP. Old days: OLD WORKOUT (D54).
+/// (5 EX · 18 SETS), and the XP.
 class _SessionRow extends StatelessWidget {
   const _SessionRow({required this.store, required this.session, required this.onTap});
 
@@ -91,7 +87,7 @@ class _SessionRow extends StatelessWidget {
                 children: [
                   Text(sessionDate(store, s), style: display(14, p.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                   Text(
-                    s.legacy ? t('session.old') : '${tn('exShort', moves)} · ${tn('sets', s.totalSets)}',
+                    '${tn('exShort', moves)} · ${tn('sets', s.totalSets)}',
                     style: mono(11, p.ink),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -100,7 +96,7 @@ class _SessionRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Tag('+${sessionXp(store, s)} XP', bg: p.lime, fg: p.on, size: 12, angle: 2),
+            Tag('+${store.xpOfSession(s)} XP', bg: p.lime, fg: p.on, size: 12, angle: 2),
           ],
         ),
       ),
@@ -131,7 +127,7 @@ class SessionDetail extends StatelessWidget {
             const SizedBox(height: 8),
             SessionPage(
               session: session,
-              xp: sessionXp(store, session),
+              xp: store.xpOfSession(session),
               live: session.date == store.today,
               setLines: true,
             ),
@@ -174,53 +170,12 @@ class DataButtons extends StatelessWidget {
   }
 }
 
-/// Asks before a backup file replaces the data on the phone: everything,
-/// or only the sessions and XP when the file has no profile ([keepsProfile]).
-/// True: load.
-Future<bool?> confirmReplaceBackup(BuildContext context, {required bool keepsProfile}) => showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final p = Pal.of(context);
-        return Dialog(
-          key: const ValueKey('backup-replace-dialog'),
-          backgroundColor: p.bg,
-          shape: Border.all(color: p.ink, width: 3),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Shout(t('backup.replaceTitle'), size: 18, color: p.ink),
-                const SizedBox(height: 4),
-                Text(t(keepsProfile ? 'backup.replaceSessions' : 'backup.replaceAll'), style: mono(12, p.ink)),
-                const SizedBox(height: 14),
-                Row(
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('backup-replace-cancel'),
-                        small: true,
-                        color: p.sky,
-                        onTap: () => Navigator.pop(context, false),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('backup.cancel'))),
-                      ),
-                    ),
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('backup-replace-confirm'),
-                        small: true,
-                        color: p.pink,
-                        onTap: () => Navigator.pop(context, true),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('backup.replace'))),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+/// Asks before a backup file replaces the data on the phone. True: load.
+Future<bool?> confirmReplaceBackup(BuildContext context) => confirmRemove(
+      context,
+      title: t('backup.replaceTitle'),
+      detail: t('backup.replaceAll'),
+      yes: t('backup.replace'),
+      keep: t('backup.cancel'),
+      keyPrefix: 'backup-replace',
     );

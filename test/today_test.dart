@@ -247,7 +247,7 @@ void main() {
     store.selectExercise(other);
     expect(store.previewId, other);
     expect(store.carousel.last.id, other);
-    // BACK TO TODAY drops a preview.
+    // DONE on CHALK drops a preview.
     store.backToToday();
     expect(store.previewId, isNull);
   });
@@ -287,7 +287,7 @@ void main() {
     expect(store.started, isFalse);
     expect(store.todayIds, store.pickedMoves);
     expect(store.openSession, isNull);
-    expect(store.xpEvents.where((e) => e.ref == '2026-11-21'), isEmpty);
+    expect(store.totalXp, 0);
     expect(store.pickedCard, isNull);
   });
 
@@ -319,42 +319,30 @@ void main() {
     expect(store.pickedCard, a);
   });
 
-  test('the old Today (card keys) changes once to exercises: the ones with sets, else the picked one, else the first', () async {
-    final g = bench(), sq = exerciseCatalog.byKey['move:squat']!, third = exerciseCatalog.groups[3];
-    final picked = g.variants[2].id, done = sq.variants[1].id;
-    now = DateTime(2026, 11, 21, 10);
-    // Saved before D150: today's session has 2 sets of one squat; the old
-    // app saved card keys.
-    SharedPreferences.setMockInitialValues({
-      'profile_v1': jsonEncode(_profile.toJson()),
+  test('the old Today (today_v1, today_v2) and the old sessions by day are not read', () async {
+    final g = bench(), done = exerciseCatalog.byKey['move:squat']!.variants[1].id;
+    final old = <String, Object>{
       'sessions_v3': jsonEncode({
         '2026-11-21': {
-          'classId': 'paladin',
-          'difficultyId': 'sweat',
-          'areaId': 'gainsgard',
-          'legacy': false,
           'exercises': [
             {'exerciseId': done, 'sets': 2},
           ],
         },
       }),
-      LogStore.oldTodayKey: jsonEncode({'date': '2026-11-21', 'cards': [g.key, sq.key, 'move:gone', third.key]}),
-      LogStore.pickedVariantsKey: jsonEncode({g.key: [picked]}),
-      LogStore.pickedCardKey: sq.key,
-    });
+      'today_v1': jsonEncode({'date': '2026-11-21', 'cards': [g.key]}),
+      'today_v2': jsonEncode({'date': '2026-11-21', 'exercises': [done]}),
+    };
+    now = DateTime(2026, 11, 21, 10);
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), ...old});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => now);
-    final want = [picked, done, _first(third)];
-    // A workout with sets on the day of the update stays open (D150).
-    expect(store.started, isTrue);
-    expect(store.todayIds.take(3), want);
-    expect(store.setsToday(done), 2);
-    expect(prefs.containsKey(LogStore.oldTodayKey), isFalse); // once
-    expect(prefs.containsKey(LogStore.todayKey), isFalse);
-    expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], want);
-    expect(prefs.getString(LogStore.pickedCardKey), done);
-    // A second start reads the new keys.
-    expect(LogStore(prefs, clock: () => now).todayIds.take(3), want);
+    expect(store.started, isFalse);
+    expect(store.history, isEmpty);
+    expect(store.todayIds, isEmpty);
+    expect(store.totalXp, 0);
+    for (final MapEntry(:key, :value) in old.entries) {
+      expect(prefs.getString(key), value, reason: key);
+    }
   });
 
   testWidgets('the TRAS + FLUTURĂRI bug: "+" on one fly marks only that row TODAY; its card shows that variation', (t) async {

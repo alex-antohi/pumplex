@@ -211,7 +211,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
     _tell(e, BuddyEvent.done);
     final sets = _store.setsToday(e.id);
-    final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
+    final area = areaById(_store.profile?.areaId);
     final rw = _store.lastSetReward(e.id);
     final muted = rw.moveSet > xpSetsPerExercise;
     final String text;
@@ -333,9 +333,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _tell(e, step % (tips + 1) == tips ? BuddyEvent.history : BuddyEvent.tip));
   }
 
-  /// NEXT (D230): the next card, and the buddy names it.
+  /// NEXT (D230): the next card, and the buddy names it. From a NOT IN THE
+  /// PLAN card: the next plan exercise (D436).
   void _next() {
-    jump(index + 1);
+    final off = _current?.id;
+    final plan = off == null ? null : _store.nextAfterOffPlan(off);
+    final at = _items.indexWhere((o) => _keyOf(o) == plan);
+    jump(plan != null && at >= 0 ? at : index + 1);
     _tell(_current, BuddyEvent.next);
   }
 
@@ -363,12 +367,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// Opens CHALK. A swap that waits (SWAP EXERCISE) ends when CHALK closes
   /// with no pick: the "+" clears it by using it.
   Future<void> _openChalk(BuildContext context) async {
+    final picks = _store.cardPicks;
     await showChalkSheet(context, _store);
     _store.clearSwap();
-    // CHALK picked a card (or BACK TO TODAY): show it, even when it is the
-    // card picked before, so the store sees no change.
+    // CHALK picked a card: show it, even when it is the card picked before,
+    // so the store sees no change. With no pick, the card in front stays.
     final pick = _store.pickedCard;
-    if (!mounted) return;
+    if (!mounted || _store.cardPicks == picks) return;
     if (_currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
@@ -600,12 +605,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
-    final area = areaById(store.openSession?.areaId ?? store.profile?.areaId);
+    final area = areaById(store.profile?.areaId);
     final art = areaArt[area.id]!;
     // The sets of this exercise (variation) today (D82).
     final sets = e == null ? 0 : store.setsToday(e.id);
     // Old-app days have no class; days frozen by D54 keep theirs and count.
-    final firstTime = store.history.where((s) => !s.legacy || s.classId.isNotEmpty).isEmpty;
+    final firstTime = store.history.isEmpty;
     // The first-workout tip (app-flow §4.2), until the first set.
     final tip = firstTime && sets == 0;
     // The coach bubble (D231): a card with a move says its set plan (kept up
@@ -691,7 +696,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     final add = store.plan != null || store.lastDayQuest != null;
                     if (rows.isEmpty && !add) return card;
                     // An empty card is its buttons; the rows get the rest.
-                    final cardLeast = _items.length > 1 ? _cardLeast : (store.plan == null ? _emptyPlanLeast : _emptyLeast);
+                    final cardLeast = e != null
+                        ? _cardHeight(e)
+                        : (_items.length > 1 ? _cardLeast : (store.plan == null ? _emptyPlanLeast : _emptyLeast));
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -831,6 +838,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 
   /// The set ladder of card [e] with [sets] sets today (D277). Its open row
   /// is the coming set, or a done row picked (a second tap lets go, D236).
+  /// The height of the card of [e] with all of it in view.
+  double _cardHeight(TodayEntry e) {
+    final rows = setRowsOf(_store, e.id).length;
+    return 4 + _ExerciseText.titleHeight + 3 + ladderHeight(rows, controls: _store.isWeighted(e.id));
+  }
+
   Widget _ladder(TodayEntry e, int sets, {required bool preview}) {
     final store = _store;
     final logs = store.isWeighted(e.id);
@@ -842,6 +855,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return SetLadder(
       key: const ValueKey('mod-area'),
       rows: setRowsOf(store, e.id),
+      wholeRows: !store.started, // the day rows are under the card
       open: editing ?? sets,
       weighted: hasWeight(store, e.id),
       controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number, footer: line),

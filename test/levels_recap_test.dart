@@ -53,7 +53,7 @@ void main() {
       for (var i = 1; i <= 10; i++) {
         expect(m.containsKey('title.$i'), isTrue, reason: '$lang title.$i');
       }
-      for (final k in ['level.newTitle', 'recap.line']) {
+      for (final k in ['level.newTitle']) {
         expect(m.containsKey(k), isTrue, reason: '$lang $k');
       }
     }
@@ -66,7 +66,7 @@ void main() {
     expect(levelUpLines[11 % 5], t('levelup.2'));
   });
 
-  group('recap card', () {
+  group('no recap card', () {
     var now = DateTime(2026, 11, 21, 10);
 
     Future<(LogStore, SharedPreferences)> pastDayStore() async {
@@ -95,13 +95,9 @@ void main() {
       await t.pumpWidget(GymApp(store: store));
       await _frames(t, 60);
       expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-      expect(prefs.getString(LogStore.recapSeenKey), isNull);
+      expect(store.history.single.totalSets, 3);
+      expect(prefs.containsKey('recap_seen_v1'), isFalse);
     });
 
-    testWidgets('no recap when today already has sets', (t) async {
-      final (store, _) = await pastDayStore();
-      logSet(store, store.variantFor(store.chalkCards(const {}).first).id);
-      expect(store.recapSession, isNull);
-    });
   });
 }

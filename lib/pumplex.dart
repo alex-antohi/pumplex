@@ -1041,6 +1041,10 @@ Future<T?> askDialog<T>(BuildContext context,
       },
     );
 
+/// A question button's label on one line, in the middle: a long word
+/// shrinks, it never breaks.
+Widget _oneLine(Widget label) => Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: label));
+
 Future<bool> confirmRemove(BuildContext context,
     {required String title, String? detail, required String yes, String? yesIcon, required String keep, String keyPrefix = 'confirm'}) async {
   final ok = await askDialog<bool>(
@@ -1059,7 +1063,7 @@ Future<bool> confirmRemove(BuildContext context,
               small: true,
               color: p.sky, // the secondary button: night ink on sky
               onTap: () => Navigator.pop(context, false),
-              child: Text(keep),
+              child: _oneLine(Text(keep)),
             ),
           ),
           Expanded(
@@ -1068,16 +1072,12 @@ Future<bool> confirmRemove(BuildContext context,
               small: true,
               color: p.pink,
               onTap: () => Navigator.pop(context, true),
-              child: yesIcon == null
+              child: _oneLine(yesIcon == null
                   ? Text(yes)
-                  : FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft, // as [keep]
-                      child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                        PxIcon(yesIcon, size: 18, color: p.on),
-                        Text(yes),
-                      ]),
-                    ),
+                  : Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                      PxIcon(yesIcon, size: 18, color: p.on),
+                      Text(yes),
+                    ])),
             ),
           ),
         ],

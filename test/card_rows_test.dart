@@ -21,6 +21,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
 import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -35,7 +36,6 @@ const _squat = 'Barbell_Squat';
 /// A past session on 18 Nov with 3 bench sets, best 62.5 x 6.
 final _past = jsonEncode({
   '2026-11-18': {
-    'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
     'exercises': [
       {'exerciseId': _bench, 'sets': 3, 'log': [{'kg': 60, 'reps': 8}, {'kg': 62.5, 'reps': 6}, {'kg': 62.5, 'reps': 5}]},
     ],
@@ -45,7 +45,7 @@ final _past = jsonEncode({
 Future<LogStore> _store({bool past = false}) async {
   SharedPreferences.setMockInitialValues({
     'profile_v1': jsonEncode(_profile.toJson()),
-    if (past) 'sessions_v3': _past,
+    if (past) 'sessions_v4': v4(_past),
   });
   return LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
 }
@@ -205,7 +205,7 @@ void main() {
     final cardio = exerciseCatalog.byId.values.firstWhere((e) => e.category == 'cardio').id;
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': _past.replaceAll(_bench, body).replaceAll(RegExp(r'"kg":[0-9.]+,'), ''),
+      'sessions_v4': v4(_past.replaceAll(_bench, body).replaceAll(RegExp(r'"kg":[0-9.]+,'), '')),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     startWorkout(store, [body, cardio]);
@@ -250,7 +250,7 @@ void main() {
     final other = exerciseCatalog.groupOf(_bench)!.variants.firstWhere((v) => v.id != _bench).id;
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': _past.replaceAll(_bench, other),
+      'sessions_v4': v4(_past.replaceAll(_bench, other)),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     startWorkout(store, [_bench]);
