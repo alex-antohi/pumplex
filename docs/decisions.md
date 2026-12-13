@@ -325,6 +325,7 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D433 | Two capabilities are given up on purpose: "change only today" on a plan day (D387), and picking a focus before BUILD A PLAN (it uses the last CHALK gear and focus). | 13 Dec 2026 | Owner, Fable advisor review. Stated in the spec as known losses. |
 | D434 | With a plan, the LAST TIME row stays on the ladder (D272). | 13 Dec 2026 | Owner, Fable advisor review. |
 | D435 | **The build is cut into 9 tracer-bullet tickets** (T1 rules and bursts, T2 home A, T3 home B, T4 the card is the plan day, T5 DAY sheet and + NEW WORKOUT, T6 setup, T7 profile, T8 FORGE in CHALK, T9 save and backup). Each ticket ships the final words of its own screens; T9 also removes the dead keys. | 13 Dec 2026 | Owner, Fable advisor review. Replaces the spec's first build order ("store first", "words last"). |
+| D436 | **NEXT on a NOT IN THE PLAN card goes to the next plan exercise** (owner, 13 Dec 2026). That is the exercise after its old place in the order the workout started with. With none after it, NEXT does what it does on the last card. | 13 Dec 2026 | Owner, OPPO test round 2 (R2-4). |
 
 ## 2. Where the current boards conflict
 

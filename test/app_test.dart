@@ -1191,7 +1191,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('today-edit')));
     await _frames(t, 10);
     // Rows for equipment and angle; no Smith machine for a Paladin (greyed).
-    expect(find.text('EQUIPMENT'), findsOneWidget);
+    expect(find.text('GEAR'), findsOneWidget);
     expect(find.text('ANGLE'), findsOneWidget);
     final angle = find.byKey(const ValueKey('mod-angle-Incline'));
     await t.ensureVisible(angle);

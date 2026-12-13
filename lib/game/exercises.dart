@@ -154,7 +154,7 @@ class ModifierAxis {
 /// (R2): each variant names its own "no value" word ([CatalogExercise.none]);
 /// these are the fallbacks.
 const modifierAxes = <ModifierAxis>[
-  ModifierAxis('equip', 'Equipment', 'Any'),
+  ModifierAxis('equip', 'Gear', 'Any'),
   ModifierAxis('type', 'Type', 'Normal'),
   // Split out of Type (D90): Weighted, Band Assisted, Bands, Chains. Right
   // after Type, as in the generated ids (tools/exercise_names.mjs AXIS_ORDER).
