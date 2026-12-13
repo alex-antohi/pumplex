@@ -109,6 +109,9 @@ void main() {
       expect(_on(t, k), isTrue, reason: k);
     }
     expect(start.width, greaterThan(300));
+    // The world is grey while picking (D132); the bar is live, so it is not.
+    expect(find.ancestor(of: _k('dialogue-start'), matching: _k('scene-dim')), findsNothing);
+    expect(_k('scene-dim'), findsWidgets);
     expect(_on(t, 'dialogue-start'), isTrue);
     for (final k in ['dialogue-done', 'dialogue-undo', 'dialogue-next', 'quest-accept', 'quest-edit-plan', 'day-row-free']) {
       expect(_k(k), findsNothing, reason: k);

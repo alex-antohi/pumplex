@@ -898,7 +898,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 /// The stage front (D164): the face the dialogue bar sits on, at the
 /// bottom of the view (D238), full width. The area's [floor] colour at about half its lightness, a
 /// 3 dp lighter top edge and faint vertical seams. It dims with the world's
-/// lights while picking. The plates ([child]) sit on it; null: an empty band.
+/// lights while picking; the plates ([child]) on it do not: HOME's bar is
+/// live (D273). Null: an empty band.
 class _StageFront extends StatelessWidget {
   const _StageFront({required this.rect, this.inset = 0, required this.floor, required this.lit, required this.still, this.child});
 
@@ -924,17 +925,16 @@ class _StageFront extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Positioned.fromRect(
         rect: rect,
-        child: _Lights(
-          lit: lit,
-          still: still,
-          child: CustomPaint(
-            key: const ValueKey('stage-front'),
-            painter: _StageFrontPainter(face(floor), edge(floor)),
-            child: Padding(
+        child: Stack(
+          key: const ValueKey('stage-front'),
+          fit: StackFit.expand,
+          children: [
+            _Lights(lit: lit, still: still, child: CustomPaint(painter: _StageFrontPainter(face(floor), edge(floor)))),
+            Padding(
               padding: EdgeInsets.fromLTRB(10, 3, 10, inset), // the top edge; the bottom inset
-              child: child ?? const SizedBox.expand(),
+              child: child,
             ),
-          ),
+          ],
         ),
       );
 }

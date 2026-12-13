@@ -689,7 +689,7 @@
   "buddy.hub.topBw": "Data trecută, {name}: {reps}.",
   "buddy.hub.history": "{day}: {times}. Ultimul: {date}, {count}.",
   "buddy.hub.historyNone": "Încă niciun antrenament {day}.",
-  "buddy.hub.historyAll": "{times} până acum. Ultimul: {date}, {count}.",
+  "buddy.hub.historyAll": "Până acum: {times}. Ultimul: {date}, {count}.",
   "buddy.hub.historyEmpty": "Încă niciun antrenament.",
   "buddy.hub.newWorkout": "O zi nouă în plan sau doar azi?",
   "buddy.hub.agoToday": "azi",
