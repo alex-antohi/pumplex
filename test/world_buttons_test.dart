@@ -213,7 +213,7 @@ void main() {
         // The stage front and the dialogue bar on it (D229, D230), at the bottom (D238).
         expect(rect(t, 'stage-front'), front);
         expect(front.bottom, moreOrLessEquals(view.bottom));
-        for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+        for (final k in ['dialogue-done', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
           final r = rect(t, k);
           expect(r.top, greaterThanOrEqualTo(front.top - 0.01), reason: k);
           expect(r.bottom, lessThanOrEqualTo(front.bottom + 0.01), reason: k);

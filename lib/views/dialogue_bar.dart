@@ -2,9 +2,10 @@
 // docs/tickets/lifting-buddy/01): at the bottom of the screen, under the
 // card (D238), always on screen. It draws the button set of the screen
 // state (D273, D276): small options, and one big button or none. Today's
-// set ([BarSet.workout]) is one row of small options: TIP, HISTORY (D239),
+// set ([BarSet.workout]) is one row of small options: HISTORY (D239),
 // NEXT MOVE, ONE MORE SET, UNDO; under it DONE – YOUR TURN, full width, the
-// biggest and brightest and the lowest, in the thumb zone.
+// biggest and brightest and the lowest, in the thumb zone. TIP is a tap on
+// the Buddy, not a button (D279).
 
 import 'package:flutter/material.dart';
 
@@ -38,10 +39,9 @@ class BarSet {
   /// The set of the workout. On HOME every callback is null: all off.
   /// DONE and UNDO have no haptic here: the set path plays the set's feel
   /// (D94).
-  BarSet.workout({VoidCallback? onDone, VoidCallback? onTip, VoidCallback? onHistory, VoidCallback? onNext, VoidCallback? onMore, VoidCallback? onUndo})
+  BarSet.workout({VoidCallback? onDone, VoidCallback? onHistory, VoidCallback? onNext, VoidCallback? onMore, VoidCallback? onUndo})
       : this(
           small: [
-            BarButton(key: 'dialogue-tip', label: t('dialogue.tip'), onTap: onTip),
             BarButton(key: 'dialogue-history', label: t('dialogue.history'), onTap: onHistory),
             BarButton(key: 'dialogue-next', label: t('dialogue.next'), onTap: onNext),
             BarButton(key: 'dialogue-more', label: t('dialogue.more'), onTap: onMore),
