@@ -2,7 +2,7 @@
 title: Baseline numbers and capability list
 labels: [wayfinder:task]
 status: open
-assignee:
+assignee: claude (baseline session)
 parent: MAP.md
 blocked_by: []
 ---
