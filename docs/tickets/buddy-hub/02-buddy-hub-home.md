@@ -12,3 +12,13 @@ blocked_by: [01-decision-constraints.md]
 ## Question
 
 How does HOME look and behave when the Buddy leads? First draft to test: the big button is START (today's quest card); the small row is NEW WORKOUT, EDIT PLAN, LAST TIME, HISTORY; the quest cards stay above and swipe. NEW WORKOUT asks: Plan day (`showPlanSheet`) or One-off workout (`showChalkSheet`). Show 2 or 3 options, with the bubble lines on screen. No joke lines.
+
+## Owner calls
+
+From [constraints.md](constraints.md):
+
+- D49, D148, D152, D181: HOME is per-card START WORKOUT. Which day does the bar's START start, and where do the move lists go?
+- D130: the label START WORKOUT becomes START?
+- D149, D167, D133: EDIT PLAN in the bar has no card. Which day does it open? Is `showPlanSheet` also a day picker?
+- D134 "no new remark texts anywhere": may the Buddy speak on HOME, and with which kind of line?
+- D49 "no hub screen": the hub must stay a state of the workout scene.

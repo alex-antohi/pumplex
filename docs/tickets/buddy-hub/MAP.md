@@ -21,10 +21,13 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hu
 - No joke, tagline or flavour lines in new UI text (owner, 29 Nov 2026). Say so in every brief that adds text.
 - Mockups: HTML pages with shared components (one card component reused on every screen), real fonts and pixel art. No Subframe.
 - Prototype tickets show 2 or 3 options side by side; the owner picks.
+- Constraints: [constraints.md](constraints.md) lists every D-number the design must keep or that the owner must change. Each open ticket names its own CHANGE items under "Owner calls".
 
 ## Decisions so far
 
 <!-- one line per closed ticket -->
+
+- [Decision constraints](01-decision-constraints.md): about 35 decisions apply; 10 CHANGE items, each assigned to the ticket that decides it. The hub stays a state of the workout scene (D49 "no hub screen").
 
 ## Not yet specified
 
