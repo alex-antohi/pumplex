@@ -48,6 +48,9 @@ class LifterFx {
   /// DONE on the workout adds 1: the buddy's turn (D232). [CharacterSprite] plays the lift of the card in
   /// front once (the curl on a curl card, else the generic squat, D233), then idles. A new DONE restarts it.
   static final lift = ValueNotifier<int>(0);
+
+  /// A tap on the Buddy adds 1 (D279): a lift that plays ends at once.
+  static final rest = ValueNotifier<int>(0);
 }
 
 // ------------------------------------------------------------------ pixels

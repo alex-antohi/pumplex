@@ -193,7 +193,7 @@ void main() {
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store(setUp: true)));
       await _frames(t);
-      await t.tap(find.byKey(const ValueKey('workout-character')));
+      await t.tap(find.byKey(const ValueKey('top-level')));
       await _frames(t, 20);
       await t.tap(find.byKey(const ValueKey('editor-tab-1')));
       await _frames(t, 20);

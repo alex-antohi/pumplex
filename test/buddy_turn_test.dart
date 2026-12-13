@@ -91,6 +91,24 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('LifterFx.rest ends the lift at once; the next DONE lifts again (D232, D279)', (t) async {
+    final move = ValueNotifier<String?>(null);
+    await t.pumpWidget(_lifter(move));
+    final full = _rows(t);
+    LifterFx.lift.value++;
+    await t.pump(const Duration(milliseconds: 500));
+    expect(_rows(t), lessThan(full), reason: 'in the dip');
+    LifterFx.rest.value++;
+    await t.pump();
+    expect(_rows(t), full, reason: 'standing at once');
+    await t.pump(const Duration(seconds: 1));
+    expect(_rows(t), full, reason: 'no step of the old lift comes back');
+    LifterFx.lift.value++;
+    await t.pump(const Duration(milliseconds: 500));
+    expect(_rows(t), lessThan(full));
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no lift outside the workout (no move listenable) and with animations off', (t) async {
     await t.pumpWidget(_lifter(null));
     final full = _rows(t);
