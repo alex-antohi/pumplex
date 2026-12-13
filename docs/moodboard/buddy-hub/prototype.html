@@ -98,7 +98,7 @@ h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var
 <div class="row" id="stage"></div>
 
 <div id="sw">
-  <button data-q="home">HOME</button><button data-q="card">CARD</button>
+  <button data-q="home">HOME</button><button data-q="card">CARD</button><button data-q="bar">BAR</button>
   <button id="prev">&larr;</button><span class="lab" id="lab"></span><button id="next">&rarr;</button>
 </div>
 
@@ -268,18 +268,42 @@ const CARD={
    </div>${bar('LOG SET',WORK_SMALL)}${confirmModal}`}},
 };
 
+// ---------- BAR variants (ticket 05): the owner's Ladder card (B) on the full screen ----------
+function ladder(s,{worldH=210,plusRow=false,historyInRow=false,logInRow=false}={}){
+  const done=s.filter(x=>x.done).length;const ci=s.findIndex(y=>!y.done);
+  const rows=s.map((x,k)=>x.done?`<div class="srow done" data-row="${k}" style="margin-bottom:3px"><span class="n">${k+1}</span>${kg(x.kg)} kg &times; ${x.reps}</div>`
+   : (ci===k
+     ? `<div style="border:3px solid var(--pink);background:var(--panel);margin-bottom:3px;padding:4px 6px">
+         <div style="display:flex;gap:6px;align-items:center;height:${historyInRow?132:142}px"><span class="anton" style="font-size:22px;color:var(--pink);width:20px">${k+1}</span><div style="flex:1;height:100%">${dialsBlock({kgv:x.kg,reps:x.reps,compact:true})}</div></div>
+         ${historyInRow?`<div class="btn" data-act="HISTORY" style="height:30px;font-size:13px;margin-top:2px;background:transparent;box-shadow:none;border-width:2px">LAST 60 x 8 &middot; HISTORY &rsaquo;</div>`:''}
+         ${logInRow?`<div class="btn big" data-act="LOG SET" style="margin-top:6px">LOG SET</div>`:''}
+       </div>`
+     : `<div class="srow ghost" data-row="${k}" style="margin-bottom:3px"><span class="n">${k+1}</span>${kg(x.kg)} kg &times; ${x.reps}</div>`)).join('');
+  const plus=plusRow?`<div class="srow ghost" data-act="ONE MORE SET" style="justify-content:center;color:var(--chalk);border-color:var(--violet);height:32px">+ ONE MORE SET</div>`:'';
+  return `${topBar()}${world({height:worldH,bubble:`Set ${done+1}. ${kg(s[ci]?.kg??0)} kilos for ${s[ci]?.reps??0}.`,signs:signsWork,bubbleTop:40})}
+   <div class="mid" style="padding:0 8px;overflow:auto">${titleRow('BENCH PRESS',2,5)}${rows}${plus}</div>`;
+}
+const BAR={
+ A:{name:'Two rows (as answered)',note:'The answer as it stands: one row of HISTORY, NEXT MOVE, ONE MORE SET (about 110 dp each) over a full-width LOG SET. The bar is 117 dp; TIP and UNDO are gone from it.',
+  render(s){return ladder(s)+bar('LOG SET',WORK_SMALL)+confirmModal}},
+ B:{name:'One row: NEXT MOVE + LOG SET',note:'The bar is one 64 dp row: NEXT MOVE on the left, a wide LOG SET on the right (thumb side). ONE MORE SET becomes a "+" row at the end of the ladder; HISTORY becomes the LAST line in the open set row. The world gets about 50 dp back.',
+  render(s){return ladder(s,{worldH:250,plusRow:true,historyInRow:true})+`<div class="bar" style="flex-direction:row"><div class="btn" data-act="NEXT MOVE" style="flex:1;height:56px">NEXT<br>MOVE</div><div class="btn big" data-act="LOG SET" style="flex:2.4">LOG SET</div></div>`+confirmModal}},
+ C:{name:'LOG SET inside the open row',note:'LOG SET sits in the open set row, right under the dials it logs. The bottom bar is one 48 dp row of HISTORY, NEXT MOVE, ONE MORE SET. The big button moves up with the open row (mid-screen, not at the very bottom).',
+  render(s){return ladder(s,{worldH:180,logInRow:true})+`<div class="bar"><div class="small">${WORK_SMALL.map(x=>`<div class="btn" data-act="${x}">${x}</div>`).join('')}</div></div>`+confirmModal}},
+};
+
 // ---------- switcher + interactions ----------
 const qs=new URLSearchParams(location.search);
 let q=qs.get('q')||'home', v=qs.get('v')||'A';
 const state={day:0,sets:freshSets()};
 function go(nq,nv){q=nq;v=nv;state.day=0;state.sets=freshSets();const u=new URL(location);u.searchParams.set('q',q);u.searchParams.set('v',v);history.replaceState(null,'',u);draw()}
 function draw(){
-  const V=(q==='home'?HOME:CARD)[v];
-  document.getElementById('h').textContent=q==='home'?'Buddy hub on HOME: '+v+' ('+V.name+')':'Exercise card: '+v+' ('+V.name+')';
+  const V=({home:HOME,card:CARD,bar:BAR})[q][v];
+  document.getElementById('h').textContent=({home:'Buddy hub on HOME: ',card:'Exercise card: ',bar:'Active workout bar: '})[q]+v+' ('+V.name+')';
   document.getElementById('lead').textContent=V.note+(q==='home'
     ?' Fixed for all: START WORKOUT starts the day on screen; EDIT PLAN opens that day; Buddy lines are facts only. Right phone: after NEW WORKOUT.'
     :' Fixed for all: "2 / 5" replaces the dots; tap a lime row = edit, hold it = remove (confirm); tap a grey row = copy its values; LOG SET logs; bar = LOG SET + HISTORY, NEXT MOVE, ONE MORE SET.');
-  document.getElementById('lab').textContent=(q==='home'?'HOME ':'CARD ')+v+' ('+V.name+')';
+  document.getElementById('lab').textContent=q.toUpperCase()+' '+v+' ('+V.name+')';
   document.querySelectorAll('#sw [data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
   const st=document.getElementById('stage');st.innerHTML='';
   if(q==='home'){
@@ -301,16 +325,17 @@ function wire(root){
     const day=e.target.closest('[data-day]');if(day){state.day=+day.dataset.day;draw();return}
     const sw=e.target.closest('[data-swipe]');if(sw&&!e.target.closest('[data-act]')){state.day++;draw();return}
     const row=e.target.closest('[data-row]');
-    if(row&&q==='card'){const k=+row.dataset.row,x=state.sets[k];if(held){held=false;return}
+    if(row&&q!=='home'){const k=+row.dataset.row,x=state.sets[k];if(held){held=false;return}
       const cur=state.sets.find(y=>!y.done);
       if(x.done){say(root,`Edit set ${k+1}: the EDIT sheet opens here.`);return}
       if(cur&&x!==cur){cur.kg=x.kg;cur.reps=x.reps;draw();return}}
     const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
-    if(act==='buddy'){say(root,q==='card'?TIPS[tip++%TIPS.length]:'Tap START WORKOUT to begin.');return}
+    if(act==='buddy'){say(root,q!=='home'?TIPS[tip++%TIPS.length]:'Tap START WORKOUT to begin.');return}
     if(act==='LOG SET'){const cur=state.sets.find(y=>!y.done);if(cur){cur.done=true;cur.cur=false;draw();}return}
     if(act==='ONE MORE SET'){const l=state.sets[state.sets.length-1];state.sets.push({kg:l.kg,reps:l.reps,done:false});draw();return}
     if(act==='cancel'){a.closest('[data-modal]').style.display='none';return}
     if(act==='remove'){const m=a.closest('[data-modal]');state.sets.splice(+m.dataset.k,1);draw();return}
+    if(act==='NEXT MOVE'){say(root,'Next up: Overhead press.');return}
     if(act==='HISTORY'){say(root,'Last time: 60 x 8, 60 x 8, 60 x 7. Best: 65 kg.');return}
     if(act==='START WORKOUT'){say(root,'(Prototype) The workout starts with this day.');return}
     if(act==='EDIT PLAN'){say(root,'(Prototype) showPlanSheet opens on this day.');return}
@@ -318,7 +343,7 @@ function wire(root){
   });
 }
 document.querySelectorAll('#sw [data-q]').forEach(b=>b.onclick=()=>go(b.dataset.q,KEYS[b.dataset.q][0]));
-const KEYS={home:['A4','A1','A2','A3','A','B','C'],card:['A','B','C']};
+const KEYS={home:['A4','A1','A2','A3','A','B','C'],card:['A','B','C'],bar:['A','B','C']};
 const step=(d)=>{const ks=KEYS[q];go(q,ks[(ks.indexOf(v)+d+ks.length)%ks.length])};
 document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
