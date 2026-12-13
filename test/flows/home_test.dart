@@ -7,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/area_scene.dart';
+import 'package:gym_app/views/day_ladder.dart';
+import 'package:gym_app/views/sprite.dart';
+import 'package:gym_app/views/set_log.dart';
 
 import 'support.dart';
 
@@ -90,6 +94,24 @@ void main() {
   });
 
   group('the day rows (D375, D426, D434)', () {
+    testWidgets('a day row tapped on the ADD EXERCISE card opens that day with its ladder, also when the days share an exercise (D374, D375)',
+        (t) async {
+      final p = await phone(t,
+          plan: Plan([
+            const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench]),
+            const PlanDay(id: 'd2', kind: 'pull', exercises: [bench, row]),
+          ]));
+      await p.open();
+      await tapKey(t, 'dialogue-next');
+      await tapKey(t, 'dialogue-next');
+      expect(k('today-open-chalk'), findsOneWidget, reason: 'on the ADD EXERCISE card');
+      await t.ensureVisible(k('day-row-d2'));
+      await tapKey(t, 'day-row-d2');
+      expect(dayTitle(t), dayName(p, 'd2'));
+      expect(k('set-row-0'), findsOneWidget, reason: 'the open day card shows its set ladder');
+      expect(cardName(t), nameOf(bench));
+    });
+
     testWidgets('the other plan days are thin rows; a tap opens one', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
@@ -277,6 +299,157 @@ void main() {
       expect(find.textContaining('WORKOUT STARTED'), findsNothing);
       expect(find.textContaining('WORKOUT\nSTARTED'), findsNothing);
     });
+  });
+
+  group('the card is never clipped by the day rows', () {
+    Rect rect(WidgetTester t, Finder f) => t.getRect(f.first);
+
+    /// The open row of the card (or the buttons of an empty card) is whole,
+    /// and the card ends above the day rows, which end above the bar.
+    void expectWhole(WidgetTester t, String when, {bool empty = false, bool buildPlan = false}) {
+      expect(t.takeException(), isNull, reason: when);
+      final rows = find.byType(DayRows);
+      expect(rows, findsOneWidget, reason: when);
+      final top = rect(t, rows).top;
+      expect(rect(t, rows).bottom, lessThanOrEqualTo(rect(t, k('dialogue-next')).top + 0.5), reason: when);
+      if (!empty) {
+        final view = rect(t, k('set-rows'));
+        final open = find.byType(LogStrip).evaluate().isNotEmpty ? find.byType(LogStrip) : k('set-row-0');
+        final row = rect(t, open);
+        expect(view.bottom, lessThanOrEqualTo(top + 0.5), reason: '$when: the ladder goes under the rows');
+        expect(row.top, greaterThanOrEqualTo(view.top - 0.5), reason: '$when: open row cut at the top, $row in $view');
+        expect(row.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$when: open row cut, $row in $view');
+        expect(rect(t, k('exercise-title')).bottom, lessThanOrEqualTo(row.top + 0.5), reason: '$when: title');
+      } else {
+        for (final button in ['today-open-chalk', if (buildPlan) 'today-build-plan']) {
+          expect(k(button), findsOneWidget, reason: '$when: $button');
+          expect(rect(t, k(button)).bottom, lessThanOrEqualTo(top + 0.5), reason: '$when: $button is under the rows');
+          expect(rect(t, k(button)).top, greaterThanOrEqualTo(rect(t, k('exercise-part')).top - 0.5), reason: '$when: $button');
+        }
+      }
+    }
+
+    const long = 'Barbell_Bench_Press_-_Medium_Grip';
+    for (final (lang, scale) in [('en', 1.0), ('ro', 1.0), ('ro', 1.3), ('ro', 1.6)]) {
+      for (final hole in [0.0, 32.0]) {
+        final size = '$lang, text $scale, ${hole.round()} dp camera inset';
+
+        testWidgets('60 kg, bodyweight, empty and LAST TIME cards with 7 plan days ($size)', (t) async {
+          if (lang == 'ro') bigRomanian(t);
+          t.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          final p = await phone(t,
+              plan: Plan([
+                const PlanDay(id: 'd1', kind: 'push', exercises: [long, 'Pullups']),
+                const PlanDay(id: 'd2', kind: 'pull', exercises: ['Pullups']),
+                const PlanDay(id: 'd3', kind: 'legs', exercises: []),
+                for (var i = 4; i <= 7; i++) PlanDay(id: 'd$i', kind: 'full', exercises: const [squat]),
+              ]));
+          t.view.padding = FakeViewPadding(top: hole * 3);
+          pastWorkout(p, {squat: 3}, day: 'd7');
+          await p.open();
+          expectWhole(t, 'd1 weighted');
+          await tapKey(t, 'dialogue-next');
+          expectWhole(t, 'd1 bodyweight');
+          for (final day in ['d2', 'd3', 'last']) {
+            await t.ensureVisible(k('day-row-$day'));
+            await tapKey(t, 'day-row-$day');
+            expectWhole(t, day, empty: day == 'd3');
+          }
+          await t.ensureVisible(k('day-row-d1'));
+          await tapKey(t, 'day-row-d1');
+          await tapKey(t, 'dialogue-next');
+          await tapKey(t, 'dialogue-next');
+          expectWhole(t, 'd1 ADD EXERCISE', empty: true);
+        });
+
+        testWidgets('the card with no plan: LAST TIME and its BUILD A PLAN card ($size)', (t) async {
+          if (lang == 'ro') bigRomanian(t);
+          t.platformDispatcher.textScaleFactorTestValue = scale;
+          addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          final p = await phone(t);
+          t.view.padding = FakeViewPadding(top: hole * 3);
+          pastWorkout(p, {long: 2});
+          await p.open();
+          expectWhole(t, 'LAST TIME');
+          await tapKey(t, 'dialogue-next');
+          expectWhole(t, 'the ADD EXERCISE card', empty: true, buildPlan: true);
+        });
+      }
+    }
+  });
+
+  group('the whole card fits before the first set, the scene gets shorter (D437)', () {
+    Plan days(int n) => Plan([
+          for (var i = 1; i <= n; i++) PlanDay(id: 'd$i', kind: 'full', exercises: const [squat, bench]),
+        ]);
+
+    /// The card shows all of its [sets] rows and ONE MORE SET, with no scroll,
+    /// over the day rows.
+    void expectAllRows(WidgetTester t, int sets, String when) {
+      expect(t.takeException(), isNull, reason: when);
+      expect(k('set-row-${sets - 1}'), findsOneWidget, reason: when);
+      expect(k('set-row-$sets'), findsNothing, reason: when);
+      final ladder = find.descendant(of: k('set-rows'), matching: find.byType(Scrollable)).first;
+      expect(t.state<ScrollableState>(ladder).position.maxScrollExtent, 0, reason: '$when: the card scrolls');
+      final view = t.getRect(ladder);
+      for (var i = 0; i < sets; i++) {
+        final row = t.getRect(k('set-row-$i'));
+        expect(row.top, greaterThanOrEqualTo(view.top - 0.5), reason: '$when: row $i');
+        expect(row.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$when: row $i');
+      }
+      expect(t.getRect(k('set-more')).bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$when: ONE MORE SET');
+      expect(view.bottom, lessThanOrEqualTo(t.getRect(find.byType(DayRows)).top + 0.5), reason: '$when: day rows');
+      expect(t.getRect(k('exercise-title')).top, greaterThanOrEqualTo(t.getRect(k('exercise-part')).top - 0.5),
+          reason: '$when: title');
+    }
+
+    /// The lifter is whole above the card, in a world of 232 dp or more.
+    void expectLifterWhole(WidgetTester t, String when) {
+      final card = t.getRect(k('exercise-part')).top;
+      final world = t.getRect(find.ancestor(of: k('exercise-part'), matching: find.byType(Stack)).first).top;
+      final lifter = t.getRect(find.byType(CharacterSprite));
+      expect(card - world, greaterThanOrEqualTo(232), reason: '$when: the world');
+      expect(lifter.bottom, lessThanOrEqualTo(card + 0.5), reason: '$when: the feet are under the card');
+      expect(lifter.bottom - 192, greaterThanOrEqualTo(world - 0.5), reason: '$when: the head is cut');
+    }
+
+    for (final ro in [false, true]) {
+      for (final height in [780.0, 791.0]) {
+        for (final count in [1, 2, 3]) {
+          for (final sets in [1, 3, 5]) {
+            testWidgets(
+                '${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, $count plan days, $sets sets: whole, and nothing moves',
+                (t) async {
+              if (ro) bigRomanian(t);
+              final p = await phone(t, plan: days(count));
+              t.view.physicalSize = Size(1080, height * 3);
+              // 1 set: each exercise had one set last time.
+              if (sets == 1) pastWorkout(p, {squat: 1, bench: 1}, day: 'd$count');
+              await p.open();
+              for (var i = 3; i < sets; i++) {
+                await tapKey(t, 'set-more');
+              }
+              expectAllRows(t, sets, 'before the first set');
+              expectLifterWhole(t, 'before the first set');
+              final lifter = t.getRect(find.byType(CharacterSprite));
+              final scene = t.getRect(find.byType(AreaScene));
+
+              // One height serves the whole day.
+              await tapKey(t, 'dialogue-next');
+              expect(cardName(t), nameOf(bench));
+              expect(t.getRect(find.byType(CharacterSprite)), lifter, reason: 'NEXT moves the lifter');
+              expect(t.getRect(find.byType(AreaScene)), scene, reason: 'NEXT moves the scene');
+              await logSet(t);
+              await frames(t, 40);
+              expect(t.getRect(find.byType(CharacterSprite)), lifter, reason: 'the first set moves the lifter');
+              expect(t.getRect(find.byType(AreaScene)), scene, reason: 'the first set moves the scene');
+              expect(t.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
   });
 
   testWidgets('HOME uses one word for one thing: REMOVE for a set, no session or move nouns (D413-D415)', (t) async {

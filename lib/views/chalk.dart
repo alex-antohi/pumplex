@@ -380,8 +380,7 @@ class GearRack extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
-              child: Text(t('chalk.tapTool'),
-                  textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(9.5, p.inkQuiet)),
+              child: Text(t('chalk.tapTool'), textAlign: TextAlign.right, style: mono(9.5, p.inkQuiet)),
             ),
           ],
         ),
@@ -584,7 +583,12 @@ class ChalkFoldHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Shout(title, size: 15, color: p.ink)),
+                  // One word cannot wrap: it shrinks instead of breaking.
+                  Expanded(
+                    child: title.contains(' ')
+                        ? Shout(title, size: 15, color: p.ink)
+                        : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Shout(title, size: 15, color: p.ink)),
+                  ),
                   if (trailing != null) ...[trailing!, const SizedBox(width: 2)],
                   AnimatedRotation(
                     turns: open ? 0.25 : 0,

@@ -137,6 +137,45 @@ void main() {
     await refused(t, '{"app":"pumplex","version":9,"sessions_v4":[{"id":5}]}');
   });
 
+  // A real backup with one thing wrong in it: nothing is asked, nothing changes.
+  final broken = <String, void Function(Map file)>{
+    'no profile': (f) => f.remove('profile_v1'),
+    'workouts that are not a list': (f) => f[LogStore.sessionsKey] = {'a': 1},
+    'the same workout twice': (f) => (f[LogStore.sessionsKey] as List).add((f[LogStore.sessionsKey] as List).first),
+    'a workout day that is no date': (f) => (f[LogStore.sessionsKey] as List).first['day'] = 'yesterday',
+    'less than no sets': (f) => (f[LogStore.sessionsKey] as List).first['exercises'][0]['sets'] = -1,
+    'sets as a word': (f) => (f[LogStore.sessionsKey] as List).first['exercises'][0]['sets'] = 'two',
+    'plan exercises as a word': (f) => f[LogStore.planKey]['days'][0]['exercises'] = 'squat',
+    'more than 7 plan days': (f) => f[LogStore.planKey]['days'] = [
+          for (var i = 0; i < 8; i++) {...f[LogStore.planKey]['days'][0] as Map, 'id': 'x$i'},
+        ],
+    'a forged exercise with a number for a muscle': (f) => f[LogStore.forgedKey][0]['muscle'] = 5,
+    'chosen variants that are not lists': (f) => f[LogStore.pickedVariantsKey] = {'row': 3},
+  };
+  for (final wrong in broken.entries) {
+    testWidgets('a backup with ${wrong.key} changes nothing (D421)', (t) async {
+      final files = Files(t);
+      final old = await full(t);
+      final file = jsonDecode(await saveBackup(t, old, files)) as Map;
+      wrong.value(file);
+
+      final p = await phone(t, plan: threeDays());
+      pastWorkout(p, {bench: 4}, day: 'd2');
+      await p.open();
+      await openBackupButtons(t);
+      final before = p.dump();
+      files.open = jsonEncode(file);
+      await tapKey(t, 'backup-load');
+      expect(k('backup-replace-dialog'), findsNothing);
+      expect(find.text('NOT A PUMPLEX BACKUP. NOTHING CHANGED.'), findsOneWidget);
+      expect(p.dump(), before);
+      expect(t.takeException(), isNull);
+      await p.open();
+      expect(p.dump(), before, reason: 'also after a restart');
+      expect(p.store.history.single.totalSets, 4);
+    });
+  }
+
   testWidgets('no at the LOAD question changes nothing', (t) async {
     final files = Files(t);
     final old = await full(t);

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
 import 'package:gym_app/game/area_art.dart';
@@ -168,8 +169,8 @@ void main() {
       }
       expect(badge, findsOneWidget);
       final view = _view(t);
-      final (scene0, scale) = workoutLayout(view.size, 146 / 2.75);
-      final scene = scene0.shift(view.topLeft);
+      final (_, scale) = workoutLayout(view.size, 146 / 2.75);
+      final scene = sceneShown(view.size, store, 146 / 2.75).shift(view.topLeft);
       final r = t.getRect(badge);
       // Fully in the screen and above the exercise part.
       expect(r.left, greaterThanOrEqualTo(view.left));
@@ -213,7 +214,7 @@ void main() {
       final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
       final edit = t.getRect(find.byKey(const ValueKey('today-edit')));
       // Between the scene and the stage front, which is at the bottom of the view (D238).
-      expect(part.top, moreOrLessEquals(scene.bottom + view.top));
+      expect(part.top, moreOrLessEquals(sceneShown(view.size, store, inset).bottom + view.top));
       expect(part.bottom, moreOrLessEquals(front.top));
       expect(front.bottom, moreOrLessEquals(view.bottom - inset));
       // No dots (D277): the set ladder reaches down to the stage front.
@@ -416,8 +417,11 @@ void main() {
         // card starts under the 63 dp top bar, the 48 dp sign strip, the 300 dp
         // scene and the 54 dp the one-row bar gave to the world (D276), and
         // ends at the 63 dp stage front with the bar at the bottom of the view
-        // (D163, D164, D238).
-        expect(rect('exercise-part').top, moreOrLessEquals(465, epsilon: 4));
+        // (D163, D164, D238). The scene gets shorter when the cards of the
+        // day need the room (D437).
+        final view = t.getRect(find.byType(WorkoutView));
+        final inset = MediaQuery.paddingOf(t.element(find.byKey(const ValueKey('exercise-part')))).bottom;
+        expect(rect('exercise-part').top, moreOrLessEquals(sceneShown(view.size, store, inset).bottom + view.top, epsilon: 4));
         expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-next').top));
         expect(t.takeException(), isNull);
       });
@@ -606,13 +610,14 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no gap to the stage front, no history box (D239), one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no gap to the stage front, no history box (D239), one body height for 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
-    expect(h1, h0);
-    expect(h5, h0, reason: 'one body height whatever the number of days');
+    // With no past day there are no day rows, so the scene stays taller (D437).
+    expect(h0, lessThanOrEqualTo(h1));
+    expect(h5, h1, reason: 'one body height whatever the number of days');
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189

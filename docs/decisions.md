@@ -326,6 +326,9 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D434 | With a plan, the LAST TIME row stays on the ladder (D272). | 13 Dec 2026 | Owner, Fable advisor review. |
 | D435 | **The build is cut into 9 tracer-bullet tickets** (T1 rules and bursts, T2 home A, T3 home B, T4 the card is the plan day, T5 DAY sheet and + NEW WORKOUT, T6 setup, T7 profile, T8 FORGE in CHALK, T9 save and backup). Each ticket ships the final words of its own screens; T9 also removes the dead keys. | 13 Dec 2026 | Owner, Fable advisor review. Replaces the spec's first build order ("store first", "words last"). |
 | D436 | **NEXT on a NOT IN THE PLAN card goes to the next plan exercise** (owner, 13 Dec 2026). That is the exercise after its old place in the order the workout started with. With none after it, NEXT does what it does on the last card. | 13 Dec 2026 | Owner, OPPO test round 2 (R2-4). |
+| D437 | **The scene gets shorter so the whole card fits; the card is never scrolled before the first set** (owner, 13 Dec 2026). The scene keeps its pixel size: it moves up by whole art pixels, and the floor under the feet (8 art pixels) and then the sky are cut. The world stays at least 232 dp, so a card with more than 5 set rows scrolls on a small phone. One height serves the whole day, so a swipe or the first set does not move the lifter. | 13 Dec 2026 | Owner, OPPO test round 3 (R3-1). |
+| D438 | **The app is portrait only** (owner, 13 Dec 2026). Flutter asks for portrait at start, and the Android activity is portrait. | 13 Dec 2026 | Owner, OPPO test round 4 (R4-1). |
+| D439 | **On a NOT IN THE PLAN card, NEXT skips the other NOT IN THE PLAN cards** (owner, 13 Dec 2026). With no plan exercise after the card, NEXT opens ADD EXERCISE, as on the last card. | 13 Dec 2026 | Owner. **Adds to D436**. |
 
 ## 2. Where the current boards conflict
 

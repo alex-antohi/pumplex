@@ -20,6 +20,7 @@ import 'package:gym_app/views/area_signs.dart';
 import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
+import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
 
 Profile _profile(String areaId) => Profile(
@@ -224,10 +225,10 @@ void main() {
         expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
         expect(edit.right, lessThanOrEqualTo(view.right));
         expect((edit.top - title.top).abs(), lessThan(1));
-        expect(edit.top, greaterThanOrEqualTo(f.scene.shift(view.topLeft).bottom));
+        expect(edit.top, greaterThanOrEqualTo(sceneShown(view.size, store).shift(view.topLeft).bottom));
         // The card has the title and the pencil, and no other buttons.
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-        expect(rect(t, 'exercise-part').top, moreOrLessEquals(f.scene.shift(view.topLeft).bottom));
+        expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size, store).shift(view.topLeft).bottom));
         expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(front.top));
         // Every card done: the sign turns loud; still no overflow.
         for (final x in store.todayIds) {
@@ -241,13 +242,13 @@ void main() {
   }
 
   testWidgets('short screen: the signs sit over the top of the scene; the card under it, the stage front at the bottom', (t) async {
-    await open(t, sets: 1); // the signs show after a set
+    final store = await open(t, sets: 1); // the signs show after a set
     t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
     await _frames(t);
     final view = t.getRect(find.byType(WorkoutView));
     final f = workoutFrame(view.size);
     expect(f.signsOnScene, isTrue, reason: 'view ${view.size}');
-    final scene = f.scene.shift(view.topLeft);
+    final scene = sceneShown(view.size, store).shift(view.topLeft);
     expect(rect(t, 'complete-quest').bottom, lessThanOrEqualTo(view.top + signStripHeight));
     expect(rect(t, 'exercise-part').top, moreOrLessEquals(scene.bottom));
     expect(rect(t, 'stage-front').bottom, moreOrLessEquals(view.bottom));
