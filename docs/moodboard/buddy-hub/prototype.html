@@ -197,6 +197,21 @@ const HOME={
        <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>
      ${dots(all.length,k)}
    </div>${bar('START WORKOUT',HOME_SMALL).replace('>START WORKOUT</div>',`><span style="display:flex;flex-direction:column;align-items:center;line-height:1">START WORKOUT<small style="font-family:Mono;font-size:11px;font-weight:700">${d.name}${today?' &middot; TODAY':''}</small></span></div>`)}`}},
+ // ---- round 3: owner wants A with the other days under it, greyed, like the card ladder (B) ----
+ A4:{name:'A + day ladder',note:'Owner: A, with the other days under it, a little grey, like the Ladder card. The open day is a full card (today has the TODAY tag and lime frame). Every other day is a thin grey row; tap a row to open it in place, and today folds into a thin row that keeps its pink TODAY tag.',
+  render(i=0){const all=[...DAYS,LAST];const k=i%all.length;
+   const rows=all.map((d,j)=>{const today=j===0;
+     if(j===k) return `<div class="qcard" style="position:relative;margin:${today?'12px':'4px'} 0 4px;${today?'border:4px solid var(--lime)':''}">
+        ${today?`<div class="anton" style="position:absolute;top:-13px;left:10px;background:var(--pink);color:var(--night);font-size:15px;padding:0 10px;border:3px solid var(--night)">TODAY</div>`:''}
+        <h3 style="margin-top:${today?6:0}px">${d.name}</h3><div class="meta">${d.moves.length} moves &middot; last ${d.last}</div>
+        <div class="chips">${d.moves.map(m=>`<span class="chip">${m}</span>`).join('')}</div></div>`;
+     return `<div class="srow ghost" data-day="${j}" style="height:36px;margin-bottom:4px;padding-right:8px;${today?'border-color:var(--pink);color:var(--chalk)':''}">
+        <span class="anton" style="font-size:17px;width:auto;padding:0 10px">${d.name}</span>
+        ${today?'<span class="anton" style="background:var(--pink);color:var(--night);font-size:12px;padding:0 6px">TODAY</span>':''}
+        <span style="margin-left:auto;font-size:11px;font-weight:400">${d.moves.length} moves &middot; ${d.last}</span></div>`}).join('');
+   const d=all[k];
+   return `${topBar()}${world({height:250,bubble:k===0?`Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`:`Today is ${all[0].name}. ${d.name} instead: tap START WORKOUT.`,grey:true,signs:signsHome})}
+   <div class="mid" style="padding:4px 10px 10px">${rows}</div>${bar('START WORKOUT',HOME_SMALL)}`}},
  B:{name:'Day tabs, moves in the bubble',note:'No card panel. A row of day tabs under the world picks the day; the Buddy reads the moves in a big bubble. More world, fewer boxes.',
   render(i=0){const all=[...DAYS,LAST];const d=all[i%all.length];
    return `${topBar()}${world({height:330,grey:true,signs:signsHome,bubbleTop:48,
@@ -303,7 +318,7 @@ function wire(root){
   });
 }
 document.querySelectorAll('#sw [data-q]').forEach(b=>b.onclick=()=>go(b.dataset.q,KEYS[b.dataset.q][0]));
-const KEYS={home:['A1','A2','A3','A','B','C'],card:['A','B','C']};
+const KEYS={home:['A4','A1','A2','A3','A','B','C'],card:['A','B','C']};
 const step=(d)=>{const ks=KEYS[q];go(q,ks[(ks.indexOf(v)+d+ks.length)%ks.length])};
 document.getElementById('prev').onclick=()=>step(-1);document.getElementById('next').onclick=()=>step(1);
 addEventListener('keydown',e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
