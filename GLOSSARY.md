@@ -56,6 +56,10 @@ _Avoid_: Friend, opponent, teammate
 A **Player** you added by username; you can invite a **Friend** to a **Shared workout**, where that person is your **Partner**.
 _Avoid_: Follower, contact, buddy
 
+**Account**:
+The sign-in and username a **Player** makes to have **Friends** and a **Shared workout**; solo play has none.
+_Avoid_: Profile (the **Player**'s own page in the app), user, login
+
 **Class**:
 A kind of **Player** inside one **Sport** (for lifting: the equipment they have). Only some **Sports** have classes.
 _Avoid_: Role, type, archetype
