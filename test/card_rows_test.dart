@@ -222,7 +222,7 @@ void main() {
     expect(_k('log-strip'), findsNothing);
     expect(text(), 'HISTORY ›');
     await _press(t, 'set-history');
-    expect(_bubble(t), 'No history for this move yet.');
+    expect(_bubble(t), 'No history for this exercise yet.');
     expect(t.takeException(), isNull);
   });
 
@@ -243,7 +243,7 @@ void main() {
     await _open(t);
     await t.tap(_k('set-history'));
     await _settle(t);
-    expect(_bubble(t), 'No history for this move yet.');
+    expect(_bubble(t), 'No history for this exercise yet.');
   });
 
   testWidgets('HISTORY: with no set of this variation, the best of the variation last time was shows', (t) async {

@@ -56,7 +56,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
-    startWorkout(store, ids);
+    startWorkout(store, ids, {ids.first: 1}); // TIP and UNDO need a set
     store.selectExercise(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);

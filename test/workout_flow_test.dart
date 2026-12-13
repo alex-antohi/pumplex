@@ -42,17 +42,22 @@ void main() {
     ].take(3).toList();
   });
 
-  test('NOT STARTED: no cards, no session; a tap on the world does nothing', () {
+  test('NOT STARTED: an empty draft, nothing saved; the first set starts the workout, its UNDO goes back (D374, D380)', () {
     final store = open();
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
+    expect(store.openSession, isNull);
+    expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     store.addSet(ids[0]);
+    expect(store.started, isTrue);
+    expect(prefs.containsKey(LogStore.openSessionKey), isTrue);
+    store.undoNewestSet();
     expect(store.started, isFalse);
     expect(store.totalXp, 0);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
   });
 
-  test('FINISH: the session becomes a past session; a new START WORKOUT opens with 0 sets', () {
+  test('FINISH: the session becomes a past session; a new workout the same day starts with 0 sets', () {
     final store = open();
     startWorkout(store, [ids[0], ids[1]], {ids[0]: 2, ids[1]: 1});
     expect(store.started, isTrue);
@@ -60,7 +65,8 @@ void main() {
     final xp = store.totalXp;
     expect(store.finishWorkout(), isTrue);
     expect(store.started, isFalse);
-    expect(store.todayIds, isEmpty);
+    expect(store.cardKey, LogStore.lastKey); // the draft of LAST TIME (no plan)
+    expect(store.todayIds, [ids[0], ids[1]]);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     expect(store.history.single.totalSets, 3);
     expect(store.history.single.endedAt, isNotNull);
@@ -69,11 +75,13 @@ void main() {
     final again = open();
     expect(again.started, isFalse);
     expect(again.history.single.totalSets, 3);
-    // START WORKOUT the same day: the cards open with no sets (D150).
+    // The same day again: the cards open with no sets (D150).
     now = now.add(const Duration(hours: 1));
     startWorkout(again, [ids[0]]);
     expect(again.setsToday(ids[0]), 0);
-    expect(again.openSession!.totalSets, 0);
+    again.addSet(ids[0]);
+    expect(again.openSession!.totalSets, 1);
+    expect(again.history.single.totalSets, 3);
   });
 
   test('FINISH with no set saves nothing (Q35)', () {
@@ -105,15 +113,15 @@ void main() {
     store.addToToday(ids[1]);
     expect(store.started, isFalse); // a pick from HOME starts nothing (D152)
     expect(store.pickedMoves, [ids[0], ids[1]]);
-    store.startPicked();
+    store.openCard(LogStore.freeKey);
     expect(store.todayIds, [ids[0], ids[1]]);
-    expect(store.openSession!.from?.kind, 'picked');
     store.addSet(ids[0]);
+    expect(store.openSession!.from?.kind, 'picked');
     store.cancelWorkout();
     expect(store.pickedMoves, [ids[0], ids[1]]);
     expect(store.totalXp, 0);
     // FINISH with a set: nothing is picked any more.
-    store.startPicked();
+    store.openCard(LogStore.freeKey);
     store.addSet(ids[0]);
     store.finishWorkout();
     expect(store.pickedMoves, isEmpty);
@@ -187,13 +195,25 @@ void main() {
 
   test('the trash on the last card ends the session like CANCEL, with no confirm', () {
     final store = open();
-    startWorkout(store, [ids[0], ids[1]], {ids[0]: 2});
+    startWorkout(store, [ids[0], ids[1]], {ids[0]: 2, ids[1]: 1});
     store.removeFromToday(ids[0]);
     expect(store.started, isTrue);
-    expect(store.totalXp, 0);
+    expect(store.setsToday(ids[1]), 1);
     store.removeFromToday(ids[1]);
     expect(store.started, isFalse);
+    expect(store.totalXp, 0);
     expect(store.history, isEmpty);
+    expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
+  });
+
+  test('the trash on the only card with sets takes the workout back to a draft (D374)', () {
+    final store = open();
+    startWorkout(store, [ids[0], ids[1]], {ids[0]: 2});
+    store.removeFromToday(ids[0]);
+    expect(store.started, isFalse);
+    expect(store.todayIds, [ids[1]]);
+    expect(store.totalXp, 0);
+    expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
   });
 
   test('the app dies between the two writes of FINISH: the next start drops the open key; no set counts twice', () {
@@ -215,10 +235,10 @@ void main() {
     final store = open();
     store.setPlan(Plan(starterCycle('cablemancer', 0)));
     final days = store.plan!.days;
-    store.acceptQuest(days[0].id);
+    store.openCard(days[0].id);
+    store.addSet(store.todayIds.first);
     expect(store.openSession!.from?.planDayId, days[0].id);
     expect(store.nextPlanDay?.id, days[0].id); // the open session does not count
-    store.addSet(store.todayIds.first);
     store.finishWorkout();
     expect(store.nextPlanDay?.id, days[1].id);
     expect(store.questOptions.first.id, days[1].id);
@@ -245,7 +265,10 @@ void main() {
     expect(again.openSession!.setOrder, [ids[1]]);
     expect(again.undoNewestSet(), ids[1]);
     expect(again.undoNewestSet(), isNull);
-    expect(again.started, isTrue); // UNDO never ends the session
+    // UNDO of the only set: a draft again, with its cards (D380).
+    expect(again.started, isFalse);
+    expect(again.todayIds, [ids[0], ids[1]]);
+    expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
   });
 
   test('two sessions on one day are two rows of PAST SESSIONS, newest first', () {

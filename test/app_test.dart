@@ -734,8 +734,8 @@ void main() {
     _now = DateTime(2026, 11, 23, 9);
     logSet(store, _squat); // a set taken back: a session with no sets
     store.removeSet(_squat);
-    expect(store.openSession!.totalSets, 0); // the entry stays with 0 sets (D193)
-    store.finishWorkout();
+    expect(store.openSession, isNull); // UNDO of the only set: a draft again (D422)
+    expect(store.finishWorkout(), isFalse);
     expect(store.sessions.length, 1);
     expect(store.history.map((s) => s.date), ['2026-11-21']);
   });
@@ -828,11 +828,13 @@ void main() {
     expect(store.openSession!.classId, 'cablemancer');
     expect(store.history.single.difficultyId, 'sweat');
 
-    // With no sets yet, the open session takes the new choices; it stays open.
+    // With no sets, the card is a draft: the first set takes the new choices.
     final (fresh, _) = await _store(setUp: true);
     logSet(fresh, _squat);
     fresh.removeSet(_squat);
     fresh.setProfile(gym);
+    expect(fresh.started, isFalse);
+    logSet(fresh, _squat);
     expect((fresh.openSession!.classId, fresh.openSession!.difficultyId, fresh.openSession!.areaId), ('cablemancer', 'nightmare', 'riptide'));
   });
 
@@ -1208,11 +1210,12 @@ void main() {
         const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk').copyWith(bodyKg: 50)); // one swipe in the head editor; WEIGHT saves kg (D224)
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
     // The workout is home (D49). After LET'S GO!!! no workout is started and
-    // there is no plan (D185): HOME shows FREE WORKOUT and MAKE A PLAN.
+    // there is no plan (D185): HOME shows the empty NO PLAN card and MAKE A PLAN.
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
     expect(store.plan, isNull);
-    expect(find.text('FREE WORKOUT'), findsOneWidget);
+    expect(find.text('NO PLAN'), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.text('MAKE A PLAN'), findsOneWidget);
     expect(find.byKey(const ValueKey('world-object')), findsNothing);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);

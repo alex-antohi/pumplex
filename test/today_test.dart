@@ -110,12 +110,15 @@ void main() {
     addCard(store, a); // already there
     expect(store.todayIds, [a, b]);
     expect(store.pickedCard, a);
-    // Taking the sets back does not drop it (no remove gesture).
+    // Saved in the open session (D150).
+    expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], [a, b]);
+    // Taking the sets back does not drop it (no remove gesture). With no set
+    // left it is a draft again: the picks stay on the phone (D422, D429).
     store.removeSet(a);
     store.removeSet(a);
     expect(store.todayIds, [a, b]);
-    // Saved in the open session (D150).
-    expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], [a, b]);
+    expect(store.started, isFalse);
+    expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     final again = LogStore(prefs, clock: () => now);
     expect(again.todayIds, [a, b]);
   });
@@ -277,11 +280,13 @@ void main() {
     expect(store.pickedCard, x); // the one before
     // Saved: a new app has the same Today.
     expect(LogStore(prefs, clock: () => now).todayIds, [a, x]);
-    // The last ones: Today is empty, no XP from today, nothing picked.
+    // The last ones: the workout goes, no XP from today, no card picked. HOME
+    // shows the draft of the picks again (D151).
     store.removeFromToday(x);
     store.removeFromToday(a);
-    expect(store.todayIds, isEmpty);
-    expect(store.openSession?.totalSets ?? 0, 0);
+    expect(store.started, isFalse);
+    expect(store.todayIds, store.pickedMoves);
+    expect(store.openSession, isNull);
     expect(store.xpEvents.where((e) => e.ref == '2026-11-21'), isEmpty);
     expect(store.pickedCard, isNull);
   });
@@ -300,13 +305,15 @@ void main() {
     expect(store.todayIds, [a, b, x, y]);
     expect(LogStore(prefs, clock: () => now).todayIds, [a, b, x, y]);
     store.finishWorkout();
-    expect(store.todayIds, isEmpty);
+    // HOME opens LAST TIME as a draft (no plan, D375).
+    expect(store.started, isFalse);
+    expect(store.cardKey, LogStore.lastKey);
     final s = store.history.single;
     expect(s.date, '2026-11-21');
     expect(store.sessionMoves(s).map((e) => e.id), [a, x, y]); // b had no sets; both bench variations
-    store.startLast();
+    store.openCard(LogStore.lastKey);
     expect(store.todayIds, [a, x, y]);
-    expect(store.openSession?.totalSets ?? 0, 0); // no sets copied
+    expect(store.openSession, isNull); // no sets copied
     expect(store.history.single.totalSets, 4); // the past session is untouched
     expect(store.carousel.map((e) => e.id), [a, x, y]);
     expect(store.pickedCard, a);
@@ -432,7 +439,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('moves added from HOME do not start a workout: the card with the picked moves, START WORKOUT on the bar (D152, D273)', (t) async {
+  testWidgets('moves added from HOME do not start a workout: the draft card of the picks; LOG SET starts it (D152, D422)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -452,27 +459,25 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
-    // HOME: not started; the NO PLAN card is the card with the picked moves.
+    // HOME: not started; the draft card holds the picked moves.
     expect(store.started, isFalse);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     expect(store.pickedMoves, [a, b]);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    expect(find.text('▪ ${displayName(exerciseCatalog.byId[a]!).toUpperCase()}'), findsOneWidget);
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'FREE WORKOUT');
+    expect(store.todayIds, [a, b]);
+    expect(find.byKey(const ValueKey('exercise-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-rows')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
-    expect(find.byKey(const ValueKey('dialogue-edit')), findsOneWidget); // on the bar, not the card
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
-    expect(find.byKey(const ValueKey('world-object')), findsNothing);
-    // START WORKOUT: the workout with the picked moves and 0 sets.
-    await t.tap(find.byKey(const ValueKey('dialogue-start')));
-    await _frames(t, 20);
+    // LOG SET: the workout with the picked moves and 1 set.
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await _frames(t, 70);
     expect(store.started, isTrue);
     expect(store.todayIds, [a, b]);
-    expect(store.openSession!.totalSets, 0);
+    expect(store.openSession!.totalSets, 1);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
     expect(find.byKey(const ValueKey('cancel-workout')), findsOneWidget);
-    expect(find.byKey(ValueKey('exercise-${_cards(store)[0].key}')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -494,8 +499,9 @@ void main() {
 
   testWidgets('an empty Today (D82): no catalog card, OPEN CHALK opens CHALK; no tag row', (t) async {
     final store = await openApp(t);
-    // A quest card comes first; NO PLAN holds ADD EXERCISE (D142).
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    // No plan, no workouts: the empty one-off card (D375).
+    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
     await _swipeTo(t, 'today-open-chalk', back: true);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${_cards(store).first.key}')), findsNothing);
@@ -669,13 +675,14 @@ void main() {
     await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsNothing);
-    expect(store.todayIds, isEmpty);
     expect(store.setsToday(a), 0);
     expect(store.totalXp, xp0);
-    // The last card gone: the session ended like CANCEL; HOME shows the card
+    // The last card gone: the session ended like CANCEL; HOME shows the draft
     // it was started from (here the picked moves, D151).
     expect(store.started, isFalse);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    expect(store.todayIds, [a]);
+    expect(find.byKey(ValueKey('exercise-$aKey')), findsOneWidget);
+    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(t.takeException(), isNull);
   });
 }

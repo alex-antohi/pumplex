@@ -498,21 +498,18 @@ class _GameShellState extends State<GameShell> {
 
   // D198: no LAST TIME recap card on start or resume.
 
-  /// FINISH (D151, D281): the shared confirm dialog first. Yes with a set:
-  /// the KEEP / SAVE AS sheet, then the session becomes a past session and
-  /// its results show, with a heavy haptic and a short shake. Yes with no
-  /// set: nothing is saved and HOME shows. No XP (D4).
+  /// FINISH (D151, D281): the shared confirm dialog first. Yes: the KEEP /
+  /// SAVE AS sheet, then the session becomes a past session and its results
+  /// show, with a heavy haptic and a short shake. No XP (D4).
   int _shakeRun = 0;
   bool _finishing = false;
 
   Future<void> _completeQuest() async {
     if (!mounted || _finishing) return;
-    final open = _store.openSession;
-    if (open == null) return;
+    if (!_store.started) return;
     final ok = await confirmRemove(
       context,
       title: t('questDone.finishTitle'),
-      detail: open.totalSets == 0 ? t('questDone.finishEmpty') : null,
       yes: t('questDone.button'),
       keep: t('nav.back'),
       keyPrefix: 'finish',
@@ -520,10 +517,6 @@ class _GameShellState extends State<GameShell> {
     if (!ok || !mounted) return;
     final s = _store.openSession;
     if (s == null) return;
-    if (s.totalSets == 0) {
-      _store.finishWorkout(); // nothing is saved (Q35)
-      return;
-    }
     _finishing = true;
     final from = s.from;
     await showQuestDoneSheet(context, _store);
@@ -633,7 +626,7 @@ class _GameShellState extends State<GameShell> {
               onRemove: _removeSet,
               mini: _lifter,
               onCompleteQuest: _completeQuest,
-              onEditPlan: (day) => editPlan(context, _store, openDay: day),
+              onMakePlan: () => editPlan(context, _store),
               onNewPlanDay: () => editPlan(context, _store, newDay: true),
               resultId: _resultId,
               resultFrom: _resultFrom,
@@ -748,8 +741,8 @@ class _GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  // HOME and the results have a two-row bar, the workout one row (D273, D281).
-                  final front = _store.started ? stageFrontHeight : dialogueBarHeight;
+                  // The results have a two-row bar, HOME and the workout one row (D281, D379).
+                  final front = _resultId != null ? dialogueBarHeight : stageFrontHeight;
                   final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
                   final full = Offset.zero & box.biggest;
                   final mini = _tileRect(box.biggest, 0);

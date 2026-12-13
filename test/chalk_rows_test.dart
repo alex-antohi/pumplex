@@ -316,12 +316,12 @@ void main() {
     expect(sp.getString('plan_focus_v1'), isNull);
   });
 
-  testWidgets('HOME with no plan: one card, MAKE A PLAN and JUST TODAY side by side (D274)', (t) async {
+  testWidgets('HOME with no plan: one card, ADD EXERCISE with MAKE A PLAN under it (D274, D375)', (t) async {
     await _open(t, chalk: false);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
-    expect(t.getTopLeft(find.byKey(const ValueKey('quest-make-plan'))).dx,
-        lessThan(t.getTopLeft(find.byKey(const ValueKey('today-open-chalk'))).dx));
+    expect(t.getTopLeft(find.byKey(const ValueKey('quest-make-plan'))).dy,
+        greaterThan(t.getBottomLeft(find.byKey(const ValueKey('today-open-chalk'))).dy));
     await t.tap(find.byKey(const ValueKey('quest-make-plan')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('plan-sheet')), findsOneWidget);
@@ -334,16 +334,15 @@ void main() {
     expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing);
   });
 
-  testWidgets('HOME: the NO PLAN card has no EDIT PLAN link, with or without a plan; the bar has EDIT PLAN (D273)', (t) async {
+  testWidgets('HOME: no EDIT PLAN link on the empty card or the bar, with or without a plan (D375)', (t) async {
     final store = await _open(t, chalk: false);
-    final onCard = find.descendant(of: find.byKey(const ValueKey('quest-card')), matching: find.text('EDIT PLAN'));
     expect(store.plan, isNull);
-    expect(onCard, findsNothing);
+    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.text('EDIT PLAN'), findsNothing);
     store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: [])]));
     await _frames(t, 10);
-    expect(onCard, findsNothing);
-    expect(find.byKey(const ValueKey('dialogue-edit')), findsOneWidget);
-    expect(find.text('EDIT PLAN'), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.text('EDIT PLAN'), findsNothing);
   });
 
   testWidgets('the row is as tall as its current card and follows it on a swipe', (t) async {

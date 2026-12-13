@@ -47,7 +47,7 @@ class LogStore extends ChangeNotifier {
   /// "this key exists" (D150). Its cards and set order are in it.
   static const openSessionKey = 'open_session_v1';
 
-  /// The moves picked on HOME before START WORKOUT (D152):
+  /// The moves picked on HOME before the first set (D152):
   /// `{"exercises": [ids]}`, no date. No session is open for them.
   static const pickedMovesKey = 'picked_moves_v1';
 
@@ -92,8 +92,16 @@ class LogStore extends ChangeNotifier {
   /// The finished sessions, by id (a session from before D150: its date).
   final Map<String, Session> _sessions = {};
 
-  /// The open session (STARTED), or null (NOT STARTED).
-  Session? _open;
+  /// The open card of HOME (D422): a draft workout in memory (no sets), or,
+  /// from its first set, the open session. Null: not built yet ([_shown]).
+  /// Every change goes through [_put].
+  Session? _card;
+
+  /// The ladder row the draft was built from; null: the opening order (D375).
+  String? _rowKey;
+
+  /// The open session (STARTED: the card has a set, D374), or null.
+  Session? get _open => (_card?.totalSets ?? 0) > 0 ? _card : null;
 
   /// The moves picked on HOME (D152).
   final List<String> _pickedMoves = [];
@@ -270,7 +278,9 @@ class LogStore extends ChangeNotifier {
       ]);
     _dayMap = _prefs.containsKey(_sessionsKey) && !_prefs.containsKey(sessionsKey);
     _sessions.clear();
-    _open = null;
+    _card = null;
+    _rowKey = null;
+    _planned.clear();
     _pickedMoves.clear();
     if (_dayMap) {
       for (final e in (_json(_sessionsKey, const {}) as Map).entries) {
@@ -287,7 +297,7 @@ class LogStore extends ChangeNotifier {
         final j = _json(openSessionKey, const {});
         if (j is Map && j['day'] is String) {
           final s = Session.fromRecord(Map<String, dynamic>.from(j)).withExerciseIds(exerciseCatalog.resolveId);
-          _open = s.copyWith(
+          _card = s.copyWith(
             moves: {for (final id in s.moves) exerciseCatalog.resolveId(id)}.toList(),
             setOrder: [for (final id in s.setOrder) exerciseCatalog.resolveId(id)],
           );
@@ -297,8 +307,9 @@ class LogStore extends ChangeNotifier {
       }
       // The app died between the two writes of FINISH (§7.2): the session
       // is already a past one, so the open key goes; no set counts twice.
-      if (_open != null && _sessions.containsKey(_open!.id)) {
-        _open = null;
+      // An open session with no set (before D374) is not one any more.
+      if (_card != null && (_card!.totalSets == 0 || _sessions.containsKey(_card!.id))) {
+        _card = null;
         _prefs.remove(openSessionKey);
       }
       try {
@@ -389,7 +400,22 @@ class LogStore extends ChangeNotifier {
   void _saveSessions() => _dayMap
       ? _prefs.setString(_sessionsKey, jsonEncode(_sessionsJson(_sessions.values)))
       : _prefs.setString(sessionsKey, jsonEncode(_recordsJson(_sessions.values)));
-  void _saveOpen() => _open == null ? _prefs.remove(openSessionKey) : _prefs.setString(openSessionKey, jsonEncode(_open!.toJson()));
+  /// The open session is saved from its first set (D374). A draft is not:
+  /// only the picks of a one-off card stay on the phone (D429).
+  void _saveCard() {
+    final s = _card;
+    if (s != null && s.totalSets > 0) {
+      _prefs.setString(openSessionKey, jsonEncode(s.toJson()));
+      return;
+    }
+    _prefs.remove(openSessionKey);
+    if (s?.from?.kind == 'picked') {
+      _pickedMoves
+        ..clear()
+        ..addAll(s!.moves);
+      _savePicked();
+    }
+  }
   void _savePicked() => _pickedMoves.isEmpty
       ? _prefs.remove(pickedMovesKey)
       : _prefs.setString(pickedMovesKey, jsonEncode({'exercises': _pickedMoves}));
@@ -505,9 +531,9 @@ class LogStore extends ChangeNotifier {
     }
     // 6. Write: the open session and the picked moves, then the sessions.
     // (An open session or picked moves already saved in the new keys stay.)
-    if (_open == null && open != null) {
-      _open = open;
-      _saveOpen();
+    if (_open == null && open != null && open.totalSets > 0) {
+      _card = open;
+      _saveCard();
     }
     if (_pickedMoves.isEmpty && picked.isNotEmpty) {
       _pickedMoves.addAll(picked);
@@ -616,8 +642,7 @@ class LogStore extends ChangeNotifier {
   ///
   /// Class, difficulty and area can change any time (XP does not depend on
   /// them, D406). Each session keeps the ones it was made with; the open one
-  /// takes the new choices only while it has no sets (with sets only the
-  /// area, D64). It is never deleted.
+  /// takes a new area (D64). It is never deleted.
   void setProfile(Profile p) {
     final first = _profile;
     // The editor's draft does not know the ink: keep the saved one.
@@ -630,18 +655,11 @@ class LogStore extends ChangeNotifier {
       _body.add(BodyChange(at: _now, character: p.character));
       _prefs.setString(_bodyKey, jsonEncode([for (final b in _body) b.toJson()]));
     }
+    // The area is only the look and the marks (no XP): a change shows on the
+    // workout at once, also after sets (D64). A draft takes the profile's
+    // class, mode and area at its first set ([_stamp]).
     final t = _open;
-    if (t != null &&
-        t.totalSets == 0 &&
-        (t.classId != p.classId || t.difficultyId != p.difficultyId || t.areaId != p.areaId)) {
-      _open = t.copyWith(classId: p.classId, difficultyId: p.difficultyId, areaId: p.areaId);
-      _saveOpen();
-    } else if (t != null && t.areaId != p.areaId) {
-      // The area is only the look and the marks (no XP): a change shows on
-      // the workout at once, also after sets (D64).
-      _open = t.copyWith(areaId: p.areaId);
-      _saveOpen();
-    }
+    if (t != null && t.areaId != p.areaId) _put(t.copyWith(areaId: p.areaId));
     notifyListeners();
   }
 
@@ -925,6 +943,7 @@ class LogStore extends ChangeNotifier {
     _forged.removeWhere((f) => f.id == id);
     _saveForged();
     if (pickedCard == id) _prefs.remove(pickedCardKey);
+    _dropDraft(); // LAST TIME and the plan day are read again
     notifyListeners();
   }
 
@@ -965,7 +984,7 @@ class LogStore extends ChangeNotifier {
   /// True when one went.
   bool _pruneMade() {
     if (_made.isEmpty) return false;
-    final live = {...todayIds, ...pickedMoves};
+    final live = {...?_card?.moves, ...pickedMoves};
     final before = _made.length;
     _made.removeWhere((m) => !live.contains(m.id) && allSets(m.id) == 0);
     if (_made.length == before) return false;
@@ -1044,23 +1063,118 @@ class LogStore extends ChangeNotifier {
     _prefs.remove(oldTodayKey);
   }
 
-  /// STARTED (D150): a session is open. Nothing else decides it: not the
-  /// cards, not the date, not the sets.
+  /// STARTED (D374): the open card has a set. Nothing else decides it: not
+  /// the cards, not the date.
   bool get started => _open != null;
 
   /// The open session (the workout running now), or null.
   Session? get openSession => _open;
 
-  /// The cards of the workout, in order (D79, D82): the open session's
-  /// moves. Two variations of one move can both be there; each one is its
-  /// own card. Empty when no session is open. Only exercises the list has.
+  // ------------------------------------------------- the open card (D422)
+
+  /// The keys of the two rows that are no plan day: LAST TIME, and the
+  /// one-off card of the picked moves.
+  static const lastKey = 'last', freeKey = 'free';
+
+  /// The card shown: the open session, else the draft (made on first use).
+  Session get _shown => _card ??= _draftFor(_rowKey);
+
+  /// The row of the card shown: a plan day id, [lastKey] or [freeKey].
+  String get cardKey {
+    final from = _shown.from;
+    return from?.planDayId ?? (from?.kind == 'last' ? lastKey : freeKey);
+  }
+
+  /// The opening order (D375): today's plan day, else LAST TIME (no plan),
+  /// else the one-off card (empty with no picks).
+  String get _openingKey => nextPlanDay?.id ?? (_plan == null && lastDayQuest != null ? lastKey : freeKey);
+
+  /// A draft of row [key] (null: the opening order). A row that is gone
+  /// gives the opening one.
+  Session _draftFor(String? key) {
+    final k = key ?? _openingKey;
+    final day = _plan?.dayById(k);
+    final last = k == lastKey ? lastDayQuest : null;
+    if (day == null && last == null && k != freeKey) return _draftFor(null);
+    final (from, moves) = day != null
+        ? (SessionFrom.plan(day.id), questTemplate(day))
+        : last != null
+            ? (SessionFrom.last(last.id), [for (final m in last.moves) m.id])
+            : (const SessionFrom.picked(), pickedMoves);
+    return Session(
+      id: '',
+      date: _today,
+      classId: gameClass.id,
+      difficultyId: difficulties[difficulty].id,
+      areaId: areaById(_profile?.areaId).id,
+      from: from,
+      moves: moves,
+    );
+  }
+
+  /// A tap on row [key]: its draft takes the place of the one shown (D422).
+  /// Nothing happens in a workout.
+  void openCard(String key) {
+    if (started) return;
+    _rowKey = key;
+    _card = null;
+    _planned.clear();
+    _preview = null;
+    final first = todayIds.firstOrNull;
+    if (first != null) {
+      setPickedCard(first);
+    } else {
+      _prefs.remove(pickedCardKey);
+    }
+    notifyListeners();
+  }
+
+  /// The draft is made again on its next use (its plan or history changed).
+  void _dropDraft() {
+    if (!started) _card = null;
+  }
+
+  /// The only write of the card. Its first set makes it the open session
+  /// ([_stamp]); with its last set taken back it is a draft again (D380).
+  void _put(Session next, {bool persist = true}) {
+    final was = started;
+    _card = !was && next.totalSets > 0 ? _stamp(next) : next;
+    if (!was && started) _rowKey = null;
+    if (was && !started) _rowKey = cardKey;
+    if (persist) _saveCard();
+  }
+
+  /// The draft [s] with its first set: it starts now, with the profile's
+  /// class, mode and area. A card whose only set was taken back today keeps
+  /// its id, so UNDO and LOG SET do not roll CRITICAL again.
+  Session _stamp(Session s) {
+    final at = _now;
+    return Session(
+      id: s.id.isNotEmpty && s.date == _today ? s.id : _newSessionId(at),
+      date: _today,
+      classId: gameClass.id,
+      difficultyId: difficulties[difficulty].id,
+      areaId: areaById(_profile?.areaId).id,
+      firstMarkAt: s.lastMarkAt,
+      lastMarkAt: s.lastMarkAt,
+      startedAt: at,
+      from: s.from,
+      moves: s.moves,
+      setOrder: s.setOrder,
+      exercises: s.exercises,
+    );
+  }
+
+  /// The cards of the workout, in order (D79, D82): the open card's moves.
+  /// Two variations of one move can both be there; each one is its own card.
+  /// Only exercises the list has.
   List<String> get todayIds => [
-        for (final id in _open?.moves ?? const <String>[])
+        for (final id in _shown.moves)
           if (exerciseCatalog.byId.containsKey(id)) id,
       ];
 
-  /// The moves picked on HOME before START WORKOUT (D152), in order. They
-  /// wait with no session; START WORKOUT on their card opens one with them.
+  /// The moves of the one-off card before its first set (D152, D429), in
+  /// order: they stay after an app close.
   List<String> get pickedMoves => [
         for (final id in _pickedMoves)
           if (exerciseCatalog.byId.containsKey(id)) id,
@@ -1094,152 +1208,90 @@ class LogStore extends ChangeNotifier {
     return '$at#$n';
   }
 
-  /// START WORKOUT (D150): a new session opens with [moves] and no sets,
-  /// also after a workout finished today. Class, mode and area are the
-  /// profile's. Nothing happens while a session is open.
-  void _startSession(List<String> moves, SessionFrom? from) {
-    if (_open != null) return;
-    final at = _now;
-    final ids = [for (final id in {...moves}) if (exerciseCatalog.byId.containsKey(id)) id];
-    _open = Session(
-      id: _newSessionId(at),
-      date: _today,
-      classId: gameClass.id,
-      difficultyId: difficulties[difficulty].id,
-      areaId: areaById(_profile?.areaId).id,
-      startedAt: at,
-      from: from,
-      moves: ids,
-    );
-    _saveOpen();
-    _preview = null;
-    if (ids.isNotEmpty) setPickedCard(ids.first);
-    notifyListeners();
-  }
-
-  /// START WORKOUT on the card with the picked moves (D152). The picked
-  /// moves stay picked: CANCEL shows the card again.
-  void startPicked() {
-    final ids = pickedMoves;
-    if (ids.isEmpty) return;
-    _startSession(ids, const SessionFrom.picked());
-  }
-
-  /// START WORKOUT on the LAST TIME AGAIN card: the moves of that session.
-  void startLast() {
-    final q = lastDayQuest;
-    if (q == null) return;
-    _startSession([for (final m in q.moves) m.id], SessionFrom.last(q.id));
-  }
-
-  /// FINISH, yes (D151): with a set, the session becomes a past session
-  /// (first written to the past sessions, then the open key goes), and
-  /// nothing is picked any more. With no set, nothing is saved (as CANCEL).
-  /// True when a session was saved.
+  /// FINISH, yes (D151): the session becomes a past session (first written to
+  /// the past sessions, then the open key goes), and nothing is picked any
+  /// more. True when a session was saved.
   bool finishWorkout() {
     final s = _open;
     if (s == null) return false;
-    if (s.totalSets == 0) {
-      cancelWorkout();
-      return false;
-    }
     // An exercise with 0 sets (all its sets taken back, D193) is not saved.
     final done = s.copyWith(endedAt: _now, open: false, exercises: [for (final e in s.exercises) if (e.sets > 0) e]);
     _sessions[done.id] = done;
     _saveSessions();
-    _open = null;
-    _saveOpen();
     _pickedMoves.clear();
     _savePicked();
-    _preview = null;
-    _prefs.remove(pickedCardKey);
-    _pruneMade();
-    notifyListeners();
+    _closeCard();
     return true;
   }
 
   /// CANCEL, yes (D151): the open session goes with its sets, so their XP
   /// goes too (and the level follows, it is never saved). The picked moves
-  /// stay, so HOME shows the card the workout was started from.
+  /// stay.
   void cancelWorkout() {
-    if (_open == null) return;
-    _open = null;
-    _saveOpen();
+    if (_open != null) _closeCard();
+  }
+
+  /// The workout is over: HOME opens on its first row again.
+  void _closeCard() {
+    _card = null;
+    _rowKey = null;
+    _planned.clear();
     _preview = null;
+    _prefs.remove(openSessionKey);
     _prefs.remove(pickedCardKey);
     _pruneMade();
     notifyListeners();
   }
 
-  /// Whether exercise (variation) [id] is a card of the workout, or, with
-  /// no session open, a picked move.
-  bool inToday(String id) => _open != null ? todayIds.contains(id) : pickedMoves.contains(id);
+  /// Whether exercise (variation) [id] is a card of the workout.
+  bool inToday(String id) => todayIds.contains(id);
 
-  /// Puts exercises [ids] at the end of the workout's cards (each one
-  /// once), or, with no session open, of the picked moves (D152). No
+  /// Puts exercises [ids] at the end of the cards (each one once). No
   /// notify: the callers do it.
   void _addToToday(Iterable<String> ids) {
-    final known = [for (final id in ids) if (exerciseCatalog.byId.containsKey(id)) id];
-    if (_open != null) {
-      final list = todayIds;
-      final add = [for (final id in known) if (!list.contains(id)) id];
-      if (add.isNotEmpty) _saveToday({...list, ...add}.toList());
-    } else {
-      final add = [for (final id in known) if (!_pickedMoves.contains(id)) id];
-      if (add.isNotEmpty) {
-        _pickedMoves.addAll({...add});
-        _savePicked();
-      }
-    }
+    final list = todayIds;
+    final add = {for (final id in ids) if (exerciseCatalog.byId.containsKey(id) && !list.contains(id)) id};
+    if (add.isNotEmpty) _saveToday([...list, ...add]);
     if (ids.contains(_preview)) _preview = null;
   }
 
-  /// The open session's cards become [ids]. No session open: nothing.
-  void _saveToday(List<String> ids) {
-    final s = _open;
-    if (s == null) return;
-    _open = s.copyWith(moves: ids);
-    _saveOpen();
-  }
+  /// The open card's moves become [ids].
+  void _saveToday(List<String> ids) => _put(_shown.copyWith(moves: ids));
 
   /// The delete button on a workout card (D82): exercise [id] leaves the
   /// cards, and its sets in this session go too (so does their XP: XP is
   /// worked out from the sets). Other variations of the same move keep
   /// theirs. The carousel goes to the card in its place, else the one
-  /// before. When the last card goes, the session ends like CANCEL with no
-  /// confirm (D151). With no session open, a picked move is unpicked.
+  /// before. When the last card of a workout goes, the session ends like
+  /// CANCEL with no confirm (D151).
   void removeFromToday(String id) {
-    if (_open == null) {
-      if (_pickedMoves.remove(id)) {
-        _savePicked();
-        _pruneMade();
-        notifyListeners();
-      }
-      return;
-    }
     final list = todayIds;
     final i = list.indexOf(id);
     if (i < 0) return;
     final rest = [...list]..removeAt(i);
     if (_preview == id) _preview = null;
-    if (rest.isEmpty) {
+    if (rest.isEmpty && started) {
       cancelWorkout(); // notifies
       return;
     }
-    _open = _open!.copyWith(
+    _put(_shown.copyWith(
       moves: rest,
-      exercises: [for (final e in _open!.exercises) if (e.exerciseId != id) e],
-      setOrder: [for (final x in _open!.setOrder) if (x != id) x],
-    );
-    _saveOpen();
-    if (pickedCard == id) setPickedCard(rest[min(i, rest.length - 1)]);
+      exercises: [for (final e in _shown.exercises) if (e.exerciseId != id) e],
+      setOrder: [for (final x in _shown.setOrder) if (x != id) x],
+    ));
+    if (pickedCard == id) {
+      if (rest.isEmpty) {
+        _prefs.remove(pickedCardKey);
+      } else {
+        setPickedCard(rest[min(i, rest.length - 1)]);
+      }
+    }
     _pruneMade();
     notifyListeners();
   }
 
-  /// The CHALK "+" (D81): exercise [id] joins the workout's cards and is
-  /// shown (D79); with no session open it is picked (D152) and no workout
-  /// starts.
+  /// The CHALK "+" (D81): exercise [id] joins the open card and is shown
+  /// (D79). No workout starts; the first set does that.
   void addToToday(String id) {
     final target = _swapTarget;
     _swapTarget = null;
@@ -1273,8 +1325,7 @@ class LogStore extends ChangeNotifier {
     _saveToday(list);
     if (_preview == id || _preview == target) _preview = null;
     if (setsToday(target) > 0) {
-      _open = _open!.copyWith(setOrder: [for (final x in _open!.setOrder) if (x != target) x]);
-      _edit((l) => l..removeWhere((e) => e.exerciseId == target));
+      _edit((l) => l..removeWhere((e) => e.exerciseId == target), order: [for (final x in _shown.setOrder) if (x != target) x]);
     }
   }
 
@@ -1415,9 +1466,6 @@ class LogStore extends ChangeNotifier {
     return filled;
   }
 
-  /// Plan day [d] has moves (an empty day is never offered).
-  bool planDayHasMoves(PlanDay d) => questTemplate(d).isNotEmpty;
-
   void _savePlan() =>
       _plan == null ? _prefs.remove(planKey) : _prefs.setString(planKey, jsonEncode(_plan!.toJson()));
 
@@ -1444,6 +1492,7 @@ class LogStore extends ChangeNotifier {
     }
     _plan = p == null || p.days.isEmpty ? null : p;
     _savePlan();
+    _dropDraft();
     notifyListeners();
   }
 
@@ -1462,39 +1511,27 @@ class LogStore extends ChangeNotifier {
   /// The next plan day: the one after the plan day of the newest finished
   /// session with sets that had one (the open session does not count);
   /// wrapping. It never moves by the calendar: a missed week is the same
-  /// day. No history: the first day. An empty day (no moves) is skipped.
-  /// Null when there is no plan or every day is empty.
+  /// day. No history: the first day. An empty day counts too (D426). Null
+  /// when there is no plan.
   PlanDay? get nextPlanDay {
     final p = _plan;
     if (p == null) return null;
-    PlanDay? from(int i) {
-      for (var k = 0; k < p.days.length; k++) {
-        final d = p.days[(i + k) % p.days.length];
-        if (planDayHasMoves(d)) return d;
-      }
-      return null;
-    }
-
     for (final s in history) {
       if (s.legacy || s.totalSets == 0) continue;
       final id = s.from?.planDayId;
       if (id == null) continue;
       final i = p.days.indexWhere((x) => x.id == id);
-      if (i >= 0) return from(i + 1);
+      if (i >= 0) return p.days[(i + 1) % p.days.length];
     }
-    return from(0);
+    return p.days.first;
   }
 
-  /// The quests to offer: [nextPlanDay] first, then the other plan days
-  /// with moves in cycle order.
+  /// The plan days in cycle order, [nextPlanDay] first.
   List<PlanDay> get questOptions {
     final p = _plan, next = nextPlanDay;
     if (p == null || next == null) return const [];
     final i = p.days.indexOf(next);
-    return [
-      for (var k = 0; k < p.days.length; k++)
-        if (planDayHasMoves(p.days[(i + k) % p.days.length])) p.days[(i + k) % p.days.length],
-    ];
+    return [for (var k = 0; k < p.days.length; k++) p.days[(i + k) % p.days.length]];
   }
 
   /// The plan day the open session was started from, or null.
@@ -1521,15 +1558,6 @@ class LogStore extends ChangeNotifier {
     return ids;
   }
 
-  /// START WORKOUT on a plan day card (D150): a new session opens with plan
-  /// day [planDayId]'s exercises and no sets, also after a workout finished
-  /// today. The carousel goes to the first card.
-  void acceptQuest(String planDayId) {
-    final d = _plan?.dayById(planDayId);
-    if (d == null) return;
-    _startSession(questTemplate(d), SessionFrom.plan(d.id));
-  }
-
   /// The SIDE QUEST: a day from the core patterns trained least recently
   /// (patterns never trained first), sized by the mode.
   List<String> get sideQuest {
@@ -1549,16 +1577,13 @@ class LogStore extends ChangeNotifier {
     return buildFromPatterns(patterns, size: daySize(difficulty), difficulty: difficulty, fits: fitsMyGear);
   }
 
-  /// ACCEPT the side quest: a session opens with its exercises (no plan day).
-  void acceptSideQuest() => _startSession(sideQuest, null);
-
   /// The date of the newest finished session with sets of plan day [id];
   /// null: never done.
   String? lastDateOfDay(String id) => history.where((s) => s.from?.planDayId == id).firstOrNull?.date;
 
   /// LAST TIME AGAIN: the newest finished session with moves, its label
   /// (its plan day's name or kind text when it had one, else the kind text
-  /// of [dayKindOf]) and kind. START WORKOUT on it is [startLast].
+  /// of [dayKindOf]) and kind.
   ({String id, String date, String label, String kind, List<CatalogExercise> moves})? get lastDayQuest {
     final s = history.where((s) => sessionMoves(s).isNotEmpty).firstOrNull;
     if (s == null) return null;
@@ -1592,10 +1617,7 @@ class LogStore extends ChangeNotifier {
     final d = PlanDay(id: freshPlanDayId(), kind: kind, name: name, exercises: todayIds);
     _plan = Plan([...p.days, d]);
     _savePlan();
-    if (_open != null) {
-      _open = _open!.copyWith(from: SessionFrom.plan(d.id));
-      _saveOpen();
-    }
+    if (_open != null) _put(_open!.copyWith(from: SessionFrom.plan(d.id)));
     notifyListeners();
     return d;
   }
@@ -1658,28 +1680,26 @@ class LogStore extends ChangeNotifier {
       .where((e) => exerciseCatalog.groupKeyOf(e.exerciseId) == key)
       .fold(0, (a, e) => a + e.sets);
 
-  /// Changes the open session's sets. No session open: nothing. [mark]:
-  /// it is a new set mark (a log edit is not, ticket 09); [persist]: save
-  /// to disk now (a dial saves once, at the end of its drag).
-  void _edit(List<SessionExercise> Function(List<SessionExercise> list) edit, {bool mark = true, bool persist = true}) {
-    final s = _open;
-    if (s == null) return;
-    _open = mark ? s.copyWith(lastMarkAt: _now, exercises: edit([...s.exercises])) : s.copyWith(exercises: edit([...s.exercises]));
-    if (persist) _saveOpen();
+  /// Changes the open card's sets. [mark]: it is a new set mark (a log edit
+  /// is not, ticket 09); [persist]: save to disk now (a dial saves once, at
+  /// the end of its drag).
+  void _edit(List<SessionExercise> Function(List<SessionExercise> list) edit, {bool mark = true, bool persist = true, List<String>? order}) {
+    final s = _shown;
+    final next = s.copyWith(exercises: edit([...s.exercises]), setOrder: order);
+    _put(mark ? next.copyWith(lastMarkAt: _now) : next, persist: persist);
     notifyListeners();
   }
 
   /// Saves the open session to disk: after a dial drag that edited a done
   /// set with [setSetLog] `persist: false`.
   void saveOpenSession() {
-    if (_open != null) _saveOpen();
+    if (_open != null) _saveCard();
   }
 
-  /// Tap on the world: one more working set of exercise [id] in the open
-  /// session. The first set on an exercise makes it a card of the workout
-  /// (D79, D82). With no session open, a tap does nothing (D150).
+  /// LOG SET: one more working set of exercise [id] on the open card; the
+  /// first one starts the workout (D374). The exercise becomes a card
+  /// (D79, D82).
   void addSet(String id) {
-    if (_open == null) return;
     _addToToday([id]);
     _addSet(id);
   }
@@ -1691,13 +1711,12 @@ class LogStore extends ChangeNotifier {
     // After an UNDO the set takes the undone set's values (D193).
     final first = _next.remove(id);
     final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? _defaultLog(id, setsToday(id))] : null;
-    _open = _open!.copyWith(setOrder: [..._open!.setOrder, id]);
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return i < 0
           ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score, loaded: isLoadedMove(id) && !forgedMoves.containsKey(id))))
           : (l..[i] = l[i].copyWith(sets: l[i].sets + 1, log: log));
-    });
+    }, order: [..._shown.setOrder, id]);
   }
 
   /// One working set less, with its weight and reps (D84): set [at] (0 = the
@@ -1722,12 +1741,11 @@ class LogStore extends ChangeNotifier {
       for (final x in _open!.setOrder)
         if (x != id || seen++ != k) x,
     ];
-    _open = _open!.copyWith(setOrder: order);
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       final e = l[i];
       return l..[i] = e.copyWith(sets: n - 1, log: [for (var j = 0; j < e.log.length && j < n; j++) if (j != k) e.log[j]]);
-    });
+    }, order: order);
   }
 
   /// The exercise of the newest set of the open session (of any move), or
@@ -1862,26 +1880,16 @@ class LogStore extends ChangeNotifier {
   /// else [defaultTargetSets].
   int targetSets(String id) => lastDaySets(id, sameMove: true)?.sets ?? defaultTargetSets;
 
-  /// ONE MORE SET (D230): the planned rows of each card of the open
-  /// session ([_plannedOf] is its id). In memory only: no set, no XP.
+  /// ONE MORE SET (D230): the planned rows of each card of the open card.
+  /// In memory only: no set, no XP.
   final Map<String, int> _planned = {};
-  String? _plannedOf;
 
   /// The rows the card of [id] plans: the target, or more after ONE MORE SET.
-  int plannedSets(String id) {
-    if (_plannedOf != _open?.id) return targetSets(id);
-    return _planned[id] ?? targetSets(id);
-  }
+  int plannedSets(String id) => _planned[id] ?? targetSets(id);
 
   /// ONE MORE SET: one planned row past the target, and past the coming
   /// set's row (the card always shows that one).
   void addPlannedSet(String id) {
-    final s = _open;
-    if (s == null) return;
-    if (_plannedOf != s.id) {
-      _planned.clear();
-      _plannedOf = s.id;
-    }
     _planned[id] = max(plannedSets(id), setsToday(id) + 1) + 1;
     notifyListeners();
   }

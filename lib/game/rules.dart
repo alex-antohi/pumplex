@@ -81,8 +81,8 @@ int xpToNext(int level) {
 
 // THE SESSION RULE (D150, docs/data-schema.md §7): A SESSION IS A WORKOUT.
 //
-// - A session starts with START WORKOUT. It ends only with FINISH or CANCEL
-//   (and the confirm), or when its last move is removed. The calendar date
+// - A session starts with its first set (D422). It ends with FINISH or CANCEL
+//   (and the confirm), UNDO of the only set, or removal of its last move. The calendar date
 //   does not end it: it can run over midnight, and a day can have several.
 // - Every set belongs to the open session. FINISH with no set saves nothing;
 //   CANCEL deletes the session with its sets (and so their XP, D151).

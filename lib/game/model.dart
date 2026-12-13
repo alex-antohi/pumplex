@@ -346,8 +346,8 @@ class SessionFrom {
   }
 }
 
-/// SESSION: one workout (D150). It starts with START WORKOUT and ends with
-/// FINISH or CANCEL; the calendar date does not end it. A day can have
+/// SESSION: one workout (D150). It starts with its first set (D422) and ends
+/// with FINISH or CANCEL; the calendar date does not end it. A day can have
 /// several. The open session (not finished) also has its cards ([moves])
 /// and the order of its sets ([setOrder]).
 class Session {
@@ -380,7 +380,7 @@ class Session {
   final String classId, difficultyId, areaId;
   final String? firstMarkAt, lastMarkAt;
 
-  /// START WORKOUT and FINISH (ISO times). [endedAt] is null only on the
+  /// The first set and FINISH (ISO times). [endedAt] is null only on the
   /// open session.
   final String? startedAt, endedAt;
   final SessionFrom? from;

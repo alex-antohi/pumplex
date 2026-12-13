@@ -1,13 +1,14 @@
 // The workout (design demo screen 08), with the owner's
-// rules (docs/decisions.md): a workout is a session from START WORKOUT to
-// FINISH or CANCEL (D150); there is NO I WORKED button and NO clock (D7).
+// rules (docs/decisions.md): HOME and the workout are one state (D374). The
+// open card is a draft until its first LOG SET, which starts the workout; it
+// ends at FINISH or CANCEL. There is NO I WORKED button and NO clock (D7).
 //
 // You act in the world, you read on the card (D163, D164, D165). Top to
 // bottom:
 // - The sign strip (D163): the EXIT sign (CANCEL) at the left, the FINISH
 //   sign (the day line and FINISH) at the right. The coach bubble (D231)
 //   hangs under it, next to the buddy. Each area has its own sign looks (lib/views/area_signs.dart).
-//   While picking it holds WHAT'S TODAY?. On a short screen the strip is a
+//   Before the first set it holds the name of the open day. On a short screen the strip is a
 //   thin band of sky and the signs sit over the top of the scene.
 // - The world: the area scene (design PNG layers, lib/views/area_scene.dart)
 //   with the lifter in it. TAP THE OBJECT = one working set for the
@@ -18,13 +19,14 @@
 //   Swipe it both ways, round and round. No tag row: the class shows in
 //   the outfit and the lifter profile (D82).
 // - The stage front (D164) at the very bottom (D238): the dialogue bar
-//   (D229, D230), one row: NEXT MOVE and LOG SET (D276).
+//   (D229, D230), one row: NEXT and LOG SET (D276, D379).
+// - Before the first set, the other days are thin rows under the card
+//   (D375); a tap swaps the draft (D422).
 // - TODAY (D79, D82): one card per Today exercise (variation), with dots
 //   and no total, and "+ CHALK" at the right end of the dots row (CHALK is
 //   the only way to the catalog). An exercise a CHALK row selected that is
 //   not in Today shows after them as a preview (a thin line on top) until
-//   you swipe away; its first set adds it. An empty Today shows COPY A PAST
-//   DAY and OPEN CHALK.
+//   you swipe away; its first set adds it.
 
 import 'dart:async';
 import 'dart:math';
@@ -69,7 +71,7 @@ class WorkoutView extends StatefulWidget {
     required this.onRemove,
     this.mini = false,
     this.onCompleteQuest,
-    this.onEditPlan,
+    this.onMakePlan,
     this.onNewPlanDay,
     this.resultId,
     this.resultFrom,
@@ -80,11 +82,10 @@ class WorkoutView extends StatefulWidget {
   /// The FINISH sign in the sign strip (D163; null: no EXIT and no FINISH).
   final VoidCallback? onCompleteQuest;
 
-  /// EDIT PLAN on HOME's bar; gets the open plan day (D149) or null. Null:
-  /// the button is off, and there is no MAKE A PLAN.
-  final ValueChanged<String?>? onEditPlan;
+  /// MAKE A PLAN on the empty card, with no plan (D174).
+  final VoidCallback? onMakePlan;
 
-  /// PLAN DAY on HOME's bar (D273): the PLAN sheet on a new day.
+  /// PLAN DAY of + NEW WORKOUT (D388): the PLAN sheet on a new day.
   final VoidCallback? onNewPlanDay;
 
   /// The workout just finished, whose results show (D281); null: none.
@@ -115,37 +116,23 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The key of the ADD EXERCISE card in the carousel (D82).
   static const _emptyKey = '__empty__';
 
-  /// The days of HOME's ladder (D272): a plan day (its id), LAST TIME, and
-  /// NO PLAN, which lists the picked moves when there are some (D152).
-  static const _freeKey = 'free', _lastKey = 'last';
+  /// + NEW WORKOUT's question is in the bar and the bubble (D388).
+  bool _choosing = false;
 
-  /// The days of HOME, in the ladder's order.
-  List<String> _lead = const [];
-
-  /// The day opened by a tap on HOME; null: today, the first one. A workout,
-  /// or HOME put away, drops it: HOME always opens on today.
-  String? _openDay;
-
-  /// The day open on HOME.
-  String get _openKey => _lead.contains(_openDay) ? _openDay! : _lead.first;
-
-  /// HOME's bar and bubble (D273, D279): NEW WORKOUT asks plan day or just
-  /// today; the fact a Buddy tap stepped to; HISTORY's line is shown.
-  bool _choosing = false, _saysHistory = false;
+  /// Before the first set: how many Buddy taps stepped through the facts
+  /// about the open day (D279); 0: the bubble says the card's set line.
   int _factStep = 0;
 
-  /// The bubble and the bar go back to the open day's first fact.
   void _resetHub() {
     _choosing = false;
-    _saysHistory = false;
     _factStep = 0;
   }
 
-  /// Day [key] opens in the ladder.
-  void _openRow(String key) => setState(() {
-        _openDay = key;
-        _resetHub();
-      });
+  /// A tap on a day row: its draft opens (D422).
+  void _openRow(String key) {
+    _store.openCard(key);
+    setState(_resetHub);
+  }
 
   /// The card shown in a workout (its exercise id or [_emptyKey]). Null:
   /// the first one. Kept in the store, so it is still there after leaving (D75).
@@ -155,10 +142,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// one (a CHALK row, COPY, FORGE IT, a delete), the carousel goes there.
   late String? _seenPick = widget.store.pickedCard;
 
-  /// Today was empty (PICKING) at the last build; [_flashRun] goes up when
-  /// a workout starts, for the short white flash.
-  bool? _wasEmpty;
-  int _flashRun = 0;
   String? _burst;
   bool _burstMuted = false;
   Color? _burstColor;
@@ -213,7 +196,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   int get index => max(0, _items.indexWhere((o) => _keyOf(o) == _currentKey));
 
   @override
-  void select(int i) => setState(() => _keep(_keyOf(_items[i])));
+  void select(int i) => setState(() {
+        _resetHub();
+        _keep(_keyOf(_items[i]));
+      });
 
   /// Shows card [key] and remembers it (D75; not ADD EXERCISE).
   void _keep(String key) {
@@ -265,6 +251,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     playSetHaptic(setHaptic(critical: rw.critical, first: rw.firstOfSession, capped: muted));
     Sfx.playAll(setSounds(area: area.id, critical: rw.critical, first: rw.firstOfSession, capped: muted, fifth: sets % 5 == 0));
     setState(() {
+      _resetHub();
       _keep(e.id);
       _burst = text;
       _burstMuted = muted;
@@ -336,16 +323,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// A tap on the Buddy (D279): in a workout the next TIP cue of the card's
-  /// pattern (D234), and a lift that plays ends at once (D232); on HOME the
-  /// next fact about the open day. It never logs a set (D229).
+  /// pattern (D234), and a lift that plays ends at once (D232); before the
+  /// first set the next fact about the open day. It never logs a set (D229).
   void _tapBuddy() {
     if (!_store.started) {
       if (_choosing || widget.resultId != null) return;
       HapticFeedback.selectionClick();
-      setState(() {
-        _factStep = _saysHistory ? 0 : _factStep + 1;
-        _saysHistory = false;
-      });
+      setState(() => _factStep++);
       return;
     }
     final e = _current;
@@ -355,7 +339,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _tell(e, BuddyEvent.tip));
   }
 
-  /// NEXT MOVE (D230): the next card, and the buddy names its move.
+  /// NEXT (D230): the next card, and the buddy names it.
   void _next() {
     jump(index + 1);
     _tell(_current, BuddyEvent.next);
@@ -388,9 +372,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // card picked before, so the store sees no change.
     final pick = _store.pickedCard;
     if (!mounted) return;
-    // From HOME (D152): the moves are picked, no workout starts; the open
-    // day stays NO PLAN, which now lists them.
-    if (!_store.started) return;
     if (_currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
@@ -447,59 +428,27 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return n == 0 ? 'exercise-${e.card.key}' : 'exercise-${e.card.key}#${n + 1}';
   }
 
-  /// START WORKOUT (D150): a new session opens with the card's moves and
-  /// no sets, and the carousel goes to the first card (the store picks it).
-  /// No burst (D381): the first set shows its own.
-  void _accept(String key) {
-    final store = _store;
-    if (key == _lastKey) {
-      store.startLast();
-    } else if (key == _freeKey) {
-      store.startPicked();
-    } else {
-      store.acceptQuest(key);
-    }
-    if (!store.started) return;
-    HapticFeedback.mediumImpact();
-    final ids = store.todayIds;
-    setState(() {
-      if (ids.isNotEmpty) _keep(ids.first);
-      _burst = null;
-      _hitRun++; // the lifter's flex
-    });
-  }
-
-  /// The bubble's line on HOME (D271): the question of NEW WORKOUT, the open
-  /// day's history, or a fact about it.
-  BuddyLine _hubLine() {
+  /// The bubble's line about the open day before the first set (D279): the
+  /// question of + NEW WORKOUT, else fact [step] (round and round), the last
+  /// one its HISTORY (D379).
+  BuddyLine _hubLine(int step) {
     if (_choosing) return (key: 'buddy.hub.newWorkout', args: const {});
     final store = _store;
-    final key = _openKey;
+    final key = store.cardKey;
     final d = store.plan?.dayById(key);
-    final last = key == _lastKey ? store.lastDayQuest : null;
+    final last = key == LogStore.lastKey ? store.lastDayQuest : null;
     // LAST TIME goes by its workout's name in the facts, by its row's name
     // in the "instead" line.
     final row = last == null ? null : t('today.quest.last').toUpperCase();
     final name = (d != null ? planDayLabel(d, store.plan) : last?.label ?? t('today.quest.noPlanTitle')).toUpperCase();
-    // The finished workouts of the open day; the free card counts them all.
+    final moves = store.todayIds;
+    if (moves.isEmpty && store.plan != null) return (key: 'buddy.hub.emptyDay', args: {'day': name});
+    // The finished workouts of the open day; the one-off card counts them all.
     final history = store.history;
     final done = d == null ? history : [for (final s in history) if (s.from?.planDayId == key) s];
-    final newest = key == _lastKey ? history.where((s) => s.id == last?.id).firstOrNull : done.firstOrNull;
-    if (_saysHistory) {
-      return hubHistory(
-        day: d == null ? null : name,
-        count: done.length,
-        date: done.isEmpty ? '' : shortDate(parseDateKey(done.first.date)),
-        sets: done.isEmpty ? 0 : done.first.totalSets,
-      );
-    }
-    final moves = d != null
-        ? store.questTemplate(d)
-        : last != null
-            ? [for (final m in last.moves) m.id]
-            : store.pickedMoves;
+    final newest = last != null ? history.where((s) => s.id == last.id).firstOrNull : done.firstOrNull;
     final next = store.nextPlanDay;
-    final free = key == _freeKey;
+    final free = key == LogStore.freeKey;
     final day = switch (next) {
       null when last != null => HubDay.last,
       null when moves.isEmpty => HubDay.noPlan,
@@ -508,23 +457,31 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       _ when free => HubDay.oneOff,
       _ => HubDay.other,
     };
-    // The free card has no last time of its own.
+    // The one-off card has no last time of its own.
     final past = d == null && last == null ? null : newest;
-    final facts = hubFacts(
-      day,
-      name: name,
-      row: row,
-      today: next == null ? '' : planDayLabel(next, store.plan).toUpperCase(),
-      moves: moves.length,
-      daysAgo: past == null ? null : _daysSince(past.date),
-      lastSets: past?.totalSets ?? 0,
-      tops: [
-        for (final id in moves)
-          if (exerciseCatalog.byId[id] case final m?)
-            if (topSet(store.lastDaySets(id)?.log ?? const []) case final set?) (name: displayName(m), set: set),
-      ],
-    );
-    return facts[_factStep % facts.length];
+    final facts = [
+      ...hubFacts(
+        day,
+        name: name,
+        row: row,
+        today: next == null ? '' : planDayLabel(next, store.plan).toUpperCase(),
+        moves: moves.length,
+        daysAgo: past == null ? null : _daysSince(past.date),
+        lastSets: past?.totalSets ?? 0,
+        tops: [
+          for (final id in moves)
+            if (exerciseCatalog.byId[id] case final m?)
+              if (topSet(store.lastDaySets(id)?.log ?? const []) case final set?) (name: displayName(m), set: set),
+        ],
+      ),
+      hubHistory(
+        day: d == null ? null : name,
+        count: done.length,
+        date: done.isEmpty ? '' : shortDate(parseDateKey(done.first.date)),
+        sets: done.isEmpty ? 0 : done.first.totalSets,
+      ),
+    ];
+    return facts[step % facts.length];
   }
 
   /// Whole days from the date [key] to today (no daylight-saving hour).
@@ -537,37 +494,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return utc(_store.today).difference(utc(key)).inDays;
   }
 
-  /// NEW WORKOUT, then JUST TODAY (D273): CHALK picks the moves of a one-off
-  /// workout; with picks, their card opens.
+  /// JUST TODAY of + NEW WORKOUT (D388): the one-off card opens, then CHALK.
   Future<void> _justToday() async {
-    setState(_resetHub);
+    _openRow(LogStore.freeKey);
     await _openChalk(context);
-    if (!mounted || _store.started) return;
-    if (_store.pickedMoves.isNotEmpty) _openRow(_freeKey);
-  }
-
-  /// HOME's bar (D273): the hub set, or NEW WORKOUT's question.
-  BarSet _homeBar() {
-    if (_choosing) {
-      return BarSet.newWorkout(
-        onPlanDay: widget.onNewPlanDay == null
-            ? null
-            : () {
-                setState(_resetHub);
-                widget.onNewPlanDay!();
-              },
-        onJustToday: _justToday,
-        onBack: () => setState(_resetHub),
-      );
-    }
-    final key = _openKey;
-    final edit = widget.onEditPlan;
-    return BarSet.home(
-      onStart: key == _freeKey && _store.pickedMoves.isEmpty ? null : () => _accept(key),
-      onNew: () => setState(() => _choosing = true),
-      onEdit: edit == null ? null : () => edit(_store.plan?.dayById(key)?.id),
-      onHistory: () => setState(() => _saysHistory = true),
-    );
   }
 
   /// The moves of catalog ids [ids], unknown ones dropped.
@@ -578,84 +508,54 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 
   static String _date(String key) => shortDate(parseDateKey(key)).toUpperCase();
 
-  /// "5 MOVES · LAST MON 9 NOV" on the open card; [date] null: never done.
-  String _cardMeta(int moves, String? date) =>
-      [tn('buddy.hub.moves', moves), if (date != null) t('buddy.hub.last', {'date': _date(date)})].join(' · ');
-
-  /// Day [key] of the ladder, for its thin row.
+  /// Row [key] of the days under the card.
   DayRow _dayRow(String key) {
     final store = _store;
-    if (key == _lastKey) {
+    if (key == LogStore.lastKey) {
       final q = store.lastDayQuest!;
       final meta = [q.label.toUpperCase(), tn('buddy.hub.moves', q.moves.length), _date(q.date)].join(' · ');
       return (id: key, name: t('today.quest.last'), meta: meta, today: false);
     }
-    if (key == _freeKey) {
-      final n = store.pickedMoves.length;
-      return (id: key, name: t('today.quest.noPlanTitle'), meta: n == 0 ? null : tn('buddy.hub.moves', n), today: false);
+    if (key == LogStore.freeKey) {
+      return (id: key, name: t('today.quest.noPlanTitle'), meta: tn('buddy.hub.moves', store.pickedMoves.length), today: false);
     }
     final d = store.plan!.dayById(key)!;
     final date = store.lastDateOfDay(key);
+    final n = store.questTemplate(d).length;
     return (
       id: key,
       name: planDayLabel(d, store.plan),
-      meta: [tn('buddy.hub.moves', store.questTemplate(d).length), if (date != null) _date(date)].join(' · '),
+      meta: n == 0 ? t('buddy.hub.empty') : [tn('buddy.hub.moves', n), if (date != null) _date(date)].join(' · '),
       today: key == store.nextPlanDay?.id,
     );
   }
 
-  /// The full quest card of day [key].
-  Widget _questCard(String key) {
+  /// The rows under the card: the other plan days, LAST TIME (also with a
+  /// plan, D434) and the one-off picks.
+  List<DayRow> _rows() {
     final store = _store;
-    // With no plan, the card offers MAKE A PLAN: a lifter who set up before
-    // plans existed never sees the setup question (D123).
-    final edit = widget.onEditPlan == null ? null : () => widget.onEditPlan!(null);
-    // NO PLAN (D142, D274): no moves; MAKE A PLAN and JUST TODAY (CHALK).
-    if (key == _freeKey && store.pickedMoves.isEmpty) {
-      final makePlan = store.plan == null && edit != null;
-      return _QuestCard(
-        kicker: t('today.quest.noPlan'),
-        title: t('today.quest.noPlanTitle'),
-        note: t('today.quest.noPlanNote'),
-        moves: const [],
-        acceptLabel: t(makePlan ? 'today.quest.makePlan' : 'buddy.hub.justToday'),
-        acceptKey: makePlan ? 'quest-make-plan' : 'today-open-chalk',
-        onAccept: makePlan ? edit : () => _openChalk(context),
-        secondaryLabel: makePlan ? t('buddy.hub.justToday') : null,
-        secondaryKey: 'today-open-chalk',
-        onSecondary: () => _openChalk(context),
-      );
-    }
-    // The picked moves (D152): the bar's START WORKOUT starts them; more are
-    // added in CHALK (NEW WORKOUT, JUST TODAY).
-    if (key == _freeKey) {
-      final moves = _movesOf(store.pickedMoves);
-      return _QuestCard(
-        kicker: t('today.quest.noPlan'),
-        title: t('today.quest.noPlanTitle'),
-        meta: tn('buddy.hub.moves', moves.length),
-        moves: moves,
-      );
-    }
-    if (key == _lastKey) {
-      final q = store.lastDayQuest!;
-      return _QuestCard(
-        kicker: t('today.quest.last'),
-        title: t('today.quest.again', {'label': q.label}),
-        meta: _cardMeta(q.moves.length, q.date),
-        moves: q.moves,
-      );
-    }
-    final d = store.plan!.dayById(key)!;
-    final moves = _movesOf(store.questTemplate(d));
-    final today = key == store.nextPlanDay?.id;
-    return _QuestCard(
-      kicker: today ? t('buddy.hub.today') : null,
-      today: today,
-      title: planDayLabel(d, store.plan),
-      meta: _cardMeta(moves.length, store.lastDateOfDay(key)),
-      moves: moves,
-    );
+    final open = store.cardKey;
+    return [
+      for (final d in store.questOptions)
+        if (d.id != open) _dayRow(d.id),
+      if (open != LogStore.lastKey && store.lastDayQuest != null) _dayRow(LogStore.lastKey),
+      if (open != LogStore.freeKey && store.pickedMoves.isNotEmpty) _dayRow(LogStore.freeKey),
+    ];
+  }
+
+  /// The name of the open day, for the sign strip before the first set.
+  ({String name, bool today}) _openDay() {
+    final store = _store;
+    final key = store.cardKey;
+    final d = store.plan?.dayById(key);
+    final name = d != null
+        ? planDayLabel(d, store.plan)
+        : t(key == LogStore.lastKey
+            ? 'today.quest.last'
+            : store.plan == null && store.pickedMoves.isEmpty
+                ? 'today.quest.noPlan'
+                : 'today.quest.noPlanTitle');
+    return (name: name.toUpperCase(), today: d != null && key == store.nextPlanDay?.id);
   }
 
   /// [bubble], scaled down to fit [room] when it is taller (null: as it is).
@@ -667,7 +567,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         );
 
   /// The results state's card (D281): the day, the sets, the moves, the XP.
-  Widget _resultCard(Session s) => _QuestCard(
+  Widget _resultCard(Session s) => _ResultCard(
         title: resultDayLabel(_store, s),
         meta: [
           tn('sets', s.totalSets),
@@ -696,33 +596,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     }
     final todayIds = store.todayIds;
     final cards = store.carousel;
-    // NOT STARTED (D150): HOME, the day ladder (D272). With a plan: today
-    // (the plan pointer) first, the other days, LAST TIME, then NO PLAN or
-    // the picked moves (D152). No plan: NO PLAN is open, LAST TIME under it.
-    // STARTED: one card per move, then ADD EXERCISE.
-    final empty = !store.started;
-    // After FINISH (D281): the results of the workout just saved, before
-    // HOME. The world stays lit.
+    // NOT STARTED (D374): the card is a draft. One card per move, then ADD
+    // EXERCISE, as in a workout.
+    final started = store.started;
+    // After FINISH (D281): the results of the workout just saved.
     final resultId = widget.resultId;
-    final result = empty && !widget.mini && resultId != null ? store.sessionById(resultId) : null;
-    final lit = !empty || result != null;
-    if (!empty || widget.mini) {
-      _openDay = null;
-      _resetHub();
-    }
-    if (_wasEmpty == true && !empty) _flashRun++;
-    _wasEmpty = empty;
-    final still = MediaQuery.of(context).disableAnimations;
-    final days = empty ? [for (final d in store.questOptions) d.id] : const <String>[];
-    final last = empty && store.lastDayQuest != null ? _lastKey : null;
-    _lead = !empty
-        ? const []
-        : days.isEmpty
-            ? [_freeKey, ?last]
-            // With a plan NEW WORKOUT is the way to a one-off workout: its
-            // card shows only with picked moves (D273).
-            : [...days, ?last, if (store.pickedMoves.isNotEmpty) _freeKey];
-    _items = empty ? const [] : [...cards, _emptyKey];
+    final result = !started && !widget.mini && resultId != null ? store.sessionById(resultId) : null;
+    // Before the first set: the name of the day and the other days.
+    final picking = !started && !widget.mini && result == null;
+    if (started || widget.mini) _resetHub();
+    _items = [...cards, _emptyKey];
     _todayCount = todayIds.length;
     // A card the store picked (CHALK "+", COPY, FORGE IT, a delete) slides in
     // from the side it lies on, like a dot tap (D194): it passes no step() or
@@ -745,43 +628,58 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // The first-workout tip (app-flow §4.2), until the first set.
     final tip = firstTime && sets == 0;
     // The coach bubble (D231): a card with a move says its set plan (kept up
-    // to date) until DONE, UNDO, NEXT MOVE or ONE MORE SET says another line.
-    if (e != null && !widget.mini && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
-    // On HOME the bubble says the hub's line, kept up to date (D271).
-    if (empty && !widget.mini) {
-      final text = result == null ? coachText(_hubLine()) : resultLinesFor(store, result, from: widget.resultFrom).map(coachText).join('\n');
+    // to date) until DONE, UNDO, NEXT or ONE MORE SET says another line.
+    // Before the first set a Buddy tap, + NEW WORKOUT and a card with no
+    // move show a line about the open day instead.
+    final facts = picking && (_choosing || e == null || _factStep > 0);
+    if (e != null && !widget.mini && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
+    if (result != null || facts) {
+      final text = result != null
+          ? resultLinesFor(store, result, from: widget.resultFrom).map(coachText).join('\n')
+          : coachText(_hubLine(e == null ? _factStep : _factStep - 1));
       if (text != _line) _lineRun++;
       _line = text;
-      _lineFor = null; // the first card of a workout says its own line
+      _lineFor = null; // the card says its own line again
     }
     // EXIT and FINISH: at all times in a started workout, also at 0 sets
     // and on the ADD EXERCISE card (D151, D163). Not in the minimised tile.
     final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
-      // The bar's buttons for this state (D273, D276); its height goes into
-      // the layout.
+      // The bar's buttons (D379, D388): NEXT and LOG SET, before and in a
+      // workout; its height goes into the layout.
       final bar = result != null
           ? BarSet.results(
               onHome: widget.onBackHome,
               onSee: widget.onSeeSession == null ? null : () => widget.onSeeSession!(result.id),
             )
-          : empty ? _homeBar() : BarSet.workout(
-        onDone: e == null ? null : _hit,
-        onNext: !empty && index < count - 1 ? _next : null,
-      );
+          : picking && _choosing
+              ? BarSet.newWorkout(
+                  onPlanDay: widget.onNewPlanDay == null
+                      ? null
+                      : () {
+                          setState(_resetHub);
+                          widget.onNewPlanDay!();
+                        },
+                  onJustToday: _justToday,
+                  onBack: () => setState(_resetHub),
+                )
+              : BarSet.workout(
+                  onDone: e == null ? null : _hit,
+                  onNext: index < count - 1 ? _next : null,
+                );
       final frame = workoutFrame(box.biggest, inset, bar.height);
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
       final world = workoutWorld(box.biggest, inset, bar.height);
       // The coach bubble (D231) hangs under the sign strip, next to the
       // buddy's head (off his body), its tail at him. Not in the minimised tile.
-      final line = widget.mini || (e == null && !empty) ? null : _line;
+      final line = widget.mini || (e == null && started) ? null : _line;
       // More than one new best: the results' lines take the world's width.
       final wide = result != null && line != null && '\n'.allMatches(line).length > 2;
       final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage, wide: wide);
       return Stack(
         children: [
-          _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: lit, still: still),
+          _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale),
           // The stage front (D164) with the dialogue bar on it (D229, D230), at
           // the bottom of the view (D238): DONE in the thumb zone, over the
           // bottom inset. The bar is always there, so nothing moves; with no
@@ -790,11 +688,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             rect: Rect.fromLTRB(frame.front.left, frame.front.top, frame.front.right, frame.front.bottom + inset),
             inset: inset,
             floor: Color(area.floor),
-            lit: lit,
-            still: still,
             child: widget.mini ? null : DialogueBar(set: bar),
           ),
-          // The card between the world and the bar (D238).
+          // The card between the world and the bar (D238); before the first
+          // set the other days under it (D375).
           _ExercisePanel(
             maxHeight: max(0.0, frame.front.top - scene.bottom),
             bottom: box.maxHeight - frame.front.top,
@@ -803,47 +700,56 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     padding: const EdgeInsets.all(8),
                     child: Align(alignment: Alignment.topCenter, child: _resultCard(result)),
                   )
-                : empty
-                ? DayLadder(
-                    rows: [for (final k in _lead) _dayRow(k)],
-                    open: _openKey,
-                    card: _questCard(_openKey),
-                    onOpen: _openRow,
-                  )
-                : swipe(
-                    key: const ValueKey('exercise-card'),
-                    label: t('a11y.exerciseCarousel'),
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      // Bounded, so a tall card is cut off, not overflowing.
-                      child: LayoutBuilder(builder: (_, box) => _CardRoom(box.maxHeight, _card(context, e, preview: preview))),
-                    ),
-                  ),
+                : LayoutBuilder(builder: (context, part) {
+                    final card = swipe(
+                      key: const ValueKey('exercise-card'),
+                      label: t('a11y.exerciseCarousel'),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        // Bounded, so a tall card is cut off, not overflowing.
+                        child: LayoutBuilder(builder: (_, box) => _CardRoom(box.maxHeight, _card(context, e, preview: preview))),
+                      ),
+                    );
+                    if (!picking) return card;
+                    final rows = _rows();
+                    // + NEW WORKOUT needs a plan or a past workout (D388).
+                    final add = store.plan != null || store.lastDayQuest != null;
+                    if (rows.isEmpty && !add) return card;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: card),
+                        SizedBox(
+                          height: dayRowsHeight(rows.length + (add ? 1 : 0), part.maxHeight),
+                          child: DayRows(
+                            rows: rows,
+                            onOpen: _openRow,
+                            onNew: add ? () => setState(() => _choosing = true) : null,
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
           ),
           // The scene. The object takes no tap: DONE logs a set (D229).
           Positioned.fromRect(
             rect: scene,
-            child: _Lights(
-              key: const ValueKey('scene-lights'),
-              lit: lit,
-              still: still,
-              child: AreaScene(
-                art: art,
-                scale: scale,
-                count: sets,
-                hitRun: _hitRun,
-                undoRun: _undoRun,
-                undoText: t('workout.minusOne'),
-                burstText: _burst,
-                burstMuted: _burstMuted,
-                burstColor: _burstColor,
-                live: e != null,
-                ink: inkColors[store.profile?.ink],
-              ),
+            child: AreaScene(
+              art: art,
+              scale: scale,
+              count: sets,
+              hitRun: _hitRun,
+              undoRun: _undoRun,
+              undoText: t('workout.minusOne'),
+              burstText: _burst,
+              burstMuted: _burstMuted,
+              burstColor: _burstColor,
+              live: e != null,
+              ink: inkColors[store.profile?.ink],
             ),
           ),
           // UNDO (D280): one plate at the scene's lower right, on the floor,
-          // off the lifter (he stands at the left); off at 0 sets. Not on HOME or in the minimised tile.
+          // off the lifter (he stands at the left); off at 0 sets. Not in the minimised tile.
           if (e != null && !widget.mini)
             Positioned(
               right: 8,
@@ -875,8 +781,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           Positioned.fromRect(
             rect: widget.stage,
             child: Semantics(
-              button: e != null || (empty && result == null),
-              label: e != null ? t('dialogue.tip') : (empty && result == null ? t('a11y.nextFact') : null),
+              button: e != null || picking,
+              label: picking ? t('a11y.nextFact') : (e != null ? t('dialogue.tip') : null),
               child: GestureDetector(
                 key: const ValueKey('workout-character'),
                 behavior: HitTestBehavior.opaque,
@@ -895,15 +801,14 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                   // The results may have many lines (one per new best): they
                   // shrink to stay over the card.
                   result == null ? null : Size(bubble.width, scene.bottom - bubble.top),
-                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: result != null ? 60 : (empty ? 4 : 3)),
+                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: result != null ? 60 : (started ? 3 : 4)),
                 ),
               ),
             ),
-          // PICKING: WHAT'S TODAY? in the strip, over the dim world.
-          if (!widget.mini && empty)
-            result == null
-                ? _PickTitle(strip: strip, text: t('today.pick.title'), textKey: const ValueKey('today-pick-title'))
-                : _PickTitle(strip: strip, text: t('questDone.title'), textKey: const ValueKey('result-title')),
+          // Before the first set the strip names the open day; after FINISH
+          // it says the workout is done.
+          if (picking) _DayTitle(strip: strip, name: _openDay().name, today: _openDay().today),
+          if (result != null) _DayTitle(strip: strip, name: t('questDone.title'), textKey: const ValueKey('result-title')),
           if (signs) ...[
             Positioned(
               left: 8,
@@ -922,18 +827,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               ),
             ),
           ],
-          // The short white flash when a workout starts (none with reduced motion).
-          if (!still && _flashRun > 0)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey('flash-$_flashRun'),
-                  tween: Tween(begin: 0.55, end: 0),
-                  duration: const Duration(milliseconds: 120),
-                  builder: (_, v, _) => v <= 0 ? const SizedBox.shrink() : ColoredBox(color: Colors.white.withValues(alpha: v)),
-                ),
-              ),
-            ),
         ],
       );
     });
@@ -942,7 +835,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// The card the carousel shows: ADD EXERCISE or exercise [e].
   Widget _card(BuildContext context, TodayEntry? e, {required bool preview}) {
     final store = _store;
-    if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context)));
+    // With no plan an empty card also offers MAKE A PLAN (D174, D375).
+    final makePlan = store.plan == null && store.todayIds.isEmpty && !store.started ? widget.onMakePlan : null;
+    if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context), onMakePlan: makePlan));
     final sets = store.setsToday(e.id);
     final today = index;
     return slide(
@@ -1068,17 +963,14 @@ class _Plate extends StatelessWidget {
 
 /// The stage front (D164): the face the dialogue bar sits on, at the
 /// bottom of the view (D238), full width. The area's [floor] colour at about half its lightness, a
-/// 3 dp lighter top edge and faint vertical seams. It dims with the world's
-/// lights while picking; the plates ([child]) on it do not: HOME's bar is
-/// live (D273). Null: an empty band.
+/// 3 dp lighter top edge and faint vertical seams. Null [child]: an empty band.
 class _StageFront extends StatelessWidget {
-  const _StageFront({required this.rect, this.inset = 0, required this.floor, required this.lit, required this.still, this.child});
+  const _StageFront({required this.rect, this.inset = 0, required this.floor, this.child});
 
   /// The face, over the bottom [inset] too (the gesture bar): the bar stays above it.
   final Rect rect;
   final double inset;
   final Color floor;
-  final bool lit, still;
   final Widget? child;
 
   /// The face colour: [floor] at half its lightness.
@@ -1100,7 +992,7 @@ class _StageFront extends StatelessWidget {
           key: const ValueKey('stage-front'),
           fit: StackFit.expand,
           children: [
-            _Lights(lit: lit, still: still, child: CustomPaint(painter: _StageFrontPainter(face(floor), edge(floor)))),
+            CustomPaint(painter: _StageFrontPainter(face(floor), edge(floor))),
             Padding(
               padding: EdgeInsets.fromLTRB(10, 3, 10, inset), // the top edge; the bottom inset
               child: child,
@@ -1135,20 +1027,16 @@ class _StageFrontPainter extends CustomPainter {
 /// [floorTop] down to the exercise part (the shell draws the lifter in the
 /// scene).
 class _WorldBackdrop extends StatelessWidget {
-  const _WorldBackdrop({required this.area, required this.scene, required this.scale, required this.floorTop, required this.lit, required this.still});
+  const _WorldBackdrop({required this.area, required this.scene, required this.scale, required this.floorTop});
 
   final Area area;
   final Rect scene;
   final int scale;
   final double floorTop;
-  final bool lit, still;
 
   @override
   Widget build(BuildContext context) => Positioned.fill(
-        child: _Lights(
-          lit: lit,
-          still: still,
-          child: Stack(
+        child: Stack(
             children: [
               Positioned.fill(child: ColoredBox(color: Color(area.sky))),
               Positioned(
@@ -1169,78 +1057,53 @@ class _WorldBackdrop extends StatelessWidget {
               Positioned(left: 0, right: 0, top: floorTop, bottom: 0, child: ColoredBox(color: Color(area.floor))),
             ],
           ),
-        ),
       );
 }
 
-/// The world's lights: grey and about 35 % darker while picking ([lit]
-/// false), full colour when a workout is on. The change takes 400 ms
-/// (none with reduced motion, [still]).
-class _Lights extends StatelessWidget {
-  const _Lights({super.key, required this.lit, required this.still, required this.child});
-
-  final bool lit, still;
-  final Widget child;
-
-  /// The colour matrix for [v] (0 = grey and dark, 1 = full colour).
-  static List<double> matrix(double v) {
-    const k = 0.65; // the brightness while picking
-    const r = 0.2126, g = 0.7152, b = 0.0722;
-    final d = 1 - v;
-    double m(double id, double grey) => v * id + d * grey * k;
-    return [
-      m(1, r), m(0, g), m(0, b), 0, 0,
-      m(0, r), m(1, g), m(0, b), 0, 0,
-      m(0, r), m(0, g), m(1, b), 0, 0,
-      0, 0, 0, 1, 0,
-    ];
-  }
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-        tween: Tween(end: lit ? 1 : 0),
-        duration: still ? Duration.zero : const Duration(milliseconds: 400),
-        child: child,
-        builder: (_, v, child) => v >= 1
-            ? child!
-            : ColorFiltered(key: const ValueKey('scene-dim'), colorFilter: ColorFilter.matrix(matrix(v)), child: child),
-      );
-}
-
-/// PICKING: WHAT'S TODAY? in the sign strip, over the dim world.
-class _PickTitle extends StatelessWidget {
-  const _PickTitle({required this.strip, required this.text, required this.textKey});
+/// The name of the open day (with TODAY on today's, D272), or [name] alone,
+/// in the sign strip.
+class _DayTitle extends StatelessWidget {
+  const _DayTitle({required this.strip, required this.name, this.today = false, this.textKey = const ValueKey('day-title')});
 
   final Rect strip;
-  final String text;
+  final String name;
+  final bool today;
   final Key textKey;
 
   @override
-  Widget build(BuildContext context) => Positioned(
-        left: strip.left + 16,
-        right: 16,
-        top: strip.top,
-        height: strip.height,
-        child: IgnorePointer(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                text,
-                key: textKey,
-                style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))]),
-              ),
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Positioned(
+      left: strip.left + 16,
+      right: 16,
+      top: strip.top,
+      height: strip.height,
+      child: IgnorePointer(
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(name, key: textKey, style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))])),
+                if (today) ...[
+                  const SizedBox(width: 8),
+                  Tag(t('buddy.hub.today'), key: const ValueKey('day-today'), bg: p.pink, fg: p.on, size: 13, angle: -2),
+                ],
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// The exercise part: between the scene and the stage front at the bottom
 /// (D238), [maxHeight] tall, [bottom] over the view's bottom (a taller
 /// card is cut off), so an empty Today has no floor band above it.
 /// No tag row (D82): the class shows in the outfit and the lifter profile.
-/// [child]: HOME's day ladder, or the workout's card carousel.
+/// [child]: the card carousel (and the other days), or the results.
 class _ExercisePanel extends StatelessWidget {
   const _ExercisePanel({required this.maxHeight, required this.bottom, required this.child});
 
@@ -1322,33 +1185,41 @@ class _CountLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_CountLayout old) => true;
 }
 
-/// The ADD EXERCISE card: last in the carousel (the only one on an empty Today).
-/// One button that opens CHALK, the way to the catalog.
+/// The ADD EXERCISE card: last in the carousel (the only one on an empty
+/// card). It opens CHALK, the way to the catalog; with [onMakePlan], MAKE A
+/// PLAN stands under it.
 class _OpenChalk extends StatelessWidget {
-  const _OpenChalk({required this.onOpen});
+  const _OpenChalk({required this.onOpen, this.onMakePlan});
 
   final VoidCallback onOpen;
+  final VoidCallback? onMakePlan;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    return Padding(
+    Widget button(String key, String label, Color color, VoidCallback onTap) => BrutalButton(
+          key: ValueKey(key),
+          small: true,
+          color: color,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+        );
+    final make = onMakePlan;
+    return SingleChildScrollView(
       key: const ValueKey('today-empty-card'),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BrutalButton(
-            key: const ValueKey('today-open-chalk'),
-            small: true,
-            color: p.lime,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onOpen();
-            },
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('today.openChalk'))),
-          ),
+          button('today-open-chalk', t('today.openChalk'), p.lime, onOpen),
+          if (make != null) ...[
+            const SizedBox(height: 10),
+            button('quest-make-plan', t('today.quest.makePlan'), p.sky, make),
+          ],
         ],
       ),
     );
@@ -1450,76 +1321,22 @@ class _TopLine extends StatelessWidget {
         );
 }
 
-/// The open day of HOME's ladder: kicker, title, the move count and last
-/// date, all the moves and START WORKOUT (and EDIT PLAN). Today's has a pink
-/// TODAY kicker and a lime frame (D272). All cards have the same text sizes.
-class _QuestCard extends StatelessWidget {
-  const _QuestCard({
-    this.kicker,
-    this.today = false,
-    this.meta,
-    required this.title,
-    required this.moves,
-    this.onAccept,
-    this.acceptLabel,
-    this.acceptKey,
-    this.note,
-    this.secondaryLabel,
-    this.secondaryKey = 'quest-secondary',
-    this.onSecondary,
-  });
+/// The results' card (D281): the day, the sets and XP, all the moves.
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.title, required this.meta, required this.moves});
 
-  /// A second button under the main one (MAKE A PLAN, D174).
-  final String? secondaryLabel;
-  final String secondaryKey;
-  final VoidCallback? onSecondary;
-
-  /// The button's key (NO PLAN keeps the ADD EXERCISE button's key).
-  final String? acceptKey;
-
-  final String? kicker;
-  final String title;
-
-  /// The plan pointer's day: a pink kicker and a lime frame.
-  final bool today;
-
-  /// The move count and the last date, under the title.
-  final String? meta;
-
-  /// The button text. Null, with [onAccept]: no button, the bar's START
-  /// WORKOUT starts the day (D273). Only NO PLAN has buttons.
-  final String? acceptLabel;
-
-  /// A line under the title, for a card with no moves.
-  final String? note;
+  final String title, meta;
   final List<CatalogExercise> moves;
-  final VoidCallback? onAccept;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final kicker = this.kicker;
-    Widget button(String key, String label, Color color, VoidCallback onTap) => ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: BrutalButton(
-            key: ValueKey(key),
-            color: color,
-            onTap: onTap,
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
-          ),
-        );
-    final main = onAccept == null ? null : button(acceptKey!, acceptLabel!, p.lime, onAccept!);
-    // Side by side (MAKE A PLAN and JUST TODAY), so the card stays low.
-    final buttons = main == null || secondaryLabel == null
-        ? main
-        : Row(children: [
-            Expanded(child: main),
-            const SizedBox(width: 10),
-            Expanded(child: button(secondaryKey, secondaryLabel!, p.sky, onSecondary!)),
-          ]);
-    // On a short card or with large fonts the texts scroll or shrink to fit;
-    // the buttons keep their 44 dp under them.
-    Widget info() => Column(
+    return Container(
+      key: const ValueKey('quest-card'),
+      padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+      decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.inkSoft, width: 2)),
+      child: SingleChildScrollView(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1528,9 +1345,8 @@ class _QuestCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: ShadowTitle(title.toUpperCase(), textKey: const ValueKey('quest-title'), size: 28, shadowColor: p.orange, maxLines: 1),
             ),
-            if (meta != null) Text(meta!, style: mono(11, p.inkSoft)),
+            Text(meta, style: mono(11, p.inkSoft)),
             const SizedBox(height: 4),
-            if (note != null) Text(note!, style: mono(11.5, p.ink)),
             // All the moves (D181), in lines.
             Wrap(
               spacing: 10,
@@ -1539,51 +1355,9 @@ class _QuestCard extends StatelessWidget {
               ],
             ),
           ],
-        );
-    final card = Container(
-      key: const ValueKey('quest-card'),
-      padding: EdgeInsets.fromLTRB(8, kicker == null ? 2 : 12, 8, 8),
-      // The frame: lime on today's day.
-      decoration: BoxDecoration(color: p.panel, border: Border.all(color: today ? p.lime : p.inkSoft, width: today ? 4 : 2)),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          // A long list scrolls inside the card; the buttons stay in view. On
-          // a card too short for them and the title, the whole card scrolls.
-          if (box.maxHeight < 44 + 8 + 36) {
-            return SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [info(), if (buttons != null) ...[const SizedBox(height: 8), buttons]],
-              ),
-            );
-          }
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(child: SingleChildScrollView(child: info())),
-              if (buttons != null) ...[const SizedBox(height: 8), buttons],
-            ],
-          );
-        },
+        ),
       ),
     );
-    if (kicker == null) return card;
-    // The tag sits on the frame's top edge.
-    final tagged = Stack(
-      children: [
-        Padding(padding: const EdgeInsets.only(top: 10), child: card),
-        Positioned(
-          left: 10,
-          top: 0,
-          // A fixed size: a larger one would cover the title.
-          child: MediaQuery.withNoTextScaling(
-            child: Tag(kicker, key: const ValueKey('quest-kicker'), bg: today ? p.pink : p.orange, fg: p.on, size: today ? 13 : 11, angle: -2),
-          ),
-        ),
-      ],
-    );
-    return today ? KeyedSubtree(key: const ValueKey('today-frame'), child: tagged) : tagged;
   }
 }
 

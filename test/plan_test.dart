@@ -443,10 +443,10 @@ void main() {
     expect(s.nextPlanDay?.id, days[0].id);
     expect([for (final d in s.questOptions) d.id], [for (final d in days) d.id]);
 
-    s.acceptQuest(days[0].id);
+    s.openCard(days[0].id);
+    logSet(s, s.todayIds.first);
     expect(s.questToday?.id, days[0].id);
     expect(s.nextPlanDay?.id, days[0].id); // today does not count
-    logSet(s, s.todayIds.first);
     nextDay();
     expect(s.questToday, isNull);
     expect(s.nextPlanDay?.id, days[1].id);
@@ -455,17 +455,17 @@ void main() {
     nextDay(8); // a missed week: the same day
     expect(s.nextPlanDay?.id, days[1].id);
 
-    s.acceptQuest(days[1].id); // accepted, never trained
+    s.openCard(days[1].id); // accepted, never trained
     nextDay();
     expect(s.nextPlanDay?.id, days[1].id);
 
-    s.acceptQuest(days[2].id);
+    s.openCard(days[2].id);
     logSet(s, s.todayIds.first);
     nextDay();
     expect(s.nextPlanDay?.id, days[0].id); // wraps
   });
 
-  test('acceptQuest: days have no moves from the kind; ids resolve, unknown ones go', () async {
+  test('a plan day card: days have no moves from the kind; ids resolve, unknown ones go', () async {
     final (s, _) = await store('bruiser', 'sweat');
     final upper = buildDay('upper', difficulty: s.difficulty, fits: s.fitsMyGear);
     s.setPlan(Plan([
@@ -474,7 +474,7 @@ void main() {
       const PlanDay(id: 'd3', kind: 'push', exercises: ['no_such_exercise', 'Barbell_Bench_Press_-_Medium_Grip']),
       const PlanDay(id: 'd4', kind: 'legs'),
     ]));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     expect(s.todayIds, upper);
     expect(s.pickedCard, s.todayIds.first);
     expect(s.todayDiffersFromQuest, isFalse);
@@ -490,17 +490,20 @@ void main() {
     }
   });
 
-  test('an empty day is skipped by NEXT UP and the quest options; all empty: none', () async {
+  test('an empty day counts for NEXT UP and the quest options (D426)', () async {
     final (s, _) = await store();
     final push = buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear);
     s.setPlan(Plan([const PlanDay(id: 'd1'), PlanDay(id: 'd2', kind: 'push', exercises: push), const PlanDay(id: 'd3', exercises: [])]));
-    expect(s.nextPlanDay?.id, 'd2');
-    expect([for (final d in s.questOptions) d.id], ['d2']);
-    s.acceptQuest('d2');
+    expect(s.nextPlanDay?.id, 'd1');
+    expect([for (final d in s.questOptions) d.id], ['d1', 'd2', 'd3']);
+    s.openCard('d2');
     logSet(s, s.todayIds.first);
     nextDay();
-    expect(s.nextPlanDay?.id, 'd2'); // wraps past the empty days
+    expect(s.nextPlanDay?.id, 'd3'); // an empty day is next too
     s.setPlan(Plan(const [PlanDay(id: 'd1'), PlanDay(id: 'd2', kind: 'legs')]));
+    expect(s.nextPlanDay?.id, isNotNull);
+    expect(s.questOptions.length, 2);
+    s.setPlan(null);
     expect(s.nextPlanDay, isNull);
     expect(s.questOptions, isEmpty);
   });
@@ -527,9 +530,10 @@ void main() {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     final d1 = s.plan!.days.first.id;
-    s.acceptQuest(d1);
+    s.openCard(d1);
     final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, fits: s.fitsMyGear, avoid: s.todayIds.toSet()).first;
-    addCard(s, extra);
+    s.addToToday(extra);
+    logSet(s, s.todayIds.first);
     expect(s.todayDiffersFromQuest, isTrue);
     s.keepTodayInQuest();
     expect(s.todayDiffersFromQuest, isFalse);
@@ -538,7 +542,8 @@ void main() {
 
     // SAVE AS DAY with no plan makes one.
     final (t, _) = await store();
-    t.acceptSideQuest();
+    openSideQuest(t);
+    logSet(t, t.todayIds.first);
     expect(t.questToday, isNull);
     final d = t.saveTodayAsDay('push', name: 'MY PUSH')!;
     expect(t.plan!.days.single.id, d.id);
@@ -565,7 +570,7 @@ void main() {
     final q = s.sideQuest.map(pat).toList();
     expect(q.length, 4);
     expect(q, corePatterns.where((p) => p != 'hpush' && p != 'vpush').take(4));
-    s.acceptSideQuest();
+    openSideQuest(s);
     expect(s.todayIds, s.sideQuest);
     expect(s.questToday, isNull);
   });
@@ -574,7 +579,7 @@ void main() {
     final (s, _) = await store();
     expect(s.lastDayQuest, isNull);
     s.setPlan(Plan([PlanDay(id: 'd1', kind: 'legs', name: 'HEAVY LEGS', exercises: buildDay('legs', difficulty: s.difficulty, fits: s.fitsMyGear))]));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     logSet(s, s.todayIds.first);
     nextDay();
     var last = s.lastDayQuest!;
@@ -592,7 +597,7 @@ void main() {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.setPlanAsked();
-    s.acceptQuest(s.plan!.days.first.id);
+    s.openCard(s.plan!.days.first.id);
     logSet(s, s.todayIds.first);
     final file = s.backupJson();
     final data = jsonDecode(file) as Map;
@@ -618,12 +623,12 @@ void main() {
     expect(Plan(const [PlanDay(id: 'd2', kind: 'full')]).newDayId(used: {'d1', 'd3'}), 'd4');
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4))); // d1 d2 d3
-    s.acceptQuest('d1');
+    s.openCard('d1');
     logSet(s, s.todayIds.first);
     nextDay();
     // No plan, then SAVE AS DAY: not d1 (the history points at d1).
     s.setPlan(null);
-    s.acceptSideQuest();
+    openSideQuest(s);
     final d = s.saveTodayAsDay('full')!;
     expect(d.id, isNot('d1'));
     expect(s.freshPlanDayId(), isNot(anyOf('d1', d.id)));
@@ -654,13 +659,13 @@ void main() {
   test('keep / save do nothing on an empty Today; an emptied Today clears the quest', () async {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     for (final id in s.todayIds) {
       s.removeFromToday(id);
     }
     expect(s.todayIds, isEmpty);
     expect(s.questToday, isNull);
-    expect(s.started, isFalse); // the last card gone: the session ended like CANCEL
+    expect(s.started, isFalse); // an emptied draft: no workout
     final before = jsonEncode(s.plan!.toJson());
     s.keepTodayInQuest();
     expect(s.saveTodayAsDay('full'), isNull);
@@ -670,7 +675,7 @@ void main() {
   test('backup: broken plan, quest days and done values keep the phone values', () async {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     logSet(s, s.todayIds.first);
     final plan = prefs.getString('plan_v1');
     final file = jsonDecode(s.backupJson()) as Map<String, dynamic>;

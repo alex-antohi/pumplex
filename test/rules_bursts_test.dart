@@ -143,14 +143,17 @@ void main() {
     expect(_burstText(t), '+1 SET');
   });
 
-  testWidgets('D381: START WORKOUT shows no WORKOUT STARTED! burst', (t) async {
+  testWidgets('D381: the first set starts the workout, with no WORKOUT STARTED! burst', (t) async {
     final store = await _store();
     store.addToToday(_squat);
     await _app(t, store);
-    await t.tap(_k('dialogue-start'));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(store.started, isTrue);
+    expect(store.started, isFalse);
     expect(_k('burst-text'), findsNothing);
+    await _log(t);
+    expect(store.started, isTrue);
+    // The set's own burst only.
+    expect(_burstText(t), startsWith(isCritical(_id, exerciseCatalog.groupKeyOf(_squat), 1) ? 'CRITICAL!' : 'FIRST SET!'));
+    expect(find.textContaining('WORKOUT STARTED'), findsNothing);
   });
 
   testWidgets('D411, D431: FIRST SET!, then the LEVEL burst; no tap needed and LOG SET stays live', (t) async {

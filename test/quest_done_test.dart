@@ -75,7 +75,7 @@ void main() {
 
   test('every card with a set makes FINISH loud; FINISH gives no XP bonus', () async {
     final (s, _) = await fresh();
-    s.acceptSideQuest();
+    openSideQuest(s);
     final ids = s.todayIds;
     logSet(s, ids.first);
     expect(s.allTodayCardsHaveSets, ids.length == 1);
@@ -92,7 +92,7 @@ void main() {
 
   test('saveTodayAsDay adds a plan day; the open session is now started from it', () async {
     final (s, _) = await fresh();
-    s.acceptSideQuest();
+    openSideQuest(s);
     logSet(s, s.todayIds.first);
     final kind = dayKindOf([for (final id in s.todayIds) exerciseCatalog.byId[id]!]);
     final d = s.saveTodayAsDay(kind);
@@ -105,7 +105,7 @@ void main() {
 
   test('the backup has no quest_done_v1 any more (version 8)', () async {
     final (s, _) = await fresh();
-    s.acceptSideQuest();
+    openSideQuest(s);
     logSet(s, s.todayIds.first);
     s.finishWorkout();
     final file = jsonDecode(s.backupJson()) as Map<String, dynamic>;
@@ -119,11 +119,15 @@ void main() {
     await _frames(t, 4);
   }
 
-  testWidgets('FINISH and CANCEL show at 0 sets, also on ADD EXERCISE; FINISH asks first; SAVE AS, results, then HOME with no tag', (t) async {
+  testWidgets('FINISH and CANCEL show from the first set, also on ADD EXERCISE; FINISH asks first; SAVE AS, results, then HOME with no tag', (t) async {
     phone(t);
     final (s, _) = await fresh();
-    s.acceptSideQuest();
+    openSideQuest(s);
     await t.pumpWidget(GymApp(store: s));
+    await _frames(t);
+    expect(find.byKey(_button), findsNothing);
+    expect(find.byKey(_cancel), findsNothing);
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     expect(find.byKey(_button), findsOneWidget);
     expect(find.byKey(_cancel), findsOneWidget);
@@ -139,7 +143,7 @@ void main() {
     expect(find.byKey(_button), findsOneWidget);
     expect(find.byKey(_cancel), findsOneWidget);
     for (final id in ids) {
-      logSet(s, id);
+      if (s.setsToday(id) == 0) logSet(s, id);
     }
     await _frames(t);
     expect(s.allTodayCardsHaveSets, isTrue);
@@ -166,43 +170,46 @@ void main() {
     // The results state, then BACK HOME.
     expect(s.started, isFalse);
     expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
-    expect(find.byKey(const ValueKey('dialogue-start')), findsNothing);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
     expect(find.byKey(_button), findsNothing);
     await t.tap(find.byKey(_backHome));
     await _frames(t);
-    // HOME, NOT STARTED: no tag, no FINISH, no CANCEL; START WORKOUT again.
+    // HOME, NOT STARTED: no tag, no FINISH, no CANCEL; LOG SET again.
     expect(s.history.single.totalSets, ids.length);
     expect(find.byKey(const ValueKey('quest-done-tag')), findsNothing);
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);
     expect(s.questToday, isNull);
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
   });
 
-  testWidgets('FINISH with no set: nothing is saved, no card, HOME shows (Q35)', (t) async {
+  testWidgets('with no set there is no FINISH and nothing is saved; UNDO of the only set goes back to that (Q35, D374, D380)', (t) async {
     phone(t);
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
-    s.acceptQuest(s.plan!.days.first.id);
+    s.openCard(s.plan!.days.first.id);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
-    await t.tap(find.byKey(_button));
-    await _frames(t, 4);
-    expect(find.text('NO SETS YET. NOTHING IS SAVED.'), findsOneWidget);
-    await confirm(t, 'finish');
-    expect(find.byKey(_card), findsNothing);
+    expect(find.byKey(_button), findsNothing);
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await _frames(t);
+    expect(find.byKey(_button), findsOneWidget);
+    s.undoNewestSet();
+    await _frames(t);
+    expect(find.byKey(_button), findsNothing);
+    expect(find.byKey(_cancel), findsNothing);
     expect(s.started, isFalse);
     expect(s.history, isEmpty);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('exercise-card')), findsOneWidget);
   });
 
-  testWidgets('CANCEL asks first; yes: the sets and their XP go, HOME shows the plan day card it was started from', (t) async {
+  testWidgets("CANCEL asks first; yes: the sets and their XP go, HOME opens on today's day, the day it was started from is a row", (t) async {
     phone(t);
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
     final days = s.plan!.days;
     // Started from the second card (OR), not NEXT UP.
-    s.acceptQuest(days[1].id);
+    s.openCard(days[1].id);
     logSet(s, s.todayIds.first);
     logSet(s, s.todayIds.first);
     await t.pumpWidget(GymApp(store: s));
@@ -220,8 +227,8 @@ void main() {
     expect(s.started, isFalse);
     expect(s.totalXp, 0);
     expect(s.history, isEmpty);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    expect(find.text(planDayLabel(days[1], s.plan).toUpperCase()), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, planDayLabel(days[0], s.plan).toUpperCase());
+    expect(find.byKey(ValueKey('day-row-${days[1].id}')), findsOneWidget);
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);
   });
@@ -235,12 +242,10 @@ void main() {
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     expect(s.started, isFalse);
-    await t.tap(find.byKey(const ValueKey('dialogue-start')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     expect(s.started, isTrue);
     expect(s.todayIds, ids);
-    logSet(s, ids[0]);
-    await _frames(t);
     await t.tap(find.byKey(_cancel));
     await _frames(t, 4);
     await confirm(t, 'cancel');
@@ -248,7 +253,7 @@ void main() {
     expect(s.started, isFalse);
     expect(s.pickedMoves, ids);
     expect(find.text('FREE WORKOUT'), findsOneWidget);
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
   });
 
@@ -257,7 +262,7 @@ void main() {
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
     final day = s.plan!.days.first;
-    s.acceptQuest(day.id);
+    s.openCard(day.id);
     logSet(s, s.todayIds.first);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
@@ -277,9 +282,9 @@ void main() {
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
     final day = s.plan!.days.first;
-    s.acceptQuest(day.id);
+    s.openCard(day.id);
     final other = exerciseCatalog.byId.keys.firstWhere((id) => !s.todayIds.contains(id));
-    logSet(s, other);
+    s.addSet(other); // an exercise off the plan day joins its card
     expect(s.todayDiffersFromQuest, isTrue);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
@@ -293,7 +298,7 @@ void main() {
     expect(s.plan!.dayById(day.id)!.exercises, contains(other));
     // Then the workout ends: a past session, its results.
     expect(find.byKey(_backHome), findsOneWidget);
-    expect(s.todayIds, isEmpty);
+    expect(s.openSession, isNull);
     expect(s.started, isFalse);
     expect(s.allSets(other), 1);
   });
@@ -313,7 +318,7 @@ void main() {
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
     final day = s.plan!.days.first;
-    s.acceptQuest(day.id);
+    s.openCard(day.id);
     final id = s.todayIds.firstWhere((id) => hasWeight(s, id));
     void log(double kg) {
       s.setNextSetLog(id, kg: kg, reps: 5);
@@ -324,7 +329,7 @@ void main() {
     log(60);
     s.finishWorkout();
     // The next plan day round: back to this one.
-    s.acceptQuest(day.id);
+    s.openCard(day.id);
     log(62.5);
     log(50);
     log(50);
@@ -341,12 +346,12 @@ void main() {
     final day = planDayLabel(s.plan!.days.first, s.plan).toUpperCase();
     final next = planDayLabel(s.nextPlanDay!, s.plan).toUpperCase();
     expect(bubble(t), '$day: 3 sets, 1 more than last time.\nNew best on $name: 62.5 kg.\nNext up: $next.');
-    expect(find.text('3 SETS · 1 MOVE · +${sessionXp(s, s.history.first)} XP'), findsOneWidget);
+    expect(find.text('3 SETS · 1 EXERCISE · +${sessionXp(s, s.history.first)} XP'), findsOneWidget);
     expect(find.text('BACK HOME'), findsOneWidget);
     expect(find.text('SEE SESSION'), findsOneWidget);
     await t.tap(find.byKey(_backHome));
     await _frames(t);
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(find.byKey(_backHome), findsNothing);
     expect(find.byKey(const ValueKey('result-title')), findsNothing);
   });
@@ -365,7 +370,7 @@ void main() {
       await t.binding.handlePopRoute();
       await _frames(t);
     }
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(find.byKey(_backHome), findsNothing);
   });
 
@@ -377,7 +382,7 @@ void main() {
     await finish(t);
     await t.binding.handlePopRoute();
     await _frames(t);
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(find.byKey(_backHome), findsNothing);
   });
 
@@ -388,7 +393,7 @@ void main() {
     startWorkout(s, [id]);
     s.addSet(id);
     s.finishWorkout();
-    s.startLast();
+    s.openCard(LogStore.lastKey);
     s.addSet(id);
     s.addSet(id);
     await t.pumpWidget(GymApp(store: s));
@@ -460,7 +465,7 @@ void main() {
     I18n.instance.setLanguage('ro');
     addTearDown(() => I18n.instance.setLanguage('en'));
     final (s, _) = await fresh();
-    s.acceptSideQuest();
+    openSideQuest(s);
     logSet(s, s.todayIds.first);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);

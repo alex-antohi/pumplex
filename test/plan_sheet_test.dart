@@ -273,7 +273,7 @@ void main() {
     testWidgets('BUILD A PLAN is off while a workout is open', (t) async {
       _phone(t);
       final store = await _store();
-      startWorkout(store, ['Barbell_Squat']);
+      logSet(store, 'Barbell_Squat');
       expect(store.started, isTrue);
       await _open(t, store, initial: two);
       await t.tap(find.byKey(const ValueKey('plan-build')), warnIfMissed: false);
@@ -540,7 +540,7 @@ void main() {
       expect(find.byKey(const ValueKey('plan-own')), findsNothing);
     });
 
-    testWidgets("LET'S GO!!! leads to HOME with FREE WORKOUT and MAKE A PLAN, no plan, no workout (D185)", (t) async {
+    testWidgets("LET'S GO!!! leads to HOME with NO PLAN, ADD EXERCISE and MAKE A PLAN, no plan, no workout (D185)", (t) async {
       final store = await toSummary(t);
       await t.tap(find.text("LET'S GO!!!"));
       await _frames(t, 40);
@@ -550,9 +550,9 @@ void main() {
       expect(store.pickedMoves, isEmpty);
       expect(store.todayIds, isEmpty);
       expect(find.text("LET'S GO!!!"), findsNothing);
-      expect(find.text('FREE WORKOUT'), findsOneWidget);
-      expect(find.text('JUST TODAY'), findsOneWidget);
-      expect(find.text('MAKE A PLAN'), findsOneWidget);
+      expect(find.text('NO PLAN'), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+      expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
       expect(find.byKey(const ValueKey('complete-quest')), findsNothing); // no workout card
       expect(t.takeException(), isNull);
     });

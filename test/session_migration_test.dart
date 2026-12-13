@@ -284,10 +284,12 @@ void main() {
     startWorkout(store, [_bench], {_bench: 2});
     await store.importBackup(v7);
     expect(store.started, isFalse);
-    expect(store.todayIds, isEmpty);
-    expect(store.carousel, isEmpty);
+    expect(store.openSession, isNull);
     expect(store.pickedMoves, isEmpty);
     expect(store.pickedCard, isNull);
+    // HOME shows the draft of the plan's next day, not the phone's cards.
+    expect(store.cardKey, store.nextPlanDay!.id);
+    expect(store.todayIds, store.questTemplate(store.nextPlanDay!));
     expect(prefs.containsKey('sessions_v3'), isFalse);
     expect(prefs.containsKey('quest_days_v1'), isFalse);
     expect(prefs.containsKey(LogStore.sessionsBackupKey), isFalse); // the user has the file

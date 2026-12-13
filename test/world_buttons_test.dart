@@ -248,7 +248,7 @@ void main() {
   }
 
   testWidgets('short screen: the signs sit over the top of the scene; the card under it, the stage front at the bottom', (t) async {
-    await open(t);
+    await open(t, sets: 1); // the signs show after a set
     t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
     await _frames(t);
     final view = t.getRect(find.byType(WorkoutView));

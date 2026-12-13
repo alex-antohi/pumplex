@@ -220,15 +220,19 @@ void main() {
     expect(
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
-    final box = t.getRect(find.byKey(const ValueKey('mod-area')));
+    // Before the first set the other days are under the card; they go with it
+    // (D375), and the card takes their room.
+    expect(find.byKey(const ValueKey('day-row-last')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
-    expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(store.setsToday(id), 1);
+    expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
+    final box = t.getRect(find.byKey(const ValueKey('mod-area')));
     expect(find.byKey(const ValueKey('undo-plate')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 2);
+    expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
     // UNDO in the dialogue bar takes the newest set back (D230).
     await t.tap(find.byKey(const ValueKey('undo-plate')));
@@ -299,7 +303,7 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     await tapHistory(t);
-    expect(bubble(t), 'No history for this move yet.');
+    expect(bubble(t), 'No history for this exercise yet.');
     expect(t.takeException(), isNull);
     // A workout finished earlier today: 50 kg x 5.
     store.addSet(id);

@@ -365,6 +365,8 @@ A set has no time and no XP of its own. A session only holds exercises with sets
 
 ### 7.2 The new model (proposed)
 
+**Since simplify ticket 02 (D422, 13 Dec 2026):** there is no START WORKOUT. The card on HOME is a draft workout in memory, and nothing is saved. The first LOG SET writes `open_session_v1` (`startedAt` = that set). UNDO of the only set deletes the key and the draft stays. The rows below that name START WORKOUT describe the state before that change.
+
 **The one rule that says "started":** the key `open_session_v1` exists. STARTED = there is an open session. NOT STARTED = there is none.
 Nothing else decides it: not Today, not the date, not the sets.
 

@@ -275,9 +275,6 @@ Future<void> _app(WidgetTester t) async {
       },
     }),
   });
-  for (final id in [...store.todayIds]) {
-    store.removeFromToday(id);
-  }
   await _pumpApp(t, store);
   // The recap of the last day shows on the first start (D97).
   if (_k('intro-card').evaluate().isNotEmpty) {
@@ -285,7 +282,7 @@ Future<void> _app(WidgetTester t) async {
     await _tap(t, _k('intro-card'), 30);
   }
   await _frames(t, 40);
-  await shot(t, 'workout-empty');
+  await shot(t, 'home-lasttime');
 
   addCard(store, _squat);
   store.selectExercise(_squat);
@@ -315,7 +312,7 @@ Future<void> _app(WidgetTester t) async {
   }
 
   // The lifter profile.
-  await _tap(t, _k('workout-character'), 30);
+  await _tap(t, _k('top-level'), 30); // the level bar opens the profile (D279)
   for (var i = 0; i < 3; i++) {
     await _tap(t, _k('editor-tab-$i'), 20);
     await shot(t, 'lifter-tab$i');
@@ -379,9 +376,6 @@ Future<LogStore> _questStore({bool plan = false, bool seedPast = true}) async {
       }),
   });
   if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd2', kind: 'pull', exercises: buildDay('pull', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd3', kind: 'legs', exercises: buildDay('legs', difficulty: store.difficulty, fits: store.fitsMyGear))]));
-  for (final id in [...store.todayIds]) {
-    store.removeFromToday(id);
-  }
   return store;
 }
 
@@ -399,33 +393,39 @@ Future<void> _quest(WidgetTester t) async {
   await _tap(t, _text('nav.nextReady'), 30);
   await shot(t, 'summary');
 
-  // HOME with a plan: the day ladder, then each row opened.
+  // HOME with a plan: the day ladder, each row opened, then + NEW WORKOUT.
   final withPlan = await _questStore(plan: true);
   await _pumpApp(t, withPlan);
   await _intro(t);
   await shot(t, 'quest-nextup');
-  for (final day in ['d2', 'd3', 'free']) {
+  for (final day in ['d2', 'd3', 'last']) {
     await _tap(t, _k('day-row-$day'), 25);
     await shot(t, 'quest-day-$day');
   }
+  await _tap(t, _k('day-row-new'), 25);
+  await shot(t, 'quest-new-workout');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: NO PLAN, then LAST TIME ... AGAIN? with MAKE A PLAN.
+  // No plan: LAST TIME with a past day, else the empty card with MAKE A PLAN.
   final noPlan = await _questStore();
   await _pumpApp(t, noPlan);
   await _intro(t);
-  await shot(t, 'quest-noplan');
-  await _tap(t, _k('day-row-last'), 25);
   await shot(t, 'quest-lasttime');
+  await t.pumpWidget(const SizedBox());
+  final empty = await _questStore(seedPast: false);
+  await _pumpApp(t, empty);
+  await _intro(t);
+  await shot(t, 'quest-noplan');
   await t.pumpWidget(const SizedBox());
 
   // Accept a quest, complete.
   final q = await _questStore(plan: true);
   await _pumpApp(t, q);
   await _intro(t);
-  await _tap(t, _k('dialogue-start'), 40);
+  await shot(t, 'today-draft');
+  await _tap(t, _k('dialogue-done'), 40);
   await _frames(t, 60);
-  await shot(t, 'today-accepted-0sets');
+  await shot(t, 'today-first-set');
   logSet(q, q.todayIds.first);
   await _frames(t, 30);
   await shot(t, 'complete-quiet');

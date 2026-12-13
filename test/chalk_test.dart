@@ -846,7 +846,7 @@ void main() {
     expect(store.chalk, isEmpty);
     expect(store.todayIds, isEmpty);
     expect(store.carousel, isEmpty); // the preview went too (D82)
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // a quest card first
+    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget); // the empty one-off card (D375)
     await _swipeTo(t, 'today-open-chalk', back: true);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -1002,10 +1002,12 @@ void main() {
     await _frames(t, 20);
     expect(store.started, isFalse);
     expect(store.pickedMoves, [id]);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // HOME: the card with the picked moves
-    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
+    // HOME: the draft card of the picked moves; LOG SET starts it (D422).
+    expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'FREE WORKOUT');
+    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
-    expect(find.textContaining('KETTLEBELL PULLDOWN'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const ValueKey('exercise-title'))).data, contains('KETTLEBELL PULLDOWN'));
     expect(t.takeException(), isNull);
   });
 
@@ -1144,7 +1146,7 @@ void main() {
         ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. O FORJEZI?', '+ SCRIE MIȘCAREA', '+ SCRIE UNEALTA']);
     // The ANVIL reveal (D83).
     expect([t('forge.loot'), t('forge.revealHintDay'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
-        ['OBIECT NOU!', 'ADĂUGAT LA ZI', 'COMUN · MIX', 'CA ORICE MIȘCARE']);
+        ['OBIECT NOU!', 'ADĂUGAT LA ZI', 'COMUN · MIX', 'CA ORICE EXERCIȚIU']);
     I18n.instance.useJson(langFiles);
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove')],
         ['FORGE', 'FORGE IT', 'NO SUCH MOVE. FORGE IT?', '+ TYPE THE MOVE']);
@@ -1262,7 +1264,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     store.forge({'tool.kettlebell'}, 'biceps', null, typed: 'snatch');
-    store.startPicked(); // a started workout with the forged card
+    store.openCard(LogStore.freeKey); // a started workout with the forged card
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await openForgeFromEdit(t);

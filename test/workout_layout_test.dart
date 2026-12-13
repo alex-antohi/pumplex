@@ -20,6 +20,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
+import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
 
@@ -553,7 +554,9 @@ void _phone360(WidgetTester t) {
 
 /// Opens a weighted card with [days] past days on the 360 phone; [otherSets]
 /// puts the past days on another variation of the move, with that many sets.
-/// Returns the body height and the gap between the card and the stage front.
+/// Checks that the open row's controls show on the card before the first set,
+/// then logs it. Returns the body height in the workout and the gap between the
+/// card and the stage front, before and after the set.
 Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets}) async {
   _phone360(t);
   final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
@@ -579,11 +582,26 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   final part = find.byKey(const ValueKey('exercise-part'));
-  final box = t.getRect(find.ancestor(of: part, matching: find.byType(LayoutBuilder)).first);
-  final inset = MediaQuery.paddingOf(t.element(part)).bottom;
-  final front = workoutFrame(box.size, inset).front;
+  double band() {
+    final box = t.getRect(find.byType(WorkoutView));
+    final inset = MediaQuery.paddingOf(t.element(part)).bottom;
+    return box.top + workoutFrame(box.size, inset).front.top - t.getRect(part).bottom;
+  }
+
+  // Before the first set the days are under the card (D375): it is lower, but
+  // the whole open row is on it.
+  final ladder = t.getRect(find.byKey(const ValueKey('mod-area')));
+  expect(ladder.height, greaterThanOrEqualTo(openRowHeight));
+  expect(t.getRect(find.byKey(const ValueKey('set-history'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
+  expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('exercise-card'))).bottom + 0.01));
+  final before = band();
   expect(t.takeException(), isNull);
-  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, box.top + front.top - t.getRect(part).bottom);
+  await t.tap(find.byKey(const ValueKey('dialogue-done')));
+  await _frames(t, 100);
+  expect(find.byKey(const ValueKey('day-row-new')), findsNothing);
+  expect(t.takeException(), isNull);
+  expect(band(), before);
+  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, before);
 }
 
 void _pastDaysTests() {
