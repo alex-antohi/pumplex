@@ -55,3 +55,7 @@ _Avoid_: Lifter profile, character screen, settings
 **Past sessions**:
 The saved **Sessions**, newest first and read only, on the SESSIONS tab of the **Profile**.
 _Avoid_: History, log book
+
+**Setup**:
+The two first-launch steps, CHARACTER and CLASS (with the difficulty), that make the lifter and the first **Plan**.
+_Avoid_: Onboarding, wizard, character creation
