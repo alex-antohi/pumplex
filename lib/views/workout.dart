@@ -527,9 +527,24 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
-      final frame = workoutFrame(box.biggest, inset);
+      // The bar's buttons for this state (D273, D276); its height goes into
+      // the layout. HOME (no workout): no move to act on, so all are off.
+      final bar = BarSet.workout(
+        onDone: e == null ? null : _hit,
+        onUndo: e == null || sets == 0 ? null : _undo,
+        onNext: !empty && index < count - 1 ? _next : null,
+        onTip: e == null ? null : () => setState(() => _tell(e, BuddyEvent.tip)), // D234
+        onHistory: e == null ? null : () => setState(() => _tell(e, BuddyEvent.history)), // D239
+        onMore: e == null
+            ? null
+            : () {
+                _oneMore(e.id); // ticket 04: the ghost row
+                setState(() => _tell(e, BuddyEvent.more)); // ticket 02: the line
+              },
+      );
+      final frame = workoutFrame(box.biggest, inset, bar.height);
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
-      final world = workoutWorld(box.biggest, inset);
+      final world = workoutWorld(box.biggest, inset, bar.height);
       // The coach bubble (D231) hangs under the sign strip, next to the
       // buddy's head (off his body), its tail at him. Not in the minimised tile.
       final line = e == null || widget.mini ? null : _line;
@@ -547,22 +562,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             floor: Color(area.floor),
             lit: !empty,
             still: still,
-            child: widget.mini
-                ? null
-                : DialogueBar(
-                    onDone: e == null ? null : _hit,
-                    onUndo: e == null || sets == 0 ? null : _undo,
-                    // HOME (no workout): no move to act on, so only DONE's place shows.
-                    onNext: !empty && index < count - 1 ? _next : null,
-                    onTip: e == null ? null : () => setState(() => _tell(e, BuddyEvent.tip)), // D234
-                    onHistory: e == null ? null : () => setState(() => _tell(e, BuddyEvent.history)), // D239
-                    onMore: e == null
-                        ? null
-                        : () {
-                            _oneMore(e.id); // ticket 04: the ghost row
-                            setState(() => _tell(e, BuddyEvent.more)); // ticket 02: the line
-                          },
-                  ),
+            child: widget.mini ? null : DialogueBar(set: bar),
           ),
           // The card between the world and the bar (D238).
           _ExercisePanel(
