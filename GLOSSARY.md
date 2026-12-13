@@ -32,10 +32,18 @@ _Avoid_: Card panel, exercise panel
 To record one finished set on the **Exercise card**; its button is LOG SET. "Done" and FINISH mean only the end of the whole workout.
 _Avoid_: Done (for a set), complete a set
 
+**Plan**:
+All of the lifter's **Plan days**, shown as the day ladder on the **Home**.
+_Avoid_: Program, schedule, split
+
 **Plan day**:
-One saved day of the lifter's plan, with its moves; it stays for later weeks.
+One saved day of the lifter's plan, with its moves; it stays for later weeks. Changes on its card change it.
 _Avoid_: Template, routine, quest (in speech)
 
 **One-off workout**:
-A workout made from moves picked today, which is not saved as a **Plan day**.
+A workout made from moves picked today (JUST TODAY) or repeated from LAST TIME, which is not a **Plan day** unless the lifter saves it as one.
 _Avoid_: Free workout, custom workout, empty workout
+
+**Forge**:
+To make the lifter's own exercise, on a page inside CHALK. A forged exercise can be edited or melted.
+_Avoid_: Create, custom exercise
