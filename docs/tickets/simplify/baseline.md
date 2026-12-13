@@ -23,6 +23,8 @@ Paths are relative to `lib/`.
 | Distinct English words on screen (no exercise names) | 556 | |
 | i18n keys (en) | 1022, of which 96 are dead | |
 
+Numbers after the Buddy hub build: see section 10.
+
 Counting rule: a screen is a full page or full-screen state with its own controls. A sheet is one bottom-sheet
 content. Tabs and modes of one place are one row. HOME and ACTIVE WORKOUT are one widget, so one row (count 18 if
 you count them as two). Not counted: snackbars, XP bursts, the welcome burst, the coach bubble, the phone's own
@@ -275,3 +277,159 @@ SAVE (body, backup, plan day, forged move), BODY (editor tab, body part), Sweat 
 - No phone run. Not checked: if ADD TO TODAY shows without a scroll at 360 x 780 dp (if not, add 1 gesture).
 - "Dead" means a code search found no use.
 - The counts of rules and terms depend on judgement. Use the same lists to measure the new design.
+
+## 10. Buddy hub delta (main c1f3251)
+
+Source: `git diff a3c6909 c1f3251 -- lib assets/i18n` and D271-D283, D373 in `docs/decisions.md`. Same counting rules
+as sections 1 to 9. Nothing ran on a phone. Paths are relative to `lib/`.
+
+### Headline numbers
+
+| Measure | Before (7fa417a + lifting-buddy) | Now (c1f3251) |
+|---|---|---|
+| Screens + sheets | 17 (10 screens, 7 sheets) | **17** (10 screens, 7 sheets). S7 has 3 states now (see below) |
+| Confirm dialogs (different questions) | 9 | **10** (+ REMOVE SET n?) |
+| Overlays that take a tap | 3 | **2** (WORKOUT COMPLETE card is gone) |
+| Taps to first set, new player | 9 (4 setup + 5) | **9** (4 setup + 5) |
+| Taps to first set, returning, with a plan | 2 (1 if a workout is open) | **2** (1 if a workout is open) |
+| Taps to first set, returning, no plan, with history | 2 (1 if open) | **3** (1 if open) |
+| Taps to first set, returning, no plan, no history | 5 | **5** |
+| Setup steps | 4 | **4** (no change) |
+| Game rules a player could learn | 63 | **71** (judgement) |
+| Button labels | 54, plus 6 tab labels | **58**, plus 6 tab labels |
+| Tags and bursts | 31 | **30** |
+| Game terms | 36 | **38** (judgement) |
+| Distinct English words on screen (no exercise names) | 556 | **564** (about) |
+| i18n keys (en) | 1022, of which 96 are dead | **1065**, of which **97** are dead (about) |
+
+Count rule for S7: HOME, ACTIVE WORKOUT and the new results state are one widget (`WorkoutView`), so one row. Count
+18 if you count HOME and workout as two, 19 if you count the results state as a third.
+
+### Screens, sheets, dialogs, overlays
+
+- S7 has a third state: the results state after FINISH with sets (D281; views/workout.dart:63, `resultId`; set in
+  main.dart:268 and main.dart:519). It is not a new screen. It shows the world lit, the bubble lines, a result card
+  (day, sets, moves, XP) and the bar BACK HOME / SEE SESSION. It stays until BACK HOME, SEE SESSION, phone back
+  (main.dart:722) or another scene.
+- S7 HOME is now a day ladder (D272; views/day_ladder.dart:26): one open card, other days as thin rows. It is not
+  a swipe carousel any more. The workout card has no dots (a "n / m" counter, D277).
+- SEE SESSION opens the profile (S8) on one session (S10) at once (main.dart:285). A new way to S10. S9 is skipped.
+- The lifter no longer opens S8 (D279). Only the level bar does (main.dart:752). Before: level bar or lifter tap.
+- New dialog D10: REMOVE SET n? (views/workout.dart:285, the shared `confirmRemove`). It asks after a hold on a done
+  set row (D278).
+- Gone: O2 WORKOUT COMPLETE card (3 s, tap skips; was main.dart:497). Its title now shows in the sign strip of the
+  results state (views/workout.dart:908), which takes no tap.
+- H4 YOUR PLAN has a new door: PLAN DAY on the NEW WORKOUT bar opens it on an empty or new day (D273;
+  views/plan_sheet.dart:26, 106). H1 ADD EXERCISE has a new door: JUST TODAY (bar and NO PLAN card). The HOME
+  ADD EXERCISE button is gone.
+- H7 is now before the results state, not after a 3 s card (main.dart:514).
+- Line moves in section 2: S7 workout.dart:63. D1 main.dart:497. D2 workout.dart:404. D3 workout.dart:1361
+  (chalk.dart:1141 same). D4 plan_sheet.dart:141. D5 plan_sheet.dart:302. D6 plan_sheet.dart:179. D7 forge.dart:575.
+  D8 main.dart:231. O3 forge.dart:598. H5 plan_sheet.dart:202. H6 set_log.dart:173. Others same.
+
+### Taps from app open to the first logged set
+
+A logged set is one press of LOG SET (was DONE - YOUR TURN). Needs no weight and no reps.
+
+- **New player (9).** NEXT: CLASS, NEXT: STARTING AREA, NEXT: READY?, LET'S GO!!!, JUST TODAY (was ADD EXERCISE;
+  the NO PLAN card, workout.dart:623), ADD TO TODAY, DONE (closes H1), START WORKOUT, LOG SET. Same count.
+  A plan first (MAKE A PLAN, BUILD A PLAN, DONE) then START WORKOUT, LOG SET: same count.
+- **Returning, with a plan (2).** START WORKOUT, LOG SET. Today's day is open (D272). Another day is 1 tap on its
+  row (before: 1 tap or swipe). Open workout: LOG SET (1).
+- **Returning, no plan, with history (3, was 2).** HOME opens on the NO PLAN card and START WORKOUT is off there
+  (workout.dart:568: `onStart` is null with no picked moves). The player taps the LAST TIME row, then START
+  WORKOUT, then LOG SET. D274 says "LAST TIME under it" on purpose. It is 1 tap worse than before. Open workout:
+  LOG SET (1).
+- **Returning, no plan, no history (5).** JUST TODAY, ADD TO TODAY, DONE, START WORKOUT, LOG SET. Same count.
+- **Second set.** 1 tap, as before. O1 LEVEL card still covers the button until a tap or 2.6 s.
+- **End a workout.** FINISH and confirm (2 taps), then H7 (1 tap, sometimes), then the results state. Then 1 more
+  tap (BACK HOME) or phone back to reach HOME. Before: 2 taps, a 3 s card, H7. So 3 taps now (4 with H7), before 2
+  (3 with H7). FINISH with 0 sets goes to HOME at once (D281).
+- Not checked: if JUST TODAY and ADD TO TODAY show at 360 x 780 dp without a scroll (as in section 9).
+
+### Capabilities that moved, were added, or were removed
+
+Moved:
+- Log a set: the big button reads LOG SET (D275; dialogue_bar.dart:81). "Done" now means only closing a sheet.
+- Undo the newest set: UNDO plate under the scene (D280; workout.dart:854), not in the bar.
+- TIP: no button. A tap on the Buddy gives the next TIP and ends the lift animation (D279; workout.dart:341).
+- HISTORY of a move: a tap on the "LAST ... · HISTORY" line in the open set row (set_rows.dart:55; D277). The word
+  HISTORY is also a HOME bar button now, for the day (see added).
+- ONE MORE SET: the "+ ONE MORE SET" row at the end of the ladder (set_rows.dart:304; D277).
+- NEXT MOVE: still in the bar. The bar is one row, NEXT MOVE left and LOG SET right (D276).
+- Start a plan day, or repeat the last session: the day ladder rows and START WORKOUT (workout.dart:568). LAST TIME is
+  a day row, not a button (D273).
+- Pick moves and start a free workout: NEW WORKOUT then JUST TODAY, or JUST TODAY on the NO PLAN card, then START
+  WORKOUT. The picked moves show on the NO PLAN card (free card, "FREE WORKOUT").
+- Open the plan: EDIT PLAN (opens the open day), MAKE A PLAN (NO PLAN card), PLAN DAY (new day). 3 doors, was 2.
+
+Added:
+- Open any day in place on HOME (tap a row; the open card folds the others) (D272).
+- Facts from the Buddy on HOME: next day, move count, time since last, last sets, last top set per move. A tap on the
+  Buddy gives the next fact (D271, D279; buddy.dart:174 `hubFacts`).
+- HISTORY on HOME bar: a bubble line with the count and last date of the open day (D273; buddy.dart:215).
+- NEW WORKOUT on HOME bar: a question (PLAN DAY / JUST TODAY / BACK) (D273; dialogue_bar.dart:59).
+- Results state after FINISH: sets against last time, new best weights, next plan day, XP (D281, D282;
+  buddy.dart:232, coach_bubble.dart `resultLinesFor`). BACK HOME and SEE SESSION.
+- Remove one chosen set: hold a done row, confirm (D278; workout.dart:284, store.dart:1708). Section 5 said this
+  was not in the app.
+- Copy a planned set: tap a ghost row, the dials take its values (D278; workout.dart:324).
+- A bodyweight move shows only the reps slider, unless Weighted or a weight was logged (D373; set_log.dart:39).
+
+Removed:
+- The lifter tap to the profile (D279).
+- The card dots and a tap on a dot to jump (D277). Swipe and NEXT MOVE stay.
+- The O2 card and the NEXT UP and OR tags on HOME (the cards no longer swipe side by side).
+- The HOME ADD EXERCISE button (JUST TODAY replaces it).
+- Not changed: "Tap a critter in the scene" and "Edit a set of today" (still for weighted moves).
+
+### Rules
+
+71 rules (was 63; judgement, same style as section 6).
+
+| Group | Before | Now | What changed |
+|---|---|---|---|
+| Session open and close | 7 | 7 | The 3 s card rule goes. A results state rule comes: it follows FINISH with sets and ends on BACK HOME (D281) |
+| Logging | 8 | 11 | "DONE is the only way" is now LOG SET. New: hold a done row removes it (D278); tap a ghost row copies it (D278); a bodyweight move has only reps (D373) |
+| Plans | 10 | 11 | PLAN DAY adds or opens an empty day, with the 7-day limit (D273) |
+| Coach lines | 6 | 10 | HOME facts only, no remark (D271); a Buddy tap steps the fact (D279); HISTORY line on HOME (D273); results line with a count against last time and a new best weight (D282) |
+| XP, levels, modes, streaks, forge | unchanged | unchanged | `game/rules.dart` and `game/forge.dart` have no diff |
+
+### Words
+
+- Button labels 58 (was 54). Gone: TIP (as a button), DONE - YOUR TURN (now LOG SET), ONE MORE SET (now + ONE MORE
+  SET). New: NEW WORKOUT, PLAN DAY, JUST TODAY, BACK HOME, SEE SESSION (en.json:708-724). HISTORY moves from the
+  workout bar to the HOME bar. BACK is reused in NEW WORKOUT's question. The LAST ... · HISTORY line and
+  the + ONE MORE SET row are taps on rows; counted as the renamed HISTORY and ONE MORE SET.
+- Tags and bursts 30 (was 31). Gone: NEXT UP, OR (en.json keys removed). New: TODAY (pink tag, workout.dart:655).
+  WORKOUT COMPLETE! stays, now the strip title of the results state. Not counted: the card meta lines "n MOVES" and
+  "LAST {date}" (buddy.hub.moves, buddy.hub.last), and "+n XP" in the result card meta.
+- Game terms 38 (was 36). New: log (LOG SET), best (the new best weight line). "tip" now shows only as the Buddy
+  tap label for screen readers and in cue text.
+- Distinct English words about 564 (was 556). New: ago, far, fewer, instead, log, so, than, yesterday. None lost.
+  This is a delta on live en.json values; the baseline method of 556 is not repeatable by code, so +8 is firmer
+  than 564.
+- i18n keys en 1065 (was 1022; +53 added, 10 removed). Dead keys: `recap.line` is newly dead (the O2 card line).
+  With the same code search that gave 96 the count is 97. Same for ro.json (same key lists).
+- Two words for one thing, new: FREE WORKOUT (card title), NO PLAN (tag) and JUST TODAY (button) are the same idea.
+  LOG SET against "+1 SET" and "SET" in the rows. WORKOUT COMPLETE! and SEE SESSION: workout and session again.
+  TODAY (plan pointer tag) against JUST TODAY, ADD TO TODAY, "Today" (the picked list). HISTORY (HOME day line),
+  HISTORY (move line), and past sessions in the profile: three things with one word.
+- One word, two meanings: DONE no longer logs a set. Only closes a sheet. HISTORY gained a second meaning (see above).
+
+### New defects (not fixed here)
+
+1. Returning with no plan: HOME opens on NO PLAN with START WORKOUT off. LAST TIME is under it as a thin row. The
+   dimmed button gives no hint. One more tap than before (workout.dart:568; D274).
+2. Hold on a done row (remove one set) has no visible control or hint. Only the dialog shows after it. Section 5
+   says this could be found only by trying (workout.dart:984).
+3. Stale doc text: the header of `views/workout.dart` (lines 1-26) still says "TAP THE OBJECT = one working set",
+   dots and "+ CHALK". `views/dialogue_bar.dart` and `views/set_rows.dart` headers say DONE and ONE MORE SET. The
+   `SetLadder` comment in set_rows.dart (about line 160) has a literal `\n` in it. `quest_done.dart` header says
+   "after the card". `screenmap/flowchart.md` is older still (defect 6 above).
+4. The bubble text of `buddy.hub.other` hard-codes "START WORKOUT" (en.json:686). A change to that label would
+   leave the text wrong. Same in ro.json.
+5. Defect 1 in section 8 moved to views/forge.dart:1008 (text and fact unchanged). Defect 4 (ONE MORE SET row has no
+   remove control) holds. Defect 5 gains `recap.line`.
+6. Not traced: how XP is taken back when a set in the middle is removed (store.dart:1708). Rule 10 says removed sets
+   take their XP back. Check with a test before the new design relies on it.
