@@ -1208,14 +1208,27 @@ class LogStore extends ChangeNotifier {
     return '$at#$n';
   }
 
-  /// FINISH, yes (D151): the session becomes a past session (first written to
-  /// the past sessions, then the open key goes), and nothing is picked any
-  /// more. True when a session was saved.
-  bool finishWorkout() {
+  /// A workout with no new set for this long is saved by itself (D377).
+  static const autoSaveAfter = Duration(hours: 4);
+
+  /// At app open and on resume (D377, D430): the open workout whose last set
+  /// is [autoSaveAfter] old is saved, ending at that set's time (D427). The
+  /// saved workout, or null when there is nothing to save.
+  Session? autoSave() {
+    final s = _open, last = _open?.lastMarkAt;
+    if (s == null || last == null || _clock().difference(DateTime.parse(last)) < autoSaveAfter) return null;
+    finishWorkout(endedAt: last);
+    return _sessions[s.id];
+  }
+
+  /// SAVE of FINISH (D376), or the auto-save: the session becomes a past one
+  /// (first written to the past sessions, then the open key goes), and nothing
+  /// is picked any more. True when a session was saved.
+  bool finishWorkout({String? endedAt}) {
     final s = _open;
     if (s == null) return false;
     // An exercise with 0 sets (all its sets taken back, D193) is not saved.
-    final done = s.copyWith(endedAt: _now, open: false, exercises: [for (final e in s.exercises) if (e.sets > 0) e]);
+    final done = s.copyWith(endedAt: endedAt ?? _now, open: false, exercises: [for (final e in s.exercises) if (e.sets > 0) e]);
     _sessions[done.id] = done;
     _saveSessions();
     _pickedMoves.clear();
@@ -1224,7 +1237,7 @@ class LogStore extends ChangeNotifier {
     return true;
   }
 
-  /// CANCEL, yes (D151): the open session goes with its sets, so their XP
+  /// DISCARD of FINISH (D376): the open session goes with its sets, so their XP
   /// goes too (and the level follows, it is never saved). The picked moves
   /// stay.
   void cancelWorkout() {
@@ -1263,7 +1276,7 @@ class LogStore extends ChangeNotifier {
   /// worked out from the sets). Other variations of the same move keep
   /// theirs. The carousel goes to the card in its place, else the one
   /// before. When the last card of a workout goes, the session ends like
-  /// CANCEL with no confirm (D151).
+  /// DISCARD with no confirm (D151).
   void removeFromToday(String id) {
     final list = todayIds;
     final i = list.indexOf(id);
@@ -1745,7 +1758,7 @@ class LogStore extends ChangeNotifier {
       final i = l.indexWhere((e) => e.exerciseId == id);
       final e = l[i];
       return l..[i] = e.copyWith(sets: n - 1, log: [for (var j = 0; j < e.log.length && j < n; j++) if (j != k) e.log[j]]);
-    }, order: order);
+    }, mark: false, order: order); // a set taken back is no new set (D377)
   }
 
   /// The exercise of the newest set of the open session (of any move), or

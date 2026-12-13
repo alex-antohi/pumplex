@@ -224,12 +224,13 @@ BuddyLine hubHistory({String? day, required int count, String date = '', int set
 /// sets of every workout [before] it.
 typedef ResultMove = ({String name, bool bodyweight, List<SetLog> log, List<SetLog> before});
 
-/// The lines of the results state after FINISH (D281): the sets done and how
-/// they compare with [lastSets] (null: no last time), one line per new best
-/// weight (D282), then the next plan day [next] (null: no plan). A new best
+/// The result lines of a saved workout (D378): the sets done and how they
+/// compare with [lastSets] (null: no last time), the exercises and the [xp]
+/// (null: none), one line per new best weight (D282), then the next plan day
+/// [next] (null: no plan). A new best
 /// is a top weight above the best before; a bodyweight move, or a move never
 /// done with a weight, has none.
-List<BuddyLine> resultLines({required String day, required int sets, int? lastSets, List<ResultMove> moves = const [], String? next}) {
+List<BuddyLine> resultLines({required String day, required int sets, int? lastSets, List<ResultMove> moves = const [], int? xp, String? next}) {
   double top(List<SetLog> log) => topSet(log)?.kg ?? 0;
   final diff = lastSets == null ? 0 : sets - lastSets;
   return [
@@ -237,6 +238,7 @@ List<BuddyLine> resultLines({required String day, required int sets, int? lastSe
       key: lastSets == null ? 'buddy.result.sets' : (diff > 0 ? 'buddy.result.more' : (diff < 0 ? 'buddy.result.fewer' : 'buddy.result.same')),
       args: {'day': day, 'count': sets, if (diff != 0) 'n': diff.abs()},
     ),
+    if (xp != null) (key: 'buddy.result.meta', args: {'moves': moves.length, 'xp': xp}),
     for (final m in moves)
       if (!m.bodyweight && top(m.before) > 0 && top(m.log) > top(m.before)) (key: 'buddy.result.best', args: {'name': m.name, 'kg': top(m.log)}),
     if (next != null) (key: 'buddy.result.next', args: {'day': next}),

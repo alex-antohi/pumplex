@@ -1,6 +1,6 @@
-// After FINISH (D151): the KEEP CHANGES / SAVE AS A PLAN DAY sheet after the
-// card, and the screen shake. There is no WORKOUT DONE tag (D156): after
-// FINISH, HOME shows. The FINISH and EXIT signs are in
+// FINISH (D376): the SAVE / DISCARD / KEEP GOING question, then on SAVE the
+// KEEP CHANGES / SAVE AS A PLAN DAY sheet and the screen shake. There is no
+// WORKOUT DONE tag (D156) and no results state (D378). The FINISH sign is in
 // lib/views/area_signs.dart (D163).
 
 import 'package:flutter/material.dart';
@@ -12,7 +12,37 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 
-/// After the card: KEEP CHANGES (quest day changed), SAVE AS A PLAN DAY (no
+enum FinishChoice { save, discard }
+
+/// FINISH (D376): SAVE, DISCARD (the [sets] and their XP go) or KEEP GOING
+/// (also a tap outside: null).
+Future<FinishChoice?> askFinish(BuildContext context, {required int sets}) => askDialog<FinishChoice>(
+      context,
+      title: t('questDone.finishTitle'),
+      detail: tn('sets', sets),
+      keyPrefix: 'finish',
+      actions: (context) {
+        final p = Pal.of(context);
+        Widget action(String key, String label, FinishChoice? choice, Color color, {bool small = true}) => BrutalButton(
+              key: ValueKey(key),
+              small: small,
+              color: color,
+              onTap: () => Navigator.pop(context, choice),
+              child: Text(label, textAlign: TextAlign.center),
+            );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            action('finish-save', t('nav.save'), FinishChoice.save, p.lime, small: false),
+            action('finish-discard', t('questDone.discard'), FinishChoice.discard, p.pink),
+            action('finish-keep', t('questDone.keepGoing'), null, p.sky),
+          ],
+        );
+      },
+    );
+
+/// After SAVE: KEEP CHANGES (quest day changed), SAVE AS A PLAN DAY (no
 /// quest), or nothing (today is the plan day as it is).
 Future<void> showQuestDoneSheet(BuildContext context, LogStore store) async {
   final q = store.questToday;

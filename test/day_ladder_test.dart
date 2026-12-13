@@ -113,9 +113,9 @@ void main() {
     expect(_texts(t, 'day-row-d2').take(2), ['DAY 2', 'TODAY']);
     await _tap(t, 'dialogue-done');
     expect(store.questToday?.id, 'd3');
-    // CANCEL: HOME opens on today again.
-    await _tap(t, 'cancel-workout');
-    await _tap(t, 'cancel-confirm');
+    // DISCARD: HOME opens on today again.
+    await _tap(t, 'complete-quest');
+    await _tap(t, 'finish-discard');
     expect(_title(t), 'DAY 2');
     expect(_texts(t, 'day-today'), ['TODAY']);
     expect(t.takeException(), isNull);

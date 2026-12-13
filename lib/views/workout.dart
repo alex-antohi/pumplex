@@ -1,15 +1,16 @@
 // The workout (design demo screen 08), with the owner's
 // rules (docs/decisions.md): HOME and the workout are one state (D374). The
 // open card is a draft until its first LOG SET, which starts the workout; it
-// ends at FINISH or CANCEL. There is NO I WORKED button and NO clock (D7).
+// ends at FINISH (SAVE or DISCARD, D376) or by itself after 4 h with no new
+// set (D377). There is NO I WORKED button and NO clock (D7).
 //
 // You act in the world, you read on the card (D163, D164, D165). Top to
 // bottom:
-// - The sign strip (D163): the EXIT sign (CANCEL) at the left, the FINISH
-//   sign (the day line and FINISH) at the right. The coach bubble (D231)
-//   hangs under it, next to the buddy. Each area has its own sign looks (lib/views/area_signs.dart).
+// - The sign strip (D163): the FINISH sign (the day line and FINISH) at the
+//   right, only in a workout. The coach bubble (D231) hangs under it, next
+//   to the buddy. Each area has its own sign look (lib/views/area_signs.dart).
 //   Before the first set it holds the name of the open day. On a short screen the strip is a
-//   thin band of sky and the signs sit over the top of the scene.
+//   thin band of sky and the sign sits over the top of the scene.
 // - The world: the area scene (design PNG layers, lib/views/area_scene.dart)
 //   with the lifter in it. TAP THE OBJECT = one working set for the
 //   exercise shown below, HOLD IT = take the last set back (D17). The marks
@@ -39,7 +40,7 @@ import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
-import '../game/model.dart' show Session, SessionFrom;
+import '../game/model.dart' show SessionFrom;
 import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
@@ -57,7 +58,6 @@ import 'coach_bubble.dart';
 import 'day_ladder.dart';
 import 'dialogue_bar.dart';
 import 'exercise_edit.dart';
-import 'profile.dart' show sessionXp;
 import 'set_log.dart';
 import 'set_rows.dart';
 import 'workout_layout.dart';
@@ -75,11 +75,10 @@ class WorkoutView extends StatefulWidget {
     this.onNewPlanDay,
     this.resultId,
     this.resultFrom,
-    this.onBackHome,
-    this.onSeeSession,
+    this.onResultSeen,
   });
 
-  /// The FINISH sign in the sign strip (D163; null: no EXIT and no FINISH).
+  /// The FINISH sign in the sign strip (D163, D376; null: none).
   final VoidCallback? onCompleteQuest;
 
   /// MAKE A PLAN on the empty card, with no plan (D174).
@@ -88,13 +87,11 @@ class WorkoutView extends StatefulWidget {
   /// PLAN DAY of + NEW WORKOUT (D388): the PLAN sheet on a new day.
   final VoidCallback? onNewPlanDay;
 
-  /// The workout just finished, whose results show (D281); null: none.
+  /// The workout just saved, whose result lines are in the bubble (D378,
+  /// D430); null: none. [onResultSeen]: a Buddy tap ends them.
   final String? resultId;
   final SessionFrom? resultFrom;
-
-  /// The results' BACK HOME and SEE SESSION.
-  final VoidCallback? onBackHome;
-  final void Function(String id)? onSeeSession;
+  final VoidCallback? onResultSeen;
 
   final Rect stage;
   final LogStore store;
@@ -155,6 +152,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   String? _line, _lineFor;
   BuddyEvent? _lineEvent;
   int _lineRun = 0;
+
+  /// Buddy taps per card: its tips, then HISTORY, round and round.
+  final Map<String, int> _tapStep = {};
 
   /// TIP's next cue per card (D234): it steps round and round.
   final Map<String, int> _tipStep = {};
@@ -322,13 +322,15 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _tell(e, BuddyEvent.more));
   }
 
-  /// A tap on the Buddy (D279): in a workout the next TIP cue of the card's
-  /// pattern (D234), and a lift that plays ends at once (D232); before the
-  /// first set the next fact about the open day. It never logs a set (D229).
+  /// A tap on the Buddy (D279, D379): in a workout the next TIP cue of the
+  /// card's pattern (D234), after the last one its HISTORY, and a lift that
+  /// plays ends at once (D232); before the first set the next fact about the
+  /// open day (it ends the result lines, D430). It never logs a set (D229).
   void _tapBuddy() {
     if (!_store.started) {
-      if (_choosing || widget.resultId != null) return;
+      if (_choosing) return;
       HapticFeedback.selectionClick();
+      if (widget.resultId != null) widget.onResultSeen?.call();
       setState(() => _factStep++);
       return;
     }
@@ -336,7 +338,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return;
     HapticFeedback.selectionClick();
     LifterFx.rest.value++;
-    setState(() => _tell(e, BuddyEvent.tip));
+    final tips = buddyTipKeys(e.exercise.pattern ?? e.card.pattern).length;
+    final step = _tapStep[e.id] = (_tapStep[e.id] ?? -1) + 1;
+    setState(() => _tell(e, step % (tips + 1) == tips ? BuddyEvent.history : BuddyEvent.tip));
   }
 
   /// NEXT (D230): the next card, and the buddy names it.
@@ -375,29 +379,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (_currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
-  }
-
-  /// The EXIT sign, CANCEL (D151, D163): the shared confirm dialog first. Yes: the session goes
-  /// with its sets and their XP, and HOME opens on today (D272).
-  Future<void> _cancel() async {
-    final open = _store.openSession;
-    if (open == null) return;
-    final ok = await confirmRemove(
-      context,
-      title: t('questDone.cancelTitle'),
-      detail: open.totalSets > 0 ? tn('questDone.cancelSets', open.totalSets) : null,
-      yes: t('questDone.cancelYes'),
-      keep: t('today.removeKeep'),
-      keyPrefix: 'cancel',
-    );
-    if (!ok || !mounted) return;
-    HapticFeedback.mediumImpact();
-    _store.cancelWorkout();
-    setState(() {
-      _burst = null;
-      _seenPick = null;
-      _currentKey = null;
-    });
   }
 
   /// The EDIT pencil next to the name (D191): the sheet with the variations, the order and SWAP.
@@ -500,12 +481,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     await _openChalk(context);
   }
 
-  /// The moves of catalog ids [ids], unknown ones dropped.
-  static List<CatalogExercise> _movesOf(List<String> ids) => [
-        for (final id in ids)
-          if (exerciseCatalog.byId[id] case final m?) m,
-      ];
-
   static String _date(String key) => shortDate(parseDateKey(key)).toUpperCase();
 
   /// Row [key] of the days under the card.
@@ -566,17 +541,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: bubble),
         );
 
-  /// The results state's card (D281): the day, the sets, the moves, the XP.
-  Widget _resultCard(Session s) => _ResultCard(
-        title: resultDayLabel(_store, s),
-        meta: [
-          tn('sets', s.totalSets),
-          tn('buddy.hub.moves', s.exercises.length),
-          t('buddy.result.meta', {'xp': sessionXp(_store, s)}),
-        ].join(' · '),
-        moves: _movesOf([for (final e in s.exercises) e.exerciseId]),
-      );
-
   @override
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
@@ -593,17 +557,18 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (pick != _seenPick) {
       _seenPick = pick;
       _currentKey = pick;
+      if (pick == null) _lineFor = null; // the workout is over: its last line goes
     }
     final todayIds = store.todayIds;
     final cards = store.carousel;
     // NOT STARTED (D374): the card is a draft. One card per move, then ADD
     // EXERCISE, as in a workout.
     final started = store.started;
-    // After FINISH (D281): the results of the workout just saved.
+    // The workout just saved (D378): its result lines are in the bubble.
     final resultId = widget.resultId;
     final result = !started && !widget.mini && resultId != null ? store.sessionById(resultId) : null;
     // Before the first set: the name of the day and the other days.
-    final picking = !started && !widget.mini && result == null;
+    final picking = !started && !widget.mini;
     if (started || widget.mini) _resetHub();
     _items = [...cards, _emptyKey];
     _todayCount = todayIds.length;
@@ -630,30 +595,27 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // The coach bubble (D231): a card with a move says its set plan (kept up
     // to date) until DONE, UNDO, NEXT or ONE MORE SET says another line.
     // Before the first set a Buddy tap, + NEW WORKOUT and a card with no
-    // move show a line about the open day instead.
+    // move show a line about the open day instead; after SAVE the result
+    // lines stay until a Buddy tap or a set (D430).
+    final saved = _choosing ? null : result;
     final facts = picking && (_choosing || e == null || _factStep > 0);
     if (e != null && !widget.mini && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
-    if (result != null || facts) {
-      final text = result != null
-          ? resultLinesFor(store, result, from: widget.resultFrom).map(coachText).join('\n')
+    if (saved != null || facts) {
+      final text = saved != null
+          ? resultLinesFor(store, saved, from: widget.resultFrom).map(coachText).join('\n')
           : coachText(_hubLine(e == null ? _factStep : _factStep - 1));
       if (text != _line) _lineRun++;
       _line = text;
       _lineFor = null; // the card says its own line again
     }
-    // EXIT and FINISH: at all times in a started workout, also at 0 sets
-    // and on the ADD EXERCISE card (D151, D163). Not in the minimised tile.
+    // FINISH: at all times in a started workout, also on the ADD EXERCISE
+    // card (D163, D376). Not in the minimised tile.
     final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
       // The bar's buttons (D379, D388): NEXT and LOG SET, before and in a
       // workout; its height goes into the layout.
-      final bar = result != null
-          ? BarSet.results(
-              onHome: widget.onBackHome,
-              onSee: widget.onSeeSession == null ? null : () => widget.onSeeSession!(result.id),
-            )
-          : picking && _choosing
+      final bar = picking && _choosing
               ? BarSet.newWorkout(
                   onPlanDay: widget.onNewPlanDay == null
                       ? null
@@ -674,8 +636,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       // The coach bubble (D231) hangs under the sign strip, next to the
       // buddy's head (off his body), its tail at him. Not in the minimised tile.
       final line = widget.mini || (e == null && started) ? null : _line;
-      // More than one new best: the results' lines take the world's width.
-      final wide = result != null && line != null && '\n'.allMatches(line).length > 2;
+      // Many result lines take the world's width.
+      final wide = saved != null && line != null && '\n'.allMatches(line).length > 2;
       final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage, wide: wide);
       return Stack(
         children: [
@@ -695,12 +657,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           _ExercisePanel(
             maxHeight: max(0.0, frame.front.top - scene.bottom),
             bottom: box.maxHeight - frame.front.top,
-            child: result != null
-                ? Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Align(alignment: Alignment.topCenter, child: _resultCard(result)),
-                  )
-                : LayoutBuilder(builder: (context, part) {
+            child: LayoutBuilder(builder: (context, part) {
                     final card = swipe(
                       key: const ValueKey('exercise-card'),
                       label: t('a11y.exerciseCarousel'),
@@ -798,23 +755,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               top: bubble.top,
               child: IgnorePointer(
                 child: _fitResult(
-                  // The results may have many lines (one per new best): they
+                  // The result lines may be many (one per new best): they
                   // shrink to stay over the card.
-                  result == null ? null : Size(bubble.width, scene.bottom - bubble.top),
-                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: result != null ? 60 : (started ? 3 : 4)),
+                  saved == null ? null : Size(bubble.width, scene.bottom - bubble.top),
+                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: saved != null ? 60 : (started ? 3 : 4)),
                 ),
               ),
             ),
-          // Before the first set the strip names the open day; after FINISH
-          // it says the workout is done.
+          // Before the first set the strip names the open day.
           if (picking) _DayTitle(strip: strip, name: _openDay().name, today: _openDay().today),
-          if (result != null) _DayTitle(strip: strip, name: t('questDone.title'), textKey: const ValueKey('result-title')),
-          if (signs) ...[
-            Positioned(
-              left: 8,
-              top: strip.top + 2,
-              child: ExitSign(key: const ValueKey('cancel-workout'), areaId: area.id, onTap: _cancel),
-            ),
+          if (signs)
             Positioned(
               right: 8,
               top: strip.top + 2,
@@ -826,7 +776,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                 onTap: widget.onCompleteQuest!,
               ),
             ),
-          ],
         ],
       );
     });
@@ -1063,12 +1012,11 @@ class _WorldBackdrop extends StatelessWidget {
 /// The name of the open day (with TODAY on today's, D272), or [name] alone,
 /// in the sign strip.
 class _DayTitle extends StatelessWidget {
-  const _DayTitle({required this.strip, required this.name, this.today = false, this.textKey = const ValueKey('day-title')});
+  const _DayTitle({required this.strip, required this.name, this.today = false});
 
   final Rect strip;
   final String name;
   final bool today;
-  final Key textKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1085,7 +1033,7 @@ class _DayTitle extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(name, key: textKey, style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))])),
+                Text(name, key: const ValueKey('day-title'), style: display(26, Colors.white).copyWith(shadows: const [Shadow(color: kNight, offset: Offset(2, 2))])),
                 if (today) ...[
                   const SizedBox(width: 8),
                   Tag(t('buddy.hub.today'), key: const ValueKey('day-today'), bg: p.pink, fg: p.on, size: 13, angle: -2),
@@ -1319,46 +1267,6 @@ class _TopLine extends StatelessWidget {
           decoration: BoxDecoration(border: Border(top: BorderSide(color: Pal.of(context).ink.withValues(alpha: 0.35)))),
           child: child,
         );
-}
-
-/// The results' card (D281): the day, the sets and XP, all the moves.
-class _ResultCard extends StatelessWidget {
-  const _ResultCard({required this.title, required this.meta, required this.moves});
-
-  final String title, meta;
-  final List<CatalogExercise> moves;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Container(
-      key: const ValueKey('quest-card'),
-      padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
-      decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.inkSoft, width: 2)),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: ShadowTitle(title.toUpperCase(), textKey: const ValueKey('quest-title'), size: 28, shadowColor: p.orange, maxLines: 1),
-            ),
-            Text(meta, style: mono(11, p.inkSoft)),
-            const SizedBox(height: 4),
-            // All the moves (D181), in lines.
-            Wrap(
-              spacing: 10,
-              children: [
-                for (final m in moves) Text('▪ ${displayName(m).toUpperCase()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(11.5, p.ink)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// The card shown under the world (lifting buddy ticket 04, D235): the
