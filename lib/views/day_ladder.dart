@@ -1,7 +1,8 @@
 // The days under the open card (D272, D375): thin rows in a fixed order (the
 // ghost rows' look, ThinRow) and + NEW WORKOUT at the end (D388). A tap opens
-// that day's draft; the rows go after the first set. They scroll when they do
-// not fit.
+// that day's draft; the rows go after the first set. The last line stays put:
+// + NEW WORKOUT, with LAST TIME (else the one-off picks) at its left. The
+// days over it scroll when they do not fit.
 
 import 'dart:math';
 
@@ -9,22 +10,31 @@ import 'package:flutter/material.dart';
 
 import '../i18n.dart';
 import '../pumplex.dart';
+import '../store.dart' show LogStore;
 import 'set_rows.dart' show ThinRow;
 
 /// One day: its row's [name] and [meta] (moves, last date, or EMPTY); [today]
 /// is the plan pointer's day, with the TODAY tag.
 typedef DayRow = ({String id, String name, String? meta, bool today});
 
-/// A day row's height and the gap under each entry.
-const dayRowHeight = 38.0, dayRowGap = 3.0;
+/// A day row's height and the gap under each line.
+const dayRowHeight = 36.0, dayRowGap = 2.0;
 
-/// The least height the card over the rows keeps: its title and the open set.
-const _cardLeast = 148.0;
+/// The height of [lines] lines of rows.
+double _linesHeight(int lines) => lines * (dayRowHeight + dayRowGap) + dayRowGap;
 
-/// The height of [count] rows in a part [room] high: all of them, else what
-/// the card leaves, at least one row.
-double dayRowsHeight(int count, double room) =>
-    min(count * (dayRowHeight + dayRowGap) + dayRowGap, max(dayRowHeight + 2 * dayRowGap, room - _cardLeast));
+/// The row that shares the last line with + NEW WORKOUT: LAST TIME, else the
+/// one-off picks; null: none.
+DayRow? _partner(List<DayRow> rows) =>
+    rows.where((r) => r.id == LogStore.lastKey).firstOrNull ?? rows.where((r) => r.id == LogStore.freeKey).firstOrNull;
+
+/// The height of [rows] (and + NEW WORKOUT when [add]) in a part [room] high
+/// under a card that needs [cardLeast]: every line, else what the card leaves,
+/// at least two lines (one day and the last line).
+double dayRowsHeight(List<DayRow> rows, {required bool add, required double room, required double cardLeast}) {
+  final lines = rows.length + (add && _partner(rows) == null ? 1 : 0);
+  return min(_linesHeight(lines), max(_linesHeight(min(lines, 2)), room - cardLeast));
+}
 
 class DayRows extends StatelessWidget {
   const DayRows({super.key, required this.rows, required this.onOpen, this.onNew});
@@ -36,38 +46,93 @@ class DayRows extends StatelessWidget {
   final VoidCallback? onNew;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(8, dayRowGap, 8, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final r in rows) Padding(padding: const EdgeInsets.only(bottom: dayRowGap), child: _row(context, r)),
-            if (onNew case final add?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: dayRowGap),
-                child: ThinRow(
-                  boxKey: const ValueKey('day-row-new'),
-                  height: dayRowHeight,
-                  onTap: add,
-                  child: _fixed(Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('+ ${t('dialogue.new')}', maxLines: 1, style: display(15, Pal.of(context).ink)),
-                    ),
-                  )),
-                ),
+  Widget build(BuildContext context) {
+    final add = onNew;
+    final partner = add == null ? null : _partner(rows);
+    const pad = EdgeInsets.only(bottom: dayRowGap);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, dayRowGap, 8, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final r in rows)
+                    if (r != partner) Padding(padding: pad, child: _row(context, r)),
+                ],
               ),
-          ],
-        ),
-      );
+            ),
+          ),
+          if (add != null)
+            Padding(
+              padding: pad,
+              child: Row(
+                children: [
+                  if (partner != null) ...[
+                    Expanded(flex: 3, child: _row(context, partner, half: true)),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    flex: 2,
+                    child: ThinRow(
+                      boxKey: const ValueKey('day-row-new'),
+                      height: dayRowHeight,
+                      onTap: add,
+                      child: _fixed(Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('+ ${t('dialogue.new')}', maxLines: 1, style: display(15, Pal.of(context).ink)),
+                          ),
+                        ),
+                      )),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   /// The row's height is fixed: the texts grow to 1.3x, as the set rows.
   static Widget _fixed(Widget child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child);
 
-  Widget _row(BuildContext context, DayRow r) {
+  /// Row [r]; [half]: at part of the width the meta goes under the name.
+  Widget _row(BuildContext context, DayRow r, {bool half = false}) {
     final p = Pal.of(context);
     final meta = r.meta;
+    final name = Text(r.name.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(half ? 13 : 15, p.inkSoft));
+    if (half) {
+      return ThinRow(
+        boxKey: ValueKey('day-row-${r.id}'),
+        height: dayRowHeight,
+        onTap: () => onOpen(r.id),
+        child: _fixed(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  name,
+                  if (meta != null) Text(meta, maxLines: 1, style: mono(11, p.inkSoft)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return ThinRow(
       boxKey: ValueKey('day-row-${r.id}'),
       height: dayRowHeight,
@@ -78,10 +143,7 @@ class DayRows extends StatelessWidget {
           child: Row(
             children: [
               // At most this wide: the meta takes all the rest.
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
-                child: Text(r.name.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(15, p.inkSoft)),
-              ),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: name),
               if (r.today) ...[
                 const SizedBox(width: 8),
                 Tag(t('buddy.hub.today'), bg: p.pink, fg: p.on, size: 10, angle: 0),

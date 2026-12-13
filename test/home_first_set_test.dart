@@ -127,11 +127,11 @@ void main() {
     expect(store.setLogs(id).single.kg, 40);
   });
 
-  testWidgets('no plan, no workouts: an empty card with ADD EXERCISE and MAKE A PLAN, no rows', (t) async {
+  testWidgets('no plan, no workouts: an empty card with ADD EXERCISE and BUILD A PLAN, no rows', (t) async {
     final store = await open(t, plan: false);
     expect(_text(t, 'day-title'), 'NO PLAN');
     expect(_k('today-open-chalk'), findsOneWidget);
-    expect(_k('quest-make-plan'), findsOneWidget);
+    expect(_k('today-build-plan'), findsOneWidget);
     expect(_k('day-row-new'), findsNothing);
     expect(store.started, isFalse);
   });

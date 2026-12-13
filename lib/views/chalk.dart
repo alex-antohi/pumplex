@@ -8,7 +8,7 @@
 // and no visual map.
 //
 // CHALK opens fresh each time (D143). Only a swap (the swap icon of the EDIT
-// sheet) or the FORGE card's BACK open it with words: then the results view
+// sheet) opens it with words: then the results view
 // shows, the LOADOUT bar (the picked words, each with x to drop it) and the
 // results as loot cards, one per move. A card has the move's name, every
 // variation of the move as a chip and one button: ADD TO TODAY adds the
@@ -115,15 +115,16 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final index = ChalkIndex.of(exerciseCatalog);
         final line = store.chalk;
         // The grouped rows are the screen (D171, D179). Words come only from
-        // a swap or the FORGE card's BACK: then their results show.
+        // a swap: then their results show.
         final showRows = line.isEmpty;
         final cards = store.chalkCards(line); // my gear first (D89)
-        // The FORGE card, from the picked words (CHALK closes first).
-        void forge() {
-          final pick = _ChalkScope.pickOf(context);
-          final nav = Navigator.of(context)..pop();
-          showForge(nav, store, line, onPick: pick?.add, onBackToChalk: () => showChalkSheet(nav.context, store, pick: pick, words: line),
-              onFreshChalk: () => showChalkSheet(nav.context, store, pick: pick, words: const {}));
+        // The FORGE page, from the picked words, over CHALK (D425). Back from
+        // it shows this list again. After a forge CHALK closes too (D385).
+        Future<void> forge() async {
+          final nav = Navigator.of(context);
+          final chalk = ModalRoute.of(context);
+          final forged = await showForge(nav, store, line, onPick: _ChalkScope.pickOf(context)?.add);
+          if (forged && (chalk?.isCurrent ?? false)) nav.pop();
         }
 
         final animate = !MediaQuery.disableAnimationsOf(context);
@@ -353,7 +354,7 @@ class BodyTags extends StatelessWidget {
 /// pegboard (D87). The order is fixed (D201: the class tools first, then the
 /// rest); the lit tools (D89: class gear and my gear) are only drawn lit.
 /// A long-press on a tool adds it to my gear or removes it. Public, so that
-/// the plan sheet can host it (GEAR). With [onPick] null a tap does the same
+/// BUILD A PLAN can host it (D389). With [onPick] null a tap does the same
 /// as the long-press (it lights or puts out the tool: "my gear").
 class GearRack extends StatelessWidget {
   const GearRack({super.key, required this.store, this.line = const {}, this.off = _never, this.onPick});
@@ -374,9 +375,11 @@ class GearRack extends StatelessWidget {
       children: [
         Row(
           children: [
-            Shout(t('chalk.gearRack'), size: 13, color: p.ink),
+            // Shrinks at a large text size.
+            Flexible(flex: 3, child: FittedBox(fit: BoxFit.scaleDown, child: Shout(t('chalk.gearRack'), size: 13, color: p.ink))),
             const SizedBox(width: 8),
             Expanded(
+              flex: 2,
               child: Text(t('chalk.tapTool'),
                   textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(9.5, p.inkQuiet)),
             ),

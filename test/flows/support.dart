@@ -184,14 +184,6 @@ Future<void> logSet(WidgetTester t) => tapKey(t, 'dialogue-done');
 Future<void> finishAndSave(WidgetTester t) async {
   await tapKey(t, 'complete-quest');
   await tapKey(t, 'finish-save');
-  await _noLeftoverSheet(t);
-}
-
-/// Before ticket 04 a KEEP CHANGES / SAVE AS A PLAN DAY? sheet can follow
-/// SAVE; NOPE closes it. After ticket 04 there is none (its own test says so).
-Future<void> _noLeftoverSheet(WidgetTester t) async {
-  final nope = find.text('NOPE');
-  if (nope.evaluate().isNotEmpty) await tapOn(t, nope);
 }
 
 /// FINISH and DISCARD.

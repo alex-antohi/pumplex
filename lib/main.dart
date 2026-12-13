@@ -22,7 +22,6 @@ import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
-import 'views/plan_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
 import 'views/head_editor.dart';
@@ -519,8 +518,6 @@ class _GameShellState extends State<GameShell> {
               onAdd: _addSet,
               onRemove: _removeSet,
               onCompleteQuest: _completeQuest,
-              onMakePlan: () => editPlan(context, _store),
-              onNewPlanDay: () => editPlan(context, _store, newDay: true),
               resultId: _resultId,
               onResultSeen: () => setState(() => _resultId = null),
             ),
@@ -694,7 +691,10 @@ class _TopBar extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const MegaText('PUMPLEX', size: 30),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: left),
+                    child: const FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
+                  ),
                   if (title != null)
                     Expanded(
                       child: LayoutBuilder(
@@ -830,28 +830,61 @@ class _TopLevel extends StatelessWidget {
       onTap: onTap,
       // 44 dp tall when the bar gives room (centre-hole bar); 18 dp when the
       // bar's tight box says so.
-      child: SizedBox(height: 44, child: Row(
-        children: [
-          Text(t('level.short', {'n': l.level}), style: display(16, p.accentText(p.pink))),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              height: 12,
-              decoration: BoxDecoration(color: kNight, border: Border.all(color: p.ink, width: 2)),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: (l.into / l.need).clamp(0.0, 1.0),
-                child: Container(color: p.lime),
+      child: SizedBox(height: 44, child: LayoutBuilder(builder: (context, box) {
+        final level = Text(t('level.short', {'n': l.level}), style: display(16, p.accentText(p.pink)));
+        final points = Text('${l.into}/${l.need} XP', style: mono(11, p.ink));
+        final arrow = PxIcon('next', size: 12, color: p.ink);
+        final bar = Container(
+          key: const ValueKey('level-bar'),
+          height: 12,
+          decoration: BoxDecoration(color: kNight, border: Border.all(color: p.ink, width: 2)),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: (l.into / l.need).clamp(0.0, 1.0),
+            child: Container(color: p.lime),
+          ),
+        );
+        double widthOf(Text text) => (TextPainter(
+              text: TextSpan(text: text.data, style: text.style),
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout())
+                .width;
+        // One line: the level, the bar (at least 20 dp), the XP and the arrow.
+        if (widthOf(level) + widthOf(points) + 20 + 36 <= box.maxWidth) {
+          return Row(children: [
+            level,
+            const SizedBox(width: 8),
+            Expanded(child: bar),
+            const SizedBox(width: 8),
+            points,
+            const SizedBox(width: 4),
+            arrow,
+            const SizedBox(width: 4),
+          ]);
+        }
+        // Big text beside a camera hole: the bar goes under the texts.
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(children: [
+                  level,
+                  const SizedBox(width: 8),
+                  points,
+                  const SizedBox(width: 4),
+                  arrow,
+                ]),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text('${l.into}/${l.need} XP', style: mono(11, p.ink)),
-          const SizedBox(width: 4),
-          PxIcon('next', size: 12, color: p.ink),
-          const SizedBox(width: 4),
-        ],
-      )),
+            const SizedBox(height: 2),
+            Padding(padding: const EdgeInsets.only(right: 4), child: bar),
+          ],
+        );
+      })),
     ));
   }
 }

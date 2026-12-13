@@ -22,7 +22,7 @@ Future<Phone> onForge(WidgetTester t, {Set<String> words = const {'tool.dumbbell
 /// Picks a word for the empty MOVE slot, so FORGE IT is on.
 Future<void> pickMove(WidgetTester t) async {
   await tapKey(t, 'forge-slot-move');
-  await tapOn(t, kPrefix('move.').first);
+  await tapOn(t, kPrefix('forge-move.').first);
 }
 
 Future<void> forgeIt(WidgetTester t) async {
@@ -59,7 +59,7 @@ void main() {
     await onForge(t);
   });
 
-  skippedTest('FORGE IT plays the anvil reveal, then the sheet closes with the new exercise on the card (D385)',
+  testWidgets('FORGE IT plays the anvil reveal, then the sheet closes with the new exercise on the card (D385)',
       (t) async {
     final p = await onForge(t);
     await forgeIt(t);
@@ -73,9 +73,9 @@ void main() {
     final id = p.store.forged.single.id;
     expect(p.store.todayIds, [id], reason: 'added one time only');
     expect(cardName(t), nameOf(id));
-  }, skip: 'until ticket 08');
+  });
 
-  skippedTest('a tap during the reveal skips it (D385)', (t) async {
+  testWidgets('a tap during the reveal skips it (D385)', (t) async {
     final p = await onForge(t);
     await forgeIt(t);
     await t.tap(k('forge-reveal'));
@@ -86,9 +86,9 @@ void main() {
     expect(k('chalk-sheet'), findsNothing);
     expect(p.store.forged.length, 1);
     expect(p.store.todayIds.length, 1);
-  }, skip: 'until ticket 08');
+  });
 
-  skippedTest('phone back goes FORGE page, CHALK list, closed (D425)', (t) async {
+  testWidgets('phone back goes FORGE page, CHALK list, closed (D425)', (t) async {
     await onForge(t);
     await phoneBack(t);
     expect(k('forge-sheet'), findsNothing);
@@ -96,16 +96,33 @@ void main() {
     await phoneBack(t);
     expect(k('chalk-sheet'), findsNothing);
     expect(k('today-empty-card'), findsOneWidget);
-  }, skip: 'until ticket 08');
+  });
 
-  skippedTest('phone back during the reveal skips it and does not forge twice (D384, D385)', (t) async {
+  testWidgets('phone back during the reveal skips it and does not forge twice (D384, D385)', (t) async {
     final p = await onForge(t);
     await forgeIt(t);
     await phoneBack(t);
     await frames(t, 20);
+    expect(k('forge-reveal'), findsNothing);
+    expect(k('forge-sheet'), findsNothing);
+    expect(k('chalk-sheet'), findsNothing);
     expect(p.store.forged.length, 1);
     expect(p.store.todayIds.length, 1);
-  }, skip: 'until ticket 08');
+  });
+
+  testWidgets('FORGE IT during a SWAP takes the swapped exercise\'s place (D384)', (t) async {
+    final p = await phone(t, plan: threeDays());
+    await p.open();
+    await tapKey(t, 'today-edit');
+    await tapKey(t, 'edit-swap');
+    await tapKey(t, 'chalk-forge-it');
+    if (k('forge-it').evaluate().isNotEmpty) await t.ensureVisible(k('forge-it'));
+    await t.tap(k('forge-it'));
+    await frames(t, 4);
+    await phoneBack(t);
+    await frames(t, 20);
+    expect(p.store.todayIds, [p.store.forged.single.id, bench]);
+  });
 
   testWidgets('a forged exercise is edited from its EDIT sheet (D392)', (t) async {
     final (p, id) = await forgedInPlan(t);
@@ -116,15 +133,15 @@ void main() {
     expect(p.store.forgedById(id), isNotNull);
   });
 
-  skippedTest('the MELT question counts the sets and the plan days (D392)', (t) async {
+  testWidgets('the MELT question counts the sets and the plan days (D392)', (t) async {
     await forgedInPlan(t);
     await editForged(t);
     await tapKey(t, 'forge-melt');
     expect(find.textContaining('2 SETS'), findsOneWidget);
     expect(find.textContaining('2 PLAN DAYS'), findsOneWidget);
-  }, skip: 'until ticket 08');
+  });
 
-  skippedTest('MELT takes the sets, their XP and the exercise out of every plan day (D392)', (t) async {
+  testWidgets('MELT takes the sets, their XP and the exercise out of every plan day (D392)', (t) async {
     final (p, id) = await forgedInPlan(t);
     await editForged(t);
     await tapKey(t, 'forge-melt');
@@ -136,7 +153,7 @@ void main() {
       expect(d.exercises, isNot(contains(id)), reason: d.id);
     }
     expect(exerciseCatalog.byId.containsKey(id), isFalse);
-  }, skip: 'until ticket 08');
+  });
 
   testWidgets('KEEP at the MELT question keeps everything', (t) async {
     final (p, id) = await forgedInPlan(t);

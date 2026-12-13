@@ -17,7 +17,6 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/plan_sheet.dart' show forgetPlanOpenDay;
 
 import 'fixtures/started.dart';
 
@@ -67,7 +66,6 @@ void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() {
     I18n.instance.useJson(langFiles);
-    forgetPlanOpenDay();
   });
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
@@ -205,16 +203,15 @@ void main() {
     expect(_line(t), first);
   });
 
-  testWidgets('PLAN DAY opens the PLAN sheet with a new open day; closed with no change, nothing is saved', (t) async {
+  testWidgets('PLAN DAY adds an empty day, opens it and opens CHALK (D388)', (t) async {
     final store = await open(t);
     await _tap(t, 'day-row-new');
     await _tap(t, 'dialogue-plan-day');
-    expect(_k('plan-sheet'), findsOneWidget);
-    expect(_k('plan-day-3'), findsOneWidget, reason: 'a fourth, new day');
-    await t.tapAt(const Offset(180, 10)); // outside the sheet
-    await _frames(t);
-    expect(_k('plan-sheet'), findsNothing);
-    expect(store.plan!.days.length, 3);
+    expect(_k('chalk-sheet'), findsOneWidget);
+    expect(store.plan!.days.length, 4);
+    expect(store.cardKey, store.plan!.days.last.id);
+    await _tap(t, 'chalk-back-today');
+    expect(store.plan!.days.last.exercises, isEmpty);
     expect(_k('dialogue-done'), findsOneWidget, reason: 'the workout bar is back');
   });
 
@@ -236,21 +233,21 @@ void main() {
     expect(store.plan!.days.length, 3);
   });
 
-  testWidgets('no plan: the no-plan line; LOG SET off until a move is picked; MAKE A PLAN opens the sheet', (t) async {
+  testWidgets('no plan: the no-plan line; LOG SET off until a move is picked; BUILD A PLAN builds (D389)', (t) async {
     final store = await open(t, plan: false);
-    expect(_line(t), 'No plan yet. Make one, or pick exercises for today.');
+    expect(_line(t), 'No plan yet. Build one, or pick exercises for today.');
     expect(_on(t, 'dialogue-done'), isFalse);
     await t.tap(_k('dialogue-done'), warnIfMissed: false);
     await _frames(t);
     expect(store.started, isFalse);
-    await _tap(t, 'quest-make-plan');
-    expect(_k('plan-sheet'), findsOneWidget);
-    await t.tapAt(const Offset(180, 10)); // outside the sheet
-    await _frames(t);
     store.addToToday(exerciseCatalog.all.first.id);
     await _frames(t);
     expect(_on(t, 'dialogue-done'), isTrue);
     expect(await _fact(t), 'Picked for today: 1 exercise.');
+    await _tap(t, 'dialogue-next'); // the ADD EXERCISE card
+    await _tap(t, 'today-build-plan');
+    expect(store.plan, isNotNull);
+    expect(_on(t, 'dialogue-done'), isTrue);
   });
 
   testWidgets('360 x 780 dp, text scale 1.6, Romanian: the bar fits and no line of the bubble is cut', (t) async {

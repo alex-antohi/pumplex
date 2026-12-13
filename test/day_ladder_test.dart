@@ -143,10 +143,10 @@ void main() {
     expect(store.openSession?.from?.kind, 'picked');
   });
 
-  testWidgets('no plan, no workouts: the NO PLAN card with MAKE A PLAN and ADD EXERCISE, no rows', (t) async {
+  testWidgets('no plan, no workouts: the NO PLAN card with BUILD A PLAN and ADD EXERCISE, no rows', (t) async {
     await open(t, plan: false);
     expect(_title(t), 'NO PLAN');
-    expect(find.descendant(of: _k('quest-make-plan'), matching: find.text('MAKE A PLAN')), findsOneWidget);
+    expect(find.descendant(of: _k('today-build-plan'), matching: find.text('BUILD A PLAN')), findsOneWidget);
     expect(_k('today-open-chalk'), findsOneWidget);
     expect(_k('day-row-last'), findsNothing);
     expect(_k('day-row-new'), findsNothing);

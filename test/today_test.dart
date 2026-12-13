@@ -499,7 +499,7 @@ void main() {
     final store = await openApp(t);
     // No plan, no workouts: the empty one-off card (D375).
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-build-plan')), findsOneWidget);
     await _swipeTo(t, 'today-open-chalk', back: true);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${_cards(store).first.key}')), findsNothing);
