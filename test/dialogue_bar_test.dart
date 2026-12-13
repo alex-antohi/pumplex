@@ -14,8 +14,11 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
+import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_life.dart' show LifterFx;
+import 'package:gym_app/views/dialogue_bar.dart';
+import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
 
 const _profile = Profile(
@@ -258,5 +261,67 @@ void main() {
     expect(line(), 'No history for this move yet.');
     expect(store.setsToday(ids.first), 0); // HISTORY logs nothing
     expect(t.takeException(), isNull);
+  });
+
+  // The bar takes its buttons from a set (buddy hub ticket 01, D273, D276).
+  Future<Rect> pumpBar(WidgetTester t, BarSet set) async {
+    await t.pumpWidget(MaterialApp(
+      theme: pumplexTheme(Brightness.dark),
+      home: Align(alignment: Alignment.topLeft, child: SizedBox(width: 360, child: DialogueBar(key: const ValueKey('bar'), set: set))),
+    ));
+    return t.getRect(_k('bar'));
+  }
+
+  testWidgets('a two-row set: the small buttons over the big one, as high as the set says', (t) async {
+    final taps = <String>[];
+    final set = BarSet(
+      small: [BarButton(key: 'a', label: 'NEW', onTap: () => taps.add('a')), const BarButton(key: 'b', label: 'PLAN')],
+      big: BarButton(key: 'big', label: 'START', onTap: () => taps.add('big')),
+    );
+    final bar = await pumpBar(t, set);
+    expect(set.height, 117);
+    expect(bar.height, 114); // the stage front draws the 3 dp edge
+    expect(t.getRect(_k('a')).bottom, lessThan(t.getRect(_k('big')).top));
+    expect(t.getRect(_k('big')).width, 360);
+    await t.tap(_k('a'));
+    await t.tap(_k('b'), warnIfMissed: false); // no action: off
+    await t.tap(_k('big'));
+    expect(taps, ['a', 'big']);
+  });
+
+  testWidgets('a one-row set: the small button, then the big one wider at the right; 63 dp', (t) async {
+    final set = BarSet(
+      oneRow: true,
+      small: [BarButton(key: 'next', label: 'NEXT MOVE', onTap: () {})],
+      big: BarButton(key: 'log', label: 'LOG SET', onTap: () {}),
+    );
+    final bar = await pumpBar(t, set);
+    expect(set.height, 63);
+    expect(bar.height, 60);
+    final next = t.getRect(_k('next')), log = t.getRect(_k('log'));
+    expect(log.center.dy, next.center.dy);
+    expect(log.left, greaterThan(next.right));
+    expect(log.width, greaterThan(next.width * 1.5));
+    expect(log.right, 360);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a set with no big button is one row of small ones', (t) async {
+    final set = BarSet(small: [BarButton(key: 'a', label: 'BACK HOME', onTap: () {}), BarButton(key: 'b', label: 'SEE SESSION', onTap: () {})]);
+    final bar = await pumpBar(t, set);
+    expect(set.height, 59);
+    expect(bar.height, 56);
+    expect(t.getRect(_k('a')).center.dy, t.getRect(_k('b')).center.dy);
+  });
+
+  test('the layout gives the scene and the exercise part what a shorter bar frees', () {
+    const view = Size(360, 660);
+    final two = workoutFrame(view), one = workoutFrame(view, 0, 63);
+    expect(two.front.height, 117);
+    expect(one.front, const Rect.fromLTWH(0, 597, 360, 63));
+    expect(one.front.top - one.scene.bottom, greaterThan(two.front.top - two.scene.bottom));
+    // The sign strip fits from 685 dp with two rows, from 631 dp with one.
+    expect((two.signsOnScene, one.signsOnScene), (true, false));
+    expect(one.scene.top, signStripHeight);
   });
 }
