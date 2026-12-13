@@ -1,7 +1,8 @@
-// The FORGE sheet, FORJA in Romanian (D72, D83; the MINIMAL take of
-// docs/moodboard/forge/01-forge-remodel.html). It is a pop-up sheet like
-// CHALK, not a page. CHALK's FORGE IT opens it (or NO SUCH MOVE. FORGE IT?).
-// So a forge is 2 taps: FORGE IT there, FORGE IT here.
+// The FORGE page, FORJA in Romanian (D72, D83; the MINIMAL take of
+// docs/moodboard/forge/01-forge-remodel.html). It is its own route with the
+// look of a CHALK page (D384, D425): CHALK's FORGE IT opens it over CHALK,
+// and BACK returns to the list. So a forge is 2 taps: FORGE IT there, FORGE
+// IT here.
 //
 // The card shows the name from the words (or the nickname, big, with the
 // words' name small under it). It has 3 word slots: MOVE, TOOL, PATTERN. A
@@ -16,16 +17,15 @@
 //
 // BACK and FORGE IT sit in a bar at the bottom, over the keyboard. FORGE IT
 // needs a move (a MOVE word or a typed one). Until then it is off, the MOVE
-// slot is pink and PICK A MOVE sits under it. The forged move goes into
-// Today and is selected (D79, D82). Then the ANVIL reveal plays over the
-// sheet: the words drop onto an anvil, a hammer strikes, and the move shows
-// as a NEW ITEM! loot card. FORGE ANOTHER goes back to CHALK and keeps the
-// words. A tap on the loot card closes the sheet and clears the CHALK
-// words. The hint says ADDED TO TODAY.
+// slot is pink and a line under the button says so. The forged exercise goes
+// on the card (or to the plan day) once. Then the ANVIL reveal plays over the
+// page: the words drop onto an anvil, a hammer strikes, and the exercise shows
+// as a NEW ITEM! loot card. When the card closes (3 s, a tap, or the phone's
+// back), FORGE and CHALK close too (D385).
 //
-// Edit mode (D78): a long-press on a forged card's title in Today opens the
-// same sheet, filled in. The bar reads SAVE, plus MELT (delete; a dialog
-// asks first when the move has sets).
+// Edit mode (D78): the name in the EDIT sheet of a forged exercise opens the
+// same page, filled in. The bar reads SAVE, plus MELT (delete; a dialog asks
+// first and counts the sets and the plan days that use it, D392).
 
 import 'dart:async';
 import 'dart:math';
@@ -43,16 +43,19 @@ import '../store.dart';
 import 'chalk.dart';
 import 'workout_layout.dart' show chipGap, chipHeaderGap, chipLineGap;
 
-/// Opens the FORGE sheet over the app, starting from the chalk [words].
-/// [onBackToChalk] reopens CHALK (the BACK TO CHALK button); [onFreshChalk]
-/// opens it with nothing picked (after the NEW ITEM! card, D154).
-/// [onPick] set (CHALK for a plan day): the forged move goes to it, not to Today.
-Future<void> showForge(NavigatorState nav, LogStore store, Set<String> words,
-        {VoidCallback? onBackToChalk, VoidCallback? onFreshChalk, ValueChanged<String>? onPick}) =>
-    showBrutalSheet(
-        nav.context,
-        (_) => ForgeScreen(
-            store: store, words: words, onBackToChalk: onBackToChalk, onFreshChalk: onFreshChalk, onPick: onPick));
+/// Opens the FORGE page over CHALK, starting from the chalk [words].
+/// [onPick] set (CHALK for a plan day): the forged move goes to it, not to
+/// Today. Returns whether an exercise was forged, however the page closed:
+/// CHALK then closes too (D385).
+Future<bool> showForge(NavigatorState nav, LogStore store, Set<String> words, {ValueChanged<String>? onPick}) async {
+  var forged = false;
+  // No second scrim: it reads as a page of CHALK, not a sheet over it (D425).
+  await showBrutalSheet(
+      nav.context,
+      (_) => ForgeScreen(store: store, words: words, onPick: onPick, onForged: () => forged = true),
+      barrierColor: Colors.transparent);
+  return forged;
+}
 
 /// Opens the FORGE sheet in edit mode for forged move [move] (D78).
 Future<void> showForgeEdit(NavigatorState nav, LogStore store, ForgedMove move) =>
@@ -72,20 +75,18 @@ const kRevealStay = Duration(seconds: 3);
 String _partOf(String muscle) => (bodyParts.where((b) => b.muscles.contains(muscle)).firstOrNull ?? bodyParts.first).id;
 
 class ForgeScreen extends StatefulWidget {
-  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onBackToChalk, this.onFreshChalk, this.onPick});
+  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onPick, this.onForged});
 
   final LogStore store;
   final Set<String> words;
 
   /// The forged move edited (D78); null: a new forge.
   final ForgedMove? edit;
-  final VoidCallback? onBackToChalk;
-
-  /// Opens CHALK with nothing picked (the NEW ITEM! card closed, D154).
-  final VoidCallback? onFreshChalk;
-
   /// Gets the new move's id in place of Today (CHALK for a plan day).
   final ValueChanged<String>? onPick;
+
+  /// FORGE IT saved a new exercise.
+  final VoidCallback? onForged;
 
   @override
   State<ForgeScreen> createState() => _ForgeScreenState();
@@ -194,6 +195,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
     // nothing. Every new forge gets the ANVIL reveal (D83).
     final move = widget.store.forge(_wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move'], toToday: widget.onPick == null);
     widget.onPick?.call(move.id);
+    widget.onForged?.call();
     setState(() {
       _typing = null;
       _open = null;
@@ -201,21 +203,9 @@ class _ForgeScreenState extends State<ForgeScreen> {
     });
   }
 
-  /// The NEW ITEM! card closed (3 s, or a tap): the first CHALK screen shows,
-  /// with nothing picked (D154). The move is in Today or in the day already.
-  void _afterReveal() {
-    if (_closing || !mounted) return;
-    final nav = Navigator.of(context);
-    _close();
-    if (widget.onFreshChalk != null) {
-      widget.onFreshChalk!();
-    } else {
-      showChalkSheet(nav.context, widget.store, words: const {});
-    }
-  }
-
   void _close() {
-    if (_closing || !mounted) return;
+    // Not the top route: a swipe down is closing the page already.
+    if (_closing || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
     _closing = true;
     Navigator.of(context).pop();
   }
@@ -223,7 +213,8 @@ class _ForgeScreenState extends State<ForgeScreen> {
   Future<void> _melt() async {
     final id = widget.edit!.id;
     final sets = widget.store.allSets(id);
-    if (!await _confirmMelt(context, sets)) return;
+    final days = widget.store.plan?.days.where((d) => d.exercises?.contains(id) ?? false).length ?? 0;
+    if (!await _confirmMelt(context, sets, days)) return;
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     widget.store.meltForged(id);
@@ -240,7 +231,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
         look: I18n.instance.lookup);
     final nick = _nick.trim();
     final typedAny = [for (final r in forgeSlots) _typedOf(r)].any((s) => s.isNotEmpty);
-    return SizedBox(
+    final page = SizedBox(
       key: const ValueKey('forge-sheet'),
       height: MediaQuery.sizeOf(context).height * kChalkSheetFraction,
       child: SafeArea(
@@ -250,39 +241,16 @@ class _ForgeScreenState extends State<ForgeScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // The title, as CHALK's (D425).
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 20, 6),
+                  child: Shout(t('forge.title'), size: 22, color: p.ink),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
                     key: const ValueKey('forge-scroll'),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 24, 12),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 24, 12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                // The title and BACK TO CHALK.
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Shout(t('forge.title'), size: 18, color: p.ink),
-                      const SizedBox(width: 12),
-                      // Shrinks to fit ("ÎNAPOI LA CRETĂ" is long).
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: widget.onBackToChalk == null
-                              ? null
-                              : BrutalButton(
-                                  key: const ValueKey('forge-back-chalk'),
-                                  small: true,
-                                  color: p.sky,
-                                  onTap: () {
-                                    _close();
-                                    widget.onBackToChalk!();
-                                  },
-                                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('forge.backToChalk'))),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                     Brutal(
                       key: const ValueKey('forge-card'),
                       shadow: p.orange,
@@ -360,7 +328,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                   back: Row(
                     spacing: 10,
                     children: [
-                      if (_editing) BrutalButton(
+                      BrutalButton(
                         key: const ValueKey('forge-back'),
                         small: true,
                         color: p.sky,
@@ -408,10 +376,18 @@ class _ForgeScreenState extends State<ForgeScreen> {
             // The ANVIL reveal: over the sheet, on top of the card; it takes
             // every tap (D83).
             if (_reveal != null)
-              Positioned.fill(child: ForgeReveal(move: _reveal!, toDay: widget.onPick != null, onClose: _afterReveal)),
+              Positioned.fill(child: ForgeReveal(move: _reveal!, onClose: _close)),
           ],
         ),
       ),
+    );
+    // During the reveal the phone's back skips it: the page closes (D385).
+    return PopScope(
+      canPop: _reveal == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _close();
+      },
+      child: page,
     );
   }
 
@@ -446,8 +422,11 @@ class _ForgeScreenState extends State<ForgeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(chalkRowLabel(row).toUpperCase(),
-                            maxLines: 1, style: mono(8, filled ? p.on.withValues(alpha: 0.7) : p.chalkFaint)),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(chalkRowLabel(row).toUpperCase(),
+                              maxLines: 1, style: mono(8, filled ? p.on.withValues(alpha: 0.7) : p.chalkFaint)),
+                        ),
                         // Smaller when long or with large system fonts.
                         Flexible(
                           child: FittedBox(
@@ -571,11 +550,14 @@ class _ForgeScreenState extends State<ForgeScreen> {
   }
 }
 
-/// Asks before a forged move with [sets] sets melts (D78). True: melt.
-Future<bool> _confirmMelt(BuildContext context, int sets) => confirmRemove(
+/// Asks before a forged exercise melts (D78): it counts its [sets] sets and
+/// the plan [days] that use it (D392). True: melt.
+Future<bool> _confirmMelt(BuildContext context, int sets, int days) => confirmRemove(
       context,
       title: t('forge.meltTitle'),
-      detail: sets > 0 ? tn('forge.meltSets', sets) : null,
+      detail: sets + days == 0
+          ? null
+          : [if (sets > 0) tn('forge.meltSets', sets), if (days > 0) tn('forge.meltDays', days)].join('\n'),
       yes: t('forge.melt'),
       keep: t('forge.meltKeep'),
       keyPrefix: 'forge-melt',
@@ -593,14 +575,13 @@ const _hammerHead = Color(0xFFC9B8E8), _wood = Color(0xFFA6643C), _outline = Col
 /// (RARE for a typed word, COMMON for a chalk mix). It has no button: the
 /// card closes by itself [kRevealStay] after it is fully in, or at a tap on
 /// it ([onClose], D154). A tap while it plays skips to the loot card and does
-/// nothing else. [toDay]: the move went to a plan day (the hint says so). With reduced motion,
-/// the loot card shows at once, with no rays.
+/// nothing else. With reduced motion, the loot card shows at once, with no
+/// rays.
 class ForgeReveal extends StatefulWidget {
-  const ForgeReveal({super.key, required this.move, required this.onClose, this.toDay = false});
+  const ForgeReveal({super.key, required this.move, required this.onClose});
 
   final ForgedMove move;
   final VoidCallback onClose;
-  final bool toDay;
 
   @override
   State<ForgeReveal> createState() => _ForgeRevealState();
@@ -703,7 +684,8 @@ class _ForgeRevealState extends State<ForgeReveal> with SingleTickerProviderStat
                       ],
                     ),
                   ),
-                  Text(t(done ? (widget.toDay ? 'forge.revealHintDay' : 'forge.revealHint') : 'forge.revealSkip'),
+                  // Empty on the loot card: the line keeps its height.
+                  Text(done ? '' : t('forge.revealSkip'),
                       textAlign: TextAlign.center, style: mono(11, Pal.chalkWhite.withValues(alpha: 0.7))),
                   const SizedBox(height: 16),
                 ],

@@ -128,7 +128,7 @@ void main() {
     for (final s in ['NEW MOVE', 'WORDS · TAP TO CHANGE', 'FROM CHALK', 'GUESSED']) {
       expect(find.text(s), findsNothing, reason: s);
     }
-    for (final (row, label) in [('move', '+ TYPE THE MOVE'), ('tool', '+ TYPE THE TOOL'), ('pattern', '+ TYPE THE PATTERN')]) {
+    for (final (row, label) in [('move', '+ TYPE THE EXERCISE'), ('tool', '+ TYPE THE GEAR'), ('pattern', '+ TYPE THE PATTERN')]) {
       await _openRow(t, row);
       expect(find.descendant(of: find.byKey(ValueKey('forge-type-$row')), matching: find.text(label)), findsOneWidget);
       await t.tap(find.byKey(ValueKey('forge-slot-$row')));
@@ -159,16 +159,16 @@ void main() {
     expect(f.words, {'move.pulldown'});
     final again = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 11));
     expect((again.forged.single.typedTool, again.forged.single.typedPattern), ('SANDBAG', 'YOKE'));
-    // The loot card shows them. No TO TODAY button, no FORGE ANOTHER; the ADDED TO TODAY hint.
+    // The loot card shows them. No TO TODAY button, no FORGE ANOTHER, no ADDED TO hint (D385).
     final loot = find.byKey(const ValueKey('forge-loot'));
     expect(find.descendant(of: loot, matching: find.text('SANDBAG')), findsOneWidget);
     expect(find.descendant(of: loot, matching: find.text('YOKE')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('forge-reveal')), matching: find.text('TO TODAY')), findsNothing);
     expect(find.byKey(const ValueKey('forge-to-today')), findsNothing);
-    expect(find.text('ADDED TO TODAY'), findsOneWidget);
+    expect(find.textContaining('ADDED TO'), findsNothing);
     expect(find.byKey(const ValueKey('forge-another')), findsNothing); // D154: no button
     expect(store.pickedMoves, [f.id]); // FORGE from HOME picks the move (D152)
-    // A tap on the reveal still leaves it: the sheet closes and the first CHALK screen shows.
+    // A tap on the reveal still leaves it: the FORGE page closes.
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);

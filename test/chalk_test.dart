@@ -330,13 +330,11 @@ void main() {
     // From the picked words.
     expect(t.widget<Text>(find.byKey(const ValueKey('forge-name'))).data,
         forgeName(store.chalk, look: I18n.instance.lookup).toUpperCase());
-    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget); // FORGE is a page over it (D425)
     // 0 results: NO SUCH MOVE. FORGE IT?, and no cards.
-    Navigator.of(t.element(find.byKey(const ValueKey('forge-card')))).pop();
+    await t.tap(find.byKey(const ValueKey('forge-back')));
     await _frames(t, 20);
     store.setChalk(_noMove);
-    await _frames(t, 4);
-    await openChalkSheet(t);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-forge-it')), findsOneWidget);
     expect(find.byKey(const ValueKey('chalk-results-empty')), findsOneWidget);
@@ -912,7 +910,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-reveal')), findsOneWidget);
     final anvil = find.byKey(const ValueKey('forge-anvil'));
     expect(anvil, findsOneWidget);
-    expect(find.text('THE ANVIL'), findsOneWidget);
+    expect(find.text('THE FORGE'), findsOneWidget);
     expect(find.descendant(of: anvil, matching: find.text('PULLDOWN')), findsOneWidget);
     expect(find.descendant(of: anvil, matching: find.text('KETTLEBELL')), findsOneWidget);
     expect(find.byKey(const ValueKey('forge-loot')), findsNothing);
@@ -922,26 +920,25 @@ void main() {
     expect(find.text('NEW ITEM!'), findsOneWidget);
     final loot = find.byKey(const ValueKey('forge-loot'));
     expect(find.descendant(of: loot, matching: find.text('KETTLEBELL PULLDOWN')), findsOneWidget);
-    expect(find.descendant(of: loot, matching: find.text('COMMON · MIX')), findsOneWidget);
+    expect(find.descendant(of: loot, matching: find.text('COMMON')), findsOneWidget);
     expect(find.descendant(of: loot, matching: find.text('FORGED BY YOU')), findsOneWidget);
-    // No button (D154): FORGE ANOTHER is gone; from Today the card says ADDED TO TODAY.
+    // No button (D154): FORGE ANOTHER is gone; no ADDED TO hint (D385).
     expect(find.byKey(const ValueKey('forge-another')), findsNothing);
     expect(find.text('FORGE ANOTHER'), findsNothing);
-    expect(find.text('ADDED TO TODAY'), findsOneWidget);
-    // A tap on the loot card closes it early: the first CHALK screen, nothing picked.
+    expect(find.textContaining('ADDED TO'), findsNothing);
+    // A tap on the loot card closes it early: FORGE and CHALK close (D385).
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
-    expect(store.chalk, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
     expect(store.forged.length, 1);
     expect(store.pickedMoves, [f.id]); // FORGE from HOME picks the move (D152)
     expect(store.started, isFalse);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('FORGE reveal (D154): the NEW ITEM! card has no button and closes by itself after 3 s, on the first CHALK screen',
+  testWidgets('FORGE reveal (D154): the NEW ITEM! card has no button and closes by itself after 3 s, and CHALK with it (D385)',
       (t) async {
     final store = await _openApp(t);
     await openForge(t, store);
@@ -955,15 +952,13 @@ void main() {
     await _frames(t, 80); // past the 3 s
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget); // the first CHALK screen
-    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
-    expect(store.chalk, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
     expect(store.pickedMoves, [store.forged.single.id]); // the move is picked already (D152)
     expect(store.started, isFalse);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('FORGE IT from CHALK opened on the NO PLAN card: the card closes by itself, the first CHALK screen shows with nothing picked; after DONE the move is on the picked card, no workout (D152, D154)',
+  testWidgets('FORGE IT from CHALK opened on the NO PLAN card: the card closes by itself and the move is on the picked card, no workout (D152, D385)',
       (t) async {
     final store = await _openApp(t);
     await openForge(t, store);
@@ -972,14 +967,8 @@ void main() {
     expect(find.byKey(const ValueKey('forge-loot')), findsOneWidget);
     await _frames(t, 100); // past the 3 s: it closes by itself
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
-    expect(store.chalk, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
     final id = store.forged.single.id;
-    expect(store.pickedMoves, [id]);
-    expect(store.started, isFalse);
-    await t.tap(find.byKey(const ValueKey('chalk-back-today')));
-    await _frames(t, 20);
-    expect(store.started, isFalse);
     expect(store.pickedMoves, [id]);
     // HOME: the draft card of the picked moves; LOG SET starts it (D422).
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'FREE WORKOUT');
@@ -1002,7 +991,7 @@ void main() {
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
     expect(store.pickedMoves, [store.forged.single.id]);
     expect(t.takeException(), isNull);
   });
@@ -1067,7 +1056,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('FORGE: + TYPE THE MOVE makes the MOVE, kept as typed; the ANVIL reveal plays and a skip tap does nothing else',
+  testWidgets('FORGE: + TYPE THE EXERCISE makes the MOVE, kept as typed; the ANVIL reveal plays and a skip tap does nothing else',
       (t) async {
     final store = await _openApp(t);
     await openForge(t, store);
@@ -1107,13 +1096,11 @@ void main() {
     // Kept on the phone as typed.
     final again = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 11));
     expect(again.forged.single.typed, 'SNATCH');
-    // It closes by itself: the first CHALK screen, nothing picked (D154).
+    // It closes by itself, and CHALK with it (D385).
     await _frames(t, 40);
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
-    expect(store.chalk, isEmpty);
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
     expect(store.forged.length, 1);
     expect(t.takeException(), isNull);
   });
@@ -1122,13 +1109,13 @@ void main() {
     expect(RegExp('FAUR', caseSensitive: false).hasMatch(langFiles['ro']!), isFalse);
     I18n.instance.useJson(langFiles, lang: 'ro');
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove'), t('forge.typeTool')],
-        ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. O FORJEZI?', '+ SCRIE MIȘCAREA', '+ SCRIE UNEALTA']);
+        ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. O FORJEZI?', '+ SCRIE EXERCIȚIUL', '+ SCRIE ECHIPAMENTUL']);
     // The ANVIL reveal (D83).
-    expect([t('forge.loot'), t('forge.revealHintDay'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
-        ['OBIECT NOU!', 'ADĂUGAT LA ZI', 'COMUN · MIX', 'CA ORICE EXERCIȚIU']);
+    expect([t('forge.loot'), t('forge.anvil'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
+        ['OBIECT NOU!', 'FORJA', 'COMUN', 'CA ORICE EXERCIȚIU']);
     I18n.instance.useJson(langFiles);
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove')],
-        ['FORGE', 'FORGE IT', 'NO SUCH EXERCISE. FORGE IT?', '+ TYPE THE MOVE']);
+        ['FORGE', 'FORGE IT', 'NO SUCH EXERCISE. FORGE IT?', '+ TYPE THE EXERCISE']);
   });
 
   /// Opens the EDIT sheet of the Today card shown, then FORGE by a tap on the name (D153).
@@ -1168,7 +1155,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('edit-name-forge')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsOneWidget);
-    expect(find.text('EDIT MOVE'), findsOneWidget);
+    expect(find.text('EDIT EXERCISE'), findsOneWidget);
     expect(slotWord(t, 'move'), 'SNATCH'); // prefilled
     expect(find.byKey(const ValueKey('forge-guessed')), findsNothing); // the muscle was picked
     expect(find.descendant(of: find.byKey(const ValueKey('forge-it')), matching: find.text('SAVE')), findsOneWidget);

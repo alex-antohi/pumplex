@@ -882,9 +882,13 @@ class LogStore extends ChangeNotifier {
     _chalk
       ..clear()
       ..addAll(ChalkIndex.of(exerciseCatalog).words[move.id] ?? const {});
-    if (toToday) setPickedCard(move.id);
-    if (toToday) _addToToday([move.id]); // FORGE IT adds the move to Today (D79); a plan day picks it itself
-    notifyListeners();
+    // FORGE IT adds it to the card as CHALK's "+" does (D79), so a waiting
+    // SWAP takes it; a plan day's CHALK picks it itself.
+    if (toToday) {
+      addToToday(move.id);
+    } else {
+      notifyListeners();
+    }
     return move;
   }
 

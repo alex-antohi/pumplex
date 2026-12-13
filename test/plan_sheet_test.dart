@@ -441,7 +441,7 @@ void main() {
     expect(store.todayIds, isEmpty);
   });
 
-  testWidgets('FORGE from a plan day (D154): the card says ADDED TO THE DAY, has no button, closes by itself on the first CHALK screen', (t) async {
+  testWidgets('FORGE from a plan day: the card has no button and closes by itself, back on the plan day (D385)', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
@@ -456,17 +456,14 @@ void main() {
     await _tap(t, 'forge-it');
     await _frames(t, 40); // the anvil is done: the card is in
     expect(find.byKey(const ValueKey('forge-loot')), findsOneWidget);
-    expect(find.text('ADDED TO THE DAY'), findsOneWidget);
-    expect(find.text('ADDED TO TODAY'), findsNothing);
+    expect(find.textContaining('ADDED TO'), findsNothing);
     expect(find.byKey(const ValueKey('forge-another')), findsNothing);
     expect(store.todayIds, isEmpty);
     await _frames(t, 100); // past the 3 s
     expect(find.byKey(const ValueKey('forge-reveal')), findsNothing);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget); // the first CHALK screen
-    expect(store.chalk, isEmpty);
-    // The forged move is in the day, still on its card behind CHALK.
+    expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing); // CHALK does not open again
+    // The forged move is in the day, once.
     final forged = store.forged.single;
-    await _tap(t, 'chalk-back-today');
     await _done(t);
     expect(got!.days[0].exercises, [forged.id]);
     expect(store.todayIds, isEmpty);
