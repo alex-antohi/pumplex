@@ -34,6 +34,8 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 
 <!-- one line per closed ticket: [title](file): gist -->
 
+- [Health Connect import for time sports](01-health-connect-import.md): possible with the `health` package, but costly (Play health declaration, toolchain pin); recommend later, with a `source` field in v1.
+
 ## Not yet specified
 
 - **Coach lines and tips for the new sports**: what the buddy says in each time sport and in
