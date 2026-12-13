@@ -16,7 +16,7 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D279. Mockup: `docs/moodboard/buddy-hub
 - [x] Tests on the spec's seams (whole app by widget key; the buddy line picker where lines change). Old tests that assert replaced behaviour are updated, not deleted.
 - [x] `flutter analyze lib test` is clean; only the touched test files run while working.
 - [x] Fits 360 x 780 dp at text scale 1.6 in Romanian (`workout_layout_test` where layout changes).
-- [ ] Phone check with `tools/phone/check.ps1` on `com.alex.pumplex` only; screenshots read (nothing clipped or overlapping).
+- [x] Phone check with `tools/phone/check.ps1` on `com.alex.pumplex` only; screenshots read (nothing clipped or overlapping).
 
 ## Choices (13 Dec 2026)
 
@@ -29,7 +29,11 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D279. Mockup: `docs/moodboard/buddy-hub
 - `onBody` is gone from `WorkoutView`. The level bar (`top-level`) opens the profile.
 - Old tests that opened the profile with a lifter tap now tap the level bar.
 
-## Not done
+## Phone check (13 Dec 2026)
 
-- Phone check. The only phone on USB was the owner's own (`LRV4L7TSW8T4BECU`), not the test phone. `check.ps1` swipes hair and skin in the installed app, so it did not run. Run it on the test phone before the merge.
-
+- OPPO `LRV4L7TSW8T4BECU` (360 x 791 dp), arm64 release build, `com.alex.pumplex` only, owner's OK. `check.ps1` does not work there.
+- Tap: TIP cue 1. Tap again: cue 2. A DUMBBELL BICEP CURL card.
+- Tap 0.3 s after DONE: the lift stops and the TIP shows. With no tap the lift still plays at 0.5 s.
+- The level bar opens the profile. Nothing is clipped or overlapping.
+- Shots: `docs/moodboard/buddy-hub/app_tip_taps.png`, `app_tip_stops_lift.png`.
+- The test sets were taken back with UNDO.
