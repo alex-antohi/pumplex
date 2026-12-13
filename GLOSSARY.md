@@ -64,6 +64,18 @@ _Avoid_: Home menu, dashboard, lobby
 The workout scene between START WORKOUT and FINISH, where the **Sport**'s measures are logged.
 _Avoid_: Session screen, workout mode
 
+**Climb**:
+One logged problem or route in a **Climbing** workout, with its grade, its tries and whether it was a **Send**.
+_Avoid_: Set, ascent, attempt row
+
+**Send**:
+A **Climb** topped clean. A **Climb** given up is a no-send.
+_Avoid_: Tick, completion, top
+
+**Try**:
+One go at a **Climb**, ending in a fall or a **Send**.
+_Avoid_: Attempt (in the UI), rep
+
 **Coach bubble**:
 The speech bubble over the **Buddy** that shows one coach line at a time.
 _Avoid_: Chat, tooltip, speech box

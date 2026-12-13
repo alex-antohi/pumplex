@@ -40,6 +40,7 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 - [Art tools for sport scenes and buddy loops](02-art-tools-sport-loops.md): tools move arms only; every sport needs a shared leg rig first; front view only (side/back missing); home cardio small, walk and run medium, climb and cycle large.
 - [XP for each sport](08-xp-per-sport.md): about 5 XP a minute for every sport; time sports per timer minute with a sport factor; climbing per climb, no grade bonus; +50 per workout (D251–D253).
 - [Active workout for time sports](06-time-sport-active-workout.md): a clock on the lifting screen; big hold PAUSE, or ROUND DONE for home cardio; distance on the weight dials after FINISH; no notification (D264–D270).
+- [Active workout for climbing](07-climbing-active-workout.md): +1 TRY and SEND per climb, grade on the reps slider, three swiped cards (routes, boulders, gym), WORKOUT COMPLETE card as summary (D274–D282).
 
 ## Not yet specified
 
