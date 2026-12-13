@@ -119,7 +119,7 @@ void main() {
     await _wait(t);
     expect(rec.ids.first, anyOf('set_gainsgard', 'critical'));
     rec.ids.clear();
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _wait(t);
     expect(rec.ids, ['set_back']);
     expect(store.setsToday(id), 3);
@@ -129,7 +129,7 @@ void main() {
     await _open(t, prefs: {Sfx.prefsKey: false});
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _wait(t);
     expect(rec.ids, isEmpty);
   });

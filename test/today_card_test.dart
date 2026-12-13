@@ -187,7 +187,7 @@ void main() {
       t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('coach-bubble')), matching: find.byType(Text))).data!;
 
   Future<void> tapHistory(WidgetTester t) async {
-    await t.tap(find.byKey(const ValueKey('dialogue-history')));
+    await t.tap(find.byKey(const ValueKey('set-history')));
     await _frames(t, 6);
   }
 
@@ -225,13 +225,13 @@ void main() {
     await _frames(t, 70);
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(store.setsToday(id), 1);
-    expect(find.byKey(const ValueKey('dialogue-undo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('undo-plate')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 2);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
     // UNDO in the dialogue bar takes the newest set back (D230).
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _frames(t, 20);
     expect(store.setsToday(id), 1);
     // EDIT: a 44 dp button; the sheet has the buttons.

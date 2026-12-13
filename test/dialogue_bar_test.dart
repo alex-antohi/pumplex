@@ -1,6 +1,8 @@
-// The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08; D229, D230, D238):
-// DONE – YOUR TURN is the only way to log a set; UNDO takes one back; NEXT
-// MOVE goes one card on; a tap on the Buddy gives a TIP (D279), not the bar.
+// The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08;
+// D229, D238; buddy hub ticket 06, D275, D276, D280): one row, NEXT MOVE left
+// and a wide LOG SET right. LOG SET is the only way to log a set. UNDO is the
+// plate under the scene. HISTORY and ONE MORE SET are on the card's ladder
+// (D277); TIP is a tap on the Buddy (D279).
 // A tap or a hold on the world object does nothing for sets.
 import 'dart:convert';
 import 'dart:io';
@@ -62,29 +64,35 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('the bar is at the bottom, under the card (D238): HISTORY, NEXT MOVE, ONE MORE SET, UNDO (no TIP, D279), each 48 dp or more; DONE full width, the lowest', (t) async {
+  testWidgets('the bar is one row under the card (D276): NEXT MOVE left, a wide LOG SET right; no UNDO, TIP, HISTORY or ONE MORE SET in it', (t) async {
     await _open(t);
     final front = t.getRect(_k('stage-front'));
     final card = t.getRect(_k('exercise-part'));
-    final done = t.getRect(_k('dialogue-done'));
-    expect(front.top, greaterThanOrEqualTo(card.bottom - 0.01), reason: 'the bar is under the card');
-    expect(done.top, greaterThanOrEqualTo(front.top));
-    expect(done.width, greaterThan(300));
-    expect(find.text('DONE – YOUR TURN'), findsOneWidget);
-    var x = 0.0;
-    expect(_k('dialogue-tip'), findsNothing);
-    for (final k in ['dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
-      final r = t.getRect(_k(k));
-      expect(r.height, greaterThanOrEqualTo(48), reason: k);
-      expect(r.width, greaterThanOrEqualTo(48), reason: k);
-      expect(r.bottom, lessThan(done.top), reason: k);
-      expect(r.left, greaterThan(x), reason: k);
-      x = r.left;
-    }
-    expect(done.height, greaterThan(t.getRect(_k('dialogue-history')).height));
-    // DONE is the lowest widget that takes a tap: nothing under it but the edge.
+    final log = t.getRect(_k('dialogue-done')), next = t.getRect(_k('dialogue-next'));
     final view = t.getRect(find.byType(MaterialApp));
-    expect(view.bottom - done.bottom, lessThan(12));
+    expect(front.top, greaterThanOrEqualTo(card.bottom - 0.01), reason: 'the bar is under the card');
+    expect(front.height, 63);
+    expect(find.text('LOG SET'), findsOneWidget);
+    expect(log.center.dy, next.center.dy);
+    expect(next.right, lessThan(log.left));
+    expect(log.width / (log.width + next.width), closeTo(0.7, 0.02));
+    expect(next.height, greaterThanOrEqualTo(48));
+    expect(view.right - log.right, lessThan(12));
+    expect(view.bottom - log.bottom, lessThan(12));
+    for (final k in ['dialogue-tip', 'dialogue-history', 'dialogue-more', 'dialogue-undo']) {
+      expect(_k(k), findsNothing, reason: k);
+    }
+  });
+
+  testWidgets('UNDO is one plate under the scene, above the card (D280)', (t) async {
+    await _open(t);
+    expect(find.text('UNDO'), findsOneWidget);
+    final plate = t.getRect(_k('undo-plate'));
+    final scene = t.getRect(_k('scene-lights'));
+    expect(plate.bottom, lessThanOrEqualTo(scene.bottom + 0.01));
+    expect(plate.bottom, lessThanOrEqualTo(t.getRect(_k('exercise-part')).top + 0.01));
+    expect(plate.shortestSide, greaterThanOrEqualTo(44));
+    expect(plate.overlaps(t.getRect(_k('workout-character'))), isFalse);
   });
 
   testWidgets('DONE adds one set to the card shown', (t) async {
@@ -100,17 +108,17 @@ void main() {
     await t.tap(_k('dialogue-done'));
     await _settle(t);
     expect(LifterFx.lift.value, before + 1);
-    await t.tap(_k('dialogue-undo'));
+    await t.tap(_k('undo-plate'));
     await _settle(t);
     expect(LifterFx.lift.value, before + 1);
   });
 
   testWidgets('UNDO takes one set back; at 0 sets it does nothing', (t) async {
     final (store, ids) = await _open(t, sets: 1);
-    await t.tap(_k('dialogue-undo'));
+    await t.tap(_k('undo-plate'));
     await _settle(t);
     expect(store.setsToday(ids.first), 0);
-    await t.tap(_k('dialogue-undo'), warnIfMissed: false);
+    await t.tap(_k('undo-plate'), warnIfMissed: false);
     await _settle(t);
     expect(store.setsToday(ids.first), 0);
   });
@@ -142,12 +150,14 @@ void main() {
     expect(store.setsToday(ids.first), 3);
   });
 
-  testWidgets('a Buddy tap and ONE MORE SET log nothing (D229)', (t) async {
+  testWidgets('a Buddy tap and the ONE MORE SET row log nothing (D229)', (t) async {
     final (store, ids) = await _open(t);
     final xp = store.totalXp;
     await t.tap(_k('workout-character'));
     await t.longPress(_k('workout-character'));
-    await t.tap(_k('dialogue-more'));
+    await t.ensureVisible(_k('set-more'));
+    await t.pump();
+    await t.tap(_k('set-more'));
     await _settle(t);
     expect((store.setsToday(ids.first), store.totalXp), (3, xp));
   });
@@ -173,7 +183,7 @@ void main() {
   testWidgets('360 x 780 dp: the bar and the card fit, no overflow', (t) async {
     await _open(t);
     expect(t.takeException(), isNull);
-    expect(t.getRect(_k('dialogue-undo')).bottom, lessThanOrEqualTo(780));
+    expect(t.getRect(_k('dialogue-next')).bottom, lessThanOrEqualTo(780));
     expect(t.getRect(_k('log-strip')).bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
   });
 
@@ -181,7 +191,10 @@ void main() {
     final (store, ids) = await _open(t, sets: 1);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      await t.tap(_k('dialogue-$k'));
+      final key = switch (k) { 'more' => 'set-more', 'undo' => 'undo-plate', _ => 'dialogue-$k' };
+      await t.ensureVisible(_k(key));
+      await t.pump();
+      await t.tap(_k(key));
       await _settle(t);
       // A level-up card closes by itself; a tap would only close it.
       if (_k('intro-card').evaluate().isNotEmpty) await t.pump(const Duration(seconds: 3));
@@ -253,7 +266,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      await t.tap(_k('dialogue-$k'));
+      await t.tap(_k(k == 'history' ? 'set-history' : 'dialogue-$k'));
       await _settle(t);
     }
 
@@ -324,14 +337,13 @@ void main() {
     expect(t.getRect(_k('a')).center.dy, t.getRect(_k('b')).center.dy);
   });
 
-  test('the layout gives the scene and the exercise part what a shorter bar frees', () {
-    const view = Size(360, 660);
-    final two = workoutFrame(view), one = workoutFrame(view, 0, 63);
-    expect(two.front.height, 117);
-    expect(one.front, const Rect.fromLTWH(0, 597, 360, 63));
-    expect(one.front.top - one.scene.bottom, greaterThan(two.front.top - two.scene.bottom));
-    // The sign strip fits from 685 dp with two rows, from 631 dp with one.
-    expect((two.signsOnScene, one.signsOnScene), (true, false));
-    expect(one.scene.top, signStripHeight);
+  test('the layout gives a shorter bar\'s height to the world; the exercise part keeps its room (D276)', () {
+    for (final view in const [Size(360, 539), Size(360, 660), Size(360, 679), Size(412, 814)]) {
+      final two = workoutFrame(view, 0, dialogueBarHeight), one = workoutFrame(view, 0, 63);
+      expect(one.front, Rect.fromLTWH(0, view.height - 63, view.width, 63), reason: '$view');
+      expect(one.scene.bottom - two.scene.bottom, dialogueBarHeight - 63, reason: '$view');
+      expect(one.front.top - one.scene.bottom, two.front.top - two.scene.bottom, reason: '$view');
+      expect(one.scale, two.scale, reason: '$view');
+    }
   });
 }

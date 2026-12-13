@@ -634,7 +634,7 @@ void main() {
     // stage front's plates are full tap targets. There is no trash (D165).
     expect(find.byKey(const ValueKey('today-dot-1')), findsNothing);
     expect(t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('card-counter')), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
-    for (final k in ['today-edit', 'dialogue-undo']) {
+    for (final k in ['today-edit', 'undo-plate']) {
       expect(t.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(44), reason: k);
     }
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
@@ -1271,7 +1271,7 @@ void main() {
     await closeCard();
     await _frames(t, 20);
     expect(find.byKey(ValueKey('exercise-${firstCard.key}')), findsOneWidget); // no targets: it stays
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _frames(t, 70);
     expect(store.setsToday(first), 5);
     expect(find.textContaining('SETS · +'), findsNothing); // no set line on the card (D74)
@@ -1318,7 +1318,7 @@ void main() {
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // Up / down does nothing to the exercise carousel (D65).
-    final before = t.getRect(find.byKey(const ValueKey('dialogue-undo')));
+    final before = t.getRect(find.byKey(const ValueKey('undo-plate')));
     await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(0, -200));
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
@@ -1326,7 +1326,7 @@ void main() {
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-60, -260), 1200);
     await _frames(t, 10);
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    expect(t.getRect(find.byKey(const ValueKey('dialogue-undo'))), before);
+    expect(t.getRect(find.byKey(const ValueKey('undo-plate'))), before);
     // No tag row (D82): no class label, no difficulty, class, BODY PART or
     // star tags; the class shows in the outfit and the lifter profile.
     expect(find.byKey(const ValueKey('workout-filters')), findsNothing);

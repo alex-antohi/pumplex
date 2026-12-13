@@ -2,7 +2,8 @@
 // ghost rows thin and dashed below, and the current set open in place with
 // the controls in it. A row fills only on DONE; the planned rows (up to the
 // target, or past it after ONE MORE SET) are ghost rows with the planned
-// values in grey. LAST TIME and the best are in HISTORY (D239).
+// values in grey. The open row has the history line (last time and the best,
+// D239); ONE MORE SET ends the ladder (D277).
 
 import 'dart:math';
 
@@ -13,7 +14,7 @@ import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'set_log.dart' show kgText;
+import 'set_log.dart' show kgText, lastSetOf, stripRowHeight;
 
 /// One row of the card: set [log] (done) or its planned values (a ghost).
 typedef SetRow = ({SetLog log, bool done});
@@ -30,9 +31,63 @@ List<SetRow> setRowsOf(LogStore store, String id) {
 /// The weight of a row: "—" with no weight or 0 kg (a bodyweight move).
 String rowKgText(SetLog l) => l.kg == null || l.kg == 0 ? '—' : kgText(l.kg);
 
-/// A thin row's height, the gap between two rows, and the open row's height
-/// (the 88 dp controls of ticket 09 and the 3 dp frame).
-const thinRowHeight = 26.0, setRowGap = 3.0, openRowHeight = 94.0;
+/// A thin row's height, the gap between two rows, the history line, the ONE
+/// MORE SET row, and the open row's height (the 88 dp controls of ticket 09,
+/// the history line and the 3 dp frame).
+const thinRowHeight = 26.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHeight = 32.0, openRowHeight = stripRowHeight + historyLineHeight + 6;
+
+/// "LAST 60 × 8 · HISTORY": last time's values for set [k] of exercise [id],
+/// or "HISTORY" with none.
+String historyText(LogStore store, String id, int k) {
+  final l = lastSetOf(store, id, k);
+  if (l == null) return t('dialogue.history');
+  final kg = l.kg == null || l.kg == 0 ? null : kgText(l.kg);
+  final last = switch (l.reps) {
+    null => kg == null ? null : '$kg ${t('log.kg')}',
+    final reps => kg == null ? '$reps ${t('log.reps')}' : '$kg × $reps',
+  };
+  return last == null ? t('dialogue.history') : t('card.historyLast', {'last': last});
+}
+
+/// The line under the open set's controls (D277): a tap asks the buddy for
+/// the history (D239).
+class HistoryLine extends StatelessWidget {
+  const HistoryLine({super.key, required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    void tap() {
+      HapticFeedback.selectionClick();
+      onTap();
+    }
+
+    return Semantics(
+      button: true,
+      label: text,
+      excludeSemantics: true,
+      onTap: tap,
+      child: GestureDetector(
+        key: const ValueKey('set-history'),
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: Container(
+          height: historyLineHeight,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.inkSoft.withValues(alpha: 0.6), width: 2))),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('$text ›', maxLines: 1, style: mono(12, p.ink).copyWith(height: 1, fontWeight: FontWeight.bold)),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// One thin row: [filled] is lime (a done set), else a dashed grey outline
 /// (a planned one). HOME's closed days use the same look (ticket 07).
@@ -84,10 +139,11 @@ class ThinRow extends StatelessWidget {
 /// The rows of a card, top to bottom. Row [open] is the set the lifter is on:
 /// with [controls] it is open in place (they get the row's number, their left
 /// end). A tap on a done row opens it ([onTapDone]); a tap on the number of
-/// an open done row lets it go. The ladder scrolls and keeps the open row in
-/// view.
+/// an open done row lets it go. [history] is the history line of the open row
+/// (the [controls] place it themselves). ONE MORE SET ([onMore]) ends the
+/// ladder. The ladder scrolls and keeps the open row in view.
 class SetLadder extends StatefulWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.history, this.onMore});
 
   final List<SetRow> rows;
   final int? open;
@@ -98,6 +154,8 @@ class SetLadder extends StatefulWidget {
   /// The open row; null (cardio: nothing to set): every row stays thin.
   final Widget Function(Widget number)? controls;
   final ValueChanged<int>? onTapDone;
+  final Widget? history;
+  final VoidCallback? onMore;
 
   @override
   State<SetLadder> createState() => _SetLadderState();
@@ -135,7 +193,7 @@ class _SetLadderState extends State<SetLadder> {
     final view = _scroll.position.viewportDimension;
     const step = thinRowHeight + setRowGap;
     final open = (widget.open ?? 0).clamp(0, max(0, rows.length - 1)).toInt();
-    final grow = widget.controls == null ? 0.0 : openRowHeight - thinRowHeight;
+    final grow = widget.controls != null ? openRowHeight - thinRowHeight : (widget.history != null ? historyLineHeight : 0.0);
     double top(int i) => i * step + (i > open ? grow : 0);
     final added = _added;
     _added = null;
@@ -169,6 +227,10 @@ class _SetLadderState extends State<SetLadder> {
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0) const SizedBox(height: setRowGap),
                 i == widget.open && widget.controls != null ? widget.controls!(_number(context, i)) : _thin(context, i),
+              ],
+              if (widget.onMore case final more?) ...[
+                const SizedBox(height: setRowGap),
+                _moreRow(context, more),
               ],
             ],
           ),
@@ -217,6 +279,23 @@ class _SetLadderState extends State<SetLadder> {
     );
   }
 
+  /// "+ ONE MORE SET" (D230, D277): one more ghost row; nothing is logged.
+  Widget _moreRow(BuildContext context, VoidCallback onMore) {
+    final label = t('card.oneMore');
+    return ThinRow(
+      boxKey: const ValueKey('set-more'),
+      height: moreRowHeight,
+      label: label,
+      onTap: onMore,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, style: display(14, Pal.of(context).ink).copyWith(letterSpacing: 0.5, height: 1)),
+        ),
+      ),
+    );
+  }
+
   Widget _thin(BuildContext context, int i) {
     final p = Pal.of(context);
     final r = widget.rows[i];
@@ -261,7 +340,9 @@ class _SetLadderState extends State<SetLadder> {
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
-      child: row,
+      child: widget.history == null
+          ? row
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, widget.history!]),
     );
   }
 }

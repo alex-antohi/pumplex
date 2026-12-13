@@ -4,11 +4,11 @@
 // state (D273, D276): small options, and one big button or none. HOME
 // ([BarSet.home]): NEW WORKOUT, EDIT PLAN, HISTORY over START WORKOUT;
 // NEW WORKOUT turns it into PLAN DAY, JUST TODAY over a quiet BACK. After
-// FINISH ([BarSet.results]): SEE SESSION over BACK HOME. Today's
-// set ([BarSet.workout]) is one row of small options: HISTORY (D239),
-// NEXT MOVE, ONE MORE SET, UNDO; under it DONE – YOUR TURN, full width, the
-// biggest and brightest and the lowest, in the thumb zone. TIP is a tap on
-// the Buddy, not a button (D279).
+// FINISH ([BarSet.results]): SEE SESSION over BACK HOME. The workout set
+// ([BarSet.workout]) is one row: NEXT MOVE at the left and LOG SET, about
+// 70 % wide, at the right in the thumb zone. HISTORY and ONE MORE SET are on
+// the card's ladder (D277), TIP is a tap on the Buddy (D279), UNDO is the
+// plate under the scene (D280).
 
 import 'package:flutter/material.dart';
 
@@ -21,6 +21,9 @@ const dialogueTopGap = 4.0, dialogueDoneHeight = 52.0, dialogueGap = 6.0, dialog
 
 /// The height of a two-row bar, the stage front's 3 dp edge included.
 const dialogueBarHeight = 3 + dialogueTopGap + dialogueDoneHeight + dialogueGap + dialogueOptionHeight + dialogueBottomGap;
+
+/// The height of a one-row bar with a big button, the edge included.
+const dialogueOneRowHeight = 3 + dialogueTopGap + dialogueDoneHeight + dialogueBottomGap;
 
 /// One button of the bar: its widget [key], its shown [label] and its
 /// action. A null [onTap] shows it off (dimmed, no tap). [haptic] is false
@@ -70,16 +73,11 @@ class BarSet {
         );
 
   /// The set of the workout. With no exercise card every callback is null.
-  /// DONE and UNDO have no haptic here: the set path plays the set's feel
-  /// (D94).
-  BarSet.workout({VoidCallback? onDone, VoidCallback? onHistory, VoidCallback? onNext, VoidCallback? onMore, VoidCallback? onUndo})
+  /// LOG SET has no haptic here: the set path plays the set's feel (D94).
+  BarSet.workout({VoidCallback? onDone, VoidCallback? onNext})
       : this(
-          small: [
-            BarButton(key: 'dialogue-history', label: t('dialogue.history'), onTap: onHistory),
-            BarButton(key: 'dialogue-next', label: t('dialogue.next'), onTap: onNext),
-            BarButton(key: 'dialogue-more', label: t('dialogue.more'), onTap: onMore),
-            BarButton(key: 'dialogue-undo', label: t('nav.undo'), onTap: onUndo, haptic: false),
-          ],
+          oneRow: true,
+          small: [BarButton(key: 'dialogue-next', label: t('dialogue.next'), onTap: onNext)],
           big: BarButton(key: 'dialogue-done', label: t('dialogue.done'), onTap: onDone, haptic: false),
         );
 
@@ -93,7 +91,9 @@ class BarSet {
   /// layout keeps free at the bottom.
   double get height => _twoRows
       ? dialogueBarHeight
-      : 3 + dialogueTopGap + (big != null ? dialogueDoneHeight : dialogueOptionHeight) + dialogueBottomGap;
+      : big != null
+          ? dialogueOneRowHeight
+          : 3 + dialogueTopGap + dialogueOptionHeight + dialogueBottomGap;
 }
 
 /// The dialogue bar with the buttons of [set].
@@ -107,7 +107,8 @@ class DialogueBar extends StatelessWidget {
     final options = [
       for (final (i, b) in set.small.indexed) ...[
         if (i > 0) const SizedBox(width: 5),
-        Expanded(child: _Option(key: ValueKey(b.key), label: b.label, onTap: b.onTap, haptic: b.haptic)),
+        // 3 to 7: in one row the big button takes about 70 %.
+        Expanded(flex: 3, child: _Option(key: ValueKey(b.key), label: b.label, onTap: b.onTap, haptic: b.haptic)),
       ],
     ];
     final big = switch (set.big) {
@@ -129,7 +130,7 @@ class DialogueBar extends StatelessWidget {
             row(dialogueDoneHeight, [
               ...options,
               if (options.isNotEmpty) const SizedBox(width: 5),
-              Expanded(flex: 2 * (set.small.isEmpty ? 1 : set.small.length), child: big),
+              Expanded(flex: 7 * (set.small.isEmpty ? 1 : set.small.length), child: big),
             ])
           else
             row(dialogueOptionHeight, options),
@@ -139,9 +140,9 @@ class DialogueBar extends StatelessWidget {
   }
 }
 
-/// The big button (DONE – YOUR TURN, START WORKOUT): lime, a 3 dp ink
-/// border, a hard shadow under it. [quiet] (BACK): night fill, chalk border
-/// and text, as the small options.
+/// The big button (LOG SET, START WORKOUT): lime, a 3 dp ink border, a hard
+/// shadow under it. [quiet] (BACK): night fill, chalk border and text, as the
+/// small options.
 class _BigButton extends StatelessWidget {
   const _BigButton({super.key, required this.label, this.onTap, this.haptic = true, this.quiet = false});
 

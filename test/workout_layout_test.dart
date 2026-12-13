@@ -411,11 +411,12 @@ void main() {
         expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
         expect(find.byKey(const ValueKey('card-info')), findsNothing);
         // One panel height for every card (no jump between cards): the
-        // card starts under the 63 dp top bar, the 48 dp sign strip and the
-        // 300 dp scene, and ends at the 117 dp stage front with the dialogue
-        // bar at the bottom of the view (D163, D164, D229, D238).
-        expect(rect('exercise-part').top, moreOrLessEquals(411, epsilon: 4));
-        expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-history').top));
+        // card starts under the 63 dp top bar, the 48 dp sign strip, the 300 dp
+        // scene and the 54 dp the one-row bar gave to the world (D276), and
+        // ends at the 63 dp stage front with the bar at the bottom of the view
+        // (D163, D164, D238).
+        expect(rect('exercise-part').top, moreOrLessEquals(465, epsilon: 4));
+        expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-next').top));
         expect(t.takeException(), isNull);
       });
     }
@@ -597,7 +598,7 @@ void _pastDaysTests() {
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
     // The past days show in the coach bubble through HISTORY, the newest first.
-    await t.tap(find.byKey(const ValueKey('dialogue-history')));
+    await t.tap(find.byKey(const ValueKey('set-history')));
     await _frames(t, 6);
     expect(find.textContaining('102×4'), findsOneWidget);
     expect(t.takeException(), isNull);

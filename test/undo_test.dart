@@ -1,4 +1,4 @@
-// UNDO (D155, Q45: on every card with sets, no timer, takes that card's last set), in the dialogue bar since D229.
+// UNDO (D155, Q45: on every card with sets, no timer, takes that card's last set), a plate under the scene (D280).
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,7 +44,7 @@ Future<(LogStore, String)> _open(WidgetTester t, {double width = 392, bool still
 
 
 Finder get _obj => find.byKey(const ValueKey('world-object'));
-Finder get _chip => find.byKey(const ValueKey('dialogue-undo'));
+Finder get _chip => find.byKey(const ValueKey('undo-plate'));
 Finder get _count => find.byKey(const ValueKey('card-set-count'));
 double _chipOpacity(WidgetTester t) => t.widget<Opacity>(find.descendant(of: _chip, matching: find.byType(Opacity))).opacity;
 
@@ -122,13 +122,13 @@ void main() {
     expect(store.totalXp, lessThan(xp1));
   });
 
-  testWidgets('no set count plate any more (D229); UNDO in the dialogue bar takes a set back', (t) async {
+  testWidgets('no set count plate any more (D229); the UNDO plate takes a set back', (t) async {
     final (store, id) = await _open(t);
     await _hit(t);
     await _hit(t);
     expect(store.setsToday(id), 5);
     expect(_count, findsNothing);
-    expect(t.getSize(_chip).height, greaterThanOrEqualTo(48)); // a 48 dp target
+    expect(t.getSize(_chip).height, greaterThanOrEqualTo(44)); // a 44 dp target (D100)
     await t.tap(_chip);
     await _wait(t, 0);
     expect(store.setsToday(id), 4);

@@ -15,6 +15,7 @@ import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
 import 'views/area_life.dart';
+import 'views/dialogue_bar.dart' show dialogueBarHeight;
 import 'views/ink_row.dart';
 import 'views/intro.dart';
 import 'views/lifter_editor.dart';
@@ -756,11 +757,13 @@ class _GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1));
+                  // HOME and the results have a two-row bar, the workout one row (D273, D281).
+                  final front = _store.started ? stageFrontHeight : dialogueBarHeight;
+                  final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
                   final full = Offset.zero & box.biggest;
                   final mini = _tileRect(box.biggest, 0);
                   // The arena (a square of the workout) lands on the mini window.
-                  final arena = workoutArena(box.biggest, inset);
+                  final arena = workoutArena(box.biggest, inset, front);
                   final k = mini.width / arena.width;
                   final tiles = _focus != _Focus.none;
                   // The lifter profile (D59): the workout and the lifter shrink
