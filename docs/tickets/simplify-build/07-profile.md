@@ -4,19 +4,39 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done (13 Dec 2026)
 
 Spec: `../simplify/SPEC.md` (build order table, D435). Prototype: `docs/moodboard/simplify/new-screen-map.html`.
 
 Decisions: D394–D399, D401 (BODY controls), D414 (WORKOUTS).
 
-- [ ] The workout tile (`mini`) is gone from the home and the profile.
-- [ ] The LAST SESSION and LIFTER tiles are gone.
-- [ ] Empty list shows only NOTHING HERE YET.
-- [ ] Both data confirms stay.
-- [ ] New or changed texts in en and ro; facts only, no joke, tagline or flavour lines (owner, 29 Nov 2026). Final words of D413–D415 for the screens this ticket touches.
-- [ ] Reuse the existing controls (`showChalkSheet`, `showExerciseEdit`, `PxIcon('trash')`, `PxIcon('edit')`, `GearRack`); no look-alikes (`CLAUDE.md`).
-- [ ] Tests through the widgets by key, with the store in memory. Old tests that assert replaced behaviour are updated, not deleted. Only touched test files run while working.
-- [ ] `flutter analyze lib test` is clean.
-- [ ] Fits 360 x 780 dp at text scale 1.6 in Romanian where layout changes (`workout_layout_test`).
-- [ ] Emulator check (see README): debug build on `emulator-5554` at 360 x 780 dp; screenshots read (nothing clipped or overlapping).
+- [x] The workout tile (`mini`) is gone from the home and the profile.
+- [x] The LAST SESSION and LIFTER tiles are gone.
+- [x] Empty list shows only NOTHING HERE YET.
+- [x] Both data confirms stay.
+- [x] New or changed texts in en and ro; facts only, no joke, tagline or flavour lines (owner, 29 Nov 2026). Final words of D413–D415 for the screens this ticket touches.
+- [x] Reuse the existing controls (`showChalkSheet`, `showExerciseEdit`, `PxIcon('trash')`, `PxIcon('edit')`, `GearRack`); no look-alikes (`CLAUDE.md`).
+- [x] Tests through the widgets by key, with the store in memory. Old tests that assert replaced behaviour are updated, not deleted. Only touched test files run while working.
+- [x] `flutter analyze lib test` is clean.
+- [x] Fits 360 x 780 dp at text scale 1.6 in Romanian where layout changes (`workout_layout_test`).
+- [ ] Emulator check: not run. The README now says no emulator; the phone-test session checks on the OPPO after the merge.
+
+## Built
+
+- `ProfilePage` (`lib/views/lifter_editor.dart`): BACK, the tabs BODY | CLASS | AREA | WORKOUTS, the page. It takes
+  the whole view under the PUMPLEX bar. The workout stays mounted behind it, so the card in front stays.
+- The workout tile, the shrink, the LAST SESSION and LIFTER tiles, `VerticalCarousel` (the flick) and
+  `WorkoutView.mini` are gone.
+- WORKOUTS: PAST WORKOUTS, then SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER (`DataButtons`), in one scroll.
+  DELETE CHARACTER left the BODY card (`CreateView.onDelete` is gone).
+- BACK and the phone back (`_profileBack`): head editor to BODY, one workout to the list, any tab to the home.
+- The body card is the same in setup and profile now, so `bodyStage` counts one panel height.
+- A long slider label at a big text size now shrinks (Romanian at 1.6 overflowed by 64 px).
+- Words: `editor.workouts`, `session.title`, PAST WORKOUTS; CHARACTER, WORKOUTS and "exercises" in the backup and
+  delete questions. SAVE BACKUP and LOAD BACKUP are on one line.
+- Tests: `test/profile_test.dart`, plus the old tile and flick tests updated.
+
+### Known
+
+- The LOAD BACKUP result snack covers the lower data buttons for 4 s.
+
