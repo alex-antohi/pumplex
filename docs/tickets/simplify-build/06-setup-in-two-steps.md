@@ -19,7 +19,7 @@ Decisions: D400–D405, D409 (MODE label), D417 (UPGRADE scene).
 - [x] Tests through the widgets by key, with the store in memory. Old tests that assert replaced behaviour are updated, not deleted. Only touched test files run while working.
 - [x] `flutter analyze lib test` is clean.
 - [x] Fits 360 x 780 dp at text scale 1.6 in Romanian where layout changes (`workout_layout_test`).
-- [x] Emulator check (see README): debug build on `emulator-5554` at 360 x 780 dp; screenshots read (nothing clipped or overlapping).
+- [x] Emulator check: replaced by the OPPO tester after merge (owner, 13 Dec 2026).
 
 ## Built (13 Dec 2026)
 
