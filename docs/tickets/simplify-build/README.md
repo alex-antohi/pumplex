@@ -26,27 +26,10 @@ with 04, 05 and 08. 08 runs after 04, in parallel with 05 and 07.
 - Data in `com.alex.pumplex` can be lost. Never touch `com.alex.gym_app` or `com.alex.gym_app.anca`.
 - Hard tickets (02, 04, 09) get one Fable advisor check of the plan before the code (global rule).
 
-## Emulator check (owner, 13 Dec 2026)
+## Device checks (owner, 13 Dec 2026)
 
-Use the Android Studio emulator, not the phones. One check at a time: take the lock first.
-
-```powershell
-$adb="$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-# lock: only one session uses the emulator at a time
-New-Item -ItemType Directory "$env:TEMP\pumplex-emulator.lock" -ErrorAction Stop   # fails if taken: wait and retry
-# start it if it is not running (background)
-& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_36.1 -no-snapshot-save
-& $adb -s emulator-5554 wait-for-device
-& $adb -s emulator-5554 shell wm size 1080x2340      # 360 x 780 dp, like the Samsung
-& $adb -s emulator-5554 shell wm density 480
-powershell -File tools/phone/check.ps1 -Build -Device emulator-5554 -Out docs/moodboard/simplify-build/<NN> -Name <name>
-Remove-Item "$env:TEMP\pumplex-emulator.lock"       # always release the lock
-```
-
-`check.ps1` drives the head editor; for other screens, drive the app with adb taps and screenshots
-(`adb -s emulator-5554 shell input tap x y`, `exec-out screencap -p`). Reach a screen with the app's own features.
-
-The emulator has little free space: if the debug APK does not install, build
-`flutter build apk --release --target-platform android-x64`. With Impeller it draws the lifter upside down (not an app
-bug): start the app with `am start -n com.alex.pumplex/.MainActivity --ez enable-impeller false`.
-
+No emulator (stopped by the owner's call: slow, shared and quirky). A build session finishes with widget tests
+(360 x 780 dp, text scale 1.6 where layout changes) and `flutter analyze lib test`, then merges.
+After each merge, the phone-test session builds `simplify-build`, installs it on the OPPO (`LRV4L7TSW8T4BECU`,
+release arm64, `adb install -r`) and drives every flow. Its bugs go to `BUGS-phone.md`; the flow-test session's
+bugs go to `BUGS-tests.md`. A build session fixes the bugs of its own ticket. Build sessions use no phone.
