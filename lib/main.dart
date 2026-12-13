@@ -133,7 +133,6 @@ class _GameShellState extends State<GameShell> {
     final s = _store.autoSave();
     if (s == null) return;
     _resultId = s.id;
-    _resultFrom = s.from;
   }
 
   @override
@@ -273,9 +272,6 @@ class _GameShellState extends State<GameShell> {
   /// The workout just saved: the bubble holds its result lines until the next
   /// Buddy tap or set (D378, D430). Null: none.
   String? _resultId;
-
-  /// What it was started from, before SAVE AS A PLAN DAY changed that.
-  SessionFrom? _resultFrom;
 
   /// Opens the profile on BODY (D394).
   void _openProfile() => setState(() {
@@ -477,16 +473,13 @@ class _GameShellState extends State<GameShell> {
 
   // D198: no LAST TIME recap card on start or resume.
 
-  /// FINISH (D376): SAVE, DISCARD or KEEP GOING. SAVE: the KEEP / SAVE AS
-  /// sheet, then the session becomes a past one, with a heavy haptic and a
-  /// short shake; HOME shows the next plan day and the bubble its result
+  /// FINISH (D376): SAVE, DISCARD or KEEP GOING. SAVE: the session becomes
+  /// a past one, with a heavy haptic and a short shake; HOME shows the next plan day and the bubble its result
   /// lines (D378). No XP (D4).
   int _shakeRun = 0;
-  bool _finishing = false;
 
   Future<void> _completeQuest() async {
-    if (!mounted || _finishing) return;
-    if (!_store.started) return;
+    if (!mounted || !_store.started) return;
     final choice = await askFinish(context, sets: _store.openSession!.totalSets);
     final s = _store.openSession; // the auto-save may have closed it
     if (!mounted || choice == null || s == null) return;
@@ -495,15 +488,10 @@ class _GameShellState extends State<GameShell> {
       _store.cancelWorkout();
       return;
     }
-    _finishing = true;
-    final from = s.from;
-    await showQuestDoneSheet(context, _store);
-    _finishing = false;
     if (!_store.finishWorkout() || !mounted) return;
     HapticFeedback.heavyImpact();
     setState(() {
       _resultId = s.id;
-      _resultFrom = from;
       _shakeRun++;
     });
   }
@@ -606,7 +594,6 @@ class _GameShellState extends State<GameShell> {
               onMakePlan: () => editPlan(context, _store),
               onNewPlanDay: () => editPlan(context, _store, newDay: true),
               resultId: _resultId,
-              resultFrom: _resultFrom,
               onResultSeen: () => setState(() => _resultId = null),
             ),
           ),

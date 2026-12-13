@@ -1038,11 +1038,13 @@ class _LootCardState extends State<_LootCard> {
     // open: a combination the list lacks is made up (R3).
     final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axesFor(v);
     final picked = card.variants.any((x) => store.pickedCard == x.id);
-    // For a plan day ([ChalkPick]) "in" is in that day, and no REMOVE here.
+    // For a plan day ([ChalkPick]) "in" is in that day. On HOME it is in the
+    // list an edit changes, so an exercise out of the plan can come back.
+    // CHALK only adds (D384).
     final pick = _ChalkScope.pickOf(context);
-    final inToday = pick != null ? pick.has(v.id) : store.inToday(v.id);
-    final sets = pick != null ? 0 : store.setsToday(v.id);
-    final locked = pick != null || (inToday && sets > 0);
+    final inToday = pick != null ? pick.has(v.id) : store.isAdded(v.id);
+    // A full plan day takes no more; a SWAP still puts one in another's place.
+    final full = pick == null && store.dayFull && store.swapTarget == null;
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -1086,7 +1088,13 @@ class _LootCardState extends State<_LootCard> {
               ),
             ),
           const SizedBox(height: 12),
-          if (!inToday)
+          if (!inToday && full)
+            ConstrainedBox(
+              key: ValueKey('chalk-add-${card.key}'),
+              constraints: const BoxConstraints(minHeight: kChalkTap),
+              child: Center(child: Text(t('chalk.dayFull'), key: ValueKey('chalk-result-full-${v.id}'), style: display(14, p.inkSoft))),
+            )
+          else if (!inToday)
             Semantics(
               button: true,
               child: Pressable(
@@ -1132,24 +1140,6 @@ class _LootCardState extends State<_LootCard> {
                       ],
                     ),
                   ),
-                  if (!locked)
-                    _QuietButton(
-                      key: ValueKey('chalk-result-remove-${v.id}'),
-                      onTap: () async {
-                        // Asks first, as the Today trash does.
-                        final sets = store.setsToday(v.id);
-                        final ok = await confirmRemove(
-                          context,
-                          title: t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
-                          detail: sets > 0 ? tn('today.removeSets', sets) : null,
-                          yes: t('today.removeYes'),
-                          keep: t('today.removeKeep'),
-                          keyPrefix: 'today-remove',
-                        );
-                        if (ok) store.removeFromToday(v.id);
-                      },
-                      child: Text(t('chalk.remove'), style: display(12, p.ink)),
-                    ),
                 ],
               ),
             ),

@@ -477,7 +477,6 @@ void main() {
     s.openCard('d1');
     expect(s.todayIds, upper);
     expect(s.pickedCard, s.todayIds.first);
-    expect(s.todayDiffersFromQuest, isFalse);
     // A kind gives no moves: an unknown-only day and a day with none are empty.
     expect(s.questTemplate(s.plan!.dayById('d2')!), isEmpty);
     expect(s.questTemplate(s.plan!.dayById('d4')!), isEmpty);
@@ -526,7 +525,7 @@ void main() {
     expect((saved['days'] as List).first['exercises'], s.plan!.days.first.exercises);
   });
 
-  test('keepTodayInQuest and saveTodayAsDay', () async {
+  test('a card edit writes the plan day; saveTodayAsDay', () async {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     final d1 = s.plan!.days.first.id;
@@ -534,9 +533,6 @@ void main() {
     final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, fits: s.fitsMyGear, avoid: s.todayIds.toSet()).first;
     s.addToToday(extra);
     logSet(s, s.todayIds.first);
-    expect(s.todayDiffersFromQuest, isTrue);
-    s.keepTodayInQuest();
-    expect(s.todayDiffersFromQuest, isFalse);
     expect(s.plan!.dayById(d1)!.exercises, s.todayIds);
     expect(s.plan!.days.length, 3);
 
@@ -656,7 +652,7 @@ void main() {
     expect(got.toSet().length, 6);
   });
 
-  test('keep / save do nothing on an empty Today; an emptied Today clears the quest', () async {
+  test('an emptied plan day stays empty; save does nothing on an empty card', () async {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.openCard('d1');
@@ -666,8 +662,8 @@ void main() {
     expect(s.todayIds, isEmpty);
     expect(s.questToday, isNull);
     expect(s.started, isFalse); // an emptied draft: no workout
+    expect(s.plan!.dayById('d1')!.exercises, isEmpty);
     final before = jsonEncode(s.plan!.toJson());
-    s.keepTodayInQuest();
     expect(s.saveTodayAsDay('full'), isNull);
     expect(jsonEncode(s.plan!.toJson()), before);
   });

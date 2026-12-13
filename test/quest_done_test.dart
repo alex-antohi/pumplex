@@ -1,6 +1,6 @@
 // FINISH (D376): the sign (D163), the SAVE / DISCARD / KEEP GOING question, the
-// KEEP / SAVE AS sheet, then HOME with the result lines (D378); no WORKOUT DONE
-// tag (D156).
+// HOME with the result lines (D378) with no plan question (D387); no WORKOUT
+// DONE tag (D156).
 
 import 'dart:convert';
 import 'dart:io';
@@ -60,8 +60,12 @@ void main() {
   test('both languages have the keys', () {
     for (final lang in I18n.languages) {
       final m = jsonDecode(langFiles[lang]!) as Map;
-      for (final k in ['button', 'finishTitle', 'discard', 'keepGoing', 'keepTitle', 'saveTitle', 'keep', 'save', 'nope', 'full']) {
+      for (final k in ['button', 'finishTitle', 'discard', 'keepGoing']) {
         expect(m.containsKey('questDone.$k'), isTrue, reason: '$lang $k');
+      }
+      // The plan question went with its sheet (D387).
+      for (final k in ['keepTitle', 'saveTitle', 'keep', 'save', 'nope', 'full']) {
+        expect(m.containsKey('questDone.$k'), isFalse, reason: '$lang $k');
       }
       expect(m.containsKey('questDone.joke.1'), isFalse, reason: lang);
     }
@@ -122,7 +126,7 @@ void main() {
 
   String bubble(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('coach-line'))).data!;
 
-  testWidgets('FINISH shows from the first set, also on ADD EXERCISE; it asks first; SAVE AS, then HOME with no tag', (t) async {
+  testWidgets('FINISH shows from the first set, also on ADD EXERCISE; it asks first; SAVE, then HOME with no tag', (t) async {
     phone(t);
     final (s, _) = await fresh();
     openSideQuest(s);
@@ -156,18 +160,15 @@ void main() {
     await confirm(t, 'keep');
     expect(s.started, isTrue);
     expect(find.byKey(_card), findsNothing);
-    // SAVE: no card; the sheet first.
+    // SAVE: no card and no plan question (D387).
     await t.tap(find.byKey(_button));
     await _frames(t, 4);
     await confirm(t);
+    await _frames(t);
     expect(find.byKey(_card), findsNothing);
     expect(find.byKey(_backHome), findsNothing);
-    // No quest day: SAVE AS.
-    expect(find.text('SAVE AS A PLAN DAY?'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('quest-save')));
-    await _frames(t);
-    expect(s.plan?.days.length, 1);
-    expect(find.text('SAVE AS A PLAN DAY?'), findsNothing);
+    expect(find.byKey(const ValueKey('quest-save')), findsNothing);
+    expect(s.plan, isNull);
     // HOME, NOT STARTED: no results state, no tag, no FINISH; LOG SET again.
     expect(s.started, isFalse);
     expect(find.text('WORKOUT COMPLETE!'), findsNothing);
@@ -253,48 +254,25 @@ void main() {
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
   });
 
-  testWidgets('KEEP sheet only when the workout changed from the plan day', (t) async {
+  testWidgets('SAVE asks nothing about the plan, and a set off the plan day does not change it (D387, D423)', (t) async {
     phone(t);
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
     final day = s.plan!.days.first;
     s.openCard(day.id);
-    logSet(s, s.todayIds.first);
-    await t.pumpWidget(GymApp(store: s));
-    await _frames(t);
-    // Same as the plan: no sheet.
-    await t.tap(find.byKey(_button));
-    await _frames(t, 4);
-    await confirm(t);
-    await _frames(t);
-    expect(find.text('KEEP CHANGES FOR NEXT TIME?'), findsNothing);
-    expect(find.text('SAVE AS A PLAN DAY?'), findsNothing);
-    expect(s.started, isFalse);
-    expect(bubble(t), contains('XP.'));
-  });
-
-  testWidgets('KEEP sheet when changed; KEEP saves the list', (t) async {
-    phone(t);
-    final (s, _) = await fresh();
-    s.setPlan(Plan(starterCycle('paladin', 3)));
-    final day = s.plan!.days.first;
-    s.openCard(day.id);
+    final plan = s.plan!.toJson();
     final other = exerciseCatalog.byId.keys.firstWhere((id) => !s.todayIds.contains(id));
-    s.addSet(other); // an exercise off the plan day joins its card
-    expect(s.todayDiffersFromQuest, isTrue);
+    s.addSet(other); // off the plan day: a NOT IN THE PLAN card
+    expect(s.isOffPlan(other), isTrue);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     await t.tap(find.byKey(_button));
     await _frames(t, 4);
     await confirm(t);
     await _frames(t);
-    expect(find.text('KEEP CHANGES FOR NEXT TIME?'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('quest-keep')));
-    await _frames(t);
-    expect(s.plan!.dayById(day.id)!.exercises, contains(other));
-    // Then the workout ends: a past session, its result lines.
+    expect(find.byKey(const ValueKey('quest-keep')), findsNothing);
+    expect(s.plan!.toJson(), plan);
     expect(bubble(t), contains('XP.'));
-    expect(s.openSession, isNull);
     expect(s.started, isFalse);
     expect(s.allSets(other), 1);
   });
@@ -347,7 +325,7 @@ void main() {
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
   });
 
-  testWidgets('result lines after SAVE AS still compare with last time', (t) async {
+  testWidgets('result lines of a LAST TIME workout compare with last time', (t) async {
     phone(t);
     final (s, _) = await fresh();
     final id = exerciseCatalog.byId.keys.first;
@@ -360,8 +338,6 @@ void main() {
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     await finish(t);
-    await t.tap(find.byKey(const ValueKey('quest-save')));
-    await _frames(t);
     expect(bubble(t), contains('1 more than last time.'));
   });
 
@@ -389,8 +365,6 @@ void main() {
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     await finish(t);
-    await t.tap(find.byKey(const ValueKey('quest-nope')));
-    await _frames(t);
     expect(t.takeException(), isNull);
     expect('Record nou la'.allMatches(bubble(t)).length, 8);
     expect(t.renderObject<RenderParagraph>(find.byKey(const ValueKey('coach-line'))).didExceedMaxLines, isFalse);

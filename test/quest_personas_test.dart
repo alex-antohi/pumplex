@@ -149,10 +149,7 @@ void main() {
         expect(inn, isNotEmpty);
         s.addToToday(inn);
         sim.sets(s.todayIds, 2);
-        expect(s.todayDiffersFromQuest, isTrue);
         kept = s.todayIds;
-        s.keepTodayInQuest();
-        expect(s.todayDiffersFromQuest, isFalse);
         expect(s.questToday!.exercises, kept);
         s.finishWorkout();
       } else {
@@ -210,7 +207,6 @@ void main() {
     expect(d, isNotNull);
     expect(s.plan!.days.length, 1);
     expect(s.questToday!.id, d!.id);
-    expect(s.todayDiffersFromQuest, isFalse);
     s = sim.day(5);
     expect(s.started, isFalse);
     expect(s.cardKey, d.id);
@@ -246,13 +242,11 @@ void main() {
       expect(s.nextPlanDay, isNull);
       expect(s.questOptions, isEmpty);
       expect(s.questToday, isNull);
-      expect(s.todayDiffersFromQuest, isFalse);
       expect(s.lastDayQuest, isNotNull);
       expect(s.started, isFalse);
       expect(s.cardKey, LogStore.lastKey);
       s.openCard(LogStore.lastKey);
       expect(s.todayIds, isNotEmpty);
-      s.keepTodayInQuest();
       expect(() => s.backupJson(), returnsNormally);
     });
 
@@ -326,9 +320,7 @@ void main() {
       expect(s.questToday, isNull);
       expect(s.nextPlanDay, isNull);
       expect(s.questOptions, isEmpty);
-      expect(s.todayDiffersFromQuest, isFalse);
       expect(s.todayIds, isNotEmpty);
-      s.keepTodayInQuest();
       s = sim.day(3);
       expect(s.plan, isNull);
       expect(s.lastDayQuest, isNotNull);

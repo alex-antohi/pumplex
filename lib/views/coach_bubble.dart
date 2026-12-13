@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 
 import '../game/buddy.dart';
 import '../game/exercises.dart';
-import '../game/model.dart' show Session, SessionFrom, SetLog;
+import '../game/model.dart' show Session, SetLog;
 import '../game/plan.dart' show dayKindOf;
 import '../i18n.dart';
 import '../labels.dart';
@@ -89,9 +89,9 @@ String resultDayLabel(LogStore store, Session s) {
 /// "Last time" is the workout before of the same plan day, or the one LAST
 /// TIME repeated; a one-off workout has none. [from]: what the workout was
 /// started from, before SAVE AS A PLAN DAY made it a new day's.
-List<BuddyLine> resultLinesFor(LogStore store, Session s, {SessionFrom? from}) {
+List<BuddyLine> resultLinesFor(LogStore store, Session s) {
   final before = [for (final x in store.history) if (x.id != s.id) x];
-  final start = from ?? s.from;
+  final start = s.from;
   final day = start?.planDayId;
   final last = day != null
       ? before.where((x) => x.from?.planDayId == day && x.totalSets > 0).firstOrNull

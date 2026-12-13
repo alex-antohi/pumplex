@@ -40,7 +40,6 @@ import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
-import '../game/model.dart' show SessionFrom;
 import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
@@ -73,7 +72,6 @@ class WorkoutView extends StatefulWidget {
     this.onMakePlan,
     this.onNewPlanDay,
     this.resultId,
-    this.resultFrom,
     this.onResultSeen,
   });
 
@@ -89,7 +87,6 @@ class WorkoutView extends StatefulWidget {
   /// The workout just saved, whose result lines are in the bubble (D378,
   /// D430); null: none. [onResultSeen]: a Buddy tap ends them.
   final String? resultId;
-  final SessionFrom? resultFrom;
   final VoidCallback? onResultSeen;
 
   final Rect stage;
@@ -352,16 +349,19 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _keep(id));
   }
 
-  /// REMOVE in the EDIT sheet (D165, the only way): exercise [e] leaves
-  /// Today. A dialog asks first; with sets today, it says their sets and XP
-  /// go too.
+  /// REMOVE in the EDIT sheet (D165, the only way): exercise [e] leaves the
+  /// card's list. A dialog asks first; with sets today, it says if they stay
+  /// (a plan day's card, D387) or go too, with their XP (a one-off).
   Future<void> _remove(TodayEntry e) async {
-    if (!await _confirmRemove(context, _store.setsToday(e.id))) return;
+    if (!await _confirmRemove(context, _store.setsToday(e.id), plan: _onPlanDay)) return;
     if (!mounted) return;
     HapticFeedback.mediumImpact();
     setState(() => _burst = null);
     _store.removeFromToday(e.id);
   }
+
+  /// The card shown is a plan day's (D423).
+  bool get _onPlanDay => _store.plan?.dayById(_store.cardKey) != null;
 
   /// Opens CHALK. A swap that waits (SWAP EXERCISE) ends when CHALK closes
   /// with no pick: the "+" clears it by using it.
@@ -388,8 +388,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       case ExerciseEditAct.remove:
         await _remove(e);
       case ExerciseEditAct.swap:
+        // A plan day's card keeps the sets (D387); a one-off asks first.
         final sets = _store.setsToday(e.id);
-        if (sets > 0 && !await _confirmRemove(context, sets)) return;
+        if (!_onPlanDay && sets > 0 && !await _confirmRemove(context, sets)) return;
         if (!mounted) return;
         _store.startSwap(e.id);
         await _openChalk(context);
@@ -596,7 +597,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e != null && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
     if (saved != null || facts) {
       final text = saved != null
-          ? resultLinesFor(store, saved, from: widget.resultFrom).map(coachText).join('\n')
+          ? resultLinesFor(store, saved).map(coachText).join('\n')
           : coachText(_hubLine(e == null ? _factStep : _factStep - 1));
       if (text != _line) _lineRun++;
       _line = text;
@@ -782,6 +783,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (e == null) return slide('open-chalk', _OpenChalk(onOpen: () => _openChalk(context), onMakePlan: makePlan));
     final sets = store.setsToday(e.id);
     final today = index;
+    // Out of the plan day (D423): the mark, and no EDIT.
+    final off = store.isOffPlan(e.id);
     return slide(
       _slideId(index),
       _TopLine(
@@ -789,8 +792,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         child: _ExerciseText(
           v: e.exercise,
           ladder: _ladder(e, sets, preview: preview),
-          counter: preview || today < 0 || today >= _todayCount ? null : '${today + 1} / $_todayCount',
-          onEdit: preview ? null : () => _editCard(e),
+          counter: preview || off || today < 0 || today >= _todayCount ? null : '${today + 1} / $_todayCount',
+          offPlan: off,
+          onEdit: preview || off ? null : () => _editCard(e),
         ),
       ),
     );
@@ -1167,11 +1171,12 @@ class _OpenChalk extends StatelessWidget {
   }
 }
 
-/// Asks before a Today card with [sets] sets today goes (D82). True: remove.
-Future<bool> _confirmRemove(BuildContext context, int sets) => confirmRemove(
+/// Asks before a card with [sets] sets today goes (D82). [plan]: a plan
+/// day's card, whose sets stay (D387). True: remove.
+Future<bool> _confirmRemove(BuildContext context, int sets, {bool plan = false}) => confirmRemove(
       context,
-      title: t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
-      detail: sets > 0 ? tn('today.removeSets', sets) : null,
+      title: t(plan ? 'today.removePlan' : sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
+      detail: sets > 0 ? tn(plan ? 'today.staySets' : 'today.removeSets', sets) : null,
       yes: t('today.removeYes'),
       keep: t('today.removeKeep'),
       keyPrefix: 'today-remove',
@@ -1268,7 +1273,7 @@ class _TopLine extends StatelessWidget {
 /// ghosts). LAST TIME and the best are in HISTORY (D239), not on the card.
 /// Numbers only: no tags, no HARD badge (D189, D192).
 class _ExerciseText extends StatelessWidget {
-  const _ExerciseText({required this.v, required this.ladder, this.counter, this.onEdit});
+  const _ExerciseText({required this.v, required this.ladder, this.counter, this.offPlan = false, this.onEdit});
 
   /// The exercise picked.
   final CatalogExercise v;
@@ -1279,8 +1284,11 @@ class _ExerciseText extends StatelessWidget {
   /// "2 / 5": the card's place among the Today cards; null on a preview.
   final String? counter;
 
+  /// NOT IN THE PLAN (D423), in the counter's and the pencil's room.
+  final bool offPlan;
+
   /// The EDIT pencil at the right end of the title row (D191); null on the
-  /// CHALK preview (not in Today): no button, the same room.
+  /// CHALK preview (not in Today) and off the plan: no button.
   final VoidCallback? onEdit;
 
   /// The title row's height: [titleHeight] with room, down to
@@ -1346,8 +1354,21 @@ class _ExerciseText extends StatelessWidget {
                                 color: kNight,
                                 child: Text(counter, style: display(12, p.chalk).copyWith(letterSpacing: 1.1)),
                               ),
-                            // The pencil's room, the same with and without it: no jump (D191).
-                            const SizedBox(width: 40),
+                            if (offPlan)
+                              Container(
+                                key: const ValueKey('card-off-plan'),
+                                constraints: const BoxConstraints(maxWidth: 150),
+                                margin: const EdgeInsets.only(left: 6),
+                                padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
+                                color: kNight,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(t('today.offPlan'), maxLines: 1, style: display(12, p.chalk).copyWith(letterSpacing: 1.1)),
+                                ),
+                              )
+                            else
+                              // The pencil's room, the same with and without it: no jump (D191).
+                              const SizedBox(width: 40),
                           ],
                         ),
                       ),
