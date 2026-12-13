@@ -52,6 +52,10 @@ _Avoid_: Multiplayer session, co-op, party, lobby
 The other **Player** in a **Shared workout**.
 _Avoid_: Friend, opponent, teammate
 
+**Friend**:
+A **Player** you added by username; you can invite a **Friend** to a **Shared workout**, where that person is your **Partner**.
+_Avoid_: Follower, contact, buddy
+
 **Class**:
 A kind of **Player** inside one **Sport** (for lifting: the equipment they have). Only some **Sports** have classes.
 _Avoid_: Role, type, archetype
