@@ -80,6 +80,14 @@ _Avoid_: Tick, completion, top
 One go at a **Climb**, ending in a fall or a **Send**.
 _Avoid_: Attempt (in the UI), rep
 
+**Sport layer**:
+The part of a scene that a **Sport** adds over the area's background: a path, track, road, mat or climbing wall.
+_Avoid_: Sport scene, overlay, backdrop
+
+**Move loop**:
+The repeating animation of the **Buddy** doing the **Sport**; the idle loop is the **Buddy** at rest.
+_Avoid_: Sprite cycle, workout animation
+
 **Coach bubble**:
 The speech bubble over the **Buddy** that shows one coach line at a time.
 _Avoid_: Chat, tooltip, speech box

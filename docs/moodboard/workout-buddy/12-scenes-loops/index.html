@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway (ticket 12-sport-scenes-and-loops). Run make.mjs first (writes loops.js). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE - sport scenes and buddy loops</title>
+<style>
+body{background:#0a0314;color:#F6EEFF;font-family:Mono,monospace;margin:0;padding:20px;font-size:13px}
+h1{font-family:Anton;font-weight:400;color:#C6FF3D;margin:0 0 12px}
+.bar{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;position:sticky;top:0;background:#0a0314;padding:8px 0;z-index:2}
+.group{display:flex;gap:4px;align-items:center}
+button{font-family:Anton;font-size:15px;background:#2A1148;color:#F4F1FF;border:2px solid #F4F1FF;padding:6px 10px;cursor:pointer}
+button.on{background:#FF5FB0;color:#1A0B3B}
+.grid{display:flex;flex-wrap:wrap;gap:20px}
+figure{margin:0;width:350px}
+canvas{width:350px;height:300px;image-rendering:pixelated;border:2px solid #3a2560;display:block}
+figcaption{font-family:Anton;font-size:18px;margin-top:6px}
+figcaption small{display:block;font-family:Mono;font-size:12px;color:#c9b8e8;line-height:1.4}
+</style>
+</head>
+<body>
+<h1>Sport scenes and buddy loops (front view)</h1>
+<div class="bar">
+  <div class="group" data-k="area"></div>
+  <div class="group" data-k="scene"></div>
+  <div class="group" data-k="state"></div>
+  <div class="group" data-k="body"></div>
+  <div class="group" data-k="outfit"></div>
+</div>
+<div class="grid"></div>
+<script src="loops.js"></script>
+<script>
+const AREAS = { riptide:['#12061F','#AD9293','#FF5FB0'], gainsgard:['#3A2A52','#8672A5','#FFA033'], rustbelt:['#1F0D36','#A6643C','#FFA033'],
+  arcade:['#12061F','#724EB2','#C6FF3D'], frostbite:['#1A0B3B','#C9B8E8','#3FD2FF'] };
+const SPORTS = { walk:['WALKING','path'], run:['RUNNING','track'], cycle:['CYCLING','road'], cardio:['HOME CARDIO','mat'], climb:['CLIMBING','wall'] };
+const OPTS = {
+  area: Object.keys(AREAS).map(a=>[a,a.toUpperCase()]),
+  scene: [['A','A: AREA + SPORT GROUND'],['B','B: NEW SPORT SCENE']],
+  state: [['move','MOVE'],['idle','IDLE']],
+  body: [['M','BODY 1'],['F','BODY 2']],
+  outfit: ['scrapper','bruiser','paladin','cablemancer'].map(o=>[o,o.toUpperCase()]),
+};
+const S = { area:'rustbelt', scene:'A', state:'move', body:'M', outfit:'scrapper' };
+for (const g of document.querySelectorAll('[data-k]')) for (const [v,label] of OPTS[g.dataset.k]) {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.v = v;
+  b.onclick = () => { S[g.dataset.k] = v; sync(); }; g.append(b);
+}
+function sync(){ for (const g of document.querySelectorAll('[data-k]')) for (const b of g.children) b.classList.toggle('on', b.dataset.v === S[g.dataset.k]); }
+sync();
+
+const mix = (a,b,t) => { const p = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const x=p(a), y=p(b); return `rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*t))})`; };
+const img = src => { const i = new Image(); i.src = src; return i; };
+const bg = {}; for (const a in BG) bg[a] = BG[a].map(img);
+const strips = {}; for (const k in LOOPS) strips[k] = img(LOOPS[k].src);
+
+// ---------- scenes, in art px (175 x 150), drawn with rects from the 3 area colours ----------
+function rect(c,x,y,w,h,col){ c.fillStyle = col; c.fillRect(Math.round(x)*4, Math.round(y)*4, Math.round(w)*4, Math.round(h)*4); }
+const CX = 58;                                   // the buddy's centre
+// a ground that runs away from the player: rows from the horizon down
+function ground(c, top, wTop, wBot, col, edge){
+  for (let y=top;y<150;y++){ const t=(y-top)/(150-top), w=wTop+(wBot-wTop)*t; rect(c,CX-w/2,y,w,1,col); rect(c,CX-w/2,y,2,1,edge); rect(c,CX+w/2-2,y,2,1,edge); }
+}
+// marks that come toward the player; phase 0..1
+function dashes(c, top, phase, offs, wTop, wBot, col, len){
+  for (let n=0;n<5;n++){ const t=((n+phase)/5)**2, y=top+t*(150-top), h=Math.max(1,len*t), w=wTop+(wBot-wTop)*t;
+    for (const o of offs) rect(c, CX+o*w-Math.max(1,3*t)/2, y, Math.max(1,3*t), h, col); }
+}
+function sportGround(c, sport, area, phase, top){
+  const [sky, floor, acc] = AREAS[area], dark = mix(floor,sky,.55), mid = mix(floor,sky,.3), light = mix(floor,'#ffffff',.35);
+  if (sport==='walk'){ ground(c, top, 30, 130, mid, dark); dashes(c, top, phase, [-.22,.22], 30, 130, light, 4); }
+  if (sport==='run'){ ground(c, top, 46, 200, mix(acc,sky,.45), light); for (const o of [-.3,-.1,.1,.3]) for (let y=top;y<150;y++){ const t=(y-top)/(150-top); rect(c, CX+o*(46+154*t), y, 1, 1, light); } dashes(c, top, phase, [-.4,0,.4], 46, 200, mix(acc,'#ffffff',.4), 3); }
+  if (sport==='cycle'){ ground(c, top, 34, 170, dark, light); dashes(c, top, phase, [0], 34, 170, acc, 12); }
+  if (sport==='cardio'){ ground(c, top, 116, 186, mid, dark); for (let y=132;y<146;y++){ const w=92+(y-132)*1.6; rect(c,CX-w/2,y,w,1, y===132||y===145?dark:mix(acc,sky,.35)); } rect(c,CX-44,138,88,1,mix(acc,'#ffffff',.3)); }
+  if (sport==='climb'){
+    const x0=14, w=92; rect(c,x0-2,0,w+4,141,dark); rect(c,x0,0,w,141,mid);
+    for (let y=-28+phase*28;y<141;y+=28) if (y>=0) rect(c,x0,y,w,1,dark);
+    for (let n=0;n<6;n++) for (let i=0;i<3;i++){ const y=n*28+((i*37+n*13)%26)-28+phase*28, x=x0+6+((i*31+n*17)%78);
+      if (y>=0 && y<136){ rect(c,x,y,7,4,i===1?acc:light); rect(c,x+1,y+4,5,1,dark); } }
+    rect(c,0,139,175,11,mix(acc,sky,.5)); rect(c,0,139,175,1,dark);
+  }
+}
+function sportScene(c, sport, area, phase){       // option B: the whole scene by code
+  const [sky, floor, acc] = AREAS[area], top = 86;
+  for (let y=0;y<top;y+=6) rect(c,0,y,175,6,mix(sky,acc,(y/top)**2*.6));
+  rect(c,128,30,18,18,mix(acc,'#ffffff',.3));
+  for (let i=0;i<14;i++){ const h=8+((i*29)%23); rect(c,i*13-4,top-h,11,h,mix(sky,floor,.18)); }
+  rect(c,0,top,175,64,mix(floor,sky,.7));
+  if (sport==='cardio'){ rect(c,0,100,175,50,mix(floor,sky,.45)); sportGround(c,sport,area,phase,100); }
+  else sportGround(c,sport,area,phase,top);
+}
+function areaScene(c, sport, area, phase){        // option A: today's hand-made area, the sport only adds its ground
+  const [b,f] = bg[area];
+  if (b.complete) c.drawImage(b,0,0,700,600);
+  if (f.complete) c.drawImage(f,0,114*4,700,36*4);
+  sportGround(c,sport,area,phase,114);
+}
+function bike(c, area, front, phase){
+  const [sky,,acc] = AREAS[area], ink='#0b0414', frame=acc, metal='#cfc8e0';
+  if (!front){                                    // behind the legs: the frame and the saddle
+    rect(c,CX-3,104,6,26,ink); rect(c,CX-2,104,4,26,frame);
+    return;
+  }
+  for (let x=-36;x<=34;x+=2) rect(c,CX+x,97+Math.abs(x)/24,3,4,ink);            // wide handlebar at the hands
+  rect(c,CX-34,98,68,2,metal);
+  rect(c,CX-37,97,8,6,ink); rect(c,CX+29,97,8,6,ink);
+  rect(c,CX-3,96,6,24,ink); rect(c,CX-2,97,4,22,frame);
+  rect(c,CX-5,108,10,34,ink); rect(c,CX-8,113,16,24,ink);                           // front wheel, three-quarter edge
+  rect(c,CX-5,113,10,24,'#2b2140'); rect(c,CX-3,111,6,28,'#2b2140');
+  for (let y=113+phase*6;y<137;y+=6) rect(c,CX-5,y,10,1,metal);
+  rect(c,CX-7,112,2,24,frame); rect(c,CX+5,112,2,24,frame);                         // fork
+  const s = Math.sin(phase*Math.PI*2)*4;
+  rect(c,CX-19,127+s,11,3,ink); rect(c,CX-18,127+s,9,2,metal); rect(c,CX+8,127-s,11,3,ink); rect(c,CX+9,127-s,9,2,metal);
+}
+
+// ---------- draw ----------
+const grid = document.querySelector('.grid');
+const CAP = { walk:'Path comes toward you. Legs lift 2 px, small arm swing.', run:'Track comes toward you. High knees, arms pump.',
+  cycle:'Seated, knees go in turn. New bike prop (front view).', cardio:'Jumping jacks on a mat.', climb:'Wall moves down. Arms and feet in turn.' };
+const cards = Object.entries(SPORTS).map(([id,[name,ground_]]) => {
+  const fig = document.createElement('figure'); fig.innerHTML = `<canvas width="700" height="600"></canvas><figcaption>${name} · ${ground_}<small>${CAP[id]}</small></figcaption>`;
+  grid.append(fig); const c = fig.querySelector('canvas').getContext('2d'); c.imageSmoothingEnabled = false; return { id, c };
+});
+function tick(now){
+  for (const { id, c } of cards){
+    const key = `${S.body}_${S.outfit}_${S.state==='idle'?(id==='cycle'?'sit':'idle'):id}`, loop = LOOPS[key], total = loop.ms.reduce((a,b)=>a+b,0);
+    let t = now % total, i = 0; while (t >= loop.ms[i]) t -= loop.ms[i++];
+    const moving = S.state==='move', period = { walk:900, run:450, cycle:500, climb:2400, cardio:1 }[id];
+    const phase = moving ? Math.floor((now % period)/period*8)/8 : 0;
+    (S.scene==='A'?areaScene:sportScene)(c, id, S.area, phase);
+    const seated = id==='cycle';
+    if (seated) bike(c, S.area, false, phase);
+    // 1 index px = 3 canvas px: the workout scale (D220), feet on the shadow line (y 137)
+    const x = CX*4 - (32+52)*3, y = 137*4 - (16+128)*3 + (id==='climb' ? -24 : 0);
+    if (strips[key].complete) c.drawImage(strips[key], i*168, 0, 168, 144, x, y, 168*3, 144*3);
+    if (seated) bike(c, S.area, true, phase);
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
