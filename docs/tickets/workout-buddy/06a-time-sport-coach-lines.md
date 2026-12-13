@@ -2,7 +2,7 @@
 title: Coach lines and tips for time sports
 labels: [wayfinder:grilling]
 status: open
-assignee:
+assignee: wb-06a
 parent: MAP.md
 blocked_by: []
 ---

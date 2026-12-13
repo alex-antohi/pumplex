@@ -2,7 +2,7 @@
 title: Climbing pencil: grade scale and gym colour map
 labels: [wayfinder:prototype]
 status: open
-assignee:
+assignee: wb-07a
 parent: MAP.md
 blocked_by:
   - 07-climbing-active-workout.md

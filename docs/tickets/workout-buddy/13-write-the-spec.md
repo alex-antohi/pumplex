@@ -9,6 +9,7 @@ blocked_by:
   - 06-time-sport-active-workout.md
   - 06a-time-sport-coach-lines.md
   - 07-climbing-active-workout.md
+  - 07a-climbing-pencil-scales-and-colours.md
   - 08-xp-per-sport.md
   - 09-workout-record-many-sports.md
   - 10-shared-workout-flow.md

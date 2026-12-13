@@ -2,7 +2,7 @@
 title: The workout record for many sports
 labels: [wayfinder:grilling]
 status: open
-assignee:
+assignee: wb-09
 parent: MAP.md
 blocked_by:
   - 06-time-sport-active-workout.md
