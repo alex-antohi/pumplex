@@ -36,6 +36,7 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 
 - [Health Connect import for time sports](01-health-connect-import.md): possible with the `health` package, but costly (Play health declaration, toolchain pin); recommend later, with a `source` field in v1.
 - [Backend options for a shared workout](03-multiplayer-backend-options.md): Firebase Realtime Database + anonymous auth + our own App Links recommended, Supabase second; Dynamic Links closes Jan 2027.
+- [Climbing grades and how sends are logged](04-climbing-grades-and-sends.md): one row per climb (kind, scale, grade, rank, send/attempt, style, attempts); scale by region; gym colours mapped to a V band per gym.
 
 ## Not yet specified
 
