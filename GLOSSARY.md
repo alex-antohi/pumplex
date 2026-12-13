@@ -8,13 +8,13 @@ A gym log game: the lifter's own pixel character lives in a small world and lift
 The lifter's own created character, shown in the world, who talks through the **Coach bubble**.
 _Avoid_: Avatar, mascot, lifter sprite
 
-**Buddy hub**:
-The HOME scene before a workout starts, and the moment after FINISH, where the **Buddy** leads through the **Coach bubble** and the **Dialogue bar**.
-_Avoid_: Home menu, dashboard, lobby
+**Home**:
+The one workout scene: the open day card, the **Buddy** and the **Dialogue bar**. Sets are logged here; there is no separate start.
+_Avoid_: Buddy hub, active workout, workout mode, lobby, dashboard
 
-**Active workout**:
-The workout scene between START WORKOUT and FINISH, where sets are logged on the **Exercise card**.
-_Avoid_: Session screen, workout mode
+**Session**:
+One workout, open from the first logged set to FINISH (save or discard), or to the auto-save after 4 hours with no new set.
+_Avoid_: Workout run, active workout
 
 **Coach bubble**:
 The speech bubble over the **Buddy** that shows one coach line at a time.
@@ -25,7 +25,7 @@ The row of buttons at the bottom of the screen through which the lifter answers 
 _Avoid_: Toolbar, action bar, menu
 
 **Exercise card**:
-The panel for one move in the **Active workout**: its name, set rows, weight dials and reps slider.
+The panel for one move on the **Home**: its name, set rows, weight dials and reps slider.
 _Avoid_: Card panel, exercise panel
 
 **Log a set**:

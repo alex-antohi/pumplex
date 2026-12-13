@@ -19,3 +19,7 @@ Reuse `showChalkSheet` and `showExerciseEdit` where they fit (`CLAUDE.md`).
 
 Include the Buddy hub's planning doors: NEW WORKOUT with PLAN DAY (the PLAN sheet) and JUST TODAY (CHALK), and
 EDIT PLAN on the HOME bar (D273), and NO PLAN with MAKE A PLAN and JUST TODAY (D274).
+
+From [One home](02-one-home.md) (D379, D382): the home bar is now only NEXT MOVE | LOG SET, so NEW WORKOUT and
+EDIT PLAN need a new place (or go). This ticket also decides whether H7 (KEEP CHANGES / SAVE AS A PLAN DAY?)
+stays; if it stays, it opens after FINISH (SAVE).

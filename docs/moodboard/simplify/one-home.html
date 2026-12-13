@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Simplify map, ticket 02 "One home" (docs/tickets/simplify/02-one-home.md).
+     Question: what should the one home look like? Three layouts for the same rules, switchable with ?variant=A|B|C.
+     Rules (owner, round 1 and 2): no START WORKOUT, the first LOG SET starts the session; FINISH is the only exit
+     (SAVE / DISCARD / KEEP GOING); no results state; bar is always NEXT MOVE | LOG SET; UNDO of the only set ends
+     the session; auto-save after 4 h with no set. Mockup, not code. Stub data, nothing is saved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One home - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px 24px 110px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1100px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:#c9b8e8}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:18px;height:10px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) var(--xp,30%),transparent var(--xp,30%))}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+.world{position:relative;flex:none;overflow:hidden;background:#2a1148;border-bottom:4px solid var(--chalk)}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:140px;cursor:pointer;left:20px;bottom:4px}
+.obj{position:absolute;image-rendering:pixelated;left:226px;bottom:14px;width:70px}
+.sign{position:absolute;top:8px;font-family:Anton;font-size:16px;padding:2px 10px;color:var(--night);cursor:pointer}
+.exit{left:10px;background:repeating-linear-gradient(45deg,#ffd400 0 6px,var(--night) 6px 12px);border:3px solid var(--night)}
+.exit span{background:#ffd400;padding:0 4px}
+.undo{position:absolute;right:10px;bottom:8px;font-family:Anton;font-size:15px;background:var(--chalk);color:var(--night);border:3px solid var(--night);padding:2px 10px;cursor:pointer}
+.bubble{position:absolute;left:118px;right:10px;background:var(--chalk);color:var(--night);font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night)}
+.bubble:after{content:"";position:absolute;left:22px;bottom:-12px;border:8px solid transparent;border-top-color:var(--chalk);border-left-color:var(--chalk)}
+.burst{position:absolute;left:150px;top:90px;font-family:Anton;font-size:26px;color:var(--lime);text-shadow:2px 2px 0 var(--night);animation:up 1s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.mid{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:8px 10px 10px;display:flex;gap:8px}
+.btn{height:56px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:18px;color:var(--chalk);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;cursor:pointer;flex:1}
+.btn.big{flex:1.8;background:var(--lime);color:var(--night);font-size:28px}
+.btn.off{opacity:.35;pointer-events:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+/* card */
+.card{background:var(--panel);border:3px solid var(--lime);box-shadow:4px 4px 0 #000;margin:8px 10px 0;display:flex;flex-direction:column;min-height:0}
+.title{display:flex;align-items:center;gap:6px;padding:6px 8px 4px}
+.title h2{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{font-family:Anton;font-size:16px;background:var(--panel2);padding:1px 8px;color:var(--chalk)}
+.ico{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--chalk);cursor:pointer;border:2px solid #5a4385}
+.daytag{font-size:10px;background:var(--pink);color:var(--night);padding:1px 5px;font-weight:700}
+.dayline{display:flex;align-items:center;gap:6px;padding:6px 8px 0;font-family:Anton;font-size:15px;color:var(--lime)}
+.srow{display:flex;align-items:center;height:26px;margin:2px 8px;font-size:13px;font-weight:700;border:2px solid transparent}
+.srow .n{width:26px;text-align:center;font-family:Anton;font-size:15px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#8d7ab0;border:2px dashed #5a4385}
+.open{margin:2px 8px;border:3px solid var(--pink);padding:6px;display:flex;align-items:center;gap:8px}
+.dial{width:54px;height:54px;border-radius:50%;border:4px solid var(--chalk);background:repeating-conic-gradient(var(--sky) 0 4deg,var(--panel2) 4deg 30deg);position:relative}
+.dial:after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--night);border:3px solid var(--chalk)}
+.total{font-family:Anton;font-size:32px;line-height:1;color:var(--chalk);flex:1}
+.total small{display:block;font-family:Mono;font-size:10px;color:#c9b8e8}
+.reps{font-family:Anton;font-size:28px;color:var(--chalk);border:3px solid var(--chalk);padding:2px 8px;background:var(--panel2)}
+.lastline{font-size:10px;color:#c9b8e8;margin:2px 10px 4px}
+.more{margin:2px 8px 8px;font-size:12px;color:var(--violet);font-weight:700}
+/* day rows (A) */
+.rows{padding:6px 10px 0;display:flex;flex-direction:column;gap:4px}
+.drow{height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel2);border:2px solid #5a4385;font-family:Anton;font-size:16px;color:#c9b8e8;cursor:pointer}
+.drow small{font-family:Mono;font-size:10px;margin-left:auto}
+/* strip (B) */
+.strip{display:flex;gap:6px;padding:8px 10px 0;overflow:hidden}
+.chipb{flex:none;height:40px;padding:0 12px;font-family:Anton;font-size:16px;display:flex;align-items:center;border:3px solid var(--chalk);background:var(--panel2);color:var(--chalk);cursor:pointer}
+.chipb.on{background:var(--pink);color:var(--night)}
+/* empty card */
+.empty{margin:14px 10px;border:3px dashed var(--violet);padding:18px;text-align:center}
+.empty .btn{margin-top:10px}
+.modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:5}
+.modal .box{background:var(--panel);border:3px solid var(--chalk);padding:14px;width:300px;font-size:13px}
+.modal .box b{font-family:Anton;font-weight:400;font-size:22px;color:var(--lime);display:block;margin-bottom:4px}
+.modal .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.modal .btn{flex:none;height:48px}
+.side{width:420px;font-size:12px;line-height:1.5;color:#c9b8e8}
+.side h3{font-family:Anton;font-weight:400;font-size:18px;color:var(--lime);margin:10px 0 4px}
+.side button{display:block;width:100%;text-align:left;margin:4px 0;background:var(--panel2);color:var(--chalk);border:2px solid #5a4385;padding:6px 8px;font:12px Mono,monospace;cursor:pointer}
+.side button.on{border-color:var(--pink)}
+pre{background:#000;color:#9f9;padding:8px;font-size:11px;white-space:pre-wrap}
+#sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;color:#000;border-radius:999px;box-shadow:0 6px 24px #000a;display:flex;align-items:center;gap:6px;padding:6px 8px;font:600 13px system-ui;z-index:99}
+#sw button{border:0;background:#eee;border-radius:999px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+#sw .lab{min-width:260px;text-align:center}
+</style>
+</head>
+<body>
+<h1>ONE HOME - PROTOTYPE</h1>
+<p class="lead">Ticket 02. Same rules, three layouts. Switch the layout with the pill at the bottom (or the arrow keys).
+Tap LOG SET, NEXT MOVE, UNDO, the exit sign, the day rows, and the Buddy. Pick a start case on the right. Nothing is saved.</p>
+<div class="row">
+  <div class="phone" id="phone"></div>
+  <div class="side">
+    <h3>START CASE</h3>
+    <div id="cases"></div>
+    <h3>STATE</h3>
+    <pre id="state"></pre>
+    <h3>WHAT THE LAYOUT CHANGES</h3>
+    <p id="about"></p>
+  </div>
+</div>
+<div id="sw"><button id="prev">&larr;</button><span class="lab" id="lab"></span><button id="next">&rarr;</button></div>
+
+<script>
+// ---------- stub data ----------
+const PLAN=[
+ {name:'PUSH',moves:['Bench press','Overhead press','Incline DB press','Dips','Triceps pushdown'],last:'3 days ago'},
+ {name:'PULL',moves:['Deadlift','Pull-up','Barbell row','Face pull','Curl'],last:'5 days ago'},
+ {name:'LEGS',moves:['Back squat','Romanian deadlift','Leg press','Walking lunge','Calf raise'],last:'8 days ago'},
+];
+const LASTTIME={name:'LAST TIME',moves:['Bench press','Overhead press','Dips'],last:'2 days ago'};
+const KG={ 'Bench press':60,'Overhead press':40,'Incline DB press':22,'Dips':0,'Triceps pushdown':25,'Deadlift':100,'Pull-up':0,'Barbell row':60,'Face pull':20,'Curl':14,'Back squat':80,'Romanian deadlift':70,'Leg press':120,'Walking lunge':16,'Calf raise':40};
+const AREA='../../../assets/areas/rustbelt/';
+const BUDDY='../lifting-buddy/idle_0_rest.png';
+const VARIANTS={
+ A:{name:'Ladder (D272 kept)',about:'The open day card is on top. The other days are thin rows under it, as in the built hub. After the first set the rows fold away. Most like today: fewest changes to build.'},
+ B:{name:'Day strip',about:'The days are a row of chips above the card. The card gets the whole middle. After the first set the strip shows only the session day. Days are always in the same place, but the strip can hold only about 4 chips at 360 dp.'},
+ C:{name:'Day in the title',about:'No day list. The day name sits in the card head with < and > to step through days. Most room for the set ladder. Another day is 1 or more taps; you cannot see all days at once.'},
+};
+const CASES={
+ plan:{label:'Returning, with a plan (opens on today: PUSH)',days:PLAN,today:0},
+ nolog:{label:'No plan, with history (opens on LAST TIME)',days:[LASTTIME],today:0},
+ none:{label:'No plan, no history (empty card)',days:[],today:0},
+ stale:{label:'Open session from 5 h ago (auto-saved on open)',days:PLAN,today:0,stale:true},
+};
+
+// ---------- state ----------
+let V=new URLSearchParams(location.search).get('variant')||'A'; if(!VARIANTS[V]) V='A';
+let S;
+function reset(c){
+  const cs=CASES[c];
+  S={case:c,days:cs.days,day:cs.today,move:0,sets:{},session:false,modal:null,xp:80,bubble:'',burst:null,lastResult:null};
+  if(cs.stale){ S.bubble='Last workout saved: PUSH, 6 sets, 2 moves.<br>Next: PULL.'; S.day=1; S.xp=140; }
+  else S.bubble=factLine();
+  render();
+}
+const day=()=>S.days[S.day];
+const mv=()=>day().moves[S.move];
+const setsOf=(m)=>S.sets[m]||0;
+const total=()=>Object.values(S.sets).reduce((a,b)=>a+b,0);
+function factLine(){
+  const d=day(); if(!d) return 'No plan yet. Make one, or pick moves for today.';
+  if(d.name==='LAST TIME') return `Last time: ${d.moves.length} moves, ${d.last}.`;
+  return `Today: ${d.name}. ${d.moves.length} moves.<br>Last ${d.name}: ${d.last}.`;
+}
+
+// ---------- actions ----------
+const A={
+  log(){ const m=mv(); const first=!S.session; S.session=true; S.sets[m]=setsOf(m)+1; S.xp+=20;
+    S.burst='+20 XP'; S.bubble=first?`${m}: set 1. Last time ${KG[m]?KG[m]+' kg':'bodyweight'} x 8.`:`${m}: set ${S.sets[m]}.`; render(); },
+  next(){ S.move=(S.move+1)%day().moves.length; S.bubble=`Next: ${mv()}.`; render(); },
+  undo(){ const m=Object.keys(S.sets).reverse().find(k=>S.sets[k]>0); if(!m) return; S.sets[m]--; S.xp-=20; if(!S.sets[m]) delete S.sets[m];
+    if(total()===0){ S.session=false; S.bubble=factLine(); } else S.bubble=`Set taken back.`; render(); },
+  exit(){ S.modal='finish'; render(); },
+  save(){ const n=total(), mvs=Object.keys(S.sets).length, d=day().name;
+    S.session=false; S.sets={}; S.modal=null; S.move=0;
+    if(S.days===PLAN) S.day=(S.day+1)%PLAN.length;
+    S.bubble=`${d} done: ${n} sets, ${mvs} moves. 2 more sets than last time.<br>New best on bench: 62.5 kg.<br>Next: ${day()?day().name:'-'}.`;
+    S.burst=`+${n*20} XP`; render(); },
+  discard(){ S.xp-=total()*20; S.sets={}; S.session=false; S.modal=null; S.move=0; S.bubble=factLine(); render(); },
+  keep(){ S.modal=null; render(); },
+  pick(i){ if(S.session) return; S.day=i; S.move=0; S.bubble=factLine(); render(); },
+  step(d){ if(S.session||S.days.length<2) return; S.day=(S.day+d+S.days.length)%S.days.length; S.move=0; S.bubble=factLine(); render(); },
+  buddy(){ const d=day(); S.bubble=d?`${d.name}: last done ${d.last}. ${d.moves.length} moves.`:factLine(); render(); },
+  add(){ alert('Opens CHALK (showChalkSheet). Ticket 03 owns this door.'); },
+};
+
+// ---------- views ----------
+function world(){
+  return `<div class="world" style="height:230px">
+    <img class="layer" src="${AREA}sky.png"><img class="layer" src="${AREA}background.png">
+    <img class="obj" src="${AREA}object_idle.png">
+    <img class="buddy" data-a="buddy" src="${BUDDY}">
+    ${S.session?`<div class="sign exit" data-a="exit"><span>FINISH</span></div>`:''}
+    ${S.session?`<div class="undo" data-a="undo">UNDO</div>`:''}
+    <div class="bubble" style="top:${S.session?44:14}px">${S.bubble}</div>
+    ${S.burst?`<div class="burst">${S.burst}</div>`:''}
+  </div>`;
+}
+function ladder(){
+  const m=mv(), done=setsOf(m), ghosts=Math.max(0,3-done-1);
+  let r='';
+  for(let i=1;i<=done;i++) r+=`<div class="srow done"><span class="n">${i}</span>${KG[m]?KG[m]+' kg':'BW'} x 8</div>`;
+  r+=`<div class="open"><div class="dial"></div><div class="total">${KG[m]?KG[m]:'BW'}<small>${KG[m]?'KG':'BODYWEIGHT'}</small></div><div class="reps">8</div></div>`;
+  r+=`<div class="lastline">LAST ${KG[m]?KG[m]+' kg':'BW'} x 8 · HISTORY</div>`;
+  for(let i=0;i<ghosts;i++) r+=`<div class="srow ghost"><span class="n">${done+2+i}</span>${KG[m]?KG[m]+' kg':'BW'} x 8</div>`;
+  r+=`<div class="more">+ ONE MORE SET</div>`;
+  return r;
+}
+function cardHead(withDay){
+  const d=day(), m=mv();
+  const today=S.days===PLAN&&S.day===CASES[S.case].today&&!S.session;
+  let dl='';
+  if(withDay==='line') dl=`<div class="dayline">${d.name}${today?' <span class="daytag">TODAY</span>':''}</div>`;
+  if(withDay==='step') dl=`<div class="dayline">${S.session||S.days.length<2?'':`<span class="ico" data-a="prev">&lt;</span>`}<span style="flex:1;text-align:center">${d.name}${today?' <span class="daytag">TODAY</span>':''}</span>${S.session||S.days.length<2?'':`<span class="ico" data-a="nextday">&gt;</span>`}</div>`;
+  return dl+`<div class="title"><h2>${m.toUpperCase()}</h2><span class="count">${S.move+1} / ${d.moves.length}</span><span class="ico" title="EDIT (PxIcon edit)">&#9998;</span></div>`;
+}
+function emptyCard(){
+  return `<div class="empty"><div style="font-family:Anton;font-size:20px;color:var(--chalk)">NO MOVES YET</div>
+    <div class="btn" data-a="add">ADD EXERCISE</div></div>`;
+}
+function middle(){
+  if(!day()) return emptyCard();
+  if(V==='A'){
+    let rows='';
+    if(!S.session) rows=`<div class="rows">${S.days.map((d,i)=>i===S.day?'':`<div class="drow" data-a="pick" data-i="${i}">${d.name}<small>${d.moves.length} moves · ${d.last}</small></div>`).join('')}</div>`;
+    return `<div class="card">${cardHead('line')}${ladder()}</div>${rows}`;
+  }
+  if(V==='B'){
+    const chips=S.session?[S.day]:S.days.map((_,i)=>i);
+    const strip=S.days.length>1||S.session?`<div class="strip">${chips.map(i=>`<div class="chipb ${i===S.day?'on':''}" data-a="pick" data-i="${i}">${S.days[i].name}${S.days===PLAN&&i===CASES[S.case].today&&!S.session?' ·':''}</div>`).join('')}</div>`:'';
+    return `${strip}<div class="card">${cardHead(null)}${ladder()}</div>`;
+  }
+  return `<div class="card">${cardHead('step')}${ladder()}</div>`;
+}
+function modal(){
+  if(S.modal!=='finish') return '';
+  return `<div class="modal"><div class="box"><b>FINISH THE WORKOUT?</b>${total()} sets.
+    <div class="acts"><div class="btn big" data-a="save" style="flex:none">SAVE</div>
+    <div class="btn" data-a="discard">DISCARD</div><div class="btn" data-a="keep">KEEP GOING</div></div></div></div>`;
+}
+function render(){
+  const ph=document.getElementById('phone');
+  const xp=Math.max(0,Math.min(100,(S.xp%360)/3.6));
+  ph.innerHTML=`<div class="top"><span class="logo">PUMPLEX</span><span class="lvl" style="--xp:${xp}%">LVL 16 <i></i><small>${S.xp}/360 XP</small></span></div>
+    ${world()}<div class="mid">${middle()}</div>
+    <div class="bar"><div class="btn ${day()?'':'off'}" data-a="next">NEXT MOVE</div><div class="btn big ${day()?'':'off'}" data-a="log">LOG SET</div></div>
+    ${modal()}`;
+  S.burst=null;
+  document.getElementById('state').textContent=JSON.stringify({layout:V,case:S.case,session:S.session?'open':'none',day:day()?day().name:null,move:day()?mv():null,sets:S.sets,totalSets:total(),dialog:S.modal},null,1);
+  document.getElementById('lab').textContent=`${V} (${VARIANTS[V].name})`;
+  document.getElementById('about').textContent=VARIANTS[V].about;
+  document.getElementById('cases').innerHTML=Object.entries(CASES).map(([k,c])=>`<button data-case="${k}" class="${k===S.case?'on':''}">${c.label}</button>`).join('');
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-case]'); if(c){ reset(c.dataset.case); return; }
+  const t=e.target.closest('[data-a]'); if(!t) return;
+  const a=t.dataset.a;
+  if(a==='pick') A.pick(+t.dataset.i); else if(a==='prev') A.step(-1); else if(a==='nextday') A.step(1); else A[a]();
+});
+function go(d){ const k=Object.keys(VARIANTS); V=k[(k.indexOf(V)+d+k.length)%k.length];
+  const u=new URL(location); u.searchParams.set('variant',V); history.replaceState(null,'',u); render(); }
+document.getElementById('prev').onclick=()=>go(-1);
+document.getElementById('next').onclick=()=>go(1);
+document.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft') go(-1); if(e.key==='ArrowRight') go(1); });
+reset('plan');
+</script>
+</body>
+</html>
