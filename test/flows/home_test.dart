@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/day_ladder.dart';
+import 'package:gym_app/views/sprite.dart';
 import 'package:gym_app/views/set_log.dart';
 
 import 'support.dart';
@@ -373,6 +375,79 @@ void main() {
           await tapKey(t, 'dialogue-next');
           expectWhole(t, 'the ADD EXERCISE card', empty: true, buildPlan: true);
         });
+      }
+    }
+  });
+
+  group('the whole card fits before the first set, the scene gets shorter (D437)', () {
+    Plan days(int n) => Plan([
+          for (var i = 1; i <= n; i++) PlanDay(id: 'd$i', kind: 'full', exercises: const [squat, bench]),
+        ]);
+
+    /// The card shows all of its [sets] rows and ONE MORE SET, with no scroll,
+    /// over the day rows.
+    void expectAllRows(WidgetTester t, int sets, String when) {
+      expect(t.takeException(), isNull, reason: when);
+      expect(k('set-row-${sets - 1}'), findsOneWidget, reason: when);
+      expect(k('set-row-$sets'), findsNothing, reason: when);
+      final ladder = find.descendant(of: k('set-rows'), matching: find.byType(Scrollable)).first;
+      expect(t.state<ScrollableState>(ladder).position.maxScrollExtent, 0, reason: '$when: the card scrolls');
+      final view = t.getRect(ladder);
+      for (var i = 0; i < sets; i++) {
+        final row = t.getRect(k('set-row-$i'));
+        expect(row.top, greaterThanOrEqualTo(view.top - 0.5), reason: '$when: row $i');
+        expect(row.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$when: row $i');
+      }
+      expect(t.getRect(k('set-more')).bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$when: ONE MORE SET');
+      expect(view.bottom, lessThanOrEqualTo(t.getRect(find.byType(DayRows)).top + 0.5), reason: '$when: day rows');
+      expect(t.getRect(k('exercise-title')).top, greaterThanOrEqualTo(t.getRect(k('exercise-part')).top - 0.5),
+          reason: '$when: title');
+    }
+
+    /// The lifter is whole above the card, in a world of 232 dp or more.
+    void expectLifterWhole(WidgetTester t, String when) {
+      final card = t.getRect(k('exercise-part')).top;
+      final world = t.getRect(find.ancestor(of: k('exercise-part'), matching: find.byType(Stack)).first).top;
+      final lifter = t.getRect(find.byType(CharacterSprite));
+      expect(card - world, greaterThanOrEqualTo(232), reason: '$when: the world');
+      expect(lifter.bottom, lessThanOrEqualTo(card + 0.5), reason: '$when: the feet are under the card');
+      expect(lifter.bottom - 192, greaterThanOrEqualTo(world - 0.5), reason: '$when: the head is cut');
+    }
+
+    for (final ro in [false, true]) {
+      for (final height in [780.0, 791.0]) {
+        for (final count in [1, 2, 3]) {
+          for (final sets in [1, 3, 5]) {
+            testWidgets(
+                '${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, $count plan days, $sets sets: whole, and nothing moves',
+                (t) async {
+              if (ro) bigRomanian(t);
+              final p = await phone(t, plan: days(count));
+              t.view.physicalSize = Size(1080, height * 3);
+              // 1 set: each exercise had one set last time.
+              if (sets == 1) pastWorkout(p, {squat: 1, bench: 1}, day: 'd$count');
+              await p.open();
+              for (var i = 3; i < sets; i++) {
+                await tapKey(t, 'set-more');
+              }
+              expectAllRows(t, sets, 'before the first set');
+              expectLifterWhole(t, 'before the first set');
+              final lifter = t.getRect(find.byType(CharacterSprite));
+              final scene = t.getRect(find.byType(AreaScene));
+
+              // One height serves the whole day.
+              await tapKey(t, 'dialogue-next');
+              expect(cardName(t), nameOf(bench));
+              expect(t.getRect(find.byType(CharacterSprite)), lifter, reason: 'NEXT moves the lifter');
+              expect(t.getRect(find.byType(AreaScene)), scene, reason: 'NEXT moves the scene');
+              await logSet(t);
+              await frames(t, 40);
+              expect(t.getRect(find.byType(CharacterSprite)), lifter, reason: 'the first set moves the lifter');
+              expect(t.getRect(find.byType(AreaScene)), scene, reason: 'the first set moves the scene');
+              expect(t.takeException(), isNull);
+            });
+          }
+        }
       }
     }
   });

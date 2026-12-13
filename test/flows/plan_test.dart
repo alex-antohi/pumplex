@@ -235,6 +235,32 @@ void main() {
       expect(shown(t), afterLast);
     });
 
+    testWidgets('NEXT skips the other NOT IN THE PLAN cards and opens ADD EXERCISE (D439)', (t) async {
+      // bench and row are off: from bench no plan exercise comes after.
+      await offPlan(t, [bench, row], show: bench);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), 'ADD EXERCISE');
+      expect(find.text('NOT IN THE PLAN').hitTestable(), findsNothing);
+    });
+
+    testWidgets('from the last NOT IN THE PLAN card too: ADD EXERCISE (D439)', (t) async {
+      await offPlan(t, [bench, row], show: row);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), 'ADD EXERCISE');
+    });
+
+    testWidgets('a plan exercise after the card wins over another NOT IN THE PLAN card (D439)', (t) async {
+      await offPlan(t, [squat, row], show: squat);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), nameOf(bench));
+    });
+
+    testWidgets('with every plan exercise removed, NEXT opens ADD EXERCISE (D439)', (t) async {
+      await offPlan(t, [squat, bench, row], show: squat);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), 'ADD EXERCISE');
+    });
+
     testWidgets('it holds after an app restart', (t) async {
       final p = await offPlan(t, [bench], show: bench);
       await p.open();
