@@ -1101,7 +1101,7 @@ void main() {
         .map((w) => w.data).firstWhere((s) => gameClasses.any((c) => c.name.toUpperCase() == s))!;
     expect(find.byKey(const ValueKey('path-paladin')), findsNothing);
     expect(shown(), 'SCRAPPER');
-    expect(find.text('NO EQUIPMENT'), findsOneWidget);
+    expect(find.text('NO GEAR'), findsOneWidget);
     expect(find.text(classById('scrapper').style), findsNothing); // no description under the tags (D63)
     await t.fling(classCard, const Offset(-300, 0), 1000); // swipe left: next
     await _frames(t, 10);
