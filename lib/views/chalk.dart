@@ -427,18 +427,18 @@ class GearRack extends StatelessWidget {
 const _rackLabelLine = 1.2;
 
 /// A tool's label in the gear rack: `chalk.rack.<id>` when the language has
-/// one (a long word on two lines: KETTLE / BELL), else the tool's own label.
+/// one (two words on two lines: CORP / LIBER), else the tool's own label.
 String chalkRackLabel(ChalkWord w) => tOr('chalk.rack.${w.id}', chalkLabel(w)).toUpperCase();
 
 /// The one font size of the gear-rack labels: 9, or smaller so that the
-/// longest word of any label fits a slot of width [w]. Long names (SMITH
-/// MACHINE, KETTLE / BELL) take two lines, not a smaller size.
+/// words of up to 8 letters fit a slot of width [w]. A one-word label that is
+/// still too wide (KETTLEBELL) shrinks alone; a word is never broken (R5-1).
 double _rackLabelSize(BuildContext context, List<ChalkWord> tools, double w) {
   const max = 9.0;
   final scaler = MediaQuery.textScalerOf(context);
   var widest = 0.0;
   for (final tool in tools) {
-    for (final word in chalkRackLabel(tool).split(RegExp(r'\s+'))) {
+    for (final word in chalkRackLabel(tool).split(RegExp(r'\s+')).where((w) => w.length <= 8)) {
       final tp = TextPainter(
         text: TextSpan(text: word, style: mono(max, kChalk)),
         textDirection: TextDirection.ltr,
@@ -453,6 +453,11 @@ double _rackLabelSize(BuildContext context, List<ChalkWord> tools, double w) {
   // A little room for rounding; floored to 0.1.
   return (max * (w - 2) / widest * 10).floorToDouble() / 10;
 }
+
+/// One word cannot wrap, so it shrinks; more words take two lines.
+Widget _rackText(String label, TextStyle style) => label.contains(RegExp(r'\s'))
+    ? Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style)
+    : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: Text(label, maxLines: 1, style: style));
 
 class _ToolSlot extends StatelessWidget {
   const _ToolSlot({
@@ -521,13 +526,7 @@ class _ToolSlot extends StatelessWidget {
                   // The slot's Semantics names the tool: the split label is
                   // for the eye only.
                   child: ExcludeSemantics(
-                    child: Text(
-                      chalkRackLabel(word),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: mono(labelSize, selected ? p.lime : kChalk).copyWith(height: _rackLabelLine),
-                    ),
+                    child: _rackText(chalkRackLabel(word), mono(labelSize, selected ? p.lime : kChalk).copyWith(height: _rackLabelLine)),
                   ),
                 ),
               ],
@@ -799,7 +798,14 @@ class _Loadout extends StatelessWidget {
 /// A scroll area that shows it scrolls: an always-visible ink scrollbar on
 /// a lime track, and a fade at the bottom edge while more content is below.
 class ChalkScroll extends StatefulWidget {
-  const ChalkScroll({super.key, required this.builder});
+  const ChalkScroll({super.key, required this.builder, this.fade = true, this.minThumb});
+
+  /// The least thumb length; a view a row high needs less than the default,
+  /// else the thumb fills its track and does not say there is more.
+  final double? minThumb;
+
+  /// The fade over the bottom edge; off where the view is only a row high.
+  final bool fade;
 
   final Widget Function(ScrollController controller) builder;
 
@@ -849,6 +855,7 @@ class _ChalkScrollState extends State<ChalkScroll> {
                 thickness: const WidgetStatePropertyAll(6),
                 radius: Radius.zero,
                 crossAxisMargin: 1,
+                minThumbLength: widget.minThumb,
               ),
               child: Scrollbar(
                 controller: _controller,
@@ -857,7 +864,7 @@ class _ChalkScrollState extends State<ChalkScroll> {
                 child: widget.builder(_controller),
               ),
             ),
-            if (_more)
+            if (_more && widget.fade)
               Positioned(
                 key: const ValueKey('chalk-fade'),
                 left: 0,
