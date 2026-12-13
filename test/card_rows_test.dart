@@ -151,7 +151,7 @@ void main() {
     final box = t.getRect(_k('set-rows')), added = t.getRect(_k('set-row-3'));
     expect(added.top, greaterThanOrEqualTo(box.top));
     expect(added.bottom, lessThanOrEqualTo(box.bottom));
-    await _press(t, 'dialogue-undo');
+    await _press(t, 'undo-plate');
     expect(_rows(t), [true, false, false, false]);
     // The other card keeps its own rows.
     await _press(t, 'dialogue-next');

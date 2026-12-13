@@ -1,6 +1,6 @@
 // The workout buttons in the world (D163, D164, D165): the sign strip with
-// EXIT and FINISH, the stage front with UNDO, the set count, EDIT and the
-// star, no trash on the card; the layout maths and its fallback.
+// EXIT and FINISH, the stage front with the one-row bar, the UNDO plate under
+// the scene, no trash on the card; the layout maths and its fallback.
 
 import 'dart:convert';
 import 'dart:io';
@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show contrastRatio;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_signs.dart';
+import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
@@ -61,13 +62,14 @@ void main() {
       test('$name: the scale of before, the strip, the scene, the stage front, the exercise part', () {
         final f = workoutFrame(view);
         expect(f.scale, _oldScale(view), reason: 'the scene keeps its scale');
-        // The dialogue bar (D229) is 73 dp higher than the old stage front:
-        // on 360 x 720 and 360 x 780 the signs now sit over the scene.
+        // With the one-row bar (D276) only 360 x 720 has no room for the strip.
         final strip = view.height >= workoutStripMinHeight(f.scale);
+        final saved = dialogueBarHeight - stageFrontHeight; // the one-row bar's room went to the world (D276)
         expect(f.signsOnScene, !strip, reason: 'the strip fits');
-        expect(strip, name == '360 x 640' || name == '412 x 915');
+        expect(strip, name != '360 x 720');
         expect(f.strip, Rect.fromLTWH(0, 0, view.width, signStripHeight));
-        expect(f.scene.top, strip ? signStripHeight : lessThanOrEqualTo(thinSkyHeight));
+        expect(f.scene.top, lessThanOrEqualTo((view.height >= workoutStripMinHeight(f.scale, dialogueBarHeight) ? signStripHeight : thinSkyHeight) + saved));
+        if (strip) expect(f.scene.top, greaterThanOrEqualTo(signStripHeight));
         expect(f.scene.size, sceneSize * f.scale.toDouble());
         expect(f.scene.center.dx, view.width / 2);
         expect(f.front, Rect.fromLTWH(0, view.height - stageFrontHeight, view.width, stageFrontHeight), reason: 'the bar at the bottom (D238)');
@@ -82,30 +84,30 @@ void main() {
       expect([for (final v in phones.values) workoutFrame(v).front.top - workoutFrame(v).scene.bottom], [224, 220, 254, 349]);
     });
 
-    test('the strip needs 48 + scene + 117 + 220 dp; scale 2: 685 dp', () {
-      expect(stageFrontHeight, 117);
-      expect(workoutStripMinHeight(2), 685);
-      expect(workoutStripMinHeight(1), 535);
-      expect(workoutHasStrip(const Size(360, 685)), isTrue);
-      expect(workoutHasStrip(const Size(360, 684)), isFalse);
+    test('the strip needs 48 + scene + 63 + 220 dp; scale 2: 631 dp', () {
+      expect(stageFrontHeight, 63);
+      expect(workoutStripMinHeight(2), 631);
+      expect(workoutStripMinHeight(1), 481);
+      expect(workoutHasStrip(const Size(360, 631)), isTrue);
+      expect(workoutHasStrip(const Size(360, 630)), isFalse);
       // The bottom inset counts.
-      expect(workoutHasStrip(const Size(360, 700), 30), isFalse);
+      expect(workoutHasStrip(const Size(360, 660), 30), isFalse);
     });
 
     test('fallback: too short for the strip, the sky is 8 dp and the signs sit over the scene; the stage front stays', () {
-      const view = Size(360, 660);
+      const view = Size(360, 620);
       final f = workoutFrame(view);
       expect(f.scale, 2);
       expect(f.signsOnScene, isTrue);
-      expect(f.scene.top, thinSkyHeight);
+      expect(f.scene.top, 37);
       expect(f.strip.overlaps(f.scene), isTrue);
       expect(f.front.bottom, view.height);
       expect(f.front.height, stageFrontHeight);
-      expect(f.front.top - f.scene.bottom, 235);
+      expect(f.front.top - f.scene.bottom, 220);
     });
 
     test('fallback: shorter still, the scale stays, the exercise part keeps 220 dp and the scene top is cut off', () {
-      const view = Size(360, 633);
+      const view = Size(360, 579);
       final f = workoutFrame(view);
       expect(f.scale, _oldScale(view));
       expect(f.scale, 2);
@@ -122,8 +124,9 @@ void main() {
           expect(f.scale, _oldScale(view), reason: '$view');
           expect(f.front.bottom, view.height, reason: '$view');
           expect(f.front.top - f.scene.bottom, greaterThanOrEqualTo(220 - 0.001), reason: '$view');
-          expect(f.scene.top, lessThanOrEqualTo(f.signsOnScene ? thinSkyHeight : signStripHeight), reason: '$view');
-          if (!f.signsOnScene) expect(f.scene.top, signStripHeight, reason: '$view');
+          // The signs sit over the scene only when its top is in their strip.
+          expect(f.signsOnScene, f.scene.top < signStripHeight, reason: '$view');
+          expect(f.scene.top, lessThanOrEqualTo(signStripHeight + dialogueBarHeight - stageFrontHeight), reason: '$view');
           expect(workoutStage(view).bottom, lessThanOrEqualTo(f.scene.bottom), reason: 'the lifter stands in the scene');
           expect(f.scene.contains(workoutArena(view).center), isTrue, reason: '$view');
         }
@@ -213,7 +216,7 @@ void main() {
         // The stage front and the dialogue bar on it (D229, D230), at the bottom (D238).
         expect(rect(t, 'stage-front'), front);
         expect(front.bottom, moreOrLessEquals(view.bottom));
-        for (final k in ['dialogue-done', 'dialogue-next', 'dialogue-undo']) {
+        for (final k in ['dialogue-done', 'dialogue-next']) {
           final r = rect(t, k);
           expect(r.top, greaterThanOrEqualTo(front.top - 0.01), reason: k);
           expect(r.bottom, lessThanOrEqualTo(front.bottom + 0.01), reason: k);
@@ -289,7 +292,7 @@ void main() {
   testWidgets('UNDO: off at 0 sets (no tap), takes the set back at 1; no count plate (D229)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
-    final undo = find.byKey(const ValueKey('dialogue-undo'));
+    final undo = find.byKey(const ValueKey('undo-plate'));
     expect(undo, findsOneWidget);
     expect(t.widget<Opacity>(find.descendant(of: undo, matching: find.byType(Opacity))).opacity, 0.35);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
@@ -356,7 +359,7 @@ void main() {
       await _frames(t, 4);
     }
     store.setSetLog(id, 0, kg: 45, reps: 6);
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _frames(t, 10);
     expect(store.setsToday(id), 0);
     expect(store.todayIds.first, id); // the card stays

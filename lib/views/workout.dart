@@ -18,7 +18,7 @@
 //   Swipe it both ways, round and round. No tag row: the class shows in
 //   the outfit and the lifter profile (D82).
 // - The stage front (D164) at the very bottom (D238): the dialogue bar
-//   (D229, D230), the small options over DONE – YOUR TURN, the lowest.
+//   (D229, D230), one row: NEXT MOVE and LOG SET (D276).
 // - TODAY (D79, D82): one card per Today exercise (variation), with dots
 //   and no total, and "+ CHALK" at the right end of the dots row (CHALK is
 //   the only way to the catalog). An exercise a CHALK row selected that is
@@ -538,7 +538,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       // the layout. HOME (no workout): no move to act on, so all are off.
       final bar = BarSet.workout(
         onDone: e == null ? null : _hit,
-        onUndo: e == null || sets == 0 ? null : _undo,
         onNext: !empty && index < count - 1 ? _next : null,
       );
       final frame = workoutFrame(box.biggest, inset, bar.height);
@@ -594,6 +593,21 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               ),
             ),
           ),
+          // UNDO (D280): one plate at the scene's lower right, on the floor,
+          // off the lifter (he stands at the left); off at 0 sets. Not on HOME or in the minimised tile.
+          if (e != null && !widget.mini)
+            Positioned(
+              right: 8,
+              bottom: box.maxHeight - scene.bottom + 2,
+              child: _Plate(
+                key: const ValueKey('undo-plate'),
+                icon: 'undo',
+                text: t('nav.undo'),
+                label: t('nav.undo'),
+                haptic: false, // _undo has its own
+                onTap: sets > 0 ? _undo : null,
+              ),
+            ),
           // More sets than mark spots (the arcade has its own counter).
           // It stays off the signs: under the strip, or off the signs when
           // they sit over the scene, and off the coach bubble.
@@ -772,6 +786,71 @@ class _RenderTapSlop extends RenderProxyBox {
     }
     final edge = Offset(position.dx, position.dy.clamp(0.0, size.height - 0.01));
     return super.hitTest(result, position: edge);
+  }
+}
+
+/// The UNDO plate under the scene (D164, D280): night fill, a 2 dp chalk border, a
+/// hard 2 dp shadow, the [icon] and an optional [text] in Anton 13. The
+/// plate is 32 dp high in a 44 dp high tap area, at least 44 dp wide. With
+/// no [onTap] it is off: 35 % opacity and no tap. [label] is for screen
+/// readers.
+class _Plate extends StatelessWidget {
+  const _Plate({
+    super.key,
+    required this.icon,
+    this.text,
+    required this.label,
+    this.onTap,
+    this.haptic = true,
+  });
+
+  final String icon, label;
+  final String? text;
+  final VoidCallback? onTap;
+  final bool haptic;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = onTap != null;
+    final face = Container(
+      height: 32,
+      constraints: const BoxConstraints(minWidth: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: kNight,
+        border: Border.all(color: kChalk, width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x8C000000), offset: Offset(2, 2))],
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PxIcon(icon, size: 18, color: kChalk),
+            if (text != null) ...[
+              const SizedBox(width: 6),
+              Text(text!, maxLines: 1, style: display(13, kChalk).copyWith(letterSpacing: 1)),
+            ],
+          ],
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      enabled: on,
+      label: label,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: on ? 1 : 0.35,
+        child: Pressable(
+          shift: 2,
+          haptic: haptic,
+          onTap: onTap,
+          child: SizedBox(height: 44, child: Center(widthFactor: 1, child: face)),
+        ),
+      ),
+    );
   }
 }
 

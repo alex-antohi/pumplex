@@ -113,7 +113,7 @@ void main() {
     expect(log.first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
     expect(log, isNot(contains('HapticFeedbackType.lightImpact')));
     log.clear();
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _wait(t);
     expect(log, ['HapticFeedbackType.lightImpact']);
   });
@@ -123,7 +123,7 @@ void main() {
     await t.tap(_done);
     await _wait(t);
     expect(_undoText, findsNothing);
-    await t.tap(find.byKey(const ValueKey('dialogue-undo')));
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await t.pump(const Duration(milliseconds: 100));
     expect(store.setsToday(id), 3);
     expect(_undoText, findsOneWidget);

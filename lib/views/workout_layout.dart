@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import '../game/area_art.dart';
 import 'area_scene.dart';
-import 'dialogue_bar.dart' show dialogueBarHeight;
+import 'dialogue_bar.dart' show dialogueBarHeight, dialogueOneRowHeight;
 
 /// The sign strip above the scene (D163): EXIT, the hint and FINISH.
 const signStripHeight = 48.0;
@@ -19,10 +19,13 @@ const signStripHeight = 48.0;
 const thinSkyHeight = 8.0;
 
 /// The stage front (D164) at the bottom of the view, over the bottom inset
-/// (D238): the dialogue bar sits on it (D229, D230), DONE the lowest. The
-/// bar reports its height (`BarSet.height`) as `front` to the functions
-/// below; this is the two-row height, their default.
-const stageFrontHeight = dialogueBarHeight;
+/// (D238): the dialogue bar sits on it, LOG SET at the right (D276). The bar
+/// reports its height (`BarSet.height`) as `front` to the functions below;
+/// this is the one-row height of the workout, their default (the shell's
+/// lifter and arena use it too). A shorter bar than the two rows gives the
+/// difference to the world: the scene goes down, the exercise part keeps its
+/// room.
+const stageFrontHeight = dialogueOneRowHeight;
 
 /// The least room the exercise part between the scene and the stage front keeps: the
 /// exercise (title, history lines, tags) and the dots row.
@@ -54,7 +57,8 @@ bool workoutHasStrip(Size area, [double bottomInset = 0, double front = stageFro
 
 /// Where the parts of the workout go in a view of [area], top to bottom:
 /// [strip] is the 48 dp band of the signs (over the top of the scene when
-/// [signsOnScene]), [scene] the scene at whole-number [scale], and [front]
+/// [signsOnScene]; more sky may show between them, D276), [scene] the scene
+/// at whole-number [scale], and [front]
 /// the stage front at the bottom, right above the bottom inset (D238). The
 /// exercise part takes the room between them, at least
 /// 220 dp: on a view too short even for the thin sky, the scene goes up
@@ -65,7 +69,10 @@ bool workoutHasStrip(Size area, [double bottomInset = 0, double front = stageFro
   final scale = workoutScale(area, bottomInset);
   final strip = workoutHasStrip(area, bottomInset, front);
   final w = sceneSize.width * scale, h = sceneSize.height * scale;
-  final bottom = min((strip ? signStripHeight : thinSkyHeight) + h, area.height - bottomInset - _exerciseMin - front);
+  // The scene's place with a two-row bar, then down by what a shorter bar
+  // frees.
+  final tall = workoutHasStrip(area, bottomInset, dialogueBarHeight);
+  final bottom = min((tall ? signStripHeight : thinSkyHeight) + h, area.height - bottomInset - _exerciseMin - dialogueBarHeight) + dialogueBarHeight - front;
   final scene = Rect.fromLTWH(area.width / 2 - w / 2, bottom - h, w, h);
   return (
     strip: Rect.fromLTWH(0, 0, area.width, signStripHeight),

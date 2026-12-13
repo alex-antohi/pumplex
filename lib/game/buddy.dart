@@ -13,7 +13,7 @@ enum BuddyEvent {
   /// A card with a move came into view.
   show,
 
-  /// DONE – YOUR TURN logged a set.
+  /// LOG SET logged a set.
   done,
 
   /// NEXT MOVE moved to the next card.
