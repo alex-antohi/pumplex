@@ -197,3 +197,48 @@ language EN, font size 1.0. One new file in Download: `pumplex_backup_2026-12-13
 
 A new Scrapper character, LVL 2, one open DAY 1 workout with 1 set, language EN, font size 1.0. Backup files
 from these tests are in Download: `pumplex_backup_2026-12-13 (1)` to `(3).json`.
+
+# Round 5: D437, D438, D439 and the round-4 fixes
+
+13 Dec 2026, build ea4dfd4 (simplify-build), OPPO CPH2781 (360 x 791 dp). Screenshots:
+`docs/moodboard/simplify-build/phone/r5/`.
+
+## Bugs, most severe first
+
+| # | Step | Expected | Seen | Screenshot |
+|---|------|----------|------|------------|
+| R5-1 | RO, font 1.6: ADD EXERCISE, open the gear rack | The tile names break between words | "KETTLEBELL" breaks inside the word: "KETTLE / BELL". | `01-rack-kettlebell-broken-ro-16.png` |
+| R5-2 | 3 plan days, before the first set, a card with 3 or more sets | The player can see that there is one more day | Only one day row and the LAST TIME row show. The second day row is there after a swipe on the rows, with no hint. The app does this on purpose (rows: at least two lines). | `02-second-day-row-hidden.png` |
+
+## Worked
+
+- D437: before the first set the whole card shows, with no scroll of the card. EN 1.0, 1 set to 5 sets, with 1, 2
+  and 3 plan days. RO 1.6, 3 sets (weighted card). NEXT to a card with fewer sets does not move the scene. So R4-4
+  is fixed. Measured at 1.0 (scene height is from the top bar to the card):
+
+  | Most sets on a card of the day | Scene | Card part, with day rows |
+  |---|---|---|
+  | 1 (new day, one exercise) | 378 dp | 287 dp |
+  | 3 | 320 dp | 345 dp |
+  | 4 | 290 dp | 375 dp |
+  | 5 | 262 dp | 403 dp |
+
+- D438: the installed app asks for portrait (manifest `screenOrientation` = portrait, and the running activity says
+  the same). The phone was not turned by hand.
+- D439: with two NOT IN THE PLAN cards, NEXT goes past the other one to the plan exercise. With no plan exercise
+  after the card, NEXT opens ADD EXERCISE.
+- A day row on the ADD EXERCISE card shows that day's card.
+- R4-2: ECHIPAMENT is whole on the tile and the rack hint is whole. R4-3: "URMĂTOAREA: NIV 6" is whole.
+  R4-5: SALVEAZĂ has its own row and is large. R4-6: "PASUL 1 DIN 2" has a margin. All at RO 1.6.
+- Main flow, EN 1.0 and RO 1.6: LOG SET, FINISH, SAVE, the result lines and the next day. A critical set gave 30 XP.
+  FORGE (RO) and DELETE CHARACTER with setup also work.
+
+## Not tested
+
+- Auto-save on the phone: skipped by the owner's call. The flow tests cover it.
+- The turn of the phone by hand (D438), sound, haptics.
+
+## State of the test app now
+
+A new Scrapper character, LVL 1, no sets, language EN, font size 1.0. The test backup files from round 4 are still
+in Download.
