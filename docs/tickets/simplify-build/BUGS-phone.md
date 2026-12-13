@@ -42,3 +42,56 @@ The bugs were not compared with `main`, so some can be older than this effort.
 ## State of the test app now
 
 LVL 7, 30/220 XP, no plan days (removed for the no-plan test), language EN, font size 1.0.
+
+---
+
+# Round 2: tickets 04, 06 and 07
+
+13 Dec 2026. Build: `5374723`, arm64 release, same phone. No app code changed.
+Screenshots: `docs/moodboard/simplify-build/phone/r2/` (half size).
+
+## Bugs, most severe first
+
+| # | Step | Expected | Seen | Screenshot |
+|---|---|---|---|---|
+| R2-1 | On a plan day, pick an exercise in CHALK: EDIT → SWAP → ADD TO TODAY → DONE, or the ADD EXERCISE page → ADD TO TODAY → DONE | The card shows the picked exercise (D79, D384) | The card shows the **first** exercise of the day. The next LOG SET goes to the wrong exercise. Seen 4 times (2 swaps, 2 adds; in a workout and before the first set). | `01-before-swap.png` → `01-after-swap-first-card.png`, `01-before-add.png` → `01-after-add-first-card.png` |
+| R2-2 | RO, font size 1.6: EDIT → SCOATE, or ȘTERGE PERSONAJUL | The button word fits | "PĂSTREAZĂ" breaks inside the word ("PĂSTREAZ / Ă"). The same dialog shape is used for other questions. | `02-keep-button-remove-ro-16.png`, `02-keep-button-delete-ro-16.png` |
+| R2-3 | EN: open EDIT (pencil), or a card in CHALK | The label says GEAR (D415) | The label says EQUIPMENT | `03-edit-equipment.png` |
+| R2-4 | In a workout, REMOVE an exercise that has sets, then tap NEXT on its NOT IN THE PLAN card | Check: NEXT goes to a plan exercise that is still to do | The off-plan card moves to the end, so NEXT opens the ADD EXERCISE page. There NEXT and LOG SET are off; only a swipe goes back. The exit sign also counts the off-plan exercise (1/3). | `04-not-in-the-plan.png`, `04-next-to-add-page.png` |
+
+## Worked
+
+- 06: DELETE CHARACTER → CHARACTER (sex, head, HEIGHT, MUSCLE) → CLASS with MODE → LET'S GO!!! burst → DAY 1 with
+  3 exercises → LOG SET. 3 taps to the first set. FIRST SET! +60 XP, then the LEVEL 2 burst. Phone back on CLASS
+  goes to CHARACTER. Setup fits at font 1.6 in Romanian.
+- 07: only the level bar opens the profile. BACK, BODY | CLASS | AREA | WORKOUTS, no workout tile. Phone back:
+  head editor → BODY, one workout → list, tab → home, delete question → closed. WORKOUTS has the list, a
+  read-only workout and the 3 data buttons. Fits at font 1.6, EN and RO.
+- 04: EDIT holds variants, SWAP, MOVE EARLIER / LATER, REMOVE. CHALK has no REMOVE. REMOVE with sets asks
+  "1 SET STAYS IN THIS WORKOUT" and keeps a NOT IN THE PLAN card with no pencil. UNDO of its last set removes the
+  card. SWAP asks nothing and keeps the sets. MOVE LATER works and stays after an app kill. Plan edits before the
+  first set stay after an app kill. DISCARD keeps plan edits. SAVE shows no KEEP CHANGES sheet.
+
+## Seen again from round 1 (already assigned)
+
+Coach tip cut with "…" (now also "La fel ca data trecută. La următoarea, o re…"), card title and + NEW WORKOUT cut
+with day rows.
+
+## Notes for the owner (not bugs against the spec)
+
+- A new character has WEIGHT 125 KG at 1.75 m. D401 says weight keeps its default.
+- DELETE CHARACTER keeps the chosen language (RO stays on the new setup, the phone is EN).
+- The head editor shows two BACK buttons. Both go to BODY.
+
+## Not tested
+
+- **Auto-save: not yet.** I did not change the phone clock (a system setting; it needs the owner's own OK).
+  Instead a DAY 1 workout stays open with 1 set from 13 Dec 20:10. At the first app open after 14 Dec 00:10 the
+  workout must be saved, and the Buddy must give its result line once.
+- SAVE BACKUP and LOAD BACKUP (they open the share sheet and the file picker of the phone; ticket 09 changes them).
+- THE DAY IS FULL (12 exercises), a forged exercise, CRITICAL!, sound, haptics. Tickets 05, 08, 09.
+
+## State of the test app now
+
+New character (Scrapper, Sofa mode), 2 plan days, LVL 2, one open DAY 1 workout with 1 set, language EN,
+font size 1.0.
