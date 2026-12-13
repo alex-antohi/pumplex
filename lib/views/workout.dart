@@ -137,7 +137,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// A tap on a day row: its draft opens (D422).
   void _openRow(String key) {
     _store.openCard(key);
-    setState(_resetHub);
+    setState(() {
+      _resetHub();
+      // The day's card, also from ADD EXERCISE when it is the card picked
+      // last, so the store sees no change.
+      _currentKey = _store.pickedCard;
+    });
   }
 
   /// The card shown in a workout (its exercise id or [_emptyKey]). Null:

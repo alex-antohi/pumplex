@@ -92,7 +92,7 @@ void main() {
   });
 
   group('the day rows (D375, D426, D434)', () {
-    skippedTest('a day row tapped on the ADD EXERCISE card opens that day with its ladder, also when the days share an exercise (D374, D375)',
+    testWidgets('a day row tapped on the ADD EXERCISE card opens that day with its ladder, also when the days share an exercise (D374, D375)',
         (t) async {
       final p = await phone(t,
           plan: Plan([
@@ -108,7 +108,7 @@ void main() {
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(k('set-row-0'), findsOneWidget, reason: 'the open day card shows its set ladder');
       expect(cardName(t), nameOf(bench));
-    }, skip: 'BUG: a day row keeps the ADD EXERCISE card');
+    });
 
     testWidgets('the other plan days are thin rows; a tap opens one', (t) async {
       final p = await phone(t, plan: threeDays());
