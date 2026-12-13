@@ -28,11 +28,16 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hu
 <!-- one line per closed ticket -->
 
 - [Decision constraints](01-decision-constraints.md): about 35 decisions apply; 10 CHANGE items, each assigned to the ticket that decides it. The hub stays a state of the workout scene (D49 "no hub screen").
+- [World touches](04-world-touches.md): a Buddy tap gives the next TIP line; the profile opens only from the level bar.
+- [After FINISH](06-after-finish.md): a short results state before HOME, with best-weight lines, the next plan day, BACK HOME and SEE SESSION.
 
 ## Not yet specified
 
 - New coach line keys for the hub and after FINISH (en and ro), and where they live next to the `buddy.*` keys.
 - How the hub looks on a day with no plan, and with no workouts logged yet.
+- New D-numbers for the 12 owner answers of 13 Dec (D134, D156, D2, D12/D49 lifter tap, D230, D235 change). Write them in decisions.md with the spec; check the next free number then, since other branches also add D-numbers.
+- What a Buddy tap does on the hub (no card) and during his turn animation.
+- The order of the results state and the KEEP CHANGES sheet after FINISH.
 
 ## Out of scope
 

@@ -19,3 +19,11 @@ From [constraints.md](constraints.md):
 
 - D100, D164: the dots jump to a card on tap. Does "2 / 6" in the title row replace them, and is jump-by-tap dropped?
 - D235: a tap on a done row edits it today. Does hold replace tap? A remove still asks first (D136).
+
+## Owner answers (13 Dec 2026)
+
+Still open: the prototype (2 or 3 card layouts) closes this ticket.
+
+- "2 / 6" in the title row replaces the dots; tap-to-jump is dropped (swipe and NEXT MOVE stay). Frees 32 dp.
+- A tap on a done row still edits it (D235). A hold removes it, after a confirm (D136).
+- A tap on a ghost row copies its weight and reps to the dials and the slider.

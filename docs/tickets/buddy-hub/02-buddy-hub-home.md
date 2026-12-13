@@ -22,3 +22,13 @@ From [constraints.md](constraints.md):
 - D149, D167, D133: EDIT PLAN in the bar has no card. Which day does it open? Is `showPlanSheet` also a day picker?
 - D134 "no new remark texts anywhere": may the Buddy speak on HOME, and with which kind of line?
 - D49 "no hub screen": the hub must stay a state of the workout scene.
+
+## Owner answers (13 Dec 2026)
+
+Still open: the prototype (2 or 3 HOME options) closes this ticket.
+
+- The quest cards stay and swipe. The bar's big button starts the card on screen (keeps D49, one tap).
+- The label stays START WORKOUT (RO ÎNCEPE ANTRENAMENTUL).
+- EDIT PLAN in the bar opens the day of the card on screen. With no plan it reads MAKE A PLAN.
+- The Buddy speaks on HOME with facts only ("Next up: Legs. 5 moves.", "Last time: Push, 3 days ago."). No greeting, no remark. D134 changes to allow these lines.
+- NEW WORKOUT turns the bar into PLAN DAY (`showPlanSheet`) and JUST TODAY (`showChalkSheet`), plus BACK.

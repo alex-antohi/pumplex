@@ -20,3 +20,10 @@ From [constraints.md](constraints.md):
 - D228, D229: "DONE – YOUR TURN" becomes LOG SET.
 - D230, D239: which of TIP, HISTORY, NEXT MOVE, ONE MORE SET, UNDO leave the bar?
 - D163, D164: UNDO is also a plate under the scene. Pick one home.
+
+## Owner answers (13 Dec 2026)
+
+Still open: the prototype (the bar drawn in the full screen) closes this ticket.
+
+- The bar holds LOG SET (big) plus HISTORY, NEXT MOVE and ONE MORE SET (about 110 dp each).
+- TIP moves to the Buddy tap ([World touches](04-world-touches.md)). UNDO lives only on its plate under the scene.
