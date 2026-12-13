@@ -24,7 +24,7 @@ import 'workout.dart' show cardIconInk;
 /// `setPlan(null)`, D129); null when nothing changed. It never saves: the
 /// caller does.
 Future<Plan?> showPlanSheet(BuildContext context, LogStore store,
-    {Plan? initial, String? openDay}) async {
+    {Plan? initial, String? openDay, bool newDay = false}) async {
   final p = Pal.of(context);
   Plan? changed; // the last change, kept for a close without DONE
   final done = await showModalBottomSheet<Plan>(
@@ -36,6 +36,7 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store,
       store: store,
       initial: initial ?? store.plan,
       openDay: openDay,
+      newDay: newDay,
       onChanged: (plan) => changed = plan,
     ),
   );
@@ -45,8 +46,8 @@ Future<Plan?> showPlanSheet(BuildContext context, LogStore store,
 /// Opens the PLAN sheet and saves the result: DONE or a close after a
 /// change sets the plan (no days: no plan); a close with no change changes
 /// nothing.
-Future<void> editPlan(BuildContext context, LogStore store, {String? openDay}) async {
-  final plan = await showPlanSheet(context, store, openDay: openDay);
+Future<void> editPlan(BuildContext context, LogStore store, {String? openDay, bool newDay = false}) async {
+  final plan = await showPlanSheet(context, store, openDay: openDay, newDay: newDay);
   if (plan == null) return;
   store.setPlan(plan.days.isEmpty ? null : plan);
 }
@@ -66,7 +67,11 @@ String? _lastOpenDay;
 void forgetPlanOpenDay() => _lastOpenDay = null;
 
 class PlanSheet extends StatefulWidget {
-  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.onChanged});
+  const PlanSheet({super.key, required this.store, this.initial, this.openDay, this.newDay = false, this.onChanged});
+
+  /// PLAN DAY (D273): open on an empty day, added when there is none and
+  /// there is room. It is saved only with a change or DONE.
+  final bool newDay;
 
   final LogStore store;
   final Plan? initial;
@@ -98,6 +103,20 @@ class _PlanSheetState extends State<PlanSheet> {
       _days = List.of(d);
       final want = widget.openDay ?? _lastOpenDay;
       if (d.any((x) => x.id == want)) _openId = want;
+      if (widget.newDay) _openNewDay();
+    }
+  }
+
+  /// The first empty day, or a new one, open. No [_edit]: a close with no
+  /// change saves nothing.
+  void _openNewDay() {
+    final empty = _days.where((x) => _ids(x).isEmpty).firstOrNull;
+    if (empty != null) {
+      _openId = empty.id;
+    } else if (_days.length < maxPlanDays) {
+      final d = PlanDay(id: _freshId(widget.store, {..._days.map((d) => d.id)}), exercises: const []);
+      _days = [..._days, d];
+      _openId = d.id;
     }
   }
 

@@ -12,7 +12,7 @@ Spec: `../buddy-hub/SPEC.md` (D271–D283). Map: `../buddy-hub/MAP.md`. Mockup: 
 | 06 | One-row bar with LOG SET | 01, 02, 05 | open |
 | 07 | HOME day ladder | 03 | open |
 | 08 | Live hub bar and buddy facts | 01, 02, 07 | open |
-| 09 | Results after FINISH | 08 | open |
+| 09 | Results after FINISH | 08 | done |
 
 Frontier now: 01, 02, 03. They all touch the workout screen: each gets its own branch, and an integration branch merges them (as with lifting-buddy). After 03: 04, 05 and 07 can run in parallel. Reuse the app's widgets (PLAN sheet, CHALK, EDIT sheet, `PxIcon('trash')`, `PxIcon('edit')`); no look-alikes. No joke lines in new text.
 

@@ -1113,3 +1113,31 @@ class IconTapButton extends StatelessWidget {
     );
   }
 }
+
+/// A dashed border (the "+ TYPE" tiles, the planned set rows).
+class DashedBorder extends CustomPainter {
+  DashedBorder(this.color, {this.width = 2.5});
+
+  final Color color;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    const dash = 6.0, gap = 4.0;
+    final w = width;
+    for (var x = 0.0; x < size.width; x += dash + gap) {
+      final e = x + dash < size.width ? x + dash : size.width;
+      canvas.drawRect(Rect.fromLTRB(x, 0, e, w), paint);
+      canvas.drawRect(Rect.fromLTRB(x, size.height - w, e, size.height), paint);
+    }
+    for (var y = 0.0; y < size.height; y += dash + gap) {
+      final e = y + dash < size.height ? y + dash : size.height;
+      canvas.drawRect(Rect.fromLTRB(0, y, w, e), paint);
+      canvas.drawRect(Rect.fromLTRB(size.width - w, y, size.width, e), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedBorder old) => old.color != color || old.width != width;
+}

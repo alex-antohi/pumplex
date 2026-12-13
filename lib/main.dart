@@ -262,6 +262,13 @@ class _GameShellState extends State<GameShell> {
   /// The id of the session SESSION DETAIL shows (D150; null: the newest).
   String? _sessionId;
 
+  /// The workout just finished: the workout scene shows its results (D281)
+  /// until BACK HOME or SEE SESSION. Null: HOME or a workout.
+  String? _resultId;
+
+  /// What it was started from, before SAVE AS A PLAN DAY changed that.
+  SessionFrom? _resultFrom;
+
   /// Opens the lifter profile: the workout shrinks (D59).
   void _openLifter({int prop = 0}) => setState(() {
         _resetDraft();
@@ -269,8 +276,18 @@ class _GameShellState extends State<GameShell> {
         _focus = _Focus.lifter;
         _prop = prop;
         _sessionId = null;
+        _resultId = null;
         _head = false;
       });
+
+  /// SEE SESSION on the results (D281): the profile, on that past session.
+  void _seeSession(String id) {
+    _openLifter();
+    setState(() {
+      _sessionId = id;
+      _focus = _Focus.session;
+    });
+  }
 
   /// Back to the full-screen workout.
   void _closeLifter() => setState(() {
@@ -372,11 +389,11 @@ class _GameShellState extends State<GameShell> {
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
     if (to == _scene) return;
-    _dropQuestSheet(); // the card is gone: no sheet after it
     setState(() {
       _head = false;
       _lifter = false;
       _focus = _Focus.none;
+      _resultId = null;
       _scene = to;
       _motion = motion;
       _intro = null;
@@ -465,15 +482,15 @@ class _GameShellState extends State<GameShell> {
 
   // D198: no LAST TIME recap card on start or resume.
 
-  /// FINISH (D151): the shared confirm dialog first. Yes with a set: the
-  /// card, a heavy haptic and a short shake; after the card, the KEEP /
-  /// SAVE AS sheet, then the session becomes a past session. Yes with no
+  /// FINISH (D151, D281): the shared confirm dialog first. Yes with a set:
+  /// the KEEP / SAVE AS sheet, then the session becomes a past session and
+  /// its results show, with a heavy haptic and a short shake. Yes with no
   /// set: nothing is saved and HOME shows. No XP (D4).
   int _shakeRun = 0;
-  bool _questSheetNext = false;
+  bool _finishing = false;
 
   Future<void> _completeQuest() async {
-    if (!mounted || _questSheetNext) return;
+    if (!mounted || _finishing) return;
     final open = _store.openSession;
     if (open == null) return;
     final ok = await confirmRemove(
@@ -491,39 +508,21 @@ class _GameShellState extends State<GameShell> {
       _store.finishWorkout(); // nothing is saved (Q35)
       return;
     }
+    _finishing = true;
+    final from = s.from;
+    await showQuestDoneSheet(context, _store);
+    _finishing = false;
+    if (!_store.finishWorkout() || !mounted) return;
     HapticFeedback.heavyImpact();
-    final p = Pal.of(context);
-    final line = t('recap.line', {'sets': s.totalSets, 'xp': sessionXp(_store, s)});
-    _showIntro((
-      title: t('questDone.title'),
-      subtitle: line,
-      color: _store.allTodayCardsHaveSets ? p.lime : p.orange,
-    ), hold: const Duration(seconds: 3));
-    _questSheetNext = true;
-    setState(() => _shakeRun++);
+    setState(() {
+      _resultId = s.id;
+      _resultFrom = from;
+      _shakeRun++;
+    });
   }
 
-  /// Closes the card. The KEEP / SAVE sheet waits for the last card: when
-  /// a level-up card took the place of the quest card, it shows after that
-  /// one. Not with an empty Today.
-  /// After the KEEP / SAVE sheet the session becomes a past session (D150):
-  /// HOME, NOT STARTED, with no WORKOUT DONE tag (D156).
-  Future<void> _introClosed() async {
-    if (!mounted) return;
-    final sheet = _questSheetNext;
-    setState(() => _intro = null);
-    if (!sheet) return;
-    if (_store.todayIds.isNotEmpty) await showQuestDoneSheet(context, _store);
-    _questSheetNext = false;
-    _store.finishWorkout();
-  }
-
-  /// The FINISH card is dropped before its sheet (SEE IT, another scene):
-  /// the session still becomes a past session.
-  void _dropQuestSheet() {
-    if (!_questSheetNext) return;
-    _questSheetNext = false;
-    _store.finishWorkout();
+  void _introClosed() {
+    if (mounted) setState(() => _intro = null);
   }
 
   Widget _introCard() => IntroCard(
@@ -534,8 +533,6 @@ class _GameShellState extends State<GameShell> {
         actionLabel: _introSeeInk ? t('level.see') : null,
         onAction: _introSeeInk
             ? () {
-                // SEE IT leaves the workout: the KEEP / SAVE sheet is dropped.
-                _dropQuestSheet();
                 setState(() => _intro = null);
                 _openLifter(prop: lifterProps.indexOf(Scene.area));
               }
@@ -636,10 +633,14 @@ class _GameShellState extends State<GameShell> {
               store: _store,
               onAdd: _addSet,
               onRemove: _removeSet,
-              onBody: _openLifter,
               mini: _lifter,
               onCompleteQuest: _completeQuest,
               onEditPlan: (day) => editPlan(context, _store, openDay: day),
+              onNewPlanDay: () => editPlan(context, _store, newDay: true),
+              resultId: _resultId,
+              resultFrom: _resultFrom,
+              onBackHome: () => setState(() => _resultId = null),
+              onSeeSession: _seeSession,
             ),
           ),
       };
@@ -714,9 +715,13 @@ class _GameShellState extends State<GameShell> {
   @override
   Widget build(BuildContext context) => PopScope(
         // The head editor takes the back first, in setup too (D213).
-        canPop: !_lifter && !_head,
+        canPop: !_lifter && !_head && _resultId == null,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
+          if (_resultId != null) {
+            setState(() => _resultId = null); // the results: BACK HOME
+            return;
+          }
           if (_head && !_lifter) {
             if (!HeadEditor.back()) setState(() => _head = false);
             return;

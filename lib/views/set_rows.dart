@@ -1,7 +1,8 @@
-// The numbers of the exercise card (lifting buddy ticket 04, D235): a dark
-// LAST TIME / ALL-TIME BEST box and the set rows. A row fills only on DONE;
-// the planned rows (up to the target, or past it after ONE MORE SET) are
-// ghost rows with the planned values in grey. No ticks.
+// The set ladder of the exercise card (D277): done rows thin and lime above,
+// ghost rows thin and dashed below, and the current set open in place with
+// the controls in it. A row fills only on DONE; the planned rows (up to the
+// target, or past it after ONE MORE SET) are ghost rows with the planned
+// values in grey. LAST TIME and the best are in HISTORY (D239).
 
 import 'dart:math';
 
@@ -29,26 +30,80 @@ List<SetRow> setRowsOf(LogStore store, String id) {
 /// The weight of a row: "—" with no weight or 0 kg (a bodyweight move).
 String rowKgText(SetLog l) => l.kg == null || l.kg == 0 ? '—' : kgText(l.kg);
 
-/// A set row's height, the gap between two columns, and the columns: three
-/// rows on one line, so the usual target of 3 sets fits the least room.
-const setRowHeight = 22.0, setColumnGap = 4.0, setColumns = 3;
+/// A thin row's height, the gap between two rows, and the open row's height
+/// (the 88 dp controls of ticket 09 and the 3 dp frame).
+const thinRowHeight = 26.0, setRowGap = 3.0, openRowHeight = 94.0;
 
-/// The set rows in [setColumns] columns (sets 1 to 3 on the first line), in a box
-/// with a chunky border and a hard shadow. [edit] is the row the weight
-/// strip edits (a pink frame); a tap on a done row edits that set
-/// ([onTapDone]). The box scrolls, and keeps the edited row in view.
-class SetRowsBox extends StatefulWidget {
-  const SetRowsBox({super.key, required this.rows, this.edit, this.onTapDone});
+/// One thin row: [filled] is lime (a done set), else a dashed grey outline
+/// (a planned one). HOME's closed days use the same look (ticket 07).
+class ThinRow extends StatelessWidget {
+  const ThinRow({super.key, this.boxKey, this.filled = false, this.height = thinRowHeight, this.label, this.onTap, required this.child});
+
+  /// The key of the row's box.
+  final Key? boxKey;
+  final bool filled;
+  final double height;
+
+  /// What a screen reader says for the whole row.
+  final String? label;
+
+  /// Null: the row takes no tap.
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    Widget row = Container(
+      key: boxKey,
+      height: height,
+      decoration: BoxDecoration(color: filled ? p.lime : null),
+      child: child,
+    );
+    if (!filled) row = CustomPaint(foregroundPainter: DashedBorder(p.inkSoft.withValues(alpha: 0.6), width: 2), child: row);
+    final tap = onTap;
+    return Semantics(
+      label: label,
+      button: tap != null,
+      excludeSemantics: label != null,
+      onTap: tap,
+      child: tap == null
+          ? row
+          : GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                tap();
+              },
+              child: row,
+            ),
+    );
+  }
+}
+
+/// The rows of a card, top to bottom. Row [open] is the set the lifter is on:
+/// with [controls] it is open in place (they get the row's number, their left
+/// end). A tap on a done row opens it ([onTapDone]); a tap on the number of
+/// an open done row lets it go. The ladder scrolls and keeps the open row in
+/// view.
+class SetLadder extends StatefulWidget {
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone});
 
   final List<SetRow> rows;
-  final int? edit;
+  final int? open;
+
+  /// The rows show a weight; false: reps only (a bodyweight move).
+  final bool weighted;
+
+  /// The open row; null (cardio: nothing to set): every row stays thin.
+  final Widget Function(Widget number)? controls;
   final ValueChanged<int>? onTapDone;
 
   @override
-  State<SetRowsBox> createState() => _SetRowsBoxState();
+  State<SetLadder> createState() => _SetLadderState();
 }
 
-class _SetRowsBoxState extends State<SetRowsBox> {
+class _SetLadderState extends State<SetLadder> {
   final _scroll = ScrollController();
 
   @override
@@ -57,163 +112,156 @@ class _SetRowsBoxState extends State<SetRowsBox> {
     super.dispose();
   }
 
-  /// A row ONE MORE SET just added: shown once, then the edited row again.
+  /// A row ONE MORE SET just added: shown once, then the open row again.
   int? _added;
 
-  /// The rows and the edited row at the last follow.
+  /// The rows and the open row at the last follow.
   Object? _seen;
 
   @override
-  void didUpdateWidget(SetRowsBox old) {
+  void didUpdateWidget(SetLadder old) {
     super.didUpdateWidget(old);
     final rows = widget.rows;
-    if (rows.length > old.rows.length && !rows.last.done) _added = rows.length - 1;
+    // ONE MORE SET: a new ghost row, and no new set.
+    final done = rows.where((r) => r.done).length;
+    if (rows.length > old.rows.length && done == old.rows.where((r) => r.done).length) _added = rows.length - 1;
   }
 
-  /// The line of the row just added, else the edited row (else the first
-  /// ghost), in view.
-  void _follow(double view) {
+  /// The open row and the row under it in view; a row just added too, as far
+  /// as the open row stays (its controls never leave the screen).
+  void _follow() {
     if (!_scroll.hasClients) return;
     final rows = widget.rows;
-    final focus = _added ?? widget.edit ?? rows.indexWhere((r) => !r.done).clamp(0, max(0, rows.length - 1));
+    final view = _scroll.position.viewportDimension;
+    const step = thinRowHeight + setRowGap;
+    final open = (widget.open ?? 0).clamp(0, max(0, rows.length - 1)).toInt();
+    final grow = widget.controls == null ? 0.0 : openRowHeight - thinRowHeight;
+    double top(int i) => i * step + (i > open ? grow : 0);
+    final added = _added;
     _added = null;
-    final line = focus ~/ setColumns;
-    final top = line * setRowHeight, bottom = top + setRowHeight;
-    final at = _scroll.offset;
-    final to = top < at ? top : (bottom > at + view ? bottom - view : at);
-    if (to != at) _scroll.jumpTo(to.clamp(0.0, _scroll.position.maxScrollExtent));
+    final under = open + 1 < rows.length ? step : 0.0;
+    final want = added != null ? top(added) + thinRowHeight : top(open) + thinRowHeight + grow + under;
+    final to = min(top(open), max(_scroll.offset, want - view));
+    if (to != _scroll.offset) _scroll.jumpTo(to.clamp(0.0, _scroll.position.maxScrollExtent));
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context);
     final rows = widget.rows;
-    // Whole lines only: a line cut in half looks broken. The edited row
-    // scrolls into view, and the rest of the room stays empty under the box.
     return LayoutBuilder(
+      key: const ValueKey('set-rows'),
       builder: (context, room) {
-        final lines = max(1, ((room.maxHeight - 9) / setRowHeight).floor());
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(height: lines * setRowHeight + 9, child: _box(p, rows)),
+        // Follow only when the rows or the open row change: a scroll by hand
+        // stays until then.
+        final seen = (widget.open, rows.length, rows.where((r) => r.done).length, room.maxHeight);
+        if (seen != _seen || _added != null) {
+          _seen = seen;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _follow();
+          });
+        }
+        return SingleChildScrollView(
+          controller: _scroll,
+          physics: const ClampingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) const SizedBox(height: setRowGap),
+                i == widget.open && widget.controls != null ? widget.controls!(_number(context, i)) : _thin(context, i),
+              ],
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _box(Pal p, List<SetRow> rows) {
-    return Container(
-      key: const ValueKey('set-rows'),
-      margin: const EdgeInsets.only(right: 3, bottom: 3), // the shadow
-      decoration: BoxDecoration(
-        color: p.panel,
-        border: Border.all(color: p.ink, width: 3),
-        boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          // Follow only when the rows or the edited row change: a scroll by
-          // hand stays until then.
-          final seen = (widget.edit, widget.rows.length, widget.rows.where((r) => r.done).length, box.maxHeight);
-          if (seen != _seen || _added != null) {
-            _seen = seen;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _follow(box.maxHeight);
-            });
-          }
-          return SingleChildScrollView(
-            controller: _scroll,
-            physics: const ClampingScrollPhysics(),
-            child: Column(
-              children: [
-                for (var line = 0; line * setColumns < rows.length; line++)
-                  SizedBox(
-                    height: setRowHeight,
-                    child: Row(
-                      children: [
-                        for (var c = 0; c < setColumns; c++) ...[
-                          if (c > 0) Container(width: setColumnGap, color: p.ink.withValues(alpha: 0.12)),
-                          Expanded(child: line * setColumns + c < rows.length ? _cell(context, p, line * setColumns + c) : const SizedBox()),
-                        ],
-                      ],
-                    ),
-                  ),
-              ],
+  String _label(int i) {
+    final r = widget.rows[i];
+    final reps = r.log.reps == null ? '—' : '${r.log.reps}';
+    return t(r.done ? 'card.rowDone' : 'card.rowPlanned', {'n': i + 1, 'kg': rowKgText(r.log), 'reps': reps});
+  }
+
+  VoidCallback? _tap(int i) => !widget.rows[i].done || widget.onTapDone == null ? null : () => widget.onTapDone!(i);
+
+  /// The number at the left of the open row: lime on a done set (a tap lets
+  /// the set go), pink on the coming one.
+  Widget _number(BuildContext context, int i) {
+    final p = Pal.of(context);
+    final done = widget.rows[i].done;
+    final tap = _tap(i);
+    final box = Container(
+      key: ValueKey('set-row-$i'),
+      width: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: done ? p.lime : null),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text('${i + 1}', style: display(22, done ? p.on : p.pink))),
+    );
+    return Semantics(
+      label: _label(i),
+      button: tap != null,
+      selected: true,
+      excludeSemantics: true,
+      onTap: tap,
+      child: tap == null
+          ? box
+          : GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                tap();
+              },
+              child: box,
             ),
-          );
-        },
-      ),
     );
   }
 
-  Widget _cell(BuildContext context, Pal p, int i) {
+  Widget _thin(BuildContext context, int i) {
+    final p = Pal.of(context);
     final r = widget.rows[i];
-    final edited = widget.edit == i;
-    // A done set with carried values (not typed) is muted, as the strip
-    // shows it (D84); typed values and ghost rows as they are.
+    // A done set with carried values (not typed) is muted, as the dials show
+    // it (D84); typed values and ghost rows as they are.
     final fg = r.done ? (r.log.kgTyped || r.log.repsTyped || r.log.isEmpty ? p.on : p.onSoft) : p.inkSoft;
-    final num = display(13, r.done ? p.lime : p.inkSoft);
-    final val = mono(12, fg).copyWith(height: 1);
+    final val = mono(13, fg).copyWith(height: 1, fontWeight: FontWeight.bold);
     final reps = r.log.reps == null ? '—' : '${r.log.reps}';
-    final cell = Container(
-      key: ValueKey('set-row-$i'),
-      decoration: BoxDecoration(
-        color: r.done ? p.lime : p.ink.withValues(alpha: 0.05),
-        border: Border(top: BorderSide(color: p.ink.withValues(alpha: 0.12), width: 1)),
-      ),
-      foregroundDecoration: edited ? BoxDecoration(border: Border.all(color: p.pink, width: 2)) : null,
+    final row = ThinRow(
+      boxKey: ValueKey('set-row-$i'),
+      filled: r.done,
+      label: _label(i),
+      onTap: _tap(i),
       child: Row(
         children: [
-          Container(
-            width: 20,
-            alignment: Alignment.center,
-            color: r.done ? kNight : null,
-            child: Text('${i + 1}', style: num),
-          ),
-          // The weight takes 3/5 of the room and shrinks to fit, never cut:
-          // "117.5" is wider than "12" (ticket 08 phone check).
+          SizedBox(width: 26, child: Text('${i + 1}', textAlign: TextAlign.center, style: display(15, r.done ? p.on : p.inkSoft))),
+          const SizedBox(width: 4),
+          // The values shrink to fit, never cut (ticket 08 phone check).
           Expanded(
-            flex: 3,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(rowKgText(r.log), key: ValueKey('set-row-kg-$i'), maxLines: 1, softWrap: false, style: val),
-            ),
-          ),
-          SizedBox(
-            width: 12,
-            child: Text(
-              '×',
-              textAlign: TextAlign.center,
-              style: val.copyWith(color: fg.withValues(alpha: fg.a * 0.6)),
-            ),
-          ),
-          Expanded(
-            flex: 2,
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(reps, key: ValueKey('set-row-reps-$i'), maxLines: 1, softWrap: false, style: val),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.weighted) ...[
+                    Text(rowKgText(r.log), key: ValueKey('set-row-kg-$i'), maxLines: 1, softWrap: false, style: val),
+                    Text(' ${t('log.kg')} × ', style: val),
+                  ],
+                  Text(reps, key: ValueKey('set-row-reps-$i'), maxLines: 1, softWrap: false, style: val),
+                  if (!widget.weighted) Text(' ${t('log.reps')}', style: val),
+                ],
+              ),
             ),
           ),
+          const SizedBox(width: 6),
         ],
       ),
     );
-    final label = t(r.done ? 'card.rowDone' : 'card.rowPlanned', {'n': i + 1, 'kg': rowKgText(r.log), 'reps': reps});
-    if (!r.done || widget.onTapDone == null) return Semantics(label: label, excludeSemantics: true, child: cell);
-    return Semantics(
-      label: label,
-      button: true,
-      selected: edited,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          widget.onTapDone!(i);
-        },
-        child: cell,
-      ),
+    // The current set with nothing to set (cardio): a pink frame.
+    if (i != widget.open) return row;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
+      child: row,
     );
   }
 }

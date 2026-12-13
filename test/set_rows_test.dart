@@ -1,5 +1,5 @@
-// The set rows of the card (lifting buddy 04, D235): every weight and rep
-// count shows whole in its column, never cut ("117.5" showed as "117." on
+// The thin set rows of the card (D235, D277): every weight and rep
+// count shows whole in its row, never cut ("117.5" showed as "117." on
 // the 360 dp phone, ticket 08 phone check).
 import 'dart:io';
 
@@ -23,7 +23,7 @@ void main() {
     (log: SetLog(kg: 22.5, reps: 8), done: false),
   ];
 
-  // The card's set rows box: the view less the card's side padding (12 + 9).
+  // The card's set ladder: the view less the card's side padding (12 + 9).
   for (final (width, scale) in [(360.0, 1.0), (360.0, 1.3), (320.0, 1.3)]) {
     testWidgets('$width dp, text scale $scale: 117.5, 997.5 and 100 show whole', (t) async {
       await t.pumpWidget(MaterialApp(
@@ -33,7 +33,7 @@ void main() {
           child: Scaffold(
             body: Align(
               alignment: Alignment.topLeft,
-              child: SizedBox(width: width - 21, height: 120, child: const SetRowsBox(rows: rows)),
+              child: SizedBox(width: width - 21, height: 120, child: const SetLadder(rows: rows)),
             ),
           ),
         ),

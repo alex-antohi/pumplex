@@ -504,7 +504,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
       onTap: () => _startTyping(row),
       child: CustomPaint(
         key: _fieldKeys[row],
-        painter: _Dashed(on ? p.pink : p.ink),
+        painter: DashedBorder(on ? p.pink : p.ink),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           child: Text(
@@ -569,32 +569,6 @@ class _ForgeScreenState extends State<ForgeScreen> {
       ],
     );
   }
-}
-
-/// A dashed ink border (the "+ TYPE" tiles: raw ore).
-class _Dashed extends CustomPainter {
-  _Dashed(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = color;
-    const dash = 6.0, gap = 4.0, w = 2.5;
-    for (var x = 0.0; x < size.width; x += dash + gap) {
-      final e = min(x + dash, size.width);
-      canvas.drawRect(Rect.fromLTRB(x, 0, e, w), paint);
-      canvas.drawRect(Rect.fromLTRB(x, size.height - w, e, size.height), paint);
-    }
-    for (var y = 0.0; y < size.height; y += dash + gap) {
-      final e = min(y + dash, size.height);
-      canvas.drawRect(Rect.fromLTRB(0, y, w, e), paint);
-      canvas.drawRect(Rect.fromLTRB(size.width - w, y, size.width, e), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashed old) => old.color != color;
 }
 
 /// Asks before a forged move with [sets] sets melts (D78). True: melt.

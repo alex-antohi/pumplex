@@ -73,15 +73,104 @@ void main() {
     same(say(BuddyEvent.undo, sets: 2), 'buddy.undo', {'n': 3});
   });
 
+  group('the hub on HOME (D271, D273)', () {
+    test("today's day: its moves and when it was last done", () {
+      final l = hubFacts(HubDay.today, name: 'LEGS', moves: 5, daysAgo: 8).first;
+      expect([l.key, l.args['day'], l.args['moves']], ['buddy.hub.todayLast', 'LEGS', 5]);
+      same(l.args['ago'], 'buddy.hub.ago', {'days': 8});
+      same(hubFacts(HubDay.today, name: 'LEGS', moves: 5, daysAgo: 0).first.args['ago'], 'buddy.hub.agoToday', const <String, Object>{});
+      same(hubFacts(HubDay.today, name: 'LEGS', moves: 5, daysAgo: 1).first.args['ago'], 'buddy.hub.yesterday', const <String, Object>{});
+      same(hubFacts(HubDay.today, name: 'LEGS', moves: 5).first, 'buddy.hub.todayNew', {'day': 'LEGS', 'moves': 5});
+    });
+    test('another day open says which day is today', () {
+      same(hubFacts(HubDay.other, name: 'PUSH', today: 'LEGS', moves: 4).first, 'buddy.hub.other', {'today': 'LEGS', 'day': 'PUSH'});
+    });
+    test('no plan: the no-plan line; with picked moves their count', () {
+      same(hubFacts(HubDay.noPlan).single, 'buddy.hub.noPlan', const <String, Object>{});
+      same(hubFacts(HubDay.picked, moves: 3).first, 'buddy.hub.picked', {'moves': 3});
+    });
+    test('LAST TIME with no plan: no day is today; with a plan its row name is used only there', () {
+      expect(hubFacts(HubDay.last, name: 'PUSH', moves: 4, daysAgo: 2).first.key, 'buddy.hub.dayLast');
+      final facts = hubFacts(HubDay.other, name: 'PUSH', row: 'LAST TIME', today: 'LEGS', moves: 4, daysAgo: 2);
+      same(facts[0], 'buddy.hub.other', {'today': 'LEGS', 'day': 'LAST TIME'});
+      expect(facts[1].args['day'], 'PUSH');
+    });
+    test('the picked moves of a lifter with a plan: no "not done yet"', () {
+      final facts = hubFacts(HubDay.oneOff, name: 'FREE WORKOUT', today: 'LEGS', moves: 2);
+      expect([for (final f in facts) f.key], ['buddy.hub.other', 'buddy.hub.picked']);
+    });
+    test('the next facts: the day, the sets of last time, the top set per move', () {
+      final facts = hubFacts(HubDay.today, name: 'LEGS', moves: 2, daysAgo: 8, lastSets: 14, tops: [
+        (name: 'Back Squat', set: const SetLog(kg: 100, reps: 5)),
+        (name: 'Lunge', set: const SetLog(kg: 0, reps: 12)),
+      ]);
+      expect([for (final f in facts) f.key], ['buddy.hub.todayLast', 'buddy.hub.lastSets', 'buddy.hub.top', 'buddy.hub.topBw']);
+      same(facts[1], 'buddy.hub.lastSets', {'day': 'LEGS', 'count': 14});
+      same(facts[2], 'buddy.hub.top', {'name': 'Back Squat', 'kg': 100.0, 'reps': 5});
+      same(facts[3], 'buddy.hub.topBw', {'name': 'Lunge', 'reps': 12});
+    });
+    test("another day's next fact is that day's own line", () {
+      final facts = hubFacts(HubDay.other, name: 'PUSH', today: 'LEGS', moves: 4, daysAgo: 3);
+      expect([for (final f in facts) f.key], ['buddy.hub.other', 'buddy.hub.dayLast']);
+      expect(hubFacts(HubDay.other, name: 'PUSH', today: 'LEGS', moves: 4)[1].key, 'buddy.hub.dayNew');
+    });
+    test('the top set of a move: heaviest, then most reps; none with no values', () {
+      expect(topSet(const [SetLog(kg: 60, reps: 8), SetLog(kg: 80, reps: 3), SetLog(kg: 80, reps: 5), SetLog()]), const SetLog(kg: 80, reps: 5));
+      expect(topSet(const [SetLog()]), isNull);
+    });
+    test('HISTORY on HOME: the count and the last workout, or none yet', () {
+      same(hubHistory(day: 'LEGS', count: 3, date: '5 Dec', sets: 14), 'buddy.hub.history', {'day': 'LEGS', 'times': 3, 'date': '5 Dec', 'count': 14});
+      same(hubHistory(day: 'LEGS', count: 0), 'buddy.hub.historyNone', {'day': 'LEGS'});
+      same(hubHistory(count: 12, date: '5 Dec', sets: 9), 'buddy.hub.historyAll', {'times': 12, 'date': '5 Dec', 'count': 9});
+      same(hubHistory(count: 0), 'buddy.hub.historyEmpty', const <String, Object>{});
+    });
+  });
+
   test('the target: last time\'s set count, else 3', () {
     expect(buddyTarget(null), 3);
     expect(buddyTarget(0), 3);
     expect(buddyTarget(5), 5);
   });
 
+  group('results after FINISH (D281, D282)', () {
+    ({String name, bool bodyweight, List<SetLog> log, List<SetLog> before}) move(String name, List<double> now, List<double> before, {bool bw = false}) => (
+          name: name,
+          bodyweight: bw,
+          log: [for (final kg in now) SetLog(kg: kg, reps: 5)],
+          before: [for (final kg in before) SetLog(kg: kg, reps: 5)],
+        );
+
+    List<String> keys(List<BuddyLine> l) => [for (final x in l) x.key];
+
+    test('sets and the comparison with last time, then the next day', () {
+      final l = resultLines(day: 'PUSH', sets: 14, lastSets: 12, next: 'PULL');
+      expect(keys(l), ['buddy.result.more', 'buddy.result.next']);
+      expect(l.first.args, {'day': 'PUSH', 'count': 14, 'n': 2});
+      expect(l.last.args, {'day': 'PULL'});
+      expect(resultLines(day: 'PUSH', sets: 9, lastSets: 12).single.key, 'buddy.result.fewer');
+      expect(resultLines(day: 'PUSH', sets: 9, lastSets: 12).single.args['n'], 3);
+      expect(resultLines(day: 'PUSH', sets: 12, lastSets: 12).single.key, 'buddy.result.same');
+      expect(resultLines(day: 'PUSH', sets: 12).single.key, 'buddy.result.sets');
+    });
+
+    test('one line per new best weight: only above the earlier all-time best', () {
+      final l = resultLines(day: 'PUSH', sets: 3, moves: [
+        move('bench', [60, 62.5, 60], [61, 55]),
+        move('press', [40], [40]), // equal: no line
+        move('fly', [10], [12]), // lower: no line
+        move('row', [50], []), // never done with weight: no best to beat
+        move('pull-up', [10], [5], bw: true), // bodyweight: no line
+        move('squat', [100], [90]),
+      ]);
+      expect(keys(l), ['buddy.result.sets', 'buddy.result.best', 'buddy.result.best']);
+      expect(l[1].args, {'name': 'bench', 'kg': 62.5});
+      expect(l[2].args, {'name': 'squat', 'kg': 100.0});
+    });
+  });
+
   test('every line is in en and ro, with the same values; no joke words', () {
     final files = {for (final l in ['en', 'ro']) l: (jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map).cast<String, String>()};
-    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.none'];
+    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.none', 'result.sets', 'result.more', 'result.fewer', 'result.same', 'result.best', 'result.next'];
     final holes = RegExp(r'\{(\w+)\}');
     for (final k in keys) {
       final en = files['en']!['buddy.$k'], ro = files['ro']!['buddy.$k'];

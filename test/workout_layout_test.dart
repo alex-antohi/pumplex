@@ -195,7 +195,7 @@ void main() {
     });
   }
 
-  testWidgets('workout layout: the exercise part is as tall as its content, counter at its bottom; the scene stays put', (t) async {
+  testWidgets('workout layout: the exercise part is as tall as its content, the set ladder at its bottom; the scene stays put', (t) async {
     final store = await _openApp(t);
     final view = _view(t);
     final inset = 146 / 2.75;
@@ -207,15 +207,16 @@ void main() {
     final front = workoutFrame(view.size, inset).front.shift(view.topLeft);
     for (var i = 0; i < 8 && i < _cards(store).length; i++) {
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
-      final counter = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+      final rows = t.getRect(find.byKey(const ValueKey('set-rows')));
       final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
       final edit = t.getRect(find.byKey(const ValueKey('today-edit')));
       // Between the scene and the stage front, which is at the bottom of the view (D238).
       expect(part.top, moreOrLessEquals(scene.bottom + view.top));
       expect(part.bottom, moreOrLessEquals(front.top));
       expect(front.bottom, moreOrLessEquals(view.bottom - inset));
-      // The dots row at the bottom of the card, just above the stage front.
-      expect(front.top - counter.bottom, inInclusiveRange(0, 12));
+      // No dots (D277): the set ladder reaches down to the stage front.
+      expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
+      expect(front.top - rows.bottom, inInclusiveRange(0, 12));
       // No tag row (D82), no dead band: the card starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
       expect(title.top - part.top, lessThan(20));
@@ -225,7 +226,7 @@ void main() {
       expect(edit.bottom, lessThanOrEqualTo(front.top));
       expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
       expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-      expect(counter.right, lessThanOrEqualTo(view.right));
+      expect(rows.right, lessThanOrEqualTo(view.right));
       // The scene does not move.
       expect(t.getRect(find.byKey(const ValueKey('world-object'))), object);
       await _swipe(t);
@@ -432,13 +433,13 @@ void main() {
 
   testWidgets('workout layout: the card stays put whatever its number of chip rows (D79)', (t) async {
     final store = await _openApp(t);
-    final title = <int, Rect>{}, counter = <int, Rect>{};
+    final title = <int, Rect>{}, ladder = <int, Rect>{};
     for (var i = 0; i < 40 && i < _cards(store).length; i++) {
       final e = store.carousel.firstWhere((c) => c.id == store.pickedCard, orElse: () => store.carousel.first);
       final full = exerciseCatalog.byKey[e.card.key] ?? e.card;
       final rows = full.axesFor(e.exercise).length;
       title[rows] = t.getRect(find.byKey(const ValueKey('exercise-title')));
-      counter[rows] = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+      ladder[rows] = t.getRect(find.byKey(const ValueKey('set-rows')));
       await _swipe(t);
     }
     expect(title.length, greaterThanOrEqualTo(3), reason: 'cards with different numbers of chip rows');
@@ -446,7 +447,7 @@ void main() {
     expect(title[many]!.top, moreOrLessEquals(title[few]!.top), reason: '$few rows vs $many rows');
     for (final r in title.keys) {
       expect(title[r]!.top, moreOrLessEquals(title[few]!.top), reason: '$r rows');
-      expect(counter[r]!.top, moreOrLessEquals(counter[few]!.top), reason: '$r rows');
+      expect(ladder[r]!.top, moreOrLessEquals(ladder[few]!.top), reason: '$r rows');
     }
     expect(t.takeException(), isNull);
   });

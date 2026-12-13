@@ -143,3 +143,99 @@ BuddyLine _plan(int n, SetLog next, bool loaded) {
   if (kg == null || (kg == 0 && !loaded)) return (key: 'buddy.setPlanBw', args: {'n': n, 'reps': reps});
   return (key: 'buddy.setPlan', args: {'n': n, 'kg': kg, 'reps': reps});
 }
+
+/// The open day of HOME's ladder (D272): today's plan day; another day (a
+/// plan day or LAST TIME, with a plan); LAST TIME with no plan; the picked
+/// moves with a plan ([oneOff]) or without one ([picked]); NO PLAN with
+/// nothing picked.
+enum HubDay { today, other, last, oneOff, picked, noPlan }
+
+/// The heaviest set of [log], then the one with the most reps; null with no
+/// set that has values.
+SetLog? topSet(List<SetLog> log) {
+  SetLog? best;
+  for (final l in log) {
+    if (l.isEmpty) continue;
+    final kg = l.kg ?? 0, reps = l.reps ?? 0, b = best;
+    if (b == null || kg > (b.kg ?? 0) || (kg == (b.kg ?? 0) && reps > (b.reps ?? 0))) best = l;
+  }
+  return best;
+}
+
+/// The fact lines of HOME about the open day [name] (D271, D279): the first
+/// is shown; a tap on the Buddy gives the next one, round and round.
+/// [today]: today's day name; [row]: the open row's name when it is not
+/// [name] (LAST TIME), for the "instead" line. [daysAgo]: since the day was
+/// last done (null: never); [lastSets]: the sets of that workout. [tops]:
+/// the top set last time of each move that has one.
+List<BuddyLine> hubFacts(
+  HubDay day, {
+  String name = '',
+  String? row,
+  String today = '',
+  int moves = 0,
+  int? daysAgo,
+  int lastSets = 0,
+  List<({String name, SetLog set})> tops = const [],
+}) {
+  if (day == HubDay.noPlan) return const [(key: 'buddy.hub.noPlan', args: {})];
+  final ago = switch (daysAgo) {
+    null => null,
+    <= 0 => (key: 'buddy.hub.agoToday', args: const <String, Object>{}),
+    1 => (key: 'buddy.hub.yesterday', args: const <String, Object>{}),
+    final n => (key: 'buddy.hub.ago', args: <String, Object>{'days': n}),
+  };
+  BuddyLine when(String last, String never) => ago == null
+      ? (key: never, args: {'day': name, 'moves': moves})
+      : (key: last, args: {'day': name, 'moves': moves, 'ago': ago});
+  final BuddyLine instead = (key: 'buddy.hub.other', args: {'today': today, 'day': row ?? name});
+  final BuddyLine picked = (key: 'buddy.hub.picked', args: {'moves': moves});
+  return [
+    ...switch (day) {
+      HubDay.today => [when('buddy.hub.todayLast', 'buddy.hub.todayNew')],
+      HubDay.other => [instead, when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
+      HubDay.last => [when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
+      HubDay.oneOff => [instead, picked],
+      _ => [picked],
+    },
+    if (lastSets > 0) (key: 'buddy.hub.lastSets', args: {'day': name, 'count': lastSets}),
+    for (final (name: move, :set) in tops)
+      if (set.reps case final reps?)
+        set.kg == null || set.kg == 0
+            ? (key: 'buddy.hub.topBw', args: {'name': move, 'reps': reps})
+            : (key: 'buddy.hub.top', args: {'name': move, 'kg': set.kg!, 'reps': reps}),
+  ];
+}
+
+/// HISTORY on HOME: how many workouts ([count]) of plan day [day] (null:
+/// of all), and the [date] and [sets] of the newest.
+BuddyLine hubHistory({String? day, required int count, String date = '', int sets = 0}) {
+  if (count == 0) {
+    return day == null ? (key: 'buddy.hub.historyEmpty', args: const {}) : (key: 'buddy.hub.historyNone', args: {'day': day});
+  }
+  final args = <String, Object>{'times': count, 'date': date, 'count': sets};
+  return day == null ? (key: 'buddy.hub.historyAll', args: args) : (key: 'buddy.hub.history', args: {'day': day, ...args});
+}
+
+/// One move of the finished workout, for [resultLines]: its sets, and the
+/// sets of every workout [before] it.
+typedef ResultMove = ({String name, bool bodyweight, List<SetLog> log, List<SetLog> before});
+
+/// The lines of the results state after FINISH (D281): the sets done and how
+/// they compare with [lastSets] (null: no last time), one line per new best
+/// weight (D282), then the next plan day [next] (null: no plan). A new best
+/// is a top weight above the best before; a bodyweight move, or a move never
+/// done with a weight, has none.
+List<BuddyLine> resultLines({required String day, required int sets, int? lastSets, List<ResultMove> moves = const [], String? next}) {
+  double top(List<SetLog> log) => topSet(log)?.kg ?? 0;
+  final diff = lastSets == null ? 0 : sets - lastSets;
+  return [
+    (
+      key: lastSets == null ? 'buddy.result.sets' : (diff > 0 ? 'buddy.result.more' : (diff < 0 ? 'buddy.result.fewer' : 'buddy.result.same')),
+      args: {'day': day, 'count': sets, if (diff != 0) 'n': diff.abs()},
+    ),
+    for (final m in moves)
+      if (!m.bodyweight && top(m.before) > 0 && top(m.log) > top(m.before)) (key: 'buddy.result.best', args: {'name': m.name, 'kg': top(m.log)}),
+    if (next != null) (key: 'buddy.result.next', args: {'day': next}),
+  ];
+}

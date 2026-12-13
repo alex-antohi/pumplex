@@ -551,7 +551,7 @@ void main() {
       expect(store.todayIds, isEmpty);
       expect(find.text("LET'S GO!!!"), findsNothing);
       expect(find.text('FREE WORKOUT'), findsOneWidget);
-      expect(find.text('ADD EXERCISE'), findsWidgets);
+      expect(find.text('JUST TODAY'), findsOneWidget);
       expect(find.text('MAKE A PLAN'), findsOneWidget);
       expect(find.byKey(const ValueKey('complete-quest')), findsNothing); // no workout card
       expect(t.takeException(), isNull);

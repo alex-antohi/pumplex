@@ -290,7 +290,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a bodyweight squat: the strip shows 0 kg and reps; a set saves them', (t) async {
+  testWidgets('a bodyweight squat: the open row has only the slider (D277); a set saves 0 kg and the reps', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -303,7 +303,9 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
     expect(store.nextSetLog(id), const SetLog(kg: 0));
-    expect(find.descendant(of: find.byKey(const ValueKey('log-kg-value')), matching: find.text('0')), findsOneWidget);
+    for (final k in ['dial-big', 'dial-fine', 'log-kg-value']) {
+      expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
+    }
     // Reps work as on a weighted move: two taps over the slider's marker
     // (it starts at 8 with no history, D236).
     final slider = t.getRect(find.byKey(const ValueKey('log-reps-slider')));
@@ -315,17 +317,27 @@ void main() {
     logSet(store, id);
     await _frames(t, 4);
     expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 10, repsTyped: true));
-    // The set row shows the reps only.
-    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '—');
+    // The done row shows the reps only.
+    expect(find.byKey(const ValueKey('set-row-kg-0')), findsNothing);
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '10');
-    // Added weight is possible: the dials stay on bodyweight moves (D122), on the coming set (D236).
-    await _dial(t, 'dial-fine', 1);
-    expect(store.nextSetLog(id).kg, 2.5);
-    // The next set takes the weight and carries the reps; the XP rule is the same as before (not loaded).
-    logSet(store, id);
-    expect((store.setLogs(id)[1].kg, store.setLogs(id)[1].reps), (2.5, 10));
     expect(store.openSession!.exercises.single.loaded, isFalse);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a bodyweight move with a weight last time, or a Weighted variation, keeps the dials', (t) async {
+    final (store, _) = await newStore();
+    final id = firstWith('body only');
+    expect(hasWeight(store, id), isFalse);
+    addCard(store, id);
+    store.setNextSetLog(id, kg: 10, reps: 8);
+    logSet(store, id);
+    expect(hasWeight(store, id), isTrue, reason: 'today\'s weight is never hidden');
+    finishWorkout(store);
+    addCard(store, id);
+    expect(hasWeight(store, id), isTrue);
+    final weighted = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.id.toLowerCase().contains('weighted'));
+    expect(hasWeight(store, weighted.id), isTrue);
+    expect(hasWeight(store, firstWith('dumbbell')), isTrue);
   });
 
   testWidgets('cardio has no strip', (t) async {

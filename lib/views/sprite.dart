@@ -304,6 +304,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
     LifterFx.flex.addListener(_onFlex);
     LifterFx.jump.addListener(_onJump);
     LifterFx.lift.addListener(_onLift);
+    LifterFx.rest.addListener(_onRest);
     widget.move?.addListener(_syncPress);
   }
 
@@ -352,6 +353,13 @@ class _CharacterSpriteState extends State<CharacterSprite>
       _stopSquat();
       _beginPress(kind);
     }
+  }
+
+  /// A tap on the Buddy (D279): the lift ends where it is, he stands and idles.
+  void _onRest() {
+    if (!mounted) return;
+    _endPress();
+    _stopSquat();
   }
 
   Future<void> _beginPress(String kind) async {
@@ -516,6 +524,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
     LifterFx.flex.removeListener(_onFlex);
     LifterFx.jump.removeListener(_onJump);
     LifterFx.lift.removeListener(_onLift);
+    LifterFx.rest.removeListener(_onRest);
     widget.move?.removeListener(_syncPress);
     _gen++;
     _tickTimer?.cancel();

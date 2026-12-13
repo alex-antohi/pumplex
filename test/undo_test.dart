@@ -66,8 +66,9 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  Future<void> toCard(WidgetTester t, int i) async {
-    await t.tap(find.byKey(ValueKey('today-dot-$i')));
+  /// Card [i] of Today, picked as a CHALK row does (no dots, D277).
+  Future<void> toCard(WidgetTester t, LogStore store, int i) async {
+    store.selectExercise(store.todayIds[i]);
     await _wait(t, 0);
   }
 
@@ -95,11 +96,11 @@ void main() {
     final xp0 = store.totalXp;
     // First card (3 sets, not the newest) has the chip, and so has the second.
     expect(_chip, findsOneWidget);
-    await toCard(t, 1);
+    await toCard(t, store, 1);
     expect(_chip, findsOneWidget);
     expect(_chipOpacity(t), 1);
     // The third card has 0 sets: the plate is there, dimmed, and a tap does nothing.
-    await toCard(t, 2);
+    await toCard(t, store, 2);
     expect(store.setsToday(third), 0);
     expect(_chip, findsOneWidget);
     expect(_chipOpacity(t), 0.35);
@@ -108,13 +109,13 @@ void main() {
     await t.tap(_chip, warnIfMissed: false);
     await _wait(t, 0);
     expect((store.setsToday(third), store.totalXp), (0, xpOff));
-    await toCard(t, 1);
+    await toCard(t, store, 1);
     await t.tap(_chip);
     await _wait(t, 0);
     expect((store.setsToday(other), store.setsToday(id)), (1, 3));
     expect(store.totalXp, lessThan(xp0));
     final xp1 = store.totalXp;
-    await toCard(t, 0);
+    await toCard(t, store, 0);
     await t.tap(_chip); // the first card's own last set, though the second has a newer one
     await _wait(t, 0);
     expect((store.setsToday(other), store.setsToday(id)), (1, 2));
@@ -146,25 +147,20 @@ void main() {
     expect(find.text('HOLD = UNDO'), findsNothing);
   });
 
-  testWidgets('320 dp: the chip moves neither the dots nor + CHALK', (t) async {
+  testWidgets('320 dp: the chip moves neither the title nor the set ladder', (t) async {
     final (store, _) = await _open(t, width: 320);
-    t.takeException(); // an old 14 dp overflow at 320 dp (card, not the dots row) is there before the chip
+    t.takeException(); // an old 14 dp overflow at 320 dp (card) is there before the chip
     store.addSet(store.todayIds[1]);
     await _wait(t, 0);
     expect(_chip, findsOneWidget);
-    final dots = [for (var i = 0; i < 3; i++) t.getRect(find.byKey(ValueKey('today-dot-$i')))];
-    final chalk = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+    Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
+    final counter = rect('card-counter'), rows = rect('set-rows');
     await _hit(t);
     expect(_chip, findsOneWidget);
-    for (var i = 0; i < 3; i++) {
-      expect(t.getRect(find.byKey(ValueKey('today-dot-$i'))), dots[i]);
-    }
-    expect(t.getRect(find.byKey(const ValueKey('exercise-counter'))), chalk);
+    expect((rect('card-counter'), rect('set-rows')), (counter, rows));
     final c = t.getRect(_chip);
-    for (final d in dots) {
-      expect(c.overlaps(d), isFalse);
-    }
-    expect(c.overlaps(chalk), isFalse);
+    expect(c.overlaps(counter), isFalse);
+    expect(c.overlaps(rows), isFalse);
     expect(t.takeException(), isNull); // no new overflow
   });
 

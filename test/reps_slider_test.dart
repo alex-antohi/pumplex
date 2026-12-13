@@ -119,8 +119,8 @@ void main() {
     await _drag(t, 1.4); // a drag starts past the 18 dp touch slop
     expect(store.nextSetLog(_bench).reps, 7);
     expect(store.setLogs(_bench).single.reps, 8, reason: 'set 1 stays');
-    // The coming row on the card shows the value.
-    expect(t.widget<Text>(_k('set-row-reps-1')).data, '7');
+    // The open row on the card shows the value (D277).
+    expect(slider().value, 7);
     await _press(t, 'dialogue-done');
     expect(store.setLogs(_bench).map((l) => l.reps), [8, 7]);
   });

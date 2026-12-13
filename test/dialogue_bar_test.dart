@@ -1,6 +1,6 @@
 // The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08; D229, D230, D238):
 // DONE – YOUR TURN is the only way to log a set; UNDO takes one back; NEXT
-// MOVE goes one card on; TIP and ONE MORE SET are there (no-ops for now).
+// MOVE goes one card on; a tap on the Buddy gives a TIP (D279), not the bar.
 // A tap or a hold on the world object does nothing for sets.
 import 'dart:convert';
 import 'dart:io';
@@ -14,8 +14,11 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
+import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_life.dart' show LifterFx;
+import 'package:gym_app/views/dialogue_bar.dart';
+import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
 
 const _profile = Profile(
@@ -59,7 +62,7 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('the bar is at the bottom, under the card (D238): TIP, HISTORY, NEXT MOVE, ONE MORE SET, UNDO, each 48 dp or more; DONE full width, the lowest', (t) async {
+  testWidgets('the bar is at the bottom, under the card (D238): HISTORY, NEXT MOVE, ONE MORE SET, UNDO (no TIP, D279), each 48 dp or more; DONE full width, the lowest', (t) async {
     await _open(t);
     final front = t.getRect(_k('stage-front'));
     final card = t.getRect(_k('exercise-part'));
@@ -69,7 +72,8 @@ void main() {
     expect(done.width, greaterThan(300));
     expect(find.text('DONE – YOUR TURN'), findsOneWidget);
     var x = 0.0;
-    for (final k in ['dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    expect(_k('dialogue-tip'), findsNothing);
+    for (final k in ['dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
       final r = t.getRect(_k(k));
       expect(r.height, greaterThanOrEqualTo(48), reason: k);
       expect(r.width, greaterThanOrEqualTo(48), reason: k);
@@ -77,7 +81,7 @@ void main() {
       expect(r.left, greaterThan(x), reason: k);
       x = r.left;
     }
-    expect(done.height, greaterThan(t.getRect(_k('dialogue-tip')).height));
+    expect(done.height, greaterThan(t.getRect(_k('dialogue-history')).height));
     // DONE is the lowest widget that takes a tap: nothing under it but the edge.
     final view = t.getRect(find.byType(MaterialApp));
     expect(view.bottom - done.bottom, lessThan(12));
@@ -138,16 +142,17 @@ void main() {
     expect(store.setsToday(ids.first), 3);
   });
 
-  testWidgets('TIP and ONE MORE SET are there and log nothing (tickets 07, 04)', (t) async {
+  testWidgets('a Buddy tap and ONE MORE SET log nothing (D229)', (t) async {
     final (store, ids) = await _open(t);
     final xp = store.totalXp;
-    await t.tap(_k('dialogue-tip'));
+    await t.tap(_k('workout-character'));
+    await t.longPress(_k('workout-character'));
     await t.tap(_k('dialogue-more'));
     await _settle(t);
     expect((store.setsToday(ids.first), store.totalXp), (3, xp));
   });
 
-  testWidgets('HOME (no workout): the bar is there, every button off', (t) async {
+  testWidgets('HOME (no workout): the hub bar, no workout buttons; START WORKOUT off with nothing to start (D273)', (t) async {
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -156,17 +161,20 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     expect(store.started, isFalse);
-    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-done', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+      expect(_k(k), findsNothing, reason: k);
+    }
+    for (final (k, on) in [('dialogue-start', false), ('dialogue-new', true), ('dialogue-edit', true), ('dialogue-history', true)]) {
       final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
-      expect(sem.properties.enabled, isFalse, reason: k);
+      expect(sem.properties.enabled, on, reason: k);
     }
   });
 
-  testWidgets('360 x 780 dp: the bar, the card and the dots fit, no overflow', (t) async {
+  testWidgets('360 x 780 dp: the bar and the card fit, no overflow', (t) async {
     await _open(t);
     expect(t.takeException(), isNull);
     expect(t.getRect(_k('dialogue-undo')).bottom, lessThanOrEqualTo(780));
-    expect(t.getRect(_k('exercise-counter')).bottom, lessThanOrEqualTo(780));
+    expect(t.getRect(_k('log-strip')).bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
   });
 
   testWidgets('the coach bubble says the line for the card, DONE, UNDO, ONE MORE SET, NEXT MOVE and the last move (D231)', (t) async {
@@ -205,18 +213,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('TIP puts a cue of the card\'s pattern in the bubble; a second TIP shows the next one (D234)', (t) async {
+  testWidgets('a Buddy tap puts a cue of the card\'s pattern in the bubble; the next tap shows the next one; no profile (D234, D279)', (t) async {
     final (store, ids) = await _open(t);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     final keys = buddyTipKeys(exerciseCatalog.byId[ids.first]!.pattern);
-    await t.tap(_k('dialogue-tip'));
+    await t.tap(_k('workout-character'));
     await _settle(t);
     expect(line(), I18n.instance.t(keys[0]));
-    await t.tap(_k('dialogue-tip'));
+    expect(_k('tile-session'), findsNothing); // the profile did not open
+    await t.tap(_k('workout-character'));
     await _settle(t);
     expect(line(), I18n.instance.t(keys[1 % keys.length]));
     expect(line(), isNot(I18n.instance.t(keys[0])));
     expect(store.setsToday(ids.first), 3); // TIP logs nothing
+    // The level bar still opens the profile.
+    await t.tap(_k('top-level'));
+    await _settle(t);
+    expect(_k('tile-session'), findsOneWidget);
   });
 
   testWidgets('HISTORY (D239): tap 1 says last time, tap 2 the best, then round again; a move with no history says so; the card has no history box', (t) async {
@@ -258,5 +271,67 @@ void main() {
     expect(line(), 'No history for this move yet.');
     expect(store.setsToday(ids.first), 0); // HISTORY logs nothing
     expect(t.takeException(), isNull);
+  });
+
+  // The bar takes its buttons from a set (buddy hub ticket 01, D273, D276).
+  Future<Rect> pumpBar(WidgetTester t, BarSet set) async {
+    await t.pumpWidget(MaterialApp(
+      theme: pumplexTheme(Brightness.dark),
+      home: Align(alignment: Alignment.topLeft, child: SizedBox(width: 360, child: DialogueBar(key: const ValueKey('bar'), set: set))),
+    ));
+    return t.getRect(_k('bar'));
+  }
+
+  testWidgets('a two-row set: the small buttons over the big one, as high as the set says', (t) async {
+    final taps = <String>[];
+    final set = BarSet(
+      small: [BarButton(key: 'a', label: 'NEW', onTap: () => taps.add('a')), const BarButton(key: 'b', label: 'PLAN')],
+      big: BarButton(key: 'big', label: 'START', onTap: () => taps.add('big')),
+    );
+    final bar = await pumpBar(t, set);
+    expect(set.height, 117);
+    expect(bar.height, 114); // the stage front draws the 3 dp edge
+    expect(t.getRect(_k('a')).bottom, lessThan(t.getRect(_k('big')).top));
+    expect(t.getRect(_k('big')).width, 360);
+    await t.tap(_k('a'));
+    await t.tap(_k('b'), warnIfMissed: false); // no action: off
+    await t.tap(_k('big'));
+    expect(taps, ['a', 'big']);
+  });
+
+  testWidgets('a one-row set: the small button, then the big one wider at the right; 63 dp', (t) async {
+    final set = BarSet(
+      oneRow: true,
+      small: [BarButton(key: 'next', label: 'NEXT MOVE', onTap: () {})],
+      big: BarButton(key: 'log', label: 'LOG SET', onTap: () {}),
+    );
+    final bar = await pumpBar(t, set);
+    expect(set.height, 63);
+    expect(bar.height, 60);
+    final next = t.getRect(_k('next')), log = t.getRect(_k('log'));
+    expect(log.center.dy, next.center.dy);
+    expect(log.left, greaterThan(next.right));
+    expect(log.width, greaterThan(next.width * 1.5));
+    expect(log.right, 360);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a set with no big button is one row of small ones', (t) async {
+    final set = BarSet(small: [BarButton(key: 'a', label: 'BACK HOME', onTap: () {}), BarButton(key: 'b', label: 'SEE SESSION', onTap: () {})]);
+    final bar = await pumpBar(t, set);
+    expect(set.height, 59);
+    expect(bar.height, 56);
+    expect(t.getRect(_k('a')).center.dy, t.getRect(_k('b')).center.dy);
+  });
+
+  test('the layout gives the scene and the exercise part what a shorter bar frees', () {
+    const view = Size(360, 660);
+    final two = workoutFrame(view), one = workoutFrame(view, 0, 63);
+    expect(two.front.height, 117);
+    expect(one.front, const Rect.fromLTWH(0, 597, 360, 63));
+    expect(one.front.top - one.scene.bottom, greaterThan(two.front.top - two.scene.bottom));
+    // The sign strip fits from 685 dp with two rows, from 631 dp with one.
+    expect((two.signsOnScene, one.signsOnScene), (true, false));
+    expect(one.scene.top, signStripHeight);
   });
 }

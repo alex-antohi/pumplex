@@ -65,6 +65,7 @@ Future<void> removeViaEdit(WidgetTester t) async {
 /// Swipes the carousel back (it wraps) until the card [key] shows: the
 /// quest cards (D-quest) come first on an empty Today.
 Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
+  if (await openFreeDay(t)) return; // HOME: a row, not a swipe (D272)
   for (var i = 0; i < 12 && find.byKey(ValueKey(key)).evaluate().isEmpty; i++) {
     await t.fling(find.byKey(const ValueKey('exercise-card')), Offset(back ? 300 : -300, 0), 1000);
     await t.pump(const Duration(milliseconds: 50));
@@ -431,7 +432,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('moves added from HOME do not start a workout: the card with the picked moves, only START WORKOUT (D152)', (t) async {
+  testWidgets('moves added from HOME do not start a workout: the card with the picked moves, START WORKOUT on the bar (D152, D273)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -457,14 +458,14 @@ void main() {
     expect(store.pickedMoves, [a, b]);
     expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
     expect(find.text('▪ ${displayName(exerciseCatalog.byId[a]!).toUpperCase()}'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
-    expect(find.byKey(const ValueKey('quest-edit-plan')), findsNothing);
+    expect(find.byKey(const ValueKey('dialogue-edit')), findsOneWidget); // on the bar, not the card
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsNothing);
     // START WORKOUT: the workout with the picked moves and 0 sets.
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await t.tap(find.byKey(const ValueKey('dialogue-start')));
     await _frames(t, 20);
     expect(store.started, isTrue);
     expect(store.todayIds, [a, b]);
@@ -505,11 +506,6 @@ void main() {
     for (final k in ['filter-body', 'filter-favorites', 'class-label', 'workout-filters']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    // A swipe on goes round to the SIDE QUEST.
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    await _swipeTo(t, 'today-open-chalk', back: true);
     await t.tap(find.byKey(const ValueKey('today-open-chalk')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-back-today')), findsOneWidget); // the CHALK sheet
@@ -531,9 +527,8 @@ void main() {
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // no exercise: no set to add
-    expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-dot-2')), findsNothing); // not an exercise
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing); // not an exercise
+    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing); // no dots (D277)
     await t.tap(find.byKey(const ValueKey('today-open-chalk')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
@@ -572,7 +567,7 @@ void main() {
       addCard(s, y);
       s.selectExercise(x);
     });
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${g.key}')), findsOneWidget);
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
     await _frames(t, 10);
@@ -623,7 +618,7 @@ void main() {
     expect(find.byKey(const ValueKey('suggested-line')), findsNothing);
     expect(find.byKey(const ValueKey('today-edit')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing); // no trash (D165)
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

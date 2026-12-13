@@ -1552,6 +1552,10 @@ class LogStore extends ChangeNotifier {
   /// ACCEPT the side quest: a session opens with its exercises (no plan day).
   void acceptSideQuest() => _startSession(sideQuest, null);
 
+  /// The date of the newest finished session with sets of plan day [id];
+  /// null: never done.
+  String? lastDateOfDay(String id) => history.where((s) => s.from?.planDayId == id).firstOrNull?.date;
+
   /// LAST TIME AGAIN: the newest finished session with moves, its label
   /// (its plan day's name or kind text when it had one, else the kind text
   /// of [dayKindOf]) and kind. START WORKOUT on it is [startLast].

@@ -132,7 +132,7 @@ void main() {
     for (final theme in [Brightness.dark, Brightness.light]) {
       await t.pumpWidget(MaterialApp(
         theme: pumplexTheme(theme),
-        home: Scaffold(body: SizedBox(height: 120, child: SetRowsBox(rows: setRowsOf(store, id)))),
+        home: Scaffold(body: SizedBox(height: 120, child: SetLadder(rows: setRowsOf(store, id)))),
       ));
       await t.pump(const Duration(seconds: 1)); // the theme change animates
       final p = theme == Brightness.dark ? Pal.dark : Pal.light;
@@ -142,7 +142,7 @@ void main() {
       expect(ink(1), p.onSoft, reason: '$theme: done, carried (D84)');
       expect(contrastRatio(Color.alphaBlend(p.onSoft, p.lime), p.lime), greaterThanOrEqualTo(4.5));
       expect(ink(2), p.inkSoft, reason: '$theme: ghost');
-      final bg = Color.alphaBlend(p.ink.withValues(alpha: 0.05), p.panel);
+      final bg = p.bg; // a ghost row has no fill (D277)
       expect(contrastRatio(Color.alphaBlend(p.inkSoft, bg), bg), greaterThanOrEqualTo(4.5), reason: '$theme');
     }
   });
@@ -193,7 +193,7 @@ void main() {
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store(setUp: true)));
       await _frames(t);
-      await t.tap(find.byKey(const ValueKey('workout-character')));
+      await t.tap(find.byKey(const ValueKey('top-level')));
       await _frames(t, 20);
       await t.tap(find.byKey(const ValueKey('editor-tab-1')));
       await _frames(t, 20);
