@@ -156,29 +156,44 @@ Round-2 bugs 1–3 were not tested again (a fix is in progress).
 2 plan days, LVL 4, one open DAY 1 workout (squat sets, 4 cards), 2 forged exercises, area Arcade Underpass,
 language EN, font size 1.0. One new file in Download: `pumplex_backup_2026-12-13 (1).json`.
 
-# Round 4: all 9 tickets (NOT COMPLETE)
+# Round 4: all 9 tickets
 
-13 Dec 2026, build ba2566f, OPPO CPH2781. Screenshots: `docs/moodboard/simplify-build/phone/r4/`.
-The phone turned to landscape at about 21:02 (auto-rotate is on). The portrait tests are still to do.
+13 Dec 2026, build ba2566f, OPPO CPH2781 (360 x 791 dp). Screenshots: `docs/moodboard/simplify-build/phone/r4/`.
 
 ## Bugs, most severe first
 
 | # | Step | Expected | Seen | Screenshot |
 |---|------|----------|------|------------|
-| R4-1 | Turn the phone to landscape on the home, before the first set | The home stays readable, or the app stays in portrait | The day title "DAY 2 TODAY" lies on top of the exercise name and the card. The scene is gone. The app has no orientation lock. No ticket or decision names landscape; it can be older than the simplify work. | `01-landscape-title-over-card.png` |
+| R4-1 | Turn the phone to landscape on the home, before the first set | Portrait only (D438) | The day title lies on top of the exercise name and the card. The scene is gone. The fix is the portrait lock. | `01-landscape-title-over-card.png` |
+| R4-2 | RO, font 1.6: ADD EXERCISE, the gear tile; then open it | The words fit | "ECHIPAMEN / T" breaks inside the word. The rack hint is cut: "ATINGE ECHIP…". | `02-gear-tile-word-broken-ro-16.png`, `02-gear-rack-hint-cut-ro-16.png` |
+| R4-3 | RO, font 1.6: profile, ZONĂ | The line says the next level | "NATURAL · URMĂTOAREA: NI…". The level number is not on screen. | `03-area-next-level-cut-ro-16.png` |
+| R4-4 | A plan day with another day row, before the first set: an exercise with 3 sets last time (EN, 1.0) | The player can see that there are 3 sets | Only set 1 shows. Sets 2, 3 and + ONE MORE SET are there after a scroll, but nothing tells the player to scroll. This follows from the R3-1 fix. | `04-sets-2-3-hidden.png`, `04-sets-2-3-after-scroll.png` |
+| R4-5 | RO, font 1.6: EDIT EXERCISE in FORGE | SALVEAZĂ is as easy to read as the other buttons | SALVEAZĂ is very small next to ÎNAPOI and TOPEȘTE. | `05-save-text-tiny-ro-16.png` |
+| R4-6 | EN, 1.0: setup, step 1 | A margin at the right, as on step 2 | "STEP 1 OF 2" touches the right edge. Cosmetic. | `06-step-header-at-edge.png` |
 
-## Passed so far
+## Worked
 
 - The data from the build before opens: the open workout, the XP and the past workouts stay.
-- R2-1: SWAP shows the picked exercise. (ADD is still to test.)
-- R2-3: the label says GEAR in EDIT and in CHALK.
-- R2-4 (D436): NEXT on a NOT IN THE PLAN card goes to the next plan exercise.
-- R3-2: KEEP and REMOVE are in the middle (REMOVE DAY question). (MELT is still to test.)
-- 09: SAVE BACKUP, LOAD BACKUP asks, then loads. A second save is identical to the first one, with the chosen
-  variant (one-leg glute bridge) and the 2 forged exercises.
-- 09: a version-8 file and a broken file both show NOT A PUMPLEX BACKUP. NOTHING CHANGED.
-- 09: a past workout shows TIME 26:42 (first set to FINISH), and no class or area.
+- R2-1: SWAP and ADD show the picked exercise. R2-2: PĂSTREAZĂ fits in both questions. R2-3: GEAR in EDIT and
+  CHALK. R2-4 (D436): NEXT on a NOT IN THE PLAN card goes to the next plan exercise.
+- R3-1: no cut row and no thin strip at 1.0. R3-2: the question words are in the middle (REMOVE DAY, MELT).
+- 09: SAVE BACKUP, LOAD BACKUP asks, then loads. A second save is identical to the first, with the chosen variant
+  and the forged exercises. A version-8 file and a broken file show NOT A PUMPLEX BACKUP (EN and RO) and change
+  nothing. A past workout shows the time from the first set to FINISH, and no class or area.
+- Full pass, EN 1.0 and RO 1.6: DELETE CHARACTER, 2 setup steps, LOG SET, FIRST SET!, UNDO of the only set
+  (no workout stays), NEXT, EDIT, REMOVE, ADD, FORGE, MELT, the + NEW WORKOUT chooser, the DAY sheet, FINISH
+  with SAVE and with DISCARD, profile tabs, head editor, GEAR rack and FOCUS.
 
-## Not tested yet
+## Notes for the owner (not bugs against the spec)
 
-R2-2, R3-1, ADD from CHALK, the full pass at font 1.0 and at 1.6 in Romanian, auto-save.
+- RO uses two words for a set: "serie" almost everywhere, but "PRIMUL SET!" and "seturile" (delete question).
+
+## Not tested
+
+- Auto-save: waiting. A DAY 1 workout is open with 1 set from 13 Dec 21:27. It is checked after 01:30.
+- BUILD A PLAN with no gear, THE DAY IS FULL, CRITICAL!, sound, haptics.
+
+## State of the test app now
+
+A new Scrapper character, LVL 2, one open DAY 1 workout with 1 set, language EN, font size 1.0. Backup files
+from these tests are in Download: `pumplex_backup_2026-12-13 (1)` to `(3).json`.
