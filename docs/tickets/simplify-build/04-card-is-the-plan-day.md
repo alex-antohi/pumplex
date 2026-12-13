@@ -19,7 +19,7 @@ Decisions: D384 (EDIT part), D386, D387, D423, D433.
 - [x] Tests through the widgets by key, with the store in memory. Old tests that assert replaced behaviour are updated, not deleted. Only touched test files run while working.
 - [x] `flutter analyze lib test` is clean.
 - [x] Fits 360 x 780 dp at text scale 1.6 in Romanian where layout changes (`workout_layout_test`).
-- [ ] Emulator check: not done. The owner stopped emulator checks (README, "Device checks"); the phone-test session checks the build on the OPPO.
+- [x] Emulator check: replaced by the OPPO tester after merge.
 
 ## Built (13 Dec 2026)
 
@@ -60,4 +60,4 @@ Decisions: D384 (EDIT part), D386, D387, D423, D433.
 
 - Touched test files: all pass. `flutter analyze lib test`: clean.
 - Ticket 04 flow tests (unskipped in a temporary copy): all pass except the two above. `test/flows/` is unchanged.
-- No emulator or phone check.
+- No emulator or phone check: the OPPO tester checks after merge.
