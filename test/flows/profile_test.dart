@@ -29,7 +29,7 @@ void main() {
     expect(p.savedWorkoutOpen, isFalse);
   });
 
-  skippedTest('full height with BACK on top and no small workout tile (D394)', (t) async {
+  testWidgets('full height with BACK on top and no small workout tile (D394)', (t) async {
     await onProfile(t);
     expect(find.text('BACK'), findsOneWidget);
     expect(k('mini-workout'), findsNothing);
@@ -38,9 +38,9 @@ void main() {
     expect(t.getCenter(find.text('BACK')).dy, lessThan(200));
     await tapText(t, 'BACK');
     expect(onHome(), isTrue);
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('one tab row BODY | CLASS | AREA | WORKOUTS, no flick, opens on BODY (D394, D414)', (t) async {
+  testWidgets('one tab row BODY | CLASS | AREA | WORKOUTS, no flick, opens on BODY (D394, D414)', (t) async {
     await onProfile(t);
     for (final tab in ['BODY', 'CLASS', 'AREA', 'WORKOUTS']) {
       expect(find.text(tab), findsOneWidget, reason: tab);
@@ -55,9 +55,9 @@ void main() {
     await tapText(t, 'BACK');
     await openProfile(t);
     expect(k('creator-head'), findsOneWidget, reason: 'opens on BODY again');
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('WORKOUTS lists PAST WORKOUTS; a row opens one, read only; BACK goes to the list (D395, D397)',
+  testWidgets('WORKOUTS lists PAST WORKOUTS; a row opens one, read only; BACK goes to the list (D395, D397)',
       (t) async {
     final p = await onProfile(t);
     await tapText(t, 'WORKOUTS');
@@ -73,9 +73,9 @@ void main() {
     await tapText(t, 'BACK');
     expect(onHome(), isTrue);
     expect(p.store.history.single.totalSets, 2);
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('the phone back does what BACK does: one workout, the list, home (D397)', (t) async {
+  testWidgets('the phone back does what BACK does: one workout, the list, home (D397)', (t) async {
     await onProfile(t);
     await tapText(t, 'WORKOUTS');
     await tapOn(t, kPrefix('session-row-'));
@@ -84,15 +84,15 @@ void main() {
     expect(kPrefix('session-row-'), findsOneWidget);
     await phoneBack(t);
     expect(onHome(), isTrue, reason: 'a tab change is not a back step');
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('any tab goes home on back; tab changes are not back steps (D397)', (t) async {
+  testWidgets('any tab goes home on back; tab changes are not back steps (D397)', (t) async {
     await onProfile(t);
     await tapText(t, 'CLASS');
     await tapText(t, 'AREA');
     await phoneBack(t);
     expect(onHome(), isTrue);
-  }, skip: 'until ticket 07');
+  });
 
   testWidgets('the head editor goes back to BODY (D397)', (t) async {
     await onProfile(t);
@@ -104,7 +104,7 @@ void main() {
     expect(find.text('BODY'), findsOneWidget);
   });
 
-  skippedTest('SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER sit under the list (D396)', (t) async {
+  testWidgets('SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER sit under the list (D396)', (t) async {
     await onProfile(t);
     expect(find.textContaining('BACKUP'), findsNothing, reason: 'not on BODY');
     expect(find.text('DELETE CHARACTER'), findsNothing);
@@ -115,18 +115,18 @@ void main() {
       expect(k(key), findsOneWidget, reason: key);
     }
     expect(t.getRect(k('delete-character')).top, greaterThan(rowBottom - 1));
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('with no workouts the list shows only NOTHING HERE YET. (D398)', (t) async {
+  testWidgets('with no workouts the list shows only NOTHING HERE YET. (D398)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await openProfile(t);
     await tapText(t, 'WORKOUTS');
     expect(find.textContaining('NOTHING HERE YET.'), findsOneWidget);
     expect(find.textContaining('THE BOOK IS HUNGRY'), findsNothing);
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('DELETE CHARACTER asks DELETE EVERYTHING? and KEEP keeps it (D396)', (t) async {
+  testWidgets('DELETE CHARACTER asks DELETE EVERYTHING? and KEEP keeps it (D396)', (t) async {
     final p = await onProfile(t);
     await tapText(t, 'WORKOUTS');
     await tapKey(t, 'delete-character');
@@ -134,17 +134,17 @@ void main() {
     await tapKey(t, 'delete-character-cancel');
     expect(p.store.profile, isNotNull);
     expect(p.store.history.length, 1);
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('WEIGHT, EN / RO and SOUND are on the BODY tab (D401)', (t) async {
+  testWidgets('WEIGHT, EN / RO and SOUND are on the BODY tab (D401)', (t) async {
     await onProfile(t);
     expect(find.textContaining('WEIGHT'), findsWidgets);
     expect(find.text('EN'), findsOneWidget);
     expect(find.text('RO'), findsOneWidget);
-    expect(find.textContaining('SOUND'), findsWidgets);
-  }, skip: 'until ticket 07');
+    expect(find.bySemanticsLabel(RegExp('SOUND')), findsWidgets, reason: 'the switch is an icon');
+  });
 
-  skippedTest('a class or mode change in the profile does not change the plan (D402)', (t) async {
+  testWidgets('a class or mode change in the profile does not change the plan (D402)', (t) async {
     final p = await onProfile(t);
     final plan = p.store.plan!.toJson();
     await tapText(t, 'CLASS');
@@ -152,9 +152,9 @@ void main() {
     await frames(t);
     await phoneBack(t);
     expect(p.store.plan!.toJson(), plan);
-  }, skip: 'until ticket 07');
+  });
 
-  skippedTest('the profile tabs fit 360 x 780 dp in Romanian at text scale 1.6', (t) async {
+  testWidgets('the profile tabs fit 360 x 780 dp in Romanian at text scale 1.6', (t) async {
     bigRomanian(t);
     final p = await phone(t, plan: threeDays());
     pastWorkout(p, {squat: 2}, day: 'd1');
@@ -164,5 +164,5 @@ void main() {
       await tapKey(t, 'editor-tab-$tab');
       expect(t.takeException(), isNull, reason: 'tab $tab');
     }
-  }, skip: 'until ticket 07');
+  });
 }

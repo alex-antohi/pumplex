@@ -274,11 +274,11 @@ void main() {
     expect(_k('last-best'), findsNothing);
     expect(find.descendant(of: _k('exercise-card'), matching: find.text('LAST TIME')), findsNothing);
     await tap('history');
-    expect(line(), 'Last time: 80×8, 80×8, 77.5×7.');
+    expect(line(), 'Last time: 80 kg × 8, 8; 77.5 kg × 7.');
     await tap('history');
     expect(line(), 'Your best: 80 kilos for 8 reps.');
     await tap('history');
-    expect(line(), 'Last time: 80×8, 80×8, 77.5×7.');
+    expect(line(), 'Last time: 80 kg × 8, 8; 77.5 kg × 7.');
     // The count is kept per card: the second move has no history.
     await tap('next');
     await tap('history');

@@ -267,16 +267,16 @@
     },
     "layout": {
       "type": "pile",
-      "note": "rows fill from the bottom up, each row centred in the area, 4 per row, every 5th mark (index 4, 9) is mark_fifth",
+      "note": "rows fill from the bottom up, each row centred in the area, 6 per row, every 5th mark (index 4, 9) is mark_fifth; the pile ends above the UNDO plate (art y 130)",
       "area": [
-        128,
         115,
-        43,
-        32
+        112,
+        54,
+        16
       ],
-      "cols": 4,
+      "cols": 6,
       "pitch": [
-        11,
+        9,
         8
       ],
       "gap": 0.5,
