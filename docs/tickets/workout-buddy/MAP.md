@@ -46,19 +46,11 @@ multi-sport: lifting, running, walking, cycling, home cardio and climbing. The *
 - [Climbing pencil: grade scale and gym colour map](07a-climbing-pencil-scales-and-colours.md): one sheet with scale chips (French or YDS, V or Font); no gym colours (D324–D326).
 - [The workout record for many sports](09-workout-record-many-sports.md): one record per workout with one sport; mixed history, newest first; no guest mark; climbing with no send still gets +50; daily XP limits by start day, frozen at FINISH (D304–D313).
 - [Coach lines and tips for time sports](06a-time-sport-coach-lines.md): the START line says the one thing to do, short pause, round and history lines, 3 TIP cues per sport, no result line; all en and ro texts approved (D314–D320).
+- Fog and buddy-hub review (owner, 13 Dec 2026): buddy-hub is built first and its ladder, one-row bar and results also serve the new sports; difficulty in basic sports is XP only (D363-D372). Open tickets: [Buddy texts](14-buddy-texts-many-sports.md), [Climbing ladder mockup](15-climbing-ladder-mockup.md); both block the spec.
 
 ## Not yet specified
 
-- **Coach lines and tips for climbing**: what the buddy says in a climbing session, after the
-  climbing prototype settles the moments (the time sports are ticket 06a).
-- **Difficulty inside basic sports**: what Sofa to Nightmare means for a run or a climb beyond
-  the XP (the XP part is D251–D253), for example a longer planned run.
-- **Health Connect follow-ups**: depends on the import research (permissions screen, what to do
-  with imported workouts that PUMPLEX did not start).
-- **Store and identity**: the Play listing, the app's tagline and the reels speak only of the gym;
-  what changes for a multi-sport app.
-- **ROUND DONE and the move loop**: in home cardio the move loop already plays while the clock
-  runs (D298); what ROUND DONE adds on the buddy is open.
+Nothing.
 
 ## Out of scope
 
@@ -69,3 +61,6 @@ multi-sport: lifting, running, walking, cycling, home cardio and climbing. The *
 - The shared workout (multiplayer): its own map, `docs/tickets/multiplayer/MAP.md` on `wayfinder/multiplayer` (owner, 13 Dec 2026).
 - Team sports and swimming (D242): later.
 - GPS tracking of our own (D246).
+- Health Connect import (D372): later; v1 keeps the `source` field (D305).
+- Play listing, tagline and reels for many sports (D372): after the sports are built, before the release.
+
