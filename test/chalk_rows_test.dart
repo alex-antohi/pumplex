@@ -316,22 +316,19 @@ void main() {
     expect(sp.getString('plan_focus_v1'), isNull);
   });
 
-  testWidgets('HOME with no plan: one card, ADD EXERCISE with MAKE A PLAN under it (D274, D375)', (t) async {
+  testWidgets('HOME with no plan: one card, BUILD A PLAN over ADD EXERCISE (D389)', (t) async {
     await _open(t, chalk: false);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
-    expect(t.getTopLeft(find.byKey(const ValueKey('quest-make-plan'))).dy,
-        greaterThan(t.getBottomLeft(find.byKey(const ValueKey('today-open-chalk'))).dy));
-    await t.tap(find.byKey(const ValueKey('quest-make-plan')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('plan-sheet')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-build-plan')), findsOneWidget);
+    expect(t.getBottomLeft(find.byKey(const ValueKey('today-build-plan'))).dy,
+        lessThan(t.getTopLeft(find.byKey(const ValueKey('today-open-chalk'))).dy));
   });
 
-  testWidgets('HOME with a plan: no MAKE A PLAN button', (t) async {
+  testWidgets('HOME with a plan: no BUILD A PLAN button', (t) async {
     await _open(t, chalk: false, plan: true);
-    expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing);
+    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
     await openFreeDay(t);
-    expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing);
+    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
   });
 
   testWidgets('HOME: no EDIT PLAN link on the empty card or the bar, with or without a plan (D375)', (t) async {

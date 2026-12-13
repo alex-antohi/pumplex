@@ -15,8 +15,6 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/main.dart';
-import 'package:gym_app/views/plan_sheet.dart';
-import 'package:gym_app/views/workout.dart' show WorkoutView;
 import 'package:gym_app/store.dart';
 
 const _profile = Profile(
@@ -44,7 +42,6 @@ void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() {
     I18n.instance.useJson(langFiles);
-    forgetPlanOpenDay();
   });
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
@@ -92,7 +89,7 @@ void main() {
     expect(find.byKey(const ValueKey('day-row-free')), findsNothing);
     expect(find.byKey(const ValueKey('day-row-new')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
-    expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing); // there is a plan
+    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing); // there is a plan
     expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
     expect(find.textContaining('COPY'), findsNothing);
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
@@ -151,26 +148,17 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the PLAN sheet on today and on another day opens with that day expanded (D149)', (t) async {
-    final store = await open(t);
-    expect(_title(t), 'DAY 1');
-    Future<void> edit(String day) async {
-      editPlan(t.element(find.byType(WorkoutView)), store, openDay: day);
+  testWidgets('the pencil on the day line opens the DAY sheet of the open day (D390)', (t) async {
+    await open(t);
+    for (final (day, name) in [('d1', 'DAY 1'), ('d2', 'DAY 2')]) {
+      if (day != 'd1') await _openDay(t, day);
+      await t.tap(find.byKey(const ValueKey('day-edit')));
       await _frames(t, 20);
+      expect(t.widget<Text>(find.byKey(const ValueKey('day-name-text'))).data, name);
+      await t.tap(find.byKey(const ValueKey('day-done')));
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('day-sheet')), findsNothing);
     }
-
-    await edit('d1');
-    expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('plan-add-move-1')), findsNothing);
-    expect(find.byKey(const ValueKey('plan-add-move-2')), findsNothing);
-    Navigator.of(t.element(find.byKey(const ValueKey('plan-sheet')))).pop();
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('plan-sheet')), findsNothing);
-    await _openDay(t, 'd2');
-    await edit('d2');
-    expect(find.byKey(const ValueKey('plan-add-move-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('plan-add-move-0')), findsNothing);
-    expect(find.byKey(const ValueKey('plan-add-move-2')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -178,7 +166,7 @@ void main() {
     final store = await open(t, plan: false, past: true);
     expect(_title(t), 'LAST TIME');
     expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
-    expect(find.text('MAKE A PLAN'), findsNothing); // only on an empty card
+    expect(find.text('BUILD A PLAN'), findsNothing); // only on the ADD EXERCISE card
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(store.todayIds, hasLength(1));

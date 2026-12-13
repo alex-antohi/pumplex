@@ -156,30 +156,30 @@ void main() {
       expect(dayIds(p, 'd1'), [squat, bench, id]);
     }, skip: 'until ticket 04');
 
-    skippedTest('no YOUR PLAN sheet and no EDIT PLAN or MAKE A PLAN door (D386)', (t) async {
+    testWidgets('no YOUR PLAN sheet and no EDIT PLAN or MAKE A PLAN door (D386)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
       await tapKey(t, 'dialogue-plan-day');
       expect(k('plan-sheet'), findsNothing);
-    }, skip: 'until ticket 05');
+    });
   });
 
   group('the DAY sheet (D390)', () {
-    skippedTest('on a plan day: the name, MOVE EARLIER / LATER and REMOVE DAY', (t) async {
+    testWidgets('on a plan day: the name, MOVE EARLIER / LATER and REMOVE DAY', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDaySheet(t);
-      expect(find.byType(TextField), findsOneWidget);
+      expect(k('day-name'), findsOneWidget, reason: 'the day-name field');
       expect(find.text('MOVE EARLIER'), findsOneWidget);
       expect(find.text('MOVE LATER'), findsOneWidget);
       expect(find.text('REMOVE DAY'), findsOneWidget);
       expect(find.text('SAVE AS PLAN DAY'), findsNothing);
       await tapText(t, 'MOVE LATER');
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd1', 'd3']);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('REMOVE DAY asks first', (t) async {
+    testWidgets('REMOVE DAY asks first', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDaySheet(t);
@@ -187,17 +187,17 @@ void main() {
       expect(p.store.plan!.days.length, 3, reason: 'not before the yes');
       await tapText(t, 'REMOVE');
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('the pencil hides on a plan day during a workout', (t) async {
+    testWidgets('the pencil hides on a plan day during a workout', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(k('day-edit'), findsOneWidget);
       await logSet(t);
       expect(k('day-edit'), findsNothing);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('a one-off card offers only SAVE AS PLAN DAY, also during a workout', (t) async {
+    testWidgets('a one-off card offers only SAVE AS PLAN DAY, also during a workout', (t) async {
       final p = await phone(t, plan: threeDays());
       p.store.openCard(LogStore.freeKey);
       p.store.addToToday(curl);
@@ -210,11 +210,11 @@ void main() {
       expect(p.store.plan!.days.length, 4);
       expect(p.store.plan!.days.last.exercises, [curl]);
       expect(p.store.openSession!.totalSets, 1);
-    }, skip: 'until ticket 05');
+    });
   });
 
   group('+ NEW WORKOUT (D388, D391)', () {
-    skippedTest('PLAN DAY adds an empty day, opens it and opens CHALK', (t) async {
+    testWidgets('PLAN DAY adds an empty day, opens it and opens CHALK', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
@@ -224,9 +224,9 @@ void main() {
       final id = await addFromChalk(t);
       await closeSheet(t);
       expect(p.store.plan!.days.last.exercises, [id]);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('JUST TODAY opens an empty one-off card and CHALK, and never changes the plan', (t) async {
+    testWidgets('JUST TODAY opens an empty one-off card and CHALK, and never changes the plan', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       final plan = p.store.plan!.toJson();
@@ -239,7 +239,7 @@ void main() {
       await logSet(t);
       await finishAndSave(t);
       expect(p.store.plan!.toJson(), plan);
-    }, skip: 'until ticket 05');
+    });
 
     testWidgets('one-off picks before the first set stay after an app close (D429)', (t) async {
       final p = await phone(t, plan: threeDays());
@@ -267,7 +267,7 @@ void main() {
   });
 
   group('no plan: BUILD A PLAN (D389, D432)', () {
-    skippedTest('BUILD A PLAN makes days with exercises and opens the first', (t) async {
+    testWidgets('BUILD A PLAN makes days with exercises and opens the first', (t) async {
       final p = await phone(t, extra: {LogStore.myGearKey: '{}'});
       await p.open();
       await tapText(t, 'BUILD A PLAN');
@@ -275,17 +275,17 @@ void main() {
       expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
       expect(k('set-row-0'), findsOneWidget);
       expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('with no gear set the GEAR rack opens first', (t) async {
+    testWidgets('with no gear set the GEAR rack opens first', (t) async {
       final p = await phone(t,
-          profile: paladin, extra: {LogStore.myGearKey: '{"added":[],"removed":["barbell","dumbbell"]}'});
+          profile: paladin, extra: {LogStore.myGearKey: '{"added":[],"removed":["barbell","ezbar","dumbbell","kettlebell","bodyweight"]}'});
       await p.open();
       await tapText(t, 'BUILD A PLAN');
       expect(k('chalk-gear-rack'), findsOneWidget);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('removing every day brings BUILD A PLAN back; there is no replace question', (t) async {
+    testWidgets('removing every day brings BUILD A PLAN back; there is no replace question', (t) async {
       final p = await phone(t, plan: Plan([threeDays().days.first]));
       await p.open();
       await openDaySheet(t);
@@ -293,11 +293,11 @@ void main() {
       await tapText(t, 'REMOVE');
       expect(p.store.plan, isNull);
       expect(find.text('BUILD A PLAN'), findsOneWidget);
-    }, skip: 'until ticket 05');
+    });
   });
 
   group('7 plan days (D390, D426)', () {
-    skippedTest('PLAN DAY is off and the bubble says PLAN IS FULL', (t) async {
+    testWidgets('PLAN DAY is off and the bubble says PLAN IS FULL', (t) async {
       final p = await phone(t, plan: sevenDays());
       await p.open();
       await newWorkout(t);
@@ -305,9 +305,9 @@ void main() {
       await tapKey(t, 'dialogue-plan-day');
       expect(p.store.plan!.days.length, 7);
       expect(k('chalk-sheet'), findsNothing);
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('empty days count for the limit', (t) async {
+    testWidgets('empty days count for the limit', (t) async {
       final p = await phone(t,
           plan: Plan([
             ...sevenDays().days.take(6),
@@ -316,9 +316,9 @@ void main() {
       await p.open();
       await newWorkout(t);
       expect(bubble(t), contains('PLAN IS FULL'));
-    }, skip: 'until ticket 05');
+    });
 
-    skippedTest('SAVE AS PLAN DAY is off with a full plan', (t) async {
+    testWidgets('SAVE AS PLAN DAY is off with a full plan', (t) async {
       final p = await phone(t, plan: sevenDays());
       p.store.openCard(LogStore.freeKey);
       p.store.addToToday(curl);
@@ -327,7 +327,7 @@ void main() {
       await tapText(t, 'SAVE AS PLAN DAY');
       expect(p.store.plan!.days.length, 7);
       expect(find.textContaining('PLAN IS FULL'), findsWidgets);
-    }, skip: 'until ticket 05');
+    });
   });
 
   testWidgets('EDIT fits 360 x 780 dp in Romanian at text scale 1.6', (t) async {

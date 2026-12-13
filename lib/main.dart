@@ -22,7 +22,6 @@ import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
-import 'views/plan_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
 import 'views/head_editor.dart';
@@ -519,8 +518,6 @@ class _GameShellState extends State<GameShell> {
               onAdd: _addSet,
               onRemove: _removeSet,
               onCompleteQuest: _completeQuest,
-              onMakePlan: () => editPlan(context, _store),
-              onNewPlanDay: () => editPlan(context, _store, newDay: true),
               resultId: _resultId,
               onResultSeen: () => setState(() => _resultId = null),
             ),

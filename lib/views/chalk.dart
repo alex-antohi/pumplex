@@ -353,7 +353,7 @@ class BodyTags extends StatelessWidget {
 /// pegboard (D87). The order is fixed (D201: the class tools first, then the
 /// rest); the lit tools (D89: class gear and my gear) are only drawn lit.
 /// A long-press on a tool adds it to my gear or removes it. Public, so that
-/// the plan sheet can host it (GEAR). With [onPick] null a tap does the same
+/// BUILD A PLAN can host it (D389). With [onPick] null a tap does the same
 /// as the long-press (it lights or puts out the tool: "my gear").
 class GearRack extends StatelessWidget {
   const GearRack({super.key, required this.store, this.line = const {}, this.off = _never, this.onPick});
@@ -374,9 +374,11 @@ class GearRack extends StatelessWidget {
       children: [
         Row(
           children: [
-            Shout(t('chalk.gearRack'), size: 13, color: p.ink),
+            // Shrinks at a large text size.
+            Flexible(flex: 3, child: FittedBox(fit: BoxFit.scaleDown, child: Shout(t('chalk.gearRack'), size: 13, color: p.ink))),
             const SizedBox(width: 8),
             Expanded(
+              flex: 2,
               child: Text(t('chalk.tapTool'),
                   textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(9.5, p.inkQuiet)),
             ),

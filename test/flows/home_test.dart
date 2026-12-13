@@ -57,11 +57,11 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    skippedTest('with no plan and no history the empty card also offers BUILD A PLAN (D389)', (t) async {
+    testWidgets('with no plan and no history the empty card also offers BUILD A PLAN (D389)', (t) async {
       final p = await phone(t);
       await p.open();
       expect(find.text('BUILD A PLAN'), findsOneWidget);
-    }, skip: 'until ticket 05');
+    });
   });
 
   group('the first LOG SET starts the workout (D374)', () {

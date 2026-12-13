@@ -379,7 +379,7 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-new-workout');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: LAST TIME with a past day, else the empty card with MAKE A PLAN.
+  // No plan: LAST TIME with a past day, else the empty card with BUILD A PLAN.
   final noPlan = await _questStore();
   await _pumpApp(t, noPlan);
   await _intro(t);

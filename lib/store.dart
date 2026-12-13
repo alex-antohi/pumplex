@@ -1125,6 +1125,72 @@ class LogStore extends ChangeNotifier {
     );
   }
 
+  /// JUST TODAY of + NEW WORKOUT (D388): an empty one-off card; the earlier
+  /// picks go. Nothing happens in a workout.
+  void newOneOff() {
+    if (started) return;
+    _pickedMoves.clear();
+    _savePicked();
+    openCard(freeKey);
+  }
+
+  /// PLAN DAY of + NEW WORKOUT (D388): a new empty plan day at the end (a plan
+  /// is made when there is none), opened. False when the plan is full or a
+  /// workout is open.
+  bool addPlanDay() {
+    if (started || planFull) return false;
+    final d = PlanDay(id: freshPlanDayId(), exercises: const []);
+    _plan = Plan([...?_plan?.days, d]);
+    _savePlan();
+    openCard(d.id);
+    return true;
+  }
+
+  /// The plan has its [maxPlanDays] days, empty ones too (D390, D426).
+  bool get planFull => (_plan?.days.length ?? 0) >= maxPlanDays;
+
+  /// MOVE EARLIER / LATER of the DAY sheet: plan day [id] goes [by] places.
+  void moveDay(String id, int by) {
+    final days = [...?_plan?.days];
+    final i = days.indexWhere((d) => d.id == id), k = i + by;
+    if (i < 0 || k < 0 || k >= days.length) return;
+    days.insert(k, days.removeAt(i));
+    _changeDays(days);
+  }
+
+  /// The name of plan day [id] (empty: back to DAY n).
+  void renameDay(String id, String name) => _changeDays([
+        for (final d in [...?_plan?.days])
+          d.id != id ? d : PlanDay(id: d.id, kind: d.kind, name: name.isEmpty ? null : name, exercises: d.exercises),
+      ]);
+
+  /// The days change but the card's exercises do not: the card stays on its
+  /// day and its draft is kept (the CRITICAL! roll too).
+  void _changeDays(List<PlanDay> days) {
+    if (!started) _rowKey = cardKey;
+    _plan = Plan(days);
+    _savePlan();
+    notifyListeners();
+  }
+
+  /// REMOVE DAY of the DAY sheet; with its last day the plan goes too.
+  void removePlanDay(String id) {
+    final p = _plan;
+    if (p == null) return;
+    if (cardKey == id) _rowKey = null;
+    setPlan(Plan([for (final d in p.days) if (d.id != id) d]));
+  }
+
+  /// BUILD A PLAN (D389): days from my gear and the CHALK focus, built fresh
+  /// (D432), opened on day 1.
+  void buildFreshPlan() {
+    _rowKey = null;
+    setPlan(Plan(buildPlan(
+        classId: _profile?.classId ?? gameClass.id, difficulty: difficulty, fits: fitsMyGear, focus: planFocus)));
+    setPlanAsked();
+    if (_plan != null) openCard(_plan!.days.first.id);
+  }
+
   /// A tap on row [key]: its draft takes the place of the one shown (D422).
   /// Nothing happens in a workout.
   void openCard(String key) {
@@ -1687,17 +1753,27 @@ class LogStore extends ChangeNotifier {
     return (id: s.id, date: s.date, label: q != null ? planDayLabel(q, _plan) : planKindLabel(kind), kind: kind, moves: moves);
   }
 
-  /// SAVE AS DAY: a new plan day of [kind] with the workout's cards (a plan
-  /// is made when there is none); the open session is now started from it.
-  /// Null when the plan has [maxPlanDays] days already.
+  /// SAVE AS PLAN DAY: a new plan day of [kind] with the workout's cards (a
+  /// plan is made when there is none). An open workout is now started from
+  /// it, else the new day's card opens. Null when the plan is full or the
+  /// card is empty.
   PlanDay? saveTodayAsDay(String kind, {String? name}) {
-    final p = _plan ?? Plan(const []);
-    if (p.days.length >= maxPlanDays || todayIds.isEmpty) return null;
+    if (planFull || todayIds.isEmpty) return null;
     final d = PlanDay(id: freshPlanDayId(), kind: kind, name: name, exercises: todayIds);
-    _plan = Plan([...p.days, d]);
+    final picks = cardKey == freeKey;
+    _plan = Plan([...?_plan?.days, d]);
     _savePlan();
-    if (_open != null) _put(_open!.copyWith(from: SessionFrom.plan(d.id)));
-    notifyListeners();
+    if (_open != null) {
+      _put(_open!.copyWith(from: SessionFrom.plan(d.id)));
+      notifyListeners();
+    } else {
+      // The picks are the day now.
+      if (picks) {
+        _pickedMoves.clear();
+        _savePicked();
+      }
+      openCard(d.id);
+    }
     return d;
   }
 
