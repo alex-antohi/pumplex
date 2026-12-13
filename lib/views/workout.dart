@@ -696,7 +696,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     final add = store.plan != null || store.lastDayQuest != null;
                     if (rows.isEmpty && !add) return card;
                     // An empty card is its buttons; the rows get the rest.
-                    final cardLeast = _items.length > 1 ? _cardLeast : (store.plan == null ? _emptyPlanLeast : _emptyLeast);
+                    final cardLeast = e != null
+                        ? _cardHeight(e)
+                        : (_items.length > 1 ? _cardLeast : (store.plan == null ? _emptyPlanLeast : _emptyLeast));
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -836,6 +838,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 
   /// The set ladder of card [e] with [sets] sets today (D277). Its open row
   /// is the coming set, or a done row picked (a second tap lets go, D236).
+  /// The height of the card of [e] with all of it in view.
+  double _cardHeight(TodayEntry e) {
+    final rows = setRowsOf(_store, e.id).length;
+    return 4 + _ExerciseText.titleHeight + 3 + ladderHeight(rows, controls: _store.isWeighted(e.id));
+  }
+
   Widget _ladder(TodayEntry e, int sets, {required bool preview}) {
     final store = _store;
     final logs = store.isWeighted(e.id);
@@ -847,6 +855,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return SetLadder(
       key: const ValueKey('mod-area'),
       rows: setRowsOf(store, e.id),
+      wholeRows: !store.started, // the day rows are under the card
       open: editing ?? sets,
       weighted: hasWeight(store, e.id),
       controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number, footer: line),

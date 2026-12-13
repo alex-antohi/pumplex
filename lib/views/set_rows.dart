@@ -37,6 +37,11 @@ String rowKgText(SetLog l) => l.kg == null || l.kg == 0 ? '—' : kgText(l.kg);
 /// the history line and the 3 dp frame).
 const thinRowHeight = 26.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHeight = 32.0, openRowHeight = stripRowHeight + historyLineHeight + 6;
 
+/// The height of a card's ladder with every row shown: [rows] rows, the open
+/// one with its controls ([controls]) or the history line, and ONE MORE SET.
+double ladderHeight(int rows, {required bool controls}) =>
+    (controls ? openRowHeight : thinRowHeight + historyLineHeight) + (rows - 1) * (thinRowHeight + setRowGap) + setRowGap + moreRowHeight;
+
 /// "LAST 60 × 8 · HISTORY": last time's values for set [k] of exercise [id],
 /// or "HISTORY" with none.
 String historyText(LogStore store, String id, int k) {
@@ -171,7 +176,7 @@ class _RowTouch extends StatelessWidget {
 /// an open done row lets it go. A tap on a ghost row copies it ([onTapGhost]);
 /// a hold on a done row asks to remove it ([onHoldDone]). [history] is the\n/// history line of the open row (the [controls] place it themselves). ONE MORE\n/// SET ([onMore]) ends the ladder. The ladder scrolls and keeps the open row in\n/// view.
 class SetLadder extends StatefulWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onHoldDone, this.history, this.onMore});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onHoldDone, this.history, this.onMore, this.wholeRows = false});
 
   final List<SetRow> rows;
   final int? open;
@@ -184,6 +189,11 @@ class SetLadder extends StatefulWidget {
   final ValueChanged<int>? onTapDone, onTapGhost, onHoldDone;
   final Widget? history;
   final VoidCallback? onMore;
+
+  /// The view ends between two rows, never inside one: with the day rows
+  /// under the card (R3-1). Else a row at the edge shows that the ladder
+  /// scrolls.
+  final bool wholeRows;
 
   @override
   State<SetLadder> createState() => _SetLadderState();
@@ -213,15 +223,56 @@ class _SetLadderState extends State<SetLadder> {
     if (rows.length > old.rows.length && done == old.rows.where((r) => r.done).length) _added = rows.length - 1;
   }
 
+  /// How much the open row is higher than a thin one.
+  double get _grow => widget.controls != null ? openRowHeight - thinRowHeight : (widget.history != null ? historyLineHeight : 0.0);
+
+  /// The part of the rows that shows in [room]: whole rows around the open
+  /// one, so no row is cut through. Under it first (a row just [added] and the
+  /// rows before it), then above. Null: every row shows, or not even the open
+  /// one does.
+  ({double top, double height})? _window(double room, int? added) {
+    final rows = widget.rows;
+    if (!widget.wholeRows || rows.isEmpty) return null;
+    final open = (widget.open ?? 0).clamp(0, rows.length - 1).toInt();
+    final tops = <double>[], bottoms = <double>[];
+    var y = 0.0;
+    for (var i = 0; i < rows.length + (widget.onMore != null ? 1 : 0); i++) {
+      if (i > 0) y += setRowGap;
+      tops.add(y);
+      y += i == open ? thinRowHeight + _grow : (i == rows.length ? moreRowHeight : thinRowHeight);
+      bottoms.add(y);
+    }
+    if (y <= room || bottoms[open] - tops[open] > room) return null;
+    var a = open, b = open;
+    void down(int to) {
+      while (b < to && bottoms[b + 1] - tops[a] <= room) {
+        b++;
+      }
+    }
+
+    down(added ?? min(open + 1, bottoms.length - 1));
+    while (a > 0 && bottoms[b] - tops[a - 1] <= room) {
+      a--;
+    }
+    down(bottoms.length - 1);
+    return (top: tops[a], height: bottoms[b] - tops[a]);
+  }
+
   /// The open row and the row under it in view; a row just added too, as far
   /// as the open row stays (its controls never leave the screen).
-  void _follow() {
+  void _follow(double room) {
     if (!_scroll.hasClients) return;
+    final window = _window(room, _added);
+    if (window != null) {
+      _added = null;
+      _scroll.jumpTo(window.top.clamp(0.0, _scroll.position.maxScrollExtent));
+      return;
+    }
     final rows = widget.rows;
     final view = _scroll.position.viewportDimension;
     const step = thinRowHeight + setRowGap;
     final open = (widget.open ?? 0).clamp(0, max(0, rows.length - 1)).toInt();
-    final grow = widget.controls != null ? openRowHeight - thinRowHeight : (widget.history != null ? historyLineHeight : 0.0);
+    final grow = _grow;
     double top(int i) => i * step + (i > open ? grow : 0);
     final added = _added;
     _added = null;
@@ -243,10 +294,11 @@ class _SetLadderState extends State<SetLadder> {
         if (seen != _seen || _added != null) {
           _seen = seen;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _follow();
+            if (mounted) _follow(room.maxHeight);
           });
         }
-        return SingleChildScrollView(
+        final shown = _window(room.maxHeight, _added)?.height;
+        final list = SingleChildScrollView(
           controller: _scroll,
           physics: const ClampingScrollPhysics(),
           child: Column(
@@ -263,6 +315,7 @@ class _SetLadderState extends State<SetLadder> {
             ],
           ),
         );
+        return Align(alignment: Alignment.topCenter, child: SizedBox(height: shown ?? room.maxHeight, child: list));
       },
     );
   }

@@ -1,6 +1,6 @@
 // The body sliders: HEIGHT (1 cm) and WEIGHT (1 kg) move freely, so a player
 // can set their own (D224); MUSCLE snaps to the five stops the lifter art has,
-// like the difficulty slider (D223).
+// like the difficulty slider (D223). The first setup has no WEIGHT (D401).
 
 import 'dart:convert';
 import 'dart:io';
@@ -80,7 +80,8 @@ String _theme(WidgetTester t, String id) {
   return data.tickMarkShape.runtimeType.toString();
 }
 
-const _ids = ['HEIGHT', 'WEIGHT', 'MUSCLE'];
+/// The sliders of a flow: WEIGHT is in the profile BODY tab only (D401).
+List<String> _ids(bool edit) => ['HEIGHT', if (edit) 'WEIGHT', 'MUSCLE'];
 
 void main() {
   final langFiles = {for (final l in i18n.I18n.languages) l: File(i18n.I18n.asset(l)).readAsStringSync()};
@@ -90,41 +91,44 @@ void main() {
   for (final edit in [false, true]) {
     final flow = edit ? 'profile BODY tab' : 'first setup';
 
-    testWidgets('$flow: HEIGHT in 1 cm, WEIGHT in 1 kg, MUSCLE in the 5 stops with marks; 48 dp high', (t) async {
+    testWidgets('$flow: HEIGHT in 1 cm, ${edit ? 'WEIGHT in 1 kg, ' : 'no WEIGHT, '} MUSCLE in the 5 stops with marks; 48 dp high', (t) async {
       _phone(t);
       edit ? await _openEdit(t, const Character()) : await _openSetup(t);
       final want = {'HEIGHT': (0.0, 100.0, 50), 'WEIGHT': (50.0, 200.0, 150), 'MUSCLE': (0.0, 100.0, 4)};
-      for (final id in _ids) {
+      expect(_slider('WEIGHT'), edit ? findsOneWidget : findsNothing);
+      for (final id in _ids(edit)) {
         final s = t.widget<Slider>(_slider(id));
         expect((s.min, s.max, s.divisions), want[id], reason: id);
         expect(t.getSize(_slider(id)).height, 48, reason: id);
       }
       expect(_theme(t, 'MUSCLE'), '_StopMarks');
       expect(_theme(t, 'HEIGHT'), isNot('_StopMarks'));
-      expect(_theme(t, 'WEIGHT'), isNot('_StopMarks'));
+      if (edit) expect(_theme(t, 'WEIGHT'), isNot('_StopMarks'));
     });
 
-    testWidgets('$flow: HEIGHT and WEIGHT take in-between values, MUSCLE only stops', (t) async {
+    testWidgets('$flow: HEIGHT${edit ? ' and WEIGHT take' : ' takes'} in-between values, MUSCLE only stops', (t) async {
       _phone(t);
       edit ? await _openEdit(t, const Character()) : await _openSetup(t);
       String text(String k) => t.widget<Text>(find.byKey(ValueKey(k))).data!;
       final heights = <int>{}, kgs = <int>{};
       for (final frac in [0.0, 0.13, 0.37, 0.52, 0.61, 0.88, 1.0]) {
         await _tapAt(t, 'HEIGHT', frac);
-        await _tapAt(t, 'WEIGHT', frac);
+        if (edit) await _tapAt(t, 'WEIGHT', frac);
         final c = _char(t);
         expect(c.height.isEven, isTrue, reason: 'whole cm at $frac');
         expect((c.height - frac * 100).abs(), lessThanOrEqualTo(2), reason: 'height at $frac');
-        expect((c.weight - (50 + frac * 150)).abs(), lessThanOrEqualTo(1.5), reason: 'kg at $frac');
-        expect(c.bodyKg, c.weight);
-        expect(c.fat, fatFor(c.weight));
+        if (edit) {
+          expect((c.weight - (50 + frac * 150)).abs(), lessThanOrEqualTo(1.5), reason: 'kg at $frac');
+          expect(c.bodyKg, c.weight);
+          expect(c.fat, fatFor(c.weight));
+          expect(text('value-WEIGHT'), i18n.t('body.weightValue', {'kg': c.weight}));
+          kgs.add(c.weight);
+        }
         expect(text('value-HEIGHT'), i18n.t('body.heightValue', {'m': i18n.decimal(heightMetres(c.height), 2)}));
-        expect(text('value-WEIGHT'), i18n.t('body.weightValue', {'kg': c.weight}));
         heights.add(c.height);
-        kgs.add(c.weight);
       }
       expect(heights.length, 7);
-      expect(kgs.length, 7);
+      expect(kgs.length, edit ? 7 : 0);
       expect(heights.difference(spriteStops.toSet()), isNotEmpty);
       for (final (frac, stop) in [(0.0, 0), (0.1, 0), (0.2, 25), (0.4, 50), (0.6, 50), (0.8, 75), (0.9, 100)]) {
         await _tapAt(t, 'MUSCLE', frac);
@@ -139,16 +143,17 @@ void main() {
       await t.drag(_slider('MUSCLE'), const Offset(97, 0));
       await _frames(t, 4);
       expect(spriteStops, contains(_char(t).muscle));
-      for (final id in _ids) {
+      final start = _char(t).weight;
+      for (final id in _ids(edit)) {
         await t.drag(_slider(id), const Offset(-400, 0));
         await _frames(t, 4);
       }
-      expect([_char(t).height, _char(t).weight, _char(t).muscle], [0, 50, 0]);
-      for (final id in _ids) {
+      expect([_char(t).height, _char(t).weight, _char(t).muscle], [0, edit ? 50 : start, 0]);
+      for (final id in _ids(edit)) {
         await t.drag(_slider(id), const Offset(400, 0));
         await _frames(t, 4);
       }
-      expect([_char(t).height, _char(t).weight, _char(t).muscle], [100, 200, 100]);
+      expect([_char(t).height, _char(t).weight, _char(t).muscle], [100, edit ? 200 : start, 100]);
     });
   }
 
@@ -193,7 +198,7 @@ void main() {
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    expect([for (final id in _ids) t.widget<Slider>(_slider(id)).value], [60, 77, 100]);
+    expect([for (final id in _ids(true)) t.widget<Slider>(_slider(id)).value], [60, 77, 100]);
     expect(t.widget<Text>(find.byKey(const ValueKey('value-WEIGHT'))).data, i18n.t('body.weightValue', {'kg': 77}));
     expect(t.widget<Text>(find.byKey(const ValueKey('value-HEIGHT'))).data, i18n.t('body.heightValue', {'m': '1.80'}));
   });
