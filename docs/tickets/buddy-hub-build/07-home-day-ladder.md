@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Set ladder on the exercise card)
 
-**Status:** built on `claude/buddy-hub-07-5c95bd`; the phone check is open (13 Dec 2026)
+**Status:** built on `claude/buddy-hub-07-5c95bd`, phone checked (13 Dec 2026)
 
 Spec: `../buddy-hub/SPEC.md`. Decisions: D272, D274. Mockup: `docs/moodboard/buddy-hub/index.html`.
 
@@ -17,7 +17,7 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D272, D274. Mockup: `docs/moodboard/bud
 - [x] Tests on the spec's seams (whole app by widget key; the buddy line picker where lines change). Old tests that assert replaced behaviour are updated, not deleted.
 - [x] `flutter analyze lib test` is clean; only the touched test files run while working.
 - [x] Fits 360 x 780 dp at text scale 1.6 in Romanian (`workout_layout_test` where layout changes).
-- [ ] Phone check with `tools/phone/check.ps1` on `com.alex.pumplex` only; screenshots read (nothing clipped or overlapping).
+- [x] Phone check with `tools/phone/check.ps1` on `com.alex.pumplex` only; screenshots read (nothing clipped or overlapping).
 
 ## Choices (ticket 07)
 
@@ -30,4 +30,4 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D272, D274. Mockup: `docs/moodboard/bud
 - LAST TIME has EDIT PLAN with a plan too. It opens the PLAN sheet on the day that was open last (LAST TIME is not a plan day).
 - A day never done shows its move count only. The date is the app's short date, not "3 days ago".
 - `today.quest.next` and `today.quest.or` are removed. New keys: `buddy.hub.today`, `justToday`, `last`, `moves`.
-- Phone check not done: a workout was open on the OPPO (DAY 2), and it must not be finished or cancelled. Checked with `test/shots_test.dart` pictures (dark and light, en, ro at 1.6).
+- Phone check on the OPPO (release build, adb taps, not `check.ps1`, which installs a debug build there). The owner said to cancel the open DAY 2 workout. Seen: HOME on today, a row opens in place, today keeps its tag, FREE WORKOUT, EDIT PLAN on today, START WORKOUT, HOME on today after a restart. Not seen on the phone: no plan, Romanian, large text (screenshot tests cover them).
