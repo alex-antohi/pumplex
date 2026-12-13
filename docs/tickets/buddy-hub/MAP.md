@@ -1,0 +1,37 @@
+---
+title: Buddy hub and a calmer active workout
+labels: [wayfinder:map]
+status: open
+created: 2026-12-13
+---
+
+# Buddy hub and a calmer active workout
+
+## Destination
+
+A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hub** (HOME and after FINISH) and a redraw of the **Active workout** (dialogue bar, exercise card, world). The owner gives an OK, then the spec goes to `/to-tickets`.
+
+## Notes
+
+- Branch: `wayfinder/buddy-hub`, cut from `origin/lifting-buddy` (a3c6909). Worktree `../pumplex-buddy-hub`. Do not read the "workout buddy pivot" work of other sessions.
+- Terms: `GLOSSARY.md` (Buddy hub, Log a set, Plan day, One-off workout). Grilling tickets also use the grilling and domain-modeling skills.
+- Base spec: `docs/tickets/lifting-buddy/SPEC.md`. Flows: `screenmap/flowchart.md`. Layout maths: `lib/views/workout_layout.dart`.
+- Fixed rules: a set stays one tap; the big button is **LOG SET**, in the thumb zone; every button is at least 48 dp; the keypad stays as a fallback.
+- Reuse the app's screens: `showPlanSheet` (plan day), `showChalkSheet` (pick moves), `showExerciseEdit` (edit), `PxIcon('trash')`, `PxIcon('edit')`. No look-alikes.
+- No joke, tagline or flavour lines in new UI text (owner, 29 Nov 2026). Say so in every brief that adds text.
+- Mockups: HTML pages with shared components (one card component reused on every screen), real fonts and pixel art. No Subframe.
+- Prototype tickets show 2 or 3 options side by side; the owner picks.
+
+## Decisions so far
+
+<!-- one line per closed ticket -->
+
+## Not yet specified
+
+- New coach line keys for the hub and after FINISH (en and ro), and where they live next to the `buddy.*` keys.
+- How the hub looks on a day with no plan, and with no workouts logged yet.
+
+## Out of scope
+
+- Sports other than lifting (running, climbing and others): a later map. The hub design must not block them.
+- The profile screen (history, backups, lifter editor) stays as it is.
