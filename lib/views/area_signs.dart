@@ -1,5 +1,4 @@
-// The EXIT and FINISH signs of the sign strip above the workout scene
-// (D163). Each area has its own look, painted in code: no image assets, hard
+// The FINISH sign of the sign strip above the workout scene (D163, D376). Each area has its own look, painted in code: no image assets, hard
 // edges, no blur except the arcade glow. The decor (ropes, icicles) is not
 // tappable and reaches at most 4 dp below the strip. An unknown area id gets
 // the arcade look. The mock-up is docs/moodboard/world-buttons/index.html.
@@ -11,8 +10,8 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 
-/// The tap box of the EXIT sign, and the size of the FINISH sign.
-const exitSignSize = Size(52, 44), finishSignSize = Size(120, 44);
+/// The size of the FINISH sign.
+const finishSignSize = Size(120, 44);
 
 /// The looks. Every other area id gets [arcade].
 enum _Look { arcade, riptide, gainsgard, rustbelt, frostbite }
@@ -26,94 +25,31 @@ _Look _lookOf(String areaId) => switch (areaId) {
     };
 
 const _lime = Color(0xFFC6FF3D);
-const _pink = Color(0xFFFF5FB0);
 
 // Riptide: driftwood.
 const _wood = Color(0xFF8A5A2B), _woodEdge = Color(0xFF5C3A18), _woodGrain = Color(0xFF946230);
 const _woodDark = Color(0xFF2E1C0A), _cream = Color(0xFFFFF3D6), _rope = Color(0xFFD8B878);
 
-// Gainsgard: stone plaque and cloth banner.
-const _stone = Color(0xFF6F6787), _stoneEdge = Color(0xFF4A4360), _stoneLight = Color(0xFF7D759A);
-const _stoneShadow = Color(0xFF2A2440), _cloth = Color(0xFFFFA033), _gold = Color(0xFFFFD65A);
+// Gainsgard: cloth banner.
+const _cloth = Color(0xFFFFA033), _gold = Color(0xFFFFD65A);
 
-// Rustbelt: hazard plate and rusty plate.
-const _hazard = Color(0xFFFFD400), _hazardDark = Color(0xFF16110D), _plateDark = Color(0xFF1C1612);
+// Rustbelt: rusty plate.
 const _rust = Color(0xFF7A4526), _rustPatch = Color(0xFF66371C), _rustPatch2 = Color(0xFF5E3319);
 const _rustEdge = Color(0xFF3B1F0E), _rustShadow = Color(0xFF1A0D05), _rustLine = Color(0xFF4A2812);
 const _rivet = Color(0xFFD9A46A), _rivetRing = Color(0xFF2A1408), _rustInk = Color(0xFFFFE2B8);
 
 // Frostbite: ice slabs.
-const _ice1 = Color(0xFFBFEEFF), _ice2 = Color(0xFF9FE0FF), _ice3 = Color(0xFFA9E6FF), _ice4 = Color(0xFF7FD4FF);
+const _ice1 = Color(0xFFBFEEFF), _ice3 = Color(0xFFA9E6FF), _ice4 = Color(0xFF7FD4FF);
 
-// Arcade EXIT: pink neon.
-const _neonFill = Color(0xFF5A0F33), _neonInk = Color(0xFFFFD9E6);
-
-/// The text colour of a sign of [areaId] and the fill it sits on (for the
-/// 4.5:1 contrast check). [exit]: the EXIT sign, else FINISH (not loud).
-({Color fg, Color bg}) signInk(String areaId, {required bool exit}) => switch ((_lookOf(areaId), exit)) {
-      (_Look.arcade, true) => (fg: _neonInk, bg: _neonFill),
-      (_Look.arcade, false) => (fg: _lime, bg: kNight),
-      (_Look.riptide, _) => (fg: _cream, bg: _wood),
-      (_Look.gainsgard, true) => (fg: Colors.white, bg: _stone),
-      (_Look.gainsgard, false) => (fg: kNight, bg: _cloth),
-      (_Look.rustbelt, true) => (fg: _hazard, bg: _plateDark),
-      (_Look.rustbelt, false) => (fg: _rustInk, bg: _rust),
-      (_Look.frostbite, _) => (fg: kNight, bg: _ice4),
+/// The text colour of the FINISH sign of [areaId] (not loud) and the fill it
+/// sits on (for the 4.5:1 contrast check).
+({Color fg, Color bg}) signInk(String areaId) => switch (_lookOf(areaId)) {
+      _Look.arcade => (fg: _lime, bg: kNight),
+      _Look.riptide => (fg: _cream, bg: _wood),
+      _Look.gainsgard => (fg: kNight, bg: _cloth),
+      _Look.rustbelt => (fg: _rustInk, bg: _rust),
+      _Look.frostbite => (fg: kNight, bg: _ice4),
     };
-
-/// The EXIT sign: CANCEL the workout. A 52 x 44 dp tap box with the area's
-/// sign in it. A screen reader says the cancel label.
-class ExitSign extends StatelessWidget {
-  const ExitSign({super.key, required this.areaId, required this.onTap});
-
-  final String areaId;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final look = _lookOf(areaId);
-    final ink = signInk(areaId, exit: true).fg;
-    final angle = look == _Look.riptide ? 3 * pi / 180 : 0.0;
-    return Semantics(
-      button: true,
-      label: t('questDone.cancel'),
-      excludeSemantics: true,
-      child: Pressable(
-        shift: 2,
-        onTap: onTap,
-        child: SizedBox.fromSize(
-          size: exitSignSize,
-          child: Center(
-            child: Transform.rotate(
-              angle: angle,
-              child: CustomPaint(
-                painter: _ExitPainter(look),
-                child: SizedBox(
-                  width: 46,
-                  height: look == _Look.frostbite ? 24 : 22,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(5, look == _Look.frostbite ? 5 : 3, 5, 3),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        t('workout.exit'),
-                        maxLines: 1,
-                        style: display(12, ink).copyWith(
-                          letterSpacing: 1.5,
-                          shadows: look == _Look.gainsgard ? const [Shadow(color: Color(0xFF3A3350), offset: Offset(0, 1))] : null,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// The FINISH sign: one button with two lines, the [day] line ("PUSH DAY
 /// 2/5") and FINISH with the bell. [loud] (every card has a set): lime with
@@ -167,7 +103,7 @@ class _FinishSignState extends State<FinishSign> with SingleTickerProviderStateM
     final look = _lookOf(widget.areaId);
     final s = _FinishSpec.of(look);
     final loud = widget.loud;
-    final ink = loud ? kNight : signInk(widget.areaId, exit: false).fg;
+    final ink = loud ? kNight : signInk(widget.areaId).fg;
     final glow = look == _Look.arcade && !loud ? [Shadow(color: _lime.withValues(alpha: 0.7), blurRadius: 6)] : null;
     final bell = AnimatedBuilder(
       animation: _swing,
@@ -361,75 +297,6 @@ class _FinishPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FinishPainter old) => old.look != look || old.loud != loud;
-}
-
-/// Paints the face of an EXIT sign.
-class _ExitPainter extends CustomPainter {
-  _ExitPainter(this.look);
-
-  final _Look look;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Offset.zero & size;
-    final w = size.width, h = size.height;
-    Paint fill(Color c) => Paint()..color = c;
-    void border(Color c, [double width = 2]) => canvas.drawRect(
-        r.deflate(width / 2),
-        Paint()
-          ..color = c
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width);
-    switch (look) {
-      case _Look.arcade:
-        canvas.drawRect(r, fill(_pink.withValues(alpha: 0.6))..maskFilter = const MaskFilter.blur(BlurStyle.outer, 4));
-        canvas.drawRect(r, fill(_neonFill));
-        border(_pink);
-      case _Look.riptide:
-        canvas.drawRect(r.shift(const Offset(2, 2)), fill(_woodDark));
-        canvas.drawRect(r, fill(_wood));
-        canvas.drawRect(Rect.fromLTWH(0, h * 0.75, w, 2), fill(_woodGrain));
-        border(_woodEdge);
-        for (final x in [3.5, w - 3.5]) {
-          canvas.drawCircle(Offset(x, h / 2), 1.5, fill(_woodDark));
-        }
-      case _Look.gainsgard:
-        canvas.drawRect(r.shift(const Offset(2, 2)), fill(_stoneShadow));
-        canvas.drawRect(r, fill(_stone));
-        canvas.drawRect(Rect.fromLTWH(0, h - 3, w, 3), fill(_stoneEdge));
-        canvas.drawRect(Rect.fromLTWH(0, 0, 3, h), fill(_stoneLight));
-        border(_stoneEdge);
-      case _Look.rustbelt:
-        canvas.drawRect(r.shift(const Offset(2, 2)), fill(Colors.black));
-        canvas.drawRect(r, fill(_hazardDark));
-        // The stripes, only in the 3 dp border ring.
-        canvas.save();
-        canvas.clipPath(Path()
-          ..fillType = PathFillType.evenOdd
-          ..addRect(r)
-          ..addRect(r.deflate(3)));
-        final stripe = Paint()
-          ..color = _hazard
-          ..strokeWidth = 4 / sqrt2
-          ..style = PaintingStyle.stroke;
-        for (var x = -h; x < w + h; x += 8) {
-          canvas.drawLine(Offset(x, h), Offset(x + h, 0), stripe);
-        }
-        canvas.restore();
-        canvas.drawRect(r.deflate(3), fill(_plateDark));
-      case _Look.frostbite:
-        canvas.drawRect(r.shift(const Offset(2, 2)), fill(kNight));
-        canvas.drawRect(Rect.fromLTRB(0, 0, w, h * 0.45), fill(_ice1));
-        canvas.drawRect(Rect.fromLTRB(0, h * 0.45, w, h * 0.75), fill(_ice2));
-        canvas.drawRect(Rect.fromLTRB(0, h * 0.75, w, h), fill(_ice4));
-        border(kNight);
-        canvas.drawRect(Rect.fromLTWH(0, 0, w, 4), fill(Colors.white));
-        _icicles(canvas, Rect.fromLTWH(4, h, w - 8, 6), const [0, 0.15, 0.30, 0.55, 0.70, 0.85], const [0, 1, 0, 0, 0.7, 0]);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ExitPainter old) => old.look != look;
 }
 
 /// The arcade's dotted "bulb" border: 2 x 2 dp dots every 4 dp round [r].

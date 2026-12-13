@@ -1,26 +1,27 @@
-import 'dart:convert';
 import 'dart:ui' show DisplayFeatureType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backup.dart';
 import 'dates.dart';
 import 'files.dart';
+import 'game/area_art.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
+import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
 import 'views/area_life.dart';
-import 'views/dialogue_bar.dart' show dialogueBarHeight;
 import 'views/ink_row.dart';
-import 'views/intro.dart';
+import 'views/area_scene.dart' show burstTextMs;
+import 'views/level_burst.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
-import 'views/plan_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
 import 'views/head_editor.dart';
@@ -33,15 +34,22 @@ import 'sound.dart';
 
 export 'views/stage.dart' show Scene, stageRect;
 
+/// Right of the top bar's info line, so it does not touch the screen edge.
+const _infoMargin = 12.0;
+
 /// The phone's bars are hidden (D81): immersive sticky, so a swipe from an
 /// edge shows them for a moment and the back gesture still works. Both the
 /// navigation bar and the status bar go (Android has no sticky mode for one
 /// bar only). Set at start and again on every resume.
 void hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
+/// Portrait only (D438); the Android activity says so too.
+Future<void> lockPortrait() => SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   hideSystemBars();
+  await lockPortrait();
   final prefs = await SharedPreferences.getInstance();
   await I18n.instance.load(prefs);
   exerciseCatalog = await ExerciseCatalog.load();
@@ -80,19 +88,14 @@ class GameShell extends StatefulWidget {
 class _GameShellState extends State<GameShell> {
   LogStore get _store => widget.store;
 
-  late Scene _scene = _openingScene;
+  late Scene _scene = _startScene;
   Motion _motion = Motion.zoomIn;
-
-  /// The upgrade scene while old data is on the phone, else [_startScene].
-  Scene get _openingScene => _store.hasOldData ? Scene.migrate : _startScene;
 
   Scene get _startScene => _store.profile == null ? Scene.create : Scene.workout;
 
   // Setup draft (the profile is only saved on LET'S GO).
   late Character _char;
   late String _classId, _difficultyId, _areaId;
-  bool _editing = false;
-  bool _areaPicked = false;
 
   late final AppLifecycleListener _life;
   bool _precached = false;
@@ -101,8 +104,10 @@ class _GameShellState extends State<GameShell> {
   void initState() {
     super.initState();
     _resetDraft();
+    _autoSave(); // at app open (D377, D430)
     _life = AppLifecycleListener(onResume: () {
       hideSystemBars(); // the phone may show its bars again while away (D81)
+      _autoSave();
       _onStore(); // the open session stays open on a new day (D150); HOME texts may change
     });
     _store.addListener(_onStore);
@@ -125,6 +130,13 @@ class _GameShellState extends State<GameShell> {
     if (mounted) setState(() {});
   }
 
+  /// A forgotten workout is saved, and the Buddy says its result lines once.
+  void _autoSave() {
+    final s = _store.autoSave();
+    if (s == null) return;
+    _resultId = s.id;
+  }
+
   @override
   void dispose() {
     _store.removeListener(_onStore);
@@ -138,29 +150,6 @@ class _GameShellState extends State<GameShell> {
     _classId = classById(p?.classId).id;
     _difficultyId = difficulties[difficultyIndex(p?.difficultyId)].id;
     _areaId = p == null ? defaultAreaFor(_classId).id : areaById(p.areaId).id;
-    _areaPicked = p != null;
-  }
-
-  /// The one-time migration: backup file first, or nothing changes.
-  Future<void> _upgrade() async {
-    bool saved;
-    try {
-      saved = await saveTextFile(
-        name: 'pumplex_old_data_${dateKey(DateTime.now())}.json',
-        mime: 'application/json',
-        content: _store.oldBackupJson(),
-      );
-    } on PlatformException catch (e) {
-      if (mounted) _snack(t('migrate.saveFailed', {'error': e.message}));
-      return;
-    }
-    if (!mounted) return;
-    if (!saved) {
-      _snack(t('migrate.noBackup'));
-      return;
-    }
-    await _store.migrateOld();
-    if (mounted) _go(_startScene);
   }
 
   /// SAVE BACKUP: the backup file (every key of docs/data-schema.md §4).
@@ -177,8 +166,8 @@ class _GameShellState extends State<GameShell> {
     }
   }
 
-  /// LOAD BACKUP: a confirm, then [LogStore.importBackup] replaces the data
-  /// (only sessions and XP for a file with no profile).
+  /// LOAD BACKUP: the whole file is checked, then a confirm, then
+  /// [LogStore.importBackup] replaces the data (D421).
   Future<void> _loadBackup() async {
     String? raw;
     try {
@@ -192,28 +181,16 @@ class _GameShellState extends State<GameShell> {
       _snack(t('backup.noFile'));
       return;
     }
-    Object? data;
-    try {
-      data = jsonDecode(raw.startsWith(bom) ? raw.substring(1) : raw);
-    } on FormatException {
-      data = null;
-    }
-    if (data is! Map || data['app'] != 'pumplex' || !LogStore.backupVersions.contains(data['version'])) {
+    if (readBackup(raw) == null) {
       _snack(t('backup.notBackup'));
       return;
     }
-    // The original app's own file (version 2 with its logs): load the file
-    // that tools/import_original.mjs made from it instead.
-    if (data['version'] == 2 && data.containsKey('logs')) {
-      _snack(t('backup.original'));
-      return;
-    }
-    final ok = await confirmReplaceBackup(context, keepsProfile: LogStore.backupKeepsProfile(data));
+    final ok = await confirmReplaceBackup(context);
     if (ok != true || !mounted) return;
     try {
-      await _store.importBackup(jsonEncode(data));
+      await _store.importBackup(raw);
     } catch (e) {
-      if (mounted) _snack(t('backup.loadFailed', {'error': e is FormatException ? e.message : '$e'}));
+      if (mounted) _snack(t('backup.loadFailed', {'error': '$e'}));
       return;
     }
     if (!mounted) return;
@@ -221,6 +198,7 @@ class _GameShellState extends State<GameShell> {
     setState(() {
       _resetDraft();
       _sessionId = null;
+      _resultId = null;
     });
     if (_store.profile == null) _go(_startScene);
   }
@@ -240,6 +218,7 @@ class _GameShellState extends State<GameShell> {
     setState(() {
       _resetDraft();
       _sessionId = null;
+      _resultId = null;
     });
     _go(_startScene);
   }
@@ -247,53 +226,32 @@ class _GameShellState extends State<GameShell> {
   /// The creator's head looks are open (the camera is on the head).
   bool _head = false;
 
-  /// The lifter profile is open: the workout is minimised (D59).
+  /// The profile is open, over the whole screen (D394).
   bool _lifter = false;
 
-  /// Which part of the lifter profile has the space (D62): lifter = the
-  /// editor (the last session is a tile beside the arena); sessions = the
-  /// sessions card (the lifter is a tile). none = the profile is closed.
-  _Focus _focus = _Focus.none;
-
-  /// The property the lifter editor shows, in [lifterProps]: 0 body, 1 class
-  /// and difficulty, 2 area (the setup screens, D60). Swipe up for the next,
-  /// down for the one before, round and round (D62, D63).
+  /// The profile tab: 0 BODY, 1 CLASS, 2 AREA (the setup screens, D60),
+  /// 3 WORKOUTS.
   int _prop = 0;
 
-  /// The id of the session SESSION DETAIL shows (D150; null: the newest).
+  /// The past workout open in full on WORKOUTS (null: the list).
   String? _sessionId;
 
-  /// The workout just finished: the workout scene shows its results (D281)
-  /// until BACK HOME or SEE SESSION. Null: HOME or a workout.
+  /// The workout just saved: the bubble holds its result lines until the next
+  /// Buddy tap or set (D378, D430). Null: none.
   String? _resultId;
 
-  /// What it was started from, before SAVE AS A PLAN DAY changed that.
-  SessionFrom? _resultFrom;
-
-  /// Opens the lifter profile: the workout shrinks (D59).
-  void _openLifter({int prop = 0}) => setState(() {
+  /// Opens the profile on BODY (D394).
+  void _openProfile() => setState(() {
+        _level = null;
         _resetDraft();
         _lifter = true;
-        _focus = _Focus.lifter;
-        _prop = prop;
+        _prop = 0;
         _sessionId = null;
-        _resultId = null;
         _head = false;
       });
 
-  /// SEE SESSION on the results (D281): the profile, on that past session.
-  void _seeSession(String id) {
-    _openLifter();
-    setState(() {
-      _sessionId = id;
-      _focus = _Focus.session;
-    });
-  }
-
-  /// Back to the full-screen workout.
-  void _closeLifter() => setState(() {
+  void _closeProfile() => setState(() {
         _lifter = false;
-        _focus = _Focus.none;
         _head = false;
       });
 
@@ -304,14 +262,6 @@ class _GameShellState extends State<GameShell> {
         difficultyId: _difficultyId,
         areaId: _areaId,
       ));
-
-  /// The minimised workout at the top left, in a view of [size]: a square,
-  /// the arena only (D61). Tile [i] of the top row: 0 the arena, 1 the
-  /// lifter card, 2 the last session.
-  static Rect _tileRect(Size size, int i) {
-    final side = (size.width - 16 - 22 - 2 * 10) / 3;
-    return Rect.fromLTWH(16 + i * (side + 10), 4, side, side);
-  }
 
   /// The lifter editor (D60) for property [prop]: every change saves.
   Widget _editor(double inset, int prop) => LifterEditor(
@@ -324,7 +274,6 @@ class _GameShellState extends State<GameShell> {
         headOpen: _head,
         onCharacter: (c) => setState(() => _char = c),
         onSave: _saveDraft,
-        onDelete: _deleteCharacter,
         onHead: (open) => setState(() => _head = open),
         onClass: (id) {
           setState(() => _classId = id);
@@ -346,39 +295,28 @@ class _GameShellState extends State<GameShell> {
         ),
       );
 
-  /// The day open in full in the past sessions (D59), else null.
-  Session? get _sessionDetail {
-    if (_focus != _Focus.session) return null;
-    final all = _store.history;
-    return all.isEmpty ? null : _store.sessionById(_sessionId ?? '') ?? all.first;
-  }
+  /// The past workout open in full, else null (the list).
+  Session? get _sessionDetail => _sessionId == null ? null : _store.sessionById(_sessionId!);
 
-  /// The past sessions (the list or a day) have the space.
-  bool get _inSessions => _lifter && (_focus == _Focus.sessions || _focus == _Focus.session);
-
-  /// One level up in the lifter profile (D105): the day → the list → the
-  /// editor; the head panel → the editor; the editor → the workout.
+  /// BACK and the phone back (D397): the head editor → BODY, one workout →
+  /// the list, any tab → the home. A tab change is not a back step.
   void _profileBack() {
     if (!_lifter) return;
-    if (_inSessions) {
-      setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
+    if (_sessionDetail != null) {
+      setState(() => _sessionId = null);
     } else if (_head) {
       // An open part first goes back to the whole lifter (D213).
       if (!HeadEditor.back()) setState(() => _head = false);
     } else {
-      _closeLifter();
+      _closeProfile();
     }
   }
 
-  /// Under the minimised workout (D62).
-  Widget _lifterPanel(double inset) => LifterPanel(
+  Widget _profile(double inset) => ProfilePage(
         store: _store,
-        sessions: _focus == _Focus.sessions || _focus == _Focus.session,
         detail: _sessionDetail,
-        onOpenSession: (i) => setState(() {
-          _sessionId = _store.history[i].id;
-          _focus = _Focus.session;
-        }),
+        onBack: _profileBack,
+        onOpenSession: (i) => setState(() => _sessionId = _store.history[i].id),
         prop: _prop,
         onProp: (i) => setState(() {
           _prop = i;
@@ -386,6 +324,7 @@ class _GameShellState extends State<GameShell> {
         }),
         inset: inset,
         editor: (i) => _editor(inset, i),
+        data: DataButtons(onSave: _saveBackup, onLoad: _loadBackup, onDelete: _deleteCharacter),
       );
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
@@ -393,11 +332,10 @@ class _GameShellState extends State<GameShell> {
     setState(() {
       _head = false;
       _lifter = false;
-      _focus = _Focus.none;
       _resultId = null;
       _scene = to;
       _motion = motion;
-      _intro = null;
+      _level = null;
     });
   }
 
@@ -407,186 +345,153 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
+  /// Ends the LET'S GO!!! burst.
+  VoidCallback? _welcomeOff;
+
+  /// LET'S GO!!! (D402): the profile is saved and the first plan is built from
+  /// the class gear, whole body and the mode's size and split. HOME opens on
+  /// plan day 1.
   void _finishSetup() {
     _saveDraft();
-    final first = !_editing;
-    _editing = false;
-    if (first) {
-      // D185: no plan and no starter day; HOME shows FREE WORKOUT and MAKE A PLAN.
-      _store.setPlan(null);
-      _store.setPlanAsked();
+    if (_store.plan == null) {
+      _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
     }
+    _store.setPlanAsked();
     _go(Scene.workout);
-    if (first) {
-      celebratePr(
-        context,
-        id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
-        title: t('burst.go'),
-      );
-    }
+    _welcomeOff = celebratePr(
+      context,
+      id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
+      title: t('burst.go'),
+    );
   }
 
-  void _pickClass(String id) {
-    setState(() {
-      _classId = id;
-      // The class picks the default area, until the player picks one.
-      if (!_areaPicked) _areaId = defaultAreaFor(id).id;
-    });
-    // No freeze-frame intro card on the class carousel (D46).
-  }
+  void _pickClass(String id) => setState(() {
+        _classId = id;
+        _areaId = defaultAreaFor(id).id; // the class's home area (D400)
+      });
+  // No freeze-frame intro card on the class carousel (D46).
 
-  /// The difficulty slider on the class step (D47): no freeze-frame card.
+  /// The mode slider on the class step (D47): no freeze-frame card.
   void _pickDifficulty(String id) => setState(() => _difficultyId = id);
 
   // ---------------------------------------------------------------- workout
 
   void _addSet(String id) {
+    // LET'S GO!!! gives way to the set's own burst (D431).
+    _welcomeOff?.call();
+    _welcomeOff = null;
+    _resultId = null;
     final before = levelFor(_store.totalXp).level;
     _store.addSet(id);
     // The haptic of the set (critical: heavy, D94) is the workout's: setHaptic.
     final after = levelFor(_store.totalXp).level;
-    if (after > before) {
-      HapticFeedback.heavyImpact();
-      Sfx.play('levelup');
-      final newInk = inkAtLevel(after);
-      final inkLine = newInk == null ? null : t('level.newInk', {'ink': t('ink.$newInk')});
-      final titleLine = isTitleLevel(after) ? t('level.newTitle', {'title': levelTitle(after).toUpperCase()}) : null;
-      _showIntro((
-        title: t('level.up', {'n': after}),
-        subtitle: [titleLine, inkLine].whereType<String>().isNotEmpty
-            ? [titleLine, inkLine].whereType<String>().join('\n')
-            : levelUpLines[after % 5],
-        color: Pal.of(context).pink,
-      ), hold: inkLine == null ? null : const Duration(seconds: 4), seeInk: inkLine != null);
-    }
+    if (after > before) _levelUp(before, after);
     setState(() {});
   }
 
   void _removeSet(String id, [int? at]) => _store.removeSet(id, at);
 
-  // ------------------------------------------------------- freeze-frame card
+  // ------------------------------------------------------- the LEVEL burst
 
-  IntroSpec? _intro;
-  int _introRun = 0; // a new pick restarts the card
+  /// The level-up that shows now (D411); null: none.
+  ({int run, int level, List<String> lines, Duration delay})? _level;
+  int _levelRun = 0;
 
-  Duration _introHold = introHold;
+  /// What the levels after [before] up to [after] opened: the new title and
+  /// the new mark colour, else one level-up line.
+  void _levelUp(int before, int after) {
+    final reached = [for (var l = before + 1; l <= after; l++) l];
+    final ink = reached.map(inkAtLevel).nonNulls.lastOrNull;
+    final opened = [
+      if (reached.any(isTitleLevel)) t('level.newTitle', {'title': levelTitle(after)}),
+      if (ink != null) t('level.newInk', {'ink': t('ink.$ink')}),
+    ];
+    final area = areaById(_store.profile?.areaId);
+    _level = (
+      run: ++_levelRun,
+      level: after,
+      lines: opened.isEmpty ? [levelUpLines[after % 5]] : opened,
+      // After the set's own burst: FIRST SET!, then LEVEL (D431).
+      delay: Duration(milliseconds: burstTextMs(areaArt[area.id]!)),
+    );
+  }
 
-  /// The card has the SEE IT button (D110): it opens the AREA property.
-  bool _introSeeInk = false;
-
-  void _showIntro(IntroSpec spec, {Duration? hold, bool seeInk = false}) => setState(() {
-        _intro = spec;
-        _introSeeInk = seeInk;
-        _introHold = hold ?? (spec.subtitle.isEmpty ? introHold : const Duration(milliseconds: 2600));
-        _introRun++;
-      });
+  Widget _levelBurst() {
+    final up = _level!;
+    return LevelBurst(
+      key: ValueKey(up.run),
+      title: t('level.up', {'n': up.level}),
+      lines: up.lines,
+      delay: up.delay,
+      onShow: () {
+        HapticFeedback.heavyImpact();
+        Sfx.play('levelup');
+      },
+      onDone: () {
+        if (mounted) setState(() => _level = null);
+      },
+    );
+  }
 
   // D198: no LAST TIME recap card on start or resume.
 
-  /// FINISH (D151, D281): the shared confirm dialog first. Yes with a set:
-  /// the KEEP / SAVE AS sheet, then the session becomes a past session and
-  /// its results show, with a heavy haptic and a short shake. Yes with no
-  /// set: nothing is saved and HOME shows. No XP (D4).
+  /// FINISH (D376): SAVE, DISCARD or KEEP GOING. SAVE: the session becomes
+  /// a past one, with a heavy haptic and a short shake; HOME shows the next plan day and the bubble its result
+  /// lines (D378). No XP (D4).
   int _shakeRun = 0;
-  bool _finishing = false;
 
   Future<void> _completeQuest() async {
-    if (!mounted || _finishing) return;
-    final open = _store.openSession;
-    if (open == null) return;
-    final ok = await confirmRemove(
-      context,
-      title: t('questDone.finishTitle'),
-      detail: open.totalSets == 0 ? t('questDone.finishEmpty') : null,
-      yes: t('questDone.button'),
-      keep: t('nav.back'),
-      keyPrefix: 'finish',
-    );
-    if (!ok || !mounted) return;
-    final s = _store.openSession;
-    if (s == null) return;
-    if (s.totalSets == 0) {
-      _store.finishWorkout(); // nothing is saved (Q35)
+    if (!mounted || !_store.started) return;
+    final choice = await askFinish(context, sets: _store.openSession!.totalSets);
+    final s = _store.openSession; // the auto-save may have closed it
+    if (!mounted || choice == null || s == null) return;
+    if (choice == FinishChoice.discard) {
+      HapticFeedback.mediumImpact();
+      _store.cancelWorkout();
       return;
     }
-    _finishing = true;
-    final from = s.from;
-    await showQuestDoneSheet(context, _store);
-    _finishing = false;
     if (!_store.finishWorkout() || !mounted) return;
     HapticFeedback.heavyImpact();
     setState(() {
       _resultId = s.id;
-      _resultFrom = from;
       _shakeRun++;
     });
   }
-
-  void _introClosed() {
-    if (mounted) setState(() => _intro = null);
-  }
-
-  Widget _introCard() => IntroCard(
-        key: ValueKey(_introRun),
-        spec: _intro!,
-        hold: _introHold,
-        onDone: _introClosed,
-        actionLabel: _introSeeInk ? t('level.see') : null,
-        onAction: _introSeeInk
-            ? () {
-                setState(() => _intro = null);
-                _openLifter(prop: lifterProps.indexOf(Scene.area));
-              }
-            : null,
-      );
 
   // ------------------------------------------------------------------ build
 
   String get _info {
     final l = levelFor(_store.totalXp).level;
     return switch (_scene) {
-      Scene.migrate => t('bar.migrate'),
       Scene.create => t('bar.create'),
       Scene.classSelect => t('bar.class'),
-      Scene.area => t('bar.area'),
-      Scene.summary => t('bar.summary'),
+      Scene.area => '', // the profile's AREA, never a scene of the shell
       Scene.workout => t('bar.workout', {'sets': tn('sets', _store.openSession?.totalSets ?? 0), 'level': l}),
     };
   }
 
   /// Android back: one step back in the flow, never out of the app mid-flow.
   Scene? get _backTo => switch (_scene) {
-        Scene.migrate => null,
-        Scene.create => _editing ? Scene.workout : null,
         Scene.classSelect => Scene.create,
-        Scene.area => Scene.classSelect,
-        Scene.summary => Scene.area,
         // The workout is home (D49): back leaves the app (or closes the
         // lifter profile first, D59).
-        Scene.workout => null,
+        Scene.create || Scene.area || Scene.workout => null,
       };
 
   void _back() {
     if (_head) return setState(() => _head = false);
     final to = _backTo;
     if (to == null) return;
-    if (_scene == Scene.create) _editing = false;
     _go(to, Motion.zoomOut);
   }
 
   Widget _view(Scene s, Rect stage) => switch (s) {
-        Scene.migrate => MigrateView(
-            stage: stage,
-            oldWorkouts: _store.oldWorkoutCount,
-            onUpgrade: _upgrade,
-            onLater: () => _go(_startScene),
-          ),
         Scene.create => CreateView(
             stage: stage,
             character: _char,
             classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
-            onNext: () => _go(_editing ? Scene.summary : Scene.classSelect),
+            onNext: () => _go(Scene.classSelect),
             headOpen: _head,
             onHead: (open) => setState(() => _head = open),
           ),
@@ -594,39 +499,12 @@ class _GameShellState extends State<GameShell> {
             stage: stage,
             classId: _classId,
             difficultyId: _difficultyId,
-            editing: _editing,
             onPick: _pickClass,
             onDifficulty: _pickDifficulty,
             onBack: _back,
-            onNext: () => _go(_editing ? Scene.summary : Scene.area),
-          ),
-        Scene.area => AreaView(
-            stage: stage,
-            areaId: _areaId,
-            classId: _classId,
-            editing: _editing,
-            onPick: (id) {
-              // The lifter jumps out of the old area and lands in the new one.
-              if (id != _areaId) LifterFx.jump.value++;
-              setState(() {
-                _areaId = id;
-                _areaPicked = true;
-              });
-            },
-            onBack: _back,
-            onNext: () => _go(Scene.summary),
-          ),
-        Scene.summary => SummaryView(
-            stage: stage,
-            store: _store,
-            classId: _classId,
-            difficultyId: _difficultyId,
-            areaId: _areaId,
-            editing: _editing,
-            onEdit: (step) => _go(lifterProps[step], Motion.zoomOut),
-            onBack: _back,
             onGo: _finishSetup,
           ),
+        Scene.area => const SizedBox.shrink(),
         Scene.workout => QuestShake(
             run: _shakeRun,
             child: WorkoutView(
@@ -634,76 +512,50 @@ class _GameShellState extends State<GameShell> {
               store: _store,
               onAdd: _addSet,
               onRemove: _removeSet,
-              mini: _lifter,
               onCompleteQuest: _completeQuest,
-              onEditPlan: (day) => editPlan(context, _store, openDay: day),
-              onNewPlanDay: () => editPlan(context, _store, newDay: true),
               resultId: _resultId,
-              resultFrom: _resultFrom,
-              onBackHome: () => setState(() => _resultId = null),
-              onSeeSession: _seeSession,
+              onResultSeen: () => setState(() => _resultId = null),
             ),
           ),
       };
 
-  static bool _isSetupScene(Scene s) => s.index <= Scene.summary.index;
+  bool get _inSetup => _scene != Scene.workout;
 
-  bool get _inSetup => _isSetupScene(_scene);
-
-  /// The scene and the one character, shared by every scene; [shrink]
-  /// moves both into the minimised window (D61).
-  Widget _world(Matrix4 shrink, Rect stage, Character char, String classId, double? pixelScale) => Stack(
+  /// The scene and the one character, shared by every scene.
+  Widget _world(Rect stage, Character char, String classId, double shift) => Stack(
         children: [
           Positioned.fill(
-            child: Transform(
-              transform: shrink,
-              child: IgnorePointer(
-                ignoring: _lifter,
-                // The minimised workout is a picture: its controls are not
-                // for screen readers either (D100).
-                child: ExcludeSemantics(
-                  excluding: _lifter,
-                  child: SceneSwitcher(
-                    scene: _scene,
-                    motion: _motion,
-                    child: _view(_scene, stage),
-                  ),
-                ),
-              ),
+            child: SceneSwitcher(
+              scene: _scene,
+              motion: _motion,
+              child: _view(_scene, stage.shift(Offset(0, -shift))),
             ),
           ),
           Positioned.fill(
-            child: Transform(
-              transform: shrink,
+            // Not part of the glide: the scene under the lifter moves at once.
+            child: Transform.translate(
+              offset: Offset(0, -shift),
               child: Stack(
-                children: [
-                  AnimatedPositioned.fromRect(
-                    rect: stage,
-                    duration: const Duration(milliseconds: 560),
-                    curve: Curves.easeInOutCubic,
-                    child: IgnorePointer(
-                      // Frozen in greyscale while the intro card shows.
-                      child: Opacity(
-                        // The head editor draws its own lifter (D212).
-                        opacity: _scene == Scene.create && _head ? 0 : 1,
-                        child: ColorFiltered(
-                        colorFilter: _intro == null
-                            ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                            : freezeFilter,
-                        child: CharacterSprite(
-                          character: char,
-                          classId: classId,
-                          // In an area scene the scene has its own ground.
-                          pedestal: _scene != Scene.workout && _scene != Scene.area,
-                          pixelScale: pixelScale,
-                          // The press plays on a press card of the workout (D225).
-                          move: _scene == Scene.workout && !_lifter && _intro == null ? LifterFx.move : null,
-                        ),
-                      ),
+              children: [
+                AnimatedPositioned.fromRect(
+                  rect: stage,
+                  duration: const Duration(milliseconds: 560),
+                  curve: Curves.easeInOutCubic,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      // The head editor draws its own lifter (D212).
+                      opacity: _scene == Scene.create && _head ? 0 : 1,
+                      child: CharacterSprite(
+                        character: char,
+                        classId: classId,
+                        pedestal: _scene != Scene.workout,
+                        // The press plays on a press card of the workout (D225).
+                        move: _scene == Scene.workout && !_lifter ? LifterFx.move : null,
                       ),
                     ),
                   ),
-                ],
+                ),
+              ],
               ),
             ),
           ),
@@ -711,23 +563,21 @@ class _GameShellState extends State<GameShell> {
       );
 
   // The phone's back button goes one level up in the lifter profile (D105,
-  // [_profileBack]). On the workout and in the first setup it leaves the
-  // app (D60). The head panel of the first setup closes first (app-flow §3.1).
+  // [_profileBack]). On the workout and on CHARACTER it leaves the app (D60);
+  // on CLASS it is BACK (D400). The head panel of the first setup closes first
+  // (app-flow §3.1).
   @override
   Widget build(BuildContext context) => PopScope(
         // The head editor takes the back first, in setup too (D213).
-        canPop: !_lifter && !_head && _resultId == null,
+        canPop: !_lifter && !_head && _scene != Scene.classSelect,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          if (_resultId != null) {
-            setState(() => _resultId = null); // the results: BACK HOME
-            return;
-          }
           if (_head && !_lifter) {
             if (!HeadEditor.back()) setState(() => _head = false);
             return;
           }
-          _profileBack();
+          if (_lifter) return _profileBack();
+          _back();
         },
         child: _screen(context),
       );
@@ -747,9 +597,9 @@ class _GameShellState extends State<GameShell> {
               _TopBar(
                 info: _info,
                 // On the workout (home) the bar shows the level and XP (D49).
-                // Tap it for the lifter profile (D59).
+                // Tap it for the profile (D394).
                 level: _scene == Scene.workout
-                    ? _TopLevel(xp: _store.totalXp, onTap: _openLifter)
+                    ? _TopLevel(xp: _store.totalXp, onTap: _openProfile)
                     : null,
                 title: _scene == Scene.workout ? levelTitle(levelFor(_store.totalXp).level) : null,
               ),
@@ -757,117 +607,28 @@ class _GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  // HOME and the results have a two-row bar, the workout one row (D273, D281).
-                  final front = _store.started ? stageFrontHeight : dialogueBarHeight;
+                  const front = stageFrontHeight;
                   final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
-                  final full = Offset.zero & box.biggest;
-                  final mini = _tileRect(box.biggest, 0);
-                  // The arena (a square of the workout) lands on the mini window.
-                  final arena = workoutArena(box.biggest, inset, front);
-                  final k = mini.width / arena.width;
-                  final tiles = _focus != _Focus.none;
-                  // The lifter profile (D59): the workout and the lifter shrink
-                  // into a window at the top left; the profile shows under it.
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween(end: _lifter && _scene == Scene.workout ? 1 : 0),
-                    duration: const Duration(milliseconds: 420),
-                    curve: Curves.easeInOutCubic,
-                    builder: (context, t, _) {
-                      final s = 1 + (k - 1) * t;
-                      final shrink = Matrix4.translationValues(
-                        (mini.left - arena.left * k) * t,
-                        (mini.top - arena.top * k) * t,
-                        0,
-                      ).multiplied(Matrix4.diagonal3Values(s, s, 1));
-                      final window = Rect.lerp(full, mini, t)!;
-                      return Stack(
-                        children: [
-                          if (t > 0)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: mini.bottom + 4,
-                              bottom: 0,
-                              child: Opacity(
-                                opacity: t,
-                                child: IgnorePointer(
-                                  ignoring: !_lifter,
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
-                                    layoutBuilder: (current, previous) => Stack(
-                                      alignment: Alignment.topCenter,
-                                      children: [...previous, ?current],
-                                    ),
-                                    child: KeyedSubtree(
-                                      key: ValueKey(_focus),
-                                      child: _lifterPanel(inset),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          // The minimised workout is a card (D75): its hard
-                          // shadow, behind the window.
-                          if (t > 0)
-                            Positioned.fromRect(
-                              rect: window.inflate(2).shift(const Offset(5, 5)),
-                              child: ColoredBox(color: p.pink.withValues(alpha: t)),
-                            ),
-                          Positioned.fill(
-                            child: ClipRect(
-                              clipper: _WindowClip(window),
-                              child: _world(shrink, stage, char, classId, _scene == Scene.area ? areaLayout(box.biggest, inset).scale : null),
-                            ),
-                          ),
-                          // Beside the arena (D62): the part that gave up its
-                          // space, as a tile. Tap it to give it the space back.
-                          if (t > 0 && tiles)
-                            Positioned.fromRect(
-                              rect: _tileRect(box.biggest, 1),
-                              child: Opacity(
-                                opacity: t,
-                                child: _focus == _Focus.lifter
-                                    ? SessionTile(
-                                        store: _store,
-                                        onTap: () => setState(() => _focus = _Focus.sessions),
-                                      )
-                                    : LifterTile(store: _store, onTap: () => setState(() => _focus = _Focus.lifter)),
-                              ),
-                            ),
-                          // The free tile space right of the last session:
-                          // SAVE BACKUP and LOAD BACKUP.
-                          if (t > 0 && _focus == _Focus.lifter)
-                            Positioned.fromRect(
-                              rect: _tileRect(box.biggest, 2),
-                              child: Opacity(
-                                opacity: t,
-                                child: BackupButtons(onSave: _saveBackup, onLoad: _loadBackup),
-                              ),
-                            ),
-                          // The same free space in the past sessions: BACK,
-                          // one level up (the day, the list, the editor).
-                          if (t > 0 && _inSessions)
-                            Positioned.fromRect(
-                              rect: _tileRect(box.biggest, 2),
-                              child: Opacity(
-                                opacity: t,
-                                child: SessionsBack(
-                                  buttonKey: ValueKey(_focus == _Focus.session ? 'session-detail-back' : 'sessions-back'),
-                                  onTap: _profileBack,
-                                ),
-                              ),
-                            ),
-                          // The minimised workout window: tap it to go back.
-                          if (t > 0)
-                            Positioned.fromRect(
-                              rect: window.inflate(2),
-                              child: MiniWorkoutFrame(t: t, onTap: _lifter ? _closeLifter : null),
-                            ),
-                          // Freeze-frame intro card: level-ups, over the whole view.
-                          if (_intro != null) Positioned.fill(child: _introCard()),
-                        ],
-                      );
-                    },
+                  // The workout's scene may be shorter (D437): its lifter moves with it.
+                  final shift = _scene == Scene.workout ? workoutLift(box.biggest, workoutNeed(_store), inset, front) : 0.0;
+                  // The profile (D394) takes the whole view; the workout keeps
+                  // its state behind it (the card in front, the day).
+                  final open = _lifter && _scene == Scene.workout;
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Visibility(
+                          visible: !open,
+                          maintainState: true,
+                          child: _world(stage, char, classId, shift),
+                        ),
+                      ),
+                      if (open) Positioned.fill(child: _profile(inset)),
+                      // The LEVEL burst (D411): in the world, under the bubble and over the
+                      // card and the bar.
+                      if (_level != null && _scene == Scene.workout && !_lifter)
+                        Positioned(top: 130, left: 0, right: 0, child: _levelBurst()),
+                    ],
                   );
                 }),
               ),
@@ -931,7 +692,10 @@ class _TopBar extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const MegaText('PUMPLEX', size: 30),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: left),
+                    child: const FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
+                  ),
                   if (title != null)
                     Expanded(
                       child: LayoutBuilder(
@@ -956,10 +720,13 @@ class _TopBar extends StatelessWidget {
             SizedBox(width: gap),
             Expanded(
               child: level ??
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                  Padding(
+                    padding: const EdgeInsets.only(right: _infoMargin),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                    ),
                   ),
             ),
           ],
@@ -1025,11 +792,15 @@ class _TopBar extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       children: [...previous, if (current != null) current],
                     ),
-                    child: FittedBox(
+                    child: Padding(
                       key: ValueKey(info),
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                      // The bar has only 2 dp of its own at the right.
+                      padding: const EdgeInsets.only(right: _infoMargin),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                      ),
                     ),
                   ),
                 ),
@@ -1067,45 +838,61 @@ class _TopLevel extends StatelessWidget {
       onTap: onTap,
       // 44 dp tall when the bar gives room (centre-hole bar); 18 dp when the
       // bar's tight box says so.
-      child: SizedBox(height: 44, child: Row(
-        children: [
-          Text(t('level.short', {'n': l.level}), style: display(16, p.accentText(p.pink))),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              height: 12,
-              decoration: BoxDecoration(color: kNight, border: Border.all(color: p.ink, width: 2)),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: (l.into / l.need).clamp(0.0, 1.0),
-                child: Container(color: p.lime),
+      child: SizedBox(height: 44, child: LayoutBuilder(builder: (context, box) {
+        final level = Text(t('level.short', {'n': l.level}), style: display(16, p.accentText(p.pink)));
+        final points = Text('${l.into}/${l.need} XP', style: mono(11, p.ink));
+        final arrow = PxIcon('next', size: 12, color: p.ink);
+        final bar = Container(
+          key: const ValueKey('level-bar'),
+          height: 12,
+          decoration: BoxDecoration(color: kNight, border: Border.all(color: p.ink, width: 2)),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: (l.into / l.need).clamp(0.0, 1.0),
+            child: Container(color: p.lime),
+          ),
+        );
+        double widthOf(Text text) => (TextPainter(
+              text: TextSpan(text: text.data, style: text.style),
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
+            )..layout())
+                .width;
+        // One line: the level, the bar (at least 20 dp), the XP and the arrow.
+        if (widthOf(level) + widthOf(points) + 20 + 36 <= box.maxWidth) {
+          return Row(children: [
+            level,
+            const SizedBox(width: 8),
+            Expanded(child: bar),
+            const SizedBox(width: 8),
+            points,
+            const SizedBox(width: 4),
+            arrow,
+            const SizedBox(width: 4),
+          ]);
+        }
+        // Big text beside a camera hole: the bar goes under the texts.
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(children: [
+                  level,
+                  const SizedBox(width: 8),
+                  points,
+                  const SizedBox(width: 4),
+                  arrow,
+                ]),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text('${l.into}/${l.need} XP', style: mono(11, p.ink)),
-          const SizedBox(width: 4),
-          PxIcon('next', size: 12, color: p.ink),
-          const SizedBox(width: 4),
-        ],
-      )),
+            const SizedBox(height: 2),
+            Padding(padding: const EdgeInsets.only(right: 4), child: bar),
+          ],
+        );
+      })),
     ));
   }
 }
-
-/// Clips to the minimised workout window while it shrinks (D61).
-class _WindowClip extends CustomClipper<Rect> {
-  _WindowClip(this.rect);
-
-  final Rect rect;
-
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_WindowClip old) => old.rect != rect;
-}
-
-/// Which part of the lifter profile has the space (D62): the editor, the
-/// past-sessions list, or one day of it in full.
-enum _Focus { none, lifter, sessions, session }

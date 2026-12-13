@@ -8,7 +8,7 @@
 // and no visual map.
 //
 // CHALK opens fresh each time (D143). Only a swap (the swap icon of the EDIT
-// sheet) or the FORGE card's BACK open it with words: then the results view
+// sheet) opens it with words: then the results view
 // shows, the LOADOUT bar (the picked words, each with x to drop it) and the
 // results as loot cards, one per move. A card has the move's name, every
 // variation of the move as a chip and one button: ADD TO TODAY adds the
@@ -115,15 +115,16 @@ class _ChalkSheetState extends State<ChalkSheet> {
         final index = ChalkIndex.of(exerciseCatalog);
         final line = store.chalk;
         // The grouped rows are the screen (D171, D179). Words come only from
-        // a swap or the FORGE card's BACK: then their results show.
+        // a swap: then their results show.
         final showRows = line.isEmpty;
         final cards = store.chalkCards(line); // my gear first (D89)
-        // The FORGE card, from the picked words (CHALK closes first).
-        void forge() {
-          final pick = _ChalkScope.pickOf(context);
-          final nav = Navigator.of(context)..pop();
-          showForge(nav, store, line, onPick: pick?.add, onBackToChalk: () => showChalkSheet(nav.context, store, pick: pick, words: line),
-              onFreshChalk: () => showChalkSheet(nav.context, store, pick: pick, words: const {}));
+        // The FORGE page, from the picked words, over CHALK (D425). Back from
+        // it shows this list again. After a forge CHALK closes too (D385).
+        Future<void> forge() async {
+          final nav = Navigator.of(context);
+          final chalk = ModalRoute.of(context);
+          final forged = await showForge(nav, store, line, onPick: _ChalkScope.pickOf(context)?.add);
+          if (forged && (chalk?.isCurrent ?? false)) nav.pop();
         }
 
         final animate = !MediaQuery.disableAnimationsOf(context);
@@ -353,7 +354,7 @@ class BodyTags extends StatelessWidget {
 /// pegboard (D87). The order is fixed (D201: the class tools first, then the
 /// rest); the lit tools (D89: class gear and my gear) are only drawn lit.
 /// A long-press on a tool adds it to my gear or removes it. Public, so that
-/// the plan sheet can host it (GEAR). With [onPick] null a tap does the same
+/// BUILD A PLAN can host it (D389). With [onPick] null a tap does the same
 /// as the long-press (it lights or puts out the tool: "my gear").
 class GearRack extends StatelessWidget {
   const GearRack({super.key, required this.store, this.line = const {}, this.off = _never, this.onPick});
@@ -374,11 +375,12 @@ class GearRack extends StatelessWidget {
       children: [
         Row(
           children: [
-            Shout(t('chalk.gearRack'), size: 13, color: p.ink),
+            // Shrinks at a large text size.
+            Flexible(flex: 3, child: FittedBox(fit: BoxFit.scaleDown, child: Shout(t('chalk.gearRack'), size: 13, color: p.ink))),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(t('chalk.tapTool'),
-                  textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono(9.5, p.inkQuiet)),
+              flex: 2,
+              child: Text(t('chalk.tapTool'), textAlign: TextAlign.right, style: mono(9.5, p.inkQuiet)),
             ),
           ],
         ),
@@ -425,18 +427,18 @@ class GearRack extends StatelessWidget {
 const _rackLabelLine = 1.2;
 
 /// A tool's label in the gear rack: `chalk.rack.<id>` when the language has
-/// one (a long word on two lines: KETTLE / BELL), else the tool's own label.
+/// one (two words on two lines: CORP / LIBER), else the tool's own label.
 String chalkRackLabel(ChalkWord w) => tOr('chalk.rack.${w.id}', chalkLabel(w)).toUpperCase();
 
 /// The one font size of the gear-rack labels: 9, or smaller so that the
-/// longest word of any label fits a slot of width [w]. Long names (SMITH
-/// MACHINE, KETTLE / BELL) take two lines, not a smaller size.
+/// words of up to 8 letters fit a slot of width [w]. A one-word label that is
+/// still too wide (KETTLEBELL) shrinks alone; a word is never broken (R5-1).
 double _rackLabelSize(BuildContext context, List<ChalkWord> tools, double w) {
   const max = 9.0;
   final scaler = MediaQuery.textScalerOf(context);
   var widest = 0.0;
   for (final tool in tools) {
-    for (final word in chalkRackLabel(tool).split(RegExp(r'\s+'))) {
+    for (final word in chalkRackLabel(tool).split(RegExp(r'\s+')).where((w) => w.length <= 8)) {
       final tp = TextPainter(
         text: TextSpan(text: word, style: mono(max, kChalk)),
         textDirection: TextDirection.ltr,
@@ -451,6 +453,11 @@ double _rackLabelSize(BuildContext context, List<ChalkWord> tools, double w) {
   // A little room for rounding; floored to 0.1.
   return (max * (w - 2) / widest * 10).floorToDouble() / 10;
 }
+
+/// One word cannot wrap, so it shrinks; more words take two lines.
+Widget _rackText(String label, TextStyle style) => label.contains(RegExp(r'\s'))
+    ? Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style)
+    : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: Text(label, maxLines: 1, style: style));
 
 class _ToolSlot extends StatelessWidget {
   const _ToolSlot({
@@ -519,13 +526,7 @@ class _ToolSlot extends StatelessWidget {
                   // The slot's Semantics names the tool: the split label is
                   // for the eye only.
                   child: ExcludeSemantics(
-                    child: Text(
-                      chalkRackLabel(word),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: mono(labelSize, selected ? p.lime : kChalk).copyWith(height: _rackLabelLine),
-                    ),
+                    child: _rackText(chalkRackLabel(word), mono(labelSize, selected ? p.lime : kChalk).copyWith(height: _rackLabelLine)),
                   ),
                 ),
               ],
@@ -581,7 +582,12 @@ class ChalkFoldHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Shout(title, size: 15, color: p.ink)),
+                  // One word cannot wrap: it shrinks instead of breaking.
+                  Expanded(
+                    child: title.contains(' ')
+                        ? Shout(title, size: 15, color: p.ink)
+                        : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Shout(title, size: 15, color: p.ink)),
+                  ),
                   if (trailing != null) ...[trailing!, const SizedBox(width: 2)],
                   AnimatedRotation(
                     turns: open ? 0.25 : 0,
@@ -792,7 +798,14 @@ class _Loadout extends StatelessWidget {
 /// A scroll area that shows it scrolls: an always-visible ink scrollbar on
 /// a lime track, and a fade at the bottom edge while more content is below.
 class ChalkScroll extends StatefulWidget {
-  const ChalkScroll({super.key, required this.builder});
+  const ChalkScroll({super.key, required this.builder, this.fade = true, this.minThumb});
+
+  /// The least thumb length; a view a row high needs less than the default,
+  /// else the thumb fills its track and does not say there is more.
+  final double? minThumb;
+
+  /// The fade over the bottom edge; off where the view is only a row high.
+  final bool fade;
 
   final Widget Function(ScrollController controller) builder;
 
@@ -842,6 +855,7 @@ class _ChalkScrollState extends State<ChalkScroll> {
                 thickness: const WidgetStatePropertyAll(6),
                 radius: Radius.zero,
                 crossAxisMargin: 1,
+                minThumbLength: widget.minThumb,
               ),
               child: Scrollbar(
                 controller: _controller,
@@ -850,7 +864,7 @@ class _ChalkScrollState extends State<ChalkScroll> {
                 child: widget.builder(_controller),
               ),
             ),
-            if (_more)
+            if (_more && widget.fade)
               Positioned(
                 key: const ValueKey('chalk-fade'),
                 left: 0,
@@ -1038,11 +1052,13 @@ class _LootCardState extends State<_LootCard> {
     // open: a combination the list lacks is made up (R3).
     final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axesFor(v);
     final picked = card.variants.any((x) => store.pickedCard == x.id);
-    // For a plan day ([ChalkPick]) "in" is in that day, and no REMOVE here.
+    // For a plan day ([ChalkPick]) "in" is in that day. On HOME it is in the
+    // list an edit changes, so an exercise out of the plan can come back.
+    // CHALK only adds (D384).
     final pick = _ChalkScope.pickOf(context);
-    final inToday = pick != null ? pick.has(v.id) : store.inToday(v.id);
-    final sets = pick != null ? 0 : store.setsToday(v.id);
-    final locked = pick != null || (inToday && sets > 0);
+    final inToday = pick != null ? pick.has(v.id) : store.isAdded(v.id);
+    // A full plan day takes no more; a SWAP still puts one in another's place.
+    final full = pick == null && store.dayFull && store.swapTarget == null;
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -1086,7 +1102,13 @@ class _LootCardState extends State<_LootCard> {
               ),
             ),
           const SizedBox(height: 12),
-          if (!inToday)
+          if (!inToday && full)
+            ConstrainedBox(
+              key: ValueKey('chalk-add-${card.key}'),
+              constraints: const BoxConstraints(minHeight: kChalkTap),
+              child: Center(child: Text(t('chalk.dayFull'), key: ValueKey('chalk-result-full-${v.id}'), style: display(14, p.inkSoft))),
+            )
+          else if (!inToday)
             Semantics(
               button: true,
               child: Pressable(
@@ -1132,24 +1154,6 @@ class _LootCardState extends State<_LootCard> {
                       ],
                     ),
                   ),
-                  if (!locked)
-                    _QuietButton(
-                      key: ValueKey('chalk-result-remove-${v.id}'),
-                      onTap: () async {
-                        // Asks first, as the Today trash does.
-                        final sets = store.setsToday(v.id);
-                        final ok = await confirmRemove(
-                          context,
-                          title: t(sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
-                          detail: sets > 0 ? tn('today.removeSets', sets) : null,
-                          yes: t('today.removeYes'),
-                          keep: t('today.removeKeep'),
-                          keyPrefix: 'today-remove',
-                        );
-                        if (ok) store.removeFromToday(v.id);
-                      },
-                      child: Text(t('chalk.remove'), style: display(12, p.ink)),
-                    ),
                 ],
               ),
             ),

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Simplify map, ticket 03 "One exercise editor" (docs/tickets/simplify/03-one-exercise-editor.md).
+     Question: what should the one exercise editor look like? Same rules (owner, rounds 1-3), three layouts, ?variant=A|B|C.
+     Rules: CHALK adds and makes (FORGE is a page inside it); EDIT is the only menu for one exercise; the ladder is the plan
+     (no YOUR PLAN sheet); edits on a plan day's card change the plan day at once (no H7); one-off cards (JUST TODAY, LAST TIME)
+     never change the plan unless SAVE AS PLAN DAY; NEW WORKOUT row at the ladder end opens PLAN DAY | JUST TODAY | BACK;
+     BUILD A PLAN only with no plan; a DAY sheet (name, MOVE EARLIER / LATER, REMOVE DAY; one-off: SAVE AS PLAN DAY);
+     7-day limit; MELT deletes sets and XP. Mockup, not code. Stub data, nothing is saved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One exercise editor - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px 24px 110px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1100px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:#c9b8e8}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:18px;height:10px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) var(--xp,30%),transparent var(--xp,30%))}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+.world{position:relative;flex:none;overflow:hidden;background:#2a1148;border-bottom:4px solid var(--chalk)}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:140px;cursor:pointer;left:20px;bottom:4px}
+.obj{position:absolute;image-rendering:pixelated;left:226px;bottom:14px;width:70px}
+.sign{position:absolute;top:8px;font-family:Anton;font-size:16px;padding:2px 10px;color:var(--night);cursor:pointer}
+.exit{left:10px;background:repeating-linear-gradient(45deg,#ffd400 0 6px,var(--night) 6px 12px);border:3px solid var(--night)}
+.exit span{background:#ffd400;padding:0 4px}
+.undo{position:absolute;right:10px;bottom:8px;font-family:Anton;font-size:15px;background:var(--chalk);color:var(--night);border:3px solid var(--night);padding:2px 10px;cursor:pointer}
+.bubble{position:absolute;left:118px;right:10px;background:var(--chalk);color:var(--night);font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night)}
+.bubble:after{content:"";position:absolute;left:22px;bottom:-12px;border:8px solid transparent;border-top-color:var(--chalk);border-left-color:var(--chalk)}
+.burst{position:absolute;left:150px;top:90px;font-family:Anton;font-size:26px;color:var(--lime);text-shadow:2px 2px 0 var(--night);animation:up 1s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.mid{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:8px 10px 10px;display:flex;gap:8px}
+.btn{height:56px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:18px;color:var(--chalk);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;cursor:pointer;flex:1}
+.btn.big{flex:1.8;background:var(--lime);color:var(--night);font-size:28px}
+.btn.off{opacity:.35;pointer-events:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+/* card */
+.card{background:var(--panel);border:3px solid var(--lime);box-shadow:4px 4px 0 #000;margin:8px 10px 0;display:flex;flex-direction:column;min-height:0}
+.title{display:flex;align-items:center;gap:6px;padding:6px 8px 4px}
+.title h2{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{font-family:Anton;font-size:16px;background:var(--panel2);padding:1px 8px;color:var(--chalk)}
+.ico{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--chalk);cursor:pointer;border:2px solid #5a4385}
+.daytag{font-size:10px;background:var(--pink);color:var(--night);padding:1px 5px;font-weight:700}
+.dayline{display:flex;align-items:center;gap:6px;padding:6px 8px 0;font-family:Anton;font-size:15px;color:var(--lime)}
+.srow{display:flex;align-items:center;height:26px;margin:2px 8px;font-size:13px;font-weight:700;border:2px solid transparent}
+.srow .n{width:26px;text-align:center;font-family:Anton;font-size:15px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#8d7ab0;border:2px dashed #5a4385}
+.open{margin:2px 8px;border:3px solid var(--pink);padding:6px;display:flex;align-items:center;gap:8px}
+.dial{width:54px;height:54px;border-radius:50%;border:4px solid var(--chalk);background:repeating-conic-gradient(var(--sky) 0 4deg,var(--panel2) 4deg 30deg);position:relative}
+.dial:after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--night);border:3px solid var(--chalk)}
+.total{font-family:Anton;font-size:32px;line-height:1;color:var(--chalk);flex:1}
+.total small{display:block;font-family:Mono;font-size:10px;color:#c9b8e8}
+.reps{font-family:Anton;font-size:28px;color:var(--chalk);border:3px solid var(--chalk);padding:2px 8px;background:var(--panel2)}
+.lastline{font-size:10px;color:#c9b8e8;margin:2px 10px 4px}
+.more{margin:2px 8px 8px;font-size:12px;color:var(--violet);font-weight:700}
+/* day rows (A) */
+.rows{padding:6px 10px 0;display:flex;flex-direction:column;gap:4px}
+.drow{height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel2);border:2px solid #5a4385;font-family:Anton;font-size:16px;color:#c9b8e8;cursor:pointer}
+.drow small{font-family:Mono;font-size:10px;margin-left:auto}
+/* strip (B) */
+.strip{display:flex;gap:6px;padding:8px 10px 0;overflow:hidden}
+.chipb{flex:none;height:40px;padding:0 12px;font-family:Anton;font-size:16px;display:flex;align-items:center;border:3px solid var(--chalk);background:var(--panel2);color:var(--chalk);cursor:pointer}
+.chipb.on{background:var(--pink);color:var(--night)}
+/* empty card */
+.empty{margin:14px 10px;border:3px dashed var(--violet);padding:18px;text-align:center}
+.empty .btn{margin-top:10px}
+.modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:5}
+.modal .box{background:var(--panel);border:3px solid var(--chalk);padding:14px;width:300px;font-size:13px}
+.modal .box b{font-family:Anton;font-weight:400;font-size:22px;color:var(--lime);display:block;margin-bottom:4px}
+.modal .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.modal .btn{flex:none;height:48px}
+.side{width:420px;font-size:12px;line-height:1.5;color:#c9b8e8}
+.side h3{font-family:Anton;font-weight:400;font-size:18px;color:var(--lime);margin:10px 0 4px}
+.side button{display:block;width:100%;text-align:left;margin:4px 0;background:var(--panel2);color:var(--chalk);border:2px solid #5a4385;padding:6px 8px;font:12px Mono,monospace;cursor:pointer}
+.side button.on{border-color:var(--pink)}
+pre{background:#000;color:#9f9;padding:8px;font-size:11px;white-space:pre-wrap}
+#sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;color:#000;border-radius:999px;box-shadow:0 6px 24px #000a;display:flex;align-items:center;gap:6px;padding:6px 8px;font:600 13px system-ui;z-index:99}
+#sw button{border:0;background:#eee;border-radius:999px;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+#sw .lab{min-width:260px;text-align:center}
+/* ticket 03 additions */
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--panel);border-top:4px solid var(--chalk);z-index:4;display:flex;flex-direction:column;box-shadow:0 -8px 20px #000a}
+.sheet .sh{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.sheet .sh b{font-family:Anton;font-weight:400;font-size:22px;color:var(--lime);flex:1}
+.sheet .body{overflow:auto;padding:0 12px 8px;flex:1;min-height:0}
+.sheet .foot{padding:8px 12px 12px;display:flex;gap:8px}
+.sheet .foot .btn{height:48px}
+.shade{position:absolute;inset:0;background:#0008;z-index:3}
+.lab2{font-family:Anton;font-size:14px;color:#c9b8e8;margin:10px 0 4px}
+.gf{display:flex;gap:8px}
+.gf div{flex:1;height:44px;border:3px solid var(--chalk);background:var(--panel2);font-family:Anton;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.xrow{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:2px solid #3a2560;font-size:13px;font-weight:700}
+.xrow span{flex:1}
+.xrow .tag{font-size:10px;background:var(--violet);color:var(--night);padding:1px 5px;flex:none}
+.sbtn{height:36px;padding:0 10px;font-family:Anton;font-size:14px;border:2px solid var(--chalk);background:var(--panel2);color:var(--chalk);display:flex;align-items:center;cursor:pointer;flex:none}
+.sbtn.lime{background:var(--lime);color:var(--night)}
+.sbtn.off{opacity:.35;pointer-events:none}
+.sbtn.red{border-color:var(--pink);color:var(--pink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chips span{font-size:11px;font-weight:700;border:2px solid #5a4385;padding:3px 7px;cursor:pointer}
+.chips span.on{background:var(--sky);color:var(--night);border-color:var(--sky)}
+.vlist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.vlist .btn{flex:none;height:48px}
+.name{width:100%;height:44px;background:var(--night);border:3px solid var(--chalk);color:var(--chalk);font:700 18px Mono,monospace;padding:0 8px}
+.reveal{position:absolute;inset:0;background:#000c;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.reveal b{font-family:Anton;font-weight:400;font-size:40px;color:var(--lime)}
+.ico.sm{width:34px;height:34px;font-size:15px}
+.inl{display:flex;gap:6px;flex-wrap:wrap;padding:4px 8px 8px;border-top:2px dashed #5a4385;margin:0 8px}
+.mrow{display:flex;align-items:center;gap:8px;height:40px;margin:0 8px;border-bottom:2px solid #3a2560;font-size:13px;font-weight:700}
+.mrow span{flex:1}
+.newrow{border-style:dashed;color:var(--lime)}
+.note{font-size:11px;color:#c9b8e8;margin:4px 0}
+.cardx{overflow:auto}
+.planbox{font-size:11px;line-height:1.4}
+</style>
+</head>
+<body>
+<h1>ONE EXERCISE EDITOR - PROTOTYPE</h1>
+<p class="lead">Ticket 03. Same rules, three layouts for where the edit controls sit. Switch the layout with the pill at the bottom
+(or the arrow keys). Try: the pencils, ADD EXERCISE, SWAP, FORGE IT, the NEW WORKOUT row, LOG SET then REMOVE, FINISH.
+Pick a start case on the right. The PLAN box shows what is saved in the plan. Nothing is saved.</p>
+<div class="row">
+  <div class="phone" id="phone"></div>
+  <div class="side">
+    <h3>START CASE</h3>
+    <div id="cases"></div>
+    <h3>WHAT THE LAYOUT CHANGES</h3>
+    <p id="about"></p>
+    <h3>PLAN (saved)</h3>
+    <pre id="plan" class="planbox"></pre>
+    <h3>STATE</h3>
+    <pre id="state"></pre>
+  </div>
+</div>
+<div id="sw"><button id="prev">&larr;</button><span class="lab" id="lab"></span><button id="next">&rarr;</button></div>
+
+<script>
+// ---------- stub data ----------
+const LIB=['Bench press','Overhead press','Incline DB press','Dips','Triceps pushdown','Deadlift','Pull-up','Barbell row','Face pull','Curl','Back squat','Romanian deadlift','Leg press','Walking lunge','Calf raise','Push-up'];
+const VARS=['BARBELL','DUMBBELL','INCLINE','CLOSE GRIP'];
+const AREA='../../../assets/areas/rustbelt/';
+const BUDDY='../lifting-buddy/idle_0_rest.png';
+const mkPlan=n=>[
+ {name:'PUSH',moves:['Bench press','Overhead press','Incline DB press','Dips']},
+ {name:'PULL',moves:['Deadlift','Pull-up','Barbell row','Curl']},
+ {name:'LEGS',moves:['Back squat','Romanian deadlift','Leg press','Calf raise']},
+ {name:'ARMS',moves:['Curl','Triceps pushdown','Dips']},
+ {name:'CORE',moves:['Push-up','Walking lunge']},
+ {name:'UPPER',moves:['Bench press','Barbell row','Overhead press']},
+ {name:'LOWER',moves:['Back squat','Leg press']},
+].slice(0,n);
+const VARIANTS={
+ A:{name:'Sheets',about:'As decided. The pencil on the day line opens the DAY sheet. The pencil on the exercise opens the EDIT sheet. ADD EXERCISE and SWAP open CHALK, and FORGE IT turns CHALK into the FORGE page. 3 sheets: CHALK, EDIT, DAY.'},
+ B:{name:'Inline',about:'No EDIT or DAY sheet. A pencil opens the same controls in place, under the day line or the exercise name, and a second tap closes them. Only CHALK (with FORGE) is a sheet. Fewest sheets (1), but the card gets taller while open.'},
+ C:{name:'Day list',about:'The pencil on the day line turns the card into a list of the day\'s exercises with the day controls on top. Each row has its own pencil (EDIT sheet). Good for changing a whole day at once; the set ladder is one tap away. 2 sheets: CHALK, EDIT.'},
+};
+const CASES={
+ plan:{label:'Returning, plan with 3 days (opens on PUSH)',plan:3,gear:true},
+ full:{label:'Plan with 7 days (plan is full)',plan:7,gear:true},
+ hist:{label:'No plan, with history (opens on LAST TIME)',plan:0,gear:true,last:true},
+ none:{label:'New: no plan, no history, no gear',plan:0,gear:false},
+};
+
+// ---------- state ----------
+let V=new URLSearchParams(location.search).get('variant')||'A'; if(!VARIANTS[V]) V='A';
+let S;
+function reset(c){
+  const cs=CASES[c];
+  S={case:c,plan:mkPlan(cs.plan),gear:cs.gear,forged:['Sandbag carry'],
+     oneoff:cs.last?{name:'LAST TIME',moves:['Bench press','Dips','Curl']}:null,
+     cur:cs.plan?{kind:'plan',i:0}:(cs.last?{kind:'oneoff'}:null),
+     move:0,sets:{},session:false,choosing:false,sheet:null,modal:null,reveal:null,inline:null,list:false,xp:80,
+     bubble:'',variants:{}};
+  S.bubble=fact(); render();
+}
+const day=()=>!S.cur?null:S.cur.kind==='plan'?S.plan[S.cur.i]:S.oneoff;
+const isPlan=()=>S.cur&&S.cur.kind==='plan';
+const mv=()=>day()&&day().moves[S.move];
+const setsOf=m=>S.sets[m]||0;
+const total=()=>Object.values(S.sets).reduce((a,b)=>a+b,0);
+const full=()=>S.plan.length>=7;
+function fact(){ const d=day(); if(!d) return 'No plan yet. Add an exercise, or build a plan.';
+  if(d.name==='LAST TIME') return `Last time: ${d.moves.length} moves.`;
+  if(d.name==='TODAY') return `Today only: ${d.moves.length} moves.`;
+  return `Today: ${d.name}. ${d.moves.length} moves.`; }
+const say=t=>{S.bubble=t;};
+
+// ---------- actions ----------
+const A={
+  log(){ const m=mv(); if(!m) return; S.session=true; S.sets[m]=setsOf(m)+1; S.xp+=20; S.choosing=false; S.list=false; say(`${m}: set ${S.sets[m]}.`); },
+  next(){ if(!day()||!day().moves.length) return; S.move=(S.move+1)%day().moves.length; say(`Next: ${mv()}.`); },
+  pick(i){ if(S.session) return; S.cur={kind:'plan',i}; S.move=0; S.list=false; S.inline=null; say(fact()); },
+  pickOneoff(){ if(S.session) return; S.cur={kind:'oneoff'}; S.move=0; say(fact()); },
+  newRow(){ S.choosing=true; say('A new plan day, or just today?'); },
+  back(){ S.choosing=false; say(fact()); },
+  planDay(){ if(full()){ say('PLAN IS FULL.'); return; } S.plan.push({name:'DAY '+(S.plan.length+1),moves:[]}); S.cur={kind:'plan',i:S.plan.length-1}; S.move=0; S.choosing=false; openChalk('add'); },
+  justToday(){ S.oneoff={name:'TODAY',moves:[]}; S.cur={kind:'oneoff'}; S.move=0; S.choosing=false; openChalk('add'); },
+  addEx(){ openChalk('add'); },
+  build(){ if(!S.gear){ S.sheet={t:'gear'}; return; } doBuild(); },
+  gearOk(){ S.gear=true; S.sheet=null; doBuild(); },
+  exit(){ S.modal={t:'finish'}; },
+  save(){ const n=total(); S.session=false; S.sets={}; S.modal=null; S.move=0;
+    if(isPlan()&&S.plan.length) S.cur={kind:'plan',i:(S.cur.i+1)%S.plan.length};
+    else if(S.plan.length) S.cur={kind:'plan',i:0};
+    else if(S.oneoff){ S.oneoff={name:'LAST TIME',moves:S.oneoff.moves}; S.cur={kind:'oneoff'}; }
+    say(`Saved: ${n} sets. Next: ${day()?day().name:'-'}.`); },
+  discard(){ S.xp-=total()*20; S.sets={}; S.session=false; S.modal=null; S.move=0; say('Session thrown away. Plan edits stay.'); },
+  keep(){ S.modal=null; },
+  closeSheet(){ S.sheet=null; },
+  // EDIT (one exercise)
+  editEx(){ if(V==='B'){ S.inline=S.inline==='ex'?null:'ex'; return; } S.sheet={t:'edit',m:mv()}; },
+  editRow(j){ S.move=j; S.sheet={t:'edit',m:mv()}; },
+  variant(v){ S.variants[mv()]=v; },
+  earlier(){ shift(-1); }, later(){ shift(1); },
+  swap(){ S.sheet=null; S.inline=null; openChalk('swap'); },
+  remove(){ const m=mv(), n=setsOf(m); S.modal={t:'remove',m,n}; },
+  removeYes(){ const d=day(), m=S.modal.m; d.moves.splice(d.moves.indexOf(m),1); S.modal=null; S.sheet=null; S.inline=null;
+    if(S.move>=d.moves.length) S.move=Math.max(0,d.moves.length-1);
+    say(isPlan()?`${m} is out of ${d.name}.${setsOf(m)?' Its sets stay in this session.':''}`:`${m} is out of today.`); },
+  forgeEdit(){ S.sheet={t:'chalk',mode:'forge-edit',m:mv()}; },
+  melt(){ const m=S.sheet.m; const days=S.plan.filter(d=>d.moves.includes(m)).length; S.modal={t:'melt',m,days}; },
+  meltYes(){ const m=S.modal.m; S.plan.forEach(d=>{const k=d.moves.indexOf(m); if(k>=0) d.moves.splice(k,1);});
+    if(S.oneoff){const k=S.oneoff.moves.indexOf(m); if(k>=0) S.oneoff.moves.splice(k,1);} S.forged=S.forged.filter(x=>x!==m);
+    delete S.sets[m]; S.modal=null; S.sheet=null; S.move=0; say(`${m} melted.`); },
+  // DAY
+  editDay(){ if(V==='B'){ S.inline=S.inline==='day'?null:'day'; return; } if(V==='C'){ S.list=!S.list; return; } S.sheet={t:'day'}; },
+  dayEarlier(){ dshift(-1); }, dayLater(){ dshift(1); },
+  rename(){ const v=prompt('Day name (16 max)',day().name); if(v!==null) day().name=(v.trim()||'DAY '+(S.cur.i+1)).toUpperCase().slice(0,16); },
+  removeDay(){ S.modal={t:'rmday'}; },
+  removeDayYes(){ S.plan.splice(S.cur.i,1); S.modal=null; S.sheet=null; S.inline=null; S.list=false; S.move=0;
+    S.cur=S.plan.length?{kind:'plan',i:0}:(S.oneoff?{kind:'oneoff'}:null); say(fact()); },
+  saveAsDay(){ if(full()){ say('PLAN IS FULL.'); return; } const o=S.oneoff;
+    S.plan.push({name:'DAY '+(S.plan.length+1),moves:[...o.moves]});
+    if(!S.session){ S.cur={kind:'plan',i:S.plan.length-1}; }
+    S.sheet=null; S.inline=null; say(`Saved as ${S.plan[S.plan.length-1].name}.`); },
+  // CHALK
+  add(m){ const ch=S.sheet; if(ch.mode==='swap'){ const d=day(); d.moves[S.move]=m; S.sheet=null; say(`Swapped to ${m}.${isPlan()?' The plan day has it now.':''}`); return; }
+    if(!day()){ S.oneoff={name:'TODAY',moves:[]}; S.cur={kind:'oneoff'}; }
+    if(day().moves.length>=12) return; day().moves.push(m); },
+  chalkDone(){ S.sheet=null; say(fact()); },
+  forge(){ S.sheet.mode='forge'; S.sheet.f={move:null,tool:null}; },
+  forgeBack(){ if(S.sheet.mode==='forge-edit'){ S.sheet={t:'edit',m:S.sheet.m}; return; } S.sheet.mode='add'; },
+  fpick(k,v){ S.sheet.f[k]=v; },
+  forgeIt(){ const f=S.sheet.f; const m=(f.tool?f.tool+' ':'')+f.move.toLowerCase(); const nm=m[0].toUpperCase()+m.slice(1);
+    S.forged.push(nm); if(!day()){ S.oneoff={name:'TODAY',moves:[]}; S.cur={kind:'oneoff'}; }
+    day().moves.push(nm); S.move=day().moves.length-1; S.sheet=null; S.reveal=nm; },
+  forgeSave(){ S.sheet={t:'edit',m:S.sheet.m}; say('Saved.'); },
+  skip(){ S.reveal=null; say(`${mv()} is on the card.`); },
+};
+function shift(d){ const L=day().moves, i=S.move, j=i+d; if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; S.move=j; }
+function dshift(d){ const i=S.cur.i, j=i+d; if(j<0||j>=S.plan.length) return; [S.plan[i],S.plan[j]]=[S.plan[j],S.plan[i]]; S.cur.i=j; }
+function openChalk(mode){ S.sheet={t:'chalk',mode}; }
+function doBuild(){ S.plan=mkPlan(3); S.cur={kind:'plan',i:0}; S.move=0; say('Plan built: 3 days. Today: PUSH.'); }
+
+// ---------- views ----------
+const pen=(a,extra='')=>`<span class="ico sm" data-a="${a}" ${extra} title="PxIcon('edit')">&#9998;</span>`;
+function world(){
+  return `<div class="world" style="height:170px">
+    <img class="layer" src="${AREA}sky.png"><img class="layer" src="${AREA}background.png">
+    <img class="buddy" style="width:110px" src="${BUDDY}">
+    ${S.session?`<div class="sign exit" data-a="exit"><span>FINISH</span></div>`:''}
+    <div class="bubble" style="left:100px;top:${S.session?44:14}px">${S.bubble}</div></div>`;
+}
+function dayPen(){ const d=day(); if(!d) return ''; if(S.session&&isPlan()) return ''; return pen('editDay'); }
+function dayLine(){ const d=day();
+  return `<div class="dayline">${d.name}${isPlan()&&S.cur.i===0&&!S.session?' <span class="daytag">TODAY</span>':''}${!isPlan()?' <span class="daytag" style="background:var(--violet)">ONE-OFF</span>':''}<span style="flex:1"></span>${dayPen()}</div>`; }
+function dayControls(){
+  if(!isPlan()) return `<div class="vlist"><div class="btn big ${full()?'off':''}" data-a="saveAsDay">SAVE AS PLAN DAY</div>${full()?'<div class="note">PLAN IS FULL</div>':''}</div>`;
+  return `<div class="lab2">NAME</div><div class="xrow"><span>${day().name}</span>${pen('rename')}</div>
+   <div class="vlist"><div class="btn" data-a="dayEarlier">MOVE EARLIER</div><div class="btn" data-a="dayLater">MOVE LATER</div>
+   <div class="btn" data-a="removeDay" style="border-color:var(--pink);color:var(--pink)">REMOVE DAY</div></div>`;
+}
+function exControls(inline){
+  const m=mv(), forged=S.forged.includes(m), v=S.variants[m]||VARS[0];
+  const chips=`<div class="chips">${VARS.map(x=>`<span class="${x===v?'on':''}" data-a="variant" data-v="${x}">${x}</span>`).join('')}</div>`;
+  if(inline) return `<div class="inl" style="flex-direction:column">${chips}<div style="display:flex;gap:6px;flex-wrap:wrap">
+     <div class="sbtn" data-a="swap">SWAP</div><div class="sbtn" data-a="earlier">EARLIER</div><div class="sbtn" data-a="later">LATER</div>
+     ${forged?'<div class="sbtn" data-a="forgeEdit">FORGE</div>':''}<div class="sbtn red" data-a="remove">REMOVE</div></div></div>`;
+  return `${chips}<div class="vlist"><div class="btn" data-a="swap">SWAP EXERCISE</div>
+   <div style="display:flex;gap:8px"><div class="btn" data-a="earlier">MOVE EARLIER</div><div class="btn" data-a="later">MOVE LATER</div></div>
+   <div class="btn" data-a="remove" style="border-color:var(--pink);color:var(--pink)">REMOVE</div></div>`;
+}
+function setLadder(){ const m=mv(), n=setsOf(m); let r='';
+  for(let i=1;i<=n;i++) r+=`<div class="srow done"><span class="n">${i}</span>60 kg x 8</div>`;
+  r+=`<div class="open"><div class="dial"></div><div class="total">60<small>KG</small></div><div class="reps">8</div></div>`;
+  r+=`<div class="srow ghost"><span class="n">${n+2}</span>60 kg x 8</div>`; return r; }
+function card(){
+  const d=day();
+  if(!d) return `<div class="empty"><div style="font-family:Anton;font-size:20px;color:var(--chalk)">NO PLAN YET</div>
+     <div class="btn" data-a="addEx">ADD EXERCISE</div><div class="btn" data-a="build">BUILD A PLAN</div></div>`;
+  let h=`<div class="card cardx">${dayLine()}`;
+  if(V==='B'&&S.inline==='day') h+=`<div class="inl" style="flex-direction:column">${dayControls()}</div>`;
+  if(V==='C'&&S.list){
+    h+=`<div class="inl">${isPlan()?`<div class="sbtn" data-a="rename">RENAME</div><div class="sbtn" data-a="dayEarlier">EARLIER</div><div class="sbtn" data-a="dayLater">LATER</div><div class="sbtn red" data-a="removeDay">REMOVE DAY</div>`:`<div class="sbtn lime ${full()?'off':''}" data-a="saveAsDay">SAVE AS PLAN DAY</div>`}</div>`;
+    h+=d.moves.map((m,j)=>`<div class="mrow"><span>${j+1}. ${m}${S.forged.includes(m)?' <i style="color:var(--violet)">(forged)</i>':''}</span>${pen('editRow',`data-i="${j}"`)}</div>`).join('');
+    h+=`<div style="padding:8px"><div class="btn" data-a="addEx" style="height:44px">ADD EXERCISE</div></div></div>`; return h;
+  }
+  if(!d.moves.length) return h+`<div style="padding:10px"><div class="btn" data-a="addEx">ADD EXERCISE</div></div></div>`;
+  h+=`<div class="title"><h2>${mv().toUpperCase()}</h2><span class="count">${S.move+1} / ${d.moves.length}</span>${pen('editEx')}</div>`;
+  if(V==='B'&&S.inline==='ex') h+=exControls(true);
+  h+=setLadder();
+  h+=`<div class="more" data-a="addEx" style="cursor:pointer">+ ADD EXERCISE</div></div>`;
+  return h;
+}
+function rows(){ if(S.session) return '';
+  let r=S.plan.map((d,i)=>isPlan()&&i===S.cur.i?'':`<div class="drow" data-a="pick" data-i="${i}">${d.name}<small>${d.moves.length} moves</small></div>`).join('');
+  if(S.oneoff&&isPlan()) r+=`<div class="drow" data-a="pickOneoff">${S.oneoff.name}<small>${S.oneoff.moves.length} moves</small></div>`;
+  if(S.plan.length||S.oneoff) r+=`<div class="drow newrow" data-a="newRow">+ NEW WORKOUT</div>`;
+  return `<div class="rows">${r}</div>`; }
+function bar(){
+  if(S.choosing) return `<div class="bar"><div class="btn ${full()?'off':''}" data-a="planDay">PLAN DAY</div><div class="btn" data-a="justToday">JUST TODAY</div><div class="btn" data-a="back" style="opacity:.8">BACK</div></div>`;
+  const ok=day()&&day().moves.length&&!S.list;
+  return `<div class="bar"><div class="btn ${ok?'':'off'}" data-a="next">NEXT MOVE</div><div class="btn big ${ok?'':'off'}" data-a="log">LOG SET</div></div>`; }
+function sheet(){ const s=S.sheet; if(!s) return '';
+  let t='',b='',f=`<div class="btn" data-a="closeSheet">DONE</div>`;
+  if(s.t==='day'){ t=isPlan()?'DAY':'ONE-OFF'; b=dayControls(); }
+  if(s.t==='edit'){ const forged=S.forged.includes(s.m); t=s.m.toUpperCase(); b=exControls(false);
+    if(forged) t+=` <span class="ico sm" data-a="forgeEdit" style="display:inline-flex">&#9998;</span>`; }
+  if(s.t==='gear'){ t='YOUR GEAR'; b=`<div class="note">GearRack from CHALK. Light the tools you have.</div><div class="chips"><span class="on">BARBELL</span><span class="on">DUMBBELLS</span><span>CABLE</span><span>BENCH</span><span class="on">PULL-UP BAR</span></div>`;
+    f=`<div class="btn big" data-a="gearOk">BUILD A PLAN</div>`; }
+  if(s.t==='chalk'){
+    if(s.mode==='forge'||s.mode==='forge-edit'){ const e=s.mode==='forge-edit', fv=s.f||{move:'Carry',tool:'Sandbag'};
+      t=e?'EDIT MOVE':'FORGE';
+      b=`<div class="sbtn" data-a="forgeBack" style="width:fit-content">&larr; ${e?'BACK':'BACK TO ADD EXERCISE'}</div>
+       <div class="lab2">MOVE</div><div class="chips">${['Carry','Press','Row','Swing'].map(x=>`<span class="${fv.move===x?'on':''}" data-a="fpick" data-k="move" data-v="${x}">${x.toUpperCase()}</span>`).join('')}</div>
+       <div class="lab2">TOOL</div><div class="chips">${['Sandbag','Kettlebell','Band'].map(x=>`<span class="${fv.tool===x?'on':''}" data-a="fpick" data-k="tool" data-v="${x}">${x.toUpperCase()}</span>`).join('')}</div>
+       <div class="note">+ BODY, MUSCLE, NICKNAME and the arcade keyboard, as in FORGE today.</div>`;
+      f=e?`<div class="btn" data-a="melt" style="border-color:var(--pink);color:var(--pink)">MELT</div><div class="btn big" data-a="forgeSave">SAVE</div>`
+         :`<div class="btn big ${fv.move?'':'off'}" data-a="forgeIt">FORGE IT</div>`;
+    } else {
+      const sw=s.mode==='swap'; t=sw?'SWAP EXERCISE':'ADD EXERCISE';
+      const inDay=new Set(day()?day().moves:[]);
+      b=`${sw?`<div class="note">LOADOUT: words of ${mv()}</div>`:''}<div class="gf"><div>GEAR</div><div>FOCUS</div></div>
+        ${[...LIB,...S.forged].map(m=>`<div class="xrow"><span>${m}</span>${S.forged.includes(m)?'<span class="tag">FORGED</span>':''}${inDay.has(m)&&!sw?'<span class="note">IN '+(isPlan()?'THE DAY':'TODAY')+'</span>':`<div class="sbtn lime" data-a="add" data-m="${m}">${sw?'PICK':isPlan()?'ADD TO DAY':'ADD TO TODAY'}</div>`}</div>`).join('')}
+        <div style="margin-top:10px" class="btn" data-a="forge">FORGE IT</div>`;
+    }
+  }
+  return `<div class="shade" data-a="closeSheet"></div><div class="sheet"><div class="sh"><b>${t}</b></div><div class="body">${b}</div><div class="foot">${f}</div></div>`;
+}
+function modal(){ const m=S.modal; if(!m) return ''; let t='',d='',a='';
+  if(m.t==='finish'){ t='FINISH THE WORKOUT?'; d=`${total()} sets.`; a=`<div class="btn big" data-a="save" style="flex:none">SAVE</div><div class="btn" data-a="discard">DISCARD</div><div class="btn" data-a="keep">KEEP GOING</div>`; }
+  if(m.t==='remove'){ t='REMOVE?'; d=`${m.m}${isPlan()?' leaves '+day().name+'.':' leaves today.'}${m.n?` Its ${m.n} set${m.n>1?'s stay':' stays'} in this session.`:''}`; a=`<div class="btn big" data-a="removeYes" style="flex:none">REMOVE</div><div class="btn" data-a="keep">BACK</div>`; }
+  if(m.t==='rmday'){ t='REMOVE THIS DAY?'; d=day().name; a=`<div class="btn big" data-a="removeDayYes" style="flex:none">REMOVE</div><div class="btn" data-a="keep">BACK</div>`; }
+  if(m.t==='melt'){ t='MELT THIS MOVE?'; d=`ITS SETS GO TOO, WITH THEIR XP.${m.days?` IT LEAVES ${m.days} PLAN DAY${m.days>1?'S':''}.`:''}`; a=`<div class="btn big" data-a="meltYes" style="flex:none">MELT</div><div class="btn" data-a="keep">BACK</div>`; }
+  return `<div class="modal" style="z-index:7"><div class="box"><b>${t}</b>${d}<div class="acts">${a}</div></div></div>`; }
+function render(){
+  const ph=document.getElementById('phone');
+  ph.innerHTML=`<div class="top"><span class="logo">PUMPLEX</span><span class="lvl">LVL 16 <small>${S.xp} XP</small></span></div>
+    ${world()}<div class="mid" style="overflow:auto">${card()}${rows()}</div>${bar()}${sheet()}${modal()}
+    ${S.reveal?`<div class="reveal" data-a="skip"><div style="font-family:Anton;font-size:18px">ANVIL</div><b>NEW ITEM!</b><div>${S.reveal}</div><div class="note">TAP TO SKIP</div></div>`:''}`;
+  document.getElementById('plan').textContent=S.plan.length?S.plan.map((d,i)=>`${i+1}. ${d.name}: ${d.moves.join(', ')||'(empty)'}`).join('\n'):'(no plan)';
+  document.getElementById('state').textContent=JSON.stringify({layout:V,card:day()?`${day().name} (${isPlan()?'plan day':'one-off'})`:null,
+    oneoff:S.oneoff?S.oneoff.moves:null,session:S.session?'open':'none',sets:S.sets,sheet:S.sheet?(S.sheet.t==='chalk'?'CHALK/'+S.sheet.mode:S.sheet.t):null,forged:S.forged},null,1);
+  document.getElementById('lab').textContent=`${V} (${VARIANTS[V].name})`;
+  document.getElementById('about').textContent=VARIANTS[V].about;
+  document.getElementById('cases').innerHTML=Object.entries(CASES).map(([k,c])=>`<button data-case="${k}" class="${k===S.case?'on':''}">${c.label}</button>`).join('');
+}
+document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-case]'); if(c){ reset(c.dataset.case); return; }
+  const t=e.target.closest('[data-a]'); if(!t||!document.getElementById('phone').contains(t)) return;
+  const a=t.dataset.a, ds=t.dataset;
+  if(a==='pick') A.pick(+ds.i); else if(a==='add') A.add(ds.m); else if(a==='variant') A.variant(ds.v);
+  else if(a==='fpick') A.fpick(ds.k,ds.v); else if(a==='editRow') A.editRow(+ds.i); else A[a]();
+  render();
+});
+function go(d){ const k=Object.keys(VARIANTS); V=k[(k.indexOf(V)+d+k.length)%k.length]; S.inline=null; S.list=false; S.sheet=null;
+  const u=new URL(location); u.searchParams.set('variant',V); history.replaceState(null,'',u); render(); }
+document.getElementById('prev').onclick=()=>go(-1);
+document.getElementById('next').onclick=()=>go(1);
+document.addEventListener('keydown',e=>{ if(e.target.closest('input,textarea'))return; if(e.key==='ArrowLeft') go(-1); if(e.key==='ArrowRight') go(1); });
+reset('plan');
+</script>
+</body>
+</html>

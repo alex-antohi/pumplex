@@ -214,21 +214,25 @@ void main() {
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.text('19 NOV'), findsNothing);
     await tapHistory(t);
-    expect(bubble(t), 'Last time: 102×4, 72×12.');
+    expect(bubble(t), 'Last time: 102 kg × 4; 72 kg × 12.');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
     expect(find.textContaining('/ 2'), findsNothing);
     expect(
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
-    final box = t.getRect(find.byKey(const ValueKey('mod-area')));
+    // Before the first set the other days are under the card; they go with it
+    // (D375), and the card takes their room.
+    expect(find.byKey(const ValueKey('day-row-last')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
-    expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(store.setsToday(id), 1);
+    expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
+    final box = t.getRect(find.byKey(const ValueKey('mod-area')));
     expect(find.byKey(const ValueKey('undo-plate')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 2);
+    expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
     // UNDO in the dialogue bar takes the newest set back (D230).
     await t.tap(find.byKey(const ValueKey('undo-plate')));
@@ -273,7 +277,7 @@ void main() {
       await openPhone(t, store, scale);
       expect(find.byKey(const ValueKey('last-best')), findsNothing);
       await tapHistory(t);
-      expect(bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5, 65×4.');
+      expect(bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5; 65 kg × 4.');
       await tapHistory(t);
       expect(bubble(t), 'Your best: 65 kilos for 4 reps.');
       await t.tap(find.byKey(const ValueKey('dialogue-done')));
@@ -299,7 +303,7 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     await tapHistory(t);
-    expect(bubble(t), 'No history for this move yet.');
+    expect(bubble(t), 'No history for this exercise yet.');
     expect(t.takeException(), isNull);
     // A workout finished earlier today: 50 kg x 5.
     store.addSet(id);
@@ -320,7 +324,7 @@ void main() {
     await tapHistory(t);
     expect(bubble(t), 'Your best: 60 kilos for 3 reps.');
     await tapHistory(t);
-    expect(bubble(t), 'Last time: 60×3.');
+    expect(bubble(t), 'Last time: 60 kg × 3.');
     expect(find.textContaining('50×5'), findsNothing); // the newest session only
     expect(t.takeException(), isNull);
   });
@@ -344,7 +348,7 @@ void main() {
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     await tapHistory(t);
     expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
-    expect(bubble(t), contains('102,5×12'));
+    expect(bubble(t), contains('102,5 kg × 12'));
     await tapHistory(t);
     expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
     expect(t.takeException(), isNull);

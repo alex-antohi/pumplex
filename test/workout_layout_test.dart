@@ -9,7 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -20,6 +22,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
+import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
 
@@ -166,8 +169,8 @@ void main() {
       }
       expect(badge, findsOneWidget);
       final view = _view(t);
-      final (scene0, scale) = workoutLayout(view.size, 146 / 2.75);
-      final scene = scene0.shift(view.topLeft);
+      final (_, scale) = workoutLayout(view.size, 146 / 2.75);
+      final scene = sceneShown(view.size, store, 146 / 2.75).shift(view.topLeft);
       final r = t.getRect(badge);
       // Fully in the screen and above the exercise part.
       expect(r.left, greaterThanOrEqualTo(view.left));
@@ -211,7 +214,7 @@ void main() {
       final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
       final edit = t.getRect(find.byKey(const ValueKey('today-edit')));
       // Between the scene and the stage front, which is at the bottom of the view (D238).
-      expect(part.top, moreOrLessEquals(scene.bottom + view.top));
+      expect(part.top, moreOrLessEquals(sceneShown(view.size, store, inset).bottom + view.top));
       expect(part.bottom, moreOrLessEquals(front.top));
       expect(front.bottom, moreOrLessEquals(view.bottom - inset));
       // No dots (D277): the set ladder reaches down to the stage front.
@@ -390,16 +393,16 @@ void main() {
         final g = _cards(store).firstWhere((g) => store.isLoadedMove(store.variantFor(g).id) == weighted);
         final id = store.variantFor(g).id;
         if (withLast) {
-          prefs0['sessions_v3'] = jsonEncode({
+          prefs0['sessions_v4'] = v4(jsonEncode({
             '2026-11-18': {
-              'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
               'exercises': [
                 {'exerciseId': id, 'sets': 5, 'log': [for (var i = 0; i < 5; i++) {'kg': 62.5, 'reps': 6}]},
               ],
             },
-          });
+          }));
           SharedPreferences.setMockInitialValues(prefs0);
           store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+          expect(store.history, isNotEmpty);
         }
         addCard(store, id);
         store.selectExercise(id);
@@ -414,8 +417,11 @@ void main() {
         // card starts under the 63 dp top bar, the 48 dp sign strip, the 300 dp
         // scene and the 54 dp the one-row bar gave to the world (D276), and
         // ends at the 63 dp stage front with the bar at the bottom of the view
-        // (D163, D164, D238).
-        expect(rect('exercise-part').top, moreOrLessEquals(465, epsilon: 4));
+        // (D163, D164, D238). The scene gets shorter when the cards of the
+        // day need the room (D437).
+        final view = t.getRect(find.byType(WorkoutView));
+        final inset = MediaQuery.paddingOf(t.element(find.byKey(const ValueKey('exercise-part')))).bottom;
+        expect(rect('exercise-part').top, moreOrLessEquals(sceneShown(view.size, store, inset).bottom + view.top, epsilon: 4));
         expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-next').top));
         expect(t.takeException(), isNull);
       });
@@ -553,7 +559,9 @@ void _phone360(WidgetTester t) {
 
 /// Opens a weighted card with [days] past days on the 360 phone; [otherSets]
 /// puts the past days on another variation of the move, with that many sets.
-/// Returns the body height and the gap between the card and the stage front.
+/// Checks that the open row's controls show on the card before the first set,
+/// then logs it. Returns the body height in the workout and the gap between the
+/// card and the stage front, before and after the set.
 Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets}) async {
   _phone360(t);
   final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
@@ -563,44 +571,60 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   final id = store.variantFor(g).id;
   final past = otherSets == null ? id : g.variants.firstWhere((v) => v.id != id).id;
   final n = otherSets ?? 3;
-  prefs0['sessions_v3'] = jsonEncode({
+  prefs0['sessions_v4'] = v4(jsonEncode({
     for (var i = 0; i < days; i++)
       '2026-11-${18 - i}': {
-        'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
         'exercises': [
           {'exerciseId': past, 'sets': n, 'log': [for (var k = 0; k < n; k++) {'kg': 102 - k, 'reps': 4 + k}]},
         ],
       },
-  });
+  }));
   SharedPreferences.setMockInitialValues(prefs0);
   store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+  expect(store.history.length, days);
   addCard(store, id);
   store.selectExercise(id);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   final part = find.byKey(const ValueKey('exercise-part'));
-  final box = t.getRect(find.ancestor(of: part, matching: find.byType(LayoutBuilder)).first);
-  final inset = MediaQuery.paddingOf(t.element(part)).bottom;
-  final front = workoutFrame(box.size, inset).front;
+  double band() {
+    final box = t.getRect(find.byType(WorkoutView));
+    final inset = MediaQuery.paddingOf(t.element(part)).bottom;
+    return box.top + workoutFrame(box.size, inset).front.top - t.getRect(part).bottom;
+  }
+
+  // Before the first set the days are under the card (D375): it is lower, but
+  // the whole open row is on it.
+  final ladder = t.getRect(find.byKey(const ValueKey('mod-area')));
+  expect(ladder.height, greaterThanOrEqualTo(openRowHeight));
+  expect(t.getRect(find.byKey(const ValueKey('set-history'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
+  expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('exercise-card'))).bottom + 0.01));
+  final before = band();
   expect(t.takeException(), isNull);
-  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, box.top + front.top - t.getRect(part).bottom);
+  await t.tap(find.byKey(const ValueKey('dialogue-done')));
+  await _frames(t, 100);
+  expect(find.byKey(const ValueKey('day-row-new')), findsNothing);
+  expect(t.takeException(), isNull);
+  expect(band(), before);
+  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, before);
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no gap to the stage front, no history box (D239), one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no gap to the stage front, no history box (D239), one body height for 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
-    expect(h1, h0);
-    expect(h5, h0, reason: 'one body height whatever the number of days');
+    // With no past day there are no day rows, so the scene stays taller (D437).
+    expect(h0, lessThanOrEqualTo(h1));
+    expect(h5, h1, reason: 'one body height whatever the number of days');
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
     // The past days show in the coach bubble through HISTORY, the newest first.
     await t.tap(find.byKey(const ValueKey('set-history')));
     await _frames(t, 6);
-    expect(find.textContaining('102×4'), findsOneWidget);
+    expect(find.textContaining('102 kg × 4'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

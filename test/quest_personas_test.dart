@@ -78,10 +78,10 @@ void main() {
       expect(s.totalXp, greaterThanOrEqualTo(lastXp), reason: 'day $d');
       lastXp = s.totalXp;
       if (!trained.contains(d)) continue;
-      expect(s.todayIds, isEmpty);
-      s.acceptQuest(want);
+      expect(s.started, isFalse);
+      expect(s.cardKey, want, reason: "HOME opens on today's day");
+      s.openCard(want);
       expect(s.todayIds.length, daySize(0));
-      expect(s.questToday!.id, want);
       var n = 2;
       for (final id in s.todayIds.toList()) {
         for (var i = 0; i < n; i++) {
@@ -89,6 +89,7 @@ void main() {
         }
         n = n == 2 ? 3 : 2;
       }
+      expect(s.questToday!.id, want);
       final xp = s.totalXp;
       expect(xp, greaterThan(lastXp));
       s.finishWorkout();
@@ -127,7 +128,7 @@ void main() {
       s = sim.day(d);
       if (d == 9) {
         final before = s.nextPlanDay!.id;
-        s.acceptSideQuest();
+        openSideQuest(s);
         expect(s.todayIds, isNotEmpty);
         sim.sets(s.todayIds, 2);
         expect(s.questToday, isNull);
@@ -138,20 +139,17 @@ void main() {
       }
       final want = 'd${k % 4 + 1}';
       expect(s.nextPlanDay!.id, want, reason: 'day $d');
-      s.acceptQuest(want);
-      expect(s.todayIds, s.questTemplate(s.questToday!));
+      s.openCard(want);
+      expect(s.todayIds, s.questTemplate(s.plan!.dayById(want)!));
       if (d == 16) {
         expect(want, 'd1');
         final out = s.todayIds[1];
         s.removeFromToday(out);
         final inn = s.sideQuest.firstWhere((x) => !s.todayIds.contains(x) && x != out, orElse: () => '');
         expect(inn, isNotEmpty);
-        addCard(s, inn);
-        expect(s.todayDiffersFromQuest, isTrue);
+        s.addToToday(inn);
         sim.sets(s.todayIds, 2);
         kept = s.todayIds;
-        s.keepTodayInQuest();
-        expect(s.todayDiffersFromQuest, isFalse);
         expect(s.questToday!.exercises, kept);
         s.finishWorkout();
       } else {
@@ -164,11 +162,11 @@ void main() {
     // 11 trained days: d1..d4, d1..d3 (4 days), d4, d1 (kept), d2, d3 -> d4 next, then d1.
     s = sim.day(22);
     expect(s.nextPlanDay!.id, 'd4');
-    s.acceptQuest('d4');
+    s.openCard('d4');
     sim.sets(s.todayIds, 1);
     s = sim.day(23);
     expect(s.nextPlanDay!.id, 'd1');
-    s.acceptQuest('d1');
+    s.openCard('d1');
     expect(s.todayIds, kept, reason: 'KEEP changed the next time d1 comes');
     expect(s.plan!.days.first.exercises, isNot(parsed.first.ids));
     sim.sets(s.todayIds, 1);
@@ -192,32 +190,33 @@ void main() {
     s = sim.day(1);
     expect(s.questOptions, isEmpty);
     expect(s.lastDayQuest, isNull);
-    s.acceptSideQuest();
+    openSideQuest(s);
     expect(s.todayIds.length, daySize(2));
     sim.sets(s.todayIds, 2);
     s = sim.day(3);
-    expect(s.todayIds, isEmpty);
+    expect(s.started, isFalse);
+    expect(s.cardKey, LogStore.lastKey); // no plan: HOME opens on LAST TIME
     final last = s.lastDayQuest;
     expect(last, isNotNull);
-    s.startLast();
+    s.openCard(LogStore.lastKey);
     expect(s.todayIds.length, last!.moves.length);
-    expect(s.openSession!.from?.kind, 'last');
     // Save as a day: creates a plan.
     sim.sets(s.todayIds, 1);
+    expect(s.openSession!.from?.kind, 'last');
     final d = s.saveTodayAsDay('full');
     expect(d, isNotNull);
     expect(s.plan!.days.length, 1);
     expect(s.questToday!.id, d!.id);
-    expect(s.todayDiffersFromQuest, isFalse);
     s = sim.day(5);
-    expect(s.todayIds, isEmpty);
+    expect(s.started, isFalse);
+    expect(s.cardKey, d.id);
     expect(s.nextPlanDay!.id, d.id);
     expect(s.questOptions.first.id, d.id);
-    s.acceptQuest(s.nextPlanDay!.id);
+    s.openCard(s.nextPlanDay!.id);
     expect(s.todayIds, s.plan!.days.first.exercises);
     // 8 saves on one day (max 7 days).
     s = sim.day(7);
-    s.acceptSideQuest();
+    openSideQuest(s);
     var ok = 0;
     for (var i = 0; i < 8; i++) {
       if (s.saveTodayAsDay('full') != null) ok++;
@@ -243,12 +242,11 @@ void main() {
       expect(s.nextPlanDay, isNull);
       expect(s.questOptions, isEmpty);
       expect(s.questToday, isNull);
-      expect(s.todayDiffersFromQuest, isFalse);
       expect(s.lastDayQuest, isNotNull);
-      expect(s.todayIds, isEmpty);
-      s.startLast();
+      expect(s.started, isFalse);
+      expect(s.cardKey, LogStore.lastKey);
+      s.openCard(LogStore.lastKey);
       expect(s.todayIds, isNotEmpty);
-      s.keepTodayInQuest();
       expect(() => s.backupJson(), returnsNormally);
     });
 
@@ -264,7 +262,7 @@ void main() {
       var s = sim.s;
       s.setPlan(Plan(starterCycle('scrapper', 2)));
       s = sim.day(3, hour: 23, min: 59);
-      s.acceptQuest('d1');
+      s.openCard('d1');
       sim.sets(s.todayIds, 2);
       final xp = s.totalXp;
       // A restart after midnight: the same workout, with its sets.
@@ -278,7 +276,7 @@ void main() {
       s.finishWorkout();
       expect(s.history.first.date, '2026-11-03');
       expect(s.nextPlanDay!.id, 'd2');
-      s.acceptQuest('d2');
+      s.openCard('d2');
       expect(s.todayIds, isNotEmpty);
       // Clock passes midnight while the store stays open (no restart).
       sim.now = DateTime(2026, 11, 4, 23, 59);
@@ -290,7 +288,7 @@ void main() {
       expect(s.nextPlanDay!.id, 'd1');
     });
 
-    test('plan days with only fake ids or no moves are empty: never offered, no-plan offers stay', () async {
+    test('plan days with only fake ids or no moves are empty: offered as empty days, no starter moves (D147, D426)', () async {
       final sim = await Sim.create('paladin', 'sweat');
       var s = sim.s;
       s.setPlan(Plan(const [
@@ -301,9 +299,10 @@ void main() {
       for (final d in s.plan!.days) {
         expect(s.questTemplate(d), isEmpty);
       }
-      expect(s.nextPlanDay, isNull);
-      expect(s.questOptions, isEmpty);
-      // No starter moves (D147): HOME shows the no-plan cards.
+      expect(s.nextPlanDay?.id, 'd1');
+      expect([for (final d in s.questOptions) d.id], ['d1', 'd2']);
+      // No starter moves (D147): HOME opens on the empty day.
+      expect(s.cardKey, 'd1');
       expect(s.started, isFalse);
       expect(s.todayIds, isEmpty);
       expect(s.questToday, isNull);
@@ -314,21 +313,19 @@ void main() {
       var s = sim.s;
       s.setPlan(Plan(starterCycle('paladin', 3)));
       s = sim.day(2);
-      s.acceptQuest('d1');
+      s.openCard('d1');
       sim.sets(s.todayIds, 2);
       s.setPlan(null);
       expect(s.plan, isNull);
       expect(s.questToday, isNull);
       expect(s.nextPlanDay, isNull);
       expect(s.questOptions, isEmpty);
-      expect(s.todayDiffersFromQuest, isFalse);
       expect(s.todayIds, isNotEmpty);
-      s.keepTodayInQuest();
       s = sim.day(3);
       expect(s.plan, isNull);
       expect(s.lastDayQuest, isNotNull);
       expect(s.lastDayQuest!.label, isNotEmpty);
-      s.acceptSideQuest();
+      openSideQuest(s);
       sim.sets(s.todayIds, 1);
       expect(s.saveTodayAsDay('push'), isNotNull);
       // Old quest days point to d1, now reused by the new plan: the pointer must not crash.

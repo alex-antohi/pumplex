@@ -20,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/content.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
@@ -189,20 +190,12 @@ Future<void> _withConfig(WidgetTester t, String name, Map<String, String> langFi
   }
 }
 
-/// Group 1: the first setup, from the old-save screen to the first workout.
+/// Group 1: the first setup to the first workout.
 Future<void> _setup(WidgetTester t) async {
-  // Old data on the phone: the upgrade screen comes first; NOT NOW goes on.
-  final store = await _store({
-    'sessions_v2': jsonEncode([
-      {'day': 1, 'date': '2026-11-02', 'rested': false, 'startMs': 0, 'endMs': 3000000},
-    ]),
-  });
+  final store = await _store({});
   await _pumpApp(t, store);
-  await shot(t, 'migrate');
-  await _tap(t, _text('migrate.later'), 30);
   await shot(t, 'create');
   await t.drag(_k('slider-MUSCLE'), const Offset(400, 0));
-  await t.drag(_k('slider-WEIGHT'), const Offset(-400, 0));
   await _tap(t, _k('sex-female'), 10);
   await shot(t, 'create-edited');
   await _tap(t, _k('creator-head'), 30);
@@ -214,7 +207,11 @@ Future<void> _setup(WidgetTester t) async {
     await _frames(t, 10);
   }
   await shot(t, 'head-edited');
-  await _tap(t, _text('nav.done'), 30);
+  // Back: from the part to the whole lifter, then out (D213).
+  for (var i = 0; i < 2; i++) {
+    await t.binding.handlePopRoute();
+    await _frames(t, 30);
+  }
   await _tap(t, _text('nav.nextClass'), 30);
   for (final c in gameClasses) {
     await _tap(t, _k('class-dot-${c.id}'), 12);
@@ -228,14 +225,6 @@ Future<void> _setup(WidgetTester t) async {
   }
   t.widget<Slider>(_k('slider-DIFFICULTY')).onChanged!(2);
   await _frames(t, 6);
-  await _tap(t, _text('nav.nextArea'), 30);
-  for (final a in areas) {
-    await _tap(t, _k('area-dot-${a.id}'), 12);
-    await shot(t, 'area-${a.id}');
-  }
-  await _tap(t, _k('area-dot-gainsgard'), 12);
-  await _tap(t, _text('nav.nextReady'), 30);
-  await shot(t, 'summary');
   await _tap(t, _text('nav.go'), 10);
   await shot(t, 'go-burst');
   await _frames(t, 60);
@@ -261,31 +250,19 @@ Future<void> _app(WidgetTester t) async {
       };
   final store = await _store({
     'profile_v1': jsonEncode(_profile.toJson()),
-    'sessions_v3': jsonEncode({
+    'sessions_v4': v4(jsonEncode({
       _pastDay: {
-        'classId': 'paladin',
-        'difficultyId': 'sweat',
-        'areaId': 'gainsgard',
-        'legacy': false,
         'exercises': [
           ex(_squat, [[60, 8], [62.5, 6], [62.5, 6]]),
           ex(_bench, [[40, 10], [42.5, 8]]),
           {'exerciseId': 'Pushups', 'sets': 3},
         ],
       },
-    }),
+    })),
   });
-  for (final id in [...store.todayIds]) {
-    store.removeFromToday(id);
-  }
   await _pumpApp(t, store);
-  // The recap of the last day shows on the first start (D97).
-  if (_k('intro-card').evaluate().isNotEmpty) {
-    await shot(t, 'recap');
-    await _tap(t, _k('intro-card'), 30);
-  }
   await _frames(t, 40);
-  await shot(t, 'workout-empty');
+  await shot(t, 'home-lasttime');
 
   addCard(store, _squat);
   store.selectExercise(_squat);
@@ -315,18 +292,15 @@ Future<void> _app(WidgetTester t) async {
   }
 
   // The lifter profile.
-  await _tap(t, _k('workout-character'), 30);
-  for (var i = 0; i < 3; i++) {
+  await _tap(t, _k('top-level'), 30); // the level bar opens the profile (D279)
+  for (var i = 0; i < 4; i++) {
     await _tap(t, _k('editor-tab-$i'), 20);
     await shot(t, 'lifter-tab$i');
   }
-  await _tap(t, _k('tile-session'), 30);
-  await shot(t, 'days');
   await _tap(t, _k('session-row-$_pastDay'), 30);
   await shot(t, 'day-$_pastDay');
-  await _tap(t, _k('session-detail-back'), 20);
-  await _tap(t, _k('sessions-back'), 20);
-  await _tap(t, _k('mini-workout'), 30);
+  await _tap(t, _k('profile-back'), 20);
+  await _tap(t, _k('profile-back'), 30);
 
   // CHALK: the rows, then results (words set as a swap does).
   Future<void> words(List<String> keys) async {
@@ -368,20 +342,16 @@ Future<LogStore> _questStore({bool plan = false, bool seedPast = true}) async {
   final store = await _store({
     'profile_v1': jsonEncode(_profile.toJson()),
     if (seedPast)
-      'sessions_v3': jsonEncode({
+      'sessions_v4': v4(jsonEncode({
         _pastDay: {
-          'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
           'exercises': [
             {'exerciseId': _squat, 'sets': 1, 'log': [{'kg': 60.0, 'reps': 8}]},
             {'exerciseId': _bench, 'sets': 1, 'log': [{'kg': 40.0, 'reps': 8}]},
           ],
         },
-      }),
+      })),
   });
   if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd2', kind: 'pull', exercises: buildDay('pull', difficulty: store.difficulty, fits: store.fitsMyGear)), PlanDay(id: 'd3', kind: 'legs', exercises: buildDay('legs', difficulty: store.difficulty, fits: store.fitsMyGear))]));
-  for (final id in [...store.todayIds]) {
-    store.removeFromToday(id);
-  }
   return store;
 }
 
@@ -391,41 +361,39 @@ Future<void> _intro(WidgetTester t) async {
 }
 
 Future<void> _quest(WidgetTester t) async {
-  // Setup summary.
-  final s0 = await _store({});
-  await _pumpApp(t, s0);
-  await _tap(t, _text('nav.nextClass'), 30);
-  await _tap(t, _text('nav.nextArea'), 30);
-  await _tap(t, _text('nav.nextReady'), 30);
-  await shot(t, 'summary');
-
-  // HOME with a plan: the day ladder, then each row opened.
+  // HOME with a plan: the day ladder, each row opened, then + NEW WORKOUT.
   final withPlan = await _questStore(plan: true);
   await _pumpApp(t, withPlan);
   await _intro(t);
   await shot(t, 'quest-nextup');
-  for (final day in ['d2', 'd3', 'free']) {
+  for (final day in ['d2', 'd3', 'last']) {
     await _tap(t, _k('day-row-$day'), 25);
     await shot(t, 'quest-day-$day');
   }
+  await _tap(t, _k('day-row-new'), 25);
+  await shot(t, 'quest-new-workout');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: NO PLAN, then LAST TIME ... AGAIN? with MAKE A PLAN.
+  // No plan: LAST TIME with a past day, else the empty card with BUILD A PLAN.
   final noPlan = await _questStore();
   await _pumpApp(t, noPlan);
   await _intro(t);
-  await shot(t, 'quest-noplan');
-  await _tap(t, _k('day-row-last'), 25);
   await shot(t, 'quest-lasttime');
+  await t.pumpWidget(const SizedBox());
+  final empty = await _questStore(seedPast: false);
+  await _pumpApp(t, empty);
+  await _intro(t);
+  await shot(t, 'quest-noplan');
   await t.pumpWidget(const SizedBox());
 
   // Accept a quest, complete.
   final q = await _questStore(plan: true);
   await _pumpApp(t, q);
   await _intro(t);
-  await _tap(t, _k('dialogue-start'), 40);
+  await shot(t, 'today-draft');
+  await _tap(t, _k('dialogue-done'), 40);
   await _frames(t, 60);
-  await shot(t, 'today-accepted-0sets');
+  await shot(t, 'today-first-set');
   logSet(q, q.todayIds.first);
   await _frames(t, 30);
   await shot(t, 'complete-quiet');
@@ -436,10 +404,8 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'complete-loud');
   await _tap(t, _k('complete-quest'), 8);
   await shot(t, 'finish-confirm');
-  await _tap(t, _k('finish-confirm'), 30);
-  await shot(t, 'results');
-  await _tap(t, _k('dialogue-back-home'), 30);
-  await shot(t, 'after-results');
+  await _tap(t, _k('finish-save'), 30);
+  await shot(t, 'result-lines');
   addCard(q, _squat);
   logSet(q, _squat);
   await _frames(t, 30);

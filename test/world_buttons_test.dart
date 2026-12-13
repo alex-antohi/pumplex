@@ -20,6 +20,7 @@ import 'package:gym_app/views/area_signs.dart';
 import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
+import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
 
 Profile _profile(String areaId) => Profile(
@@ -137,22 +138,19 @@ void main() {
   group('sign looks (D163)', () {
     for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite', 'no-such-area']) {
       test('$id: the sign texts are readable (4.5:1 or more)', () {
-        for (final exit in [true, false]) {
-          final ink = signInk(id, exit: exit);
-          expect(contrastRatio(ink.fg, ink.bg), greaterThanOrEqualTo(4.5), reason: exit ? 'EXIT' : 'FINISH');
-        }
+        final ink = signInk(id);
+        expect(contrastRatio(ink.fg, ink.bg), greaterThanOrEqualTo(4.5));
       });
     }
 
     test('an unknown area gets the arcade look', () {
-      expect(signInk('no-such-area', exit: true), signInk('arcade', exit: true));
-      expect(signInk('no-such-area', exit: false), signInk('arcade', exit: false));
+      expect(signInk('no-such-area'), signInk('arcade'));
     });
 
-    test('both languages have the EXIT word and the EDIT label', () {
+    test('both languages have the EDIT label; the EXIT word is gone (D376)', () {
       for (final lang in I18n.languages) {
         final m = jsonDecode(langFiles[lang]!) as Map;
-        expect(m['workout.exit'], lang == 'en' ? 'EXIT' : 'IEȘIRE');
+        expect(m.containsKey('workout.exit'), isFalse);
         expect(m['today.edit'], isNotEmpty);
         for (final k in ['workout.editShort', 'workout.favAdd', 'workout.favRemove', 'workout.hard']) {
           expect(m.containsKey(k), isFalse, reason: k); // the star, HARD and EDIT-word texts are gone
@@ -189,24 +187,20 @@ void main() {
 
   for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite']) {
     for (final scale in [1.0, 1.6]) {
-      testWidgets('$id at 360 x 780, text scale $scale: EXIT and FINISH in the strip, the coach bubble under it; the card, then the bar at the bottom (D238); no overflow', (t) async {
+      testWidgets('$id at 360 x 780, text scale $scale: FINISH in the strip, the coach bubble under it; the card, then the bar at the bottom (D238); no overflow', (t) async {
         final store = await open(t, areaId: id, sets: 2, scale: scale);
         final view = t.getRect(find.byType(WorkoutView));
         final f = workoutFrame(view.size);
         expect(f.signsOnScene, isFalse);
         final strip = f.strip.shift(view.topLeft), front = f.front.shift(view.topLeft);
-        expect(find.byType(ExitSign), findsOneWidget);
         expect(find.byType(FinishSign), findsOneWidget);
-        final exit = rect(t, 'cancel-workout'), finish = rect(t, 'complete-quest'), bubble = rect(t, 'coach-bubble');
-        expect(exit.size, exitSignSize);
-        expect(exit.left, view.left + 8);
+        expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
+        final finish = rect(t, 'complete-quest'), bubble = rect(t, 'coach-bubble');
         expect(finish.width, 120);
         expect(finish.height, lessThanOrEqualTo(44));
         expect(finish.right, view.right - 8);
-        for (final r in [exit, finish]) {
-          expect(r.top, greaterThanOrEqualTo(strip.top));
-          expect(r.bottom, lessThanOrEqualTo(strip.bottom));
-        }
+        expect(finish.top, greaterThanOrEqualTo(strip.top));
+        expect(finish.bottom, lessThanOrEqualTo(strip.bottom));
         // The coach bubble (D231): under the signs, inside the world, over the stage front.
         expect(bubble.top, greaterThan(strip.bottom));
         expect(bubble.left, greaterThanOrEqualTo(view.left + 8));
@@ -231,10 +225,10 @@ void main() {
         expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
         expect(edit.right, lessThanOrEqualTo(view.right));
         expect((edit.top - title.top).abs(), lessThan(1));
-        expect(edit.top, greaterThanOrEqualTo(f.scene.shift(view.topLeft).bottom));
+        expect(edit.top, greaterThanOrEqualTo(sceneShown(view.size, store).shift(view.topLeft).bottom));
         // The card has the title and the pencil, and no other buttons.
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-        expect(rect(t, 'exercise-part').top, moreOrLessEquals(f.scene.shift(view.topLeft).bottom));
+        expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size, store).shift(view.topLeft).bottom));
         expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(front.top));
         // Every card done: the sign turns loud; still no overflow.
         for (final x in store.todayIds) {
@@ -248,33 +242,26 @@ void main() {
   }
 
   testWidgets('short screen: the signs sit over the top of the scene; the card under it, the stage front at the bottom', (t) async {
-    await open(t);
+    final store = await open(t, sets: 1); // the signs show after a set
     t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
     await _frames(t);
     final view = t.getRect(find.byType(WorkoutView));
     final f = workoutFrame(view.size);
     expect(f.signsOnScene, isTrue, reason: 'view ${view.size}');
-    final scene = f.scene.shift(view.topLeft);
-    expect(rect(t, 'cancel-workout').overlaps(scene), isTrue);
+    final scene = sceneShown(view.size, store).shift(view.topLeft);
     expect(rect(t, 'complete-quest').bottom, lessThanOrEqualTo(view.top + signStripHeight));
     expect(rect(t, 'exercise-part').top, moreOrLessEquals(scene.bottom));
     expect(rect(t, 'stage-front').bottom, moreOrLessEquals(view.bottom));
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('EXIT opens the cancel dialog; FINISH opens the finish dialog', (t) async {
+  testWidgets('FINISH opens its dialog; KEEP GOING keeps the workout', (t) async {
     final store = await open(t, sets: 1);
-    expect(find.text('EXIT'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('cancel-workout')));
-    await _frames(t, 6);
-    expect(find.byKey(const ValueKey('cancel-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('cancel-cancel')));
-    await _frames(t, 6);
-    expect(store.started, isTrue);
+    expect(find.text('EXIT'), findsNothing);
     await t.tap(find.byKey(const ValueKey('complete-quest')));
     await _frames(t, 6);
     expect(find.byKey(const ValueKey('finish-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('finish-cancel')));
+    await t.tap(find.byKey(const ValueKey('finish-keep')));
     await _frames(t, 6);
     expect(store.started, isTrue);
     expect(t.takeException(), isNull);
@@ -283,7 +270,7 @@ void main() {
   testWidgets('the signs say what they do to a screen reader', (t) async {
     final handle = t.ensureSemantics();
     final store = await open(t, sets: 1);
-    expect(find.bySemanticsLabel('CANCEL'), findsOneWidget);
+    expect(find.bySemanticsLabel('CANCEL'), findsNothing);
     final n = store.todayIds.length;
     expect(find.bySemanticsLabel(RegExp('^FINISH, .*1/$n\$')), findsOneWidget);
     handle.dispose();

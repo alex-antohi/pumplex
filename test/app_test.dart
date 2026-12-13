@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
@@ -40,7 +41,6 @@ final _oldSessions = [
     },
   {'day': 1, 'date': '2026-11-07', 'rested': false}, // same date as day 6
 ];
-const _oldWorkoutDates = 4;
 
 // Data written by the old tracking system.
 const _oldLogs = '{"S00001":{"lu1":{"name":"Bench","sets":[{"kg":100.0,"reps":5}]}}}';
@@ -240,120 +240,43 @@ void main() {
     }
   });
 
-  test('class id migration (D31): old ids become design ids once, old text kept', () async {
-    const oldProfile = '{"classId":"warrior","difficultyId":"sweat","areaId":"gainsgard","character":{}}';
-    const oldSessions = '{"2026-11-20":{"classId":"warrior","difficultyId":"sweat","areaId":"gainsgard",'
-        '"exercises":[{"position":0,"exerciseId":"warrior.squat","originalExerciseId":"warrior.bench",'
-        '"targetSets":3,"sets":2}]}}';
-    SharedPreferences.setMockInitialValues({'profile_v1': oldProfile, 'sessions_v3': oldSessions});
-    final prefs = await SharedPreferences.getInstance();
-    final store = LogStore(prefs, clock: () => _now);
-    expect(store.profile!.classId, 'paladin');
-    final s = store.history.single;
-    expect(s.classId, 'paladin');
-    // The old exercise list is dropped (D54); the day and its XP stay.
-    expect(s.legacy, isTrue);
-    expect(s.exercises, isEmpty);
-    expect(store.xpEvents.where((e) => e.source == 'workout').single.ref, '2026-11-20');
-    expect(prefs.getString('profile_v1'), isNot(contains('warrior')));
-    expect(prefs.getString('sessions_v3'), isNot(contains('warrior')));
-    final backup = jsonDecode(prefs.getString(LogStore.classIdBackupKey)!) as Map;
-    expect(backup['profile'], oldProfile);
-    expect(backup['sessions'], oldSessions);
-    // A second launch changes nothing.
-    final again = LogStore(prefs, clock: () => _now);
-    expect(again.profile!.classId, 'paladin');
-    expect(newClassId('scrapper'), 'scrapper');
-    expect(newExerciseId('custom'), 'custom');
-  });
-
-  test('area id migration (D36): old ids become design ids once, old text kept', () async {
-    const oldProfile = '{"classId":"scrapper","difficultyId":"sofa","areaId":"beach","character":{}}';
-    const oldSessions = '{"2026-11-20":{"classId":"scrapper","difficultyId":"sofa","areaId":"summit",'
-        '"exercises":[{"position":0,"exerciseId":"scrapper.pushup","originalExerciseId":"scrapper.pushup",'
-        '"targetSets":2,"sets":1}]},"2026-11-19":{"classId":"scrapper","difficultyId":"sofa","areaId":"castle",'
-        '"exercises":[{"position":0,"exerciseId":"scrapper.pushup","originalExerciseId":"scrapper.pushup",'
-        '"targetSets":2,"sets":1}]}}';
-    SharedPreferences.setMockInitialValues({'profile_v1': oldProfile, 'sessions_v3': oldSessions});
-    final prefs = await SharedPreferences.getInstance();
-    final store = LogStore(prefs, clock: () => _now);
-    expect(store.profile!.areaId, 'riptide');
-    expect({for (final s in store.history) s.date: s.areaId}, {'2026-11-20': 'frostbite', '2026-11-19': 'gainsgard'});
-    for (final old in ['beach', 'castle', 'summit']) {
-      expect('${prefs.getString('profile_v1')}${prefs.getString('sessions_v3')}', isNot(contains('"$old"')));
-    }
-    final backup = jsonDecode(prefs.getString(LogStore.areaIdBackupKey)!) as Map;
-    expect((backup['profile'], backup['sessions']), (oldProfile, oldSessions));
-    expect(prefs.containsKey(LogStore.classIdBackupKey), isFalse); // the class ids were new already
-    expect(LogStore(prefs, clock: () => _now).profile!.areaId, 'riptide');
-    expect(newAreaId('arcade'), 'arcade');
-    expect(areas.map((a) => a.id), ['riptide', 'gainsgard', 'rustbelt', 'arcade', 'frostbite']);
-  });
-
-  test('no streak (D34): the old streak bonus is saved once as XP, nothing is lost', () async {
-    // Sweat Mode: 2 training days a week made a streak week. 9 + 10 Nov is
-    // a streak week, so the session on 16 Nov had +5% set XP.
-    Map<String, Object> day(int sets) => {
-          'classId': 'paladin',
-          'difficultyId': 'sweat',
-          'areaId': 'gainsgard',
-          'exercises': [
-            {'position': 0, 'exerciseId': 'paladin.squat', 'originalExerciseId': 'paladin.squat', 'targetSets': 3, 'sets': sets},
-          ],
-        };
-    final sessions = {'2026-11-09': day(2), '2026-11-10': day(2), '2026-11-16': day(5)};
-    SharedPreferences.setMockInitialValues({
-      'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode(sessions),
-      'achievements_v1': '{"first_set":"2026-11-09T10:00:00"}',
+  test('old saves are not read: old class, area and exercise ids, sessions by day, XP events', () async {
+    // The class and area renames (D31, D36), the streak freeze (D34) and the
+    // exercise list freeze (D54) are gone: nothing reads, changes or deletes.
+    const oldProfile = '{"classId":"warrior","difficultyId":"sweat","areaId":"beach","character":{}}';
+    final old = <String, Object>{
+      'sessions_v3': '{"2026-11-20":{"classId":"warrior","difficultyId":"sweat","areaId":"summit",'
+          '"exercises":[{"exerciseId":"warrior.squat","targetSets":3,"sets":2}]}}',
       'xp_events_v1': jsonEncode([
         {'at': '2026-11-09T10:00:00', 'source': 'achievement', 'amount': 25, 'ref': 'first_set'},
+        {'at': '2026-11-16T10:00:00', 'source': 'streak', 'amount': 7, 'ref': '2026-11-16'},
       ]),
-    });
+    };
+    SharedPreferences.setMockInitialValues({'profile_v1': oldProfile, ...old});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
-    var bonus = 0, sets = 0;
-    for (var n = 1; n <= 5; n++) {
-      final xp = oldSetXp(setNumber: n, target: 3, difficulty: _d, critical: isCritical('2026-11-16', 'paladin.squat', n));
-      bonus += (xp * 1.05).round() - xp.round();
-      sets += xp.round();
+    expect(store.history, isEmpty);
+    expect(store.totalXp, 0);
+    expect(prefs.getString('profile_v1'), oldProfile);
+    for (final MapEntry(:key, :value) in old.entries) {
+      expect(prefs.getString(key), value, reason: key);
     }
-    expect(bonus, greaterThan(0));
-    final streak = store.xpEvents.where((e) => e.source == 'streak').toList();
-    expect((streak.single.ref, streak.single.amount), ('2026-11-16', bonus));
-    expect(store.xpOfSession(store.sessions['2026-11-16']!), sets + xpFirstSetOfSession + bonus);
-    // Achievement XP stays; the achievements list is gone (D35).
-    expect(store.xpEvents.where((e) => e.source == 'achievement').single.amount, 25);
-    expect(prefs.containsKey('achievements_v1'), isFalse);
-    // A second launch adds nothing; new sessions get no streak bonus.
-    final total = store.totalXp;
-    final again = LogStore(prefs, clock: () => _now);
-    expect(again.totalXp, total);
-    expect(prefs.getBool(LogStore.streakFrozenKey), isTrue);
-    logSet(again, _squat);
-    expect(again.xpEvents.where((e) => e.source == 'streak').length, 1);
-
-    // A version-3 backup (made before D34) gets its streak XP worked out on import.
-    final v3 = jsonEncode({'app': 'pumplex', 'version': 3, 'sessions_v3': sessions, 'achievements_v1': {'first_set': 'x'}});
-    await again.importBackup(v3);
-    expect(again.xpEvents.where((e) => e.source == 'streak').single.amount, bonus);
-    expect(jsonDecode(again.backupJson()), isNot(contains('achievements_v1')));
+    expect(prefs.getKeys().where((k) => k.endsWith('_v0_backup')), isEmpty);
+    logSet(store, _squat);
+    final s = store.openSession!;
+    final g = exerciseCatalog.groupKeyOf(_squat);
+    expect(store.totalXp, (isCritical(s.id, g, 1) ? 30 : 10) + xpFirstSetOfSession);
+    expect(areas.map((a) => a.id), ['riptide', 'gainsgard', 'rustbelt', 'arcade', 'frostbite']);
   });
 
   // ------------------------------------------------------------ fixed data
 
   test('rules table: set XP (no targets, D52), cap, critical, level curve', () {
-    expect(difficultyRules.first.xpMultiplier, 1.0);
-    expect(difficultyRules.last.xpMultiplier, 2.0);
-    int set(int n, {bool crit = false, int d = 0}) => xpForSet(setNumber: n, difficulty: d, critical: crit);
+    int set(int n, {bool crit = false}) => xpForSet(setNumber: n, critical: crit);
     expect(set(1), 10);
     expect(set(xpSetsPerExercise), 10);
     expect(set(xpSetsPerExercise + 1), 0); // no farming
     expect(set(1, crit: true), 30);
-    expect(set(1, d: 5), 20);
-    // The old target rules, kept for the one-time freeze (D54).
-    expect([for (final n in [3, 4, 6, 7]) oldSetXp(setNumber: n, target: 3, difficulty: 0)], [10, 15, 15, 0]);
-    expect(xpPerLegacySession, 150);
     // Repeatable criticals, about 8% of sets.
     expect(isCritical('2026-11-21', 'paladin.squat', 1), isCritical('2026-11-21', 'paladin.squat', 1));
     final crits = [for (var i = 1; i <= 10000; i++) isCritical('2026-11-21', 'x', i)].where((c) => c).length;
@@ -364,48 +287,31 @@ void main() {
     expect(levelFor(25 + 7), (level: 2, into: 7, need: 50));
   });
 
-  test('D91: the score sets HARD and the XP tier (six tiers); XP already earned stays', () async {
-    // The rate: min(mode rate, rate of mode n for score n), for all six scores in all six modes.
-    for (var score = 1; score <= 6; score++) {
-      for (var d = 0; d < 6; d++) {
-        final want = difficultyRules[d < score - 1 ? d : score - 1].xpMultiplier;
-        expect(xpRate(difficulty: d, score: score), want, reason: 'score $score mode $d');
-      }
-    }
-    // Nightmare (2.0) pays a score-n set at most mode n's rate.
-    expect([for (var s = 1; s <= 6; s++) xpForSet(setNumber: 1, difficulty: 5, score: s)], [10, 12, 14, 16, 18, 20]);
-    expect(xpForSet(setNumber: 1, difficulty: 0, score: 6), 10); // Sofa stays Sofa
-    expect(xpForSet(setNumber: 1, difficulty: 5), 20); // no score (old set, forged move): the mode's rate
+  test('D91: the score sets HARD; every set pays 10 XP (D406)', () async {
     // HARD: score > mode index + 1 (1 Sofa .. 6 Nightmare).
     final pull = exerciseCatalog.byId['Pullups']!; // score 4
     expect([for (var d = 0; d < 6; d++) isHardFor(pull, d)], [true, true, true, false, false, false]);
     const forged = CatalogExercise(id: 'custom_1', name: 'x', category: 'strength', equipment: 'body only', force: null, mechanic: null, muscle: 'chest');
     expect(isHardFor(forged, 0), isFalse);
-    // In the store: a new set saves the score, and the tier applies. An old
-    // saved set (no score) keeps the mode's rate, so XP already earned stays.
+    // A set saved before D91 (no score) pays 10 XP like a new one.
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.copyWith(difficultyId: 'nightmare').toJson()),
-      'sessions_v3': jsonEncode({
-        '2026-11-20': {'classId': 'paladin', 'difficultyId': 'nightmare', 'areaId': 'gym', 'exercises': [
+      'sessions_v4': v4(jsonEncode({
+        '2026-11-20': {'exercises': [
           {'exerciseId': 'Face_Pull', 'sets': 1},
         ]},
-      }),
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
     expect(store.isHard(pull), isFalse);
-    final old = store.sessions['2026-11-20']!;
-    expect(old.exercises.single.score, isNull);
-    expect(store.xpEvents.where((e) => e.source == 'sets' && e.ref == '2026-11-20').single.amount,
-        isCritical('2026-11-20', exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 60 : 20);
-    logSet(store, 'Face_Pull'); // score 2, but loaded
-    expect(store.openSession!.exercises.single.score, 2);
-    expect(store.openSession!.exercises.single.toJson()['score'], 2);
-    expect(store.openSession!.exercises.single.loaded, isTrue); // a cable move is loaded (D93): the full mode rate, no score cap
-    expect(store.xpToday('Face_Pull'), isCritical(store.openSession!.date, exerciseCatalog.groupKeyOf('Face_Pull'), 1) ? 60 : 20);
+    final g = exerciseCatalog.groupKeyOf('Face_Pull');
+    expect(store.xpOfSession(store.sessions['2026-11-20']!),
+        (isCritical('2026-11-20', g, 1) ? 30 : 10) + xpFirstSetOfSession);
+    logSet(store, 'Face_Pull');
+    expect(store.xpToday('Face_Pull'), isCritical(store.openSession!.id, g, 1) ? 30 : 10);
   });
 
   test('fixed data: difficulty numbers, classes, the exercise list', () {
-    expect(difficultyRules.length, difficulties.length);
     expect(gameClasses.map((c) => c.equipment).toSet().length, gameClasses.length);
     final all = exerciseCatalog.all;
     // The common exercises only (D67, D69), with the added bench presses
@@ -590,7 +496,6 @@ void main() {
   test('design data: 6 difficulty modes, 5 areas, one default area per class', () {
     expect(difficulties.map((d) => d.id), ['sofa', 'warmup', 'sweat', 'pain', 'brutal', 'nightmare']);
     expect(difficulties.every((d) => d.name.endsWith('Mode')), isTrue);
-    expect([for (final r in difficultyRules) r.xpMultiplier], [1.0, 1.2, 1.4, 1.6, 1.8, 2.0]);
     expect(areas.length, 5);
     for (final c in gameClasses) {
       expect(areas.where((a) => a.defaultFor == c.id).length, 1, reason: c.id);
@@ -714,7 +619,7 @@ void main() {
 
   // --------------------------------------------------------- session rule
 
-  test('a session is one workout (D150), with class, difficulty and area', () async {
+  test('a session is one workout (D150), with its start and its sets', () async {
     final (store, prefs) = await _store(setUp: true);
     expect(store.openSession, isNull);
     _now = DateTime(2026, 11, 21, 7);
@@ -725,8 +630,7 @@ void main() {
     final s = store.openSession!;
     expect(s.id, '2026-11-21T07:00:00'); // its start time
     expect(s.day, '2026-11-21');
-    expect((s.classId, s.difficultyId, s.areaId, s.legacy), ('paladin', 'sweat', 'gainsgard', false));
-    expect((s.firstMarkAt, s.lastMarkAt), ('2026-11-21T07:00:00', '2026-11-21T18:00:00'));
+    expect((s.startedAt, s.lastMarkAt), ('2026-11-21T07:00:00', '2026-11-21T18:00:00'));
     // Only exercises with sets, in the order of the first set.
     expect(s.exercises.map((e) => e.exerciseId), [_squat, _bench]);
     expect([s.exercises[0].sets, s.exercises[1].sets], [2, 1]);
@@ -738,7 +642,9 @@ void main() {
     expect(raw.single['id'], '2026-11-21T07:00:00');
     expect(raw.single['endedAt'], '2026-11-21T18:00:00');
     expect(raw.single.containsKey('moves'), isFalse);
-    expect(raw.single['exercises'][0], {'exerciseId': _squat, 'sets': 2, 'score': 3, 'loaded': true}); // the score sets the XP tier (D91)
+    expect((raw.single as Map).keys, ['id', 'day', 'startedAt', 'endedAt', 'from', 'exercises']); // D418
+    expect(raw.single['exercises'][0], {'exerciseId': _squat, 'sets': 2});
+    expect(store.history.single.duration, const Duration(hours: 11));
     expect(prefs.containsKey('sessions_v3'), isFalse);
   });
 
@@ -755,8 +661,8 @@ void main() {
     _now = DateTime(2026, 11, 23, 9);
     logSet(store, _squat); // a set taken back: a session with no sets
     store.removeSet(_squat);
-    expect(store.openSession!.totalSets, 0); // the entry stays with 0 sets (D193)
-    store.finishWorkout();
+    expect(store.openSession, isNull); // UNDO of the only set: a draft again (D422)
+    expect(store.finishWorkout(), isFalse);
     expect(store.sessions.length, 1);
     expect(store.history.map((s) => s.date), ['2026-11-21']);
   });
@@ -809,11 +715,12 @@ void main() {
     await store.importBackup(backup);
     expect(store.litTools, contains('cable'));
     expect(store.litTools, isNot(contains('barbell')));
-    // An old save (backup version 6, no my gear): the class gear only.
-    final old = jsonDecode(backup) as Map<String, dynamic>
-      ..['version'] = 6
-      ..remove(LogStore.myGearKey);
-    await store.importBackup(jsonEncode(old));
+    // An old backup (version 6) is refused and changes nothing; a file with
+    // no my gear: the class gear only.
+    final file = jsonDecode(backup) as Map<String, dynamic>..remove(LogStore.myGearKey);
+    await expectLater(store.importBackup(jsonEncode({...file, 'version': 6})), throwsFormatException);
+    expect(store.myGear.added, ['cable']);
+    await store.importBackup(jsonEncode(file));
     expect(store.myGear.added, isEmpty);
     expect(store.litTools, MyGear.none.lit('paladin'));
     // The first 5 move words follow the class; BENCH is a move word.
@@ -825,36 +732,24 @@ void main() {
         expect(chalkWordByKey('move.$m'), isNotNull, reason: m);
       }
     }
-    // A favorite saved as a card (D55, before D72) becomes its simplest
-    // exercise when the carousel is built.
-    store.toggleFavorite('move:push-up');
-    store.carousel;
-    expect(store.favorites, {exerciseCatalog.byKey['move:push-up']!.variants.first.id});
   });
 
-  test('class, difficulty and area can change; each session keeps its own', () async {
-    final (store, _) = await _store(setUp: true);
+  test('class, difficulty and area can change at any time; a session keeps none of them (D418)', () async {
+    final (store, prefs) = await _store(setUp: true);
     logSet(store, _squat);
     final xp = store.totalXp;
     const gym = Profile(character: Character(), classId: 'cablemancer', difficultyId: 'nightmare', areaId: 'riptide');
     store.setProfile(gym);
-    // The class keeps the open session once it has sets; the area shows at once (D64).
-    expect((store.openSession!.classId, store.openSession!.areaId), ('paladin', 'riptide'));
+    expect((store.profile!.classId, store.profile!.areaId), ('cablemancer', 'riptide'));
+    expect(store.openSession!.totalSets, 1); // the open workout stays
     expect(store.totalXp, xp);
     expect(store.litTools.first, 'machine'); // the class gear follows (D89)
     store.finishWorkout();
-    _now = _now.add(const Duration(days: 1));
-    logSet(store, store.variantFor(_cards(store).first).id);
-    expect(store.openSession!.areaId, 'riptide');
-    expect(store.openSession!.classId, 'cablemancer');
-    expect(store.history.single.difficultyId, 'sweat');
-
-    // With no sets yet, the open session takes the new choices; it stays open.
-    final (fresh, _) = await _store(setUp: true);
-    logSet(fresh, _squat);
-    fresh.removeSet(_squat);
-    fresh.setProfile(gym);
-    expect((fresh.openSession!.classId, fresh.openSession!.difficultyId, fresh.openSession!.areaId), ('cablemancer', 'nightmare', 'riptide'));
+    final raw = (jsonDecode(prefs.getString(LogStore.sessionsKey)!) as List).single as Map;
+    for (final k in ['classId', 'difficultyId', 'areaId']) {
+      expect(raw.containsKey(k), isFalse, reason: k);
+    }
+    expect(store.totalXp, xp);
   });
 
   test('body sliders keep a history of changes', () async {
@@ -880,11 +775,11 @@ void main() {
     int expected(Session s) => [
           for (final e in s.exercises)
             for (var n = 1; n <= e.sets; n++)
-              xpForSet(setNumber: n, difficulty: _d, score: e.score, loaded: e.loaded, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
+              xpForSet(setNumber: n, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
         ].fold(0, (a, b) => a + b);
     final sat = store.openSession!;
-    expect(store.xpEvents.where((e) => e.source == 'sets').single.amount, expected(sat));
-    expect(store.xpEvents.where((e) => e.source == 'session').single.amount, xpFirstSetOfSession);
+    expect(store.xpOfSession(sat), expected(sat) + xpFirstSetOfSession);
+    expect(store.totalXp, expected(sat) + xpFirstSetOfSession);
     expect(store.groupXpToday('move:squat'), expected(sat));
     store.finishWorkout();
 
@@ -897,63 +792,36 @@ void main() {
     final s = store.sessions.values;
     expect(s.length, 5);
     expect(store.totalXp, s.fold(0, (a, x) => a + expected(x)) + s.length * xpFirstSetOfSession);
-    expect(store.xpEvents.where((e) => e.source == 'streak' || e.source == 'achievement'), isEmpty);
     for (final x in s) {
       expect(store.xpOfSession(x), expected(x) + xpFirstSetOfSession);
     }
   });
 
-  test('removed features (D35, D38-D41): their saved keys are deleted on start', () async {
-    SharedPreferences.setMockInitialValues({
-      'profile_v1': jsonEncode(_profile.toJson()),
+  test('keys of removed features and of the old app are not read (D35, D38-D41, D417)', () async {
+    final (_, seeded) = await _store(old: true);
+    final old = <String, Object>{for (final k in seeded.getKeys()) k: seeded.get(k)!};
+    old.addAll({
       'gear_v1': '{"owned":["head.crown"],"equipped":{"head":"head.crown"}}',
       'achievements_v1': '{}',
       'chaos': true,
       'cel': true,
       'sound': true,
     });
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), ...old});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
     expect(store.profile, isNotNull);
-    for (final k in LogStore.removedKeys) {
-      expect(prefs.containsKey(k), isFalse, reason: k);
+    expect(store.history, isEmpty);
+    expect(store.totalXp, 0);
+    for (final MapEntry(:key, :value) in old.entries) {
+      expect(prefs.get(key), value, reason: key);
     }
-    expect(jsonDecode(store.backupJson()), isNot(contains('gear_v1')));
+    for (final k in old.keys) {
+      expect(store.backupJson(), isNot(contains('"$k"')), reason: k);
+    }
   });
 
-  // ------------------------------------------------------------- migration
-
-  test('migration: backup file first, then legacy sessions + XP, then delete', () async {
-    final (store, prefs) = await _store(old: true);
-    expect(store.hasOldData, isTrue);
-    expect(store.oldWorkoutCount, _oldWorkoutDates);
-
-    final backup = jsonDecode(store.oldBackupJson()) as Map;
-    expect((backup['app'], backup['version']), ('pumplex', 2));
-    expect(backup['logs'], jsonDecode(_oldLogs));
-    expect(backup['swaps'], jsonDecode(_oldSwaps));
-    expect((backup['raw'] as Map).keys.toSet(),
-        {'sessions_v2', 'logs_v2', 'swaps_v2', 'session_started_ms', 'snooze2_lu1'});
-    expect(prefs.getString('logs_v2'), _oldLogs); // nothing deleted yet
-
-    await store.migrateOld();
-    expect(store.hasOldData, isFalse);
-    for (final k in ['sessions_v2', 'logs_v2', 'swaps_v2', 'session_started_ms', 'snooze2_lu1']) {
-      expect(prefs.containsKey(k), isFalse, reason: k);
-    }
-    final legacy = store.sessions.values.where((s) => s.legacy).toList();
-    expect(legacy.map((s) => s.date).toSet(), {'2026-11-02', '2026-11-03', '2026-11-05', '2026-11-07'});
-    expect(store.sessions['2026-11-02']!.duration, const Duration(minutes: 51));
-    final events = store.xpEvents.where((e) => e.source == 'legacy').toList();
-    expect(events.length, _oldWorkoutDates);
-    expect(store.totalXp, greaterThanOrEqualTo(_oldWorkoutDates * xpPerLegacySession));
-    expect(store.history.length, _oldWorkoutDates);
-
-    await store.migrateOld(); // running it again changes nothing
-    expect(store.xpEvents.where((e) => e.source == 'legacy').length, _oldWorkoutDates);
-  });
-
-  test('backups: everything round-trips; old version-2 backups go through the migration', () async {
+  test('backups: everything round-trips; old and broken files are refused (D421)', () async {
     final (store, _) = await _store(setUp: true);
     store.setProfile(_profile);
     logSet(store, _squat);
@@ -963,10 +831,11 @@ void main() {
     store.toggleFavorite(_bench);
     final backup = store.backupJson();
     final data = jsonDecode(backup) as Map;
-    expect(data['version'], 8);
-    expect(data.keys, containsAll(['profile_v1', 'body_history_v1', 'sessions_v4', 'open_session_v1', 'xp_events_v1', 'favorites_v1', 'my_gear_v1']));
+    expect(data['version'], 9);
+    expect(data.keys, containsAll(['profile_v1', 'body_history_v1', 'sessions_v4', 'open_session_v1', 'favorites_v1', 'my_gear_v1']));
+    expect(data.containsKey('xp_events_v1'), isFalse);
 
-    final (other, otherPrefs) = await _store(old: true); // un-migrated old data on this phone
+    final (other, otherPrefs) = await _store(old: true); // old-app data on this phone
     await other.importBackup(backup);
     expect(other.profile!.classId, 'paladin');
     expect(other.sessions.length, 1);
@@ -974,94 +843,59 @@ void main() {
     expect(other.bodyHistory.length, 1);
     expect(other.setsToday(_bench), 1);
     expect(other.favorites, {_bench});
+    expect(other.totalXp, store.totalXp);
     expect(other.backupJson(), backup);
-    expect(otherPrefs.getString('logs_v2'), _oldLogs); // only the migration deletes old keys
-    await expectLater(other.importBackup('not json'), throwsA(anything));
-    await expectLater(other.importBackup('{"some": "json"}'), throwsA(anything));
-    await expectLater(other.importBackup('{"app": "pumplex", "version": 3, "sessions_v3": {"x": 1}}'),
-        throwsA(anything));
-    expect(other.backupJson(), backup); // bad imports left data alone
-
-    // A backup made by the old app (version 2).
-    await other.importBackup(jsonEncode({
-      'app': 'pumplex',
-      'version': 2,
-      'sessions': _oldSessions,
-      'logs': jsonDecode(_oldLogs),
-      'swaps': jsonDecode(_oldSwaps),
-    }));
-    expect(other.profile, isNull); // setup runs again
-    expect(other.sessions.values.every((s) => s.legacy), isTrue);
-    expect(other.sessions.length, _oldWorkoutDates);
-    expect(other.xpEvents.where((e) => e.source == 'legacy').length, _oldWorkoutDates);
-    expect(other.backupJson().contains('kg'), isFalse); // kg / reps data is gone
+    expect(otherPrefs.getString('logs_v2'), _oldLogs); // the old keys are left alone
+    for (final bad in [
+      'not json',
+      '{"some": "json"}',
+      '{"app": "pumplex", "version": 3, "sessions_v3": {"x": 1}}',
+      // A backup made by the old app (version 2).
+      jsonEncode({
+        'app': 'pumplex',
+        'version': 2,
+        'sessions': _oldSessions,
+        'logs': jsonDecode(_oldLogs),
+        'swaps': jsonDecode(_oldSwaps),
+      }),
+    ]) {
+      await expectLater(other.importBackup(bad), throwsFormatException, reason: bad);
+      expect(other.backupJson(), backup, reason: bad); // bad imports left data alone
+    }
   });
 
   // -------------------------------------------------------------- widgets
 
-  testWidgets('old data: the app asks for a backup file before it upgrades', (t) async {
+  testWidgets('language switch (D68, D401): EN / RO on the profile body card, saved, every text changes', (t) async {
     _phone(t);
-    final (store, prefs) = await _store(old: true);
-    var files = _fakeSaveDialog(false);
-    await t.pumpWidget(GymApp(store: store));
-    await _frames(t);
-    expect(find.text('OLD SAVE · ONE-TIME UPGRADE'), findsOneWidget);
-    expect(find.textContaining('$_oldWorkoutDates OLD WORKOUT DAYS FOUND'), findsOneWidget);
-
-    await t.tap(find.text('SAVE BACKUP & UPGRADE'));
-    await _frames(t, 4);
-    expect(find.textContaining('NO BACKUP, NO UPGRADE'), findsOneWidget);
-    expect(prefs.getString('logs_v2'), _oldLogs); // cancelled: nothing changed
-
-    await _frames(t, 110); // the message goes away
-    files = _fakeSaveDialog(true);
-    await t.tap(find.text('SAVE BACKUP & UPGRADE'));
-    await _frames(t);
-    expect(files.single, contains('Floor Press')); // the old data, saved first
-    expect(prefs.containsKey('logs_v2'), isFalse);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
-    await t.pump(const Duration(seconds: 5));
-  });
-
-  testWidgets('language switch (D68): EN / RO on the body card, saved, every text changes', (t) async {
-    _phone(t);
-    final (store, prefs) = await _store();
+    final (store, prefs) = await _store(setUp: true);
     I18n.instance.useJson(langFiles, prefs: prefs);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('top-level')));
+    await _frames(t);
     await t.tap(find.byKey(const ValueKey('lang-ro')));
     await _frames(t);
-    expect(find.text('PERSONAJ · PASUL 1 DIN 4'), findsOneWidget);
-    expect(find.text('ÎNAINTE: CLASA'), findsOneWidget);
-    expect(find.text('CREEAZĂ-ȚI ATLETUL'), findsOneWidget);
-    expect(find.text('1,75 M'), findsOneWidget);
+    expect(find.text('CREEAZĂ-ȚI PERSONAJUL'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const ValueKey('value-HEIGHT'))).data, contains(',')); // the Romanian decimal mark
     expect(prefs.getString(I18n.prefsKey), 'ro');
-    await t.tap(find.text('ÎNAINTE: CLASA'));
-    await _frames(t);
-    expect(find.text('HAIDUC'), findsOneWidget);
-    expect(find.text('MOD CANAPEA'), findsOneWidget);
-    await t.tap(find.text('ÎNAPOI'));
-    await _frames(t);
     await t.tap(find.byKey(const ValueKey('lang-en')));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     expect(prefs.getString(I18n.prefsKey), 'en');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('old data: NOT NOW keeps it and goes to the setup', (t) async {
+  testWidgets('old data: no upgrade scene, the setup opens and the old keys stay (D417)', (t) async {
     _phone(t);
     final (store, prefs) = await _store(old: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.text('NOT NOW'));
-    await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
     expect(prefs.getString('logs_v2'), _oldLogs);
   });
 
-  testWidgets('first launch: WoW-style character screen, live sprite, setup to the hub', (t) async {
+  testWidgets('first launch: WoW-style character screen, live sprite, 2 steps to plan day 1', (t) async {
     _phone(t);
     final pushes = _PushCounter();
     final (store, prefs) = await _store();
@@ -1071,7 +905,7 @@ void main() {
       home: GameShell(store: store),
     ));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
     expect(_spriteAsset(t), 'male/fat50_muscle50');
     expect(find.byKey(const ValueKey('menu-open')), findsNothing); // no menu on the first setup
     expect(find.byIcon(Icons.casino), findsNothing);
@@ -1080,18 +914,14 @@ void main() {
     expect(find.textContaining('TAP THE HEAD'), findsNothing);
     expect(find.byKey(const ValueKey('head-outline')), findsOneWidget);
     expect(find.text('1.75 M'), findsOneWidget);
-    expect(find.text('125 KG'), findsOneWidget);
+    expect(find.byKey(const ValueKey('slider-WEIGHT')), findsNothing); // in the profile (D401)
 
     await t.drag(find.byKey(const ValueKey('slider-MUSCLE')), const Offset(400, 0));
     await _frames(t, 4);
     expect(_spriteAsset(t), 'male/fat50_muscle100');
-    await t.drag(find.byKey(const ValueKey('slider-WEIGHT')), const Offset(-400, 0));
-    await _frames(t, 4);
-    expect(_spriteAsset(t), 'male/fat0_muscle100');
     await t.tap(find.byKey(const ValueKey('sex-female')));
     await _frames(t, 4);
-    expect(_spriteAsset(t), 'female/fat0_muscle100');
-    expect(find.text('50 KG'), findsOneWidget);
+    expect(_spriteAsset(t), 'female/fat50_muscle100');
     final short = t.getSize(find.byKey(const ValueKey('character-sprite')));
     await t.drag(find.byKey(const ValueKey('slider-HEIGHT')), const Offset(400, 0));
     await _frames(t, 8);
@@ -1109,7 +939,7 @@ void main() {
     await _frames(t, 30);
     expect(find.byKey(const ValueKey('head-stage')), findsOneWidget);
     expect(find.byKey(const ValueKey('head-outline')), findsNothing);
-    expect(find.text('BUILD YOUR LIFTER'), findsNothing);
+    expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
     // The whole lifter with a ring on each part; the chips show the three picks.
     for (final k in ['beard', 'skin', 'hair']) {
       expect(find.byKey(ValueKey('head-ring-$k')), findsOneWidget);
@@ -1138,17 +968,17 @@ void main() {
     await _frames(t, 30);
     await t.tap(find.byKey(const ValueKey('head-back')));
     await _frames(t, 30);
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
 
     expect(find.text('NEXT'), findsNothing);
     await t.tap(find.text('NEXT: CLASS')); // NEXT names the next screen (D65)
     await t.pump(const Duration(milliseconds: 200));
     // Mid-transition: both scenes are on screen (no blank frame).
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
     await _frames(t);
-    expect(find.text('BUILD YOUR LIFTER'), findsNothing);
-    expect(find.text('CLASS · STEP 2 OF 4'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
+    expect(find.text('CLASS · STEP 2 OF 2'), findsOneWidget);
 
     // Class select (D46): one big card; swipe it to change the class, both
     // ways and round and round. No class buttons, no freeze-frame card.
@@ -1157,8 +987,10 @@ void main() {
         .map((w) => w.data).firstWhere((s) => gameClasses.any((c) => c.name.toUpperCase() == s))!;
     expect(find.byKey(const ValueKey('path-paladin')), findsNothing);
     expect(shown(), 'SCRAPPER');
-    expect(find.text('NO EQUIPMENT'), findsOneWidget);
-    expect(find.text(classById('scrapper').style), findsNothing); // no description under the tags (D63)
+    expect(find.text('NO GEAR'), findsOneWidget);
+    // The card holds the name and the equipment only: no description (D63).
+    expect({for (final w in t.widgetList<Text>(find.descendant(of: classCard, matching: find.byType(Text)))) w.data},
+        {'SCRAPPER', 'NO GEAR'});
     await t.fling(classCard, const Offset(-300, 0), 1000); // swipe left: next
     await _frames(t, 10);
     expect(shown(), 'BARGAIN BRUISER');
@@ -1186,38 +1018,14 @@ void main() {
     await _frames(t, 4);
     expect(find.text('SWEAT MODE'), findsOneWidget);
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await t.tap(find.text('NEXT: STARTING AREA'));
-    await _frames(t);
-    expect(find.text('STARTING AREA · STEP 3 OF 4'), findsOneWidget);
-    // Area (D47): one card like the class card; swipe it, round and round.
-    // Plate Paladin's default area shows first.
-    final areaCard = find.byKey(const ValueKey('area-card'));
-    expect(find.text('GAINSGARD KEEP'), findsOneWidget);
-    expect(find.text("YOUR PATH'S HOME"), findsOneWidget);
-    expect(find.text('SCRATCH THE WALL'), findsNothing); // no hint on the area card
-    expect(find.text(areaById('gainsgard').line), findsNothing); // and no line
-    await t.fling(areaCard, const Offset(-300, 0), 1000);
-    await _frames(t, 10);
-    expect(find.text('RUSTBELT FLATS'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('area-dot-riptide')));
-    await _frames(t, 10);
-    expect(find.text('RIPTIDE SHORE'), findsOneWidget);
-    await t.fling(areaCard, const Offset(300, 0), 1000); // round to the last one
-    await _frames(t, 10);
-    expect(find.text('FROSTBITE SUMMIT'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('area-dot-gainsgard')));
-    await _frames(t, 10);
-    await t.tap(find.text('NEXT: READY?'));
-    await _frames(t);
-    expect(find.text('SWEAT MODE'), findsOneWidget);
-    // The rows have no pencil (D158): BACK changes a value and keeps the others.
+    // BACK returns to CHARACTER and keeps the class and mode.
     await t.tap(find.text('BACK'));
     await _frames(t, 10);
-    expect(find.text('STARTING AREA · STEP 3 OF 4'), findsOneWidget);
-    expect(find.text('GAINSGARD KEEP'), findsWidgets);
-    await t.tap(find.text('NEXT: READY?'));
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    await t.tap(find.text('NEXT: CLASS'));
     await _frames(t);
-    expect(find.byKey(const ValueKey('plan-build')), findsNothing); // no plan choice (D185)
+    expect(shown(), 'PLATE PALADIN');
+    expect(find.text('SWEAT MODE'), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)
@@ -1226,16 +1034,14 @@ void main() {
 
     final saved = Profile.fromJson(jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>);
     expect(saved.character,
-        const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk').copyWith(bodyKg: 50)); // one swipe in the head editor; WEIGHT saves kg (D224)
+        const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk')); // one swipe in the head editor
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
-    // The workout is home (D49). After LET'S GO!!! no workout is started and
-    // there is no plan (D185): HOME shows FREE WORKOUT and MAKE A PLAN.
+    // The workout is home (D49). LET'S GO!!! built the plan (D402): HOME shows
+    // plan day 1 and nothing is started.
     expect(store.started, isFalse);
-    expect(store.todayIds, isEmpty);
-    expect(store.plan, isNull);
-    expect(find.text('FREE WORKOUT'), findsOneWidget);
-    expect(find.text('MAKE A PLAN'), findsOneWidget);
-    expect(find.byKey(const ValueKey('world-object')), findsNothing);
+    expect(store.plan!.days.length, 2); // Sweat: upper / lower
+    expect(store.cardKey, store.plan!.days.first.id);
+    expect(store.todayIds, store.plan!.days.first.exercises);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
@@ -1282,15 +1088,14 @@ void main() {
     // The lifter profile (D59): today's session is the first page.
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    // D62: the session tile gives the sessions the space; the lifter becomes a tile.
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    // D395: past workouts are the WORKOUTS tab.
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t, 20);
     // The running session is not a past session (Q40): it is not listed.
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('profile-sessions')), matching: find.textContaining('TODAY · ')), findsNothing);
-    expect(find.byKey(const ValueKey('tile-lifter')), findsOneWidget);
-    expect(find.text('BUILD YOUR LIFTER'), findsNothing);
-    await t.tap(find.byKey(const ValueKey('mini-workout')));
+    expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('profile-back')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
     expect(t.takeException(), isNull);
@@ -1386,7 +1191,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('today-edit')));
     await _frames(t, 10);
     // Rows for equipment and angle; no Smith machine for a Paladin (greyed).
-    expect(find.text('EQUIPMENT'), findsOneWidget);
+    expect(find.text('GEAR'), findsOneWidget);
     expect(find.text('ANGLE'), findsOneWidget);
     final angle = find.byKey(const ValueKey('mod-angle-Incline'));
     await t.ensureVisible(angle);
@@ -1465,74 +1270,58 @@ void main() {
     // The class screen: the difficulty in a card with who it is for.
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('difficulty-card')), findsOneWidget);
     expect(find.text(difficulties[store.difficulty].line), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('lifter profile (D59-D62): the BODY editor takes the space, the last session is a tile', (t) async {
+  testWidgets('profile (D394): BODY takes the space; the tabs switch; every change saves', (t) async {
     final (store, _) = await _openApp(t);
     for (final k in ['nav-hub', 'nav-history', 'nav-profile', 'menu-open']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    final full = t.getRect(find.byKey(const ValueKey('world-object')));
     // A tap on the lifter is a TIP (D279), not the profile: the level bar opens it.
     await t.tap(find.byKey(const ValueKey('workout-character')));
     await _frames(t, 20);
-    expect(find.byKey(const ValueKey('tile-session')), findsNothing);
+    expect(find.byKey(const ValueKey('profile')), findsNothing);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    // The arena only, as a square tile; beside it the last session; under them the BODY editor.
-    expect(t.getRect(find.byKey(const ValueKey('world-object'))).width, lessThan(full.width * 0.6));
-    final win = t.getRect(find.byKey(const ValueKey('mini-workout')));
-    expect(win.width, closeTo(win.height, 1));
-    expect(find.byKey(const ValueKey('tile-session')), findsOneWidget);
+    // Full height: the workout is not on the screen; BACK on top, then the editor.
+    expect(find.byKey(const ValueKey('profile')), findsOneWidget);
+    expect(find.byKey(const ValueKey('world-object')), findsNothing);
+    expect(find.byKey(const ValueKey('profile-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     expect(find.text('NEXT'), findsNothing);
     expect(find.byKey(const ValueKey('profile-lifter')), findsNothing); // no lifter card (D62)
     expect(find.byKey(const ValueKey('body-card')), findsOneWidget); // BODY is a card (D63)
-    // The vertical carousel (D63): BODY, CLASS, AREA. Down from BODY is AREA.
-    final editor = find.byKey(const ValueKey('lifter-editor'));
-    await t.fling(editor, const Offset(0, 300), 1000);
+    // The tabs are the only switch (D394).
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('area-card')), findsOneWidget);
-    // Up from AREA is BODY, up from BODY is CLASS.
-    await t.fling(editor, const Offset(0, -300), 1000);
-    await _frames(t, 20);
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
-    await t.fling(editor, const Offset(0, -300), 1000);
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
     await t.fling(find.byKey(const ValueKey('class-card')), const Offset(-300, 0), 1000);
     await _frames(t, 10);
     expect(store.profile!.classId, 'cablemancer'); // saved at once
-    // Down from CLASS is BODY.
-    await t.fling(editor, const Offset(0, 300), 1000);
+    await t.tap(find.byKey(const ValueKey('editor-tab-0')));
     await _frames(t, 20);
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
-    // A slow drag that is let go early springs back.
-    await t.drag(editor, const Offset(0, -40));
-    await _frames(t, 20);
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     final bodies = store.bodyHistory.length;
     await t.drag(find.byKey(const ValueKey('slider-WEIGHT')), const Offset(400, 0));
     await _frames(t, 4);
     expect(store.profile!.character.fat, 100); // saved when the drag ends
     expect(store.bodyHistory.length, bodies + 1);
-    // The session tile gives the sessions the space; the lifter becomes a tile.
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    // WORKOUTS is a tab like the others.
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
-    expect(find.byKey(const ValueKey('tile-lifter')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('tile-lifter')), matching: find.text('CABLEMANCER')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('tile-lifter')));
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
-    // Back to the full-screen workout.
-    await t.tap(find.byKey(const ValueKey('mini-workout')));
+    expect(find.byKey(const ValueKey('lifter-editor')), findsNothing);
+    // BACK: the home.
+    await t.tap(find.byKey(const ValueKey('profile-back')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
@@ -1540,14 +1329,15 @@ void main() {
 
   /// A store with three past days and a set today: 18 Nov (squat with kg
   /// and reps, bench with reps only, a move with no log), 20 Nov (bench),
-  /// 5 Nov (an old-app day).
+  /// 5 Nov (one squat set).
   Future<LogStore> pastDays() async {
-    Map<String, Object> day(List<Map<String, Object>> exercises) =>
-        {'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false, 'exercises': exercises};
+    Map<String, Object> day(List<Map<String, Object>> exercises) => {'exercises': exercises};
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode({
-        '2026-11-05': {'classId': '', 'difficultyId': '', 'areaId': '', 'legacy': true, 'exercises': []},
+      'sessions_v4': v4(jsonEncode({
+        '2026-11-05': day([
+          {'exerciseId': _squat, 'sets': 1},
+        ]),
         '2026-11-18': day([
           {
             'exerciseId': _squat,
@@ -1570,9 +1360,10 @@ void main() {
         '2026-11-20': day([
           {'exerciseId': _bench, 'sets': 1},
         ]),
-      }),
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+    expect(store.history.length, 3);
     logSet(store, _squat);
     store.finishWorkout(); // a workout finished today is a past session too
     return store;
@@ -1587,7 +1378,7 @@ void main() {
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     expect(find.byKey(const ValueKey('session-card')), findsNothing); // no carousel
     // One under the other, newest first.
@@ -1603,8 +1394,8 @@ void main() {
     expect(inRow(today, find.textContaining('TODAY · ')), findsOneWidget);
     expect(inRow('2026-11-18', find.text('3 EX · 7 SETS')), findsOneWidget);
     expect(inRow('2026-11-18', find.text('+${store.xpOfSession(store.sessions['2026-11-18']!)} XP')), findsOneWidget);
-    expect(inRow('2026-11-05', find.text('OLD WORKOUT')), findsOneWidget);
-    expect(inRow('2026-11-05', find.text('+$xpPerLegacySession XP')), findsOneWidget);
+    expect(inRow('2026-11-05', find.text('1 EX · 1 SET')), findsOneWidget);
+    expect(inRow('2026-11-05', find.text('+${store.xpOfSession(store.sessions['2026-11-05']!)} XP')), findsOneWidget);
 
     // A tap opens the day: every exercise in order, with kg and reps.
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-18')));
@@ -1625,8 +1416,8 @@ void main() {
     expect(inDetail(find.textContaining('${nameOf('Pushups')}  3')), findsOneWidget);
     expect(inDetail(find.text('+${store.xpOfSession(store.sessions['2026-11-18']!)} XP')), findsOneWidget);
 
-    // BACK: the list; Android back from the list: the editor.
-    await t.tap(find.byKey(const ValueKey('session-detail-back')));
+    // BACK: the list; Android back from the list: the home.
+    await t.tap(find.byKey(const ValueKey('profile-back')));
     await _frames(t);
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-20')));
@@ -1635,26 +1426,23 @@ void main() {
     await t.binding.handlePopRoute(); // Android back: the day -> the list
     await _frames(t);
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
-    await t.binding.handlePopRoute(); // the list -> the editor
+    await t.binding.handlePopRoute(); // the list -> the home (D397)
     await _frames(t);
-    expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
-    expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
-    // The list's own BACK does the same.
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    expect(find.byKey(const ValueKey('profile')), findsNothing);
+    // The profile opens on BODY again.
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('sessions-back')));
-    await _frames(t);
-    expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
+    expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
 
-    // An old-app day: no exercise list, a short OLD WORKOUT line.
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    // The oldest day, one set with no log.
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     await t.scrollUntilVisible(find.byKey(const ValueKey('session-row-2026-11-05')), 100, scrollable: find.byType(Scrollable).last);
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-05')));
     await _frames(t);
-    expect(inDetail(find.textContaining('OLD WORKOUT')), findsOneWidget);
-    expect(inDetail(find.text('+$xpPerLegacySession XP')), findsOneWidget);
-    expect(find.byKey(const ValueKey('session-detail-back')), findsOneWidget);
+    expect(inDetail(find.textContaining('${nameOf(_squat)}  1')), findsOneWidget);
+    expect(inDetail(find.text('+${store.xpOfSession(store.sessions['2026-11-05']!)} XP')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-back')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -1673,7 +1461,7 @@ void main() {
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     final h = store.history;
     expect(h.length, 2);
@@ -1698,13 +1486,9 @@ void main() {
     final long = [...exerciseCatalog.all]..sort((a, b) => displayName(b).length.compareTo(displayName(a).length));
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode({
+      'sessions_v4': v4(jsonEncode({
         for (var d = 10; d <= 20; d++)
           '2026-11-$d': {
-            'classId': 'paladin',
-            'difficultyId': 'sweat',
-            'areaId': 'gainsgard',
-            'legacy': false,
             'exercises': [
               for (final e in long.take(8))
                 {
@@ -1714,15 +1498,15 @@ void main() {
                 },
             ],
           },
-      }),
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-    store.setRecapSeen(store.history.first.date); // no recap card over the list
+    expect(store.history.length, 11);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     expect(t.takeException(), isNull);
     expect(find.descendant(of: find.byKey(const ValueKey('session-row-2026-11-20')), matching: find.text('8 EX · 80 DE SERII')), findsOneWidget);
@@ -1734,33 +1518,27 @@ void main() {
     await t.drag(find.byKey(const ValueKey('session-detail-scroll')), const Offset(0, -3000));
     await _frames(t);
     expect(t.takeException(), isNull);
-    final back = t.getRect(find.byKey(const ValueKey('session-detail-back')));
+    final back = t.getRect(find.byKey(const ValueKey('profile-back')));
     expect(back.bottom, lessThanOrEqualTo(t.view.physicalSize.height / t.view.devicePixelRatio));
   });
 
-  /// 40 past training days, newest 20 Nov; the oldest is an old-app day.
+  /// 40 past training days, newest 20 Nov.
   Future<LogStore> manyDays() async {
     final days = [for (var i = 0; i < 40; i++) dateKey(DateTime(2026, 11, 20).subtract(Duration(days: i)))];
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
-      'sessions_v3': jsonEncode({
-        for (final (i, d) in days.indexed)
-          d: i == days.length - 1
-              ? {'classId': '', 'difficultyId': '', 'areaId': '', 'legacy': true, 'exercises': []}
-              : {
-                  'classId': 'paladin',
-                  'difficultyId': 'sweat',
-                  'areaId': 'gainsgard',
-                  'legacy': false,
-                  'exercises': [
-                    {'exerciseId': _squat, 'sets': 3},
-                    {'exerciseId': _bench, 'sets': 2},
-                  ],
-                },
-      }),
+      'sessions_v4': v4(jsonEncode({
+        for (final d in days)
+          d: {
+            'exercises': [
+              {'exerciseId': _squat, 'sets': 3},
+              {'exerciseId': _bench, 'sets': 2},
+            ],
+          },
+      })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-    store.setRecapSeen(store.history.first.date); // no recap card over the list
+    expect(store.history.length, 40);
     return store;
   }
 
@@ -1769,7 +1547,7 @@ void main() {
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('tile-session')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
   }
 
@@ -1783,7 +1561,7 @@ void main() {
     ];
   }
 
-  testWidgets('past sessions: compact rows, about 10 fit on a 1080x2340 phone; BACK at the top right, clear of the title and date', (t) async {
+  testWidgets('past sessions: compact rows fill a 1080x2340 phone; BACK at the top, clear of the title and date', (t) async {
     for (final lang in ['en', 'ro']) {
       _phone(t);
       I18n.instance.useJson(langFiles, lang: lang);
@@ -1792,24 +1570,23 @@ void main() {
       await openSessions(t, store);
       expect(t.takeException(), isNull, reason: lang);
       final fit = rowsInView(t).length;
-      expect(fit, inInclusiveRange(9, 11), reason: '$lang: $fit rows fit');
+      expect(fit, inInclusiveRange(9, 13), reason: '$lang: $fit rows fit');
       final row = find.byKey(const ValueKey('session-row-2026-11-20'));
       expect(t.getRect(row).height, lessThan(52), reason: lang);
       expect(find.descendant(of: row, matching: find.text(lang == 'en' ? '2 EX · 5 SETS' : '2 EX · 5 SERII')), findsOneWidget);
-      // BACK: top right, above the list title, inside the screen.
+      // BACK: above the list title, inside the screen.
       final screen = t.view.physicalSize / t.view.devicePixelRatio;
-      final back = t.getRect(find.byKey(const ValueKey('sessions-back')));
+      final back = t.getRect(find.byKey(const ValueKey('profile-back')));
       final title = t.getRect(find.text(t2(lang, 'sessions.title').toUpperCase()));
       expect(back.bottom, lessThan(title.top), reason: lang);
       expect(back.right, lessThanOrEqualTo(screen.width), reason: lang);
-      expect(back.left, greaterThan(t.getRect(find.byKey(const ValueKey('tile-lifter'))).right), reason: lang);
       expect(back.top, greaterThanOrEqualTo(0));
       // The day in full: BACK clear of its title and its date.
       await t.tap(row);
       await _frames(t);
-      final dayBack = t.getRect(find.byKey(const ValueKey('session-detail-back')));
+      final dayBack = t.getRect(find.byKey(const ValueKey('profile-back')));
       final detail = find.byKey(const ValueKey('session-detail'));
-      final dayTitle = t.getRect(find.descendant(of: detail, matching: find.text(t2(lang, 'tile.session').toUpperCase())));
+      final dayTitle = t.getRect(find.descendant(of: detail, matching: find.text(t2(lang, 'session.title').toUpperCase())));
       final date = t.getRect(find.descendant(of: detail, matching: find.textContaining(shortDate(DateTime(2026, 11, 20)).toUpperCase())).first);
       expect(dayBack.overlaps(dayTitle), isFalse, reason: lang);
       expect(dayBack.overlaps(date), isFalse, reason: lang);
@@ -1833,7 +1610,7 @@ void main() {
     await t.tap(find.byKey(ValueKey('session-row-$opened')));
     await _frames(t);
     expect(find.byKey(const ValueKey('session-detail')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('session-detail-back')));
+    await t.tap(find.byKey(const ValueKey('profile-back')));
     await _frames(t);
     expect(rowsInView(t), before);
     expect(t.getRect(find.byKey(ValueKey('session-row-$opened'))).top, closeTo(top, 1));
@@ -1846,7 +1623,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the Last session tile always shows the newest day, not the day opened last', (t) async {
+  testWidgets('WORKOUTS opens with the newest day first, after a day was opened too', (t) async {
     _phone(t);
     final store = await manyDays();
     await openSessions(t, store);
@@ -1856,17 +1633,21 @@ void main() {
     expect(opened, isNot('2026-11-20'));
     await t.tap(find.byKey(ValueKey('session-row-$opened')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('session-detail-back')));
+    await t.tap(find.byKey(const ValueKey('profile-back')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('sessions-back')));
+    await t.tap(find.byKey(const ValueKey('profile-back')));
     await _frames(t);
-    final tile = find.byKey(const ValueKey('tile-session'));
-    expect(find.descendant(of: tile, matching: find.text('LAST SESSION')), findsOneWidget);
-    expect(find.descendant(of: tile, matching: find.text(shortDate(DateTime(2026, 11, 20)).toUpperCase())), findsOneWidget);
-    expect(find.descendant(of: tile, matching: find.text(shortDate(parseDateKey(opened)).toUpperCase())), findsNothing);
+    expect(find.byKey(const ValueKey('profile')), findsNothing);
+    expect(find.text('LAST SESSION'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('top-level')));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await _frames(t);
+    final rows = [for (final s in store.history.take(2)) t.getRect(find.byKey(ValueKey('session-row-${s.id}')))];
+    expect(rows[1].top, greaterThan(rows[0].bottom));
   });
 
-  testWidgets('LOAD BACKUP refuses an original-app file (version 2 with logs): a clear snack, no data change', (t) async {
+  testWidgets('LOAD BACKUP refuses an original-app file (version 2): a clear snack, no data change', (t) async {
     final (store, _) = await _openApp(t);
     logSet(store, _squat);
     final before = store.backupJson();
@@ -1875,77 +1656,59 @@ void main() {
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await _frames(t);
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
-    expect(find.text(t2('en', 'backup.original')), findsOneWidget);
-    expect(find.textContaining('pumplex_import_'), findsOneWidget);
+    expect(find.text(t2('en', 'backup.notBackup')), findsOneWidget);
     expect(store.backupJson(), before);
     expect(store.setsToday(_squat), 1);
-    // Version 2 with no logs: as before, the replace question.
+    // Version 2 with no logs: refused too (D421).
     original = jsonEncode({'app': 'pumplex', 'version': 2, 'sessions': []});
     await _frames(t, 40); // the snack goes
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
-    expect(find.byKey(const ValueKey('backup-replace-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('backup-replace-cancel')));
-    await _frames(t, 12);
+    expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
+    expect(find.text(t2('en', 'backup.notBackup')), findsOneWidget);
     expect(store.backupJson(), before);
   });
 
-  testWidgets('3 quick world taps, the 2nd a level-up: 2 sets, the 3rd tap only closes the card', (t) async {
+  testWidgets('3 quick LOG SET taps, the 2nd a level-up: 3 sets, the LEVEL burst takes no tap (D411)', (t) async {
     final (store, _) = await _openApp(t);
     final id = store.pickedCard!;
     _oneSetBeforeLevelUp(store, id);
     final sets = store.setsToday(id);
     final level = levelFor(store.totalXp).level;
     await t.pump();
-    final world = find.byKey(const ValueKey('dialogue-done'));
-    await t.tap(world); // no level-up
+    final log = find.byKey(const ValueKey('dialogue-done'));
+    await t.tap(log); // no level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, level);
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await t.tap(world); // the level-up
-    await t.pump(const Duration(milliseconds: 80)); // the card is in its slam
-    expect(levelFor(store.totalXp).level, greaterThan(level));
-    expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-    await t.tap(world, warnIfMissed: false); // on the card: it only closes it
+    await t.tap(log); // the level-up
     await t.pump(const Duration(milliseconds: 80));
-    expect(store.setsToday(id), sets + 2);
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('tile-session')), findsNothing); // no lifter profile
+    expect(levelFor(store.totalXp).level, greaterThan(level));
+    await t.tap(log);
+    await t.pump(const Duration(milliseconds: 80));
+    expect(store.setsToday(id), sets + 3);
+    await _frames(t, 100);
+    expect(find.byKey(const ValueKey('level-burst')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a tap on the lifter during the level-up card only closes the card', (t) async {
-    final (store, _) = await _openApp(t);
-    final id = store.pickedCard!;
-    final lifter = t.getCenter(find.byKey(const ValueKey('workout-character')));
-    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // the first set: a level-up
-    await t.pump(const Duration(milliseconds: 80));
-    expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
-    await t.tapAt(lifter);
-    await t.pump(const Duration(milliseconds: 80));
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('tile-session')), findsNothing); // the profile did not open
-    expect(store.setsToday(id), 1);
-  });
-
-  testWidgets('a level-up shows the freeze-frame card', (t) async {
+  testWidgets('a level-up shows the LEVEL burst, which goes by itself', (t) async {
     final (store, _) = await _openApp(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done'))); // first set: +50 and more
-    await t.pump(const Duration(milliseconds: 600));
+    await _frames(t, 30);
     final level = levelFor(store.totalXp).level;
     expect(level, greaterThan(1));
-    expect(find.byKey(const ValueKey('intro-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('level-burst')), findsOneWidget);
     expect(find.text('LEVEL $level'), findsOneWidget);
-    // A subtitle shows: a joke line, or the new title on a title level (D96).
+    // A line under it: a level-up line, or the new title on a title level (D96).
     final sub = isTitleLevel(level) ? I18n.instance.t('level.newTitle', {'title': levelTitle(level)}) : levelUpLines[level % 5];
     expect(find.text(sub.toUpperCase()), findsOneWidget);
     await _frames(t, 70);
-    expect(find.byKey(const ValueKey('intro-card')), findsNothing);
+    expect(find.byKey(const ValueKey('level-burst')), findsNothing);
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)
   });
 
@@ -1956,7 +1719,7 @@ void main() {
     final (store, _) = await _store();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
     final bodyCard = t.getRect(find.byKey(const ValueKey('body-card')));
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 20);
@@ -1985,7 +1748,7 @@ void main() {
     await t.binding.handlePopRoute();
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('head-stage')), findsNothing);
-    expect(find.text('CHARACTER · STEP 1 OF 4'), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -2241,7 +2004,6 @@ void main() {
     await _openApp(t);
     await t.tap(find.byKey(const ValueKey('top-level'))); // the level bar opens the lifter profile too
     await _frames(t);
-    expect(find.byKey(const ValueKey('tile-session')), findsOneWidget);
     expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
 
     // The head panel is one level under the editor: back closes it first.
@@ -2266,7 +2028,7 @@ void main() {
     await t.binding.handlePopRoute();
     await _frames(t, 30);
     expect(find.byKey(const ValueKey('lifter-editor')), findsNothing);
-    expect(find.byKey(const ValueKey('tile-session')), findsNothing);
+    expect(find.byKey(const ValueKey('profile')), findsNothing);
     expect(left(), isFalse);
 
     // The workout is home: back leaves the app (D60).
@@ -2297,7 +2059,7 @@ void main() {
     await _openApp(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     final edit = t.widget<AtlasSprite>(find.descendant(of: find.byKey(const ValueKey('edit-lifter')), matching: find.byKey(const ValueKey('character-sprite'))));
     expect(edit.frame, spriteFrame(_profile.character));
     await t.pump(const Duration(seconds: 5));
@@ -2319,32 +2081,28 @@ void main() {
         expect(t.takeException(), isNull);
       }
 
-      // The lifter profile (D59): open today's session in full, back to
-      // the list, then back to the workout.
+      // The profile (D394): open a past workout in full, back to the list,
+      // back to the workout.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
-      await tapAndSettle(find.byKey(const ValueKey('tile-session')));
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-3')));
       await tapAndSettle(find.byKey(ValueKey('session-row-${store.history.first.id}')));
-      await tapAndSettle(find.byKey(const ValueKey('session-detail-back')));
-      await tapAndSettle(find.byKey(const ValueKey('mini-workout')));
-      // The lifter editor (D63): swipe up for CLASS, then AREA, then BODY again.
+      await tapAndSettle(find.byKey(const ValueKey('profile-back')));
+      await tapAndSettle(find.byKey(const ValueKey('profile-back')));
+      // The tabs: CLASS, then AREA, then BODY again.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
-      await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
-      await _frames(t);
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-1')));
       await tapAndSettle(find.byKey(const ValueKey('class-dot-bruiser')));
-      await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
-      await _frames(t);
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-2')));
       await tapAndSettle(find.byKey(const ValueKey('area-dot-arcade')));
-      await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
-      await _frames(t);
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-0')));
       expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
       // The remove dialog (D82), with its longest texts: KEEP closes it.
-      await tapAndSettle(find.byKey(const ValueKey('mini-workout')));
+      await tapAndSettle(find.byKey(const ValueKey('profile-back')));
       // REMOVE is only in the EDIT sheet (D165).
       await tapAndSettle(find.byKey(const ValueKey('today-edit')));
       await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
       await tapAndSettle(find.byKey(const ValueKey('edit-remove')));
       await tapAndSettle(find.byKey(const ValueKey('today-remove-cancel')));
-      await tapAndSettle(find.byKey(const ValueKey('top-level')));
       expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'arcade'));
       expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the workout is home (D49)
       await t.pumpWidget(const SizedBox());
@@ -2373,33 +2131,39 @@ void main() {
   // ------------------------------------------------- backup buttons, import
 
   // Made by `node tools/import_original.mjs test/fixtures/original_backup.json
-  // test/fixtures/original_import.json` (no --into: no profile).
+  // test/fixtures/original_import.json` (no --into: no profile). Version 7.
   final scriptFile = File('test/fixtures/original_import.json').readAsStringSync();
 
-  test('a backup with no profile (the import script) replaces only sessions and XP', () async {
-    final (store, _) = await _store(setUp: true);
+  /// A version-9 file with the training days of [scriptFile].
+  String scriptDays() => jsonEncode({
+        'app': 'pumplex',
+        'version': 9,
+        'profile_v1': _profile.toJson(),
+        'sessions_v4': jsonDecode(v4(jsonEncode((jsonDecode(scriptFile) as Map)['sessions_v3']))),
+      });
+
+  test('the import script\'s file (version 7) is refused and changes nothing (D421)', () async {
+    final (store, prefs) = await _store(setUp: true);
     store.toggleFavorite(_squat);
     store.toggleGear('cable');
-    logSet(store, _squat); // today's day is replaced too
-    final body = store.bodyHistory.length;
-    final gear = store.myGear.toJson();
-    expect(LogStore.backupKeepsProfile(jsonDecode(scriptFile) as Map), isTrue);
-    await store.importBackup(scriptFile);
-    expect(store.profile!.toJson(), _profile.toJson());
-    expect(store.favorites, {_squat});
-    expect(store.myGear.toJson(), gear);
-    expect(store.bodyHistory.length, body);
+    logSet(store, _squat);
+    Map<String, Object?> all() => {for (final k in prefs.getKeys()) k: prefs.get(k)};
+    final before = all();
+    await expectLater(store.importBackup(scriptFile), throwsFormatException);
+    expect(all(), before);
+    expect(store.setsToday(_squat), 1);
+  });
+
+  test('the days of the import script in a version-9 file: all sets, logs and XP', () async {
+    final (store, _) = await _store(setUp: true);
+    await store.importBackup(scriptDays());
     expect(store.openSession, isNull);
     // The owner's file: 9 training days, 175 sets, every id in the list.
     expect(store.history.length, 9);
     expect(store.history.fold(0, (a, s) => a + s.totalSets), 175);
     for (final s in store.history) {
-      expect(s.legacy, isFalse);
-      // The sessions take the current class, mode and area.
-      expect((s.classId, s.difficultyId, s.areaId), ('paladin', 'sweat', 'gainsgard'));
       for (final e in s.exercises) {
         expect(exerciseCatalog.byId[e.exerciseId], isNotNull, reason: e.exerciseId);
-        expect(e.score, exerciseCatalog.byId[e.exerciseId]!.score);
         expect(e.log.length, e.sets);
       }
     }
@@ -2413,22 +2177,24 @@ void main() {
     expect(xp, greaterThan(9 * xpFirstSetOfSession));
   });
 
-  test('a backup with a profile still replaces everything', () async {
+  test('a backup replaces everything', () async {
     final (store, _) = await _store(setUp: true);
     store.toggleFavorite(_squat);
     final file = jsonDecode(store.backupJson()) as Map<String, dynamic>;
     file['favorites_v1'] = <String>[];
     file['profile_v1'] = {...file['profile_v1'] as Map, 'difficultyId': 'pain'};
-    expect(LogStore.backupKeepsProfile(file), isFalse);
+    logSet(store, _squat); // not in the file: it goes
     await store.importBackup(jsonEncode(file));
     expect(store.favorites, isEmpty);
     expect(store.profile!.difficultyId, 'pain');
+    expect(store.started, isFalse);
+    expect(store.totalXp, 0);
   });
 
-  testWidgets('SAVE BACKUP and LOAD BACKUP sit right of the last-session tile', (t) async {
+  testWidgets('SAVE BACKUP and LOAD BACKUP sit under the past workouts', (t) async {
     final (store, _) = await _openApp(t);
     final saved = _fakeSaveDialog(true);
-    String? open = scriptFile;
+    String? open = scriptDays();
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async {
       if (call.method == 'saveText') {
         saved.add((call.arguments as Map)['content'] as String);
@@ -2439,13 +2205,14 @@ void main() {
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    final tile = t.getRect(find.byKey(const ValueKey('tile-session')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await _frames(t);
+    final list = t.getRect(find.byKey(const ValueKey('profile-sessions')));
     final save = t.getRect(find.byKey(const ValueKey('backup-save')));
     final load = t.getRect(find.byKey(const ValueKey('backup-load')));
-    expect(save.left, greaterThan(tile.right));
+    expect(save.top, greaterThan(list.bottom));
     expect(load.top, greaterThan(save.bottom));
     expect(save.right, lessThanOrEqualTo(t.view.physicalSize.width / t.view.devicePixelRatio));
-    expect(load.bottom, lessThanOrEqualTo(tile.bottom + 1));
     expect(t.takeException(), isNull); // no overflow
     // SAVE: the backup file.
     await t.tap(find.byKey(const ValueKey('backup-save')));
@@ -2455,7 +2222,7 @@ void main() {
     // LOAD, then back out: nothing changes.
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
-    expect(find.textContaining('YOUR LIFTER, FAVORITES AND GEAR STAY'), findsOneWidget);
+    expect(find.textContaining('IT REPLACES ALL THE DATA ON THIS PHONE'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('backup-replace-cancel')));
     await _frames(t, 12);
     expect(store.history, isEmpty);
@@ -2469,12 +2236,15 @@ void main() {
     expect(find.text('BACKUP LOADED.'), findsOneWidget);
     // A file that is not a backup.
     open = '{"some": "json"}';
+    await t.ensureVisible(find.byKey(const ValueKey('backup-load')));
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
     expect(find.text('NOT A PUMPLEX BACKUP. NOTHING CHANGED.'), findsOneWidget);
     // No file picked.
+    await _frames(t, 100); // the snack of the last load goes: it covers the lower buttons
     open = null;
+    await t.ensureVisible(find.byKey(const ValueKey('backup-load')));
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.text('NO FILE PICKED. NOTHING CHANGED.'), findsOneWidget);
@@ -2487,6 +2257,8 @@ void main() {
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async => file);
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
     await t.tap(find.byKey(const ValueKey('top-level')));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 4);

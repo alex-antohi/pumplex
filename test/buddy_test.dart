@@ -134,7 +134,7 @@ void main() {
     expect(buddyTarget(5), 5);
   });
 
-  group('results after FINISH (D281, D282)', () {
+  group('result lines after SAVE (D378, D282)', () {
     ({String name, bool bodyweight, List<SetLog> log, List<SetLog> before}) move(String name, List<double> now, List<double> before, {bool bw = false}) => (
           name: name,
           bodyweight: bw,
@@ -153,6 +153,12 @@ void main() {
       expect(resultLines(day: 'PUSH', sets: 9, lastSets: 12).single.args['n'], 3);
       expect(resultLines(day: 'PUSH', sets: 12, lastSets: 12).single.key, 'buddy.result.same');
       expect(resultLines(day: 'PUSH', sets: 12).single.key, 'buddy.result.sets');
+    });
+
+    test('the XP and the exercises, after the sets line', () {
+      final l = resultLines(day: 'PUSH', sets: 3, moves: [move('bench', [60], [])], xp: 80);
+      expect(keys(l), ['buddy.result.sets', 'buddy.result.meta']);
+      expect(l.last.args, {'moves': 1, 'xp': 80});
     });
 
     test('one line per new best weight: only above the earlier all-time best', () {

@@ -6,33 +6,10 @@
 
 import 'dart:math';
 
-// ------------------------------------------------------------- difficulty
-
-/// The numbers of one difficulty level (docs/data-schema.md §3). There
-/// are no workout targets (D52): the mode sets the XP multiplier and the
-/// hardest exercise level the filters show (lib/game/exercises.dart).
-typedef DifficultyRules = ({
-  double xpMultiplier, // 1.0 at the lowest, even steps to 2.0 at the highest
-});
-
-/// Per difficulty level, in the order of `difficulties`
-/// (lib/game/content.dart): the design team's 6 modes. Multiplier in even
-/// steps from 1.0 to 2.0 (rules.md §1).
-const difficultyRules = <DifficultyRules>[
-  (xpMultiplier: 1.0), // Sofa
-  (xpMultiplier: 1.2), // Warm-up
-  (xpMultiplier: 1.4), // Sweat
-  (xpMultiplier: 1.6), // Pain
-  (xpMultiplier: 1.8), // Brutal
-  (xpMultiplier: 2.0), // Nightmare
-];
-
-DifficultyRules rulesFor(int difficulty) =>
-    difficultyRules[difficulty.clamp(0, difficultyRules.length - 1)];
-
 // ------------------------------------------------------------------- XP
 
-/// XP for one working set, before the difficulty multiplier.
+/// XP for one working set, the same in every mode (D406): a mode only shapes
+/// the plan (D409).
 const xpPerSet = 10;
 
 /// Only the first this many sets of one exercise (move, D55) in one session
@@ -48,11 +25,8 @@ const xpFirstSetOfSession = 50;
 const critChance = 0.08;
 const critMultiplier = 3;
 
-/// Beta: XP for each old-app workout day (legacy session).
-const xpPerLegacySession = 150;
-
 /// Repeatable 8% roll for set [setNumber] of [exerciseId] in the session
-/// [seed] (its id; a migrated session's id is its old date, so its rolls stay).
+/// [seed] (its id).
 bool isCritical(String seed, String exerciseId, int setNumber) {
   // FNV-1a, 32 bit: the same on every phone and every run.
   var h = 0x811c9dc5;
@@ -62,37 +36,11 @@ bool isCritical(String seed, String exerciseId, int setNumber) {
   return h % 10000 < (critChance * 10000).round();
 }
 
-/// The XP rate of a set (D71, D77, D91): the lower of the mode's multiplier
-/// and the multiplier of mode n for an exercise of score n (six tiers: score
-/// 1 pays at most Sofa's 1.0, score 6 up to Nightmare's 2.0). No [score]
-/// (a set saved before D91, a forged move): the mode's multiplier. A
-/// [loaded] move (D93) pays the mode's multiplier with no score cap.
-double xpRate({required int difficulty, int? score, bool loaded = false}) {
-  final mode = rulesFor(difficulty).xpMultiplier;
-  return loaded || score == null ? mode : min(mode, rulesFor(score - 1).xpMultiplier);
-}
-
-/// XP of set number [setNumber] (from 1) of one exercise in a session, before
-/// rounding: base × [xpRate], ×3 on a critical, 0 past the cap.
-double setXp({required int setNumber, required int difficulty, int? score, bool loaded = false, bool critical = false}) {
+/// XP of set number [setNumber] (from 1) of one exercise in a session: ×3 on
+/// a critical, 0 past the cap.
+int xpForSet({required int setNumber, bool critical = false}) {
   if (setNumber > xpSetsPerExercise) return 0;
-  var xp = xpPerSet * xpRate(difficulty: difficulty, score: score, loaded: loaded);
-  if (critical) xp *= critMultiplier;
-  return xp;
-}
-
-/// [setXp], rounded.
-int xpForSet({required int setNumber, required int difficulty, int? score, bool loaded = false, bool critical = false}) =>
-    setXp(setNumber: setNumber, difficulty: difficulty, score: score, loaded: loaded, critical: critical).round();
-
-/// Set XP by the rules before D52 (targets, ×1.5 over the target up to 2×
-/// the target). Only for the one-time freeze of old sessions (store.dart).
-double oldSetXp({required int setNumber, required int target, required int difficulty, bool critical = false}) {
-  if (setNumber > target * 2) return 0;
-  var xp = xpPerSet * rulesFor(difficulty).xpMultiplier;
-  if (setNumber > target) xp *= 1.5;
-  if (critical) xp *= critMultiplier;
-  return xp;
+  return critical ? xpPerSet * critMultiplier : xpPerSet;
 }
 
 // ---------------------------------------------------------------- levels
@@ -119,15 +67,14 @@ int xpToNext(int level) {
 
 // THE SESSION RULE (D150, docs/data-schema.md §7): A SESSION IS A WORKOUT.
 //
-// - A session starts with START WORKOUT. It ends only with FINISH or CANCEL
-//   (and the confirm), or when its last move is removed. The calendar date
+// - A session starts with its first set (D422). It ends with SAVE or DISCARD
+//   of FINISH (D376), 4 h with no new set (saved, D377), UNDO of the only set, or removal of its last move. The calendar date
 //   does not end it: it can run over midnight, and a day can have several.
-// - Every set belongs to the open session. FINISH with no set saves nothing;
-//   CANCEL deletes the session with its sets (and so their XP, D151).
+// - Every set belongs to the open session. SAVE with no set saves nothing;
+//   DISCARD deletes the session with its sets (and so their XP, D151).
 // - Each session has its own first-set bonus and its own set cap (D160).
 //
-// No streak (D34) and no achievements (D35). The XP they gave before is
-// kept as saved XP events (lib/store.dart).
+// No streak (D34) and no achievements (D35).
 
 // ------------------------------------------------------------- character
 
@@ -203,11 +150,12 @@ const spriteHeight = 64;
 
 // ------------------------------------------------------- mark colours (D110)
 
-/// The mark colours the level opens: id and the level that opens it. The
+/// The mark colours the level opens: id and the level that opens it, always a
+/// title level (D410). The
 /// colour is the one of the first lap of marks, in every area.
 const inkLevels = <(String, int)>[
   ('natural', 1),
-  ('sky', 5),
+  ('sky', 6),
   ('orange', 10),
   ('violet', 15),
   ('pink', 20),

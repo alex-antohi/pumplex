@@ -44,7 +44,7 @@ void main() {
   test('every language has the a11y keys', () {
     for (final l in I18n.languages) {
       final json = jsonDecode(langFiles[l]!) as Map<String, dynamic>;
-      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel', 'a11y.headOpen', 'a11y.headClose']) {
+      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel', 'a11y.headOpen']) {
         expect(json.containsKey(k), isTrue, reason: '$l has $k');
       }
     }
@@ -56,7 +56,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
-    startWorkout(store, ids);
+    startWorkout(store, ids, {ids.first: 1}); // TIP and UNDO need a set
     store.selectExercise(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
@@ -74,7 +74,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('setup: the class card and the area card have labels', (t) async {
+  testWidgets('the setup class card and the profile area card have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({});
@@ -85,7 +85,11 @@ void main() {
     await _frames(t, 30);
     final cls = gameClasses.first;
     expect(find.bySemanticsLabel(tr('a11y.classCard', {'name': cls.name})), findsOneWidget);
-    await t.tap(find.text('NEXT: STARTING AREA'));
+    await t.tap(find.text("LET'S GO!!!"));
+    await _frames(t, 80);
+    await t.tap(find.byKey(const ValueKey('top-level')));
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 30);
     final area = areas.firstWhere((a) => find.bySemanticsLabel(tr('a11y.areaCard', {'name': a.name})).evaluate().isNotEmpty);
     expect(find.bySemanticsLabel(tr('a11y.areaCard', {'name': area.name})), findsOneWidget);

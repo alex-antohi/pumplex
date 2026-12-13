@@ -443,10 +443,10 @@ void main() {
     expect(s.nextPlanDay?.id, days[0].id);
     expect([for (final d in s.questOptions) d.id], [for (final d in days) d.id]);
 
-    s.acceptQuest(days[0].id);
+    s.openCard(days[0].id);
+    logSet(s, s.todayIds.first);
     expect(s.questToday?.id, days[0].id);
     expect(s.nextPlanDay?.id, days[0].id); // today does not count
-    logSet(s, s.todayIds.first);
     nextDay();
     expect(s.questToday, isNull);
     expect(s.nextPlanDay?.id, days[1].id);
@@ -455,17 +455,17 @@ void main() {
     nextDay(8); // a missed week: the same day
     expect(s.nextPlanDay?.id, days[1].id);
 
-    s.acceptQuest(days[1].id); // accepted, never trained
+    s.openCard(days[1].id); // accepted, never trained
     nextDay();
     expect(s.nextPlanDay?.id, days[1].id);
 
-    s.acceptQuest(days[2].id);
+    s.openCard(days[2].id);
     logSet(s, s.todayIds.first);
     nextDay();
     expect(s.nextPlanDay?.id, days[0].id); // wraps
   });
 
-  test('acceptQuest: days have no moves from the kind; ids resolve, unknown ones go', () async {
+  test('a plan day card: days have no moves from the kind; ids resolve, unknown ones go', () async {
     final (s, _) = await store('bruiser', 'sweat');
     final upper = buildDay('upper', difficulty: s.difficulty, fits: s.fitsMyGear);
     s.setPlan(Plan([
@@ -474,10 +474,9 @@ void main() {
       const PlanDay(id: 'd3', kind: 'push', exercises: ['no_such_exercise', 'Barbell_Bench_Press_-_Medium_Grip']),
       const PlanDay(id: 'd4', kind: 'legs'),
     ]));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     expect(s.todayIds, upper);
     expect(s.pickedCard, s.todayIds.first);
-    expect(s.todayDiffersFromQuest, isFalse);
     // A kind gives no moves: an unknown-only day and a day with none are empty.
     expect(s.questTemplate(s.plan!.dayById('d2')!), isEmpty);
     expect(s.questTemplate(s.plan!.dayById('d4')!), isEmpty);
@@ -490,55 +489,58 @@ void main() {
     }
   });
 
-  test('an empty day is skipped by NEXT UP and the quest options; all empty: none', () async {
+  test('an empty day counts for NEXT UP and the quest options (D426)', () async {
     final (s, _) = await store();
     final push = buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear);
     s.setPlan(Plan([const PlanDay(id: 'd1'), PlanDay(id: 'd2', kind: 'push', exercises: push), const PlanDay(id: 'd3', exercises: [])]));
-    expect(s.nextPlanDay?.id, 'd2');
-    expect([for (final d in s.questOptions) d.id], ['d2']);
-    s.acceptQuest('d2');
+    expect(s.nextPlanDay?.id, 'd1');
+    expect([for (final d in s.questOptions) d.id], ['d1', 'd2', 'd3']);
+    s.openCard('d2');
     logSet(s, s.todayIds.first);
     nextDay();
-    expect(s.nextPlanDay?.id, 'd2'); // wraps past the empty days
+    expect(s.nextPlanDay?.id, 'd3'); // an empty day is next too
     s.setPlan(Plan(const [PlanDay(id: 'd1'), PlanDay(id: 'd2', kind: 'legs')]));
+    expect(s.nextPlanDay?.id, isNotNull);
+    expect(s.questOptions.length, 2);
+    s.setPlan(null);
     expect(s.nextPlanDay, isNull);
     expect(s.questOptions, isEmpty);
   });
 
-  test('an old saved plan (no move lists) is filled once from its kinds on load', () async {
+  test('a plan day with no move list is an empty day: nothing is filled or written on load', () async {
+    final plan = jsonEncode({
+      'days': [
+        {'id': 'd1', 'kind': 'push'},
+        {'id': 'd2', 'kind': 'legs', 'exercises': <String>[]},
+      ],
+    });
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile('paladin', 'brutal').toJson()),
-      LogStore.planKey: jsonEncode({
-        'days': [
-          {'id': 'd1', 'kind': 'push'},
-          {'id': 'd2', 'kind': 'legs', 'exercises': <String>[]},
-        ],
-      }),
+      LogStore.planKey: plan,
     });
     final prefs = await SharedPreferences.getInstance();
     final s = LogStore(prefs, clock: () => _now);
-    expect(s.plan!.days.first.exercises, buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear));
-    expect(s.plan!.days.last.exercises, isEmpty);
-    final saved = jsonDecode(prefs.getString(LogStore.planKey)!) as Map;
-    expect((saved['days'] as List).first['exercises'], s.plan!.days.first.exercises);
+    for (final d in s.plan!.days) {
+      expect(s.questTemplate(d), isEmpty, reason: d.id);
+    }
+    expect(prefs.getString(LogStore.planKey), plan);
   });
 
-  test('keepTodayInQuest and saveTodayAsDay', () async {
+  test('a card edit writes the plan day; saveTodayAsDay', () async {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     final d1 = s.plan!.days.first.id;
-    s.acceptQuest(d1);
+    s.openCard(d1);
     final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, fits: s.fitsMyGear, avoid: s.todayIds.toSet()).first;
-    addCard(s, extra);
-    expect(s.todayDiffersFromQuest, isTrue);
-    s.keepTodayInQuest();
-    expect(s.todayDiffersFromQuest, isFalse);
+    s.addToToday(extra);
+    logSet(s, s.todayIds.first);
     expect(s.plan!.dayById(d1)!.exercises, s.todayIds);
     expect(s.plan!.days.length, 3);
 
     // SAVE AS DAY with no plan makes one.
     final (t, _) = await store();
-    t.acceptSideQuest();
+    openSideQuest(t);
+    logSet(t, t.todayIds.first);
     expect(t.questToday, isNull);
     final d = t.saveTodayAsDay('push', name: 'MY PUSH')!;
     expect(t.plan!.days.single.id, d.id);
@@ -565,7 +567,7 @@ void main() {
     final q = s.sideQuest.map(pat).toList();
     expect(q.length, 4);
     expect(q, corePatterns.where((p) => p != 'hpush' && p != 'vpush').take(4));
-    s.acceptSideQuest();
+    openSideQuest(s);
     expect(s.todayIds, s.sideQuest);
     expect(s.questToday, isNull);
   });
@@ -574,7 +576,7 @@ void main() {
     final (s, _) = await store();
     expect(s.lastDayQuest, isNull);
     s.setPlan(Plan([PlanDay(id: 'd1', kind: 'legs', name: 'HEAVY LEGS', exercises: buildDay('legs', difficulty: s.difficulty, fits: s.fitsMyGear))]));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     logSet(s, s.todayIds.first);
     nextDay();
     var last = s.lastDayQuest!;
@@ -588,42 +590,43 @@ void main() {
     expect((last.date, last.label, last.kind), ('2026-11-22', 'PUSH DAY', 'push'));
   });
 
-  test('backup: the plan, the quest days and the question go in and come back; an older file keeps them', () async {
+  test('backup: the plan goes in and comes back; a file with no plan has none; the question stays on the phone', () async {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.setPlanAsked();
-    s.acceptQuest(s.plan!.days.first.id);
+    s.openCard(s.plan!.days.first.id);
     logSet(s, s.todayIds.first);
     final file = s.backupJson();
     final data = jsonDecode(file) as Map;
-    expect(data['version'], 8);
-    expect(data.keys, containsAll(['plan_v1', 'sessions_v4', 'open_session_v1', 'plan_asked_v1']));
+    expect(data['version'], 9);
+    expect(data.keys, containsAll(['plan_v1', 'sessions_v4', 'open_session_v1']));
+    expect(data.containsKey('plan_asked_v1'), isFalse);
 
     final (t, tp) = await store();
     await t.importBackup(file);
     expect(t.plan!.toJson(), s.plan!.toJson());
     expect(t.openSession?.from?.planDayId, s.openSession!.from!.planDayId);
-    expect(t.planAsked, isTrue);
-
-    // A file with no plan keys keeps the phone's (D118).
-    final older = Map.of(data)..removeWhere((k, _) => k == 'plan_v1' || k == 'plan_asked_v1');
-    await t.importBackup(jsonEncode(older));
-    expect(t.plan!.toJson(), s.plan!.toJson());
-    expect(t.openSession?.from?.planDayId, s.openSession!.from!.planDayId);
-    expect(t.planAsked, isTrue);
     expect(tp.getString('plan_v1'), prefs.getString('plan_v1'));
+
+    // A load replaces everything: a file with no plan leaves none (D421).
+    t.setPlanAsked();
+    final bare = Map.of(data)..remove('plan_v1');
+    await t.importBackup(jsonEncode(bare));
+    expect(t.plan, isNull);
+    expect(tp.containsKey('plan_v1'), isFalse);
+    expect(t.planAsked, isTrue);
   });
 
   test('new plan day ids never reuse a plan or quest-history id', () async {
     expect(Plan(const [PlanDay(id: 'd2', kind: 'full')]).newDayId(used: {'d1', 'd3'}), 'd4');
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4))); // d1 d2 d3
-    s.acceptQuest('d1');
+    s.openCard('d1');
     logSet(s, s.todayIds.first);
     nextDay();
     // No plan, then SAVE AS DAY: not d1 (the history points at d1).
     s.setPlan(null);
-    s.acceptSideQuest();
+    openSideQuest(s);
     final d = s.saveTodayAsDay('full')!;
     expect(d.id, isNot('d1'));
     expect(s.freshPlanDayId(), isNot(anyOf('d1', d.id)));
@@ -651,26 +654,26 @@ void main() {
     expect(got.toSet().length, 6);
   });
 
-  test('keep / save do nothing on an empty Today; an emptied Today clears the quest', () async {
+  test('an emptied plan day stays empty; save does nothing on an empty card', () async {
     final (s, _) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     for (final id in s.todayIds) {
       s.removeFromToday(id);
     }
     expect(s.todayIds, isEmpty);
     expect(s.questToday, isNull);
-    expect(s.started, isFalse); // the last card gone: the session ended like CANCEL
+    expect(s.started, isFalse); // an emptied draft: no workout
+    expect(s.plan!.dayById('d1')!.exercises, isEmpty);
     final before = jsonEncode(s.plan!.toJson());
-    s.keepTodayInQuest();
     expect(s.saveTodayAsDay('full'), isNull);
     expect(jsonEncode(s.plan!.toJson()), before);
   });
 
-  test('backup: broken plan, quest days and done values keep the phone values', () async {
+  test('backup: a broken plan refuses the whole file; old quest keys in a file are not read', () async {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
-    s.acceptQuest('d1');
+    s.openCard('d1');
     logSet(s, s.todayIds.first);
     final plan = prefs.getString('plan_v1');
     final file = jsonDecode(s.backupJson()) as Map<String, dynamic>;
@@ -681,13 +684,18 @@ void main() {
       'x',
       [1],
     ]) {
-      file[LogStore.planKey] = bad;
-      file[LogStore.questDaysKey] = bad is Map ? [bad] : {'2026-11-21': 5};
-      file[LogStore.questDoneKey] = bad is List ? {'a': bad} : bad;
-      await s.importBackup(jsonEncode(file));
+      await expectLater(s.importBackup(jsonEncode({...file, LogStore.planKey: bad})), throwsFormatException, reason: '$bad');
       expect(prefs.getString('plan_v1'), plan, reason: '$bad');
       expect(s.questToday?.id, 'd1', reason: '$bad');
     }
+    await s.importBackup(jsonEncode({
+      ...file,
+      'quest_days_v1': {'2026-11-21': 'd2'},
+      'quest_done_v1': ['2026-11-21'],
+    }));
+    expect(prefs.containsKey('quest_days_v1'), isFalse);
+    expect(prefs.containsKey('quest_done_v1'), isFalse);
+    expect(s.questToday?.id, 'd1');
   });
 
   group('round 6 coach picks (Q7, Q9, Q5)', () {

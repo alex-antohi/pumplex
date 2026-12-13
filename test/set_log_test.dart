@@ -320,7 +320,6 @@ void main() {
     // The done row shows the reps only.
     expect(find.byKey(const ValueKey('set-row-kg-0')), findsNothing);
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '10');
-    expect(store.openSession!.exercises.single.loaded, isFalse);
     expect(t.takeException(), isNull);
   });
 
@@ -367,7 +366,7 @@ void main() {
     expect(SetLog.fromJson(j), const SetLog(kg: 0, reps: 12));
   });
 
-  test('UNDO (D193): the next set gets the undone set\'s kg and reps; the last set leaves 0 sets and the card', () async {
+  test('UNDO (D193): the next set gets the undone set\'s kg and reps; the only set leaves a draft with the card', () async {
     final (store, _) = await newStore();
     final db = firstWith('dumbbell');
     startWorkout(store, [db], {db: 1});
@@ -383,13 +382,14 @@ void main() {
     expect(store.setLogs(db)[1].kg, 32.5);
     expect(store.setLogs(db)[1].reps, 5);
     expect(store.xpToday(db), xp);
-    // Undo down to 0 sets: the card and the entry stay, the values wait.
+    // Undo down to 0 sets: the card stays on a draft (D422), the values wait.
     store.removeSet(db);
     store.removeSet(db);
     expect(store.setsToday(db), 0);
     expect(store.todayIds, contains(db));
-    expect(store.openSession!.exercises.single.sets, 0);
-    expect(store.openSession!.totalSets, 0);
+    expect(store.started, isFalse);
+    expect(store.openSession, isNull);
+    expect(store.history, isEmpty);
     expect(store.xpToday(db), 0);
     expect(store.nextSetLog(db).kg, 30);
     expect(store.nextSetLog(db).reps, 7);

@@ -59,13 +59,11 @@ void _checkClassScreen(WidgetTester t) {
   final lifters = t.widgetList(find.byType(CharacterSprite)).map((w) => t.getRect(find.byWidget(w)));
   expect(lifters.any((r) => card.inflate(1).contains(r.topLeft) && card.inflate(1).contains(r.bottomRight)), isTrue,
       reason: '$lifters in $card');
-  // Name and equipment only: no loadout, no tags.
+  // Name and equipment only.
   final cls = classById('paladin');
   expect(find.text(cls.equipment.toUpperCase()), findsOneWidget);
-  expect(find.text(cls.loadout), findsNothing);
-  for (final tag in cls.tags) {
-    expect(find.descendant(of: find.byKey(const ValueKey('class-card')), matching: find.text(tag.toUpperCase())), findsNothing);
-  }
+  final texts = find.descendant(of: find.byKey(const ValueKey('class-card')), matching: find.byType(Text));
+  expect({for (final w in t.widgetList<Text>(texts)) w.data}, {cls.name.toUpperCase(), cls.equipment.toUpperCase()});
 }
 
 void main() {
@@ -92,14 +90,14 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('lifter editor: the class screen fits under the tile row', (t) async {
+  testWidgets('profile: the class screen fits under the tabs', (t) async {
     _phone(t);
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
     _checkClassScreen(t);
     expect(t.takeException(), isNull);

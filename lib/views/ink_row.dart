@@ -43,11 +43,15 @@ class InkRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 2),
-        Text(
-          t('ink.$ink') + (next == null ? '' : t('ink.next', {'n': next})),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: mono(11, p.ink),
+        // One line that shrinks when it is long, so the level shows (R4-3).
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            t('ink.$ink') + (next == null ? '' : t('ink.next', {'n': next})),
+            maxLines: 1,
+            style: mono(11, p.ink),
+          ),
         ),
       ],
     );

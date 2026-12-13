@@ -142,14 +142,18 @@ void main() {
     expect(p.getBool(Sfx.prefsKey), isFalse);
   });
 
-  testWidgets('the SOUND button on the BODY card turns the sound off and on', (t) async {
+  testWidgets('the SOUND button on the profile BODY card turns the sound off and on (D401)', (t) async {
     t.view.physicalSize = const Size(392 * 2.75, 2340);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
-    SharedPreferences.setMockInitialValues({}); // first launch: the character setup
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final p = await SharedPreferences.getInstance();
     await t.pumpWidget(GymApp(store: LogStore(p)));
     await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const ValueKey('top-level')));
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+    }
     final button = find.byKey(const ValueKey('sound'));
     expect(button, findsOneWidget);
     expect(find.bySemanticsLabel('SOUND ON'), findsOneWidget);

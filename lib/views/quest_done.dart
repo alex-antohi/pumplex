@@ -1,71 +1,42 @@
-// After FINISH (D151): the KEEP CHANGES / SAVE AS A PLAN DAY sheet after the
-// card, and the screen shake. There is no WORKOUT DONE tag (D156): after
-// FINISH, HOME shows. The FINISH and EXIT signs are in
+// FINISH (D376): the SAVE / DISCARD / KEEP GOING question, and the screen
+// shake of SAVE. There is no WORKOUT DONE tag (D156), no results state (D378)
+// and no plan question (D387). The FINISH sign is in
 // lib/views/area_signs.dart (D163).
 
 import 'package:flutter/material.dart';
 
-import '../game/exercises.dart';
-import '../game/plan.dart';
 import '../i18n.dart';
-import '../labels.dart';
 import '../pumplex.dart';
-import '../store.dart';
 
-/// After the card: KEEP CHANGES (quest day changed), SAVE AS A PLAN DAY (no
-/// quest), or nothing (today is the plan day as it is).
-Future<void> showQuestDoneSheet(BuildContext context, LogStore store) async {
-  final q = store.questToday;
-  if (q != null && !store.todayDiffersFromQuest) return;
-  final kind = dayKindOf([for (final id in store.todayIds) ?exerciseCatalog.byId[id]]);
-  var full = false;
-  await showBrutalSheet(
-    context,
-    (sheet) => StatefulBuilder(
-      builder: (context, setState) {
+enum FinishChoice { save, discard }
+
+/// FINISH (D376): SAVE, DISCARD (the [sets] and their XP go) or KEEP GOING
+/// (also a tap outside: null).
+Future<FinishChoice?> askFinish(BuildContext context, {required int sets}) => askDialog<FinishChoice>(
+      context,
+      title: t('questDone.finishTitle'),
+      detail: tn('sets', sets),
+      keyPrefix: 'finish',
+      actions: (context) {
         final p = Pal.of(context);
-        Widget action(String key, String label, VoidCallback onTap, Color color) => BrutalButton(
+        Widget action(String key, String label, FinishChoice? choice, Color color, {bool small = true}) => BrutalButton(
               key: ValueKey(key),
+              small: small,
               color: color,
-              onTap: onTap,
+              onTap: () => Navigator.pop(context, choice),
               child: Text(label, textAlign: TextAlign.center),
             );
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(q != null ? t('questDone.keepTitle') : t('questDone.saveTitle'), style: display(22, p.ink)),
-                const SizedBox(height: 6),
-                Text(q != null ? planDayLabel(q, store.plan) : planKindLabel(kind), style: display(16, p.accentText(p.lime))),
-                const SizedBox(height: 14),
-                if (full)
-                  Text(t('questDone.full'), key: const ValueKey('quest-plan-full'), style: display(16, p.accentText(p.orange)))
-                else if (q != null)
-                  action('quest-keep', t('questDone.keep'), () {
-                    store.keepTodayInQuest();
-                    Navigator.pop(sheet);
-                  }, p.lime)
-                else
-                  action('quest-save', t('questDone.save', {'kind': planKindLabel(kind)}), () {
-                    if (store.saveTodayAsDay(kind) == null) {
-                      setState(() => full = true);
-                    } else {
-                      Navigator.pop(sheet);
-                    }
-                  }, p.lime),
-                const SizedBox(height: 10),
-                action('quest-nope', t('questDone.nope'), () => Navigator.pop(sheet), p.sky),
-              ],
-            ),
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 10,
+          children: [
+            action('finish-save', t('nav.save'), FinishChoice.save, p.lime, small: false),
+            action('finish-discard', t('questDone.discard'), FinishChoice.discard, p.pink),
+            action('finish-keep', t('questDone.keepGoing'), null, p.sky),
+          ],
         );
       },
-    ),
-  );
-}
+    );
 
 /// A short screen shake (~300 ms) each time [run] changes; none when the
 /// phone asks for no animations.

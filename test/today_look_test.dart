@@ -1,6 +1,6 @@
-// Today's two looks: PICKING (no moves) has a grey, dim world and WHAT'S
-// TODAY?; WORKOUT ON has the full-colour world and a day bar ("PUSH DAY 1/5").
-
+// HOME has one look (D374, D375): the world is in full colour; before the
+// first set the sign strip names the day; after it, the day bar ("DAY 1  1/5")
+// is on the FINISH sign.
 
 import 'dart:convert';
 import 'dart:io';
@@ -56,33 +56,32 @@ void main() {
     return store;
   }
 
-  Finder dim() => find.descendant(of: find.byKey(const ValueKey('scene-lights')), matching: find.byKey(const ValueKey('scene-dim')));
-
-  testWidgets('picking: grey scene and the title; workout on: day bar; empty again: picking', (t) async {
+  testWidgets('before the first set: the day name; after it: the day bar; the sets gone: the day name again', (t) async {
     final store = await open(t);
-    expect(find.text("WHAT'S TODAY?"), findsOneWidget);
-    expect(dim(), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-day-bar')), findsNothing);
+    void draft() {
+      expect(find.byKey(const ValueKey('day-title')), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-day-bar')), findsNothing);
+      expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
+      expect(find.text("WHAT'S TODAY?"), findsNothing);
+    }
 
-    await t.tap(find.byKey(const ValueKey('dialogue-start')));
+    draft();
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     final n = store.todayIds.length;
-    expect(n, greaterThan(0));
-    expect(find.text("WHAT'S TODAY?"), findsNothing);
-    expect(dim(), findsNothing);
-    expect(_bar(t), 'DAY 1  0/$n');
-
-    logSet(store, store.todayIds.first);
-    await _frames(t, 4);
+    expect(n, greaterThan(1));
+    expect(find.byKey(const ValueKey('day-title')), findsNothing);
+    expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
     expect(_bar(t), 'DAY 1  1/$n');
 
-    for (final id in [...store.todayIds]) {
-      store.removeFromToday(id);
-    }
+    logSet(store, store.todayIds[1]);
+    await _frames(t, 4);
+    expect(_bar(t), 'DAY 1  2/$n');
+
+    while (store.undoNewestSet() != null) {}
     await _frames(t);
-    expect(find.byKey(const ValueKey('today-day-bar')), findsNothing);
-    expect(find.text("WHAT'S TODAY?"), findsOneWidget);
-    expect(dim(), findsOneWidget);
+    expect(store.started, isFalse);
+    draft();
     expect(t.takeException(), isNull);
   });
 
@@ -93,11 +92,12 @@ void main() {
     final store = await open(t);
     t.view.physicalSize = const Size(990, 2172); // 360 x 790 dp
     await _frames(t);
-    expect(find.text('CE FACEM AZI?'), findsOneWidget);
+    expect(t.getRect(find.byKey(const ValueKey('day-title'))).left, greaterThanOrEqualTo(0));
+    expect(t.getRect(find.byKey(const ValueKey('day-today'))).right, lessThanOrEqualTo(360));
     expect(t.takeException(), isNull);
-    await t.tap(find.byKey(const ValueKey('dialogue-start')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
-    expect(store.todayIds, isNotEmpty);
+    expect(store.started, isTrue);
     final bar = t.getRect(find.byKey(const ValueKey('today-day-bar')));
     expect(bar.right, lessThanOrEqualTo(360));
     expect(bar.left, greaterThanOrEqualTo(0));

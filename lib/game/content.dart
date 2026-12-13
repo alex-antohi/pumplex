@@ -5,8 +5,7 @@
 // (D68). All are working names and placeholders until the design team
 // sends the real ones. The numbers are in rules.dart.
 //
-// Rule: never reuse or rename an id. Saved data points to it. (The class
-// and area renames, D31 and D36, migrate saved data once: model.dart.)
+// Rule: never reuse or rename an id. Saved data points to it.
 
 import '../i18n.dart';
 
@@ -24,21 +23,6 @@ class GameClass {
   /// The equipment answer to "What do you train with?".
   String get equipment => t('class.$id.equipment');
 
-  /// Two-word label under the class icon.
-  String get short => t('class.$id.short');
-
-  /// The class intro (RPG voice; hints at the equipment).
-  String get style => t('class.$id.style');
-
-  /// The gear the class trains with, in one line.
-  String get loadout => t('class.$id.loadout');
-
-  /// Three training tags (no stat table: brief rule 3).
-  List<String> get tags => [for (var i = 1; i <= 3; i++) t('class.$id.tag$i')];
-
-  /// Joke line on the freeze-frame intro card.
-  String get subtitle => t('class.$id.subtitle');
-
   /// Icon id in assets/icons (docs/moodboard/icons).
   final String icon;
 }
@@ -54,9 +38,8 @@ GameClass classById(String? id) =>
     gameClasses.firstWhere((c) => c.id == id, orElse: () => gameClasses.first);
 
 /// Difficulty modes, easiest first (docs/moodboard/README.md "Difficulty":
-/// 6 levels, every name is `<WORD> MODE`, proposals). The numbers
-/// (XP multiplier) are in rules.dart,
-/// same order. The gems are a picture of the multiplier, not the number.
+/// 6 levels, every name is `<WORD> MODE`, proposals). A mode shapes
+/// only the plan, never XP (D406, D409). The gems are a picture of the step.
 class Difficulty {
   const Difficulty(this.id);
 
@@ -65,9 +48,6 @@ class Difficulty {
 
   /// Who it is for.
   String get line => t('difficulty.$id.line');
-
-  /// Subtitle on the freeze-frame title card.
-  String get joke => t('difficulty.$id.joke');
 }
 
 const difficulties = <Difficulty>[
@@ -100,16 +80,12 @@ class Area {
 
   final String id;
   String get name => t('area.$id.name');
-  String get line => t('area.$id.line');
 
   /// Icon id in assets/icons (for lists).
   final String icon;
 
   /// Icon id of the object to hit (the scene art is in lib/game/area_art.dart).
   final String object;
-
-  /// The bobbing stencil hint over the object.
-  String get hint => t('area.$id.hint');
 
   /// The stamp on every 5th set.
   String get stamp => t('area.$id.stamp');
@@ -210,7 +186,7 @@ const facialHairLooks = [
 /// Kicker line of the class-select step (design: marketing working name).
 String get pathsKicker => t('class.kicker');
 
-/// Joke lines for the level-up intro card (one per level, in turn).
+/// The lines of the LEVEL burst when nothing new opens (one per level, in turn).
 List<String> get levelUpLines => [for (var i = 1; i <= 5; i++) t('levelup.$i')];
 
 /// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.

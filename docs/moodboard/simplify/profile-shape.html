@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Simplify map, ticket 05 "Profile shape" (docs/tickets/simplify/05-profile-shape.md).
+     Owner, round 1: only the level bar opens the profile; no small workout tile (BACK and phone back go home);
+     tabs BODY | CLASS | AREA | SESSIONS, no up / down flick; the LAST SESSION tile goes; SAVE BACKUP, LOAD BACKUP and
+     DELETE CHARACTER sit under the past sessions list; head editor, mark colours and difficulty unchanged.
+     Mockup, not code. Stub data, nothing is saved. Each phone is clickable (tabs, a session row, BACK). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile shape - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1100px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:#c9b8e8}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:12px;color:#c9b8e8;margin:0 0 6px;font-weight:700}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:30px;height:10px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) 70%,transparent 70%)}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+.head{display:flex;gap:8px;padding:10px 12px 0;flex:none}
+.back{height:44px;padding:0 12px;background:var(--sky);color:var(--night);font-family:Anton;font-size:18px;border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;display:flex;align-items:center;cursor:pointer}
+.tabs{display:flex;gap:6px;padding:8px 12px 0;flex:none}
+.tab{flex:1;height:44px;display:flex;align-items:center;justify-content:center}
+.tab span{display:block;width:100%;height:32px;line-height:28px;text-align:center;border:2px solid var(--chalk);font-family:Anton;font-size:15px;color:var(--chalk);cursor:pointer}
+.tab.on span{background:var(--lime);color:var(--night)}
+.body{flex:1;min-height:0;overflow:auto;padding:8px 12px 14px}
+.card{background:var(--panel);border:3px solid var(--chalk);box-shadow:5px 5px 0 var(--pink);padding:10px}
+.card.v{box-shadow:5px 5px 0 var(--violet)}
+.shout{font-family:Anton;font-size:15px;letter-spacing:1px;color:var(--violet);margin-bottom:6px}
+.stage{display:flex;justify-content:space-between;align-items:flex-start;height:250px;position:relative}
+.stage img{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:170px;image-rendering:pixelated}
+.stage .ring{position:absolute;left:30px;right:30px;bottom:4px;height:22px;border-radius:50%;background:var(--violet);border:2px solid var(--chalk)}
+.col{display:flex;flex-direction:column;gap:8px;z-index:1}
+.sq{width:56px;height:44px;border:3px solid var(--chalk);background:var(--panel2);box-shadow:3px 3px 0 #000;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:20px}
+.sq.on{background:var(--pink);color:var(--night)}.sq.lime{background:var(--lime);color:var(--night)}
+.slider{margin:10px 0 2px;display:flex;justify-content:space-between;font-family:Anton;font-size:16px}
+.slider b{color:var(--lime);font-weight:400}
+.track{height:12px;border-radius:6px;background:var(--panel2);position:relative}
+.track:before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v);background:var(--pink);border-radius:6px}
+.track:after{content:"";position:absolute;left:calc(var(--v) - 11px);top:-5px;width:22px;height:22px;border-radius:50%;background:var(--lime)}
+.big{font-family:Anton;font-size:28px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.tags span{font-size:10px;font-weight:700;background:var(--panel2);border:2px solid var(--violet);padding:1px 6px}
+.stops{display:flex;justify-content:space-between;margin-top:6px;font-size:9px;color:#c9b8e8}
+.arena{height:230px;position:relative;overflow:hidden;border:3px solid var(--chalk)}
+.arena img{position:absolute;left:0;bottom:0;width:100%;image-rendering:pixelated}
+.arena .name{position:absolute;left:8px;bottom:8px;font-family:Anton;font-size:24px;text-shadow:2px 2px 0 #000}
+.inks{display:flex;gap:6px;margin-top:6px}
+.ink{flex:1;height:44px;border:3px solid var(--chalk);display:flex;align-items:center;justify-content:center;font-size:14px}
+.srow{display:flex;align-items:center;justify-content:space-between;border:3px solid var(--chalk);box-shadow:3px 3px 0 var(--violet);padding:6px 8px;margin-bottom:8px;cursor:pointer}
+.srow b{font-family:Anton;font-weight:400;font-size:17px;display:block}
+.srow small{font-size:11px}
+.xp{background:var(--lime);color:var(--night);font-family:Anton;font-size:15px;padding:2px 6px}
+.data{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.dbtn{height:48px;border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;background:var(--panel2);font-family:Anton;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dbtn.pink{background:var(--pink);color:var(--night)}
+.ex{margin-top:8px}.ex b{font-family:Anton;font-weight:400;font-size:17px}
+.set{font-size:12px;font-weight:700;background:var(--lime);color:var(--night);padding:2px 6px;margin-top:3px}
+.note{max-width:1100px;margin-top:18px;font-size:12px;line-height:1.6;color:#c9b8e8}
+.note b{color:var(--lime)}
+</style>
+</head>
+<body>
+<h1>PROFILE SHAPE</h1>
+<p class="lead">Ticket 05, after round 1. The level bar opens the profile. One tab row: BODY | CLASS | AREA | SESSIONS. No workout tile, no LAST SESSION tile, no flick. BACK (and phone back) goes home, or from one session to the list. The data buttons sit under the past sessions. Every phone is clickable.</p>
+<div class="row" id="row"></div>
+<p class="note"><b>Before:</b> 3 screens (profile, past sessions, one session), a top row with 3 items (arena tile, LAST SESSION tile, SAVE / LOAD BACKUP), 2 ways to switch the editor (tab, flick), and a tile that changes into a LIFTER tile. <b>After:</b> 2 screens (profile with 4 tabs, one session), 1 way to switch, BACK as the only top control. Head editor (tap the head), the 5 mark colours and the 6 difficulty stops do not change.</p>
+<script>
+const AREA='../../../assets/areas/rustbelt/';
+const BUDDY='../lifting-buddy/idle_0_rest.png';
+const TABS=['BODY','CLASS','AREA','SESSIONS'];
+const SESS=[['TODAY · SUN 13 DEC','4 EX · 14 SETS',420],['THU 10 DEC','3 EX · 11 SETS',330],['MON 7 DEC','4 EX · 13 SETS',390],['FRI 4 DEC','2 EX · 6 SETS',180]];
+const page={
+ BODY:()=>`<div class="card"><div class="stage"><div class="col"><div class="sq on">♂</div><div class="sq">♀</div></div><div class="ring"></div><img src="${BUDDY}" alt=""><div class="col"><div class="sq lime">EN</div><div class="sq">RO</div></div></div>
+  <div class="shout" style="color:var(--pink)">BUILD YOUR LIFTER</div>
+  <div class="slider">HEIGHT<b>1.75 M</b></div><div class="track" style="--v:50%"></div>
+  <div class="slider">WEIGHT<b>82 KG</b></div><div class="track" style="--v:45%"></div>
+  <div class="slider">MUSCLE<b>&nbsp;</b></div><div class="track" style="--v:55%"></div></div>`,
+ CLASS:()=>`<div class="card"><div class="stage" style="height:230px"><div class="ring"></div><img src="${BUDDY}" alt=""></div>
+  <div class="big">CABLEMANCER</div><div class="tags"><span>CABLES</span><span>MACHINES</span><span>OUTFIT</span></div>
+  <div class="shout">DIFFICULTY · SOFA MODE</div><div class="track" style="--v:20%"></div>
+  <div class="stops"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div></div>`,
+ AREA:()=>`<div class="card"><div class="arena"><img src="${AREA}sky.png" alt=""><img src="${AREA}background.png" alt=""><div class="name">RUST BELT</div></div>
+  <div class="shout" style="margin-top:10px">MARK COLOUR</div>
+  <div class="inks"><div class="ink" style="background:var(--panel2);outline:3px solid var(--lime)">N</div><div class="ink" style="background:var(--sky)"></div><div class="ink" style="background:var(--orange)">🔒</div><div class="ink" style="background:var(--violet)">🔒</div><div class="ink" style="background:var(--pink)">🔒</div></div></div>`,
+ SESSIONS:()=>`<div class="card v"><div class="shout">PAST SESSIONS</div>${SESS.map((s,i)=>`<div class="srow" data-open="${i}"><div><b>${s[0]}</b><small>${s[1]}</small></div><span class="xp">+${s[2]} XP</span></div>`).join('')}</div>
+  <div class="data"><div class="dbtn">SAVE BACKUP</div><div class="dbtn">LOAD BACKUP</div><div class="dbtn pink">DELETE CHARACTER</div></div>`,
+ ONE:(i)=>`<div class="card v"><div class="shout">${SESS[i][0]}</div><div class="big" style="font-size:20px">+${SESS[i][2]} XP</div>
+  <div class="ex"><b>BENCH PRESS</b><div class="set">1 · 60 KG × 8</div><div class="set">2 · 60 KG × 8</div><div class="set">3 · 62.5 KG × 6</div></div>
+  <div class="ex"><b>CABLE ROW</b><div class="set">1 · 40 KG × 12</div><div class="set">2 · 40 KG × 10</div></div>
+  <div class="ex"><b>DIPS</b><div class="set">1 · × 10</div><div class="set">2 · × 8</div></div></div>`
+};
+function render(el,st){
+  const one=st.open!=null;
+  el.innerHTML=`<div class="top"><div class="logo">PUMPLEX</div><div class="lvl">LVL 4 <i></i><small>70/100 XP</small></div></div>
+   <div class="head"><div class="back" data-back>‹ BACK</div></div>
+   ${one?'':`<div class="tabs">${TABS.map(t=>`<div class="tab${t===st.tab?' on':''}" data-tab="${t}"><span>${t}</span></div>`).join('')}</div>`}
+   <div class="body">${one?page.ONE(st.open):page[st.tab]()}</div>`;
+  el.onclick=e=>{const t=e.target.closest('[data-tab],[data-open],[data-back]');if(!t)return;
+    if(t.dataset.tab){st.tab=t.dataset.tab;st.open=null}
+    else if(t.dataset.open!=null){st.open=+t.dataset.open}
+    else if(one){st.open=null}
+    render(el,st)};
+}
+const row=document.getElementById('row');
+[['1. BODY (opens here)','BODY'],['2. CLASS','CLASS'],['3. AREA','AREA'],['4. SESSIONS','SESSIONS'],['5. One session','SESSIONS',0]].forEach(([cap,tab,open])=>{
+  const w=document.createElement('div');w.innerHTML=`<p class="cap">${cap}</p>`;const p=document.createElement('div');p.className='phone';w.appendChild(p);row.appendChild(w);render(p,{tab,open:open??null});
+});
+</script>
+</body>
+</html>

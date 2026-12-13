@@ -626,7 +626,7 @@ final _celebrated = <String>{};
 /// Full-screen burst with confetti and a heavy buzz (the welcome).
 /// [exercise] is the tag line, [big] the headline ("LVL 3"), [sub] the
 /// brag line.
-void celebratePr(
+VoidCallback celebratePr(
   BuildContext context, {
   required String id,
   String exercise = '',
@@ -634,19 +634,27 @@ void celebratePr(
   String sub = '',
   String title = 'NEW\nPR!!!',
 }) {
-  if (!_celebrated.add(id)) return;
+  if (!_celebrated.add(id)) return () {};
   HapticFeedback.heavyImpact();
   late final OverlayEntry entry;
+  var gone = false;
+  void off() {
+    if (gone) return;
+    gone = true;
+    entry.remove();
+  }
+
   entry = OverlayEntry(
     builder: (_) => _PrBurst(
       title: title,
       exercise: exercise,
       big: big,
       sub: sub,
-      onDone: () => entry.remove(),
+      onDone: off,
     ),
   );
   Overlay.of(context).insert(entry);
+  return off;
 }
 
 class _PrBurst extends StatefulWidget {
@@ -984,12 +992,13 @@ const kChalkSheetFraction = 0.82;
 
 /// A bottom sheet in the PUMPLEX look: the page colour, a thick ink line
 /// on top, as tall as it needs.
-Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {
+Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder, {Color? barrierColor}) {
   final p = Pal.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: p.bg,
+    barrierColor: barrierColor,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
     builder: builder,
   );
@@ -1000,63 +1009,78 @@ Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {
 /// line, KEEP ([keep]) on sky and the delete ([yes]) on pink. The keys are
 /// '[keyPrefix]-dialog', '-cancel' and '-confirm'. [yesIcon] is a [PxIcon]
 /// before [yes]. True: delete.
+/// The shared question dialog: [title], [detail] and the [actions] under
+/// them. Its key is `[keyPrefix]-dialog`. Null: dismissed.
+Future<T?> askDialog<T>(BuildContext context,
+        {required String title, String? detail, required String keyPrefix, required Widget Function(BuildContext context) actions}) =>
+    showDialog<T>(
+      context: context,
+      builder: (context) {
+        final p = Pal.of(context);
+        return Dialog(
+          key: ValueKey('$keyPrefix-dialog'),
+          backgroundColor: p.bg,
+          shape: Border.all(color: p.ink, width: 3),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Shout(title, size: 18, color: p.ink),
+                if (detail != null) ...[
+                  const SizedBox(height: 4),
+                  Text(detail, style: mono(12, p.ink)),
+                ],
+                const SizedBox(height: 14),
+                actions(context),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+/// A question button's label on one line, in the middle: a long word
+/// shrinks, it never breaks.
+Widget _oneLine(Widget label) => Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: label));
+
 Future<bool> confirmRemove(BuildContext context,
     {required String title, String? detail, required String yes, String? yesIcon, required String keep, String keyPrefix = 'confirm'}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) {
+  final ok = await askDialog<bool>(
+    context,
+    title: title,
+    detail: detail,
+    keyPrefix: keyPrefix,
+    actions: (context) {
       final p = Pal.of(context);
-      return Dialog(
-        key: ValueKey('$keyPrefix-dialog'),
-        backgroundColor: p.bg,
-        shape: Border.all(color: p.ink, width: 3),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Shout(title, size: 18, color: p.ink),
-              if (detail != null) ...[
-                const SizedBox(height: 4),
-                Text(detail, style: mono(12, p.ink)),
-              ],
-              const SizedBox(height: 14),
-              Row(
-                spacing: 10,
-                children: [
-                  Expanded(
-                    child: BrutalButton(
-                      key: ValueKey('$keyPrefix-cancel'),
-                      small: true,
-                      color: p.sky, // the secondary button: night ink on sky
-                      onTap: () => Navigator.pop(context, false),
-                      child: Text(keep),
-                    ),
-                  ),
-                  Expanded(
-                    child: BrutalButton(
-                      key: ValueKey('$keyPrefix-confirm'),
-                      small: true,
-                      color: p.pink,
-                      onTap: () => Navigator.pop(context, true),
-                      child: yesIcon == null
-                          ? Text(yes)
-                          : FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft, // as [keep]
-                              child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
-                                PxIcon(yesIcon, size: 18, color: p.on),
-                                Text(yes),
-                              ]),
-                            ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+      return Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            child: BrutalButton(
+              key: ValueKey('$keyPrefix-cancel'),
+              small: true,
+              color: p.sky, // the secondary button: night ink on sky
+              onTap: () => Navigator.pop(context, false),
+              child: _oneLine(Text(keep)),
+            ),
           ),
-        ),
+          Expanded(
+            child: BrutalButton(
+              key: ValueKey('$keyPrefix-confirm'),
+              small: true,
+              color: p.pink,
+              onTap: () => Navigator.pop(context, true),
+              child: _oneLine(yesIcon == null
+                  ? Text(yes)
+                  : Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                      PxIcon(yesIcon, size: 18, color: p.on),
+                      Text(yes),
+                    ])),
+            ),
+          ),
+        ],
       );
     },
   );

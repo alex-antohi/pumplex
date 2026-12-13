@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Simplify map, ticket 04 "Setup to the first set" (docs/tickets/simplify/04-setup-to-first-set.md).
+     Rules (owner, yes to all recommended answers, 13 Dec 2026): setup is CHARACTER, then CLASS with the difficulty
+     slider and LET'S GO!!!; AREA and READY? go (the area is the home area of the class); CHARACTER shows sex, head,
+     height and muscle only (weight, language and sound live in the lifter editor BODY tab); LET'S GO builds the plan
+     (BUILD A PLAN with the class gear, whole body, the difficulty day size) and the home opens on plan day 1; the
+     welcome burst stays; LOAD BACKUP stays out of setup. Mockup, not code. Stub data, nothing is saved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup to the first set - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1100px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:#c9b8e8}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;color:transparent}
+.step{font-family:Anton;font-size:16px;color:var(--chalk)}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:18px;height:10px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) var(--xp,0%),transparent var(--xp,0%))}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+.world{position:relative;flex:none;overflow:hidden;background:#2a1148;border-bottom:4px solid var(--chalk)}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:140px;left:20px;bottom:4px}
+.obj{position:absolute;image-rendering:pixelated;left:226px;bottom:14px;width:70px}
+.sign{position:absolute;top:8px;left:10px;font-family:Anton;font-size:16px;padding:2px 10px;color:var(--night);background:repeating-linear-gradient(45deg,#ffd400 0 6px,var(--night) 6px 12px);border:3px solid var(--night)}
+.sign span{background:#ffd400;padding:0 4px}
+.undo{position:absolute;right:10px;bottom:8px;font-family:Anton;font-size:15px;background:var(--chalk);color:var(--night);border:3px solid var(--night);padding:2px 10px}
+.bubble{position:absolute;left:118px;right:10px;background:var(--chalk);color:var(--night);font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night)}
+.bubble:after{content:"";position:absolute;left:22px;bottom:-12px;border:8px solid transparent;border-top-color:var(--chalk);border-left-color:var(--chalk)}
+.burst{position:absolute;left:0;right:0;top:80px;text-align:center;font-family:Anton;font-size:40px;color:var(--lime);text-shadow:3px 3px 0 var(--night);animation:up 2.6s forwards;pointer-events:none;z-index:4}
+.burst.small{font-size:26px;left:150px;right:auto;top:90px;animation-duration:1s}
+@keyframes up{to{transform:translateY(-40px);opacity:0}}
+.mid{flex:1;min-height:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:8px 10px 10px;display:flex;gap:8px}
+.btn{height:56px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:18px;color:var(--chalk);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;cursor:pointer;flex:1}
+.btn.big{flex:1.8;background:var(--lime);color:var(--night);font-size:26px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+/* setup */
+.pane{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.ptitle{font-family:Anton;font-size:26px;color:var(--chalk);text-shadow:2px 2px 0 var(--pink)}
+.seg{display:flex;gap:8px}
+.seg div{flex:1;height:44px;border:3px solid var(--chalk);display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:16px;background:var(--panel2);cursor:pointer}
+.seg div.on{background:var(--pink);color:var(--night)}
+.lifter{height:220px;background:var(--panel);border:3px solid var(--violet);position:relative;display:flex;align-items:flex-end;justify-content:center}
+.lifter img{image-rendering:pixelated;width:150px}
+.lifter .tag{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;background:var(--violet);color:var(--night);padding:1px 6px}
+.sl{display:flex;align-items:center;gap:10px;font-family:Anton;font-size:15px}
+.sl label{width:76px}
+.sl input{flex:1;accent-color:var(--lime)}
+.sl b{width:64px;text-align:right;font-weight:400;color:var(--lime)}
+.ccard{border:3px solid var(--c,var(--orange));background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:6px;min-height:230px}
+.ccard h2{font-family:Anton;font-weight:400;font-size:28px;color:var(--c,var(--orange))}
+.ccard .short{font-family:Anton;font-size:16px;color:var(--chalk)}
+.ccard p{font-size:12px;line-height:1.4;color:#c9b8e8}
+.ccard .meta{font-size:11px;color:var(--chalk);margin-top:auto}
+.cnav{display:flex;align-items:center;gap:8px}
+.cnav .ar{width:44px;height:44px;border:3px solid var(--chalk);display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:20px;cursor:pointer;background:var(--panel2)}
+.dots{flex:1;display:flex;justify-content:center;gap:6px}
+.dots i{width:10px;height:10px;border:2px solid var(--chalk)}
+.dots i.on{background:var(--chalk)}
+.diff{border:3px solid var(--chalk);padding:8px 10px;background:var(--panel2)}
+.diff .dn{font-family:Anton;font-size:20px;color:var(--pink)}
+.diff small{font-size:11px;color:#c9b8e8}
+/* home card */
+.card{background:var(--panel);border:3px solid var(--lime);box-shadow:4px 4px 0 #000;margin:8px 10px 0;display:flex;flex-direction:column}
+.title{display:flex;align-items:center;gap:6px;padding:6px 8px 4px}
+.title h2{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.count{font-family:Anton;font-size:16px;background:var(--panel2);padding:1px 8px}
+.ico{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid #5a4385}
+.daytag{font-size:10px;background:var(--pink);color:var(--night);padding:1px 5px;font-weight:700}
+.dayline{display:flex;align-items:center;gap:6px;padding:6px 8px 0;font-family:Anton;font-size:15px;color:var(--lime)}
+.dayline .ico{width:28px;height:28px;margin-left:auto;font-size:14px}
+.srow{display:flex;align-items:center;height:26px;margin:2px 8px;font-size:13px;font-weight:700;border:2px solid transparent}
+.srow .n{width:26px;text-align:center;font-family:Anton;font-size:15px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#8d7ab0;border:2px dashed #5a4385}
+.open{margin:2px 8px;border:3px solid var(--pink);padding:6px;display:flex;align-items:center;gap:8px}
+.dial{width:54px;height:54px;border-radius:50%;border:4px solid var(--chalk);background:repeating-conic-gradient(var(--sky) 0 4deg,var(--panel2) 4deg 30deg);position:relative}
+.dial:after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--night);border:3px solid var(--chalk)}
+.total{font-family:Anton;font-size:30px;line-height:1;flex:1}
+.total small{display:block;font-family:Mono;font-size:10px;color:#c9b8e8}
+.reps{font-family:Anton;font-size:28px;border:3px solid var(--chalk);padding:2px 8px;background:var(--panel2)}
+.more{margin:2px 8px 8px;font-size:12px;color:var(--violet);font-weight:700}
+.rows{padding:6px 10px 0;display:flex;flex-direction:column;gap:4px}
+.drow{height:40px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel2);border:2px solid #5a4385;font-family:Anton;font-size:16px;color:#c9b8e8}
+.drow small{font-family:Mono;font-size:10px;margin-left:auto}
+.side{width:440px;font-size:12px;line-height:1.5;color:#c9b8e8}
+.side h3{font-family:Anton;font-weight:400;font-size:18px;color:var(--lime);margin:12px 0 4px}
+.side ol,.side ul{padding-left:18px}
+.side li.done{color:var(--lime)}
+.taps{font-family:Anton;font-size:44px;color:var(--chalk);line-height:1}
+.taps small{font-family:Mono;font-size:12px;color:#c9b8e8}
+.side button{margin:6px 0;background:var(--panel2);color:var(--chalk);border:2px solid #5a4385;padding:6px 10px;font:12px Mono,monospace;cursor:pointer}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #3a2560;padding:3px 6px;text-align:left;vertical-align:top}
+th{color:var(--chalk)}
+</style>
+</head>
+<body>
+<h1>SETUP TO THE FIRST SET - PROTOTYPE</h1>
+<p class="lead">Ticket 04. A new player, from first launch to the first logged set. Tap through the phone. The tap
+counter on the right counts every tap that moves you forward. Change the class and the difficulty on the CLASS
+step: the first plan day changes with them. Nothing is saved.</p>
+<div class="row">
+  <div class="phone" id="phone"></div>
+  <div class="side">
+    <h3>TAPS TO THE FIRST SET</h3>
+    <div class="taps"><span id="taps">0</span> <small>now (target 3) · before: 9</small></div>
+    <h3>THE PATH</h3>
+    <ol id="path"></ol>
+    <button id="restart">RESTART (first launch)</button>
+    <h3>BEFORE AND NOW</h3>
+    <table>
+      <tr><th></th><th>Before (c1f3251)</th><th>Now</th></tr>
+      <tr><td>Setup steps</td><td>4: CHARACTER, CLASS, AREA, READY?</td><td>2: CHARACTER, CLASS</td></tr>
+      <tr><td>Setup taps</td><td>4</td><td>2</td></tr>
+      <tr><td>After setup</td><td>JUST TODAY, ADD TO TODAY, DONE, START WORKOUT, LOG SET</td><td>LOG SET (plan day 1 is open)</td></tr>
+      <tr><td>Total</td><td>9</td><td>3</td></tr>
+      <tr><td>Controls on CHARACTER</td><td>7: sex, EN/RO, SOUND, head, height, weight, muscle</td><td>4: sex, head, height, muscle</td></tr>
+    </table>
+    <h3>WHERE THE REST WENT</h3>
+    <ul>
+      <li>AREA: the home area of the class. Change it in the lifter editor, AREA tab.</li>
+      <li>READY?: goes. BACK on CLASS returns to CHARACTER.</li>
+      <li>Weight, language, sound: lifter editor, BODY tab. Language takes the phone language; sound is on.</li>
+      <li>The plan: LET'S GO runs BUILD A PLAN (class gear, whole body, difficulty day size). Change it on the cards (D386); REMOVE DAY in the DAY sheet (D390).</li>
+      <li>LOAD BACKUP: profile only, as today.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+// ---------- stub data ----------
+const CLASSES=[
+ {id:'scrapper',name:'SCRAPPER',short:'NOTHING',c:'var(--orange)',area:'rustbelt',areaName:'RUSTBELT FLATS',gear:'Bodyweight, rings',
+  moves:['Push-up','Bodyweight squat','Ring row','Lunge','Pike push-up','Glute bridge','Ring dip','Plank']},
+ {id:'bruiser',name:'BARGAIN BRUISER',short:'HOME GYM',c:'var(--sky)',area:'arcade',areaName:'ARCADE UNDERPASS',gear:'Dumbbell, kettlebell, bands, ball',
+  moves:['Goblet squat','DB bench press','KB swing','DB row','DB shoulder press','DB lunge','Band pull-apart','DB curl']},
+ {id:'paladin',name:'PLATE PALADIN',short:'FREE WEIGHTS',c:'var(--lime)',area:'gainsgard',areaName:'GAINSGARD KEEP',gear:'Barbell, EZ bar, dumbbell, kettlebell',
+  moves:['Back squat','Bench press','Barbell row','Overhead press','Deadlift','Romanian deadlift','EZ curl','DB lunge']},
+ {id:'cablemancer',name:'CABLEMANCER',short:'MACHINES',c:'var(--violet)',area:'frostbite',areaName:'FROSTBITE SUMMIT',gear:'Machine, cable, smith',
+  moves:['Leg press','Chest press','Lat pulldown','Seated cable row','Machine shoulder press','Leg curl','Smith squat','Triceps pushdown']},
+];
+const DIFFS=[
+ {name:'SOFA',xp:'x1.0',n:3,split:['FULL A','FULL B']},
+ {name:'WARM-UP',xp:'x1.2',n:3,split:['FULL A','FULL B']},
+ {name:'SWEAT',xp:'x1.4',n:4,split:['UPPER','LOWER']},
+ {name:'PAIN',xp:'x1.6',n:5,split:['UPPER','LOWER']},
+ {name:'BRUTAL',xp:'x1.8',n:6,split:['PUSH','PULL','LEGS']},
+ {name:'NIGHTMARE',xp:'x2.0',n:8,split:['PUSH','PULL','LEGS']},
+];
+const BUDDY='../lifting-buddy/idle_0_rest.png';
+
+// ---------- state ----------
+let S;
+function reset(){
+  S={screen:'char',taps:0,path:[],sex:'MALE',height:1.75,muscle:3,cls:0,diff:0,plan:null,sets:0,burst:null,bubble:''};
+  render();
+}
+function tap(label){ S.taps++; S.path.push(label); }
+function buildPlan(){
+  const c=CLASSES[S.cls], d=DIFFS[S.diff];
+  const split=c.id==='scrapper'?['FULL A','FULL B']:d.split; // D: Scrapper plan days are always full-body A/B
+  return split.map((name,i)=>({name,moves:Array.from({length:d.n},(_,k)=>c.moves[(k+i*2)%c.moves.length])}));
+}
+
+// ---------- views ----------
+function charScreen(){
+  return `<div class="top"><span class="logo">PUMPLEX</span><span class="step">1 / 2</span></div>
+  <div class="pane">
+    <div class="ptitle">YOUR CHARACTER</div>
+    <div class="seg"><div data-a="sex" data-v="MALE" class="${S.sex==='MALE'?'on':''}">MALE BODY</div><div data-a="sex" data-v="FEMALE" class="${S.sex==='FEMALE'?'on':''}">FEMALE BODY</div></div>
+    <div class="lifter"><span class="tag">TAP THE HEAD TO EDIT IT</span><img src="${BUDDY}"></div>
+    <div class="sl"><label>HEIGHT</label><input type="range" min="150" max="200" value="${S.height*100}" data-a="height"><b>${S.height.toFixed(2)} M</b></div>
+    <div class="sl"><label>MUSCLE</label><input type="range" min="1" max="5" value="${S.muscle}" data-a="muscle"><b>${S.muscle} / 5</b></div>
+  </div>
+  <div class="bar"><div class="btn big" data-a="toClass">NEXT: CLASS</div></div>`;
+}
+function classScreen(){
+  const c=CLASSES[S.cls], d=DIFFS[S.diff];
+  return `<div class="top"><span class="logo">PUMPLEX</span><span class="step">2 / 2</span></div>
+  <div class="pane">
+    <div class="ptitle">YOUR CLASS</div>
+    <div class="ccard" style="--c:${c.c}"><h2>${c.name}</h2><div class="short">${c.short}</div>
+      <p>Gear: ${c.gear}.</p><p>Area: ${c.areaName}.</p>
+      <div class="meta">Swipe or use the arrows to change the class.</div></div>
+    <div class="cnav"><div class="ar" data-a="clsPrev">&lt;</div><div class="dots">${CLASSES.map((_,i)=>`<i class="${i===S.cls?'on':''}"></i>`).join('')}</div><div class="ar" data-a="clsNext">&gt;</div></div>
+    <div class="diff"><div class="sl"><label>DIFFICULTY</label><input type="range" min="0" max="5" value="${S.diff}" data-a="diff"></div>
+      <div class="dn">${d.name}</div><small>XP ${d.xp} · ${d.n} exercises a day</small></div>
+  </div>
+  <div class="bar"><div class="btn" data-a="back">BACK</div><div class="btn big" data-a="go">LET'S GO!!!</div></div>`;
+}
+function homeScreen(){
+  const c=CLASSES[S.cls], day=S.plan[0], m=day.moves[0];
+  const area=`../../../assets/areas/${c.area}/`;
+  let rows='';
+  for(let i=1;i<=S.sets;i++) rows+=`<div class="srow done"><span class="n">${i}</span>8 reps</div>`;
+  rows+=`<div class="open"><div class="dial"></div><div class="total">8<small>REPS (no history: prefill from the plan)</small></div><div class="reps">8</div></div>`;
+  for(let i=S.sets+2;i<=3;i++) rows+=`<div class="srow ghost"><span class="n">${i}</span>8 reps</div>`;
+  const days=S.sets?'':`<div class="rows">${S.plan.slice(1).map(d=>`<div class="drow">${d.name}<small>${d.moves.length} exercises</small></div>`).join('')}</div>`;
+  return `<div class="top"><span class="logo">PUMPLEX</span><span class="lvl" style="--xp:${S.sets?100:0}%">LVL ${S.sets?2:1} <i></i><small>${S.sets?60:0} XP</small></span></div>
+  <div class="world" style="height:230px">
+    <img class="layer" src="${area}sky.png" onerror="this.remove()"><img class="layer" src="${area}background.png" onerror="this.remove()">
+    <img class="obj" src="${area}object_idle.png" onerror="this.remove()">
+    <img class="buddy" src="${BUDDY}">
+    ${S.sets?`<div class="sign"><span>FINISH</span></div><div class="undo">UNDO</div>`:''}
+    <div class="bubble" style="top:${S.sets?44:14}px">${S.bubble}</div>
+    ${S.burst?`<div class="burst ${S.burst.small?'small':''}">${S.burst.t}</div>`:''}
+  </div>
+  <div class="mid"><div class="card">
+    <div class="dayline">${day.name} <span class="daytag">TODAY</span><span class="ico" title="DAY sheet (PxIcon edit)">&#9998;</span></div>
+    <div class="title"><h2>${m.toUpperCase()}</h2><span class="count">1 / ${day.moves.length}</span><span class="ico" title="EDIT (PxIcon edit)">&#9998;</span></div>
+    ${rows}<div class="more">+ ONE MORE SET</div></div>${days}</div>
+  <div class="bar"><div class="btn">NEXT MOVE</div><div class="btn big" data-a="log">LOG SET</div></div>`;
+}
+function render(){
+  const ph=document.getElementById('phone');
+  ph.innerHTML=S.screen==='char'?charScreen():S.screen==='class'?classScreen():homeScreen();
+  S.burst=null;
+  document.getElementById('taps').textContent=S.taps;
+  const steps=['NEXT: CLASS','LET\'S GO!!!','LOG SET'];
+  document.getElementById('path').innerHTML=steps.map((s,i)=>`<li class="${S.path.includes(s)?'done':''}">${s}${i===1?' (welcome burst plays, taps go through it)':''}${i===2?' (first set: the session starts, D374)':''}</li>`).join('');
+}
+const A={
+  sex(t){ S.sex=t.dataset.v; render(); },
+  toClass(){ tap('NEXT: CLASS'); S.screen='class'; render(); },
+  back(){ S.screen='char'; render(); },
+  clsPrev(){ S.cls=(S.cls+CLASSES.length-1)%CLASSES.length; render(); },
+  clsNext(){ S.cls=(S.cls+1)%CLASSES.length; render(); },
+  go(){ tap("LET'S GO!!!"); S.plan=buildPlan(); S.screen='home';
+    S.bubble=`Today: ${S.plan[0].name}. ${S.plan[0].moves.length} exercises.`;
+    S.burst={t:"LET'S GO!!!"}; render(); },
+  log(){ if(!S.sets) tap('LOG SET'); S.sets=Math.min(S.sets+1,3);
+    S.bubble=`${S.plan[0].moves[0]}: set ${S.sets}.`; S.burst={t:'+60 XP',small:true}; render(); },
+};
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-a]'); if(!t||t.tagName==='INPUT') return; A[t.dataset.a]&&A[t.dataset.a](t); });
+document.addEventListener('change',e=>{ const a=e.target.dataset.a; const v=+e.target.value;
+  if(a==='height') S.height=v/100; if(a==='muscle') S.muscle=v; if(a==='diff') S.diff=v; render(); });
+document.getElementById('restart').onclick=reset;
+reset();
+</script>
+</body>
+</html>

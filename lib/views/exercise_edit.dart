@@ -47,63 +47,13 @@ Future<ExerciseEditAct?> showExerciseEdit(BuildContext context, LogStore store, 
   return act;
 }
 
-/// Opens the same EDIT sheet for move [at] of a plan day (the PLAN sheet).
-/// [ids] gives the day's moves now. A chip calls [onPick] (place, id) and
-/// stays open; MOVE EARLIER / LATER call [onShift] (place, -1 or 1) and
-/// stay open; SWAP and REMOVE close it. Returns what was chosen and the
-/// move's place then. Nothing of Today (sets, the Today order) is used.
-Future<(ExerciseEditAct?, int)> showPlanMoveEdit(BuildContext context, LogStore store, List<String> Function() ids, int at,
-    {required void Function(int at, String id) onPick, required void Function(int at, int by) onShift}) async {
-  ExerciseEditAct? act;
-  var j = at;
-  await showBrutalSheet(
-    context,
-    (sheet) => ListenableBuilder(
-      listenable: store, // a forged move saved in FORGE shows its new name
-      builder: (context, _) => StatefulBuilder(
-      builder: (context, setSheet) {
-        final list = ids();
-        if (j >= list.length) j = list.length - 1;
-        final id = list[j];
-        // A forged move melted from this sheet is gone from the list.
-        final v = exerciseCatalog.byId[id];
-        if (v == null) return const SizedBox.shrink();
-        final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(id)] ?? ExerciseGroup(id, v.name, [v]);
-        void shift(int by) => setSheet(() {
-              onShift(j, by);
-              j += by;
-            });
-        return ExerciseEditSheet(
-          store: store,
-          entry: TodayEntry(v, g),
-          onPick: (x) => setSheet(() => onPick(j, x)),
-          order: (
-            earlier: j > 0 ? () => shift(-1) : null,
-            later: j < list.length - 1 ? () => shift(1) : null,
-          ),
-          onAct: (a) {
-            act = a;
-            Navigator.pop(sheet);
-          },
-        );
-      },
-    ),
-    ),
-  );
-  return (act, j);
-}
-
 class ExerciseEditSheet extends StatelessWidget {
-  const ExerciseEditSheet({super.key, required this.store, required this.entry, required this.onPick, required this.onAct, this.order});
+  const ExerciseEditSheet({super.key, required this.store, required this.entry, required this.onPick, required this.onAct});
 
   final LogStore store;
   final TodayEntry entry;
   final ValueChanged<String> onPick;
   final ValueChanged<ExerciseEditAct> onAct;
-
-  /// MOVE EARLIER / MOVE LATER of a plan-day move (null: off). Null (a Today
-  /// card): they move the card in Today.
-  final ({VoidCallback? earlier, VoidCallback? later})? order;
 
   /// The name. A forged move only (D153): an edit icon after it, and a tap
   /// opens FORGE in edit mode; SAVE and BACK return here, and a MELT closes
@@ -136,7 +86,7 @@ class ExerciseEditSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final ids = store.todayIds, i = ids.indexOf(entry.id);
+    final ids = store.editableIds, i = ids.indexOf(entry.id);
     final full = exerciseCatalog.byKey[entry.card.key] ?? entry.card;
     Widget action(String key, String label, VoidCallback? onTap, {Color? color}) => BrutalButton(
           key: ValueKey(key),
@@ -196,14 +146,10 @@ class ExerciseEditSheet extends StatelessWidget {
               children: [
                 Expanded(
                     child: action('edit-earlier', t('today.moveEarlier'),
-                        order != null ? order!.earlier : i > 0 ? () => store.moveInToday(entry.id, -1) : null)),
+                        i > 0 ? () => store.moveInToday(entry.id, -1) : null)),
                 Expanded(
                     child: action('edit-later', t('today.moveLater'),
-                        order != null
-                            ? order!.later
-                            : i >= 0 && i < ids.length - 1
-                                ? () => store.moveInToday(entry.id, 1)
-                                : null)),
+                        i >= 0 && i < ids.length - 1 ? () => store.moveInToday(entry.id, 1) : null)),
               ],
             ),
             const SizedBox(height: 10),
