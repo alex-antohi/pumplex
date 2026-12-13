@@ -39,7 +39,7 @@ h3 { font-size: 16px; margin-bottom: 8px; }
 </head>
 <body>
 <h1>Ticket 05: sport choice in setup, hub and profile</h1>
-<p class="note"><b class="rec">Decided (13 Dec 2026): A in every row</b> (D254-D262, docs/decisions.md). Left was the recommendation in each row. Parts of the current app are real screenshots; new parts are drawn. Every control already exists in the app. Sport art does not exist yet (ticket 12), so the buddy stands on the pedestal.</p>
+<p class="note"><b class="rec">Decided (13 Dec 2026): A in every row</b> (D254-D263, docs/decisions.md). Left was the recommendation in each row. Parts of the current app are real screenshots; new parts are drawn. Every control already exists in the app. Sport art does not exist yet (ticket 12), so the buddy stands on the pedestal.</p>
 
 <h2>Q1. First setup, step 1: main sport</h2>
 <p class="note">A: the class carousel (<b>SwipeCarousel</b>, <b>CarouselDots</b>, the class card). B: six buttons (<b>BrutalButton</b>), one tap, all sports in view. EN / RO / sound stay on the first screen.</p>
@@ -104,7 +104,8 @@ document.getElementById('q3').innerHTML =
     img('now_home.png')
     + el('',0,420,360,252,'','background:var(--night)')
     + el('tag',16,438,0,0,'GUEST') + el('name',16,472,0,0,'OTHER SPORT','text-shadow:3px 3px 0 var(--orange);font-size:34px')
-    + el('btn',16,558,326,46,'PICK A SPORT','background:var(--lime);font-size:22px;line-height:38px')
+    + el('btn',16,538,326,46,'PICK A SPORT','background:var(--lime);font-size:22px;line-height:38px')
+    + el('btn',16,596,326,40,'SHARED WORKOUT','background:var(--sky);font-size:18px;line-height:32px')
     + dots(3,2,648), true)
   + phone('B. Button in the dialogue bar',
     img('now_home.png')

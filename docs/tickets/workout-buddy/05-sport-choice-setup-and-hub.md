@@ -15,13 +15,16 @@ How does the player choose the main sport in first setup (order: main sport, cha
 
 ## Resolution
 
-13 Dec 2026. Owner decisions D254–D262 in `docs/decisions.md`. Mockup:
+13 Dec 2026. Owner decisions D254–D263 in `docs/decisions.md`. Mockup:
 `docs/moodboard/workout-buddy/05-sport-choice/index.html` (`mockup.png`).
 
 - **First setup:** main sport (carousel like the class step), character, area, class (lifting only),
   READY?. A basic sport picks the difficulty on the area step.
 - **Guest sport:** the last HOME card, OTHER SPORT, opens a sheet with the six sports. The picked
   sport's cards then show, with START WORKOUT. Lifting stays one tap.
+- **Shared workout (phase 2):** SHARED WORKOUT is the second button of the OTHER SPORT card (D263).
+  HOME has no cards in a running workout, so the player cannot invite from there mid-workout;
+  a friend can still join (D289). Ticket 10's mockup draws the button under the card: D263 wins.
 - **Profile:** a new SPORT tab before BODY. A basic main sport has a CLASS tab only when a class is saved.
 
 For the spec:

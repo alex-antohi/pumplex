@@ -43,7 +43,7 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 - [Active workout for climbing](07-climbing-active-workout.md): +1 TRY and SEND per climb, grade on the reps slider, three swiped cards (routes, boulders, gym), WORKOUT COMPLETE card as summary (D274–D282).
 - [Shared workout flow](10-shared-workout-flow.md): the partner's buddy and scene replace yours; email accounts, friends by username, push invite; five reactions; +25 XP (D284–D291).
 - [Sport scenes and buddy loops](12-sport-scenes-and-loops.md): front view; all five sports loop; area background plus one code-drawn sport layer; whole-row leg moves, no leg rig (D294–D299).
-- [Sport choice in setup, hub and profile](05-sport-choice-setup-and-hub.md): sport carousel as setup step 1; guest sport from a last OTHER SPORT card on HOME; SPORT tab in the profile (D254–D262).
+- [Sport choice in setup, hub and profile](05-sport-choice-setup-and-hub.md): sport carousel as setup step 1; guest sport from a last OTHER SPORT card on HOME; SPORT tab in the profile (D254–D263).
 
 ## Not yet specified
 
