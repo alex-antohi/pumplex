@@ -321,41 +321,49 @@ class _ForgeScreenState extends State<ForgeScreen> {
                     ]),
                   ),
                 ),
-                // BACK (and MELT when editing), then FORGE IT or SAVE, over the keyboard.
-                ActionBar(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 24, 12),
-                  gap: 12,
-                  back: Row(
-                    spacing: 10,
-                    children: [
-                      BrutalButton(
-                        key: const ValueKey('forge-back'),
-                        small: true,
-                        color: p.sky,
-                        onTap: _close,
-                        child: Text(t('nav.back')),
-                      ),
-                      if (_editing)
-                        BrutalButton(
-                          key: const ValueKey('forge-melt'),
-                          small: true,
-                          color: p.pink,
-                          onTap: _melt,
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            PxIcon('trash', key: const ValueKey('forge-melt-icon'), size: 18, color: p.on),
-                            const SizedBox(width: 6),
-                            Text(t('forge.melt')),
-                          ]),
-                        ),
-                    ],
+                // BACK (and MELT when editing), then FORGE IT or SAVE, over the
+                // keyboard. At a large text size BACK and MELT leave SAVE too
+                // little room, so it takes its own row under them (R4-5).
+                Builder(builder: (context) {
+                  final back = Row(
+                spacing: 10,
+                children: [
+                  BrutalButton(
+                    key: const ValueKey('forge-back'),
+                    small: true,
+                    color: p.sky,
+                    onTap: _close,
+                    child: Text(t('nav.back')),
                   ),
-                  main: BrutalButton(
-                    key: const ValueKey('forge-it'),
-                    color: p.lime,
-                    onTap: _ready ? _forge : null,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(t(_editing ? 'forge.save' : 'forge.go'))),
-                  ),
-                ),
+                  if (_editing)
+                    BrutalButton(
+                      key: const ValueKey('forge-melt'),
+                      small: true,
+                      color: p.pink,
+                      onTap: _melt,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        PxIcon('trash', key: const ValueKey('forge-melt-icon'), size: 18, color: p.on),
+                        const SizedBox(width: 6),
+                        Text(t('forge.melt')),
+                      ]),
+                    ),
+                ],
+              );
+                  final main = BrutalButton(
+                key: const ValueKey('forge-it'),
+                color: p.lime,
+                onTap: _ready ? _forge : null,
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(t(_editing ? 'forge.save' : 'forge.go'))),
+              );
+                  const padding = EdgeInsets.fromLTRB(16, 4, 24, 12);
+                  if (!_editing || MediaQuery.textScalerOf(context).scale(10) <= 13) {
+                    return ActionBar(padding: padding, gap: 12, back: back, main: main);
+                  }
+                  return Padding(
+                    padding: padding,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [back, main]),
+                  );
+                }),
                 // What FORGE IT still needs, under the button (D83).
                 if (!_ready)
                   Padding(

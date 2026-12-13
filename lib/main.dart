@@ -34,6 +34,9 @@ import 'sound.dart';
 
 export 'views/stage.dart' show Scene, stageRect;
 
+/// Right of the top bar's info line, so it does not touch the screen edge.
+const _infoMargin = 12.0;
+
 /// The phone's bars are hidden (D81): immersive sticky, so a swipe from an
 /// edge shows them for a moment and the back gesture still works. Both the
 /// navigation bar and the status bar go (Android has no sticky mode for one
@@ -717,10 +720,13 @@ class _TopBar extends StatelessWidget {
             SizedBox(width: gap),
             Expanded(
               child: level ??
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                  Padding(
+                    padding: const EdgeInsets.only(right: _infoMargin),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                    ),
                   ),
             ),
           ],
@@ -786,11 +792,15 @@ class _TopBar extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       children: [...previous, if (current != null) current],
                     ),
-                    child: FittedBox(
+                    child: Padding(
                       key: ValueKey(info),
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                      // The bar has only 2 dp of its own at the right.
+                      padding: const EdgeInsets.only(right: _infoMargin),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                      ),
                     ),
                   ),
                 ),
