@@ -38,13 +38,14 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 - [Backend options for a shared workout](03-multiplayer-backend-options.md): Firebase Realtime Database + anonymous auth + our own App Links recommended, Supabase second; Dynamic Links closes Jan 2027.
 - [Climbing grades and how sends are logged](04-climbing-grades-and-sends.md): one row per climb (kind, scale, grade, rank, send/attempt, style, attempts); scale by region; gym colours mapped to a V band per gym.
 - [Art tools for sport scenes and buddy loops](02-art-tools-sport-loops.md): tools move arms only; every sport needs a shared leg rig first; front view only (side/back missing); home cardio small, walk and run medium, climb and cycle large.
+- [XP for each sport](08-xp-per-sport.md): about 5 XP a minute for every sport; time sports per timer minute with a sport factor; climbing per climb, no grade bonus; +50 per workout (D251–D253).
 
 ## Not yet specified
 
 - **Coach lines and tips for the new sports**: what the buddy says in each time sport and in
   climbing, after the active-workout prototypes settle the moments.
-- **Difficulty inside basic sports**: what Sofa to Nightmare means for a run or a climb, beyond
-  the XP (hangs on the XP ticket).
+- **Difficulty inside basic sports**: what Sofa to Nightmare means for a run or a climb beyond
+  the XP (the XP part is D251–D253), for example a longer planned run.
 - **Health Connect follow-ups**: depends on the import research (permissions screen, what to do
   with imported workouts that PUMPLEX did not start).
 - **Store and identity**: the Play listing, the app's tagline and the reels speak only of the gym;
