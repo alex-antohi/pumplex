@@ -1090,13 +1090,19 @@ class _AreaText extends StatelessWidget {
           // to leave room for the rest.
           if (extra != null) ...[
             Flexible(
-              child: Row(children: [
-                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent))),
-                if (isDefault) ...[
-                  const SizedBox(width: 8),
-                  FittedBox(fit: BoxFit.scaleDown, child: Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0)),
-                ],
-              ]),
+              child: LayoutBuilder(
+                builder: (context, box) => Row(children: [
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent))),
+                  if (isDefault) ...[
+                    const SizedBox(width: 8),
+                    // A long tag shrinks: the name keeps its part of the row.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0)),
+                    ),
+                  ],
+                ]),
+              ),
             ),
             const SizedBox(height: 4),
             extra!,
