@@ -37,7 +37,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hu
 
 ## Not yet specified
 
-- Nothing left. The way to the destination is clear: write `SPEC.md` and the final mockup.
+- Nothing left. Destination reached: [SPEC.md](SPEC.md) (D271-D283) and the mockup `docs/moodboard/buddy-hub/index.html`. Waiting for the owner's OK, then `/to-tickets`.
 
 ## Out of scope
 
