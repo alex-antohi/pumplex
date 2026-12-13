@@ -1,0 +1,61 @@
+---
+title: Simplify PUMPLEX
+labels: [wayfinder:map]
+status: open
+---
+
+# Simplify PUMPLEX
+
+Local tracker: every ticket is a file in this folder whose `parent` is `MAP.md`. A ticket is
+**open** or **closed** (`status`), **claimed** when `assignee` is set, and **blocked** while any
+file in its `blocked_by` is still open. The **frontier** is the open, unblocked, unclaimed tickets.
+
+## Destination
+
+A spec, `docs/tickets/simplify/SPEC.md`, ready for `/to-tickets`: a massively simpler PUMPLEX for the
+player (fewer screens, sheets, taps, words and rules) that keeps every capability, the fun and the character.
+
+## Notes
+
+- This map lives on `wayfinder/simplify` (worktree `.claude/worktrees/simplify`). Edit only this folder on this branch.
+  Decisions go in `docs/decisions.md` from D374 (D374 is the next free number across all branches, 13 Dec 2026).
+- Charting answers (owner, 13 Dec 2026):
+  - Pain, in order: too many sheets for one job (EDIT PLAN, CHALK, FORGE, EDIT sheet); two home states (HOME and
+    ACTIVE WORKOUT, START / FINISH / CANCEL); 4 setup steps before the first set; PROFILE's special mechanics;
+    too many rules and words; then the code.
+  - Player side first. The code gets simpler as a result; a code-only clean-up is fog.
+  - Baseline: `main` plus the lifting-buddy build (`origin/lifting-buddy`). The buddy-hub spec
+    (`wayfinder/buddy-hub`) is input that this map may change before it is built.
+  - Every capability stays, but it can move, merge or hide behind one more tap. To remove a capability fully,
+    the owner approves each one by name.
+  - Untouchable core: the pixel lifter and its editor, classes, areas and scenes, XP with bursts and critical
+    sets, levels and titles, the buddy, the sound, the fonts and colours. The number of rules inside the core
+    (bonus types, 6 difficulty modes) is open.
+  - Measures: screens and sheets, taps from app open to the first logged set (new and returning player), setup
+    steps, words the player must learn. Target: half the screens and sheets; a returning player logs a set in
+    1 tap from app open.
+  - All data in `com.alex.pumplex` can be lost: cut the UPGRADE scene and the old-app import; no old save format
+    must load. SAVE BACKUP and LOAD BACKUP stay as a capability; the backup format can change.
+    `com.alex.gym_app` and `com.alex.gym_app.anca` are other apps: never touch them.
+- Grilling tickets: use the grilling and domain-modeling skills. Words: `GLOSSARY.md`.
+- Prototype tickets: a mockup page in `docs/moodboard/simplify/`.
+- Reuse the app's existing screens and controls; never build look-alikes (`CLAUDE.md`).
+- No joke, tagline or flavour lines in new UI (owner, 29 Nov 2026).
+- Sources for today's app: `screenmap/flowchart.md` (newest), `docs/decisions.md`, `docs/app-flow.md` (old, v11).
+
+## Decisions so far
+
+<!-- one line per closed ticket: [title](file): gist -->
+
+## Not yet specified
+
+- **Code clean-up**: which modules shrink or merge once the new screen map exists (for example `lib/views/workout.dart`,
+  `chalk.dart`, `setup.dart`, `head_editor.dart`, each above 1,000 lines). Graduates after the new screen map.
+- **Save format**: a simpler store shape now that no old save must load. Graduates after the rules and words ticket.
+- **i18n strings and tests**: strings and test files that the cuts make dead. Graduates with the spec.
+
+## Out of scope
+
+- The more-sports and multiplayer maps: separate efforts; the new design only must not block them.
+- The original (Anca) app: a separate app, never merged with main.
+- New features: this map only simplifies.
