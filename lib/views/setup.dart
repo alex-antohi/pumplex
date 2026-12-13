@@ -156,7 +156,7 @@ Rect bodyStage(Size a, {double bottomInset = 0, bool buttons = true, double text
   final top = buttons ? 12.0 : 4.0;
   final k = textScale - 1;
   // The card minus the stage, borders included. Measured (test/body_card_scale_test.dart).
-  final panel = buttons ? 172 + 44 * k : 275 + 80 * k; // the setup has no WEIGHT slider (D401)
+  final panel = buttons ? 172 + 44 * k : 236 + 64 * k; // the setup has no WEIGHT slider (D401)
   // The stage height the lifter needs at scale s: the sprite's top is at
   // height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
   // the stage keeps bodyHairRows * s above the sprite.
@@ -189,7 +189,6 @@ class CreateView extends StatelessWidget {
     required this.onHead,
     this.buttons = true,
     this.onSlideEnd,
-    this.onDelete,
     this.classId,
   });
 
@@ -201,15 +200,12 @@ class CreateView extends StatelessWidget {
   final ValueChanged<Character> onCharacter;
   final VoidCallback onNext;
 
-  /// False when editing the lifter under the minimised workout (D60): no
+  /// False in the profile (D60): no
   /// NEXT / DONE row; DONE sits in the head editor's card.
   final bool buttons;
 
   /// A slider drag ended (the lifter editor saves then, D60).
   final VoidCallback? onSlideEnd;
-
-  /// DELETE CHARACTER under the sliders (D139): the lifter editor only.
-  final VoidCallback? onDelete;
 
   /// The head editor is open (the shell hides its lifter; the editor draws its own).
   final bool headOpen;
@@ -228,10 +224,7 @@ class CreateView extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          // An up / down drag on the card is the editor's, not the carousel's (D63).
-          child: GestureDetector(
-            onVerticalDragStart: (_) {},
-            child: LayoutBuilder(
+          child: LayoutBuilder(
               builder: (context, box) {
                 const pad = EdgeInsets.fromLTRB(16, 8, 22, 16);
                 // All the height the setup screen has, down to the bottom (owner, 4 Dec 2026).
@@ -265,7 +258,6 @@ class CreateView extends StatelessWidget {
                 );
               },
             ),
-          ),
         ),
       ],
     );
@@ -406,8 +398,6 @@ class CreateView extends StatelessWidget {
           child: Align(
             alignment: Alignment.topCenter,
             child: SingleChildScrollView(
-              // In the lifter editor the vertical drag belongs to the carousel (D63).
-              physics: buttons ? null : const NeverScrollableScrollPhysics(),
               child: card,
             ),
           ),
@@ -450,19 +440,6 @@ class CreateView extends StatelessWidget {
           onChanged: (v) => onCharacter(character.copyWith(muscle: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
-        if (onDelete != null) ...[
-          const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity,
-            child: BrutalButton(
-              key: const ValueKey('delete-character'),
-              small: true,
-              color: p.pink,
-              onTap: onDelete,
-              child: Text(t('profile.deleteCharacter')),
-            ),
-          ),
-        ],
       ];
 
   

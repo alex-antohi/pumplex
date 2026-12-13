@@ -418,7 +418,6 @@ class _PlanSheetState extends State<PlanSheet> {
                 ),
               ),
               _cardIcon(p, 'plan-edit-$i-$j', 'edit', t('today.edit'), () => _editMove(d.id, j)),
-              _cardIcon(p, 'plan-rm-move-$i-$j', 'trash', t('today.remove'), () => _removeMove(d.id, j)),
             ],
           ),
         ),

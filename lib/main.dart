@@ -232,41 +232,32 @@ class _GameShellState extends State<GameShell> {
   /// The creator's head looks are open (the camera is on the head).
   bool _head = false;
 
-  /// The lifter profile is open: the workout is minimised (D59).
+  /// The profile is open, over the whole screen (D394).
   bool _lifter = false;
 
-  /// Which part of the lifter profile has the space (D62): lifter = the
-  /// editor (the last session is a tile beside the arena); sessions = the
-  /// sessions card (the lifter is a tile). none = the profile is closed.
-  _Focus _focus = _Focus.none;
-
-  /// The property the lifter editor shows, in [lifterProps]: 0 body, 1 class
-  /// and difficulty, 2 area (D60). Swipe up for the next,
-  /// down for the one before, round and round (D62, D63).
+  /// The profile tab: 0 BODY, 1 CLASS, 2 AREA (the setup screens, D60),
+  /// 3 WORKOUTS.
   int _prop = 0;
 
-  /// The id of the session SESSION DETAIL shows (D150; null: the newest).
+  /// The past workout open in full on WORKOUTS (null: the list).
   String? _sessionId;
 
   /// The workout just saved: the bubble holds its result lines until the next
   /// Buddy tap or set (D378, D430). Null: none.
   String? _resultId;
 
-  /// Opens the lifter profile: the workout shrinks (D59).
-  void _openLifter({int prop = 0}) => setState(() {
+  /// Opens the profile on BODY (D394).
+  void _openProfile() => setState(() {
         _level = null;
         _resetDraft();
         _lifter = true;
-        _focus = _Focus.lifter;
-        _prop = prop;
+        _prop = 0;
         _sessionId = null;
         _head = false;
       });
 
-  /// Back to the full-screen workout.
-  void _closeLifter() => setState(() {
+  void _closeProfile() => setState(() {
         _lifter = false;
-        _focus = _Focus.none;
         _head = false;
       });
 
@@ -277,14 +268,6 @@ class _GameShellState extends State<GameShell> {
         difficultyId: _difficultyId,
         areaId: _areaId,
       ));
-
-  /// The minimised workout at the top left, in a view of [size]: a square,
-  /// the arena only (D61). Tile [i] of the top row: 0 the arena, 1 the
-  /// lifter card, 2 the last session.
-  static Rect _tileRect(Size size, int i) {
-    final side = (size.width - 16 - 22 - 2 * 10) / 3;
-    return Rect.fromLTWH(16 + i * (side + 10), 4, side, side);
-  }
 
   /// The lifter editor (D60) for property [prop]: every change saves.
   Widget _editor(double inset, int prop) => LifterEditor(
@@ -297,7 +280,6 @@ class _GameShellState extends State<GameShell> {
         headOpen: _head,
         onCharacter: (c) => setState(() => _char = c),
         onSave: _saveDraft,
-        onDelete: _deleteCharacter,
         onHead: (open) => setState(() => _head = open),
         onClass: (id) {
           setState(() => _classId = id);
@@ -319,39 +301,28 @@ class _GameShellState extends State<GameShell> {
         ),
       );
 
-  /// The day open in full in the past sessions (D59), else null.
-  Session? get _sessionDetail {
-    if (_focus != _Focus.session) return null;
-    final all = _store.history;
-    return all.isEmpty ? null : _store.sessionById(_sessionId ?? '') ?? all.first;
-  }
+  /// The past workout open in full, else null (the list).
+  Session? get _sessionDetail => _sessionId == null ? null : _store.sessionById(_sessionId!);
 
-  /// The past sessions (the list or a day) have the space.
-  bool get _inSessions => _lifter && (_focus == _Focus.sessions || _focus == _Focus.session);
-
-  /// One level up in the lifter profile (D105): the day → the list → the
-  /// editor; the head panel → the editor; the editor → the workout.
+  /// BACK and the phone back (D397): the head editor → BODY, one workout →
+  /// the list, any tab → the home. A tab change is not a back step.
   void _profileBack() {
     if (!_lifter) return;
-    if (_inSessions) {
-      setState(() => _focus = _focus == _Focus.session ? _Focus.sessions : _Focus.lifter);
+    if (_sessionDetail != null) {
+      setState(() => _sessionId = null);
     } else if (_head) {
       // An open part first goes back to the whole lifter (D213).
       if (!HeadEditor.back()) setState(() => _head = false);
     } else {
-      _closeLifter();
+      _closeProfile();
     }
   }
 
-  /// Under the minimised workout (D62).
-  Widget _lifterPanel(double inset) => LifterPanel(
+  Widget _profile(double inset) => ProfilePage(
         store: _store,
-        sessions: _focus == _Focus.sessions || _focus == _Focus.session,
         detail: _sessionDetail,
-        onOpenSession: (i) => setState(() {
-          _sessionId = _store.history[i].id;
-          _focus = _Focus.session;
-        }),
+        onBack: _profileBack,
+        onOpenSession: (i) => setState(() => _sessionId = _store.history[i].id),
         prop: _prop,
         onProp: (i) => setState(() {
           _prop = i;
@@ -359,6 +330,7 @@ class _GameShellState extends State<GameShell> {
         }),
         inset: inset,
         editor: (i) => _editor(inset, i),
+        data: DataButtons(onSave: _saveBackup, onLoad: _loadBackup, onDelete: _deleteCharacter),
       );
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
@@ -366,7 +338,6 @@ class _GameShellState extends State<GameShell> {
     setState(() {
       _head = false;
       _lifter = false;
-      _focus = _Focus.none;
       _resultId = null;
       _scene = to;
       _motion = motion;
@@ -547,7 +518,6 @@ class _GameShellState extends State<GameShell> {
               store: _store,
               onAdd: _addSet,
               onRemove: _removeSet,
-              mini: _lifter,
               onCompleteQuest: _completeQuest,
               onMakePlan: () => editPlan(context, _store),
               onNewPlanDay: () => editPlan(context, _store, newDay: true),
@@ -559,53 +529,38 @@ class _GameShellState extends State<GameShell> {
 
   bool get _inSetup => _scene != Scene.workout;
 
-  /// The scene and the one character, shared by every scene; [shrink]
-  /// moves both into the minimised window (D61).
-  Widget _world(Matrix4 shrink, Rect stage, Character char, String classId) => Stack(
+  /// The scene and the one character, shared by every scene.
+  Widget _world(Rect stage, Character char, String classId) => Stack(
         children: [
           Positioned.fill(
-            child: Transform(
-              transform: shrink,
-              child: IgnorePointer(
-                ignoring: _lifter,
-                // The minimised workout is a picture: its controls are not
-                // for screen readers either (D100).
-                child: ExcludeSemantics(
-                  excluding: _lifter,
-                  child: SceneSwitcher(
-                    scene: _scene,
-                    motion: _motion,
-                    child: _view(_scene, stage),
-                  ),
-                ),
-              ),
+            child: SceneSwitcher(
+              scene: _scene,
+              motion: _motion,
+              child: _view(_scene, stage),
             ),
           ),
           Positioned.fill(
-            child: Transform(
-              transform: shrink,
-              child: Stack(
-                children: [
-                  AnimatedPositioned.fromRect(
-                    rect: stage,
-                    duration: const Duration(milliseconds: 560),
-                    curve: Curves.easeInOutCubic,
-                    child: IgnorePointer(
-                      child: Opacity(
-                        // The head editor draws its own lifter (D212).
-                        opacity: _scene == Scene.create && _head ? 0 : 1,
-                        child: CharacterSprite(
-                          character: char,
-                          classId: classId,
-                          pedestal: _scene != Scene.workout,
-                          // The press plays on a press card of the workout (D225).
-                          move: _scene == Scene.workout && !_lifter ? LifterFx.move : null,
-                        ),
+            child: Stack(
+              children: [
+                AnimatedPositioned.fromRect(
+                  rect: stage,
+                  duration: const Duration(milliseconds: 560),
+                  curve: Curves.easeInOutCubic,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      // The head editor draws its own lifter (D212).
+                      opacity: _scene == Scene.create && _head ? 0 : 1,
+                      child: CharacterSprite(
+                        character: char,
+                        classId: classId,
+                        pedestal: _scene != Scene.workout,
+                        // The press plays on a press card of the workout (D225).
+                        move: _scene == Scene.workout && !_lifter ? LifterFx.move : null,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -646,9 +601,9 @@ class _GameShellState extends State<GameShell> {
               _TopBar(
                 info: _info,
                 // On the workout (home) the bar shows the level and XP (D49).
-                // Tap it for the lifter profile (D59).
+                // Tap it for the profile (D394).
                 level: _scene == Scene.workout
-                    ? _TopLevel(xp: _store.totalXp, onTap: _openLifter)
+                    ? _TopLevel(xp: _store.totalXp, onTap: _openProfile)
                     : null,
                 title: _scene == Scene.workout ? levelTitle(levelFor(_store.totalXp).level) : null,
               ),
@@ -658,116 +613,24 @@ class _GameShellState extends State<GameShell> {
                   final inset = MediaQuery.paddingOf(context).bottom;
                   const front = stageFrontHeight;
                   final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
-                  final full = Offset.zero & box.biggest;
-                  final mini = _tileRect(box.biggest, 0);
-                  // The arena (a square of the workout) lands on the mini window.
-                  final arena = workoutArena(box.biggest, inset, front);
-                  final k = mini.width / arena.width;
-                  final tiles = _focus != _Focus.none;
-                  // The lifter profile (D59): the workout and the lifter shrink
-                  // into a window at the top left; the profile shows under it.
-                  return TweenAnimationBuilder<double>(
-                    tween: Tween(end: _lifter && _scene == Scene.workout ? 1 : 0),
-                    duration: const Duration(milliseconds: 420),
-                    curve: Curves.easeInOutCubic,
-                    builder: (context, t, _) {
-                      final s = 1 + (k - 1) * t;
-                      final shrink = Matrix4.translationValues(
-                        (mini.left - arena.left * k) * t,
-                        (mini.top - arena.top * k) * t,
-                        0,
-                      ).multiplied(Matrix4.diagonal3Values(s, s, 1));
-                      final window = Rect.lerp(full, mini, t)!;
-                      return Stack(
-                        children: [
-                          if (t > 0)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: mini.bottom + 4,
-                              bottom: 0,
-                              child: Opacity(
-                                opacity: t,
-                                child: IgnorePointer(
-                                  ignoring: !_lifter,
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 200),
-                                    layoutBuilder: (current, previous) => Stack(
-                                      alignment: Alignment.topCenter,
-                                      children: [...previous, ?current],
-                                    ),
-                                    child: KeyedSubtree(
-                                      key: ValueKey(_focus),
-                                      child: _lifterPanel(inset),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          // The minimised workout is a card (D75): its hard
-                          // shadow, behind the window.
-                          if (t > 0)
-                            Positioned.fromRect(
-                              rect: window.inflate(2).shift(const Offset(5, 5)),
-                              child: ColoredBox(color: p.pink.withValues(alpha: t)),
-                            ),
-                          Positioned.fill(
-                            child: ClipRect(
-                              clipper: _WindowClip(window),
-                              child: _world(shrink, stage, char, classId),
-                            ),
-                          ),
-                          // Beside the arena (D62): the part that gave up its
-                          // space, as a tile. Tap it to give it the space back.
-                          if (t > 0 && tiles)
-                            Positioned.fromRect(
-                              rect: _tileRect(box.biggest, 1),
-                              child: Opacity(
-                                opacity: t,
-                                child: _focus == _Focus.lifter
-                                    ? SessionTile(
-                                        store: _store,
-                                        onTap: () => setState(() => _focus = _Focus.sessions),
-                                      )
-                                    : LifterTile(store: _store, onTap: () => setState(() => _focus = _Focus.lifter)),
-                              ),
-                            ),
-                          // The free tile space right of the last session:
-                          // SAVE BACKUP and LOAD BACKUP.
-                          if (t > 0 && _focus == _Focus.lifter)
-                            Positioned.fromRect(
-                              rect: _tileRect(box.biggest, 2),
-                              child: Opacity(
-                                opacity: t,
-                                child: BackupButtons(onSave: _saveBackup, onLoad: _loadBackup),
-                              ),
-                            ),
-                          // The same free space in the past sessions: BACK,
-                          // one level up (the day, the list, the editor).
-                          if (t > 0 && _inSessions)
-                            Positioned.fromRect(
-                              rect: _tileRect(box.biggest, 2),
-                              child: Opacity(
-                                opacity: t,
-                                child: SessionsBack(
-                                  buttonKey: ValueKey(_focus == _Focus.session ? 'session-detail-back' : 'sessions-back'),
-                                  onTap: _profileBack,
-                                ),
-                              ),
-                            ),
-                          // The minimised workout window: tap it to go back.
-                          if (t > 0)
-                            Positioned.fromRect(
-                              rect: window.inflate(2),
-                              child: MiniWorkoutFrame(t: t, onTap: _lifter ? _closeLifter : null),
-                            ),
-                          // The LEVEL burst (D411): in the world, under the bubble and over the
-                          // card and the bar.
-                          if (_level != null && _scene == Scene.workout && !_lifter)
-                            Positioned(top: 130, left: 0, right: 0, child: _levelBurst()),
-                        ],
-                      );
-                    },
+                  // The profile (D394) takes the whole view; the workout keeps
+                  // its state behind it (the card in front, the day).
+                  final open = _lifter && _scene == Scene.workout;
+                  return Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Visibility(
+                          visible: !open,
+                          maintainState: true,
+                          child: _world(stage, char, classId),
+                        ),
+                      ),
+                      if (open) Positioned.fill(child: _profile(inset)),
+                      // The LEVEL burst (D411): in the world, under the bubble and over the
+                      // card and the bar.
+                      if (_level != null && _scene == Scene.workout && !_lifter)
+                        Positioned(top: 130, left: 0, right: 0, child: _levelBurst()),
+                    ],
                   );
                 }),
               ),
@@ -992,20 +855,3 @@ class _TopLevel extends StatelessWidget {
     ));
   }
 }
-
-/// Clips to the minimised workout window while it shrinks (D61).
-class _WindowClip extends CustomClipper<Rect> {
-  _WindowClip(this.rect);
-
-  final Rect rect;
-
-  @override
-  Rect getClip(Size size) => rect;
-
-  @override
-  bool shouldReclip(_WindowClip old) => old.rect != rect;
-}
-
-/// Which part of the lifter profile has the space (D62): the editor, the
-/// past-sessions list, or one day of it in full.
-enum _Focus { none, lifter, sessions, session }

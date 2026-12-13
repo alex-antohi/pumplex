@@ -372,7 +372,7 @@ void main() {
     expect(got!.days[0].exercises, [id]);
   });
 
-  testWidgets('a move row: the edit icon opens the EDIT sheet (a chip switches the move in the day); trash removes', (t) async {
+  testWidgets('a move row: the edit icon opens the EDIT sheet (a chip switches the move in the day); no trash', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
@@ -385,7 +385,8 @@ void main() {
     // The same icons as a Today card.
     PxIcon icon(String key) => t.widget<PxIcon>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(PxIcon)));
     expect(icon('plan-edit-0-0').id, 'edit');
-    expect(icon('plan-rm-move-0-1').id, 'trash');
+    // REMOVE is only in EDIT (D384).
+    expect(find.byKey(const ValueKey('plan-rm-move-0-1')), findsNothing);
     await _tap(t, 'plan-edit-0-0');
     expect(find.byType(ExerciseEditSheet), findsOneWidget);
     final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(squat.id)]!;
@@ -397,7 +398,8 @@ void main() {
     await _tap(t, 'edit-done');
     expect(find.byType(ExerciseEditSheet), findsNothing);
     expect(store.todayIds, isEmpty);
-    await _trash(t, 'plan-rm-move-0-0'); // trash: the deadlift goes
+    await _tap(t, 'plan-edit-0-0'); // EDIT, REMOVE: the deadlift goes
+    await _trash(t, 'edit-remove');
     expect(find.byKey(const ValueKey('plan-move-0-1')), findsNothing);
     await _done(t);
     final ids = got!.days[0].exercises!;
@@ -602,12 +604,13 @@ void main() {
     expect(got!.days.map((d) => d.id), ['d2']);
   });
 
-  testWidgets('the move trash asks first', (t) async {
+  testWidgets('REMOVE of a move asks first', (t) async {
     _phone(t);
     final store = await _store();
     await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', exercises: ['Barbell_Squat'])]));
     await _tap(t, 'plan-day-edit-0');
-    await _tap(t, 'plan-rm-move-0-0');
+    await _tap(t, 'plan-edit-0-0');
+    await _tap(t, 'edit-remove');
     expect(find.text('REMOVE FROM THE DAY?'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('plan-confirm-cancel')));
     await _frames(t, 6);

@@ -78,10 +78,8 @@ void main() {
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    for (var i = 0; i < 2; i++) {
-      await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
-      await _frames(t, 20);
-    }
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
+    await _frames(t, 20);
     _checkLifterMatchesScene(t, 'editor', find.byKey(const ValueKey('edit-lifter')));
     expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: 'no press outside the workout (D225)');
     expect(t.takeException(), isNull);
