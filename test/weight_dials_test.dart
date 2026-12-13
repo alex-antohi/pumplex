@@ -81,7 +81,7 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('ticket 09 layout: 84 dp dial boxes (76 dp faces) at the strip\'s height, the total between them, a 52 dp reps slider, the strip 94 dp', (t) async {
+  testWidgets('ticket 09 layout: 84 dp dial boxes (76 dp faces) at the strip\'s height, the total between them, a 52 dp reps slider, the strip 122 dp', (t) async {
     await _open(t);
     final big = t.getRect(_k('dial-big')), fine = t.getRect(_k('dial-fine')), total = t.getRect(_k('log-kg-value'));
     expect(big.width, 84);
@@ -90,8 +90,9 @@ void main() {
     expect(t.getSize(_k('log-reps-slider')).width, 52);
     expect(total.left, greaterThanOrEqualTo(big.right - 0.5));
     expect(total.right, lessThanOrEqualTo(fine.left + 0.5));
-    expect(total.width, greaterThanOrEqualTo(60), reason: 'room for "102.5"');
-    expect(t.getSize(_k('log-strip')).height, 94);
+    // 44 dp number box (owner fix: close target) leaves 58 dp: "102.5" fits scaled down.
+    expect(total.width, greaterThanOrEqualTo(56), reason: 'room for "102.5"');
+    expect(t.getSize(_k('log-strip')).height, 122); // ticket 05: the history line and the footer
     expect(t.takeException(), isNull);
   });
 
