@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Bar takes a button set per state (prefactor)), 02 (Buddy tap gives a TIP), 05 (HISTORY line and + ONE MORE SET row)
 
-**Status:** built, waits for the phone check and the owner's merge
+**Status:** done, waits for the owner's merge
 
 Spec: `../buddy-hub/SPEC.md`. Decisions: D275, D276, D280. Mockup: `docs/moodboard/buddy-hub/index.html`.
 
@@ -16,7 +16,7 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D275, D276, D280. Mockup: `docs/moodboa
 - [x] Tests on the spec's seams (whole app by widget key; the buddy line picker where lines change). Old tests that assert replaced behaviour are updated, not deleted.
 - [x] `flutter analyze lib test` is clean; only the touched test files run while working.
 - [x] Fits 360 x 780 dp at text scale 1.6 in Romanian (`workout_layout_test` where layout changes).
-- [ ] Phone check with `tools/phone/check.ps1` on `com.alex.pumplex` only; screenshots read (nothing clipped or overlapping).
+- [x] Phone check with `tools/phone/check.ps1` on `com.alex.pumplex` only; screenshots read (nothing clipped or overlapping).
 
 ## Built (13 Dec 2026): choices
 
@@ -28,3 +28,5 @@ Spec: `../buddy-hub/SPEC.md`. Decisions: D275, D276, D280. Mockup: `docs/moodboa
 - HOME uses the same set (both buttons off), so it is one row too until ticket 08 gives HOME its own set. Ticket 08: a two-row HOME bar needs its height in `stage.dart` and `main.dart` as well.
 - UNDO: the plate under the scene did not exist any more (lifting buddy ticket 01 removed it). The old `_Plate` widget is back from git, key `undo-plate` (was `dialogue-undo`).
 - The plate is at the lower RIGHT of the scene, not at the left as in D164: the lifter stands at the left, and a plate there covers his feet.
+- "Last card" is the ADD EXERCISE card, as before: NEXT MOVE goes from the last move to it and is off there.
+- Phone check (13 Dec): OPPO LRV4L7TSW8T4BECU, signed arm64 release, `adb install -r`, `com.alex.pumplex`, adb taps and screenshots (not `check.ps1`: it installs a debug build). Seen: the one-row bar, LOG SET (XP 140 to 200), the UNDO plate (back to 140), a TIP on a Buddy tap on the last move. The lifter stands on his spot and the plate is clear of him. Haptics, sound and Romanian were not checked on the phone. Shot: `docs/moodboard/buddy-hub/app_log_set_bar.png`.
