@@ -16,6 +16,14 @@ _Avoid_: Buddy hub, active workout, workout mode, lobby, dashboard
 One workout, open from the first logged set to FINISH (save or discard), or to the auto-save after 4 hours with no new set. On screen it is called a workout.
 _Avoid_: Workout run, active workout
 
+**Save**:
+All the player's own data in one document: profile, body history, workouts, plan, forged exercises, variants and gear. XP is not part of it; XP comes from the sets.
+_Avoid_: Store, save file, data (for the whole)
+
+**Backup**:
+A copy of the **Save** in a file, made with SAVE BACKUP and read back in full with LOAD BACKUP.
+_Avoid_: Export, old data, upgrade file
+
 **Coach bubble**:
 The speech bubble over the **Buddy** that shows one coach line at a time.
 _Avoid_: Chat, tooltip, speech box

@@ -18,7 +18,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 ## Notes
 
 - This map lives on `wayfinder/simplify` (worktree `.claude/worktrees/simplify`). Edit only this folder on this branch.
-  Decisions go in `docs/decisions.md`; D374–D415 are used, D416 is the next free number (13 Dec 2026).
+  Decisions go in `docs/decisions.md`; D374–D421 are used, D422 is the next free number (13 Dec 2026).
 - Charting answers (owner, 13 Dec 2026):
   - Pain, in order: too many sheets for one job (EDIT PLAN, CHALK, FORGE, EDIT sheet); two home states (HOME and
     ACTIVE WORKOUT, START / FINISH / CANCEL); 4 setup steps before the first set; PROFILE's special mechanics;
@@ -59,6 +59,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 - [Setup to the first set](04-setup-to-first-set.md): setup is CHARACTER, then CLASS with difficulty and LET'S GO; AREA and READY? go (area = class home area); weight, language, sound only in the profile; LET'S GO builds the plan, home opens on plan day 1; new player 9 → 3 taps. D400–D405.
 - [Rules and words](06-rules-and-words.md): XP rules 11 → 5 (10 XP a set in every mode; no mode rate, no hidden score cap); 10-set cap, FIRST SET!, CRITICAL! and XP take-back kept; 6 modes shape only the plan; colours open only on title levels; LEVEL card → burst with no tap; one word each: exercise, variant, workout, gear, mode, character, forge; REMOVE / DELETE / MELT / UNDO. D406–D415.
 - [New screen map](08-new-screen-map.md): one clickable phone for the whole simple app; screens + sheets 17 → 10 (6 + 4), dialogs 10 → 7, first set 9 / 2 / 3 / 5 → 3 / 1 / 1 / 2 taps; the number keypad is left for the spec to check.
+- [Save format](11-save-format.md): XP is computed from the sets, never stored; all old-save code and the original-app import go; a workout holds only its sets; one saved document is the backup file (version 9) with the chosen variants added; LOAD is all or nothing, old files refused. D416–D421.
 
 ## Not yet specified
 
