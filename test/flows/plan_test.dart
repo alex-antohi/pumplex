@@ -60,7 +60,7 @@ void main() {
       }
     });
 
-    skippedTest('the exercise card has no trash icon and CHALK has no REMOVE', (t) async {
+    testWidgets('the exercise card has no trash icon and CHALK has no REMOVE', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(k('today-trash'), findsNothing);
@@ -68,9 +68,9 @@ void main() {
       await tapKey(t, 'edit-swap');
       expect(kPrefix('chalk-result-remove-'), findsNothing);
       expect(find.text('REMOVE'), findsNothing);
-    }, skip: 'until ticket 04');
+    });
 
-    skippedTest('MOVE LATER changes the plan day at once, before the first set (D386, D387)', (t) async {
+    testWidgets('MOVE LATER changes the plan day at once, before the first set (D386, D387)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openEdit(t);
@@ -78,18 +78,18 @@ void main() {
       await closeSheet(t);
       expect(dayIds(p, 'd1'), [bench, squat]);
       await p.open();
-      expect(cardName(t), nameOf(bench), reason: 'the plan day is saved');
-    }, skip: 'until ticket 04');
+      expect(p.store.todayIds, [bench, squat], reason: 'the plan day is saved');
+    });
 
-    skippedTest('REMOVE changes the plan day at once, before the first set', (t) async {
+    testWidgets('REMOVE changes the plan day at once, before the first set', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await removeExercise(t);
       expect(dayIds(p, 'd1'), [bench]);
       expect(p.savedWorkoutOpen, isFalse);
-    }, skip: 'until ticket 04');
+    });
 
-    skippedTest('REMOVE during a workout changes the plan day too (D387)', (t) async {
+    testWidgets('REMOVE during a workout changes the plan day too (D387)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
@@ -97,9 +97,9 @@ void main() {
       await removeExercise(t);
       expect(dayIds(p, 'd1'), [squat]);
       expect(p.store.openSession!.totalSets, 1);
-    }, skip: 'until ticket 04');
+    });
 
-    skippedTest('REMOVE of an exercise with sets keeps its card, NOT IN THE PLAN, until FINISH (D423)', (t) async {
+    testWidgets('REMOVE of an exercise with sets keeps its card, NOT IN THE PLAN, until FINISH (D423)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
@@ -115,9 +115,9 @@ void main() {
       await finishAndSave(t);
       expect(p.store.history.single.totalSets, 2);
       expect(dayIds(p, 'd1'), [bench]);
-    }, skip: 'until ticket 04');
+    });
 
-    skippedTest('SWAP opens CHALK with the exercise\'s words and swaps the plan day (D384)', (t) async {
+    testWidgets('SWAP opens CHALK with the exercise\'s words and swaps the plan day (D384)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openEdit(t);
@@ -127,24 +127,25 @@ void main() {
       final id = await addFromChalk(t);
       await closeSheet(t);
       expect(dayIds(p, 'd1'), [id, bench]);
-    }, skip: 'until ticket 04');
+    });
 
-    skippedTest('SWAP of an exercise with sets keeps its card and sets; the new one joins the day', (t) async {
+    testWidgets('SWAP of an exercise with sets keeps its card and sets; the new one joins the day', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
       await openEdit(t);
       await tapKey(t, 'edit-swap');
-      await tapKey(t, 'today-remove-confirm');
+      // No question is needed: no set is lost (D387, D423).
+      expect(k('chalk-sheet'), findsOneWidget);
       final id = await addFromChalk(t);
       await closeSheet(t);
       expect(dayIds(p, 'd1'), [id, bench]);
       expect(p.store.setsToday(squat), 1);
       expect(p.store.todayIds, containsAll([id, bench, squat]));
       expect(p.store.openSession!.totalSets, 1);
-    }, skip: 'until ticket 04');
+    });
 
-    skippedTest('ADD EXERCISE on a plan day card adds to the plan day, also in a workout', (t) async {
+    testWidgets('ADD EXERCISE on a plan day card adds to the plan day, also in a workout', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
@@ -154,7 +155,7 @@ void main() {
       final id = await addFromChalk(t);
       await closeSheet(t);
       expect(dayIds(p, 'd1'), [squat, bench, id]);
-    }, skip: 'until ticket 04');
+    });
 
     skippedTest('no YOUR PLAN sheet and no EDIT PLAN or MAKE A PLAN door (D386)', (t) async {
       final p = await phone(t, plan: threeDays());
