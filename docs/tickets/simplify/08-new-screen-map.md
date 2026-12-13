@@ -2,7 +2,7 @@
 title: New screen map
 labels: [wayfinder:prototype]
 status: open
-assignee:
+assignee: claude (main session)
 parent: MAP.md
 blocked_by:
   - 02-one-home.md
