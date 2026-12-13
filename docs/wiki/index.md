@@ -1,0 +1,22 @@
+# Wiki Index
+
+> Kept by the LLM. One line per page. Read this first, then open only the pages you need.
+
+## Overview
+
+- [Overview](overview.md) — what this wiki holds
+- [Conventions](conventions.md) — the owner's rules for this wiki
+
+## Sources
+
+- [Simplify lessons](sources/simplify-lessons.md) — the simplify effort, its checks and its lessons (2026-12-13)
+
+## Entities
+
+## Concepts
+
+- [Phone check](concepts/phone-check.md) — the OPPO tester session after each merge; no emulator
+- [Flow tests](concepts/flow-tests.md) — widget tests from the spec in test/flows, how to run them
+- [Parallel build sessions](concepts/parallel-build-sessions.md) — tickets on an integration branch, one worktree each
+
+## Analyses
