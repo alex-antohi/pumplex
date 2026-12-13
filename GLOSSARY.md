@@ -36,6 +36,14 @@ _Avoid_: Deep sport, premium sport
 A **Sport** with only the shared basic flow and no setup branch.
 _Avoid_: Simple sport, light sport
 
+**Time sport**:
+A **Sport** measured by the time on the clock: running, walking, cycling and home cardio.
+_Avoid_: Cardio (as the name for all four), endurance sport
+
+**Round**:
+One block of a home cardio **Active workout** that the **Player** counts with a tap.
+_Avoid_: Set, interval, lap
+
 **Shared workout**:
 Two **Players** in different places working out at the same time, each seeing the other's **Buddy**.
 _Avoid_: Multiplayer session, co-op, party, lobby
