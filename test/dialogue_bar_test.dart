@@ -152,7 +152,7 @@ void main() {
     expect((store.setsToday(ids.first), store.totalXp), (3, xp));
   });
 
-  testWidgets('HOME (no workout): the bar is there, every button off', (t) async {
+  testWidgets('HOME (no workout): the hub bar, no workout buttons; START WORKOUT off with nothing to start (D273)', (t) async {
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -161,9 +161,12 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     expect(store.started, isFalse);
-    for (final k in ['dialogue-done', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-done', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+      expect(_k(k), findsNothing, reason: k);
+    }
+    for (final (k, on) in [('dialogue-start', false), ('dialogue-new', true), ('dialogue-edit', true), ('dialogue-history', true)]) {
       final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
-      expect(sem.properties.enabled, isFalse, reason: k);
+      expect(sem.properties.enabled, on, reason: k);
     }
   });
 

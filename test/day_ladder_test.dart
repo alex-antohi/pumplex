@@ -99,7 +99,7 @@ void main() {
 
   testWidgets('on a 360 x 780 dp phone the open card shows its moves over START WORKOUT', (t) async {
     final store = await open(t, past: true);
-    final button = t.getRect(_k('quest-accept'));
+    final button = t.getRect(_k('dialogue-start'));
     for (final id in store.questTemplate(store.nextPlanDay!)) {
       final move = find.text('▪ ${displayName(exerciseCatalog.byId[id]!).toUpperCase()}');
       expect(t.getRect(move).bottom, lessThanOrEqualTo(button.top), reason: id);
@@ -113,7 +113,7 @@ void main() {
     expect(_k('quest-kicker'), findsNothing);
     expect(_k('today-frame'), findsNothing);
     expect(_texts(t, 'day-row-d2').take(2), ['DAY 2', 'TODAY']);
-    await _tap(t, 'quest-accept');
+    await _tap(t, 'dialogue-start');
     expect(store.questToday?.id, 'd3');
     // CANCEL: HOME opens on today again.
     await _tap(t, 'cancel-workout');
@@ -128,25 +128,24 @@ void main() {
     await _tap(t, 'day-row-last');
     expect(_texts(t, 'quest-kicker'), ['LAST TIME']);
     expect(_title(t), 'DAY 1 AGAIN?');
-    await _tap(t, 'quest-accept');
+    await _tap(t, 'dialogue-start');
     expect(store.openSession?.from?.kind, 'last');
   });
 
   testWidgets('a move picked while NO PLAN is open (CHALK, FORGE) stays on that card', (t) async {
-    final store = await open(t);
-    await _tap(t, 'day-row-free');
+    final store = await open(t, plan: false);
     store.addToToday(store.sideQuest.first);
     await _frames(t);
     expect(_texts(t, 'quest-kicker'), ['NO PLAN']);
-    expect(_k('quest-accept'), findsOneWidget);
-    await _tap(t, 'quest-accept');
+    expect(_k('dialogue-start'), findsOneWidget);
+    await _tap(t, 'dialogue-start');
     expect(store.openSession?.from?.kind, 'picked');
   });
 
   testWidgets('EDIT PLAN opens the PLAN sheet on the open day', (t) async {
     await open(t);
     await _tap(t, 'day-row-d3');
-    await _tap(t, 'quest-edit-plan');
+    await _tap(t, 'dialogue-edit');
     expect(_k('plan-add-move-2'), findsOneWidget);
     expect(_k('plan-add-move-0'), findsNothing);
   });
@@ -178,13 +177,12 @@ void main() {
     expect(_texts(t, 'quest-kicker'), ['AZI']);
     expect(t.getRect(_k('quest-kicker')).bottom, lessThanOrEqualTo(t.getRect(_k('quest-title')).top + 1));
     final part = t.getRect(_k('exercise-part'));
-    final accept = t.getRect(_k('quest-accept'));
+    final accept = t.getRect(_k('dialogue-start'));
     expect(accept.height, greaterThanOrEqualTo(44));
-    expect(accept.bottom, lessThanOrEqualTo(part.bottom + 0.5));
-    expect(accept.top, greaterThanOrEqualTo(part.top));
+    expect(accept.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'on the bar, under the ladder');
     // The last day: its card comes into view.
     await _tap(t, 'day-row-last');
-    expect(t.getRect(_k('quest-accept')).bottom, lessThanOrEqualTo(part.bottom + 0.5));
+    expect(t.getRect(_k('quest-card')).bottom, lessThanOrEqualTo(part.bottom + 0.5));
     expect(t.takeException(), isNull);
   });
 }

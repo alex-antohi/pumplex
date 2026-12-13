@@ -432,7 +432,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('moves added from HOME do not start a workout: the card with the picked moves, only START WORKOUT (D152)', (t) async {
+  testWidgets('moves added from HOME do not start a workout: the card with the picked moves, START WORKOUT on the bar (D152, D273)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -458,14 +458,14 @@ void main() {
     expect(store.pickedMoves, [a, b]);
     expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
     expect(find.text('▪ ${displayName(exerciseCatalog.byId[a]!).toUpperCase()}'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
-    expect(find.byKey(const ValueKey('quest-edit-plan')), findsNothing);
+    expect(find.byKey(const ValueKey('dialogue-edit')), findsOneWidget); // on the bar, not the card
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsNothing);
     // START WORKOUT: the workout with the picked moves and 0 sets.
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await t.tap(find.byKey(const ValueKey('dialogue-start')));
     await _frames(t, 20);
     expect(store.started, isTrue);
     expect(store.todayIds, [a, b]);

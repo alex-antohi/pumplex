@@ -168,7 +168,7 @@ void main() {
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);
     expect(s.questToday, isNull);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
   });
 
   testWidgets('FINISH with no set: nothing is saved, no card, HOME shows (Q35)', (t) async {
@@ -227,7 +227,7 @@ void main() {
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     expect(s.started, isFalse);
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await t.tap(find.byKey(const ValueKey('dialogue-start')));
     await _frames(t);
     expect(s.started, isTrue);
     expect(s.todayIds, ids);
@@ -240,7 +240,7 @@ void main() {
     expect(s.started, isFalse);
     expect(s.pickedMoves, ids);
     expect(find.text('FREE WORKOUT'), findsOneWidget);
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
   });
 

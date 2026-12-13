@@ -334,13 +334,15 @@ void main() {
     expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing);
   });
 
-  testWidgets('HOME: a plan with only empty days: the NO PLAN card keeps EDIT PLAN; no plan: no link on it', (t) async {
+  testWidgets('HOME: the NO PLAN card has no EDIT PLAN link, with or without a plan; the bar has EDIT PLAN (D273)', (t) async {
     final store = await _open(t, chalk: false);
+    final onCard = find.descendant(of: find.byKey(const ValueKey('quest-card')), matching: find.text('EDIT PLAN'));
     expect(store.plan, isNull);
-    expect(find.byKey(const ValueKey('quest-edit-plan')), findsNothing);
+    expect(onCard, findsNothing);
     store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: [])]));
     await _frames(t, 10);
-    expect(find.byKey(const ValueKey('quest-edit-plan')), findsOneWidget);
+    expect(onCard, findsNothing);
+    expect(find.byKey(const ValueKey('dialogue-edit')), findsOneWidget);
     expect(find.text('EDIT PLAN'), findsOneWidget);
   });
 

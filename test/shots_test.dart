@@ -423,7 +423,7 @@ Future<void> _quest(WidgetTester t) async {
   final q = await _questStore(plan: true);
   await _pumpApp(t, q);
   await _intro(t);
-  await _tap(t, _k('quest-accept'), 40);
+  await _tap(t, _k('dialogue-start'), 40);
   await _frames(t, 60);
   await shot(t, 'today-accepted-0sets');
   logSet(q, q.todayIds.first);

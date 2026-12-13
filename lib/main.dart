@@ -639,6 +639,7 @@ class _GameShellState extends State<GameShell> {
               mini: _lifter,
               onCompleteQuest: _completeQuest,
               onEditPlan: (day) => editPlan(context, _store, openDay: day),
+              onNewPlanDay: () => editPlan(context, _store, newDay: true),
             ),
           ),
       };

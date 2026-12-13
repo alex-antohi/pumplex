@@ -1003,7 +1003,7 @@ void main() {
     expect(store.started, isFalse);
     expect(store.pickedMoves, [id]);
     expect(find.byKey(const ValueKey('quest-card')), findsOneWidget); // HOME: the card with the picked moves
-    expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-start')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
     expect(find.textContaining('KETTLEBELL PULLDOWN'), findsOneWidget);
     expect(t.takeException(), isNull);

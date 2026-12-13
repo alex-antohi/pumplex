@@ -82,6 +82,9 @@ String coachText(BuddyLine line) => t(line.key, {
           final List<SetLog> sets => sets.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(', '),
           final int n when key == 'count' => tn('sets', n).toLowerCase(),
           final int n when key == 'reps' => tn('buddy.reps', n),
+          final int n when key == 'moves' => tn('buddy.hub.moves', n).toLowerCase(),
+          final int n when key == 'times' => tn('buddy.hub.times', n),
+          final int n when key == 'days' => tn('buddy.hub.days', n),
           _ => value,
         },
     });
@@ -90,12 +93,15 @@ String coachText(BuddyLine line) => t(line.key, {
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.maxLines = 3});
 
   final String text;
   final double width;
   final ({double x, double lean}) tail;
   final int run;
+
+  /// HOME's facts are longer than a set plan: they get more lines.
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +123,7 @@ class CoachBubble extends StatelessWidget {
       child: Text(
         text,
         key: const ValueKey('coach-line'),
-        maxLines: 3,
+        maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
         textScaler: scaler,
         style: mono(12.5, ink).copyWith(height: 1.25),
