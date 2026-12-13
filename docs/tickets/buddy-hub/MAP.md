@@ -32,16 +32,12 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hu
 - [Buddy hub on HOME](02-buddy-hub-home.md): A4, day ladder: today is an open card with a TODAY tag; other days are grey rows that open in place; START WORKOUT starts the open day.
 - [Exercise card layout](03-exercise-card-layout.md): B, Ladder: the current set row opens in place with the dials; done and ghost rows stay thin; shorter world.
 - [Active workout bar](05-active-workout-bar.md): B, one row: NEXT MOVE + wide LOG SET; ONE MORE SET is a row at the end of the ladder; HISTORY is a line in the open set row.
+- [Hub loose ends](07-hub-loose-ends.md): LAST TIME only as a row; Buddy tap on HOME gives facts; KEEP CHANGES sheet before results; NO PLAN card; new keys `buddy.hub.*`, `buddy.result.*`.
 - [After FINISH](06-after-finish.md): a short results state before HOME, with best-weight lines, the next plan day, BACK HOME and SEE SESSION.
 
 ## Not yet specified
 
-- New coach line keys for the hub and after FINISH (en and ro), and where they live next to the `buddy.*` keys.
-- How the hub looks on a day with no plan, and with no workouts logged yet.
-- New D-numbers for the 12 owner answers of 13 Dec (D134, D156, D2, D12/D49 lifter tap, D230, D235 change). Write them in decisions.md with the spec; check the next free number then, since other branches also add D-numbers.
-- What a Buddy tap does on the hub (no card) and during his turn animation.
-- LAST TIME is both a day row and a bar button on HOME: keep one.
-- The order of the results state and the KEEP CHANGES sheet after FINISH.
+- Nothing left. The way to the destination is clear: write `SPEC.md` and the final mockup.
 
 ## Out of scope
 
