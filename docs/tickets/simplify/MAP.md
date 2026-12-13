@@ -48,6 +48,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 <!-- one line per closed ticket: [title](file): gist -->
 
 - [How simple loggers keep the first set short](10-research-simple-loggers.md): prefill, one check mark, FINISH any time with discard inside, one per-exercise menu, create next to add, near-zero onboarding; game layer on the log screen.
+- [Baseline numbers and capability list](01-baseline-numbers.md): 17 screens and sheets; first set in 9 taps (new), 2 (returning), 5 (no plan, no history); 4 setup steps; 63 rules, 556 words. Lists in [baseline.md](baseline.md).
 
 ## Not yet specified
 
