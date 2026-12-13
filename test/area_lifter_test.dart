@@ -76,7 +76,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     for (var i = 0; i < 2; i++) {
       await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);

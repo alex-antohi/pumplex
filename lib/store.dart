@@ -1552,6 +1552,10 @@ class LogStore extends ChangeNotifier {
   /// ACCEPT the side quest: a session opens with its exercises (no plan day).
   void acceptSideQuest() => _startSession(sideQuest, null);
 
+  /// The date of the newest finished session with sets of plan day [id];
+  /// null: never done.
+  String? lastDateOfDay(String id) => history.where((s) => s.from?.planDayId == id).firstOrNull?.date;
+
   /// LAST TIME AGAIN: the newest finished session with moves, its label
   /// (its plan day's name or kind text when it had one, else the kind text
   /// of [dayKindOf]) and kind. START WORKOUT on it is [startLast].
@@ -1654,13 +1658,21 @@ class LogStore extends ChangeNotifier {
       .where((e) => exerciseCatalog.groupKeyOf(e.exerciseId) == key)
       .fold(0, (a, e) => a + e.sets);
 
-  /// Changes the open session's sets. No session open: nothing.
-  void _edit(List<SessionExercise> Function(List<SessionExercise> list) edit) {
+  /// Changes the open session's sets. No session open: nothing. [mark]:
+  /// it is a new set mark (a log edit is not, ticket 09); [persist]: save
+  /// to disk now (a dial saves once, at the end of its drag).
+  void _edit(List<SessionExercise> Function(List<SessionExercise> list) edit, {bool mark = true, bool persist = true}) {
     final s = _open;
     if (s == null) return;
-    _open = s.copyWith(lastMarkAt: _now, exercises: edit([...s.exercises]));
-    _saveOpen();
+    _open = mark ? s.copyWith(lastMarkAt: _now, exercises: edit([...s.exercises])) : s.copyWith(exercises: edit([...s.exercises]));
+    if (persist) _saveOpen();
     notifyListeners();
+  }
+
+  /// Saves the open session to disk: after a dial drag that edited a done
+  /// set with [setSetLog] `persist: false`.
+  void saveOpenSession() {
+    if (_open != null) _saveOpen();
   }
 
   /// Tap on the world: one more working set of exercise [id] in the open
@@ -1689,27 +1701,33 @@ class LogStore extends ChangeNotifier {
     });
   }
 
-  /// Hold on the world: one working set less (for a wrong tap), with its
-  /// weight and reps (D84). The next set starts with the values of the one
-  /// taken back (D193). An exercise with no sets left keeps its card and
-  /// its entry, with 0 sets.
-  void removeSet(String id) {
+  /// One working set less, with its weight and reps (D84): set [at] (0 = the
+  /// first; a hold on its row, D278), else the newest (UNDO). After the
+  /// newest, the next set starts with its values (D193). An exercise with no
+  /// sets left keeps its card and its entry, with 0 sets.
+  void removeSet(String id, [int? at]) {
     final n = setsToday(id);
-    if (n == 0) return;
-    final undone = _logPadded(id, n).last;
-    if (isWeighted(id) && !undone.isEmpty) {
-      _next[id] = undone;
-    } else {
-      _next.remove(id);
+    final k = at ?? n - 1;
+    if (k < 0 || k >= n) return;
+    if (k == n - 1) {
+      final undone = _logPadded(id, n).last;
+      if (isWeighted(id) && !undone.isEmpty) {
+        _next[id] = undone;
+      } else {
+        _next.remove(id);
+      }
     }
-    final order = [..._open!.setOrder];
-    final k = order.lastIndexOf(id);
-    if (k >= 0) order.removeAt(k);
+    // The set's own place in the order of the sets: the k-th of this move.
+    var seen = 0;
+    final order = [
+      for (final x in _open!.setOrder)
+        if (x != id || seen++ != k) x,
+    ];
     _open = _open!.copyWith(setOrder: order);
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       final e = l[i];
-      return l..[i] = e.copyWith(sets: e.sets - 1, log: e.log.take(e.sets - 1).toList());
+      return l..[i] = e.copyWith(sets: n - 1, log: [for (var j = 0; j < e.log.length && j < n; j++) if (j != k) e.log[j]]);
     });
   }
 
@@ -1836,6 +1854,70 @@ class LogStore extends ChangeNotifier {
     return carried.kg == null && !isLoadedMove(id) ? SetLog(kg: 0, reps: carried.reps) : carried;
   }
 
+  // ------------------------------------------------ the card's set rows (D235)
+
+  /// The planned sets of a move with no last day (the mockup's three rows).
+  static const defaultTargetSets = 3;
+
+  /// The target of exercise [id]: the set count of its last day (D111),
+  /// else [defaultTargetSets].
+  int targetSets(String id) => lastDaySets(id, sameMove: true)?.sets ?? defaultTargetSets;
+
+  /// ONE MORE SET (D230): the planned rows of each card of the open
+  /// session ([_plannedOf] is its id). In memory only: no set, no XP.
+  final Map<String, int> _planned = {};
+  String? _plannedOf;
+
+  /// The rows the card of [id] plans: the target, or more after ONE MORE SET.
+  int plannedSets(String id) {
+    if (_plannedOf != _open?.id) return targetSets(id);
+    return _planned[id] ?? targetSets(id);
+  }
+
+  /// ONE MORE SET: one planned row past the target, and past the coming
+  /// set's row (the card always shows that one).
+  void addPlannedSet(String id) {
+    final s = _open;
+    if (s == null) return;
+    if (_plannedOf != s.id) {
+      _planned.clear();
+      _plannedOf = s.id;
+    }
+    _planned[id] = max(plannedSets(id), setsToday(id) + 1) + 1;
+    notifyListeners();
+  }
+
+  /// The values a ghost row [k] (0 = set 1, at or past the sets done) of
+  /// [id] shows: the coming set's, else set k of the last day, else the
+  /// coming set's again. Weighted moves only have values.
+  SetLog plannedSetLog(String id, int k) {
+    final n = setsToday(id);
+    final next = nextSetLog(id);
+    if (k <= n || !isWeighted(id)) return next;
+    final last = lastDaySets(id);
+    if (last != null && k < last.log.length && !last.log[k].isEmpty) return last.log[k].carried;
+    return next.carried;
+  }
+
+  /// The best set of exercise [id] in the finished sessions: the heaviest,
+  /// then the most reps; on a move with no weight, the most reps. Null with
+  /// no set that has values.
+  SetLog? bestSet(String id) {
+    SetLog? best;
+    for (final s in _sessions.values) {
+      for (final e in s.exercises) {
+        if (e.exerciseId != id) continue;
+        for (final l in e.log.take(e.sets)) {
+          if (l.isEmpty) continue;
+          final b = best;
+          final kg = l.kg ?? 0, reps = l.reps ?? 0;
+          if (b == null || kg > (b.kg ?? 0) || (kg == (b.kg ?? 0) && reps > (b.reps ?? 0))) best = l.carried;
+        }
+      }
+    }
+    return best;
+  }
+
   /// The lifter sets the coming first set of [id]: a value given is typed.
   void setNextSetLog(String id, {double? kg, int? reps}) {
     final old = nextSetLog(id);
@@ -1849,8 +1931,10 @@ class LogStore extends ChangeNotifier {
   }
 
   /// The lifter sets set [index] (0 = the first) of exercise [id] today: a
-  /// value given is saved as typed. Log only: XP does not change.
-  void setSetLog(String id, int index, {double? kg, int? reps}) {
+  /// value given is saved as typed. Log only: XP does not change, and the
+  /// session's last mark stays. [persist] false: in memory until
+  /// [saveOpenSession] (a dial drag).
+  void setSetLog(String id, int index, {double? kg, int? reps, bool persist = true}) {
     final n = setsToday(id);
     if (index < 0 || index >= n) return;
     final log = _logPadded(id, n);
@@ -1864,7 +1948,7 @@ class LogStore extends ChangeNotifier {
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return l..[i] = l[i].copyWith(log: log);
-    });
+    }, mark: false, persist: persist);
   }
 
   // ------------------------------------------------------------------- XP

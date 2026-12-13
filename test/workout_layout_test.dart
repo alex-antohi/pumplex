@@ -195,7 +195,7 @@ void main() {
     });
   }
 
-  testWidgets('workout layout: the exercise part is as tall as its content, counter at its bottom; the scene stays put', (t) async {
+  testWidgets('workout layout: the exercise part is as tall as its content, the set ladder at its bottom; the scene stays put', (t) async {
     final store = await _openApp(t);
     final view = _view(t);
     final inset = 146 / 2.75;
@@ -207,25 +207,26 @@ void main() {
     final front = workoutFrame(view.size, inset).front.shift(view.topLeft);
     for (var i = 0; i < 8 && i < _cards(store).length; i++) {
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
-      final counter = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+      final rows = t.getRect(find.byKey(const ValueKey('set-rows')));
       final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
       final edit = t.getRect(find.byKey(const ValueKey('today-edit')));
-      // At the bottom of the view, right under the stage front (D164).
-      expect(part.bottom, moreOrLessEquals(view.bottom));
-      expect(part.top, moreOrLessEquals(front.bottom));
-      expect(front.top, moreOrLessEquals(scene.bottom + view.top));
-      // The dots row at the bottom, just above the navigation bar.
-      expect(view.bottom - inset - counter.bottom, inInclusiveRange(0, 12));
+      // Between the scene and the stage front, which is at the bottom of the view (D238).
+      expect(part.top, moreOrLessEquals(scene.bottom + view.top));
+      expect(part.bottom, moreOrLessEquals(front.top));
+      expect(front.bottom, moreOrLessEquals(view.bottom - inset));
+      // No dots (D277): the set ladder reaches down to the stage front.
+      expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
+      expect(front.top - rows.bottom, inInclusiveRange(0, 12));
       // No tag row (D82), no dead band: the card starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
       expect(title.top - part.top, lessThan(20));
       // The pencil is on the title row, at its right end (D191); no star (D190); no trash (D165).
       expect(edit.right, lessThanOrEqualTo(view.right));
       expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
-      expect(edit.top, greaterThanOrEqualTo(front.bottom));
+      expect(edit.bottom, lessThanOrEqualTo(front.top));
       expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
       expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-      expect(counter.right, lessThanOrEqualTo(view.right));
+      expect(rows.right, lessThanOrEqualTo(view.right));
       // The scene does not move.
       expect(t.getRect(find.byKey(const ValueKey('world-object'))), object);
       await _swipe(t);
@@ -381,7 +382,7 @@ void main() {
 
   for (final weighted in [true, false]) {
     for (final withLast in [true, false]) {
-      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: the past line (D159), no tags (D189), one panel height', (t) async {
+      testWidgets('card on a 360 x 790 dp phone: ${weighted ? 'loaded' : 'unloaded'}, ${withLast ? 'with' : 'no'} past day: no history box (D239), no tags (D189), one panel height', (t) async {
         _phone360(t);
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
@@ -405,14 +406,17 @@ void main() {
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
-        // The past-session line (D159) at the top of the body; no tags (D189).
-        expect(find.byKey(const ValueKey('last-time-label')), withLast ? findsOneWidget : findsNothing);
+        // No history box with or without a past day (D239); no tags (D189).
+        expect(find.byKey(const ValueKey('last-best')), findsNothing);
+        expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
         expect(find.byKey(const ValueKey('card-info')), findsNothing);
-        if (withLast) expect(rect('last-time-label').bottom, lessThanOrEqualTo(rect('mod-area').bottom));
-        // One panel height for every card (no jump between cards): 63 dp of
-        // top bar, the 48 dp sign strip, the 300 dp scene and the 44 dp
-        // stage front (D163, D164).
-        expect(rect('exercise-part').top, moreOrLessEquals(455, epsilon: 4));
+        // One panel height for every card (no jump between cards): the
+        // card starts under the 63 dp top bar, the 48 dp sign strip, the 300 dp
+        // scene and the 54 dp the one-row bar gave to the world (D276), and
+        // ends at the 63 dp stage front with the bar at the bottom of the view
+        // (D163, D164, D238).
+        expect(rect('exercise-part').top, moreOrLessEquals(465, epsilon: 4));
+        expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-next').top));
         expect(t.takeException(), isNull);
       });
     }
@@ -430,13 +434,13 @@ void main() {
 
   testWidgets('workout layout: the card stays put whatever its number of chip rows (D79)', (t) async {
     final store = await _openApp(t);
-    final title = <int, Rect>{}, counter = <int, Rect>{};
+    final title = <int, Rect>{}, ladder = <int, Rect>{};
     for (var i = 0; i < 40 && i < _cards(store).length; i++) {
       final e = store.carousel.firstWhere((c) => c.id == store.pickedCard, orElse: () => store.carousel.first);
       final full = exerciseCatalog.byKey[e.card.key] ?? e.card;
       final rows = full.axesFor(e.exercise).length;
       title[rows] = t.getRect(find.byKey(const ValueKey('exercise-title')));
-      counter[rows] = t.getRect(find.byKey(const ValueKey('exercise-counter')));
+      ladder[rows] = t.getRect(find.byKey(const ValueKey('set-rows')));
       await _swipe(t);
     }
     expect(title.length, greaterThanOrEqualTo(3), reason: 'cards with different numbers of chip rows');
@@ -444,7 +448,7 @@ void main() {
     expect(title[many]!.top, moreOrLessEquals(title[few]!.top), reason: '$few rows vs $many rows');
     for (final r in title.keys) {
       expect(title[r]!.top, moreOrLessEquals(title[few]!.top), reason: '$r rows');
-      expect(counter[r]!.top, moreOrLessEquals(counter[few]!.top), reason: '$r rows');
+      expect(ladder[r]!.top, moreOrLessEquals(ladder[few]!.top), reason: '$r rows');
     }
     expect(t.takeException(), isNull);
   });
@@ -549,7 +553,7 @@ void _phone360(WidgetTester t) {
 
 /// Opens a weighted card with [days] past days on the 360 phone; [otherSets]
 /// puts the past days on another variation of the move, with that many sets.
-/// Returns the body height and the floor band between the stage front and the card.
+/// Returns the body height and the gap between the card and the stage front.
 Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets}) async {
   _phone360(t);
   final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
@@ -579,24 +583,25 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   final inset = MediaQuery.paddingOf(t.element(part)).bottom;
   final front = workoutFrame(box.size, inset).front;
   expect(t.takeException(), isNull);
-  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, t.getRect(part).top - box.top - front.bottom);
+  return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, box.top + front.top - t.getRect(part).bottom);
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no floor band, the past lines (D159), one body height for 0, 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no gap to the stage front, no history box (D239), one body height for 0, 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
     expect(h1, h0);
     expect(h5, h0, reason: 'one body height whatever the number of days');
-    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
-    expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
-    expect(find.text('18 NOV'), findsOneWidget); // the newest first
-    expect(find.textContaining('102×4'), findsWidgets);
-    final body = t.getRect(find.byKey(const ValueKey('mod-area')));
+    expect(find.byKey(const ValueKey('last-best')), findsNothing);
+    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
-    expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).bottom, lessThanOrEqualTo(body.bottom));
-    expect(t.getRect(find.byKey(const ValueKey('last-time-label'))).top - body.top, lessThanOrEqualTo(pastLineHeight / 2 + 6), reason: 'the lines at the top of the body');
+    // The past days show in the coach bubble through HISTORY, the newest first.
+    await t.tap(find.byKey(const ValueKey('set-history')));
+    await _frames(t, 6);
+    expect(find.textContaining('102×4'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
+
 }

@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lifting buddy: workout screen</title>
+<style>
+@font-face { font-family: 'Anton'; src: url('../../../assets/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; src: url('../../../assets/fonts/SpaceMono-Bold.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; src: url('../../../assets/fonts/SpaceMono-Regular.ttf'); }
+:root {
+  --bg: #E3FBFF; --ink: #1A0B3B; --pink: #FF2E93; --lime: #B6FF00; --orange: #FF8A00;
+  --violet: #7B2CFF; --sky: #00C2FF; --panel: #FFFFFF; --panel2: #FFF0FA;
+  --night: #1A0B3B; --chalk: #F4F1FF; --gsky: #3A2A52; --gfloor: #8672A5; --accent: #FFA033;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #2b2440; color: #F6EEFF; font-family: 'Space Mono', monospace; font-weight: 700; padding: 18px 16px 24px; }
+h1 { font-family: 'Anton'; font-weight: 400; font-size: 24px; letter-spacing: 1px; }
+.sub { font-size: 11.5px; opacity: .75; margin: 4px 0 14px; font-weight: 400; }
+.row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+button { font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+
+/* phone: 360 x 780 dp */
+.phone { width: 360px; height: 780px; flex: none; background: var(--bg); color: var(--ink); border: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 6px #0c0816, 8px 8px 0 6px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; }
+
+/* 1 sign strip */
+.sign { height: 44px; flex: none; background: var(--night); display: flex; align-items: center; justify-content: space-between; padding: 0 6px; border-bottom: 3px solid #0c0816; }
+.sbtn { height: 36px; min-width: 76px; padding: 0 12px; border: 3px solid var(--ink); background: var(--chalk); box-shadow: 3px 3px 0 #0c0816; font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1.4px; }
+.sbtn.fin { background: var(--lime); }
+.sign .smid { font-family: 'Anton'; font-size: 13px; letter-spacing: 1.4px; color: var(--chalk); opacity: .8; }
+
+/* 2 world */
+.scene { height: 196px; flex: none; position: relative; background: var(--gsky); overflow: hidden; border-bottom: 3px solid #0c0816; }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: var(--gfloor); border-top: 3px solid #0c0816; }
+.floor::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 3px; background: rgba(0,0,0,.18); }
+.tile { position: absolute; bottom: 0; width: 2px; height: 52px; background: rgba(0,0,0,.12); }
+.plate { position: absolute; bottom: 52px; border: 2px solid var(--ink); background: var(--violet); }
+.sta { position: absolute; left: 8px; top: 62px; background: var(--accent); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 4px 7px 3px; font-family: 'Anton'; font-weight: 400; font-size: 11px; letter-spacing: 1.2px; line-height: 1; transform: rotate(-3deg); max-width: 120px; }
+.buddy { position: absolute; left: 50%; bottom: 14px; width: 160px; height: 144px; margin-left: -80px; image-rendering: pixelated; }
+.shadow { position: absolute; left: 50%; bottom: 10px; width: 90px; height: 10px; margin-left: -45px; background: rgba(0,0,0,.3); }
+.bubble { position: absolute; left: 10px; right: 10px; top: 8px; height: 58px; background: var(--chalk); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); padding: 5px 9px; font-size: 12.5px; line-height: 1.25; display: flex; align-items: center; z-index: 3; color: var(--ink); }
+.bubble::after { content: ""; position: absolute; left: 50%; bottom: -12px; margin-left: -9px; width: 14px; height: 14px; background: var(--chalk); border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink); transform: rotate(45deg); }
+.bubble.pop { animation: pop .22s steps(3); }
+@keyframes pop { 0% { transform: translateY(5px); } 100% { transform: none; } }
+
+/* 3 dialogue bar */
+.bar { height: 138px; flex: none; background: var(--night); padding: 8px 8px 7px; display: flex; flex-direction: column; gap: 7px; border-bottom: 3px solid #0c0816; }
+.done { height: 64px; border: 3px solid var(--ink); background: var(--lime); box-shadow: 0 5px 0 #6f9a00, 4px 5px 0 4px #0c0816; font-family: 'Anton'; font-weight: 400; font-size: 27px; letter-spacing: 2px; line-height: 1; margin-bottom: 3px; }
+.done:active, .done.press { transform: translateY(4px); box-shadow: 0 1px 0 #6f9a00, 4px 1px 0 4px #0c0816; }
+.opts { display: flex; gap: 6px; }
+.opt { flex: 1; height: 48px; min-width: 0; border: 3px solid var(--chalk); background: #2d1f55; color: var(--chalk); font-size: 10.5px; letter-spacing: .3px; line-height: 1.05; padding: 0 2px; box-shadow: 3px 3px 0 #0c0816; text-transform: uppercase; }
+.opt:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #0c0816; }
+
+/* 4 card */
+.cards { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: pan-y; }
+.track { display: flex; height: 100%; transition: transform .28s steps(7); }
+.track.drag { transition: none; }
+.card { flex: none; width: 360px; height: 100%; padding: 6px 10px 0; display: flex; flex-direction: column; gap: 5px; }
+.ctitle { display: flex; align-items: center; justify-content: space-between; height: 30px; }
+.ctitle .t { font-family: 'Anton'; font-weight: 400; font-size: 24px; letter-spacing: .5px; text-shadow: 2px 2px 0 var(--orange); text-transform: uppercase; line-height: 1; }
+.ctitle .cnt { font-family: 'Anton'; font-weight: 400; font-size: 13px; letter-spacing: 1.2px; background: var(--night); color: var(--chalk); padding: 5px 8px 3px; }
+.term { background: var(--night); color: var(--chalk); border: 3px solid #0c0816; box-shadow: 3px 3px 0 var(--pink); padding: 4px 8px 5px; display: grid; grid-template-columns: 1fr auto; gap: 10px; font-size: 10px; line-height: 1.3; }
+.term .k { font-family: 'Anton'; font-weight: 400; letter-spacing: 1.2px; font-size: 10.5px; color: var(--accent); }
+.term .v { color: var(--lime); }
+.sets { border: 3px solid var(--ink); background: var(--panel); box-shadow: 3px 3px 0 var(--ink); height: 127px; overflow-y: auto; scrollbar-width: none; flex: none; }
+.sets::-webkit-scrollbar { display: none; }
+.sr { height: 25px; display: grid; grid-template-columns: 34px 1fr 20px 1fr; align-items: center; text-align: center; font-size: 13px; border-top: 2px solid rgba(26,11,59,.12); }
+.sr:first-child { border-top: none; }
+.sr .n { font-family: 'Anton'; font-weight: 400; font-size: 14px; }
+.sr .x { font-weight: 400; opacity: .6; }
+.sr.ghost { color: rgba(26,11,59,.32); background: repeating-linear-gradient(135deg, transparent 0 6px, rgba(26,11,59,.04) 6px 12px); }
+.sr.cur { color: var(--ink); background: var(--panel2); outline: 3px dashed var(--pink); outline-offset: -3px; }
+.sr.full { background: var(--lime); color: var(--ink); }
+.sr.full .n { background: var(--ink); color: var(--lime); height: 100%; display: flex; align-items: center; justify-content: center; }
+.sr.full.beat .kg { color: #c10b6a; }
+.inputs { display: flex; align-items: center; justify-content: space-between; flex: none; height: 142px; touch-action: none; }
+.dialbox { width: 100px; display: flex; flex-direction: column; align-items: center; }
+.dial { width: 100px; height: 100px; touch-action: none; cursor: grab; display: block; }
+.dlbl { font-size: 9.5px; letter-spacing: .6px; margin-top: 2px; color: rgba(26,11,59,.7); text-align: center; line-height: 1.1; white-space: nowrap; }
+.dlbl b { color: var(--ink); }
+.mid { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.big { font-family: 'Anton'; font-weight: 400; font-size: 34px; line-height: 1; color: var(--ink); text-shadow: 2px 2px 0 var(--orange); }
+.big small { font-family: 'Space Mono'; font-size: 10px; text-shadow: none; margin-left: 1px; }
+.last { font-size: 10px; margin-top: 4px; background: var(--ink); color: var(--lime); padding: 3px 6px 2px; letter-spacing: .6px; }
+.rcol { width: 54px; height: 100%; display: flex; flex-direction: column; align-items: center; }
+.rval { font-family: 'Anton'; font-weight: 400; font-size: 22px; line-height: 1; height: 24px; }
+.rval small { font-family: 'Space Mono'; font-size: 9px; margin-left: 1px; }
+.rtrack { position: relative; width: 54px; flex: 1; touch-action: none; cursor: ns-resize; margin-top: 2px; }
+.rtrack .rail { position: absolute; left: 22px; top: 0; bottom: 0; width: 10px; background: var(--ink); border: 2px solid var(--ink); }
+.rtrack .fill { position: absolute; left: 24px; width: 6px; bottom: 0; background: var(--sky); }
+.rtrack .tick { position: absolute; left: 33px; width: 5px; height: 2px; background: var(--ink); opacity: .45; }
+.rtrack .ghostm { position: absolute; left: 2px; right: 2px; height: 0; border-top: 3px dashed var(--pink); }
+.rtrack .ghostm::after { content: ""; position: absolute; right: -2px; top: -8px; border: 6px solid transparent; border-right-color: var(--pink); border-left: 0; }
+.rtrack .thumb { position: absolute; left: 6px; width: 42px; height: 26px; margin-top: -13px; background: var(--sky); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.rlbl { font-size: 9.5px; letter-spacing: .6px; color: rgba(26,11,59,.7); margin-top: 2px; }
+
+.dots { display: flex; justify-content: center; gap: 8px; align-items: center; height: 14px; flex: none; margin-top: 2px; }
+.dot { width: 18px; height: 8px; border: 2px solid var(--ink); background: transparent; padding: 0; }
+.dot.on { background: var(--ink); width: 28px; }
+
+/* notes */
+.notes { width: 360px; max-width: 100%; font-size: 12px; line-height: 1.45; font-weight: 400; }
+.notes h2 { font-family: 'Anton'; font-weight: 400; font-size: 18px; letter-spacing: 1.2px; color: var(--lime); margin-bottom: 8px; }
+.notes li { margin: 0 0 8px 16px; }
+.notes b { color: var(--accent); }
+.notes .hint { opacity: .65; margin-top: 12px; font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>WORKOUT · LIFTING BUDDY</h1>
+<p class="sub">Interactive mockup. Press DONE, drag the dials and the reps slider, swipe the card. All numbers are fake.</p>
+<div class="row">
+<div class="phone" id="phone">
+  <div class="sign"><button class="sbtn" id="exit">EXIT</button><span class="smid">ARMS + LEGS</span><button class="sbtn fin" id="finish">FINISH</button></div>
+  <div class="scene" id="scene">
+    <div class="floor"></div>
+    <div class="sta" id="sta">BARBELL CURL</div>
+    <div class="shadow"></div>
+    <img class="buddy" id="buddy" src="idle_0_rest.png" alt="">
+    <div class="bubble" id="bubble"><span id="say"></span></div>
+  </div>
+  <div class="bar">
+    <button class="done" id="done">DONE – YOUR TURN</button>
+    <div class="opts">
+      <button class="opt" id="tip">TIP</button>
+      <button class="opt" id="next">NEXT MOVE</button>
+      <button class="opt" id="more">ONE MORE SET</button>
+      <button class="opt" id="undo">UNDO</button>
+    </div>
+  </div>
+  <div class="cards" id="cards"><div class="track" id="track"></div></div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<div class="notes">
+  <h2>DECISIONS SHOWN</h2>
+  <ul>
+    <li><b>DONE is the only way to log.</b> A tap on the world no longer logs a set.</li>
+    <li><b>Coach talk only.</b> The bubble says real sentences about the lift: cues, set count, last time. No jokes, no banter.</li>
+    <li><b>Two weight dials.</b> Left: 10 kg per notch. Right: 2.5 kg per notch (0 / 2.5 / 5 / 7.5). Total kg shows between them.</li>
+    <li><b>Vertical reps slider.</b> One rep per notch. The pink dashed mark shows last time's value.</li>
+    <li><b>Buddy lifts once, then waits.</b> No rest clock, no timer anywhere.</li>
+    <li><b>Generic lift animation in v1.</b> The same frames play for every move.</li>
+    <li><b>Tips per movement pattern.</b> Curl, squat and hinge each have their own cues.</li>
+    <li><b>Horizontal card swipe.</b> Dots and an x / y counter, as today. The card shows numbers only: a row fills only on DONE, no checkmarks.</li>
+  </ul>
+  <p class="hint">Phone frame: 360 x 780 dp. Fonts and colours from the app palette.</p>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const EX = [
+  { name: 'Barbell Curl', pat: 'curl', plan: [[40,10],[40,10],[42.5,8]], last: [[40,10],[40,9],[40,8]], best: [45,8], done: [] },
+  { name: 'Back Squat', pat: 'squat', plan: [[100,6],[100,6],[100,6]], last: [[100,6],[100,6],[97.5,6]], best: [110,5], done: [] },
+  { name: 'Romanian Deadlift', pat: 'hinge', plan: [[80,8],[80,8],[80,8]], last: [[77.5,8],[77.5,8],[77.5,8]], best: [90,6], done: [] },
+];
+// start: curl has 1 set already logged so a filled row is visible
+EX[0].done.push([40,10]);
+EX.forEach(e => { const r = curRow(e); e.in = { kg: r[0], reps: r[1] }; });
+const TIPS = {
+  curl: ['Elbows pinned to your sides.', 'Do not swing your back. Lift with the arms only.', 'Lower the bar slowly, for two counts.'],
+  squat: ['Brace your core before you go down.', 'Knees track over your toes.', 'Break parallel, then drive up through the mid-foot.'],
+  hinge: ['Push your hips back, not down.', 'Keep the bar close to your legs.', 'Back flat. Stop when you feel the hamstrings stretch.'],
+};
+const tipIdx = { curl: 0, squat: 0, hinge: 0 };
+let cur = 0, busy = false, say0;
+
+function fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1); }
+function rowsOf(e) { // full list: done, then planned ghosts / extras
+  const n = Math.max(e.plan.length, e.done.length);
+  return n;
+}
+function curRow(e) { // values for the next ghost row
+  const i = e.done.length;
+  if (i < e.plan.length) return e.plan[i];
+  return e.done.length ? e.done[e.done.length - 1] : e.plan[e.plan.length - 1];
+}
+function lastFor(e, i) { return e.last[Math.min(i, e.last.length - 1)]; }
+
+/* ---------- build cards ---------- */
+const track = $('track');
+EX.forEach((e, ci) => {
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.innerHTML = `
+    <div class="ctitle"><span class="t">${e.name}</span><span class="cnt">${ci + 1} / ${EX.length}</span></div>
+    <div class="term"><div><span class="k">LAST TIME</span><br><span class="v">${e.last.map(s => fmt(s[0]) + '×' + s[1]).join('  ')}</span></div>
+      <div><span class="k">ALL-TIME BEST</span><br><span class="v">${fmt(e.best[0])} × ${e.best[1]}</span></div></div>
+    <div class="sets" id="sets${ci}"></div>
+    <div class="inputs" data-ci="${ci}">
+      <div class="dialbox"><svg class="dial" id="dA${ci}" viewBox="0 0 100 100"></svg><div class="dlbl">BIG DIAL <b>10 KG</b></div></div>
+      <div class="mid"><div class="big" id="tot${ci}"></div><div class="last" id="lst${ci}"></div></div>
+      <div class="dialbox"><svg class="dial" id="dB${ci}" viewBox="0 0 100 100"></svg><div class="dlbl">FINE DIAL <b>2.5 KG</b></div></div>
+      <div class="rcol"><div class="rval" id="rv${ci}"></div>
+        <div class="rtrack" id="rt${ci}"><div class="rail"></div><div class="fill" id="rf${ci}"></div><div class="ghostm" id="rg${ci}"></div><div class="thumb" id="rth${ci}"></div></div>
+        <div class="rlbl">REPS</div></div>
+    </div>`;
+  track.appendChild(c);
+});
+$('dots').innerHTML = EX.map((_, i) => `<button class="dot" data-i="${i}" aria-label="card ${i + 1}"></button>`).join('');
+
+/* ---------- dials ---------- */
+const C_N = 16, C_STEP = 10, F_N = 4, F_STEP = 2.5;
+function dialSvg(n, labelFn) {
+  let s = `<circle cx="50" cy="50" r="46" fill="#fff" stroke="#1A0B3B" stroke-width="4"/><circle cx="50" cy="50" r="46" fill="none" stroke="#1A0B3B" stroke-opacity=".0"/>`;
+  for (let i = 0; i < n; i++) {
+    const a = i * 360 / n, r1 = 36, r2 = 41;
+    s += `<line x1="50" y1="${50 - r1}" x2="50" y2="${50 - r2}" stroke="#1A0B3B" stroke-width="3" transform="rotate(${a} 50 50)"/>`;
+  }
+  for (let i = 0; i < n; i += (n > 8 ? 4 : 1)) {
+    const a = i * 360 / n * Math.PI / 180, x = 50 + 26 * Math.sin(a), y = 50 - 26 * Math.cos(a) + 3.5;
+    s += `<text x="${x}" y="${y}" text-anchor="middle" font-family="Space Mono" font-weight="700" font-size="9" fill="#1A0B3B" fill-opacity=".55">${labelFn(i)}</text>`;
+  }
+  s += `<g class="hand"><line x1="50" y1="50" x2="50" y2="14" stroke="#1A0B3B" stroke-width="6" stroke-linecap="butt"/><rect x="43" y="4" width="14" height="14" fill="__C__" stroke="#1A0B3B" stroke-width="3"/></g><circle cx="50" cy="50" r="6" fill="#1A0B3B"/>`;
+  return s;
+}
+EX.forEach((e, ci) => {
+  $('dA' + ci).innerHTML = dialSvg(C_N, i => i * C_STEP).replace('__C__', '#FF2E93');
+  $('dB' + ci).innerHTML = dialSvg(F_N, i => fmt(i * F_STEP)).replace('__C__', '#B6FF00');
+});
+function dragDial(svg, n, getIdx, setIdx, wrap) {
+  let drag = false;
+  const idxAt = ev => {
+    const r = svg.getBoundingClientRect(), s = r.width / 100;
+    const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < 6 * s) return null;
+    let a = Math.atan2(dx, -dy) * 180 / Math.PI; if (a < 0) a += 360;
+    return Math.round(a / (360 / n)) % n;
+  };
+  const move = ev => {
+    const i = idxAt(ev); if (i === null) return;
+    const p = getIdx();
+    if (!wrap && Math.abs(i - p) > n / 2) return; // no jump across 0
+    if (i !== p) setIdx(i);
+  };
+  svg.addEventListener('pointerdown', ev => { drag = true; svg.setPointerCapture(ev.pointerId); move(ev); ev.stopPropagation(); });
+  svg.addEventListener('pointermove', ev => { if (drag) move(ev); });
+  svg.addEventListener('pointerup', () => drag = false);
+  svg.addEventListener('pointercancel', () => drag = false);
+}
+EX.forEach((e, ci) => {
+  dragDial($('dA' + ci), C_N, () => Math.floor(e.in.kg / 10), i => { e.in.kg = i * 10 + (e.in.kg % 10); updInputs(ci); }, false);
+  dragDial($('dB' + ci), F_N, () => Math.round((e.in.kg % 10) / F_STEP), i => { e.in.kg = Math.floor(e.in.kg / 10) * 10 + i * F_STEP; updInputs(ci); }, true);
+  // reps slider
+  const tr = $('rt' + ci); let d = false;
+  const set = ev => {
+    const r = tr.getBoundingClientRect(), s = r.height / tr.offsetHeight;
+    const f = 1 - Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height));
+    const v = 1 + Math.round(f * (R_MAX - 1));
+    if (v !== e.in.reps) { e.in.reps = v; updInputs(ci); }
+  };
+  tr.addEventListener('pointerdown', ev => { d = true; tr.setPointerCapture(ev.pointerId); set(ev); ev.stopPropagation(); });
+  tr.addEventListener('pointermove', ev => { if (d) set(ev); });
+  tr.addEventListener('pointerup', () => d = false);
+  tr.addEventListener('pointercancel', () => d = false);
+});
+const R_MAX = 15;
+
+function updInputs(ci) {
+  const e = EX[ci], kg = e.in.kg;
+  $('dA' + ci).querySelector('.hand').setAttribute('transform', `rotate(${Math.floor(kg / 10) * 360 / C_N} 50 50)`);
+  $('dB' + ci).querySelector('.hand').setAttribute('transform', `rotate(${Math.round((kg % 10) / F_STEP) * 360 / F_N} 50 50)`);
+  $('tot' + ci).innerHTML = `${fmt(kg)}<small>KG</small>`;
+  const lr = lastFor(e, e.done.length);
+  $('lst' + ci).textContent = 'LAST ' + fmt(lr[0]);
+  $('rv' + ci).innerHTML = `${e.in.reps}<small>×</small>`;
+  const tr = $('rt' + ci), h = tr.offsetHeight, pos = v => h - (v - 1) / (R_MAX - 1) * h;
+  if (!tr.dataset.t) { tr.dataset.t = 1; for (let v = 1; v <= R_MAX; v++) { const t = document.createElement('div'); t.className = 'tick'; t.style.top = (pos(v) - 1) + 'px'; tr.appendChild(t); } }
+  $('rth' + ci).style.top = pos(e.in.reps) + 'px';
+  $('rf' + ci).style.height = (h - pos(e.in.reps)) + 'px';
+  $('rg' + ci).style.top = pos(lr[1]) + 'px';
+  drawSets(ci);
+}
+function drawSets(ci) {
+  const e = EX[ci], box = $('sets' + ci), n = Math.max(e.plan.length, e.done.length + 1);
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    if (i < e.done.length) {
+      const [kg, rp] = e.done[i], l = lastFor(e, i), beat = kg > l[0];
+      h += `<div class="sr full${beat ? ' beat' : ''}"><span class="n">${i + 1}</span><span class="kg">${fmt(kg)}</span><span class="x">×</span><span>${rp}</span></div>`;
+    } else if (i === e.done.length) {
+      h += `<div class="sr cur" data-cur><span class="n">${i + 1}</span><span>${fmt(e.in.kg)}</span><span class="x">×</span><span>${e.in.reps}</span></div>`;
+    } else {
+      const p = e.plan[i] || e.plan[e.plan.length - 1];
+      h += `<div class="sr ghost"><span class="n">${i + 1}</span><span>${fmt(p[0])}</span><span class="x">×</span><span>${p[1]}</span></div>`;
+    }
+  }
+  box.innerHTML = h;
+  const c = box.querySelector('[data-cur]'); if (c) box.scrollTop = Math.max(0, c.offsetTop - 25);
+}
+
+/* ---------- bubble + buddy ---------- */
+function speak(t) { $('say').textContent = t; const b = $('bubble'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+const IDLE = ['idle_0_rest.png', 'idle_1_out.png'], LIFT = ['front_squat_0_top.png','front_squat_1_d1.png','front_squat_2_d2.png','front_squat_3_d3.png','front_squat_4_bottom.png','front_squat_3_d3.png','front_squat_2_d2.png','front_squat_1_d1.png','front_squat_0_top.png'];
+let lifting = false, ib = 0;
+setInterval(() => { if (!lifting) { ib ^= 1; $('buddy').src = IDLE[ib]; } }, 900);
+function lift(cb) {
+  lifting = true; let f = 0;
+  const t = setInterval(() => {
+    if (f >= LIFT.length) { clearInterval(t); lifting = false; $('buddy').style.transform = ''; $('buddy').src = IDLE[0]; cb && cb(); return; }
+    $('buddy').src = LIFT[f];
+    $('buddy').style.transform = `translateY(${[0,2,4,6,8,6,4,2,0][f]}px)`;
+    f++;
+  }, 120);
+}
+function intro(e) {
+  const i = e.done.length, total = Math.max(e.plan.length, i + 1);
+  if (i >= e.plan.length && e.done.length >= e.plan.length) return i === e.plan.length ? 'All planned sets are done.' : 'Extra set ' + (i + 1) + '.';
+  const p = e.plan[i], l = lastFor(e, i);
+  const same = p[0] === l[0] && p[1] === l[1];
+  return `Set ${i + 1}. ${fmt(p[0])} kilos for ${p[1]}` + (same ? ', same as last time.' : `. Last time: ${fmt(l[0])} for ${l[1]}.`);
+}
+function nextName() { return EX[(cur + 1) % EX.length].name; }
+
+/* ---------- actions ---------- */
+function onDone() {
+  if (busy) return; busy = true;
+  const e = EX[cur], i = e.done.length, [kg, reps] = [e.in.kg, e.in.reps];
+  e.done.push([kg, reps]);
+  updInputs(cur);
+  speak('Your turn done. My turn.');
+  lift(() => {
+    const l = lastFor(e, i); let m;
+    if (kg > l[0]) m = `That ${fmt(kg)} beat last week's ${fmt(l[0])}.`;
+    else if (reps > l[1] && kg === l[0]) m = `${reps} reps. Last time you did ${l[1]}.`;
+    else m = `Set ${i + 1} logged. ${fmt(kg)} kilos for ${reps}.`;
+    const nr = curRow(e); e.in = { kg: kg, reps: reps };
+    if (e.done.length < e.plan.length) { e.in = { kg: nr[0], reps: nr[1] }; m += ` Set ${i + 2} is next.`; }
+    else if (e.done.length === e.plan.length) m += ' Plan done. Next up: ' + nextName() + '.';
+    updInputs(cur); speak(m); busy = false;
+  });
+}
+function onUndo() {
+  const e = EX[cur];
+  if (!e.done.length) return speak('Nothing to undo on this move.');
+  const [kg, reps] = e.done.pop();
+  e.in = { kg, reps }; updInputs(cur);
+  speak(`Set ${e.done.length + 1} undone. Back to ${fmt(kg)} kilos for ${reps}.`);
+}
+function onTip() { const p = EX[cur].pat, a = TIPS[p]; speak(a[tipIdx[p] % a.length]); tipIdx[p]++; }
+function onMore() {
+  const e = EX[cur], base = e.plan[e.plan.length - 1];
+  e.plan.push([e.in.kg || base[0], e.in.reps || base[1]]);
+  updInputs(cur);
+  speak(`One more set added. That is set ${e.plan.length}.`);
+}
+function go(i, msg) {
+  cur = (i + EX.length) % EX.length;
+  track.style.transform = `translateX(${-cur * 360}px)`;
+  $('sta').textContent = EX[cur].name;
+  document.querySelectorAll('.dot').forEach((d, k) => d.classList.toggle('on', k === cur));
+  document.querySelectorAll('.card').forEach((c, k) => { if (k === cur) updInputs(k); });
+  speak(msg || (EX[cur].name + '. ' + intro(EX[cur])));
+}
+function onNext() {
+  const wrap = cur === EX.length - 1;
+  go(cur + 1, wrap ? 'That is the last move. Back to ' + EX[0].name + '.' : 'Next up: ' + EX[cur + 1].name + '.');
+}
+$('done').addEventListener('click', onDone);
+$('undo').addEventListener('click', onUndo);
+$('tip').addEventListener('click', onTip);
+$('more').addEventListener('click', onMore);
+$('next').addEventListener('click', onNext);
+$('exit').addEventListener('click', () => speak('Leave the workout? Your logged sets stay saved.'));
+$('finish').addEventListener('click', () => { const n = EX.reduce((a, e) => a + e.done.length, 0); speak(`Workout finished. ${n} sets logged.`); });
+document.querySelectorAll('.dot').forEach(d => d.addEventListener('click', () => go(+d.dataset.i)));
+
+/* ---------- swipe (cards area, not the inputs) ---------- */
+const cards = $('cards'); let sx = null, dx = 0;
+cards.addEventListener('pointerdown', ev => { if (ev.target.closest('.inputs')) return; sx = ev.clientX; dx = 0; cards.setPointerCapture(ev.pointerId); });
+cards.addEventListener('pointermove', ev => { if (sx === null) return; dx = ev.clientX - sx; track.classList.add('drag'); track.style.transform = `translateX(${-cur * 360 + dx}px)`; });
+const end = () => { if (sx === null) return; sx = null; track.classList.remove('drag'); if (dx < -50 && cur < EX.length - 1) go(cur + 1); else if (dx > 50 && cur > 0) go(cur - 1); else go(cur, $('say').textContent); };
+cards.addEventListener('pointerup', end); cards.addEventListener('pointercancel', end);
+
+go(0, 'Set 2. 40 kilos for 10, same as last time.');
+EX.forEach((_, i) => updInputs(i));
+</script>
+</body>
+</html>

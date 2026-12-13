@@ -50,7 +50,7 @@ void main() {
     }
   });
 
-  testWidgets('workout: the level bar, the exercise carousel and the set tap target have labels', (t) async {
+  testWidgets('workout: the level bar, the exercise carousel and the dialogue bar have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
@@ -66,7 +66,10 @@ void main() {
     }
     expect(find.bySemanticsLabel(RegExp(r'^Level \d+, \d+ of \d+ XP\.')), findsOneWidget);
     expect(find.bySemanticsLabel(tr('a11y.exerciseCarousel')), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'one working set\. Hold to take one back\.')), findsOneWidget);
+    // The set button is DONE in the dialogue bar (D229); the world object is no button.
+    for (final k in ['dialogue.done', 'dialogue.tip', 'dialogue.next', 'card.oneMore', 'nav.undo']) {
+      expect(find.bySemanticsLabel(tr(k)), findsOneWidget, reason: k);
+    }
     expect(t.takeException(), isNull);
     handle.dispose();
   });

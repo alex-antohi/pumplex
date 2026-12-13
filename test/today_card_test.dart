@@ -1,4 +1,4 @@
-// The Today card (D108): the history lines (D159), the "n SETS" count with no
+// The Today card (D108): the history said by the coach bubble (D159, D239), the "n SETS" count with no
 // target, the next-set default per set number, MOVE EARLIER / LATER, SWAP
 // EXERCISE keeping the place, and the delete confirm at 0 sets (REMOVE in the
 // EDIT sheet, D165).
@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -183,8 +182,17 @@ void main() {
     expect(store.todayIds, [a, d, c, e, b]);
   });
 
-  Future<void> openApp(WidgetTester t, LogStore store) async {
-    t.view.physicalSize = const Size(1080, 2340);
+  /// The text of the coach bubble.
+  String bubble(WidgetTester t) =>
+      t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('coach-bubble')), matching: find.byType(Text))).data!;
+
+  Future<void> tapHistory(WidgetTester t) async {
+    await t.tap(find.byKey(const ValueKey('set-history')));
+    await _frames(t, 6);
+  }
+
+  Future<void> openApp(WidgetTester t, LogStore store, {double height = 2340}) async {
+    t.view.physicalSize = Size(1080, height);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
     addTearDown(t.view.reset);
@@ -196,36 +204,36 @@ void main() {
     }
   }
 
-  testWidgets('the card: the last session (date, weight, reps, sets), "n SETS" with no target, no chips, EDIT sheet', (t) async {
+  testWidgets('the card: no history box, HISTORY says the last session, "n SETS" with no target, no chips, EDIT sheet', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
     addCard(store, id);
     store.selectExercise(id);
     await openApp(t, store);
-    // The history line (D159): the date of the last session, then its sets.
-    expect(find.text('19 NOV'), findsOneWidget);
-    expect(find.text('102×4 · 72×12'), findsOneWidget);
-    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
-    expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
+    // No history box on the card (D239); HISTORY says the last session's sets.
+    expect(find.byKey(const ValueKey('last-best')), findsNothing);
+    expect(find.text('19 NOV'), findsNothing);
+    await tapHistory(t);
+    expect(bubble(t), 'Last time: 102×4, 72×12.');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
     expect(find.textContaining('/ 2'), findsNothing);
     expect(
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
-    expect(find.byKey(const ValueKey('undo-chip')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('world-object')));
+    expect(store.setsToday(id), 1);
+    expect(find.byKey(const ValueKey('undo-plate')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('2 SETS')), findsOneWidget);
-    // UNDO on the stage front takes the newest set back (D164).
-    await t.tap(find.byKey(const ValueKey('undo-chip')));
+    expect(store.setsToday(id), 2);
+    expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
+    // UNDO in the dialogue bar takes the newest set back (D230).
+    await t.tap(find.byKey(const ValueKey('undo-plate')));
     await _frames(t, 20);
     expect(store.setsToday(id), 1);
-    expect(find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.text('1 SET')), findsOneWidget);
     // EDIT: a 44 dp button; the sheet has the buttons.
     expect(t.getSize(find.byKey(const ValueKey('today-edit'))).height, greaterThanOrEqualTo(44));
     await t.tap(find.byKey(const ValueKey('today-edit')));
@@ -251,7 +259,7 @@ void main() {
   }
 
   for (final scale in [1.0, 1.3, 1.6]) {
-    testWidgets('the past-session date is whole and the line does not overflow at text scale $scale', (t) async {
+    testWidgets('the card and the HISTORY bubble do not overflow at text scale $scale', (t) async {
       final id = firstWith('barbell');
       final (store, _) = await newStore();
       for (final (kg, reps) in [(60.0, 8), (62.5, 6), (62.5, 5), (65.0, 4)]) {
@@ -263,36 +271,35 @@ void main() {
       addCard(store, id);
       store.selectExercise(id);
       await openPhone(t, store, scale);
-      final label = find.byKey(const ValueKey('last-time-label'));
-      expect(label, findsOneWidget);
-      final date = t.renderObject<RenderParagraph>(find.descendant(of: label, matching: find.byType(RichText)));
-      expect(date.size.width, greaterThanOrEqualTo(date.getMaxIntrinsicWidth(double.infinity)));
-      expect(find.byKey(const ValueKey('last-time-sets')), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('world-object')));
+      expect(find.byKey(const ValueKey('last-best')), findsNothing);
+      await tapHistory(t);
+      expect(bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5, 65×4.');
+      await tapHistory(t);
+      expect(bubble(t), 'Your best: 65 kilos for 4 reps.');
+      await t.tap(find.byKey(const ValueKey('dialogue-done')));
       await _frames(t, 70);
-      final para = t.renderObject<RenderParagraph>(
-          find.descendant(of: find.byKey(const ValueKey('card-set-count')), matching: find.byType(RichText)).first);
-      expect(para.didExceedMaxLines, isFalse);
+      expect(store.setsToday(id), 1);
       final ex = t.takeException();
       if (ex != null) debugPrint(ex.toString());
       expect(ex, isNull);
     });
   }
 
-  testWidgets('history lines (D159): none with no past session; a workout finished earlier today counts; two on one day: the newest first', (t) async {
+  testWidgets('HISTORY (D239): none with no past session; a workout finished earlier today counts; two on one day: the newest', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await newStore(); // 19 Nov
-    // No history: no line, no overflow.
+    // No history: HISTORY says so, no overflow.
     addCard(store, id);
     store.selectExercise(id);
-    await openApp(t, store);
+    await openApp(t, store, height: 2640); // room for two history lines under the dialogue bar (D229)
     // No navigation bar (the phone's bars are hidden, D81): with it, the
     // card (shorter since the sign strip and the stage front, D163, D164)
     // has room for one history line only.
     t.view.padding = const FakeViewPadding(top: 110);
     await _frames(t);
-    expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
-    expect(find.byKey(const ValueKey('last-time-sets')), findsNothing);
+    expect(find.byKey(const ValueKey('last-best')), findsNothing);
+    await tapHistory(t);
+    expect(bubble(t), 'No history for this move yet.');
     expect(t.takeException(), isNull);
     // A workout finished earlier today: 50 kg x 5.
     store.addSet(id);
@@ -304,18 +311,21 @@ void main() {
     store.setSetLog(id, 0, kg: 60, reps: 3);
     store.finishWorkout();
     expect(store.history.length, 2);
-    // A new workout: the card shows today's date and the newest session first.
+    // A new workout: HISTORY says the newest session first.
     now = DateTime(2026, 11, 19, 20);
     startWorkout(store, [id]);
     store.selectExercise(id);
     await _frames(t);
-    expect(t.widget<Text>(find.byKey(const ValueKey('last-time-label'))).data, '19 NOV');
-    expect(t.widget<Text>(find.byKey(const ValueKey('last-time-sets'))).data, '60×3');
-    expect(find.text('50×5'), findsOneWidget); // the older one on the next line
+    // The card keeps its HISTORY step (the "none" tap above counted): the best, then last time.
+    await tapHistory(t);
+    expect(bubble(t), 'Your best: 60 kilos for 3 reps.');
+    await tapHistory(t);
+    expect(bubble(t), 'Last time: 60×3.');
+    expect(find.textContaining('50×5'), findsNothing); // the newest session only
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('history lines at 360 dp, text scale 1.6, Romanian: no overflow', (t) async {
+  testWidgets('HISTORY bubble at 360 dp, text scale 1.6, Romanian: no overflow', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     final id = firstWith('barbell');
     final (store, _) = await newStore();
@@ -331,7 +341,12 @@ void main() {
     addCard(store, id);
     store.selectExercise(id);
     await openPhone(t, store, 1.6);
-    expect(find.byKey(const ValueKey('last-time-label')), findsOneWidget);
+    expect(find.byKey(const ValueKey('last-best')), findsNothing);
+    await tapHistory(t);
+    expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
+    expect(bubble(t), contains('102,5×12'));
+    await tapHistory(t);
+    expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

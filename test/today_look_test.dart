@@ -64,7 +64,7 @@ void main() {
     expect(dim(), findsOneWidget);
     expect(find.byKey(const ValueKey('today-day-bar')), findsNothing);
 
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await t.tap(find.byKey(const ValueKey('dialogue-start')));
     await _frames(t);
     final n = store.todayIds.length;
     expect(n, greaterThan(0));
@@ -95,7 +95,7 @@ void main() {
     await _frames(t);
     expect(find.text('CE FACEM AZI?'), findsOneWidget);
     expect(t.takeException(), isNull);
-    await t.tap(find.byKey(const ValueKey('quest-accept')));
+    await t.tap(find.byKey(const ValueKey('dialogue-start')));
     await _frames(t);
     expect(store.todayIds, isNotEmpty);
     final bar = t.getRect(find.byKey(const ValueKey('today-day-bar')));

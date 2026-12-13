@@ -24,7 +24,7 @@ double _top(WidgetTester t) => _body(t).storage[13];
 /// A scene and the lifter, as the shell draws them.
 Widget _scene({
   required String area,
-  VoidCallback? onHit,
+  bool live = false,
   int hitRun = 0,
   bool still = false,
   bool lifter = true,
@@ -34,7 +34,7 @@ Widget _scene({
       home: MediaQuery(
         data: MediaQueryData(size: const Size(400, 800), disableAnimations: still),
         child: Column(children: [
-          AreaScene(art: areaArt[area]!, scale: 2, onHit: onHit, hitRun: hitRun, count: hitRun),
+          AreaScene(art: areaArt[area]!, scale: 2, live: live, hitRun: hitRun, count: hitRun),
           if (lifter) const SizedBox(width: 200, height: 300, child: CharacterSprite(character: _char, classId: 'paladin')),
         ]),
       ),
@@ -83,17 +83,17 @@ void main() {
   });
 
   testWidgets('flex starts when hitRun goes up, and a fast second tap restarts it', (t) async {
-    await t.pumpWidget(_scene(area: 'riptide', onHit: () {}));
+    await t.pumpWidget(_scene(area: 'riptide', live: true));
     await t.pump(const Duration(milliseconds: 20));
     expect(_body(t).entry(0, 0), 1.0);
-    await t.pumpWidget(_scene(area: 'riptide', onHit: () {}, hitRun: 1));
+    await t.pumpWidget(_scene(area: 'riptide', live: true, hitRun: 1));
     await t.pump(); // post-frame: the flex starts
     await t.pump(const Duration(milliseconds: 100));
     expect(_body(t).entry(0, 0), greaterThan(1.0), reason: 'the chest is out');
     await t.pump(const Duration(milliseconds: 150)); // 250 ms in: settling
     final mid = _body(t).entry(0, 0);
     // A second set at once: starts over, so it is bigger again.
-    await t.pumpWidget(_scene(area: 'riptide', onHit: () {}, hitRun: 2));
+    await t.pumpWidget(_scene(area: 'riptide', live: true, hitRun: 2));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(_body(t).entry(0, 0), greaterThan(mid));
@@ -103,8 +103,8 @@ void main() {
   });
 
   testWidgets('no flex with animations off', (t) async {
-    await t.pumpWidget(_scene(area: 'riptide', onHit: () {}, still: true));
-    await t.pumpWidget(_scene(area: 'riptide', onHit: () {}, hitRun: 1, still: true));
+    await t.pumpWidget(_scene(area: 'riptide', live: true, still: true));
+    await t.pumpWidget(_scene(area: 'riptide', live: true, hitRun: 1, still: true));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(_body(t).entry(0, 0), 1.0);
@@ -148,10 +148,9 @@ void main() {
   group('ambient critters', () {
     for (final area in lifeEvents.keys) {
       for (final e in lifeEvents[area]!) {
-        testWidgets('$area ${e.name}: shows, a tap reacts and logs no set', (t) async {
+        testWidgets('$area ${e.name}: shows and a tap reacts', (t) async {
           LifeFx.force = e.name;
-          var hits = 0;
-          await t.pumpWidget(_scene(area: area, onHit: () => hits++, lifter: false));
+          await t.pumpWidget(_scene(area: area, live: true, lifter: false));
           final box = find.byKey(ValueKey('life-$area-${e.name}'));
           expect(box, findsNothing, reason: 'not before its time');
           await t.pump(const Duration(milliseconds: 100)); // the timer fires
@@ -162,7 +161,6 @@ void main() {
           expect(box, findsOneWidget);
           await t.tap(box, warnIfMissed: false);
           await t.pump(const Duration(milliseconds: 50));
-          expect(hits, 0, reason: 'a critter tap is not a set');
           // The critter ends, and the next wait starts.
           await t.pump(const Duration(seconds: 12));
           expect(box, findsNothing);
@@ -171,18 +169,17 @@ void main() {
       }
     }
 
-    testWidgets('never two at once, and the big object still counts a set', (t) async {
-      var hits = 0;
+    testWidgets('never two at once; the object spot takes no tap (D229)', (t) async {
       LifeFx.gapMs = (0, 0);
-      await t.pumpWidget(_scene(area: 'gainsgard', onHit: () => hits++, lifter: false));
+      await t.pumpWidget(_scene(area: 'gainsgard', live: true, lifter: false));
       final live = find.byWidgetPredicate(
           (w) => w.key is ValueKey && '${(w.key as ValueKey).value}'.startsWith('life-gainsgard-'));
       for (var i = 0; i < 400; i++) {
         await t.pump(const Duration(milliseconds: 50));
         expect(live.evaluate().length, lessThanOrEqualTo(1));
       }
-      await t.tap(find.byKey(const ValueKey('world-object')));
-      expect(hits, 1);
+      expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
+      expect(find.byKey(const ValueKey('world-object')).hitTestable(), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
 
@@ -191,7 +188,7 @@ void main() {
       await t.pump(const Duration(seconds: 30));
       expect(find.byType(AmbientLayer), findsNothing);
       LifeFx.force = 'crab';
-      await t.pumpWidget(_scene(area: 'riptide', onHit: () {}, still: true, lifter: false));
+      await t.pumpWidget(_scene(area: 'riptide', live: true, still: true, lifter: false));
       await t.pump(const Duration(seconds: 30));
       expect(find.byKey(const ValueKey('life-riptide-crab')), findsNothing);
       await t.pumpWidget(const SizedBox());

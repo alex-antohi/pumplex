@@ -16,7 +16,9 @@ enum Scene { migrate, create, classSelect, area, summary, workout }
 /// [buttons] false: a setup screen without BACK / NEXT (the lifter editor).
 /// [textScale]: the body card grows with the text, so the lifter in it (D220)
 /// takes only the room the card has left.
-Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true, double textScale = 1}) {
+/// [front]: the height of the dialogue bar of the state (workout: one row,
+/// HOME and results: two rows), so the lifter stands in the scene.
+Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true, double textScale = 1, double front = stageFrontHeight}) {
   final w = a.width, h = a.height;
   return switch (s) {
     // Inside the body card (D63).
@@ -27,6 +29,6 @@ Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true, do
     Scene.area => areaLayout(a, bottomInset, buttons: buttons).stage,
     Scene.summary => Rect.fromLTWH(0, 10, w, h * 0.40),
     Scene.migrate => Rect.fromLTWH(0, 10, w, h * 0.34),
-    Scene.workout => workoutStage(a, bottomInset),
+    Scene.workout => workoutStage(a, bottomInset, front),
   };
 }
