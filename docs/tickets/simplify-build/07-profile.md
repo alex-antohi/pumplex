@@ -40,3 +40,10 @@ Decisions: D394–D399, D401 (BODY controls), D414 (WORKOUTS).
 
 - The LOAD BACKUP result snack covers the lower data buttons for 4 s.
 
+
+### Checks
+
+- Touched test files and `test/flows`: all pass. `flutter analyze lib test`: clean.
+- Screenshots from widget tests: `docs/moodboard/simplify-build/07/`. The test run does not draw the lifter sprite.
+- `test/flows/profile_test.dart` is still marked "until ticket 07". With the skips off, 1 test fails: it looks for
+  the text SOUND, but the sound switch is an icon (screen reader label SOUND ON). The owner of that folder decides.
