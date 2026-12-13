@@ -31,6 +31,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hu
 - [World touches](04-world-touches.md): a Buddy tap gives the next TIP line; the profile opens only from the level bar.
 - [Buddy hub on HOME](02-buddy-hub-home.md): A4, day ladder: today is an open card with a TODAY tag; other days are grey rows that open in place; START WORKOUT starts the open day.
 - [Exercise card layout](03-exercise-card-layout.md): B, Ladder: the current set row opens in place with the dials; done and ghost rows stay thin; shorter world.
+- [Active workout bar](05-active-workout-bar.md): B, one row: NEXT MOVE + wide LOG SET; ONE MORE SET is a row at the end of the ladder; HISTORY is a line in the open set row.
 - [After FINISH](06-after-finish.md): a short results state before HOME, with best-weight lines, the next plan day, BACK HOME and SEE SESSION.
 
 ## Not yet specified
