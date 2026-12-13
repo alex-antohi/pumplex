@@ -503,7 +503,7 @@ void main() {
     expect(tn('chalk.count', 3), '3 EXERCISES');
   });
 
-  testWidgets('result card: chips, ONE button; ADD TO TODAY / IN TODAY REMOVE / a set locks it; DONE closes', (t) async {
+  testWidgets('result card: chips, ONE button; ADD TO TODAY / IN TODAY, no REMOVE; DONE closes', (t) async {
     final store = await _openApp(t);
     // CHALK from a started workout (from HOME an add only picks, D152).
     const x0 = 'Barbell_Squat';
@@ -550,36 +550,15 @@ void main() {
     expect(inCard, findsOneWidget);
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
-    // A status line with an icon (no check glyph) and a quiet REMOVE button.
+    // A status line with an icon (no check glyph). CHALK only adds (D384):
+    // no REMOVE, with or without a set.
     expect(find.byKey(ValueKey('chalk-result-today-${second.id}')), findsOneWidget);
     expect(find.text('IN TODAY'), findsOneWidget);
     expect(find.textContaining('✓'), findsNothing);
     expect(find.byKey(ValueKey('chalk-result-add-${second.id}')), findsNothing);
-    final remove = find.byKey(ValueKey('chalk-result-remove-${second.id}'));
-    expect(remove, findsOneWidget);
-    expect(t.getSize(remove).height, greaterThanOrEqualTo(kChalkTap));
-    // REMOVE asks first: KEEP keeps it, REMOVE takes it out (the undo).
-    await t.ensureVisible(remove);
-    await t.pump();
-    await t.tap(remove);
-    await _frames(t, 6);
-    expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
-    expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('today-remove-cancel')));
-    await _frames(t, 6);
-    expect(store.todayIds, contains(second.id));
-    await t.tap(remove);
-    await _frames(t, 6);
-    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
-    await _frames(t, 6);
-    expect(store.todayIds, [x0]);
-    expect(find.byKey(ValueKey('chalk-result-add-${second.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-remove-${second.id}')), findsNothing);
-    // A variation with a set is not removed: the state only.
-    addCard(store, second.id);
     logSet(store, second.id);
     await _frames(t, 4);
-    expect(store.setsToday(second.id), greaterThan(0));
     expect(find.byKey(ValueKey('chalk-result-today-${second.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-remove-${second.id}')), findsNothing);
     expect(store.todayIds, contains(second.id));
@@ -1149,7 +1128,7 @@ void main() {
         ['OBIECT NOU!', 'ADĂUGAT LA ZI', 'COMUN · MIX', 'CA ORICE EXERCIȚIU']);
     I18n.instance.useJson(langFiles);
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove')],
-        ['FORGE', 'FORGE IT', 'NO SUCH MOVE. FORGE IT?', '+ TYPE THE MOVE']);
+        ['FORGE', 'FORGE IT', 'NO SUCH EXERCISE. FORGE IT?', '+ TYPE THE MOVE']);
   });
 
   /// Opens the EDIT sheet of the Today card shown, then FORGE by a tap on the name (D153).
