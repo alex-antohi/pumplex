@@ -1,7 +1,8 @@
-// The lifter profile under the minimised workout (D59-D62): the lifter
-// editor (the setup screens without BACK / NEXT, D60), or the past
-// sessions, and the frame of the minimised workout window. The shell
-// (main.dart) keeps the state; these widgets only show it.
+// The profile (D394-D397), over the whole screen: BACK, one tab row BODY |
+// CLASS | AREA | WORKOUTS, and under it the lifter editor (the setup screens
+// without BACK / NEXT, D60) or the past workouts with the data buttons. A row
+// opens one workout. The shell (main.dart) keeps the state; these widgets only
+// show it.
 
 import 'package:flutter/material.dart';
 
@@ -10,20 +11,17 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart';
-import 'carousel.dart';
 import 'profile.dart';
 import 'setup.dart';
 import 'sprite.dart';
 import 'stage.dart';
 
-/// The lifter editor's order (D63): BODY, CLASS, AREA. Up from BODY is
-/// CLASS; down from BODY is AREA (round and round). The summary's EDIT
+/// The lifter editor's order (D63): BODY, CLASS, AREA. The summary's EDIT
 /// steps use it too (0 body, 1 class and difficulty, 2 area).
 const lifterProps = [Scene.create, Scene.classSelect, Scene.area];
 
 /// One property of the lifter editor (D60): the setup screen of [prop]
-/// ([lifterProps]) without BACK / NEXT, its own lifter and the property
-/// dots. Every change saves at once (a slider when it is let go): the shell
+/// ([lifterProps]) without BACK / NEXT, with its own lifter. Every change saves at once (a slider when it is let go): the shell
 /// saves on [onSave] and in [onClass], [onDifficulty] and [onArea].
 class LifterEditor extends StatelessWidget {
   const LifterEditor({
@@ -42,11 +40,7 @@ class LifterEditor extends StatelessWidget {
     required this.onDifficulty,
     required this.onArea,
     this.inkRow,
-    this.onDelete,
   });
-
-  /// DELETE CHARACTER under the body sliders (D139).
-  final VoidCallback? onDelete;
 
   /// The mark colour picker on the AREA card (D110).
   final Widget? inkRow;
@@ -88,7 +82,6 @@ class LifterEditor extends StatelessWidget {
             if (tapped) onSave();
           },
           onSlideEnd: onSave,
-          onDelete: onDelete,
           onNext: () {},
           headOpen: headOpen,
           onHead: onHead,
@@ -125,8 +118,7 @@ class LifterEditor extends StatelessWidget {
       key: ValueKey('lifter-edit-$prop'),
       children: [
         Positioned.fill(child: view),
-        // The screen's own lifter (the small workout window has its own).
-        // Hidden while the head editor draws its own (D212).
+        // The screen's own lifter. Hidden while the head editor draws its own (D212).
         AnimatedPositioned.fromRect(
           rect: stage,
           duration: const Duration(milliseconds: 420),
@@ -149,65 +141,89 @@ class LifterEditor extends StatelessWidget {
   }
 }
 
-/// Under the minimised workout (D62): the past-sessions list when
-/// [sessions] (one day in full when [detail] is set), else the lifter
-/// editor as a vertical carousel (D63): flick up / down for the next
-/// property, round and round. [editor] builds the editor of a property.
-/// The shell puts BACK for the list and the day at the top right, in the
-/// free tile space.
-class LifterPanel extends StatelessWidget {
-  const LifterPanel({
+/// The profile page: BACK on top; the tabs; the tab's page. [prop] 0-2 is the
+/// lifter editor ([editor]), 3 is WORKOUTS: the past workouts and, under them,
+/// [data]. A workout open in full ([detail]) takes the tabs' place too.
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({
     super.key,
     required this.store,
-    required this.sessions,
     required this.detail,
+    required this.onBack,
     required this.onOpenSession,
     required this.prop,
     required this.onProp,
     required this.inset,
     required this.editor,
+    required this.data,
   });
 
   final LogStore store;
-  final bool sessions;
 
-  /// The day open in full (null: the list).
+  /// The workout open in full (null: the tabs).
   final Session? detail;
   final int prop;
   final ValueChanged<int> onOpenSession, onProp;
+  final VoidCallback onBack;
   final double inset;
   final Widget Function(int prop) editor;
 
+  /// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER.
+  final Widget data;
+
   @override
   Widget build(BuildContext context) {
-    if (sessions) {
-      final day = detail;
-      return SingleChildScrollView(
-        // A PageStorageKey: the list keeps its place while a day is open.
-        key: day == null ? const PageStorageKey('sessions-list') : const ValueKey('session-detail-scroll'),
-        padding: EdgeInsets.fromLTRB(16, 0, 22, 14 + inset),
-        child: day == null ? SessionsCard(store: store, onOpen: onOpenSession) : SessionDetail(store: store, session: day),
-      );
-    }
+    final day = detail;
     return Column(
+      key: const ValueKey('profile'),
       children: [
-        EditorTabs(prop: prop, onProp: onProp),
-        Expanded(
-          child: VerticalCarousel(
-            key: const ValueKey('lifter-editor'),
-            index: prop,
-            count: lifterProps.length,
-            onIndex: onProp,
-            builder: (context, i) => editor(i),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 22, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: BrutalButton(
+              key: const ValueKey('profile-back'),
+              small: true,
+              color: Pal.of(context).sky,
+              onTap: onBack,
+              child: IconText('back', t('nav.back')),
+            ),
           ),
         ),
+        if (day == null) EditorTabs(prop: prop, onProp: onProp),
+        Expanded(child: _page(day)),
       ],
+    );
+  }
+
+  Widget _page(Session? day) {
+    final pad = EdgeInsets.fromLTRB(16, 8, 22, 14 + inset);
+    if (day != null) {
+      return SingleChildScrollView(
+        key: const ValueKey('session-detail-scroll'),
+        padding: pad,
+        child: SessionDetail(store: store, session: day),
+      );
+    }
+    if (prop < lifterProps.length) return KeyedSubtree(key: const ValueKey('lifter-editor'), child: editor(prop));
+    return SingleChildScrollView(
+      // A PageStorageKey: the list keeps its place while a workout is open.
+      key: const PageStorageKey('sessions-list'),
+      padding: pad,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 18,
+        children: [
+          SessionsCard(store: store, onOpen: onOpenSession),
+          data,
+        ],
+      ),
     );
   }
 }
 
-/// The tab row above the lifter editor: BODY, CLASS, AREA. The shown one is
-/// lit; a tap jumps to a property. Each tab is 48 dp high to tap.
+/// The tab row of the profile: BODY, CLASS, AREA, WORKOUTS. The shown one is
+/// lit; the tabs are the only way to switch (D394). Each tab is 48 dp high.
 class EditorTabs extends StatelessWidget {
   const EditorTabs({super.key, required this.prop, required this.onProp});
 
@@ -217,14 +233,16 @@ class EditorTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final names = [t('editor.body'), t('editor.class'), t('editor.area')];
+    final names = [t('editor.body'), t('editor.class'), t('editor.area'), t('editor.workouts')];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
       child: Row(
         children: [
           for (var i = 0; i < names.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
+            if (i > 0) const SizedBox(width: 6),
             Expanded(
+              // WORKOUTS is the long word: it gets more of the row.
+              flex: i == 3 ? 3 : 2,
               child: Semantics(
                 label: names[i],
                 selected: i == prop,
@@ -241,6 +259,7 @@ class EditorTabs extends StatelessWidget {
                       child: Container(
                         height: 32,
                         alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
                           color: i == prop ? p.lime : null,
                           border: Border.all(color: p.ink, width: 2),
@@ -260,33 +279,4 @@ class EditorTabs extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The frame of the minimised workout window (D61, D75): an ink border that
-/// fades in with [t] (0 full screen, 1 minimised). Tap it to go back
-/// ([onTap] null: not tappable).
-class MiniWorkoutFrame extends StatelessWidget {
-  const MiniWorkoutFrame({super.key, required this.t, required this.onTap});
-
-  final double t;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        // The tile is the way back to the workout: say so (D100).
-        label: onTap == null ? null : tOr('nav.toWorkout', 'Back to the workout'),
-        button: onTap != null,
-        child: Pressable(
-          shift: 2,
-          key: const ValueKey('mini-workout'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          // A card only while minimised (D75).
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: Pal.of(context).ink.withValues(alpha: t), width: 3),
-            ),
-          ),
-        ),
-      );
 }

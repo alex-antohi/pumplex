@@ -69,7 +69,6 @@ class WorkoutView extends StatefulWidget {
     required this.store,
     required this.onAdd,
     required this.onRemove,
-    this.mini = false,
     this.onCompleteQuest,
     this.onMakePlan,
     this.onNewPlanDay,
@@ -95,9 +94,6 @@ class WorkoutView extends StatefulWidget {
 
   final Rect stage;
   final LogStore store;
-
-  /// The workout is the minimised arena tile (D61): no signs and no hint.
-  final bool mini;
 
   /// Exercise id -> one set more / one set less.
   final ValueChanged<String> onAdd;
@@ -544,7 +540,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   @override
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
-    if (!widget.mini && LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
+    if (LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
     super.dispose();
   }
 
@@ -566,10 +562,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final started = store.started;
     // The workout just saved (D378): its result lines are in the bubble.
     final resultId = widget.resultId;
-    final result = !started && !widget.mini && resultId != null ? store.sessionById(resultId) : null;
+    final result = !started && resultId != null ? store.sessionById(resultId) : null;
     // Before the first set: the name of the day and the other days.
-    final picking = !started && !widget.mini;
-    if (started || widget.mini) _resetHub();
+    final picking = !started;
+    if (started) _resetHub();
     _items = [...cards, _emptyKey];
     _todayCount = todayIds.length;
     // A card the store picked (CHALK "+", COPY, FORGE IT, a delete) slides in
@@ -577,11 +573,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // jump(), so the direction is set here.
     if (from != null && index != from) dir = index > from ? 1 : -1;
     final e = _current;
-    // The lifter does the move of the card in front (D225), not in the minimised tile.
-    if (!widget.mini) {
-      final move = e == null ? null : lifterMoveOf(e.exercise);
-      if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
-    }
+    // The lifter does the move of the card in front (D225).
+    final move = e == null ? null : lifterMoveOf(e.exercise);
+    if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
     final area = areaById(store.openSession?.areaId ?? store.profile?.areaId);
@@ -599,7 +593,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // lines stay until a Buddy tap or a set (D430).
     final saved = _choosing ? null : result;
     final facts = picking && (_choosing || e == null || _factStep > 0);
-    if (e != null && !widget.mini && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
+    if (e != null && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
     if (saved != null || facts) {
       final text = saved != null
           ? resultLinesFor(store, saved, from: widget.resultFrom).map(coachText).join('\n')
@@ -609,8 +603,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       _lineFor = null; // the card says its own line again
     }
     // FINISH: at all times in a started workout, also on the ADD EXERCISE
-    // card (D163, D376). Not in the minimised tile.
-    final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
+    // card (D163, D376).
+    final signs = widget.onCompleteQuest != null && store.started;
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
       // The bar's buttons (D379, D388): NEXT and LOG SET, before and in a
@@ -634,8 +628,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
       final world = workoutWorld(box.biggest, inset, bar.height);
       // The coach bubble (D231) hangs under the sign strip, next to the
-      // buddy's head (off his body), its tail at him. Not in the minimised tile.
-      final line = widget.mini || (e == null && started) ? null : _line;
+      // buddy's head (off his body), its tail at him.
+      final line = e == null && started ? null : _line;
       // Many result lines take the world's width.
       final wide = saved != null && line != null && '\n'.allMatches(line).length > 2;
       final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage, wide: wide);
@@ -650,7 +644,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             rect: Rect.fromLTRB(frame.front.left, frame.front.top, frame.front.right, frame.front.bottom + inset),
             inset: inset,
             floor: Color(area.floor),
-            child: widget.mini ? null : DialogueBar(set: bar),
+            child: DialogueBar(set: bar),
           ),
           // The card between the world and the bar (D238); before the first
           // set the other days under it (D375).
@@ -706,8 +700,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             ),
           ),
           // UNDO (D280): one plate at the scene's lower right, on the floor,
-          // off the lifter (he stands at the left); off at 0 sets. Not in the minimised tile.
-          if (e != null && !widget.mini)
+          // off the lifter (he stands at the left); off at 0 sets.
+          if (e != null)
             Positioned(
               right: 8,
               bottom: box.maxHeight - scene.bottom + 2,
@@ -747,8 +741,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               ),
             ),
           ),
-          // The sign strip (D163). Not in the minimised tile: the square
-          // crop cuts it (D100). The bubble and the title let taps through.
+          // The coach bubble (D231). The bubble and the title let taps through.
           if (line != null)
             Positioned(
               left: bubble.left,

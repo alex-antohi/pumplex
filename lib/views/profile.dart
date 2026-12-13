@@ -1,22 +1,16 @@
-// The lifter profile (D59-D62). It shows under the minimised workout when
-// the lifter is tapped: the lifter editor (the setup screens) takes the
-// space and the last session is a tile beside the arena. Swipe the editor
-// up / down to change the property (body, class, area). Tap the session
-// tile: the past-sessions list takes the space and the lifter is the tile;
-// a tap on a day opens its full workout. BACK (and Android back) goes one
-// level up: the day, the list, the editor.
+// The pages of the profile's WORKOUTS tab (D395, D396): the past workouts,
+// one workout in full, the data buttons under the list and the question
+// before a backup file replaces the data.
 
 import 'package:flutter/material.dart';
 
 import '../dates.dart';
-import '../game/content.dart';
 import '../game/model.dart';
 import '../game/rules.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'play.dart';
-import 'sprite.dart';
 
 /// Past sessions: every training day, one under the other, newest first.
 /// A tap on a row opens that day's full workout ([SessionDetail]).
@@ -43,7 +37,7 @@ class SessionsCard extends StatelessWidget {
             Shout(t('sessions.title'), color: p.accentText(p.violet), size: 14),
             const SizedBox(height: 8),
             if (sessions.isEmpty)
-              Terminal([t('sessions.empty1'), t('sessions.empty2')])
+              Terminal([t('sessions.empty1')])
             else
               for (final (i, s) in sessions.indexed)
                 Padding(
@@ -133,7 +127,7 @@ class SessionDetail extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Shout(t('tile.session'), color: p.accentText(p.violet), size: 14),
+            Shout(t('session.title'), color: p.accentText(p.violet), size: 14),
             const SizedBox(height: 8),
             SessionPage(
               session: session,
@@ -148,151 +142,34 @@ class SessionDetail extends StatelessWidget {
   }
 }
 
-/// A small tile beside the minimised workout (D61, D62).
-class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.title, required this.color, required this.lines, required this.onTap});
+/// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER, under the past workouts
+/// (D396). The backup buttons look quiet (panel fill): rare actions, and LOAD
+/// replaces all data.
+class DataButtons extends StatelessWidget {
+  const DataButtons({super.key, required this.onSave, required this.onLoad, required this.onDelete});
 
-  final String title;
-  final Color color;
-  final List<String> lines;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Pressable(
-      shift: 3,
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Brutal(
-        padding: const EdgeInsets.all(6),
-        border: 3,
-        shadow: color,
-        offset: 4,
-        duration: Duration.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FittedBox(fit: BoxFit.scaleDown, child: Shout(title, color: p.accentText(color), size: 10)),
-            const SizedBox(height: 4),
-            for (final l in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 2),
-                child: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis, style: display(11, p.ink)),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The lifter as a tile: class, difficulty, area. Tap: the lifter editor.
-class LifterTile extends StatelessWidget {
-  const LifterTile({super.key, required this.store, required this.onTap});
-
-  final LogStore store;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => _Tile(
-        key: const ValueKey('tile-lifter'),
-        title: t('tile.lifter'),
-        color: classColor(Pal.of(context), store.gameClass.id),
-        lines: [
-          store.gameClass.name.toUpperCase(),
-          difficulties[store.difficulty].name.toUpperCase(),
-          areaById(store.profile?.areaId).name.toUpperCase(),
-        ],
-        onTap: onTap,
-      );
-}
-
-/// The last session (always the newest, not the day opened last) as a
-/// tile: date, sets, XP. Tap: the past-sessions list.
-class SessionTile extends StatelessWidget {
-  const SessionTile({super.key, required this.store, required this.onTap});
-
-  final LogStore store;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final all = store.history;
-    final s = all.isEmpty ? null : all.first;
-    return _Tile(
-      key: const ValueKey('tile-session'),
-      title: t('tile.last'),
-      color: Pal.of(context).violet,
-      lines: s == null
-          ? [t('tile.nothing')]
-          : [
-              shortDate(parseDateKey(s.date)).toUpperCase(),
-              s.legacy ? t('session.old') : tn('sets', s.totalSets),
-              '+${sessionXp(store, s)} XP',
-            ],
-      onTap: onTap,
-    );
-  }
-}
-
-/// BACK of the past sessions (the list or a day), at the top right of the
-/// free tile space: one level up (the day, the list, the editor).
-class SessionsBack extends StatelessWidget {
-  const SessionsBack({super.key, required this.buttonKey, required this.onTap});
-
-  /// The key of the button itself.
-  final Key buttonKey;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Align(
-        alignment: Alignment.topRight,
-        child: Padding(
-          // Room for the hard shadow inside the tile square.
-          padding: const EdgeInsets.only(right: 6),
-          child: BrutalButton(
-            key: buttonKey,
-            color: Pal.of(context).sky,
-            onTap: onTap,
-            child: FittedBox(fit: BoxFit.scaleDown, child: IconText('back', t('nav.back'))),
-          ),
-        ),
-      );
-}
-
-/// SAVE BACKUP and LOAD BACKUP, stacked in the free tile space beside the
-/// last-session tile. Quiet look (panel fill): rare actions, and LOAD replaces all data.
-class BackupButtons extends StatelessWidget {
-  const BackupButtons({super.key, required this.onSave, required this.onLoad});
-
-  final VoidCallback onSave, onLoad;
+  final VoidCallback onSave, onLoad, onDelete;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    Widget button(String key, String text, VoidCallback onTap) => Expanded(
-          child: BrutalButton(
-            key: ValueKey(key),
-            small: true,
-            color: p.panel,
-            onTap: onTap,
-            child: Center(
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, textAlign: TextAlign.center)),
-            ),
+    Widget button(String key, String text, Color color, VoidCallback onTap) => BrutalButton(
+          key: ValueKey(key),
+          small: true,
+          color: color,
+          onTap: onTap,
+          child: Center(
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, textAlign: TextAlign.center)),
           ),
         );
-    return Padding(
-      // Room for the hard shadow inside the tile square.
-      padding: const EdgeInsets.only(right: 4, bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          button('backup-save', t('backup.save'), onSave),
-          button('backup-load', t('backup.load'), onLoad),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        button('backup-save', t('backup.save'), p.panel, onSave),
+        button('backup-load', t('backup.load'), p.panel, onLoad),
+        button('delete-character', t('profile.deleteCharacter'), p.pink, onDelete),
+      ],
     );
   }
 }

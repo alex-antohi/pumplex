@@ -72,7 +72,7 @@ Future<void> _openEdit(WidgetTester t, Character c) async {
   await t.tap(find.byKey(const ValueKey('top-level')));
   await _frames(t);
   expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
-  expect(find.byKey(const ValueKey('delete-character')), findsOneWidget);
+  expect(find.byKey(const ValueKey('delete-character')), findsNothing); // on WORKOUTS (D396)
 }
 
 Finder _text(String s) => find.descendant(
@@ -158,10 +158,8 @@ void main() {
       expect(setup['scale'], scale, reason: name);
       expect(edit['scale'], scale, reason: name);
 
-      // The edit card is the setup card plus the DELETE CHARACTER block:
-      // the button (its 4 dp shadow is inside its box) and the 6 dp gap.
-      final del = t.getRect(find.byKey(const ValueKey('delete-character')));
-      expect(editCard.height, moreOrLessEquals(setupCard.height + del.height + 6, epsilon: 1), reason: '$name: DELETE ${del.height}');
+      // The same card in both: DELETE CHARACTER is not on it (D396).
+      expect(editCard.height, moreOrLessEquals(setupCard.height, epsilon: 1), reason: name);
     });
 
     testWidgets('$name: the tallest hair stays inside the card, in both flows', (t) async {
@@ -206,11 +204,11 @@ void main() {
     // The phone's navigation bar takes the room of one scale step.
     final low = bodyStage(const Size(360, 522.67), bottomInset: 48, buttons: false);
     expect(scale(low), 2);
-    expect(low.height + 275 + 12 + 48, lessThanOrEqualTo(522.67));
-    // Text 1.3 (the card grows by 80 dp per text step in the edit).
+    expect(low.height + 236 + 12 + 48, lessThanOrEqualTo(522.67));
+    // Text 1.3 (the card grows by 64 dp per text step).
     final big = bodyStage(const Size(360, 522.67), buttons: false, textScale: 1.3);
-    expect(scale(big), 2);
-    expect(big.height + 275 + 80 * 0.3 + 12, lessThanOrEqualTo(522.67));
+    expect(scale(big), 3); // without DELETE CHARACTER the lifter keeps its size
+    expect(big.height + 236 + 64 * 0.3 + 12, lessThanOrEqualTo(522.67));
   });
 
   // The panel constants of [bodyStage]: the card minus the stage.
@@ -226,7 +224,7 @@ void main() {
         }
         final create = t.widget<CreateView>(find.byType(CreateView));
         final panel = t.getRect(find.byKey(const ValueKey('body-card'))).height - create.stage.height;
-        final counted = edit ? 275 + 80 * k : 236 + 64 * k;
+        final counted = 236 + 64 * k; // the same card in both (D396)
         // ignore: avoid_print
         print('text $text ${edit ? 'edit' : 'setup'}: panel $panel, counted $counted');
         expect(counted, greaterThanOrEqualTo(panel - 1e-9));

@@ -1,7 +1,6 @@
-// Swipe carousels: the class and area setup cards (D46, D47), the
-// workout's exercise carousel (D48) and the lifter editor (D63). Swipe left
-// (or up) for the next item, right (or down) for the one before, round and
-// round; dots show where you are. Both directions share one flick rule
+// Swipe carousels: the class and area setup cards (D46, D47) and the
+// workout's exercise carousel (D48). Swipe left for the next item, right for
+// the one before, round and round; dots show where you are. They share one flick rule
 // ([swipeStep]) and one slide ([SwipeSwitcher]).
 
 import 'package:flutter/material.dart';
@@ -203,53 +202,4 @@ class CarouselDots extends StatelessWidget {
     final dots = [for (final (i, id) in ids.indexed) dot(i, id)];
     return across ? Row(mainAxisAlignment: MainAxisAlignment.center, children: dots) : Column(children: dots);
   }
-}
-
-/// A vertical carousel (D63, D64): flick up for the next item, down for the
-/// one before, round and round. Like the sideways carousels it reacts to the
-/// flick, it does not follow the finger: the next item slides in from the
-/// side of the swipe.
-class VerticalCarousel extends StatefulWidget {
-  const VerticalCarousel({
-    super.key,
-    required this.index,
-    required this.count,
-    required this.onIndex,
-    required this.builder,
-  });
-
-  final int index, count;
-  final ValueChanged<int> onIndex;
-
-  /// Builds item [i] (0 <= i < count).
-  final Widget Function(BuildContext context, int i) builder;
-
-  @override
-  State<VerticalCarousel> createState() => _VerticalCarouselState();
-}
-
-class _VerticalCarouselState extends State<VerticalCarousel> {
-  /// 1: the new item comes in from below (swipe up), -1: from above.
-  int _dir = 1;
-  double _dy = 0;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onVerticalDragStart: (_) => _dy = 0,
-        onVerticalDragUpdate: (d) => _dy += d.delta.dy,
-        onVerticalDragEnd: (d) {
-          final s = swipeStep(_dy, d.primaryVelocity ?? 0);
-          if (s == 0) return;
-          setState(() => _dir = s);
-          widget.onIndex((widget.index + s) % widget.count);
-        },
-        child: SwipeSwitcher(
-          axis: Axis.vertical,
-          id: 'vc-${widget.index}',
-          dir: _dir,
-          duration: const Duration(milliseconds: 260),
-          child: widget.builder(context, widget.index),
-        ),
-      );
 }

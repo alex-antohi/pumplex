@@ -313,17 +313,14 @@ Future<void> _app(WidgetTester t) async {
 
   // The lifter profile.
   await _tap(t, _k('top-level'), 30); // the level bar opens the profile (D279)
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < 4; i++) {
     await _tap(t, _k('editor-tab-$i'), 20);
     await shot(t, 'lifter-tab$i');
   }
-  await _tap(t, _k('tile-session'), 30);
-  await shot(t, 'days');
   await _tap(t, _k('session-row-$_pastDay'), 30);
   await shot(t, 'day-$_pastDay');
-  await _tap(t, _k('session-detail-back'), 20);
-  await _tap(t, _k('sessions-back'), 20);
-  await _tap(t, _k('mini-workout'), 30);
+  await _tap(t, _k('profile-back'), 20);
+  await _tap(t, _k('profile-back'), 30);
 
   // CHALK: the rows, then results (words set as a swap does).
   Future<void> words(List<String> keys) async {

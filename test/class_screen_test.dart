@@ -92,14 +92,14 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('lifter editor: the class screen fits under the tile row', (t) async {
+  testWidgets('profile: the class screen fits under the tabs', (t) async {
     _phone(t);
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
-    await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
     _checkClassScreen(t);
     expect(t.takeException(), isNull);

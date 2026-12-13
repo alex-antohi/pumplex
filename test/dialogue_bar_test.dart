@@ -234,7 +234,7 @@ void main() {
     await t.tap(_k('workout-character'));
     await _settle(t);
     expect(line(), I18n.instance.t(keys[0]));
-    expect(_k('tile-session'), findsNothing); // the profile did not open
+    expect(_k('profile'), findsNothing); // the profile did not open
     await t.tap(_k('workout-character'));
     await _settle(t);
     expect(line(), I18n.instance.t(keys[1 % keys.length]));
@@ -243,7 +243,7 @@ void main() {
     // The level bar still opens the profile.
     await t.tap(_k('top-level'));
     await _settle(t);
-    expect(_k('tile-session'), findsOneWidget);
+    expect(_k('profile'), findsOneWidget);
   });
 
   testWidgets('HISTORY (D239): tap 1 says last time, tap 2 the best, then round again; a move with no history says so; the card has no history box', (t) async {
