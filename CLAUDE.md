@@ -27,6 +27,5 @@
   The phone is 1080 x 2340 px, 360 x 780 dp at density 3.
 
 ## Work style
-- Commit only when the owner asks.
 - Design changes: a mockup page in docs/moodboard/ first, when asked.
 - Decisions go in docs/decisions.md (next free D number, same table style).
