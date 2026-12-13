@@ -1,6 +1,7 @@
 // The numbers-only exercise card (D235, D239, D277): a ladder of set rows
 // under the title; the current set open in place with the dials and the
-// slider. The last time and the best come from HISTORY in the coach bubble.
+// slider. The last time and the best come from the open row's HISTORY line, in
+// the coach bubble.
 // A row fills only on DONE; the planned rows are ghost rows; ONE MORE SET
 // adds one ghost row (D230); UNDO makes the row a ghost again. The card fits
 // a 360 x 780 dp phone with the dialogue bar.
@@ -75,6 +76,11 @@ Finder _k(String k) => find.byKey(ValueKey(k));
 
 /// A tap on [key], then time for a level-up card (it holds a few seconds).
 Future<void> _press(WidgetTester t, String key) async {
+  // A row of the ladder may be below the view.
+  if (key.startsWith('set-')) {
+    await t.ensureVisible(_k(key));
+    await t.pump();
+  }
   await t.tap(_k(key));
   await t.pump(const Duration(seconds: 5));
   await t.pump(const Duration(seconds: 5));
@@ -138,7 +144,7 @@ void main() {
     await _press(t, 'dialogue-done');
     expect(store.setsToday(_bench), 2);
     expect(_rows(t), [true, true, false]);
-    await _press(t, 'dialogue-more');
+    await _press(t, 'set-more');
     expect(_rows(t), [true, true, false, false]);
     expect(store.setsToday(_bench), 2, reason: 'ONE MORE SET logs nothing');
     // The new row is on the second line: the box scrolls to it.
@@ -169,22 +175,67 @@ void main() {
     expect(kg.style!.color, Pal.of(t.element(_k('set-row-kg-1'))).inkSoft, reason: 'a ghost row is grey');
   });
 
+  testWidgets('the history line (D277): last time\'s values for this set; "HISTORY" with none', (t) async {
+    await _open(t, past: true);
+    String text() => t.widget<Text>(find.descendant(of: _k('set-history'), matching: find.byType(Text))).data!;
+    expect(find.descendant(of: _k('log-strip'), matching: _k('set-history')), findsOneWidget);
+    expect(text(), 'LAST 60 × 8 · HISTORY ›');
+    await _press(t, 'dialogue-done');
+    expect(text(), 'LAST 62.5 × 6 · HISTORY ›');
+    // A done row open: its own set.
+    await _press(t, 'set-row-0');
+    expect(text(), 'LAST 60 × 8 · HISTORY ›');
+    // Past last time's sets: its last one.
+    for (var i = 0; i < 3; i++) {
+      await _press(t, 'dialogue-done');
+    }
+    expect(text(), 'LAST 62.5 × 5 · HISTORY ›');
+    await _open(t);
+    expect(text(), 'HISTORY ›');
+  });
+
+  testWidgets('the history line: reps only for a set with no weight; cardio keeps a line under its row', (t) async {
+    final body = exerciseCatalog.byId.values.firstWhere((e) => e.equipment == 'body only' && e.category == 'strength' && !e.id.toLowerCase().contains('weighted')).id;
+    final cardio = exerciseCatalog.byId.values.firstWhere((e) => e.category == 'cardio').id;
+    SharedPreferences.setMockInitialValues({
+      'profile_v1': jsonEncode(_profile.toJson()),
+      'sessions_v3': _past.replaceAll(_bench, body).replaceAll(RegExp(r'"kg":[0-9.]+,'), ''),
+    });
+    final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    startWorkout(store, [body, cardio]);
+    store.selectExercise(body);
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(GymApp(store: store));
+    await _settle(t);
+    String text() => t.widget<Text>(find.descendant(of: _k('set-history'), matching: find.byType(Text))).data!;
+    expect(text(), 'LAST 8 REPS · HISTORY ›');
+    await _press(t, 'dialogue-next');
+    expect(store.isWeighted(cardio), isFalse);
+    expect(_k('log-strip'), findsNothing);
+    expect(text(), 'HISTORY ›');
+    await _press(t, 'set-history');
+    expect(_bubble(t), 'No history for this move yet.');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('HISTORY (D239): the last day, then the best set, then the last day again; none with no history; the card has no box', (t) async {
     await _open(t, past: true);
     expect(_k('last-best'), findsNothing);
     expect(_k('last-time-sets'), findsNothing);
     expect(_k('all-time-best'), findsNothing);
-    await t.tap(_k('dialogue-history'));
+    await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
-    await t.tap(_k('dialogue-history'));
+    await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
-    await t.tap(_k('dialogue-history'));
+    await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
     await _open(t);
-    await t.tap(_k('dialogue-history'));
+    await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'No history for this move yet.');
   });
@@ -204,10 +255,10 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _settle(t);
     expect(store.bestSet(_bench), isNull);
-    await t.tap(_k('dialogue-history'));
+    await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
-    await t.tap(_k('dialogue-history'));
+    await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
   });
@@ -236,7 +287,7 @@ void main() {
       store.addPlannedSet(_bench);
     }
     await _settle(t);
-    await _press(t, 'dialogue-more');
+    await _press(t, 'set-more');
     final rows = t.getRect(_k('set-rows')), strip = t.getRect(_k('log-strip'));
     expect(strip.top, greaterThanOrEqualTo(rows.top - 0.01));
     expect(strip.bottom, lessThanOrEqualTo(rows.bottom + 0.01));
@@ -292,6 +343,7 @@ void main() {
       expect(strip.left, greaterThanOrEqualTo(card.left));
       expect(strip.right, lessThanOrEqualTo(card.right));
       expect(rows.bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
+      debugPrint('$w x $h x$scale: rows ${rows.height}, open ${strip.height}');
       // The pencil's 44 dp tap box ends above the ladder.
       expect(t.getRect(_k('today-edit')).bottom, lessThanOrEqualTo(rows.top + 0.01));
     });

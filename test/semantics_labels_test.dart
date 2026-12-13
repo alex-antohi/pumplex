@@ -67,7 +67,7 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(r'^Level \d+, \d+ of \d+ XP\.')), findsOneWidget);
     expect(find.bySemanticsLabel(tr('a11y.exerciseCarousel')), findsOneWidget);
     // The set button is DONE in the dialogue bar (D229); the world object is no button.
-    for (final k in ['dialogue.done', 'dialogue.tip', 'dialogue.next', 'dialogue.more', 'nav.undo']) {
+    for (final k in ['dialogue.done', 'dialogue.tip', 'dialogue.next', 'card.oneMore', 'nav.undo']) {
       expect(find.bySemanticsLabel(tr(k)), findsOneWidget, reason: k);
     }
     expect(t.takeException(), isNull);

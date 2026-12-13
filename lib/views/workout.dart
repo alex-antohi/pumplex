@@ -259,9 +259,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// ONE MORE SET (D230): one more planned row on the card. No set, no XP.
-  void _oneMore(String id) {
-    HapticFeedback.selectionClick();
-    _store.addPlannedSet(id);
+  void _oneMore(TodayEntry e) {
+    _store.addPlannedSet(e.id); // the row has its own haptic
+    setState(() => _tell(e, BuddyEvent.more));
   }
 
   /// NEXT MOVE (D230): the next card, and the buddy names its move.
@@ -555,13 +555,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
                     // HOME (no workout): no move to act on, so only DONE's place shows.
                     onNext: !empty && index < count - 1 ? _next : null,
                     onTip: e == null ? null : () => setState(() => _tell(e, BuddyEvent.tip)), // D234
-                    onHistory: e == null ? null : () => setState(() => _tell(e, BuddyEvent.history)), // D239
-                    onMore: e == null
-                        ? null
-                        : () {
-                            _oneMore(e.id); // ticket 04: the ghost row
-                            setState(() => _tell(e, BuddyEvent.more)); // ticket 02: the line
-                          },
                   ),
           ),
           // The card between the world and the bar (D238).
@@ -690,12 +683,18 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final store = _store;
     final logs = store.isWeighted(e.id);
     final editing = logs ? LogStrip.editedSet(sets, _editingOf(e.id, sets)) : null;
+    final line = HistoryLine(
+      text: historyText(store, e.id, editing ?? sets),
+      onTap: () => setState(() => _tell(e, BuddyEvent.history)), // D239
+    );
     return SetLadder(
       key: const ValueKey('mod-area'),
       rows: setRowsOf(store, e.id),
       open: editing ?? sets,
       weighted: hasWeight(store, e.id),
-      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number),
+      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number, footer: line),
+      history: line,
+      onMore: () => _oneMore(e),
       onTapDone: !logs || preview ? null : (i) => setState(() => _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i)),
     );
   }

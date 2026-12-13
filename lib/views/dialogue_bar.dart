@@ -1,8 +1,9 @@
 // The dialogue bar of the lifting buddy (D229, D230,
 // docs/tickets/lifting-buddy/01): at the bottom of the screen, under the
-// card (D238), always on screen. One row of smaller options: TIP, HISTORY
-// (D239), NEXT MOVE, ONE MORE SET, UNDO; under it DONE – YOUR TURN, full
-// width, the biggest and brightest and the lowest, in the thumb zone.
+// card (D238), always on screen. One row of smaller options: TIP, NEXT MOVE,
+// UNDO (HISTORY and ONE MORE SET are on the card's ladder, D277); under it
+// DONE – YOUR TURN, full width, the biggest and brightest and the lowest, in
+// the thumb zone.
 
 import 'package:flutter/material.dart';
 
@@ -19,9 +20,9 @@ const dialogueBarHeight = 3 + dialogueTopGap + dialogueDoneHeight + dialogueGap 
 /// The dialogue bar. A null callback shows its button off (dimmed, no tap).
 /// DONE has no haptic of its own: the set path plays the set's feel (D94).
 class DialogueBar extends StatelessWidget {
-  const DialogueBar({super.key, this.onDone, this.onTip, this.onHistory, this.onNext, this.onMore, this.onUndo});
+  const DialogueBar({super.key, this.onDone, this.onTip, this.onNext, this.onUndo});
 
-  final VoidCallback? onDone, onTip, onHistory, onNext, onMore, onUndo;
+  final VoidCallback? onDone, onTip, onNext, onUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +37,7 @@ class DialogueBar extends StatelessWidget {
               children: [
                 for (final (i, (key, text, tap)) in [
                   ('dialogue-tip', t('dialogue.tip'), onTip),
-                  ('dialogue-history', t('dialogue.history'), onHistory),
                   ('dialogue-next', t('dialogue.next'), onNext),
-                  ('dialogue-more', t('dialogue.more'), onMore),
                   ('dialogue-undo', undo, onUndo),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 5),

@@ -43,17 +43,27 @@ bool hasWeight(LogStore store, String id) {
   return [...store.setLogs(id), ...?store.lastDaySets(id)?.log].any((l) => (l.kg ?? 0) > 0);
 }
 
+/// Last time's set [k] (0 = the first) of the move of [id]: set k of its
+/// last day, or that day's last set when it had fewer (D237); null: none.
+SetLog? lastSetOf(LogStore store, String id, int k) {
+  final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
+  return log.isEmpty ? null : log[k.clamp(0, log.length - 1)];
+}
+
 /// The open set row of exercise [id]: [leading] (its number), the weight
-/// dials and the reps slider. It sets the coming set (the next DONE logs it,
+/// dials and the reps slider, and [footer] under them. It sets the coming set (the next DONE logs it,
 /// D236), or the done set [editing] (0 = the first) picked on the card's set
 /// rows (D235). Empty on cardio.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading});
+  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading, this.footer});
 
   final LogStore store;
   final String id;
   final int? editing;
   final Widget? leading;
+
+  /// The history line (D277), under the controls, inside the frame.
+  final Widget? footer;
 
   /// The done set the strip edits for [editing] when there are [sets] sets
   /// today; null: the coming set.
@@ -63,8 +73,8 @@ class LogStrip extends StatefulWidget {
   State<LogStrip> createState() => _LogStripState();
 }
 
-/// The height of the strip's row (dials and slider): the open row is 94 dp
-/// with its frame (ticket 09).
+/// The height of the strip's row (dials and slider): 94 dp with the frame
+/// (ticket 09), without the history line under it.
 const stripRowHeight = 88.0;
 
 class _LogStripState extends State<LogStrip> {
@@ -83,7 +93,7 @@ class _LogStripState extends State<LogStrip> {
     // last day, else its last set.
     final lastLog = store.lastDaySets(widget.id)?.log.where((x) => x.reps != null).toList();
     final ghost = lastLog == null || lastLog.isEmpty ? null : lastLog[min(at, lastLog.length - 1)].reps;
-    final lastKg = _lastKg(store, widget.id, at);
+    final lastKg = lastSetOf(store, widget.id, at)?.kg;
     void save({double? kg, int? reps}) => coming
         ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
         : store.setSetLog(widget.id, at, kg: kg, reps: reps);
@@ -106,51 +116,51 @@ class _LogStripState extends State<LogStrip> {
     final weight = hasWeight(store, widget.id);
     return Container(
       key: const ValueKey('log-strip'),
-      // The dials' boxes are 84 dp round their 76 dp faces.
-      padding: const EdgeInsets.only(right: 3),
       decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.pink, width: 3)),
       // Ticket 09 (D241): the 10 kg dial (84 dp box), the total, the 2.5 kg
       // dial (84 dp box), 8 dp, the reps slider (52 dp). 88 dp high.
-      child: SizedBox(
-        height: stripRowHeight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ?widget.leading,
-            if (weight)
-              Expanded(
-                child: WeightDials(
-                  kg: l.kg,
-                  typed: l.kgTyped,
-                  unit: t('log.kg'),
-                  last: t('log.last', {'kg': kgText(lastKg)}),
-                  lastKg: lastKg,
-                  // In memory per notch; a done set is saved when the drag ends.
-                  onSet: (v) => coming ? store.setNextSetLog(widget.id, kg: v) : store.setSetLog(widget.id, at, kg: v, persist: false),
-                  onEnd: coming ? null : store.saveOpenSession,
-                  onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
-                    final v = parseKg(s);
-                    if (v != null) setKg(v);
-                  }),
-                ),
-              )
-            else
-              const Spacer(), // bodyweight: the slider alone, in the middle
-            const SizedBox(width: 8),
-            // The reps slider (D236, ticket 05).
-            slider,
-            if (!weight) const Spacer(),
-          ],
-        ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The dials' boxes are 84 dp round their 76 dp faces.
+          Container(
+            height: stripRowHeight,
+            padding: const EdgeInsets.only(right: 3),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?widget.leading,
+                if (weight)
+                  Expanded(
+                    child: WeightDials(
+                      kg: l.kg,
+                      typed: l.kgTyped,
+                      unit: t('log.kg'),
+                      last: t('log.last', {'kg': kgText(lastKg)}),
+                      lastKg: lastKg,
+                      // In memory per notch; a done set is saved when the drag ends.
+                      onSet: (v) => coming ? store.setNextSetLog(widget.id, kg: v) : store.setSetLog(widget.id, at, kg: v, persist: false),
+                      onEnd: coming ? null : store.saveOpenSession,
+                      onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
+                        final v = parseKg(s);
+                        if (v != null) setKg(v);
+                      }),
+                    ),
+                  )
+                else
+                  const Spacer(), // bodyweight: the slider alone, in the middle
+                const SizedBox(width: 8),
+                // The reps slider (D236, ticket 05).
+                slider,
+                if (!weight) const Spacer(),
+              ],
+            ),
+          ),
+          ?widget.footer,
+        ],
       ),
     );
-  }
-
-  /// Last time's weight for set [k] (0 = the first): set k of the last day
-  /// of this move, or its last set when that day had fewer (D237); null: none.
-  static double? _lastKg(LogStore store, String id, int k) {
-    final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
-    return log.isEmpty ? null : log[k.clamp(0, log.length - 1)].kg;
   }
 
   Future<void> _type(

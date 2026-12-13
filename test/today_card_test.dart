@@ -187,7 +187,7 @@ void main() {
       t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('coach-bubble')), matching: find.byType(Text))).data!;
 
   Future<void> tapHistory(WidgetTester t) async {
-    await t.tap(find.byKey(const ValueKey('dialogue-history')));
+    await t.tap(find.byKey(const ValueKey('set-history')));
     await _frames(t, 6);
   }
 

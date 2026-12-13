@@ -1,6 +1,7 @@
 // The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08; D229, D230, D238):
 // DONE – YOUR TURN is the only way to log a set; UNDO takes one back; NEXT
-// MOVE goes one card on; TIP and ONE MORE SET are there (no-ops for now).
+// MOVE goes one card on. HISTORY and ONE MORE SET left the bar for the card's
+// ladder (ticket 05, D277).
 // A tap or a hold on the world object does nothing for sets.
 import 'dart:convert';
 import 'dart:io';
@@ -59,7 +60,7 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('the bar is at the bottom, under the card (D238): TIP, HISTORY, NEXT MOVE, ONE MORE SET, UNDO, each 48 dp or more; DONE full width, the lowest', (t) async {
+  testWidgets('the bar is at the bottom, under the card (D238): TIP, NEXT MOVE, UNDO, each 48 dp or more; DONE full width, the lowest; no HISTORY or ONE MORE SET (D277)', (t) async {
     await _open(t);
     final front = t.getRect(_k('stage-front'));
     final card = t.getRect(_k('exercise-part'));
@@ -69,7 +70,9 @@ void main() {
     expect(done.width, greaterThan(300));
     expect(find.text('DONE – YOUR TURN'), findsOneWidget);
     var x = 0.0;
-    for (final k in ['dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    expect(_k('dialogue-history'), findsNothing);
+    expect(_k('dialogue-more'), findsNothing);
+    for (final k in ['dialogue-tip', 'dialogue-next', 'dialogue-undo']) {
       final r = t.getRect(_k(k));
       expect(r.height, greaterThanOrEqualTo(48), reason: k);
       expect(r.width, greaterThanOrEqualTo(48), reason: k);
@@ -138,11 +141,13 @@ void main() {
     expect(store.setsToday(ids.first), 3);
   });
 
-  testWidgets('TIP and ONE MORE SET are there and log nothing (tickets 07, 04)', (t) async {
+  testWidgets('TIP and the ONE MORE SET row log nothing', (t) async {
     final (store, ids) = await _open(t);
     final xp = store.totalXp;
     await t.tap(_k('dialogue-tip'));
-    await t.tap(_k('dialogue-more'));
+    await t.ensureVisible(_k('set-more'));
+    await t.pump();
+    await t.tap(_k('set-more'));
     await _settle(t);
     expect((store.setsToday(ids.first), store.totalXp), (3, xp));
   });
@@ -156,7 +161,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     expect(store.started, isFalse);
-    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-history', 'dialogue-next', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-next', 'dialogue-undo']) {
       final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
       expect(sem.properties.enabled, isFalse, reason: k);
     }
@@ -173,7 +178,10 @@ void main() {
     final (store, ids) = await _open(t, sets: 1);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      await t.tap(_k('dialogue-$k'));
+      final key = k == 'more' ? 'set-more' : 'dialogue-$k';
+      await t.ensureVisible(_k(key));
+      await t.pump();
+      await t.tap(_k(key));
       await _settle(t);
       // A level-up card closes by itself; a tap would only close it.
       if (_k('intro-card').evaluate().isNotEmpty) await t.pump(const Duration(seconds: 3));
@@ -240,7 +248,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      await t.tap(_k('dialogue-$k'));
+      await t.tap(_k(k == 'history' ? 'set-history' : 'dialogue-$k'));
       await _settle(t);
     }
 
