@@ -1,0 +1,58 @@
+---
+title: Workout buddy for every sport
+labels: [wayfinder:map]
+status: open
+---
+
+# Workout buddy for every sport
+
+Local tracker: every ticket is a file in this folder whose `parent` is `MAP.md`. A ticket is
+**open** or **closed** (`status`), **claimed** when `assignee` is set, and **blocked** while any
+file in its `blocked_by` is still open. The **frontier** is the open, unblocked, unclaimed tickets.
+
+## Destination
+
+A spec, `docs/tickets/workout-buddy/SPEC.md`, ready for `/to-tickets`. It covers v1, singleplayer
+multi-sport (lifting, running, walking, cycling, home cardio, climbing), and phase 2, the
+**shared workout** (remote multiplayer), as its own section.
+
+## Notes
+
+- Builds on the `lifting-buddy` branch (D228–D241): its buddy, dialogue bar and coach bubble are
+  the lifting mode. This map lives on `wayfinder/workout-buddy`, cut from `origin/lifting-buddy`.
+- Charting decisions are owner decisions D242–D250 in `docs/decisions.md`. Read them before any
+  ticket. Words: `GLOSSARY.md` (Player, Sport, Main sport, Guest sport, Full / Basic sport,
+  Shared workout, Partner).
+- Grilling tickets: use the grilling and domain-modeling skills. Record decisions in
+  `docs/decisions.md` (next free D number), not in ADRs.
+- Prototype tickets: a mockup page in `docs/moodboard/workout-buddy/` first.
+- Reuse the app's existing screens and controls; never build look-alikes (`CLAUDE.md`).
+- No joke, tagline or flavour lines in new UI (owner, 29 Nov 2026).
+- The owner writes in short answers; recommend an answer for each question.
+
+## Decisions so far
+
+<!-- one line per closed ticket: [title](file): gist -->
+
+## Not yet specified
+
+- **Coach lines and tips for the new sports**: what the buddy says in each time sport and in
+  climbing, after the active-workout prototypes settle the moments.
+- **Difficulty inside basic sports**: what Sofa to Nightmare means for a run or a climb, beyond
+  the XP (hangs on the XP ticket).
+- **Health Connect follow-ups**: depends on the import research (permissions screen, what to do
+  with imported workouts that PUMPLEX did not start).
+- **Store and identity**: the Play listing, the app's tagline and the reels speak only of the gym;
+  what changes for a multi-sport app.
+- **Shared workout safety and cost**: invite-code abuse, data retention, server cost limits;
+  graduates after the backend choice.
+
+## Out of scope
+
+- Players who use the app now: there are none, so no migration (owner, 13 Dec 2026).
+- More than one active sport, or promoting a guest sport (D244): later.
+- Climbing classes per kind of climber (D245): later, when climbing becomes a full sport.
+- Audio coach lines (D249): later.
+- Shared workouts with 4 players, and iOS (D250): later; the design only must not block them.
+- Team sports and swimming (D242): later.
+- GPS tracking of our own (D246).
