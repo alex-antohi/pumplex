@@ -30,7 +30,7 @@ Decisions: D384 (EDIT part), D386, D387, D423, D433.
   It goes when its last set is taken back.
 - REMOVE on a plan day asks REMOVE FROM THE PLAN? and counts the sets that stay. SWAP there asks nothing.
 - EDIT: MOVE EARLIER / LATER count in the plan's exercises only. CHALK has no REMOVE; a full day (12) shows
-  THE DAY IS FULL. The PLAN sheet lost its exercise arrows (its trash and day arrows go with the sheet in T5).
+  THE DAY IS FULL. The PLAN sheet lost its exercise arrows and trash (REMOVE is only in EDIT); the sheet goes in T5.
 - H7 is gone (`showQuestDoneSheet`, `keepTodayInQuest`, `todayDiffersFromQuest`). `quest_done.dart` keeps
   `askFinish` and `QuestShake`. `saveTodayAsDay` stays for T5 (SAVE AS PLAN DAY); until T5 a one-off cannot be
   saved as a plan day.
