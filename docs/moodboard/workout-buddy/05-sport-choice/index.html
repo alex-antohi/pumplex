@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket 05: sport choice</title>
+<style>
+@font-face { font-family: 'Anton'; src: url('../../../../assets/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; src: url('../../../../assets/fonts/SpaceMono-Bold.ttf'); }
+:root { --night:#13051f; --panel:#1f0c38; --white:#f6eeff; --pink:#ff5fb0; --lime:#c6ff3d; --sky:#3fd2ff; --orange:#ffa033; --violet:#a77bff; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #2b2440; color: var(--white); font: 700 13px 'Space Mono', monospace; padding: 18px; }
+h1, h2, h3 { font-family: 'Anton'; font-weight: 400; letter-spacing: 1px; }
+h2 { margin: 30px 0 4px; font-size: 22px; }
+h3 { font-size: 16px; margin-bottom: 8px; }
+.note { opacity: .8; max-width: 800px; margin-bottom: 12px; line-height: 1.4; }
+.row { display: flex; gap: 30px; flex-wrap: wrap; align-items: flex-start; }
+.rec { color: var(--lime); }
+.ph { width: 360px; height: 790px; position: relative; overflow: hidden; background: var(--night); box-shadow: 0 0 0 6px #0c0816; font-family: 'Anton'; letter-spacing: 1.2px; }
+.ph div, .ph span { position: absolute; white-space: nowrap; }
+.dots { background-image: radial-gradient(#4a1f45 2.5px, transparent 3px); background-size: 24px 24px; }
+.img { inset: 0; background-size: 360px 790px; }
+.box { border: 4px solid var(--white); background: var(--panel); box-shadow: 8px 8px 0 var(--pink); }
+.btn { border: 4px solid var(--white); box-shadow: 6px 6px 0 var(--white); color: var(--panel); text-align: center; }
+.tg { width: 62px; height: 46px; border: 4px solid var(--white); box-shadow: 4px 4px 0 var(--white); font-size: 19px; text-align: center; line-height: 38px; }
+.on { background: var(--lime); color: var(--panel); }
+.tab { top: 224px; height: 32px; border: 3px solid var(--white); background: var(--night); text-align: center; font-size: 17px; line-height: 27px; }
+.dot { width: 12px; height: 12px; border: 3px solid var(--white); background: var(--panel); }
+.tab.on { background: var(--lime); color: var(--panel); }
+.dot.on { background: var(--lime); width: 26px; }
+.name { font-size: 40px; text-shadow: 3px 3px 0 var(--lime); line-height: 1; }
+.line { font-size: 22px; color: var(--lime); }
+.tag { background: var(--orange); color: var(--panel); padding: 2px 10px; transform: rotate(-3deg); font-size: 13px; }
+.buddy { width: 162px; height: 206px; background-size: 360px 790px; background-position: -98px -148px; }
+.hdr { left: 0; top: 0; width: 360px; height: 108px; background: var(--panel); border-bottom: 3px solid var(--white); }
+.logo { left: 15px; top: 32px; font-size: 40px; color: var(--pink); text-shadow: 3px 3px 0 var(--white); }
+.step { left: 15px; top: 86px; font: 700 13px 'Space Mono'; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<h1>Ticket 05: sport choice in setup, hub and profile</h1>
+<p class="note"><b class="rec">Decided (13 Dec 2026): A in every row</b> (D254-D262, docs/decisions.md). Left was the recommendation in each row. Parts of the current app are real screenshots; new parts are drawn. Every control already exists in the app. Sport art does not exist yet (ticket 12), so the buddy stands on the pedestal.</p>
+
+<h2>Q1. First setup, step 1: main sport</h2>
+<p class="note">A: the class carousel (<b>SwipeCarousel</b>, <b>CarouselDots</b>, the class card). B: six buttons (<b>BrutalButton</b>), one tap, all sports in view. EN / RO / sound stay on the first screen.</p>
+<div class="row" id="q1"></div>
+
+<h2>Q2. A basic sport (run, walk, cycle, cardio, climb) has no class step. Where is the difficulty?</h2>
+<p class="note">A: the existing <b>DifficultyCard</b> on top of the area step, as on the class step. B: on the READY? screen (today it is read-only, D158).</p>
+<div class="row" id="q2"></div>
+
+<h2>Q3. Hub: start a guest sport</h2>
+<p class="note">A: one more card at the end of the HOME cards (<b>_QuestCard</b>). B: a button in the dialogue bar. Both open the same sheet (<b>showBrutalSheet</b>). Lifting stays one tap: START WORKOUT on the first card.</p>
+<div class="row" id="q3"></div>
+
+<h2>Q4. Profile: change the main sport</h2>
+<p class="note">A: a fourth tab, SPORT, in <b>EditorTabs</b>, with the same carousel as setup. B: a sport row on top of the CLASS tab.</p>
+<div class="row" id="q4"></div>
+
+<script>
+const SPORTS = ['LIFTING','RUNNING','WALKING','CYCLING','HOME CARDIO','CLIMBING'];
+const at = (x,y,w,h) => `left:${x}px;top:${y}px;${w?`width:${w}px`:""}${h?`;height:${h}px`:''}`;
+const el = (cls, x, y, w, h, html='', style='') => `<div class="${cls}" style="${at(x,y,w,h)};${style}">${html}</div>`;
+const img = f => `<div class="img" style="background-image:url(${f})"></div>`;
+const hdr = step => `<div class="hdr"><div class="logo">PUMPLEX</div><div class="step">${step}</div></div>`;
+const dots = (n, on, y) => Array.from({length:n}, (_,i) => el('dot'+(i===on?' on':''), 180 - n*12 + i*24, y)).join('');
+const buddy = (x,y) => `<div class="buddy" style="left:${x}px;top:${y}px;background-image:url(now_create.png)"></div>`;
+const toggles = el('tg on',270,135,62,46,'EN') + el('tg',270,191,62,46,'RO') + el('tg on',270,247,62,46,'♪');
+const next = label => el('btn',18,728,318,46,label,'background:var(--pink);font-size:26px;line-height:38px');
+const sportCard = (x,y,w,h,name,line) => el('box',x,y,w,h,'','box-shadow:8px 8px 0 var(--lime)')
+  + el('name',x+22,y+h-86,0,0,name) + el('line',x+22,y+h-40,0,0,line);
+const diff = y => `<div style="left:0;top:${y}px;width:360px;height:132px;background:url(now_profile.png) 0 -270px / 360px 790px"></div>`;
+const phone = (title, inner, rec) => `<section><h3 class="${rec?'rec':''}">${title}</h3><div class="ph dots">${inner}</div></section>`;
+
+document.getElementById('q1').innerHTML =
+  phone('A. Carousel (recommended)',
+    hdr('MAIN SPORT · STEP 1 OF 4') + sportCard(20,122,320,560,'RUNNING','TIME · DISTANCE')
+    + buddy(99,235) + toggles + dots(6,1,698) + next('NEXT: CHARACTER'), true)
+  + phone('B. Six buttons',
+    hdr('MAIN SPORT · STEP 1 OF 4')
+    + SPORTS.map((s,i) => el('btn', 22+(i%2)*164, 330+Math.floor(i/2)*110, 148, 86, s,
+        `background:${i===1?'var(--lime)':'var(--panel)'};color:${i===1?'var(--panel)':'var(--white)'};font-size:21px;line-height:78px`)).join('')
+    + el('tg on',22,140,62,46,'EN') + el('tg',98,140,62,46,'RO') + el('tg on',274,140,62,46,'♪')
+    + next('NEXT: CHARACTER'));
+
+document.getElementById('q2').innerHTML =
+  phone('A. On the area step (recommended)',
+    hdr('STARTING AREA · STEP 3 OF 4') + diff(126)
+    + el('box',20,276,320,400) + el('name',42,590,0,0,'RIPTIDE') + buddy(99,340) + dots(5,0,698)
+    + el('btn',18,728,100,46,'BACK','background:var(--sky);font-size:22px;line-height:38px')
+    + el('btn',136,728,200,46,'NEXT: READY?','background:var(--pink);font-size:22px;line-height:38px'), true)
+  + phone('B. On READY? (changes D158)',
+    hdr('READY? · STEP 4 OF 4')
+    + el('box',20,130,320,250) + el('tag',34,120,0,0,'STEP 4 OF 4 · READY?') + buddy(99,150)
+    + ['SPORT|RUNNING','AREA|RIPTIDE'].map((r,i) => { const [a,b]=r.split('|');
+        return el('',20,400+i*56,320,46,'<span style="left:14px;top:9px;font-size:18px">'+a+'</span><span style="right:14px;top:9px;font-size:18px;color:var(--lime)">'+b+'</span>','border:3px solid var(--white);background:var(--panel)'); }).join('')
+    + diff(520)
+    + el('btn',18,728,100,46,'BACK','background:var(--sky);font-size:22px;line-height:38px')
+    + el('btn',136,728,200,46,"LET'S GO!!!",'background:var(--lime);font-size:22px;line-height:38px'));
+
+const bar = () => el('',0,675,360,115,'','background:url(now_home.png) 0 -675px / 360px 790px');
+document.getElementById('q3').innerHTML =
+  phone('A. Last HOME card (recommended)',
+    img('now_home.png')
+    + el('',0,420,360,252,'','background:var(--night)')
+    + el('tag',16,438,0,0,'GUEST') + el('name',16,472,0,0,'OTHER SPORT','text-shadow:3px 3px 0 var(--orange);font-size:34px')
+    + el('btn',16,558,326,46,'PICK A SPORT','background:var(--lime);font-size:22px;line-height:38px')
+    + dots(3,2,648), true)
+  + phone('B. Button in the dialogue bar',
+    img('now_home.png')
+    + el('',10,682,340,100,'','background:#4a2f20')
+    + el('btn',18,704,318,52,'OTHER SPORT','background:var(--panel);color:var(--white);font-size:23px;line-height:44px'))
+  + phone('After the tap (A and B)',
+    img('now_home.png') + el('',0,0,360,790,'','background:rgba(10,0,20,.65)')
+    + el('box',0,330,360,470,'','box-shadow:none') + el('name',18,346,0,0,'SPORT','font-size:28px')
+    + SPORTS.map((s,i) => el('btn',18,394+i*62,318,48,
+        `<span style="left:14px;top:5px">${s}</span>${i===0?'<span class="tag" style="right:14px;top:9px">MAIN</span>':''}`,
+        'background:var(--panel);color:var(--white);font-size:21px;line-height:30px;text-align:left')).join(''));
+
+document.getElementById('q3').insertAdjacentHTML('beforeend',
+  phone('After the pick / basic sport HOME card',
+    img('now_home.png') + el('',0,420,360,252,'','background:var(--night)')
+    + el('tag',16,438,0,0,'LAST TIME') + el('name',16,472,0,0,'RUNNING','text-shadow:3px 3px 0 var(--orange);font-size:34px')
+    + el('',16,520,0,0,'25 MIN · 4.0 KM','font:700 13px Space Mono')
+    + el('btn',16,558,326,46,'START WORKOUT','background:var(--lime);font-size:22px;line-height:38px')
+    + dots(4,2,648), true));
+
+const top4 = () => el('',0,108,360,110,'','background:url(now_profile.png) 0 -108px / 360px 790px');
+const tabs = (names, on) => names.map((n,i) => { const w=(320-(names.length-1)*8)/names.length;
+  return el('tab'+(i===on?' on':''), 18+i*(w+8), 224, w, 32, n); }).join('');
+const lvl = `<div class="img" style="height:222px;background-image:url(now_profile.png)"></div>`;
+document.getElementById('q4').innerHTML =
+  phone('A. SPORT tab (recommended)',
+    lvl + tabs(['SPORT','BODY','CLASS','AREA'],0)
+    + sportCard(20,274,320,466,'LIFTING','SETS') + buddy(99,360) + dots(6,0,760), true)
+  + phone('B. Sport row on the CLASS tab',
+    lvl + tabs(['BODY','CLASS','AREA'],1)
+    + el('btn',18,272,318,48,'<span style="left:14px;top:5px">SPORT</span><span style="right:14px;top:5px;color:var(--lime)">LIFTING ›</span>','background:var(--panel);color:var(--white);font-size:21px;line-height:30px')
+    + diff(338) + el('box',20,486,320,256,'','box-shadow:8px 8px 0 var(--lime)')
+    + el('name',42,650,0,0,'PLATE PALADIN') + el('line',42,698,0,0,'LOTS OF FREE WEIGHTS') + dots(4,2,762));
+</script>
+</body>
+</html>
