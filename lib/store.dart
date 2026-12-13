@@ -772,11 +772,15 @@ class LogStore extends ChangeNotifier {
   /// still there after leaving the workout or the app (D75). UI state only:
   /// not in the backup.
   static const pickedCardKey = 'workout_card_v1';
+  /// Counts [setPickedCard]: did CHALK pick a card while it was open?
+  int cardPicks = 0;
+
   String? get pickedCard {
     final id = _prefs.getString(pickedCardKey);
     return id == null ? null : exerciseCatalog.resolveId(id); // an old id of a merged exercise (D90)
   }
   void setPickedCard(String key) {
+    cardPicks++;
     if (key != _preview) _preview = null; // leaving the preview drops it (D82)
     if (_prefs.getString(pickedCardKey) != key) _prefs.setString(pickedCardKey, key);
   }
@@ -1277,6 +1281,18 @@ class LogStore extends ChangeNotifier {
   /// A card of the workout that its plan day no longer has (D423).
   bool isOffPlan(String id) => _cardDay != null && inToday(id) && !_editable.contains(id);
 
+  /// The plan exercise that comes after the off-plan card [id] (D436): the
+  /// one after those that were before it. [Session.moves] keeps the order the
+  /// workout started with. Null: none comes after it.
+  String? nextAfterOffPlan(String id) {
+    if (!isOffPlan(id)) return null;
+    final at = _shown.moves.indexOf(id);
+    if (at < 0) return null;
+    final before = _shown.moves.take(at).toSet();
+    final next = _editable.lastIndexWhere(before.contains) + 1;
+    return next < _editable.length ? _editable[next] : null;
+  }
+
   /// The cards EDIT can change (MOVE EARLIER / LATER count in these).
   List<String> get editableIds => _editable;
 
@@ -1553,18 +1569,11 @@ class LogStore extends ChangeNotifier {
   String? get previewId =>
       _preview != null && !inToday(_preview!) && exerciseCatalog.byId.containsKey(_preview) ? _preview : null;
 
-  /// BACK TO TODAY on the CHALK sheet (D81): the words are wiped and the
-  /// carousel goes to the first Today card, or to the start of the list
-  /// when Today is empty (no card picked).
+  /// DONE on the CHALK sheet: the words are wiped. The picked card stays,
+  /// so the exercise just added is the one in front.
   void backToToday() {
     _chalk.clear();
     _preview = null;
-    final first = todayIds.firstOrNull;
-    if (first != null) {
-      setPickedCard(first);
-    } else {
-      _prefs.remove(pickedCardKey);
-    }
     notifyListeners();
   }
 

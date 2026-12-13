@@ -247,7 +247,7 @@ void main() {
     store.selectExercise(other);
     expect(store.previewId, other);
     expect(store.carousel.last.id, other);
-    // BACK TO TODAY drops a preview.
+    // DONE on CHALK drops a preview.
     store.backToToday();
     expect(store.previewId, isNull);
   });

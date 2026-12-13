@@ -333,9 +333,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     setState(() => _tell(e, step % (tips + 1) == tips ? BuddyEvent.history : BuddyEvent.tip));
   }
 
-  /// NEXT (D230): the next card, and the buddy names it.
+  /// NEXT (D230): the next card, and the buddy names it. From a NOT IN THE
+  /// PLAN card: the next plan exercise (D436).
   void _next() {
-    jump(index + 1);
+    final off = _current?.id;
+    final plan = off == null ? null : _store.nextAfterOffPlan(off);
+    final at = _items.indexWhere((o) => _keyOf(o) == plan);
+    jump(plan != null && at >= 0 ? at : index + 1);
     _tell(_current, BuddyEvent.next);
   }
 
@@ -363,12 +367,13 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// Opens CHALK. A swap that waits (SWAP EXERCISE) ends when CHALK closes
   /// with no pick: the "+" clears it by using it.
   Future<void> _openChalk(BuildContext context) async {
+    final picks = _store.cardPicks;
     await showChalkSheet(context, _store);
     _store.clearSwap();
-    // CHALK picked a card (or BACK TO TODAY): show it, even when it is the
-    // card picked before, so the store sees no change.
+    // CHALK picked a card: show it, even when it is the card picked before,
+    // so the store sees no change. With no pick, the card in front stays.
     final pick = _store.pickedCard;
-    if (!mounted) return;
+    if (!mounted || _store.cardPicks == picks) return;
     if (_currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
