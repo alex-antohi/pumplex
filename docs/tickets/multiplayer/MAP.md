@@ -36,6 +36,7 @@ players in different places who work out at the same time and see each other's b
 - [Backend options for a shared workout](03-multiplayer-backend-options.md): Firebase Realtime Database + anonymous auth + our own App Links recommended, Supabase second; Dynamic Links closes Jan 2027.
 - [Shared workout flow](10-shared-workout-flow.md): the partner's buddy and scene replace yours; email accounts, friends by username, push invite; five reactions; +25 XP (D284–D291).
 - [Backend and identity](11-backend-and-identity-choice.md): Firebase free plan plus our own Cloudflare Worker; Google sign-in only; accounts 16+; solo play sends nothing; push test first in the build (D334–D343).
+- [Accounts, friends and invites](10a-accounts-friends-and-invites.md): birth year, rules, Google sign-in, username; FRIENDS sheet holds requests and ACCOUNT; tag in the world with no partner; silent partner 60 minutes; ban lasts 12 months (D353–D362).
 
 ## Not yet specified
 
