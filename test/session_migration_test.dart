@@ -205,9 +205,9 @@ void main() {
     final (store, prefs) = await load(data, upgradeDay);
     final days = jsonDecode(data['sessions_v3']! as String) as Map<String, dynamic>;
     expect(store.started, isTrue);
-    // The finished moves with sets first, then today's list; the curl had
-    // sets and was not ended, so it is in today's list too.
-    expect(store.todayIds, [_squat, _bench, _curl]);
+    // All the sets are in the one session. The cards are the plan day, then
+    // the exercise with sets that the day does not have (D423).
+    expect(store.todayIds, [_bench, _curl, _squat]);
     expect(store.openSession!.totalSets, 11);
     expect(store.totalXp, _oldTotal(prefs, days));
   });

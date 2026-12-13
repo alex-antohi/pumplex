@@ -136,7 +136,7 @@ class ExerciseEditSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final ids = store.todayIds, i = ids.indexOf(entry.id);
+    final ids = store.editableIds, i = ids.indexOf(entry.id);
     final full = exerciseCatalog.byKey[entry.card.key] ?? entry.card;
     Widget action(String key, String label, VoidCallback? onTap, {Color? color}) => BrutalButton(
           key: ValueKey(key),

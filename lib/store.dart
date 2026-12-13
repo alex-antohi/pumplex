@@ -926,7 +926,16 @@ class LogStore extends ChangeNotifier {
   /// every day go too (so does their XP: XP is worked out from the sets).
   void meltForged(String id) {
     if (forgedById(id) == null) return;
-    removeFromToday(id); // the open session's sets of it go too
+    _dropFromCard(id); // the open session's sets of it go too
+    // It leaves every plan day, so no day gets a stand-in for it.
+    final p = _plan;
+    if (p != null && p.days.any((d) => d.exercises?.contains(id) ?? false)) {
+      _plan = Plan([
+        for (final d in p.days)
+          d.exercises == null ? d : d.copyWith(exercises: [for (final x in d.exercises!) if (x != id) x]),
+      ]);
+      _savePlan();
+    }
     if (_pickedMoves.remove(id)) _savePicked();
     if (_favorites.remove(id)) _prefs.setString(_favoritesKey, jsonEncode(_favorites.toList()));
     if (allSets(id) > 0) {
@@ -984,7 +993,11 @@ class LogStore extends ChangeNotifier {
   /// True when one went.
   bool _pruneMade() {
     if (_made.isEmpty) return false;
-    final live = {...?_card?.moves, ...pickedMoves};
+    final live = {
+      ...?_card?.moves,
+      ...pickedMoves,
+      for (final d in _plan?.days ?? const <PlanDay>[]) ...?d.exercises,
+    };
     final before = _made.length;
     _made.removeWhere((m) => !live.contains(m.id) && allSets(m.id) == 0);
     if (_made.length == before) return false;
@@ -1165,13 +1178,44 @@ class LogStore extends ChangeNotifier {
     );
   }
 
-  /// The cards of the workout, in order (D79, D82): the open card's moves.
-  /// Two variations of one move can both be there; each one is its own card.
-  /// Only exercises the list has.
-  List<String> get todayIds => [
-        for (final id in _shown.moves)
-          if (exerciseCatalog.byId.containsKey(id)) id,
-      ];
+  /// The plan day the card was built from; null: a one-off or LAST TIME
+  /// card, or the day is gone.
+  PlanDay? get _cardDay => switch (_shown.from?.planDayId) { final id? => _plan?.dayById(id), _ => null };
+
+  /// The cards an edit changes: the exercises of the card's plan day (D387),
+  /// else the card's own moves. A new list each time.
+  List<String> get _editable => switch (_cardDay) {
+        final d? => questTemplate(d),
+        null => [
+            for (final id in _shown.moves)
+              if (exerciseCatalog.byId.containsKey(id)) id,
+          ],
+      };
+
+  /// The cards of the workout, in order (D79, D423): [_editable], then every
+  /// exercise with sets that is no longer in it. Two variations of one move
+  /// can both be there; each one is its own card. Only exercises the list has.
+  List<String> get todayIds {
+    final ids = _editable;
+    return [
+      ...ids,
+      for (final e in _shown.exercises)
+        if (e.sets > 0 && !ids.contains(e.exerciseId) && exerciseCatalog.byId.containsKey(e.exerciseId)) e.exerciseId,
+    ];
+  }
+
+  /// A card of the workout that its plan day no longer has (D423).
+  bool isOffPlan(String id) => _cardDay != null && inToday(id) && !_editable.contains(id);
+
+  /// The cards EDIT can change (MOVE EARLIER / LATER count in these).
+  List<String> get editableIds => _editable;
+
+  /// A plan day's card takes no more exercises ([maxDayMoves]).
+  bool get dayFull => _cardDay != null && _editable.length >= maxDayMoves;
+
+  /// Whether CHALK shows [id] as added: an exercise taken out of the plan
+  /// can be added again.
+  bool isAdded(String id) => _editable.contains(id);
 
   /// The moves of the one-off card before its first set (D152, D429), in
   /// order: they stay after an app close.
@@ -1259,46 +1303,78 @@ class LogStore extends ChangeNotifier {
   /// Whether exercise (variation) [id] is a card of the workout.
   bool inToday(String id) => todayIds.contains(id);
 
-  /// Puts exercises [ids] at the end of the cards (each one once). No
-  /// notify: the callers do it.
+  /// Puts exercises [ids] at the end of the cards (each one once; a plan day
+  /// takes at most [maxDayMoves]). No notify: the callers do it.
   void _addToToday(Iterable<String> ids) {
-    final list = todayIds;
+    final list = _editable;
     final add = {for (final id in ids) if (exerciseCatalog.byId.containsKey(id) && !list.contains(id)) id};
-    if (add.isNotEmpty) _saveToday([...list, ...add]);
+    final next = [...list, ...add];
+    if (add.isNotEmpty) _saveToday(_cardDay == null ? next : next.take(max(maxDayMoves, list.length)).toList());
     if (ids.contains(_preview)) _preview = null;
   }
 
-  /// The open card's moves become [ids].
-  void _saveToday(List<String> ids) => _put(_shown.copyWith(moves: ids));
+  /// The cards that can change become [ids]: the one write of a card edit.
+  /// A plan day's card writes its plan day only (D387, D423).
+  void _saveToday(List<String> ids) {
+    final day = _cardDay;
+    if (day == null) {
+      _put(_shown.copyWith(moves: ids));
+      return;
+    }
+    _plan = _plan!.withDay(day.copyWith(exercises: ids));
+    _savePlan();
+  }
 
-  /// The delete button on a workout card (D82): exercise [id] leaves the
-  /// cards, and its sets in this session go too (so does their XP: XP is
-  /// worked out from the sets). Other variations of the same move keep
-  /// theirs. The carousel goes to the card in its place, else the one
-  /// before. When the last card of a workout goes, the session ends like
-  /// DISCARD with no confirm (D151).
+  /// REMOVE in the EDIT sheet (D384): exercise [id] leaves the cards. On a
+  /// plan day's card it leaves the plan day, and its sets stay (D387). On a
+  /// one-off card its sets go too (so does their XP: XP is worked out from
+  /// the sets). Other variations of the same move keep theirs. The carousel
+  /// goes to the card in its place, else the one before.
   void removeFromToday(String id) {
+    if (_cardDay == null) {
+      _dropFromCard(id);
+      return;
+    }
+    final list = _editable;
+    final before = todayIds;
+    if (!list.remove(id)) return;
+    if (_preview == id) _preview = null;
+    _saveToday(list);
+    _pickNeighbour(id, before);
+    _pruneMade();
+    notifyListeners();
+  }
+
+  /// The card picked [id] is gone from the cards [before]: the one in its
+  /// place is picked.
+  void _pickNeighbour(String id, List<String> before) {
+    final rest = todayIds;
+    if (pickedCard != id || rest.contains(id)) return;
+    if (rest.isEmpty) {
+      _prefs.remove(pickedCardKey);
+    } else {
+      setPickedCard(rest[min(max(before.indexOf(id), 0), rest.length - 1)]);
+    }
+  }
+
+  /// Exercise [id] leaves the open card with its sets (a one-off's REMOVE, or
+  /// MELT). When the last card of a workout goes, the session ends like
+  /// DISCARD with no confirm (D151).
+  void _dropFromCard(String id) {
     final list = todayIds;
-    final i = list.indexOf(id);
-    if (i < 0) return;
-    final rest = [...list]..removeAt(i);
+    if (!list.contains(id)) return;
+    final rest = [...list]..remove(id);
     if (_preview == id) _preview = null;
     if (rest.isEmpty && started) {
       cancelWorkout(); // notifies
       return;
     }
     _put(_shown.copyWith(
-      moves: rest,
+      moves: [for (final x in _shown.moves) if (x != id) x],
       exercises: [for (final e in _shown.exercises) if (e.exerciseId != id) e],
       setOrder: [for (final x in _shown.setOrder) if (x != id) x],
     ));
-    if (pickedCard == id) {
-      if (rest.isEmpty) {
-        _prefs.remove(pickedCardKey);
-      } else {
-        setPickedCard(rest[min(i, rest.length - 1)]);
-      }
-    }
+    _pickNeighbour(id, list);
     _pruneMade();
     notifyListeners();
   }
@@ -1308,7 +1384,7 @@ class LogStore extends ChangeNotifier {
   void addToToday(String id) {
     final target = _swapTarget;
     _swapTarget = null;
-    if (target != null && target != id && todayIds.contains(target) && exerciseCatalog.byId.containsKey(id)) {
+    if (target != null && target != id && _editable.contains(target) && exerciseCatalog.byId.containsKey(id)) {
       _swapIn(target, id);
     } else {
       _addToToday([id]);
@@ -1329,23 +1405,24 @@ class LogStore extends ChangeNotifier {
   /// CHALK closed with no pick: no swap waits.
   void clearSwap() => _swapTarget = null;
 
-  /// [id] takes the place of [target] in the cards; the sets of [target] in
-  /// this session go.
+  /// [id] takes the place of [target] in the cards. On a plan day's card the
+  /// sets of [target] stay (D387); on a one-off card they go.
   void _swapIn(String target, String id) {
-    final list = todayIds..remove(id);
+    final list = _editable..remove(id);
     final i = list.indexOf(target);
     list[i] = id;
+    final plan = _cardDay != null;
     _saveToday(list);
     if (_preview == id || _preview == target) _preview = null;
-    if (setsToday(target) > 0) {
+    if (!plan && setsToday(target) > 0) {
       _edit((l) => l..removeWhere((e) => e.exerciseId == target), order: [for (final x in _shown.setOrder) if (x != target) x]);
     }
   }
 
   /// MOVE EARLIER / MOVE LATER: exercise [id] moves [delta] places in the
-  /// workout's cards. The carousel stays on it.
+  /// cards. The carousel stays on it.
   void moveInToday(String id, int delta) {
-    final list = todayIds;
+    final list = _editable;
     final i = list.indexOf(id);
     if (i < 0) return;
     final j = (i + delta).clamp(0, list.length - 1);
@@ -1359,24 +1436,25 @@ class LogStore extends ChangeNotifier {
   }
 
   /// A modifier chip on the card of exercise [from] picked exercise [to]
-  /// (D55). On a Today card the chip changes that card's variation: [to]
-  /// takes the place of [from] in Today. When [to] is in Today already, the
-  /// carousel goes there (no duplicates). When [from] has sets today, it
-  /// stays (its sets are done) and [to] comes right after it. On the CHALK
-  /// preview, the preview becomes [to].
+  /// (D55). On a card the chip changes that card's variation: [to] takes the
+  /// place of [from], in the plan day too (D387). When [to] is a card
+  /// already, the carousel goes there (no duplicates). When [from] has sets,
+  /// its card stays: on a plan day as NOT IN THE PLAN (D423), on a one-off
+  /// with [to] right after it. A plan day that has [to] already keeps both. On the CHALK preview, the preview becomes [to].
   void changeVariant(String from, String to) {
     _remember(to);
     if (from != to) {
-      final list = todayIds;
+      final list = _editable;
       final i = list.indexOf(from);
+      final keeps = _cardDay == null && setsToday(from) > 0;
       if (i >= 0 && !list.contains(to)) {
-        if (setsToday(from) > 0) {
+        if (keeps) {
           list.insert(i + 1, to);
         } else {
           list[i] = to;
         }
         _saveToday(list);
-      } else if (i >= 0 && setsToday(from) == 0) {
+      } else if (i >= 0 && _cardDay == null && !keeps) {
         _saveToday(list..removeAt(i));
       }
       final preview = _preview == from;
@@ -1503,6 +1581,9 @@ class LogStore extends ChangeNotifier {
       }
       p = Plan(days);
     }
+    // The open workout's plan day goes: its card keeps its own list (D423).
+    final dayId = _open?.from?.planDayId;
+    if (dayId != null && _cardDay != null && p?.dayById(dayId) == null) _put(_card!.copyWith(moves: todayIds));
     _plan = p == null || p.days.isEmpty ? null : p;
     _savePlan();
     _dropDraft();
@@ -1606,21 +1687,6 @@ class LogStore extends ChangeNotifier {
     return (id: s.id, date: s.date, label: q != null ? planDayLabel(q, _plan) : planKindLabel(kind), kind: kind, moves: moves);
   }
 
-  /// The workout's cards are not the template of its plan day (KEEP / SAVE AS DAY).
-  bool get todayDiffersFromQuest {
-    final q = questToday;
-    return q != null && !listEquals(todayIds, questTemplate(q));
-  }
-
-  /// KEEP: the open session's plan day gets the workout's cards as its template.
-  void keepTodayInQuest() {
-    final q = questToday;
-    if (q == null || todayIds.isEmpty) return;
-    _plan = _plan!.withDay(q.copyWith(exercises: todayIds));
-    _savePlan();
-    notifyListeners();
-  }
-
   /// SAVE AS DAY: a new plan day of [kind] with the workout's cards (a plan
   /// is made when there is none); the open session is now started from it.
   /// Null when the plan has [maxPlanDays] days already.
@@ -1711,9 +1777,11 @@ class LogStore extends ChangeNotifier {
 
   /// LOG SET: one more working set of exercise [id] on the open card; the
   /// first one starts the workout (D374). The exercise becomes a card
-  /// (D79, D82).
+  /// (D79, D82). It never writes the plan: on a plan day's card, an exercise
+  /// the day does not have is a NOT IN THE PLAN card (D423).
   void addSet(String id) {
-    _addToToday([id]);
+    if (_cardDay == null) _addToToday([id]);
+    if (id == _preview) _preview = null;
     _addSet(id);
   }
 
@@ -1748,6 +1816,7 @@ class LogStore extends ChangeNotifier {
         _next.remove(id);
       }
     }
+    final before = todayIds;
     // The set's own place in the order of the sets: the k-th of this move.
     var seen = 0;
     final order = [
@@ -1759,6 +1828,8 @@ class LogStore extends ChangeNotifier {
       final e = l[i];
       return l..[i] = e.copyWith(sets: n - 1, log: [for (var j = 0; j < e.log.length && j < n; j++) if (j != k) e.log[j]]);
     }, mark: false, order: order); // a set taken back is no new set (D377)
+    // A NOT IN THE PLAN card goes with its last set.
+    _pickNeighbour(id, before);
   }
 
   /// The exercise of the newest set of the open session (of any move), or

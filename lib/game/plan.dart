@@ -56,6 +56,9 @@ const daySizes = [3, 3, 4, 5, 6, 8];
 
 int daySize(int difficulty) => daySizes[difficulty.clamp(0, daySizes.length - 1)];
 
+/// A plan day has at most this many exercises.
+const maxDayMoves = 12;
+
 /// A plan has at most this many days.
 const maxPlanDays = 7;
 
