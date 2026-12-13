@@ -47,3 +47,11 @@ _Avoid_: Free workout, custom workout, empty workout
 **Forge**:
 To make the lifter's own exercise, on a page inside CHALK. A forged exercise can be edited or melted.
 _Avoid_: Create, custom exercise
+
+**Profile**:
+The lifter's page, opened from the level bar, with the tabs BODY, CLASS, AREA and SESSIONS.
+_Avoid_: Lifter profile, character screen, settings
+
+**Past sessions**:
+The saved **Sessions**, newest first and read only, on the SESSIONS tab of the **Profile**.
+_Avoid_: History, log book

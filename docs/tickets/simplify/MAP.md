@@ -18,7 +18,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 ## Notes
 
 - This map lives on `wayfinder/simplify` (worktree `.claude/worktrees/simplify`). Edit only this folder on this branch.
-  Decisions go in `docs/decisions.md`; D374–D393 are used, D394 is the next free number (13 Dec 2026).
+  Decisions go in `docs/decisions.md`; D374–D399 are used, D400 is the next free number (13 Dec 2026).
 - Charting answers (owner, 13 Dec 2026):
   - Pain, in order: too many sheets for one job (EDIT PLAN, CHALK, FORGE, EDIT sheet); two home states (HOME and
     ACTIVE WORKOUT, START / FINISH / CANCEL); 4 setup steps before the first set; PROFILE's special mechanics;
@@ -55,6 +55,7 @@ player (fewer screens, sheets, taps, words and rules) that keeps every capabilit
 - [Baseline numbers and capability list](01-baseline-numbers.md): 17 screens and sheets; first set in 9 taps (new), 2 (returning), 5 (no plan, no history); 4 setup steps; 63 rules, 556 words. Lists in [baseline.md](baseline.md).
 - [One home](02-one-home.md): HOME and the workout are one state; the first LOG SET starts the session, no START WORKOUT; day ladder kept; one exit FINISH (SAVE / DISCARD / KEEP GOING); auto-save after 4 h; no results state; returning player 1 tap to a set. D374–D383.
 - [One exercise editor](03-one-exercise-editor.md): CHALK adds and makes (FORGE inside), EDIT changes one exercise, a DAY sheet for the day; the day ladder is the plan, card edits change the plan day at once; YOUR PLAN, FORGE and H7 go; + NEW WORKOUT row on the ladder; BUILD A PLAN only with no plan. 6 exercise sheets → 3. D384–D393.
+- [Profile shape](05-profile-shape.md): level bar is the only door; no workout tile, BACK on top; tabs BODY | CLASS | AREA | SESSIONS, no flick; past sessions are a tab; SAVE / LOAD BACKUP and DELETE CHARACTER under the list. Profile screens 3 → 2. D394–D399.
 
 ## Not yet specified
 
