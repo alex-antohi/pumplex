@@ -4,8 +4,8 @@
 // day has a kind: an ordered list of movement patterns ([dayPatterns]).
 // [buildDay] fills a day from the exercise list: for each pattern, the
 // most common move (lowest rank) that fits the gear, one variant per move.
-// The store (lib/store.dart) keeps the plan (`plan_v1`) and which plan
-// day was the quest of each date (`quest_days_v1`). Pure code: no store,
+// The store (lib/store.dart) keeps the plan (`plan_v1`) and the day each
+// workout started from. Pure code: no store,
 // no UI.
 
 import 'exercises.dart';
@@ -349,7 +349,7 @@ String dayKindOf(List<CatalogExercise> moves) {
 class PlanDay {
   const PlanDay({required this.id, this.kind, this.name, this.exercises});
 
-  /// Unique in the plan (`d1`, `d2` ...). quest_days_v1 points to it.
+  /// Unique in the plan (`d1`, `d2` ...). A workout's `from` points to it.
   final String id;
 
   /// One of [dayKinds], or null: no kind (a label only).
@@ -359,7 +359,7 @@ class PlanDay {
   final String? name;
 
   /// The day's exercise ids (its template), in order. Null or empty: an
-  /// empty day (an old saved day with null is filled once on load).
+  /// empty day.
   final List<String>? exercises;
 
   PlanDay copyWith({String? kind, String? name, List<String>? exercises, bool clearExercises = false, bool clearKind = false}) => PlanDay(
@@ -373,8 +373,7 @@ class PlanDay {
         'id': id,
         if (kind != null) 'kind': kind,
         if (name != null) 'name': name,
-        // Always written ([] for an empty day): a missing list is an old
-        // saved day, filled once on load (LogStore).
+        // Always written ([] for an empty day).
         'exercises': exercises ?? const <String>[],
       };
 

@@ -19,6 +19,3 @@ Future<bool> saveTextFile({
 
 /// Lets the user pick a file and returns its text. Null if they backed out.
 Future<String?> openTextFile() => _files.invokeMethod<String>('openText');
-
-/// Unicode byte-order mark (U+FEFF).
-final bom = String.fromCharCode(0xFEFF);

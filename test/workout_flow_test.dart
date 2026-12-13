@@ -163,7 +163,6 @@ void main() {
     final sessions = store.history;
     expect(sessions.length, 2);
     expect(sessions.map((s) => s.date).toSet(), {'2026-11-30'});
-    expect(store.xpEvents.where((e) => e.source == 'session').length, 2);
     // Set 11 and 12 give 0 in each session (xpForSet is 0 past the cap).
     final ten = <int>[];
     for (final s in sessions) {

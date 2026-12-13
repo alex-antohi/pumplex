@@ -146,21 +146,20 @@ void main() {
     s2.removeFromToday(madeId); // takes today's sets with it
     expect(s2.madeVariants, isEmpty);
     // A past day with a set keeps the record even when Today does not have it.
-    final past = jsonEncode({
-      '2026-11-10': Session(
+    final past = jsonEncode([
+      const Session(
         date: '2026-11-10',
-        classId: 'scrapper',
-        difficultyId: 'pain',
-        areaId: 'gainsgard',
-        exercises: const [SessionExercise(exerciseId: madeId, sets: 2)],
+        endedAt: '2026-11-10T10:00:00',
+        exercises: [SessionExercise(exerciseId: madeId, sets: 2)],
       ).toJson(),
-    });
+    ]);
     final (s3, _) = await newStore({
       LogStore.madeKey: jsonEncode([
         {'id': madeId, 'from': cableRope, 'mods': {'equip': 'Dumbbell', 'attach': 'Rope'}},
       ]),
-      'sessions_v3': past,
+      LogStore.sessionsKey: past,
     });
+    expect(s3.history.single.totalSets, 2);
     expect(s3.madeVariants.map((m) => m.id), [madeId]);
     expect(exerciseCatalog.byId.containsKey(madeId), isTrue);
     expect(p2, isNotNull);
@@ -178,7 +177,7 @@ void main() {
     expect(prefs.getString(LogStore.madeKey), '[]');
   });
 
-  test('backup: the records are in the file and come back; a file without them keeps the phone\'s', () async {
+  test('backup: the records are in the file and come back; a load replaces the phone\'s', () async {
     final (store, _) = await newStore();
     addCard(store, store.useVariant(dumbbellRope()).id);
     logSet(store, madeId);
@@ -192,10 +191,10 @@ void main() {
     await other.importBackup(file);
     expect(other.madeVariants.map((m) => m.id), [madeId]);
     expect(exerciseCatalog.byId[madeId]!.mods, {'equip': 'Dumbbell', 'attach': 'Rope'});
-    // A file without the key: the records on the phone stay.
-    final old = jsonDecode(file) as Map<String, dynamic>..remove(LogStore.madeKey);
-    await other.importBackup(jsonEncode(old));
-    expect(other.madeVariants.map((m) => m.id), [madeId]);
+    // A file without the key: it replaces everything, the records too (D421).
+    final bare = jsonDecode(file) as Map<String, dynamic>..remove(LogStore.madeKey);
+    await other.importBackup(jsonEncode(bare));
+    expect(other.madeVariants, isEmpty);
   });
 
   testWidgets('the EDIT sheet: every chip is open, the big name, the swap icon and DONE', (t) async {

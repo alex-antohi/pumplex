@@ -211,7 +211,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
     _tell(e, BuddyEvent.done);
     final sets = _store.setsToday(e.id);
-    final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
+    final area = areaById(_store.profile?.areaId);
     final rw = _store.lastSetReward(e.id);
     final muted = rw.moveSet > xpSetsPerExercise;
     final String text;
@@ -600,12 +600,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
-    final area = areaById(store.openSession?.areaId ?? store.profile?.areaId);
+    final area = areaById(store.profile?.areaId);
     final art = areaArt[area.id]!;
     // The sets of this exercise (variation) today (D82).
     final sets = e == null ? 0 : store.setsToday(e.id);
     // Old-app days have no class; days frozen by D54 keep theirs and count.
-    final firstTime = store.history.where((s) => !s.legacy || s.classId.isNotEmpty).isEmpty;
+    final firstTime = store.history.isEmpty;
     // The first-workout tip (app-flow §4.2), until the first set.
     final tip = firstTime && sets == 0;
     // The coach bubble (D231): a card with a move says its set plan (kept up
