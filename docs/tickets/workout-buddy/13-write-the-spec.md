@@ -12,9 +12,6 @@ blocked_by:
   - 07a-climbing-pencil-scales-and-colours.md
   - 08-xp-per-sport.md
   - 09-workout-record-many-sports.md
-  - 10-shared-workout-flow.md
-  - 10a-accounts-friends-and-invites.md
-  - 11-backend-and-identity-choice.md
   - 12-sport-scenes-and-loops.md
 ---
 
@@ -22,10 +19,9 @@ blocked_by:
 
 ## Question
 
-Write `docs/tickets/workout-buddy/SPEC.md` from D242 onward and the closed tickets, ready for `/to-tickets`: v1 singleplayer multi-sport, and phase 2 shared workouts as its own section.
+Write `docs/tickets/workout-buddy/SPEC.md` from D242 onward and the closed tickets, ready for `/to-tickets`: singleplayer multi-sport only. The shared workout has its own spec on `wayfinder/multiplayer`.
 
 ## Notes for the spec writer (from the ticket sessions)
 
-- D263 (SHARED WORKOUT is the second button on the OTHER SPORT card) replaces the place drawn in the ticket 10 mockup (under the card).
-- During a running workout HOME has no cards, so the player cannot invite then; a friend can still join (D289).
+- The SHARED WORKOUT button of D263 belongs to the multiplayer spec; leave a place for it, build nothing.
 - Art (ticket 12): the mockup draws 2 bodies of 50. The build must check all 50 bodies and the height stops, and make the two new arm sets for all 50.
