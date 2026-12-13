@@ -29,6 +29,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/buddy-hub/` for the **Buddy hu
 
 - [Decision constraints](01-decision-constraints.md): about 35 decisions apply; 10 CHANGE items, each assigned to the ticket that decides it. The hub stays a state of the workout scene (D49 "no hub screen").
 - [World touches](04-world-touches.md): a Buddy tap gives the next TIP line; the profile opens only from the level bar.
+- [Exercise card layout](03-exercise-card-layout.md): B, Ladder: the current set row opens in place with the dials; done and ghost rows stay thin; shorter world.
 - [After FINISH](06-after-finish.md): a short results state before HOME, with best-weight lines, the next plan day, BACK HOME and SEE SESSION.
 
 ## Not yet specified

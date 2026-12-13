@@ -2,8 +2,8 @@
 title: Exercise card layout
 labels: [wayfinder:prototype]
 parent: MAP.md
-status: open
-assignee:
+status: closed
+assignee: claude (session of Mno)
 blocked_by: [01-decision-constraints.md]
 ---
 
@@ -30,4 +30,14 @@ Still open: the prototype (2 or 3 card layouts) closes this ticket.
 
 ## Prototype
 
-Throwaway branch `prototype/buddy-hub` (4f2254e), file `docs/moodboard/buddy-hub/prototype.html?q=card&v=A` (variants A, B, C). Waiting for the owner's pick.
+Throwaway branch `prototype/buddy-hub` (4f2254e), file `docs/moodboard/buddy-hub/prototype.html?q=card&v=A` (variants A, B, C). Owner picked B.
+
+## Resolution (13 Dec 2026)
+
+Owner picked **B, Ladder** (prototype `prototype/buddy-hub`, `?q=card&v=B`):
+
+- One list of set rows, top to bottom. Done rows are thin lime rows above; ghost rows are thin dashed rows below.
+- The current row opens in place (pink frame) and holds the weight dials, the total and the reps slider. There is no separate log strip.
+- The world is shorter (about 210 dp in the prototype) to give the card room.
+- Title row: name, "2 / 5", EDIT pencil. No dots.
+- Touches as answered: tap a done row = edit, hold = remove with a confirm, tap a ghost row = copy its values.
