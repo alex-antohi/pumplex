@@ -11,11 +11,15 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart' show LogStore;
+import 'chalk.dart' show ChalkScroll;
 import 'set_rows.dart' show ThinRow;
 
 /// One day: its row's [name] and [meta] (moves, last date, or EMPTY); [today]
 /// is the plan pointer's day, with the TODAY tag.
 typedef DayRow = ({String id, String name, String? meta, bool today});
+
+/// The right margin of the rows; the scroll bar stands in it.
+const _barRoom = 8.0;
 
 /// A day row's height and the gap under each line.
 const dayRowHeight = 36.0, dayRowGap = 2.0;
@@ -55,25 +59,33 @@ class DayRows extends StatelessWidget {
     final partner = add == null ? null : _partner(rows);
     const pad = EdgeInsets.only(bottom: dayRowGap);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, dayRowGap, 8, 0),
+      // The right margin is inside each line: the scroll bar stands in it.
+      padding: const EdgeInsets.fromLTRB(8, dayRowGap, 0, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final r in rows)
-                    if (r != partner) Padding(padding: pad, child: _row(context, r)),
-                ],
+            // The scroll bar says that more days are under the edge (R5-2).
+            child: ChalkScroll(
+              fade: false,
+              minThumb: 12,
+              builder: (controller) => SingleChildScrollView(
+                controller: controller,
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.only(right: _barRoom),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final r in rows)
+                      if (r != partner) Padding(padding: pad, child: _row(context, r)),
+                  ],
+                ),
               ),
             ),
           ),
           if (add != null)
             Padding(
-              padding: pad,
+              padding: pad.copyWith(right: _barRoom),
               child: Row(
                 children: [
                   if (partner != null) ...[

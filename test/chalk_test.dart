@@ -776,17 +776,18 @@ void main() {
         final label = find.byKey(ValueKey('chalk-rack-label-${w.id}'));
         labels.add(tester.getSize(label).height);
         final text = tester.widget<Text>(find.descendant(of: label, matching: find.byType(Text)));
-        expect(text.maxLines, 2);
+        // Two lines, or one word that shrinks.
+        expect(text.maxLines, text.data!.contains(RegExp(r'\s')) ? 2 : 1);
         sizes.add(text.style!.fontSize!);
       }
       expect(sizes.length, 1, reason: '$sizes');
-      // The longest word takes two lines (KETTLE / BELL, `chalk.rack.*`), so
-      // the one size is not made small for it.
+      // A long word is whole and shrinks alone (R5-1), so the one size is
+      // not made small for it.
       final kettle = find.descendant(
         of: find.byKey(const ValueKey('chalk-rack-label-kettlebell')),
         matching: find.byType(Text),
       );
-      expect(tester.widget<Text>(kettle).data, 'KETTLE\nBELL');
+      expect(tester.widget<Text>(kettle).data, 'KETTLEBELL');
       expect(heights.length, 1, reason: '$heights');
       expect(labels.length, 1, reason: '$labels');
       expect(tester.takeException(), isNull);
