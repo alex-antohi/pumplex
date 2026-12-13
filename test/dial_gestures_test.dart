@@ -66,7 +66,7 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('a fling that starts on a dial leaves the card; a fling 40 dp above the strip changes it (control)', (t) async {
+  testWidgets('a fling that starts on a dial leaves the card; a fling on the title changes it (control)', (t) async {
     final (store, id, other) = await _open(t);
     for (final key in ['dial-big', 'dial-fine']) {
       for (final dx in [-220.0, 220.0]) {
@@ -75,8 +75,7 @@ void main() {
         expect(store.pickedCard, id, reason: '$key $dx');
       }
     }
-    final strip = t.getRect(_k('log-strip'));
-    await t.flingFrom(Offset(strip.center.dx, strip.top - 40), const Offset(-220, 0), 1500);
+    await t.flingFrom(t.getCenter(_k('exercise-title-area')), const Offset(-220, 0), 1500);
     await _frames(t, 10);
     expect(store.pickedCard, other);
   });
@@ -101,8 +100,7 @@ void main() {
     final (store, id, _) = await _open(t);
     final hold = await t.startGesture(dialCentre(t, 'dial-big') + const Offset(0, -20), pointer: 1);
     await t.pump(const Duration(milliseconds: 50));
-    final strip = t.getRect(_k('log-strip'));
-    await t.flingFrom(Offset(strip.center.dx, strip.top - 40), const Offset(-220, 0), 1500);
+    await t.flingFrom(t.getCenter(_k('exercise-title-area')), const Offset(-220, 0), 1500);
     await _frames(t, 4);
     await hold.up();
     await _frames(t, 10);

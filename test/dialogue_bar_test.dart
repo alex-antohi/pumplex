@@ -162,11 +162,11 @@ void main() {
     }
   });
 
-  testWidgets('360 x 780 dp: the bar, the card and the dots fit, no overflow', (t) async {
+  testWidgets('360 x 780 dp: the bar and the card fit, no overflow', (t) async {
     await _open(t);
     expect(t.takeException(), isNull);
     expect(t.getRect(_k('dialogue-undo')).bottom, lessThanOrEqualTo(780));
-    expect(t.getRect(_k('exercise-counter')).bottom, lessThanOrEqualTo(780));
+    expect(t.getRect(_k('log-strip')).bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
   });
 
   testWidgets('the coach bubble says the line for the card, DONE, UNDO, ONE MORE SET, NEXT MOVE and the last move (D231)', (t) async {

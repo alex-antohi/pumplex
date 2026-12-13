@@ -507,7 +507,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final move = e == null ? null : lifterMoveOf(e.exercise);
       if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
     }
-    // A HOME card: no Today dot, no weight strip.
+    // A HOME card: not a Today card.
     final onCopy = index < _todayStart;
     // The CHALK preview (not in Today, D82) gets a thin line on top.
     final preview = e != null && !todayIds.contains(e.id);
@@ -570,12 +570,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
             bottom: box.maxHeight - frame.front.top,
             swipe: swipe,
             card: _card(context, e, onCopy: onCopy, preview: preview),
-            // Weight and reps of the set just done (D84): under the chips,
-            // above the dots; only after a set on a weighted move.
-            strip: e == null || onCopy || !store.isWeighted(e.id) ? null : LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: _editingOf(e.id, sets)),
-            // HOME cards (onCopy) take that room too: the day card lists all its moves (D181).
-            stripGap: e == null && !onCopy ? stripRoom : 0,
-            dots: _dotsRow(onCopy),
+            // Only HOME has dots; in a workout the title says "n / m" (D277).
+            dots: onCopy ? _dotsRow() : null,
           ),
           // The scene. The object takes no tap: DONE logs a set (D229).
           Positioned.fromRect(
@@ -680,14 +676,27 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         on: preview,
         child: _ExerciseText(
           v: e.exercise,
-          rows: setRowsOf(store, e.id),
+          ladder: _ladder(e, sets, preview: preview),
           counter: preview || today < 0 || today >= _todayCount ? null : '${today + 1} / $_todayCount',
-          // The strip sets the coming row, or a done row picked (a second tap lets go, D236).
-          edit: store.isWeighted(e.id) ? LogStrip.editedSet(sets, _editingOf(e.id, sets)) ?? sets : null,
-          onTapDone: store.isWeighted(e.id) && !preview ? (i) => setState(() => _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i)) : null,
           onEdit: preview ? null : () => _editCard(e),
         ),
       ),
+    );
+  }
+
+  /// The set ladder of card [e] with [sets] sets today (D277). Its open row
+  /// is the coming set, or a done row picked (a second tap lets go, D236).
+  Widget _ladder(TodayEntry e, int sets, {required bool preview}) {
+    final store = _store;
+    final logs = store.isWeighted(e.id);
+    final editing = logs ? LogStrip.editedSet(sets, _editingOf(e.id, sets)) : null;
+    return SetLadder(
+      key: const ValueKey('mod-area'),
+      rows: setRowsOf(store, e.id),
+      open: editing ?? sets,
+      weighted: hasWeight(store, e.id),
+      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number),
+      onTapDone: !logs || preview ? null : (i) => setState(() => _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i)),
     );
   }
 
@@ -707,13 +716,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     return '${label.toUpperCase()}  $done/${ids.length}${all ? ' ✓' : ''}';
   }
 
-  /// Dots for the Today cards (no total, D79; no label after them, D81),
-  /// alone in the bottom row, in the exact centre of the screen (D163,
-  /// D164: the set count, CANCEL and FINISH left the row). The row is 32 dp
-  /// high; each dot keeps a 44 dp high tap area ([_TapSlop]).
-  Widget _dotsRow(bool onCopy) {
-    // No Today cards: a dot for every page, ADD EXERCISE too.
-    final picking = _todayCount == 0;
+  /// HOME's dots, one per card, in the exact centre of the screen. The row is
+  /// 32 dp high; each dot keeps a 44 dp high tap area ([_TapSlop]).
+  Widget _dotsRow() {
     return _TapSlop(
       slop: _TodayDots.slop,
       child: Padding(
@@ -721,14 +726,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         child: Center(
           child: _TodayDots(
             key: const ValueKey('exercise-counter'),
-            count: picking ? _items.length : (onCopy ? _todayStart : _todayCount),
-            current: picking || onCopy ? index : (_current == null ? -1 : index - _todayStart),
-            onDot: (i) => jump(picking || onCopy ? i : _todayStart + i),
-            names: [
-              if (!onCopy && !picking)
-                for (final o in _items.skip(_todayStart).take(_todayCount))
-                  if (o is TodayEntry) displayName(o.exercise),
-            ],
+            count: _todayStart,
+            current: index,
+            onDot: jump,
           ),
         ),
       ),
@@ -937,28 +937,21 @@ class _PickTitle extends StatelessWidget {
 /// (D238), [maxHeight] tall, [bottom] over the view's bottom (a taller
 /// card is cut off), so an empty Today has no floor band above it.
 /// No tag row (D82): the class shows in the outfit and the lifter profile.
-/// The world adds sets to the exercise on the [card]; the [dots] row is
-/// under it, and both swipe the carousel.
+/// The exercise part: the [card], and on HOME the [dots] row under it; both
+/// swipe the carousel.
 class _ExercisePanel extends StatelessWidget {
   const _ExercisePanel({
     required this.maxHeight,
     required this.bottom,
     required this.swipe,
     required this.card,
-    this.strip,
-    required this.stripGap,
-    required this.dots,
+    this.dots,
   });
 
   final double maxHeight, bottom;
   final Widget Function({required Key key, required Widget child, String? label}) swipe;
-  final Widget card, dots;
-
-  /// The weight and reps strip (D84), between the card and the dots.
-  final Widget? strip;
-
-  /// The room kept where the strip is not (the strip is null).
-  final double stripGap;
+  final Widget card;
+  final Widget? dots;
 
   @override
   Widget build(BuildContext context) {
@@ -967,9 +960,7 @@ class _ExercisePanel extends StatelessWidget {
       left: 0,
       right: 0,
       bottom: bottom,
-      // As tall as its content (the card body has one fixed height, the
-      // strip's room is kept on a move with no strip), at most all the room
-      // between the scene and the stage front.
+      // All the room between the scene and the stage front.
       child: SizedBox(
         height: maxHeight,
         child: DecoratedBox(
@@ -991,10 +982,9 @@ class _ExercisePanel extends StatelessWidget {
                     children: [
                       // Bounded, so a tall card is cut off, not overflowing.
                       Expanded(child: LayoutBuilder(builder: (_, box) => _CardRoom(box.maxHeight, card))),
-                      strip ?? SizedBox(height: stripGap),
-                      dots,
+                      ?dots,
                       // The dots' tap slop under the row stays in the card.
-                      const SizedBox(height: _TodayDots.slop),
+                      SizedBox(height: dots == null ? 4 : _TodayDots.slop),
                     ],
                   ),
                 ),
@@ -1196,16 +1186,12 @@ class _TodayDots extends StatelessWidget {
     required this.count,
     required this.current,
     required this.onDot,
-    this.names = const [],
   });
 
   /// How many dots, and the one shown (0-based; >= [count]: a card
   /// after Today; -1: none).
   final int count, current;
   final ValueChanged<int> onDot;
-
-  /// The exercise of each Today card, for screen readers.
-  final List<String> names;
 
   /// A dot's box: the row is [dotHeight] high and each dot takes [dotPitch]
   /// of its width. The tap area is [slop] higher above and under it, so it
@@ -1224,7 +1210,6 @@ class _TodayDots extends StatelessWidget {
           children: [
             for (var i = 0; i < count; i++)
               Semantics(
-                label: i < names.length ? names[i] : null,
                 button: true,
                 selected: i == current,
                 child: Pressable(
@@ -1420,41 +1405,38 @@ class _QuestCard extends StatelessWidget {
 /// ghosts). LAST TIME and the best are in HISTORY (D239), not on the card.
 /// Numbers only: no tags, no HARD badge (D189, D192).
 class _ExerciseText extends StatelessWidget {
-  const _ExerciseText({required this.v, required this.rows, this.counter, this.edit, this.onTapDone, this.onEdit});
+  const _ExerciseText({required this.v, required this.ladder, this.counter, this.onEdit});
 
   /// The exercise picked.
   final CatalogExercise v;
 
-  /// The set rows (D235).
-  final List<SetRow> rows;
+  /// The set ladder (D277).
+  final Widget ladder;
 
   /// "2 / 5": the card's place among the Today cards; null on a preview.
   final String? counter;
-
-  /// The row the weight strip edits; a tap on a done row edits it.
-  final int? edit;
-  final ValueChanged<int>? onTapDone;
 
   /// The EDIT pencil at the right end of the title row (D191); null on the
   /// CHALK preview (not in Today): no button, the same room.
   final VoidCallback? onEdit;
 
   /// The title row's height: [titleHeight] with room, down to
-  /// [titleLeast] on a short card (large fonts), so one line of rows
-  /// always shows.
-  static const titleHeight = 30.0, titleLeast = 20.0;
+  /// [titleLeast] on a short card (large fonts), so the open row always
+  /// shows.
+  static const titleHeight = 41.0, titleLeast = 20.0;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final room = _CardRoom.of(context);
     final counter = this.counter;
-    // One line of rows.
-    const rowsLeast = setRowHeight + 9;
-    var pad = 4.0, gap = 3.0;
+    // The open row.
+    const rowsLeast = openRowHeight;
+    const pad = 0.0;
+    var gap = 3.0;
     var title = room - pad - gap - rowsLeast;
     if (title < 24) {
-      pad = gap = 2;
+      gap = 2;
       title = room - pad - gap - rowsLeast;
     }
     final titleH = title.clamp(titleLeast, titleHeight);
@@ -1507,9 +1489,7 @@ class _ExerciseText extends StatelessWidget {
                         ),
                       ),
                       SizedBox(height: gap),
-                      Expanded(
-                        child: SetRowsBox(key: const ValueKey('mod-area'), rows: rows, edit: edit, onTapDone: onTapDone),
-                      ),
+                      Expanded(child: ladder),
                     ],
                   ),
                 ),
@@ -1517,12 +1497,15 @@ class _ExerciseText extends StatelessWidget {
                 // row; the icon sits in the row's middle, the box reaches down
                 // over the rows' right end.
                 if (onEdit != null)
+                  // With the whole title row it ends above the ladder, so it
+                  // never takes a tap meant for the open row's controls.
                   Positioned(
                     top: pad,
                     right: 7,
                     width: 44,
                     height: 44,
                     child: Semantics(
+                      container: true,
                       button: true,
                       label: t('today.edit'),
                       excludeSemantics: true,
@@ -1550,10 +1533,6 @@ class _ExerciseText extends StatelessWidget {
     );
   }
 }
-
-/// The room of the weight strip (D84) when a card has none (a bodyweight
-/// move, a HOME card, ADD EXERCISE): the panel keeps one height.
-const stripRoom = 81.0;
 
 /// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
 /// alpha in the dark theme, a stronger [light] alpha in the light theme,

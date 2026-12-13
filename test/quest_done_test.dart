@@ -127,7 +127,7 @@ void main() {
     expect(find.text('EXIT'), findsOneWidget); // the EXIT sign is CANCEL (D163)
     // The ADD EXERCISE card (the last one) has both too.
     final ids = s.todayIds;
-    await t.tap(find.byKey(ValueKey('today-dot-${ids.length - 1}')));
+    s.selectExercise(ids.last); // no dots in a workout (D277)
     await _frames(t);
     await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0));
     await _frames(t);

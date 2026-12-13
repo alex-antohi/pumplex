@@ -1,9 +1,9 @@
-// The numbers-only exercise card (lifting buddy tickets 04 and 08, D235,
-// D239): the set rows under the title; the last time and the best come from
-// HISTORY in the coach bubble. A row fills only on DONE; the
-// planned rows are ghost rows; ONE MORE SET adds one ghost row (D230); UNDO
-// makes the row a ghost again. The card fits a 360 x 780 dp phone with the
-// dialogue bar.
+// The numbers-only exercise card (D235, D239, D277): a ladder of set rows
+// under the title; the current set open in place with the dials and the
+// slider. The last time and the best come from HISTORY in the coach bubble.
+// A row fills only on DONE; the planned rows are ghost rows; ONE MORE SET
+// adds one ghost row (D230); UNDO makes the row a ghost again. The card fits
+// a 360 x 780 dp phone with the dialogue bar.
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,6 +17,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/set_rows.dart';
 import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 
@@ -163,8 +164,9 @@ void main() {
     expect(_rows(t), [true, true, true, true, false], reason: 'and the coming set\'s row (D236)');
     final ghost = await _open(t);
     expect(ghost.setsToday(_bench), 0);
-    final kg = t.widget<Text>(_k('set-row-kg-0'));
-    expect(kg.style!.color, Pal.of(t.element(_k('set-row-kg-0'))).inkSoft, reason: 'a ghost row is grey');
+    // Row 0 is open (the coming set); row 1 is the first ghost.
+    final kg = t.widget<Text>(_k('set-row-kg-1'));
+    expect(kg.style!.color, Pal.of(t.element(_k('set-row-kg-1'))).inkSoft, reason: 'a ghost row is grey');
   });
 
   testWidgets('HISTORY (D239): the last day, then the best set, then the last day again; none with no history; the card has no box', (t) async {
@@ -210,16 +212,16 @@ void main() {
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
   });
 
-  testWidgets('the strip sets the next set (D236); a tap on a done row fixes that set, a second tap lets it go', (t) async {
+  testWidgets('the open row sets the next set (D236); a tap on a done row opens it, a tap on its number lets it go', (t) async {
     final store = await _open(t, past: true);
     for (var i = 0; i < 2; i++) {
       await _press(t, 'dialogue-done');
     }
-    // The coming set 3 has the pink frame and takes the strip's value.
+    // The coming set 3 is the open row and takes the dials' value.
     await notches(t, 'dial-fine', 1); // one notch: 2.5 kg (D237)
     expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5]);
     expect(store.nextSetLog(_bench).kg, 65);
-    expect(_text(t, 'set-row-kg-2'), '65');
+    expect(find.descendant(of: _k('log-kg-value'), matching: find.text('65')), findsOneWidget);
     await _press(t, 'set-row-0');
     await notches(t, 'dial-fine', 1);
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
@@ -228,8 +230,42 @@ void main() {
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5, 65], reason: 'DONE logged the coming set');
   });
 
-  for (final (w, h, scale) in [(360.0, 780.0, 1.0), (360.0, 791.0, 1.0), (360.0, 780.0, 1.3), (320.0, 640.0, 1.6)]) {
-    testWidgets('the card fits $w x $h dp at text scale $scale: title, one line of rows, the strip under it', (t) async {
+  testWidgets('ONE MORE SET on a long ladder: the open row stays in view', (t) async {
+    final store = await _open(t);
+    for (var i = 0; i < 8; i++) {
+      store.addPlannedSet(_bench);
+    }
+    await _settle(t);
+    await _press(t, 'dialogue-more');
+    final rows = t.getRect(_k('set-rows')), strip = t.getRect(_k('log-strip'));
+    expect(strip.top, greaterThanOrEqualTo(rows.top - 0.01));
+    expect(strip.bottom, lessThanOrEqualTo(rows.bottom + 0.01));
+  });
+
+  testWidgets('one ladder (D277): done rows above, the current set open with its controls, ghost rows below', (t) async {
+    await _open(t, past: true);
+    await _press(t, 'dialogue-done');
+    Rect rect(String k) => t.getRect(_k(k));
+    expect(_k('log-strip'), findsOneWidget);
+    expect(find.descendant(of: _k('set-rows'), matching: _k('log-strip')), findsOneWidget);
+    final strip = rect('log-strip');
+    expect(rect('set-row-0').bottom, lessThanOrEqualTo(strip.top));
+    expect(rect('set-row-2').top, greaterThanOrEqualTo(strip.bottom));
+    expect(rect('set-row-0').height, thinRowHeight);
+    expect(strip.height, openRowHeight);
+    // The open row is the second set: its number, at the left of the dials.
+    expect(find.descendant(of: _k('log-strip'), matching: _k('set-row-1')), findsOneWidget);
+    // A done row opens in place; the coming set folds to a ghost row.
+    await _press(t, 'set-row-0');
+    expect(find.descendant(of: _k('log-strip'), matching: _k('set-row-0')), findsOneWidget);
+    expect(rect('set-row-1').height, thinRowHeight);
+    expect(_k('set-row-kg-1'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  for (final (w, h, scale, lang) in [(360.0, 780.0, 1.0, 'en'), (360.0, 791.0, 1.0, 'en'), (360.0, 780.0, 1.6, 'ro'), (320.0, 640.0, 1.6, 'ro')]) {
+    testWidgets('the card fits $w x $h dp at text scale $scale ($lang): the title, then the open row whole', (t) async {
+      I18n.instance.useJson(langFiles, lang: lang);
       t.view.physicalSize = Size(w * 3, h * 3);
       t.view.devicePixelRatio = 3;
       t.view.padding = const FakeViewPadding(top: 120);
@@ -240,6 +276,7 @@ void main() {
       startWorkout(store, [_bench, _squat]);
       store.selectExercise(_bench);
       logSet(store, _bench);
+      logSet(store, _bench);
       store.addPlannedSet(_bench);
       await t.pumpWidget(GymApp(store: store));
       await _settle(t);
@@ -247,14 +284,16 @@ void main() {
       if (h < 700) return; // a short screen: no overflow is enough
       final card = t.getRect(_k('exercise-card'));
       final rows = t.getRect(_k('set-rows'));
+      final strip = t.getRect(_k('log-strip'));
       expect(_k('last-best'), findsNothing);
       expect(rows.top, greaterThan(t.getRect(_k('exercise-title-area')).bottom - 1));
-      expect(rows.bottom, lessThanOrEqualTo(t.getRect(_k('log-strip')).top), reason: 'the rows over the strip');
-      expect(rows.left, greaterThanOrEqualTo(card.left));
-      // Set 1 to 3 on the first line.
-      final r0 = t.getRect(_k('set-row-0')), r2 = t.getRect(_k('set-row-2'));
-      expect(r2.top, r0.top);
-      expect(r0.bottom, lessThanOrEqualTo(rows.bottom));
+      expect(strip.top, greaterThanOrEqualTo(rows.top - 0.01), reason: 'the open row is in view');
+      expect(strip.bottom, lessThanOrEqualTo(rows.bottom + 0.01), reason: 'the open row is in view');
+      expect(strip.left, greaterThanOrEqualTo(card.left));
+      expect(strip.right, lessThanOrEqualTo(card.right));
+      expect(rows.bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
+      // The pencil's 44 dp tap box ends above the ladder.
+      expect(t.getRect(_k('today-edit')).bottom, lessThanOrEqualTo(rows.top + 0.01));
     });
   }
 }

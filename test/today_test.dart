@@ -531,9 +531,8 @@ void main() {
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // no exercise: no set to add
-    expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-dot-2')), findsNothing); // not an exercise
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing); // not an exercise
+    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing); // no dots (D277)
     await t.tap(find.byKey(const ValueKey('today-open-chalk')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-sheet')), findsOneWidget);
@@ -572,7 +571,7 @@ void main() {
       addCard(s, y);
       s.selectExercise(x);
     });
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
     expect(find.byKey(ValueKey('exercise-${g.key}')), findsOneWidget);
     await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
     await _frames(t, 10);
@@ -623,7 +622,7 @@ void main() {
     expect(find.byKey(const ValueKey('suggested-line')), findsNothing);
     expect(find.byKey(const ValueKey('today-edit')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing); // no trash (D165)
-    expect(find.byKey(const ValueKey('today-dot-1')), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

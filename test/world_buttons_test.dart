@@ -371,10 +371,11 @@ void main() {
     final old = store.todayIds.first;
     final used = {for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)};
     final added = exerciseCatalog.all.firstWhere((e) => !used.contains(exerciseCatalog.groupKeyOf(e.id))).id;
-    // A stale direction: the last move was a step back (a dot to the left).
-    await t.tap(find.byKey(const ValueKey('today-dot-2')));
+    // A stale direction: the last move was a step back (a swipe to the right).
+    final card = find.byKey(const ValueKey('exercise-card'));
+    await t.fling(card, const Offset(-300, 0), 1000);
     await _frames(t, 20);
-    await t.tap(find.byKey(const ValueKey('today-dot-0')));
+    await t.fling(card, const Offset(300, 0), 1000);
     await _frames(t, 20);
     expect(store.pickedCard, old);
     final oldKey = ValueKey('exercise-${exerciseCatalog.groupKeyOf(old)}'), newKey = ValueKey('exercise-${exerciseCatalog.groupKeyOf(added)}');
@@ -393,16 +394,15 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the dots row: dots only, centred, 32 dp high, 44 dp tap areas', (t) async {
+  testWidgets('no dots in a workout: the title says "n / m" and follows the swipe (D277)', (t) async {
     final store = await open(t);
     expect(store.todayIds.length, 3);
-    final dot = rect(t, 'today-dot-2');
-    expect(dot.height, 32);
-    expect((rect(t, 'exercise-counter').center.dx - t.getRect(find.byType(WorkoutView)).center.dx).abs(), lessThan(1));
-    // A tap 5 dp above the dot still picks it.
-    await t.tapAt(Offset(dot.center.dx, dot.top - 5));
-    await _frames(t, 10);
-    expect(store.pickedCard, store.todayIds[2]);
+    expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
+    expect(find.text('1 / 3'), findsOneWidget);
+    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
+    await _frames(t, 20);
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(store.pickedCard, store.todayIds[1]);
     expect(t.takeException(), isNull);
   });
 }

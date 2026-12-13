@@ -141,7 +141,8 @@ void main() {
     expect(find.byKey(const ValueKey('quest-card')), findsNothing);
     expect(find.byKey(const ValueKey('exercise-title')), findsOneWidget);
     expect(store.pickedCard, ids.first);
-    expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
+    expect(find.text('1 / ${ids.length}'), findsOneWidget); // no dots in a workout (D277)
+    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -221,23 +222,20 @@ void main() {
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
   });
 
-  testWidgets('dots are centred: picking, workout with 0 sets, set count and FINISH shown (now in the world, D163, D164)', (t) async {
+  testWidgets('dots are centred on HOME; a started workout has none, the title says "n / m" (D277)', (t) async {
     final store = await open(t);
     expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
-    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
+    expect(find.text('1 / ${store.todayIds.length}'), findsOneWidget);
     logSet(store, store.todayIds.first);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
-    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
-    // FINISH is no longer in the dots row: it is above it.
-    final dots = t.getRect(find.byKey(const ValueKey('exercise-counter')));
-    expect(t.getRect(find.byKey(const ValueKey('complete-quest'))).bottom, lessThan(dots.top));
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('360 dp, text scale 1.6, Romanian: centred dots, count and FINISH, no overflow', (t) async {
+  testWidgets('360 dp, text scale 1.6, Romanian: centred HOME dots, count and FINISH, no overflow', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
@@ -249,7 +247,7 @@ void main() {
     await _frames(t, 20);
     logSet(store, store.todayIds.first);
     await _frames(t, 10);
-    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    expect(find.text('1 / ${store.todayIds.length}'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

@@ -630,15 +630,10 @@ void main() {
     expect(bubble, findsOneWidget);
     expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
     expect(find.text('SCRATCH THE WALL'), findsNothing);
-    // A Today dot and the stage front's plates are full tap targets. The dot
-    // row is 32 dp high; a 6 dp slop above and under it makes the tap area 44
-    // dp high (D164). There is no trash (D165).
-    final dot = t.getRect(find.byKey(const ValueKey('today-dot-1')));
-    expect(dot.height + 2 * 6, greaterThanOrEqualTo(44));
-    expect(dot.width, greaterThanOrEqualTo(24));
-    await t.tapAt(Offset(dot.center.dx, dot.bottom + 5));
-    await _frames(t, 10);
-    expect(store.pickedCard, store.todayIds[1], reason: 'a tap in the slop under the dot');
+    // No dots in a workout: the title says "n / m" (D277). The pencil and the
+    // stage front's plates are full tap targets. There is no trash (D165).
+    expect(find.byKey(const ValueKey('today-dot-1')), findsNothing);
+    expect(t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('card-counter')), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
     for (final k in ['today-edit', 'dialogue-undo']) {
       expect(t.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(44), reason: k);
     }
@@ -1307,7 +1302,8 @@ void main() {
     for (final k in ['tool-swap', 'tool-first', 'tool-skip', 'tool-remove', 'strip-add']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    expect(find.byKey(const ValueKey('exercise-counter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('exercise-counter')), findsNothing); // D277: no dots
+    expect(find.byKey(const ValueKey('card-counter')), findsOneWidget);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -1316,12 +1312,10 @@ void main() {
     final (store, _) = await _openApp(t);
     final list = [for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)]; // 3 cards (D82: only Today shows)
     expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    // One dot per Today card, and no SUGGESTED label (D81). The x / y
-    // counter is in the card's title row (D235, ticket 04), not by the dots.
+    // No dots (D277) and no SUGGESTED label (D81). The x / y counter is in
+    // the card's title row (D235).
     expect(find.text('1 / ${list.length}'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('exercise-counter')), matching: find.text('1 / ${list.length}')), findsNothing);
-    expect(find.byKey(const ValueKey('today-dot-2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-dot-3')), findsNothing);
+    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // Up / down does nothing to the exercise carousel (D65).
     final before = t.getRect(find.byKey(const ValueKey('dialogue-undo')));
