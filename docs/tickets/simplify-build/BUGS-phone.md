@@ -155,3 +155,30 @@ Round-2 bugs 1–3 were not tested again (a fix is in progress).
 
 2 plan days, LVL 4, one open DAY 1 workout (squat sets, 4 cards), 2 forged exercises, area Arcade Underpass,
 language EN, font size 1.0. One new file in Download: `pumplex_backup_2026-12-13 (1).json`.
+
+# Round 4: all 9 tickets (NOT COMPLETE)
+
+13 Dec 2026, build ba2566f, OPPO CPH2781. Screenshots: `docs/moodboard/simplify-build/phone/r4/`.
+The phone turned to landscape at about 21:02 (auto-rotate is on). The portrait tests are still to do.
+
+## Bugs, most severe first
+
+| # | Step | Expected | Seen | Screenshot |
+|---|------|----------|------|------------|
+| R4-1 | Turn the phone to landscape on the home, before the first set | The home stays readable, or the app stays in portrait | The day title "DAY 2 TODAY" lies on top of the exercise name and the card. The scene is gone. The app has no orientation lock. No ticket or decision names landscape; it can be older than the simplify work. | `01-landscape-title-over-card.png` |
+
+## Passed so far
+
+- The data from the build before opens: the open workout, the XP and the past workouts stay.
+- R2-1: SWAP shows the picked exercise. (ADD is still to test.)
+- R2-3: the label says GEAR in EDIT and in CHALK.
+- R2-4 (D436): NEXT on a NOT IN THE PLAN card goes to the next plan exercise.
+- R3-2: KEEP and REMOVE are in the middle (REMOVE DAY question). (MELT is still to test.)
+- 09: SAVE BACKUP, LOAD BACKUP asks, then loads. A second save is identical to the first one, with the chosen
+  variant (one-leg glute bridge) and the 2 forged exercises.
+- 09: a version-8 file and a broken file both show NOT A PUMPLEX BACKUP. NOTHING CHANGED.
+- 09: a past workout shows TIME 26:42 (first set to FINISH), and no class or area.
+
+## Not tested yet
+
+R2-2, R3-1, ADD from CHALK, the full pass at font 1.0 and at 1.6 in Romanian, auto-save.
