@@ -150,7 +150,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }

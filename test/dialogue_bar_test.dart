@@ -1,7 +1,7 @@
 // The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08; D229, D230, D238):
 // DONE – YOUR TURN is the only way to log a set; UNDO takes one back; NEXT
 // MOVE goes one card on. HISTORY and ONE MORE SET left the bar for the card's
-// ladder (ticket 05, D277).
+// ladder (ticket 05, D277); TIP is a tap on the Buddy (D279).
 // A tap or a hold on the world object does nothing for sets.
 import 'dart:convert';
 import 'dart:io';
@@ -63,7 +63,7 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('the bar is at the bottom, under the card (D238): TIP, NEXT MOVE, UNDO, each 48 dp or more; DONE full width, the lowest; no HISTORY or ONE MORE SET (D277)', (t) async {
+  testWidgets('the bar is at the bottom, under the card (D238): NEXT MOVE, UNDO, each 48 dp or more; DONE full width, the lowest; no TIP, HISTORY or ONE MORE SET (D277, D279)', (t) async {
     await _open(t);
     final front = t.getRect(_k('stage-front'));
     final card = t.getRect(_k('exercise-part'));
@@ -73,9 +73,10 @@ void main() {
     expect(done.width, greaterThan(300));
     expect(find.text('DONE – YOUR TURN'), findsOneWidget);
     var x = 0.0;
+    expect(_k('dialogue-tip'), findsNothing);
     expect(_k('dialogue-history'), findsNothing);
     expect(_k('dialogue-more'), findsNothing);
-    for (final k in ['dialogue-tip', 'dialogue-next', 'dialogue-undo']) {
+    for (final k in ['dialogue-next', 'dialogue-undo']) {
       final r = t.getRect(_k(k));
       expect(r.height, greaterThanOrEqualTo(48), reason: k);
       expect(r.width, greaterThanOrEqualTo(48), reason: k);
@@ -83,7 +84,7 @@ void main() {
       expect(r.left, greaterThan(x), reason: k);
       x = r.left;
     }
-    expect(done.height, greaterThan(t.getRect(_k('dialogue-tip')).height));
+    expect(done.height, greaterThan(t.getRect(_k('dialogue-next')).height));
     // DONE is the lowest widget that takes a tap: nothing under it but the edge.
     final view = t.getRect(find.byType(MaterialApp));
     expect(view.bottom - done.bottom, lessThan(12));
@@ -144,10 +145,11 @@ void main() {
     expect(store.setsToday(ids.first), 3);
   });
 
-  testWidgets('TIP and the ONE MORE SET row log nothing', (t) async {
+  testWidgets('a Buddy tap and the ONE MORE SET row log nothing (D229)', (t) async {
     final (store, ids) = await _open(t);
     final xp = store.totalXp;
-    await t.tap(_k('dialogue-tip'));
+    await t.tap(_k('workout-character'));
+    await t.longPress(_k('workout-character'));
     await t.ensureVisible(_k('set-more'));
     await t.pump();
     await t.tap(_k('set-more'));
@@ -164,7 +166,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     expect(store.started, isFalse);
-    for (final k in ['dialogue-done', 'dialogue-tip', 'dialogue-next', 'dialogue-undo']) {
+    for (final k in ['dialogue-done', 'dialogue-next', 'dialogue-undo']) {
       final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
       expect(sem.properties.enabled, isFalse, reason: k);
     }
@@ -216,18 +218,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('TIP puts a cue of the card\'s pattern in the bubble; a second TIP shows the next one (D234)', (t) async {
+  testWidgets('a Buddy tap puts a cue of the card\'s pattern in the bubble; the next tap shows the next one; no profile (D234, D279)', (t) async {
     final (store, ids) = await _open(t);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     final keys = buddyTipKeys(exerciseCatalog.byId[ids.first]!.pattern);
-    await t.tap(_k('dialogue-tip'));
+    await t.tap(_k('workout-character'));
     await _settle(t);
     expect(line(), I18n.instance.t(keys[0]));
-    await t.tap(_k('dialogue-tip'));
+    expect(_k('tile-session'), findsNothing); // the profile did not open
+    await t.tap(_k('workout-character'));
     await _settle(t);
     expect(line(), I18n.instance.t(keys[1 % keys.length]));
     expect(line(), isNot(I18n.instance.t(keys[0])));
     expect(store.setsToday(ids.first), 3); // TIP logs nothing
+    // The level bar still opens the profile.
+    await t.tap(_k('top-level'));
+    await _settle(t);
+    expect(_k('tile-session'), findsOneWidget);
   });
 
   testWidgets('HISTORY (D239): tap 1 says last time, tap 2 the best, then round again; a move with no history says so; the card has no history box', (t) async {

@@ -65,7 +65,6 @@ class WorkoutView extends StatefulWidget {
     required this.store,
     required this.onAdd,
     required this.onRemove,
-    required this.onBody,
     this.mini = false,
     this.onCompleteQuest,
     this.onEditPlan,
@@ -86,9 +85,6 @@ class WorkoutView extends StatefulWidget {
 
   /// Exercise id -> one set more / one set less.
   final ValueChanged<String> onAdd, onRemove;
-
-  /// Tap on the lifter: opens the lifter profile (D59).
-  final VoidCallback onBody;
 
   @override
   State<WorkoutView> createState() => _WorkoutViewState();
@@ -262,6 +258,17 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   void _oneMore(TodayEntry e) {
     _store.addPlannedSet(e.id); // the row has its own haptic
     setState(() => _tell(e, BuddyEvent.more));
+  }
+
+  /// A tap on the Buddy (D279): the next TIP cue of the card's pattern
+  /// (D234), and a lift that plays ends at once (D232). It never logs a set
+  /// (D229). HOME has no move: its fact line goes before this (ticket 08).
+  void _tapBuddy() {
+    final e = _current;
+    if (e == null) return;
+    HapticFeedback.selectionClick();
+    LifterFx.rest.value++;
+    setState(() => _tell(e, BuddyEvent.tip));
   }
 
   /// NEXT MOVE (D230): the next card, and the buddy names its move.
@@ -533,7 +540,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
         onDone: e == null ? null : _hit,
         onUndo: e == null || sets == 0 ? null : _undo,
         onNext: !empty && index < count - 1 ? _next : null,
-        onTip: e == null ? null : () => setState(() => _tell(e, BuddyEvent.tip)), // D234
       );
       final frame = workoutFrame(box.biggest, inset, bar.height);
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
@@ -600,14 +606,19 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               bounds: Rect.fromLTRB(world.left + 6, frame.signsOnScene ? world.top + 6 : strip.bottom + 2, world.right - 6, world.bottom - 6),
               avoid: Rect.fromLTRB(world.left, frame.signsOnScene ? world.top : strip.bottom, world.right, line != null ? bubble.bottom : strip.bottom),
             ),
-          // Tap the lifter to open the lifter profile (D59). The world tap
-          // logs no set any more (D229), so the whole lifter is the tap zone.
+          // Tap the Buddy for a TIP (D279); the profile opens from the level
+          // bar. The world tap logs no set (D229), so the whole lifter is the
+          // tap zone.
           Positioned.fromRect(
             rect: widget.stage,
-            child: GestureDetector(
-              key: const ValueKey('workout-character'),
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onBody,
+            child: Semantics(
+              button: e != null,
+              label: e == null ? null : t('dialogue.tip'),
+              child: GestureDetector(
+                key: const ValueKey('workout-character'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _tapBuddy,
+              ),
             ),
           ),
           // The sign strip (D163). Not in the minimised tile: the square

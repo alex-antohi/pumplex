@@ -636,7 +636,6 @@ class _GameShellState extends State<GameShell> {
               store: _store,
               onAdd: _addSet,
               onRemove: _removeSet,
-              onBody: _openLifter,
               mini: _lifter,
               onCompleteQuest: _completeQuest,
               onEditPlan: (day) => editPlan(context, _store, openDay: day),

@@ -639,7 +639,7 @@ void main() {
     }
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
     // The minimised arena tile has no bubble: its square crop would cut it.
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 30);
     expect(bubble, findsNothing);
   });
@@ -1280,7 +1280,7 @@ void main() {
     expect(store.openSession!.totalSets, 5);
 
     // The lifter profile (D59): today's session is the first page.
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     // D62: the session tile gives the sessions the space; the lifter becomes a tile.
     await t.tap(find.byKey(const ValueKey('tile-session')));
@@ -1463,7 +1463,7 @@ void main() {
       expect(r.right, lessThanOrEqualTo(t.view.physicalSize.width / t.view.devicePixelRatio));
     }
     // The class screen: the difficulty in a card with who it is for.
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     await t.fling(find.byKey(const ValueKey('lifter-editor')), const Offset(0, -300), 1000);
     await _frames(t, 20);
@@ -1478,7 +1478,11 @@ void main() {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
     final full = t.getRect(find.byKey(const ValueKey('world-object')));
+    // A tap on the lifter is a TIP (D279), not the profile: the level bar opens it.
     await t.tap(find.byKey(const ValueKey('workout-character')));
+    await _frames(t, 20);
+    expect(find.byKey(const ValueKey('tile-session')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     // The arena only, as a square tile; beside it the last session; under them the BODY editor.
     expect(t.getRect(find.byKey(const ValueKey('world-object'))).width, lessThan(full.width * 0.6));
@@ -1581,7 +1585,7 @@ void main() {
     final store = await pastDays();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('tile-session')));
     await _frames(t);
@@ -1667,7 +1671,7 @@ void main() {
     logSet(store, _squat); // the running workout
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('tile-session')));
     await _frames(t);
@@ -1716,7 +1720,7 @@ void main() {
     store.setRecapSeen(store.history.first.date); // no recap card over the list
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('tile-session')));
     await _frames(t);
@@ -1763,7 +1767,7 @@ void main() {
   Future<void> openSessions(WidgetTester t, LogStore store) async {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('tile-session')));
     await _frames(t);
@@ -1869,7 +1873,7 @@ void main() {
     var original = File('test/fixtures/original_backup.json').readAsStringSync();
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async => original);
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
@@ -2291,7 +2295,7 @@ void main() {
 
   testWidgets('the BODY editor shows the saved body', (t) async {
     await _openApp(t);
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     expect(find.text('BUILD YOUR LIFTER'), findsOneWidget);
     final edit = t.widget<AtlasSprite>(find.descendant(of: find.byKey(const ValueKey('edit-lifter')), matching: find.byKey(const ValueKey('character-sprite'))));
@@ -2317,7 +2321,7 @@ void main() {
 
       // The lifter profile (D59): open today's session in full, back to
       // the list, then back to the workout.
-      await tapAndSettle(find.byKey(const ValueKey('workout-character')));
+      await tapAndSettle(find.byKey(const ValueKey('top-level')));
       await tapAndSettle(find.byKey(const ValueKey('tile-session')));
       await tapAndSettle(find.byKey(ValueKey('session-row-${store.history.first.id}')));
       await tapAndSettle(find.byKey(const ValueKey('session-detail-back')));
@@ -2433,7 +2437,7 @@ void main() {
       return open;
     });
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     final tile = t.getRect(find.byKey(const ValueKey('tile-session')));
     final save = t.getRect(find.byKey(const ValueKey('backup-save')));
@@ -2482,7 +2486,7 @@ void main() {
     final file = store.backupJson();
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async => file);
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await t.tap(find.byKey(const ValueKey('workout-character')));
+    await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 4);
