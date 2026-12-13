@@ -13,6 +13,7 @@ blocked_by:
   - 08-xp-per-sport.md
   - 09-workout-record-many-sports.md
   - 10-shared-workout-flow.md
+  - 10a-accounts-friends-and-invites.md
   - 11-backend-and-identity-choice.md
   - 12-sport-scenes-and-loops.md
 ---
