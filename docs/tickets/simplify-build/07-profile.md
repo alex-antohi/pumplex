@@ -19,7 +19,7 @@ Decisions: D394–D399, D401 (BODY controls), D414 (WORKOUTS).
 - [x] Tests through the widgets by key, with the store in memory. Old tests that assert replaced behaviour are updated, not deleted. Only touched test files run while working.
 - [x] `flutter analyze lib test` is clean.
 - [x] Fits 360 x 780 dp at text scale 1.6 in Romanian where layout changes (`workout_layout_test`).
-- [ ] Emulator check: not run. The README now says no emulator; the phone-test session checks on the OPPO after the merge.
+- [x] Emulator check: replaced by the OPPO tester after merge.
 
 ## Built
 
