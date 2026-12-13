@@ -87,6 +87,12 @@ Future<void> _press(WidgetTester t, String key) async {
   await _settle(t);
 }
 
+/// A hold on [key], then time for the dialog.
+Future<void> _hold(WidgetTester t, String key) async {
+  await t.longPress(_k(key));
+  await _settle(t);
+}
+
 /// The rows on the card: true for a filled (done) row, false for a ghost.
 List<bool> _rows(WidgetTester t) {
   final out = <bool>[];
@@ -279,6 +285,76 @@ void main() {
     await _press(t, 'set-row-0');
     await _press(t, 'dialogue-done');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5, 65], reason: 'DONE logged the coming set');
+  });
+
+  testWidgets('a tap on a ghost row copies its values to the dials and the slider; nothing is logged (D278)', (t) async {
+    final store = await _open(t, past: true);
+    final xp = store.totalXp;
+    expect(store.nextSetLog(_bench), const SetLog(kg: 60, reps: 8).carried);
+    await _press(t, 'set-row-2');
+    expect((store.nextSetLog(_bench).kg, store.nextSetLog(_bench).reps), (62.5, 5));
+    expect((store.setsToday(_bench), store.totalXp), (0, xp));
+    expect(find.descendant(of: _k('log-kg-value'), matching: find.text('62.5')), findsOneWidget);
+    expect(find.descendant(of: _k('log-strip'), matching: find.text('5')), findsOneWidget);
+    await _press(t, 'dialogue-done');
+    expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(62.5, 5)]);
+  });
+
+  testWidgets('a ghost tap while a done row is open goes back to the coming set; the done set does not change', (t) async {
+    final store = await _open(t, past: true);
+    await _press(t, 'dialogue-done');
+    await _press(t, 'set-row-0');
+    await _press(t, 'set-row-2');
+    expect(find.descendant(of: _k('log-strip'), matching: _k('set-row-1')), findsOneWidget);
+    expect((store.nextSetLog(_bench).kg, store.nextSetLog(_bench).reps), (62.5, 5));
+    expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(60, 8)]);
+  });
+
+  testWidgets('a hold on a done row asks; KEEP keeps it, REMOVE takes that set and its XP (D278, D136)', (t) async {
+    final store = await _open(t, past: true);
+    await _press(t, 'dialogue-done');
+    final oneXp = store.totalXp;
+    await _press(t, 'dialogue-done');
+    final twoXp = store.totalXp;
+    await _hold(t, 'set-row-0');
+    expect(_k('set-remove-dialog'), findsOneWidget);
+    expect(find.descendant(of: _k('set-remove-confirm'), matching: find.byWidgetPredicate((w) => w is PxIcon && w.id == 'trash')), findsOneWidget);
+    await _press(t, 'set-remove-cancel');
+    expect((store.setsToday(_bench), store.totalXp), (2, twoXp));
+    await _hold(t, 'set-row-0');
+    await _press(t, 'set-remove-confirm');
+    expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(62.5, 6)], reason: 'the first set went, not the last');
+    expect(store.totalXp, oneXp);
+    expect(_rows(t), [true, false, false]);
+    expect(_bubble(t), 'Set 1 taken back.');
+  });
+
+  testWidgets('a hold on the number of an open done row asks too; a hold on a ghost row does nothing', (t) async {
+    final store = await _open(t, past: true);
+    await _press(t, 'dialogue-done');
+    await _hold(t, 'set-row-2');
+    expect(_k('set-remove-dialog'), findsNothing);
+    await _press(t, 'set-row-0');
+    await _hold(t, 'set-row-0');
+    await _press(t, 'set-remove-confirm');
+    expect(store.setsToday(_bench), 0);
+    expect(_rows(t), [false, false, false]);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the remove confirm fits 320 x 640 dp at text scale 1.6 in Romanian', (t) async {
+    I18n.instance.setLanguage('ro');
+    addTearDown(() => I18n.instance.setLanguage('en'));
+    final store = await _open(t);
+    await _press(t, 'dialogue-done');
+    t.view.physicalSize = const Size(320 * 3, 640 * 3);
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await _settle(t);
+    await _hold(t, 'set-row-0');
+    expect(find.text('SCOȚI SERIA 1?'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    expect(store.setsToday(_bench), 1);
   });
 
   testWidgets('ONE MORE SET on a long ladder: the open row stays in view', (t) async {

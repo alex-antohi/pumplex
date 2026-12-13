@@ -645,6 +645,8 @@
   "today.title": "TODAY",
   "today.openChalk": "ADD EXERCISE",
   "today.openChalkHint": "Find a move. Tap + to add it to Today.",
+  "set.removeTitle": "REMOVE SET {n}?",
+  "set.removeDetail": "ITS XP GOES TOO.",
   "today.remove": "Remove from Today",
   "today.removeTitle": "REMOVE?",
   "today.removeSets.one": "{n} SET GOES TOO, WITH ITS XP.",

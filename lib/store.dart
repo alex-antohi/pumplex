@@ -1701,27 +1701,33 @@ class LogStore extends ChangeNotifier {
     });
   }
 
-  /// Hold on the world: one working set less (for a wrong tap), with its
-  /// weight and reps (D84). The next set starts with the values of the one
-  /// taken back (D193). An exercise with no sets left keeps its card and
-  /// its entry, with 0 sets.
-  void removeSet(String id) {
+  /// One working set less, with its weight and reps (D84): set [at] (0 = the
+  /// first; a hold on its row, D278), else the newest (UNDO). After the
+  /// newest, the next set starts with its values (D193). An exercise with no
+  /// sets left keeps its card and its entry, with 0 sets.
+  void removeSet(String id, [int? at]) {
     final n = setsToday(id);
-    if (n == 0) return;
-    final undone = _logPadded(id, n).last;
-    if (isWeighted(id) && !undone.isEmpty) {
-      _next[id] = undone;
-    } else {
-      _next.remove(id);
+    final k = at ?? n - 1;
+    if (k < 0 || k >= n) return;
+    if (k == n - 1) {
+      final undone = _logPadded(id, n).last;
+      if (isWeighted(id) && !undone.isEmpty) {
+        _next[id] = undone;
+      } else {
+        _next.remove(id);
+      }
     }
-    final order = [..._open!.setOrder];
-    final k = order.lastIndexOf(id);
-    if (k >= 0) order.removeAt(k);
+    // The set's own place in the order of the sets: the k-th of this move.
+    var seen = 0;
+    final order = [
+      for (final x in _open!.setOrder)
+        if (x != id || seen++ != k) x,
+    ];
     _open = _open!.copyWith(setOrder: order);
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       final e = l[i];
-      return l..[i] = e.copyWith(sets: e.sets - 1, log: e.log.take(e.sets - 1).toList());
+      return l..[i] = e.copyWith(sets: n - 1, log: [for (var j = 0; j < e.log.length && j < n; j++) if (j != k) e.log[j]]);
     });
   }
 

@@ -462,7 +462,7 @@ class _GameShellState extends State<GameShell> {
     setState(() {});
   }
 
-  void _removeSet(String id) => _store.removeSet(id);
+  void _removeSet(String id, [int? at]) => _store.removeSet(id, at);
 
   // ------------------------------------------------------- freeze-frame card
 

@@ -102,7 +102,10 @@ class WorkoutView extends StatefulWidget {
   final bool mini;
 
   /// Exercise id -> one set more / one set less.
-  final ValueChanged<String> onAdd, onRemove;
+  final ValueChanged<String> onAdd;
+
+  /// A set of a move goes: set [at] (0 = the first), else the newest.
+  final void Function(String id, [int? at]) onRemove;
 
   @override
   State<WorkoutView> createState() => _WorkoutViewState();
@@ -178,11 +181,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
 
   /// The buddy says the line for [event] on card [e] (no setState: the
   /// caller builds).
-  void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false}) {
+  void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false, int? undone}) {
     if (e == null) return;
     final step = event == BuddyEvent.tip ? (_tipStep[e.id] = (_tipStep[e.id] ?? -1) + 1) : 0;
     final hist = event == BuddyEvent.history ? (_historyStep[e.id] = (_historyStep[e.id] ?? -1) + 1) : 0;
-    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tipStep: step, historyStep: hist);
+    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tipStep: step, historyStep: hist, undone: undone);
     final text = line == null ? null : coachText(line);
     if (text != _line || e.id != _lineFor) _lineRun++;
     _line = text;
@@ -274,12 +277,32 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   /// dialogue bar, D230).
   void _undo() {
     final e = _current;
-    if (e == null) return;
-    if (_store.setsToday(e.id) == 0) return; // nothing to take back
+    if (e != null) _takeBack(e);
+  }
+
+  /// A hold on done row [at] of card [e] (D278): asks, then that set goes.
+  Future<void> _askRemove(TodayEntry e, int at) async {
+    final ok = await confirmRemove(
+      context,
+      title: t('set.removeTitle', {'n': at + 1}),
+      detail: t('set.removeDetail'),
+      yes: t('today.removeYes'),
+      yesIcon: 'trash',
+      keep: t('today.removeKeep'),
+      keyPrefix: 'set-remove',
+    );
+    if (ok && mounted) _takeBack(e, at);
+  }
+
+  /// Set [at] of card [e] goes (null: the newest), with its XP.
+  void _takeBack(TodayEntry e, [int? at]) {
+    final sets = _store.setsToday(e.id);
+    if (sets == 0 || (at != null && at >= sets)) return; // nothing to take back
     HapticFeedback.lightImpact(); // a set is medium or heavy: undo feels different
     Sfx.play('set_back');
-    widget.onRemove(e.id);
-    _tell(e, BuddyEvent.undo);
+    widget.onRemove(e.id, at);
+    _edit = null;
+    _tell(e, BuddyEvent.undo, undone: at == null ? null : at + 1);
     setState(() {
       _burst = null; // undo has no burst, only the −1 SET sign
       _undoRun++;
@@ -294,6 +317,16 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   int? _editingOf(String id, int sets) {
     final e = _edit;
     return e != null && e.id == id && e.sets == sets && e.at < sets ? e.at : null;
+  }
+
+  /// A tap on ghost row [k] of [id] (D278): the dials and the slider take its
+  /// values and nothing is logged. A done row left open closes.
+  void _copyRow(String id, int k) {
+    setState(() => _edit = null);
+    // The coming set's own row has the values already.
+    if (k <= _store.setsToday(id)) return;
+    final l = _store.plannedSetLog(id, k);
+    _store.setNextSetLog(id, kg: l.kg, reps: l.reps);
   }
 
   /// ONE MORE SET (D230): one more planned row on the card. No set, no XP.
@@ -947,6 +980,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       history: line,
       onMore: () => _oneMore(e),
       onTapDone: !logs || preview ? null : (i) => setState(() => _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i)),
+      onTapGhost: !logs || preview ? null : (i) => _copyRow(e.id, i),
+      onHoldDone: preview ? null : (i) => _askRemove(e, i),
     );
   }
 

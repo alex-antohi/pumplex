@@ -644,6 +644,8 @@
   "today.title": "AZI",
   "today.openChalk": "ADAUGĂ EXERCIȚIU",
   "today.openChalkHint": "Caută o mișcare. Apasă + ca să o adaugi azi.",
+  "set.removeTitle": "SCOȚI SERIA {n}?",
+  "set.removeDetail": "PLEACĂ ȘI XP-UL EI.",
   "today.remove": "Scoate din lista de azi",
   "today.removeTitle": "SCOȚI CARDUL?",
   "today.removeSets.one": "PLEACĂ ȘI {n} SERIE, CU XP-UL EI.",

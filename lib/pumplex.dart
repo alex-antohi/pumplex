@@ -998,9 +998,10 @@ Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {
 
 /// The one dialog that asks before a delete: [title], an optional [detail]
 /// line, KEEP ([keep]) on sky and the delete ([yes]) on pink. The keys are
-/// '[keyPrefix]-dialog', '-cancel' and '-confirm'. True: delete.
+/// '[keyPrefix]-dialog', '-cancel' and '-confirm'. [yesIcon] is a [PxIcon]
+/// before [yes]. True: delete.
 Future<bool> confirmRemove(BuildContext context,
-    {required String title, String? detail, required String yes, required String keep, String keyPrefix = 'confirm'}) async {
+    {required String title, String? detail, required String yes, String? yesIcon, required String keep, String keyPrefix = 'confirm'}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) {
@@ -1039,7 +1040,16 @@ Future<bool> confirmRemove(BuildContext context,
                       small: true,
                       color: p.pink,
                       onTap: () => Navigator.pop(context, true),
-                      child: Text(yes),
+                      child: yesIcon == null
+                          ? Text(yes)
+                          : FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft, // as [keep]
+                              child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                                PxIcon(yesIcon, size: 18, color: p.on),
+                                Text(yes),
+                              ]),
+                            ),
                     ),
                   ),
                 ],

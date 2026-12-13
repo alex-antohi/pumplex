@@ -77,6 +77,8 @@ int buddyTarget(int? lastTimeSets) => lastTimeSets == null || lastTimeSets <= 0 
 ///   line (D239): last time's sets (null: no last time) and their count,
 ///   the best set ever. Step 0 says last time, step 1 the best, round and
 ///   round; with only one of them, that one.
+/// - [undone]: undo names this set (1 = the first), the one a hold removed
+///   (D278); null: the newest.
 BuddyLine? buddyLine(
   BuddyEvent event, {
   required String name,
@@ -94,6 +96,7 @@ BuddyLine? buddyLine(
   int historyLastSets = 0,
   SetLog? best,
   int historyStep = 0,
+  int? undone,
 }) {
   switch (event) {
     case BuddyEvent.show:
@@ -120,7 +123,7 @@ BuddyLine? buddyLine(
       ];
       return lines.isEmpty ? (key: 'buddy.history.none', args: const {}) : lines[historyStep % lines.length];
     case BuddyEvent.undo:
-      return (key: 'buddy.undo', args: {'n': sets + 1});
+      return (key: 'buddy.undo', args: {'n': undone ?? sets + 1});
     case BuddyEvent.done:
       // The last move of the day at its target: the day is done.
       if (lastCard && sets >= target) return (key: 'buddy.lastMove', args: const {});

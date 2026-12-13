@@ -1,6 +1,7 @@
 // The set ladder of the exercise card (D277): done rows thin and lime above,
 // ghost rows thin and dashed below, and the current set open in place with
-// the controls in it. A row fills only on DONE; the planned rows (up to the
+// the controls in it. A tap on a ghost row copies its values, a hold on a
+// done row removes it (D278). A row fills only on DONE; the planned rows (up to the
 // target, or past it after ONE MORE SET) are ghost rows with the planned
 // values in grey. The open row has the history line (last time and the best,
 // D239); ONE MORE SET ends the ladder (D277).
@@ -92,7 +93,7 @@ class HistoryLine extends StatelessWidget {
 /// One thin row: [filled] is lime (a done set), else a dashed grey outline
 /// (a planned one). HOME's closed days use the same look (ticket 07).
 class ThinRow extends StatelessWidget {
-  const ThinRow({super.key, this.boxKey, this.filled = false, this.height = thinRowHeight, this.label, this.onTap, required this.child});
+  const ThinRow({super.key, this.boxKey, this.filled = false, this.height = thinRowHeight, this.label, this.onTap, this.onLongPress, required this.child});
 
   /// The key of the row's box.
   final Key? boxKey;
@@ -104,6 +105,9 @@ class ThinRow extends StatelessWidget {
 
   /// Null: the row takes no tap.
   final VoidCallback? onTap;
+
+  /// Null: the row takes no hold.
+  final VoidCallback? onLongPress;
   final Widget child;
 
   @override
@@ -116,21 +120,46 @@ class ThinRow extends StatelessWidget {
       child: child,
     );
     if (!filled) row = CustomPaint(foregroundPainter: DashedBorder(p.inkSoft.withValues(alpha: 0.6), width: 2), child: row);
-    final tap = onTap;
+    return _RowTouch(label: label, onTap: onTap, onLongPress: onLongPress, child: row);
+  }
+}
+
+/// A row's touches, for the thumb and the screen reader: a tap, a hold.
+class _RowTouch extends StatelessWidget {
+  const _RowTouch({this.label, this.selected, this.onTap, this.onLongPress, required this.child});
+
+  final String? label;
+  final bool? selected;
+  final VoidCallback? onTap, onLongPress;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = onTap, hold = onLongPress;
     return Semantics(
       label: label,
       button: tap != null,
+      selected: selected,
       excludeSemantics: label != null,
       onTap: tap,
-      child: tap == null
-          ? row
+      onLongPress: hold,
+      child: tap == null && hold == null
+          ? child
           : GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                tap();
-              },
-              child: row,
+              onTap: tap == null
+                  ? null
+                  : () {
+                      HapticFeedback.selectionClick();
+                      tap();
+                    },
+              onLongPress: hold == null
+                  ? null
+                  : () {
+                      HapticFeedback.mediumImpact();
+                      hold();
+                    },
+              child: child,
             ),
     );
   }
@@ -139,11 +168,10 @@ class ThinRow extends StatelessWidget {
 /// The rows of a card, top to bottom. Row [open] is the set the lifter is on:
 /// with [controls] it is open in place (they get the row's number, their left
 /// end). A tap on a done row opens it ([onTapDone]); a tap on the number of
-/// an open done row lets it go. [history] is the history line of the open row
-/// (the [controls] place it themselves). ONE MORE SET ([onMore]) ends the
-/// ladder. The ladder scrolls and keeps the open row in view.
+/// an open done row lets it go. A tap on a ghost row copies it ([onTapGhost]);
+/// a hold on a done row asks to remove it ([onHoldDone]). [history] is the\n/// history line of the open row (the [controls] place it themselves). ONE MORE\n/// SET ([onMore]) ends the ladder. The ladder scrolls and keeps the open row in\n/// view.
 class SetLadder extends StatefulWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.history, this.onMore});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onHoldDone, this.history, this.onMore});
 
   final List<SetRow> rows;
   final int? open;
@@ -153,7 +181,7 @@ class SetLadder extends StatefulWidget {
 
   /// The open row; null (cardio: nothing to set): every row stays thin.
   final Widget Function(Widget number)? controls;
-  final ValueChanged<int>? onTapDone;
+  final ValueChanged<int>? onTapDone, onTapGhost, onHoldDone;
   final Widget? history;
   final VoidCallback? onMore;
 
@@ -245,14 +273,23 @@ class _SetLadderState extends State<SetLadder> {
     return t(r.done ? 'card.rowDone' : 'card.rowPlanned', {'n': i + 1, 'kg': rowKgText(r.log), 'reps': reps});
   }
 
-  VoidCallback? _tap(int i) => !widget.rows[i].done || widget.onTapDone == null ? null : () => widget.onTapDone!(i);
+  VoidCallback? _tap(int i) {
+    final f = widget.rows[i].done ? widget.onTapDone : widget.onTapGhost;
+    return f == null ? null : () => f(i);
+  }
+
+  VoidCallback? _hold(int i) {
+    final f = widget.rows[i].done ? widget.onHoldDone : null;
+    return f == null ? null : () => f(i);
+  }
 
   /// The number at the left of the open row: lime on a done set (a tap lets
   /// the set go), pink on the coming one.
   Widget _number(BuildContext context, int i) {
     final p = Pal.of(context);
     final done = widget.rows[i].done;
-    final tap = _tap(i);
+    // The coming set is open: a tap on its number copies nothing.
+    final tap = done ? _tap(i) : null;
     final box = Container(
       key: ValueKey('set-row-$i'),
       width: 22,
@@ -260,23 +297,7 @@ class _SetLadderState extends State<SetLadder> {
       decoration: BoxDecoration(color: done ? p.lime : null),
       child: FittedBox(fit: BoxFit.scaleDown, child: Text('${i + 1}', style: display(22, done ? p.on : p.pink))),
     );
-    return Semantics(
-      label: _label(i),
-      button: tap != null,
-      selected: true,
-      excludeSemantics: true,
-      onTap: tap,
-      child: tap == null
-          ? box
-          : GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                HapticFeedback.selectionClick();
-                tap();
-              },
-              child: box,
-            ),
-    );
+    return _RowTouch(label: _label(i), selected: true, onTap: tap, onLongPress: _hold(i), child: box);
   }
 
   /// "+ ONE MORE SET" (D230, D277): one more ghost row; nothing is logged.
@@ -309,6 +330,7 @@ class _SetLadderState extends State<SetLadder> {
       filled: r.done,
       label: _label(i),
       onTap: _tap(i),
+      onLongPress: _hold(i),
       child: Row(
         children: [
           SizedBox(width: 26, child: Text('${i + 1}', textAlign: TextAlign.center, style: display(15, r.done ? p.on : p.inkSoft))),

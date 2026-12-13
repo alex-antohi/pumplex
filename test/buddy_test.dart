@@ -71,6 +71,8 @@ void main() {
     expect(say(BuddyEvent.more)?.key, 'buddy.oneMore');
     // UNDO took set 3 back: 2 sets are left.
     same(say(BuddyEvent.undo, sets: 2), 'buddy.undo', {'n': 3});
+    // A hold took set 1 back (D278): the line names it.
+    same(buddyLine(BuddyEvent.undo, name: 'Back Squat', sets: 2, undone: 1), 'buddy.undo', {'n': 1});
   });
 
   group('the hub on HOME (D271, D273)', () {
