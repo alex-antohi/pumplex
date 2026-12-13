@@ -554,12 +554,10 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   }
 
   /// [bubble], scaled down to fit [room] when it is taller (null: as it is).
-  static Widget _fitResult(Size? room, Widget bubble) => room == null
-      ? bubble
-      : ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: room.width, maxHeight: max(0, room.height)),
-          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: bubble),
-        );
+  static Widget _fitBubble(Size room, Widget bubble) => ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: room.width, maxHeight: max(0, room.height)),
+        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: bubble),
+      );
 
   @override
   void dispose() {
@@ -775,11 +773,11 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               left: bubble.left,
               top: bubble.top,
               child: IgnorePointer(
-                child: _fitResult(
-                  // The result lines may be many (one per new best): they
-                  // shrink to stay over the card.
-                  saved == null ? null : Size(bubble.width, scene.bottom - bubble.top),
-                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, maxLines: saved != null ? 60 : (started ? 3 : 4)),
+                child: _fitBubble(
+                  // The bubble grows with the line. Only a line taller than
+                  // the scene (many new bests) shrinks, to stay over the card.
+                  Size(bubble.width, scene.bottom - bubble.top),
+                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun),
                 ),
               ),
             ),

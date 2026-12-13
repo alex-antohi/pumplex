@@ -91,7 +91,7 @@ void main() {
     expect(p.store.totalXp, xp);
   });
 
-  skippedTest('DISCARD keeps the plan edits made during the workout (D387)', (t) async {
+  testWidgets('DISCARD keeps the plan edits made during the workout (D387)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
@@ -101,7 +101,7 @@ void main() {
     await tapKey(t, 'today-remove-confirm');
     await finishAndDiscard(t);
     expect(p.store.plan!.dayById('d1')!.exercises, [squat]);
-  }, skip: 'until ticket 04');
+  });
 
   testWidgets('SAVE opens the next plan day with the result lines in the bubble, no results screen', (t) async {
     final p = await phone(t, plan: threeDays(), at: plainXpTime([squat]));
@@ -262,7 +262,7 @@ void main() {
     });
   });
 
-  skippedTest('no KEEP CHANGES or SAVE AS A PLAN DAY question after SAVE (D387)', (t) async {
+  testWidgets('no KEEP CHANGES or SAVE AS A PLAN DAY question after SAVE (D387)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await tapKey(t, 'today-edit');
@@ -274,7 +274,7 @@ void main() {
     expect(find.textContaining('KEEP CHANGES'), findsNothing);
     expect(find.textContaining('SAVE AS'), findsNothing);
     expect(p.store.started, isFalse);
-  }, skip: 'until ticket 04');
+  });
 
   testWidgets('an open workout keeps its exercises, sets and newest set after an app kill (D427)', (t) async {
     final p = await phone(t, plan: threeDays());

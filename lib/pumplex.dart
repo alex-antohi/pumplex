@@ -992,12 +992,13 @@ const kChalkSheetFraction = 0.82;
 
 /// A bottom sheet in the PUMPLEX look: the page colour, a thick ink line
 /// on top, as tall as it needs.
-Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder) {
+Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder, {Color? barrierColor}) {
   final p = Pal.of(context);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: p.bg,
+    barrierColor: barrierColor,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
     builder: builder,
   );

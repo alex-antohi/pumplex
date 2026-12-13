@@ -67,7 +67,7 @@ void main() {
     expect(nameIn('ro', {'move.row', 'tool.towel'}), 'Ramat cu prosop');
     expect(nameIn('ro', {'tool.kettlebell'}, typed: 'snatch'), 'snatch cu kettlebell');
     expect(nameIn('en', {'tool.kettlebell'}, typed: 'SNATCH'), 'Kettlebell SNATCH');
-    expect(nameIn('ro', const {}), 'Mișcarea mea');
+    expect(nameIn('ro', const {}), 'Exercițiul meu');
   });
 
   test('a forged move shows in the current language and follows the switch; the nickname wins', () async {
@@ -227,7 +227,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-muscle-forearms')), findsOneWidget);
     // The hint shows at once, under the button; the MOVE slot is pink.
     final hint = find.byKey(const ValueKey('forge-need-move'));
-    expect(t.widget<Text>(hint).data, 'ALEGE O MIȘCARE');
+    expect(t.widget<Text>(hint).data, 'ALEGE UN EXERCIȚIU');
     expect(t.getRect(hint).top, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('forge-it'))).bottom));
     Color slotBorder(String row) {
       final box = t
@@ -262,7 +262,7 @@ void main() {
   });
 
   testWidgets(
-    'TO TODAY clears the CHALK words ("+ CHALK", no count); the forged card shows its tool and body · muscle',
+    'FORGE from CHALK: a tap on the loot card closes both; the forged card shows its tool and body · muscle',
     (t) async {
       final store = await _store();
       startWorkout(store, ['Barbell_Squat']); // FORGE from a started workout: the move joins it
@@ -279,10 +279,10 @@ void main() {
       await _frames(t, 40);
       final loot = find.byKey(const ValueKey('forge-loot'));
       expect(find.descendant(of: loot, matching: find.text('HELCOMETRU CU KETTLEBELL')), findsOneWidget);
-      expect(store.chalk, isNotEmpty); // the words stay while the card shows
       await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10)); // a tap on the loot overlay
       await _frames(t, 20);
-      expect(store.chalk, isEmpty);
+      expect(find.byKey(const ValueKey('forge-card')), findsNothing);
+      expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing); // CHALK does not stay (D385)
       // The Today card: the Romanian name; no info chips (D189).
       expect(t.widget<Text>(find.byKey(const ValueKey('exercise-title'))).data, 'HELCOMETRU CU KETTLEBELL');
       expect(find.byKey(const ValueKey('card-info')), findsNothing);
@@ -293,7 +293,7 @@ void main() {
     },
   );
 
-  testWidgets('the bottom FORGE button reads TO TODAY and clears the CHALK words', (t) async {
+  testWidgets('BACK on the FORGE page returns to the CHALK results (D425)', (t) async {
     final store = await _store();
     await _pumpApp(t, store);
     store.setChalk({'pattern.push', 'move.fly'});
@@ -314,12 +314,11 @@ void main() {
     await t.tap(forgeIt);
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsOneWidget);
-    // No TO TODAY button: the sheet closes like CHALK (swipe down or a tap outside).
-    expect(find.byKey(const ValueKey('forge-back')), findsNothing);
-    expect(store.chalk, isNotEmpty);
-    Navigator.of(t.element(find.byKey(const ValueKey('forge-card')))).pop();
+    await t.tap(find.byKey(const ValueKey('forge-back')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
+    expect(store.forged, isEmpty);
     expect(t.takeException(), isNull);
   });
 }

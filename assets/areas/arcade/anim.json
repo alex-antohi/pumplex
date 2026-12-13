@@ -192,10 +192,10 @@
     "fifthSprite": null,
     "layout": {
       "type": "row",
-      "note": "tickets lie on the floor in a row from the right edge going left",
+      "note": "tickets lie on the floor in a row from the right edge going left, above the UNDO plate (art y 130)",
       "origin": [
         164,
-        142
+        124
       ],
       "pitch": [
         -7,
