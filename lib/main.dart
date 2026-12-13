@@ -612,19 +612,21 @@ class _GameShellState extends State<GameShell> {
       );
 
   // The phone's back button goes one level up in the lifter profile (D105,
-  // [_profileBack]). On the workout and in the first setup it leaves the
-  // app (D60). The head panel of the first setup closes first (app-flow §3.1).
+  // [_profileBack]). On the workout and on CHARACTER it leaves the app (D60);
+  // on CLASS it is BACK (D400). The head panel of the first setup closes first
+  // (app-flow §3.1).
   @override
   Widget build(BuildContext context) => PopScope(
         // The head editor takes the back first, in setup too (D213).
-        canPop: !_lifter && !_head,
+        canPop: !_lifter && !_head && _scene != Scene.classSelect,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
           if (_head && !_lifter) {
             if (!HeadEditor.back()) setState(() => _head = false);
             return;
           }
-          _profileBack();
+          if (_lifter) return _profileBack();
+          _back();
         },
         child: _screen(context),
       );

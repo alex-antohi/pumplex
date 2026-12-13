@@ -871,8 +871,10 @@ class _BodySlider extends StatelessWidget {
       children: [
         Row(
           children: [
-            Shout(label, size: 14),
-            const Spacer(),
+            // A long label with a large font gets smaller, never pushes the value out.
+            Expanded(
+              child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Shout(label, size: 14)),
+            ),
             if (shown != null) Text(shown!, key: ValueKey('value-$id'), style: display(16, p.accentText(p.lime))),
           ],
         ),

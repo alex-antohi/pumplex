@@ -33,6 +33,9 @@ Decisions: D400–D405, D409 (MODE label), D417 (UPGRADE scene).
   (`migrate.*`, `bar.area`, `bar.summary`, `nav.nextArea`, `nav.nextReady`, `summary.tag`, `label.class`,
   `label.gear`, `label.area`).
 - Left for T9: `hasOldData`, `migrateOld`, `oldBackupJson` and their store tests. No screen calls them now.
-- Tests: `test/setup_test.dart`, plus the old setup tests updated.
+- The phone back on CLASS is BACK (to CHARACTER). On CHARACTER it still leaves the app.
+- The body slider label gets smaller when a large font leaves no room for the value.
+- Tests: `test/setup_test.dart` and `test/flows/setup_test.dart` (its ticket 06 skips are removed), plus the old
+  setup tests updated. The emulator check ran before the README changed to "No emulator".
 - Emulator, 360 x 780 dp: `docs/moodboard/simplify-build/06/` (first setup, plan day 1, first set, profile BODY
   and CLASS, DELETE CHARACTER, and a second setup in Romanian at text size 1.6).
