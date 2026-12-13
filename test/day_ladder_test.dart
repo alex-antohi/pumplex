@@ -132,6 +132,17 @@ void main() {
     expect(store.openSession?.from?.kind, 'last');
   });
 
+  testWidgets('a move picked while NO PLAN is open (CHALK, FORGE) stays on that card', (t) async {
+    final store = await open(t);
+    await _tap(t, 'day-row-free');
+    store.addToToday(store.sideQuest.first);
+    await _frames(t);
+    expect(_texts(t, 'quest-kicker'), ['NO PLAN']);
+    expect(_k('quest-accept'), findsOneWidget);
+    await _tap(t, 'quest-accept');
+    expect(store.openSession?.from?.kind, 'picked');
+  });
+
   testWidgets('EDIT PLAN opens the PLAN sheet on the open day', (t) async {
     await open(t);
     await _tap(t, 'day-row-d3');
@@ -165,6 +176,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await open(t, past: true);
     expect(_texts(t, 'quest-kicker'), ['AZI']);
+    expect(t.getRect(_k('quest-kicker')).bottom, lessThanOrEqualTo(t.getRect(_k('quest-title')).top + 1));
     final part = t.getRect(_k('exercise-part'));
     final accept = t.getRect(_k('quest-accept'));
     expect(accept.height, greaterThanOrEqualTo(44));

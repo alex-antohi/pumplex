@@ -99,8 +99,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   static const _emptyKey = '__empty__';
 
   /// The days of HOME's ladder (D272): a plan day (its id), LAST TIME, and
-  /// NO PLAN or, in its place, the card with the picked moves (D152).
-  static const _freeKey = 'free', _lastKey = 'last', _pickedKey = 'picked';
+  /// NO PLAN, which lists the picked moves when there are some (D152).
+  static const _freeKey = 'free', _lastKey = 'last';
 
   /// The days of HOME, in the ladder's order.
   List<String> _lead = const [];
@@ -303,17 +303,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // card picked before, so the store sees no change.
     final pick = _store.pickedCard;
     if (!mounted) return;
-    if (!_store.started) {
-      // From HOME (D152): the moves are picked, no workout starts. The card
-      // with the picked moves takes the place of NO PLAN.
-      if (_store.pickedMoves.isNotEmpty) {
-        setState(() {
-          _openDay = _pickedKey;
-          _seenPick = pick;
-        });
-      }
-      return;
-    }
+    // From HOME (D152): the moves are picked, no workout starts; the open
+    // day stays NO PLAN, which now lists them.
+    if (!_store.started) return;
     if (_currentKey == _emptyKey && pick != null && _items.any((o) => _keyOf(o) == pick)) {
       setState(() => _currentKey = pick);
     }
@@ -377,7 +369,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final store = _store;
     if (key == _lastKey) {
       store.startLast();
-    } else if (key == _pickedKey) {
+    } else if (key == _freeKey) {
       store.startPicked();
     } else {
       store.acceptQuest(key);
@@ -414,7 +406,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       final meta = [q.label.toUpperCase(), tn('buddy.hub.moves', q.moves.length), _date(q.date)].join(' · ');
       return (id: key, name: t('today.quest.last'), meta: meta, today: false);
     }
-    if (key == _freeKey || key == _pickedKey) {
+    if (key == _freeKey) {
       final n = store.pickedMoves.length;
       return (id: key, name: t('today.quest.noPlanTitle'), meta: n == 0 ? null : tn('buddy.hub.moves', n), today: false);
     }
@@ -436,7 +428,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     // empty days: the same cards, the link stays EDIT PLAN.
     final edit = widget.onEditPlan == null ? null : () => widget.onEditPlan!(null);
     // NO PLAN (D142, D274): no moves; MAKE A PLAN and JUST TODAY (CHALK).
-    if (key == _freeKey) {
+    if (key == _freeKey && store.pickedMoves.isEmpty) {
       final makePlan = store.plan == null && edit != null;
       return _QuestCard(
         kicker: t('today.quest.noPlan'),
@@ -455,7 +447,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     }
     // The picked moves (D152): only START WORKOUT; more are added in CHALK
     // before DONE.
-    if (key == _pickedKey) {
+    if (key == _freeKey) {
       final moves = _movesOf(store.pickedMoves);
       return _QuestCard(
         kicker: t('today.quest.noPlan'),
@@ -520,13 +512,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     _wasEmpty = empty;
     final still = MediaQuery.of(context).disableAnimations;
     final days = empty ? [for (final d in store.questOptions) d.id] : const <String>[];
-    final free = store.pickedMoves.isEmpty ? _freeKey : _pickedKey;
     final last = empty && store.lastDayQuest != null ? _lastKey : null;
     _lead = !empty
         ? const []
         : days.isEmpty
-            ? [free, ?last]
-            : [...days, ?last, free];
+            ? [_freeKey, ?last]
+            : [...days, ?last, _freeKey];
     _items = empty ? const [] : [...cards, _emptyKey];
     _todayCount = todayIds.length;
     // A card the store picked (CHALK "+", COPY, FORGE IT, a delete) slides in
@@ -1265,7 +1256,7 @@ class _QuestCard extends StatelessWidget {
         );
     final card = Container(
       key: const ValueKey('quest-card'),
-      padding: EdgeInsets.fromLTRB(8, kicker == null ? 2 : 6, 8, 8),
+      padding: EdgeInsets.fromLTRB(8, kicker == null ? 2 : 12, 8, 8),
       // The frame: lime on today's day.
       decoration: BoxDecoration(color: p.panel, border: Border.all(color: today ? p.lime : p.inkSoft, width: today ? 4 : 2)),
       child: LayoutBuilder(
@@ -1300,7 +1291,10 @@ class _QuestCard extends StatelessWidget {
         Positioned(
           left: 10,
           top: 0,
-          child: Tag(kicker, key: const ValueKey('quest-kicker'), bg: today ? p.pink : p.orange, fg: p.on, size: today ? 14 : 11, angle: -2),
+          // A fixed size: a larger one would cover the title.
+          child: MediaQuery.withNoTextScaling(
+            child: Tag(kicker, key: const ValueKey('quest-kicker'), bg: today ? p.pink : p.orange, fg: p.on, size: today ? 13 : 11, angle: -2),
+          ),
         ),
       ],
     );

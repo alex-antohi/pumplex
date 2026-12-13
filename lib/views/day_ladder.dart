@@ -16,12 +16,12 @@ import 'set_rows.dart' show ThinRow;
 typedef DayRow = ({String id, String name, String? meta, bool today});
 
 /// A day row's height and the gap under each entry.
-const dayRowHeight = 32.0, dayRowGap = 3.0;
+const dayRowHeight = 36.0, dayRowGap = 3.0;
 
 /// The least height of the open card: the title, a few moves and its button.
 /// It grows with the text size. With more rows than that leaves room for, the
 /// ladder scrolls.
-const _cardLeast = 205.0;
+const _cardLeast = 215.0;
 
 class DayLadder extends StatefulWidget {
   const DayLadder({super.key, required this.rows, required this.open, required this.card, required this.onOpen});
@@ -83,7 +83,12 @@ class _DayLadderState extends State<DayLadder> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: dayRowGap),
                     child: r.id == widget.open
-                        ? ConstrainedBox(key: _card, constraints: BoxConstraints(maxHeight: cardMost), child: widget.card)
+                        ? ConstrainedBox(
+                            key: _card,
+                            constraints: BoxConstraints(maxHeight: cardMost),
+                            // Each day its own state: the move list starts at its top.
+                            child: KeyedSubtree(key: ValueKey(widget.open), child: widget.card),
+                          )
                         : _row(context, r),
                   ),
               ],
@@ -106,7 +111,9 @@ class _DayLadderState extends State<DayLadder> {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             children: [
-              Flexible(
+              // At most this wide: the meta takes all the rest.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
                 child: Text(r.name.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: display(15, p.inkSoft)),
               ),
               if (r.today) ...[
@@ -114,15 +121,16 @@ class _DayLadderState extends State<DayLadder> {
                 Tag(t('buddy.hub.today'), bg: p.pink, fg: p.on, size: 10, angle: 0),
               ],
               const SizedBox(width: 8),
-              if (meta != null)
-                // Shrinks to fit, never cut.
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: Text(meta, maxLines: 1, style: mono(11, p.inkSoft)),
-                  ),
-                ),
+              // Shrinks to fit, never cut.
+              Expanded(
+                child: meta == null
+                    ? const SizedBox.shrink()
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(meta, maxLines: 1, style: mono(11, p.inkSoft)),
+                      ),
+              ),
             ],
           ),
         ),
