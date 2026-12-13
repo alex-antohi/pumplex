@@ -27,3 +27,7 @@ Still open: the prototype (the bar drawn in the full screen) closes this ticket.
 
 - The bar holds LOG SET (big) plus HISTORY, NEXT MOVE and ONE MORE SET (about 110 dp each).
 - TIP moves to the Buddy tap ([World touches](04-world-touches.md)). UNDO lives only on its plate under the scene.
+
+## Prototype
+
+Throwaway branch `prototype/buddy-hub` (4eb2dd1), file `docs/moodboard/buddy-hub/prototype.html?q=bar&v=A` (variants A, B, C, each with the Ladder card). Waiting for the owner's pick.
