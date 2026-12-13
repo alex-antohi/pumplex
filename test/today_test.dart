@@ -65,6 +65,7 @@ Future<void> removeViaEdit(WidgetTester t) async {
 /// Swipes the carousel back (it wraps) until the card [key] shows: the
 /// quest cards (D-quest) come first on an empty Today.
 Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
+  if (await openFreeDay(t)) return; // HOME: a row, not a swipe (D272)
   for (var i = 0; i < 12 && find.byKey(ValueKey(key)).evaluate().isEmpty; i++) {
     await t.fling(find.byKey(const ValueKey('exercise-card')), Offset(back ? 300 : -300, 0), 1000);
     await t.pump(const Duration(milliseconds: 50));
@@ -505,11 +506,6 @@ void main() {
     for (final k in ['filter-body', 'filter-favorites', 'class-label', 'workout-filters']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    // A swipe on goes round to the SIDE QUEST.
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('quest-card')), findsOneWidget);
-    await _swipeTo(t, 'today-open-chalk', back: true);
     await t.tap(find.byKey(const ValueKey('today-open-chalk')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('chalk-back-today')), findsOneWidget); // the CHALK sheet

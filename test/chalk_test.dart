@@ -58,6 +58,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 /// Swipes the carousel back (it wraps) until the card [key] shows: the
 /// quest cards (D-quest) come first on an empty Today.
 Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
+  if (await openFreeDay(t)) return; // HOME: a row, not a swipe (D272)
   for (var i = 0; i < 12 && find.byKey(ValueKey(key)).evaluate().isEmpty; i++) {
     await t.fling(find.byKey(const ValueKey('exercise-card')), Offset(back ? 300 : -300, 0), 1000);
     await t.pump(const Duration(milliseconds: 50));

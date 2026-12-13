@@ -1,7 +1,7 @@
-// QUEST cards on an empty Today: with a plan, one card per plan day (NEXT UP
-// first, then the others in cycle order), then SIDE QUEST, COPY A PAST DAY
-// and OPEN CHALK. No plan: LAST TIME (a past day), then SIDE QUEST. ACCEPT
-// QUEST fills Today and shows its first card.
+// HOME's quest cards in the day ladder (D272): today (NEXT UP, the plan
+// pointer) is open, the other plan days, LAST TIME and NO PLAN are rows. No
+// plan: NO PLAN is open, LAST TIME under it. START WORKOUT fills Today and
+// shows its first card.
 
 import 'dart:convert';
 import 'dart:io';
@@ -31,8 +31,9 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-Future<void> _next(WidgetTester t) async {
-  await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
+Future<void> _openDay(WidgetTester t, String day) async {
+  await t.ensureVisible(find.byKey(ValueKey('day-row-$day')));
+  await t.tap(find.byKey(ValueKey('day-row-$day')));
   await _frames(t, 10);
 }
 
@@ -73,38 +74,30 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan and past days: NEXT UP first, the other days, NO PLAN; no COPY A PAST DAY card (D148)', (t) async {
+  testWidgets('with a plan and past days: today open, the other days, LAST TIME, NO PLAN as rows; no COPY card (D148)', (t) async {
     final store = await open(t, past: true);
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
-    expect(_kicker(t), 'NEXT UP');
+    expect(_kicker(t), 'TODAY');
     expect(find.text('DAY 1'), findsWidgets);
     expect(find.byKey(const ValueKey('quest-accept')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('quest-accept'))).height, greaterThanOrEqualTo(44));
-    await _next(t);
-    expect(_kicker(t), 'OR');
-    await _next(t);
-    expect(_kicker(t), 'OR');
-    await _next(t);
+    final tops = [
+      for (final k in ['quest-card', 'day-row-d2', 'day-row-d3', 'day-row-last', 'day-row-free']) t.getTopLeft(find.byKey(ValueKey(k))).dy,
+    ];
+    expect(tops, [...tops]..sort());
+    await _openDay(t, 'free');
     expect(_kicker(t), 'NO PLAN');
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-    // After NO PLAN the carousel goes round to NEXT UP: no COPY card (D148).
-    await _next(t);
-    expect(_kicker(t), 'NEXT UP');
-    for (var i = 0; i < 5; i++) {
-      expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
-      expect(find.textContaining('COPY'), findsNothing);
-      await _next(t);
-    }
+    expect(find.byKey(const ValueKey('quest-make-plan')), findsNothing); // there is a plan
+    expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
+    expect(find.textContaining('COPY'), findsNothing);
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
   testWidgets('NO PLAN and a plan day: the title has the same size on screen', (t) async {
     await open(t, past: true);
-    // No navigation bar (the phone's bars are hidden, D81): with it, the
-    // card (64 dp shorter since the sign strip and the stage front, D163,
-    // D164) has little room, so the plan day's
-    // texts shrink a little.
+    // No navigation bar (the phone's bars are hidden, D81).
     t.view.padding = const FakeViewPadding(top: 110);
     await _frames(t);
     Offset titleSize() {
@@ -113,9 +106,7 @@ void main() {
     }
 
     final day = titleSize();
-    await _next(t);
-    await _next(t);
-    await _next(t);
+    await _openDay(t, 'free');
     expect(_kicker(t), 'NO PLAN');
     final noPlan = titleSize();
     expect(noPlan.dy, day.dy);
@@ -146,9 +137,9 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('EDIT PLAN on NEXT UP and on an OR card opens with that card\'s day expanded (D149)', (t) async {
+  testWidgets('EDIT PLAN on today and on another day opens with that card\'s day expanded (D149)', (t) async {
     await open(t);
-    expect(_kicker(t), 'NEXT UP');
+    expect(_kicker(t), 'TODAY');
     await t.tap(find.byKey(const ValueKey('quest-edit-plan')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('plan-add-move-0')), findsOneWidget);
@@ -157,8 +148,7 @@ void main() {
     Navigator.of(t.element(find.byKey(const ValueKey('plan-sheet')))).pop();
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('plan-sheet')), findsNothing);
-    await _next(t);
-    expect(_kicker(t), 'OR');
+    await _openDay(t, 'd2');
     await t.tap(find.byKey(const ValueKey('quest-edit-plan')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('plan-add-move-1')), findsOneWidget);
@@ -167,16 +157,14 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('no plan and a past day: LAST TIME first; START WORKOUT opens its moves', (t) async {
+  testWidgets('no plan and a past day: LAST TIME is a row; START WORKOUT opens its moves', (t) async {
     final store = await open(t, plan: false, past: true);
+    expect(_kicker(t), 'NO PLAN');
+    await _openDay(t, 'last');
     expect(_kicker(t), 'LAST TIME');
     expect(find.textContaining('AGAIN?'), findsOneWidget);
     // No plan: the link is MAKE A PLAN (a lifter from before plans, D123).
     expect(find.text('MAKE A PLAN'), findsOneWidget);
-    await _next(t);
-    expect(_kicker(t), 'NO PLAN');
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000);
-    await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
     expect(store.todayIds, hasLength(1));
@@ -190,9 +178,9 @@ void main() {
     final store = await open(t);
     t.view.physicalSize = const Size(990, 2172); // 360 x 790 dp
     await _frames(t);
-    expect(_kicker(t), 'URMEAZĂ');
+    expect(_kicker(t), 'AZI');
     expect(find.byKey(const ValueKey('quest-edit-plan')), findsOneWidget); // main.dart wires EDIT PLAN
-    final card = t.getRect(find.byKey(const ValueKey('exercise-card')));
+    final card = t.getRect(find.byKey(const ValueKey('exercise-part')));
     final accept = t.getRect(find.byKey(const ValueKey('quest-accept')));
     expect(accept.bottom, lessThanOrEqualTo(card.bottom + 0.5));
     expect(accept.height, greaterThanOrEqualTo(44));
@@ -202,29 +190,20 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  double dotsCentre(WidgetTester t) => t.getCenter(find.byKey(const ValueKey('exercise-counter'))).dx;
-  double screenCentre(WidgetTester t) => t.view.physicalSize.width / t.view.devicePixelRatio / 2;
-
-  testWidgets('lead pages: one dot per page, no swipe text, tap jumps, no remark lines', (t) async {
+  testWidgets('HOME: a row per other day, no dots, no swipe text, no remark lines', (t) async {
     final store = await open(t, past: true);
-    final pages = store.questOptions.length + 1 /* NO PLAN */;
-    expect(find.byKey(const ValueKey('today-dot-0')), findsOneWidget);
-    for (var i = 0; i < pages; i++) {
-      expect(find.byKey(ValueKey('today-dot-$i')), findsOneWidget);
+    for (final d in store.questOptions.skip(1)) {
+      expect(find.byKey(ValueKey('day-row-${d.id}')), findsOneWidget);
     }
-    expect(find.byKey(ValueKey('today-dot-$pages')), findsNothing);
+    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
+    expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
     expect(find.textContaining('SWIPE'), findsNothing);
     expect(find.textContaining('EVERYTHING'), findsNothing);
-    expect(_kicker(t), 'NEXT UP');
-    await t.tap(find.byKey(const ValueKey('today-dot-1')));
-    await _frames(t, 20);
-    expect(_kicker(t), 'OR');
-    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
   });
 
-  testWidgets('dots are centred on HOME; a started workout has none, the title says "n / m" (D277)', (t) async {
+  testWidgets('no dots on HOME or in a workout; the title says "n / m" (D277)', (t) async {
     final store = await open(t);
-    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
@@ -235,14 +214,14 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('360 dp, text scale 1.6, Romanian: centred HOME dots, count and FINISH, no overflow', (t) async {
+  testWidgets('360 dp, text scale 1.6, Romanian: the ladder, then count and FINISH, no overflow', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     final store = await open(t, past: true);
     t.view.physicalSize = const Size(990, 2172);
     await _frames(t);
-    expect((dotsCentre(t) - screenCentre(t)).abs(), lessThan(1));
+    expect(t.takeException(), isNull);
     await t.tap(find.byKey(const ValueKey('quest-accept')));
     await _frames(t, 20);
     logSet(store, store.todayIds.first);

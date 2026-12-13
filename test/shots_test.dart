@@ -399,22 +399,23 @@ Future<void> _quest(WidgetTester t) async {
   await _tap(t, _text('nav.nextReady'), 30);
   await shot(t, 'summary');
 
-  // Empty Today with a plan: NEXT UP, other days, SIDE QUEST.
+  // HOME with a plan: the day ladder, then each row opened.
   final withPlan = await _questStore(plan: true);
   await _pumpApp(t, withPlan);
   await _intro(t);
   await shot(t, 'quest-nextup');
-  for (var i = 0; i < 4; i++) {
-    await t.drag(_k('quest-card'), const Offset(-300, 0));
-    await _frames(t, 25);
-    await shot(t, 'quest-card${i + 2}');
+  for (final day in ['d2', 'd3', 'free']) {
+    await _tap(t, _k('day-row-$day'), 25);
+    await shot(t, 'quest-day-$day');
   }
   await t.pumpWidget(const SizedBox());
 
-  // No plan: LAST TIME ... AGAIN? with MAKE A PLAN.
+  // No plan: NO PLAN, then LAST TIME ... AGAIN? with MAKE A PLAN.
   final noPlan = await _questStore();
   await _pumpApp(t, noPlan);
   await _intro(t);
+  await shot(t, 'quest-noplan');
+  await _tap(t, _k('day-row-last'), 25);
   await shot(t, 'quest-lasttime');
   await t.pumpWidget(const SizedBox());
 

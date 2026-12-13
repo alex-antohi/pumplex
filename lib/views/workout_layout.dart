@@ -23,7 +23,7 @@ const thinSkyHeight = 8.0;
 const stageFrontHeight = dialogueBarHeight;
 
 /// The least room the exercise part between the scene and the stage front keeps: the
-/// exercise (title, history lines, tags) and the dots row.
+/// exercise (title, history lines, tags).
 const _exerciseMin = 220.0;
 
 /// The rule the scene's scale came from before the sign strip (D75): 8 dp
