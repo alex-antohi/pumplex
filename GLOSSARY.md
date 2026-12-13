@@ -40,6 +40,10 @@ _Avoid_: Simple sport, light sport
 A **Sport** measured by the time on the clock: running, walking, cycling and home cardio.
 _Avoid_: Cardio (as the name for all four), endurance sport
 
+**Workout**:
+One workout of one **Sport**, from START WORKOUT to FINISH; a finished one is one saved record.
+_Avoid_: Session (on screen), training
+
 **Round**:
 One block of a home cardio **Active workout** that the **Player** counts with a tap.
 _Avoid_: Set, interval, lap

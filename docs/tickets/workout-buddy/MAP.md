@@ -44,6 +44,7 @@ multi-sport: lifting, running, walking, cycling, home cardio and climbing. The *
 - [Sport scenes and buddy loops](12-sport-scenes-and-loops.md): front view; all five sports loop; area background plus one code-drawn sport layer; whole-row leg moves, no leg rig (D294–D299).
 - [Sport choice in setup, hub and profile](05-sport-choice-setup-and-hub.md): sport carousel as setup step 1; guest sport from a last OTHER SPORT card on HOME; SPORT tab in the profile (D254–D263).
 - [Climbing pencil: grade scale and gym colour map](07a-climbing-pencil-scales-and-colours.md): one sheet with scale chips (French or YDS, V or Font); no gym colours (D324–D326).
+- [The workout record for many sports](09-workout-record-many-sports.md): one record per workout with one sport; mixed history, newest first; no guest mark; climbing with no send still gets +50; daily XP limits by start day, frozen at FINISH (D304–D313).
 
 ## Not yet specified
 
