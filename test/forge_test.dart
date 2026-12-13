@@ -86,40 +86,27 @@ void main() {
     expect((kept.single as Map).containsKey('name'), isFalse);
   });
 
-  test('the backup holds the forged moves; an older file with none keeps the ones on the phone (D78)', () async {
+  test('the backup holds the forged moves; a load replaces the ones on the phone (D78, D421)', () async {
     final store = await _store();
     final move = store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', null);
     final file = store.backupJson();
     expect((jsonDecode(file) as Map)[LogStore.forgedKey], hasLength(1));
-    // An older file (no forged moves) leaves the phone's forged moves.
-    final old = (jsonDecode(file) as Map)..remove(LogStore.forgedKey);
-    await store.importBackup(jsonEncode(old));
-    expect(store.forgedById(move.id), isNotNull);
-    // The file brings a melted move back.
-    store.meltForged(move.id);
+    // A file with no forged moves leaves none: it replaces everything.
+    final bare = (jsonDecode(file) as Map)..remove(LogStore.forgedKey);
+    await store.importBackup(jsonEncode(bare));
     expect(store.forged, isEmpty);
+    // The file brings the move back.
     await store.importBackup(file);
     expect(store.forgedById(move.id), isNotNull);
     expect(exerciseCatalog.byId[move.id], isNotNull);
   });
 
-  test('migration: an older forged move with an English name gets its words back and loses the name', () async {
-    final old = ForgedMove.fromJson({'id': 'custom_1', 'name': 'Kettlebell Wrist curl', 'muscle': 'forearms'});
-    expect(old.words, {'tool.kettlebell', 'move.wristcurl'});
-    final store = await _store({
-      LogStore.forgedKey: jsonEncode([
-        {'id': 'custom_1', 'name': 'Dumbbell Curl', 'muscle': 'biceps'},
-      ]),
-    });
-    expect(store.forged.single.words, {'tool.dumbbell', 'move.curl'});
-    I18n.instance.useJson(langFiles, lang: 'ro');
-    expect(displayName(exerciseCatalog.byId['custom_1']!), 'Flexii cu gantere');
-    final kept = jsonDecode((await SharedPreferences.getInstance()).getString(LogStore.forgedKey)!) as List;
-    expect(kept.single, {
-      'id': 'custom_1',
-      'words': ['tool.dumbbell', 'move.curl'],
-      'muscle': 'biceps',
-    });
+  test('an old forged move with an English name is not rewritten on load', () async {
+    final saved = jsonEncode([
+      {'id': 'custom_1', 'name': 'Dumbbell Curl', 'muscle': 'biceps'},
+    ]);
+    await _store({LogStore.forgedKey: saved});
+    expect((await SharedPreferences.getInstance()).getString(LogStore.forgedKey), saved);
   });
 
   test('the body guess: every PATTERN and MOVE word gives a sensible part and muscle; every TOOL has gear', () {

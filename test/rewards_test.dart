@@ -45,11 +45,10 @@ void main() {
     expect(crits, inInclusiveRange(700, 900));
   });
 
-  test('D93: the entry saves the loaded flag only when true; old entries read false', () {
-    expect(const SessionExercise(exerciseId: 'a', sets: 1).toJson().containsKey('loaded'), isFalse);
-    expect(const SessionExercise(exerciseId: 'a', sets: 1, loaded: true).toJson()['loaded'], isTrue);
-    expect(SessionExercise.fromJson({'exerciseId': 'a', 'sets': 1}).loaded, isFalse);
-    expect(SessionExercise.fromJson({'exerciseId': 'a', 'sets': 1, 'loaded': true}).loaded, isTrue);
+  test('D418: the entry of an exercise holds no score or loaded flag; old ones are not read', () {
+    expect(const SessionExercise(exerciseId: 'a', sets: 1).toJson().keys, ['exerciseId', 'sets']);
+    expect(SessionExercise.fromJson({'exerciseId': 'a', 'sets': 1, 'score': 4, 'loaded': true}).toJson(),
+        {'exerciseId': 'a', 'sets': 1});
   });
 
   test('D95: lastSetReward for the first set, a normal set, a bodyweight move and set 11', () async {

@@ -6,6 +6,28 @@ The code is in `lib/game/model.dart` and `lib/store.dart`.
 
 All data stays on the phone (`shared_preferences`, JSON values). One user, one character.
 
+## 0. Now (13 Dec 2026, D416–D424): this section wins over the text below
+
+The sections below are the history of the schema. The migrations in them are gone: no old save and no old
+backup file loads (D417, D421).
+
+| Key | Holds | In the backup |
+|---|---|---|
+| `profile_v1` | character, class, mode, area, ink | yes |
+| `body_history_v1` | body changes | yes |
+| `sessions_v4` | finished workouts: `id`, `day`, `startedAt`, `endedAt`, `from`, `exercises` (`exerciseId`, `sets`, `log`) | yes |
+| `open_session_v1` | the open workout: the same, plus `lastMarkAt`, `moves`, `setOrder` | yes |
+| `favorites_v1`, `my_gear_v1` | favorites, GEAR | yes |
+| `custom_exercises_v1`, `made_variants_v1` | forged and made exercises | yes |
+| `plan_v1` | the plan | yes |
+| `workout_variants_v1` | the chosen variants | yes |
+| `picked_moves_v1`, open card, folds, hidden moves, focus, language, sound, `plan_asked_v1` | screen state | no |
+
+- XP is not saved. It is counted from the sets (10 a set, 10-set cap, FIRST SET! +50, CRITICAL! by workout id).
+- The backup file is `app: pumplex`, `version: 9`, with the same key names (`lib/backup.dart`).
+- LOAD BACKUP checks the whole file, then replaces all the data. A bad file changes nothing.
+  `restore_pending_v1` holds a checked file until it is all written; the next start finishes it.
+
 ## 1. Decisions behind this schema (owner, 21 Nov 2026)
 
 | Topic | Decision |

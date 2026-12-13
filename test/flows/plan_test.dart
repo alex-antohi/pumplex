@@ -166,6 +166,84 @@ void main() {
     });
   });
 
+  group('NEXT on a NOT IN THE PLAN card (D436)', () {
+    /// Swipes back through the cards (they go round) until [id] shows. NEXT
+    /// is what these tests check, so it does not bring them there.
+    Future<void> goTo(WidgetTester t, String id) async {
+      for (var i = 0; i < 8; i++) {
+        final title = k('exercise-title').hitTestable();
+        if (title.evaluate().isNotEmpty && cardName(t) == nameOf(id)) return;
+        await t.fling(k('exercise-card'), const Offset(300, 0), 1000);
+        await frames(t);
+      }
+      fail('no swipe shows $id');
+    }
+
+    /// A workout on a plan day [squat, bench, row], with a set of each of
+    /// [off], which then leave the plan. The card shows [show], off the plan.
+    Future<Phone> offPlan(WidgetTester t, List<String> off, {required String show}) async {
+      final p = await phone(t,
+          plan: Plan([const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench, row])]));
+      await p.open();
+      for (final id in off) {
+        await goTo(t, id);
+        await logSet(t);
+      }
+      for (final id in off) {
+        await goTo(t, id);
+        await removeExercise(t);
+      }
+      await goTo(t, show);
+      expect(find.text('NOT IN THE PLAN'), findsOneWidget);
+      return p;
+    }
+
+    /// What the card part shows: an exercise name, or the ADD EXERCISE card.
+    String shown(WidgetTester t) =>
+        k('today-open-chalk').hitTestable().evaluate().isNotEmpty ? 'ADD EXERCISE' : cardName(t);
+
+    testWidgets('from a removed first exercise: the one that was second', (t) async {
+      await offPlan(t, [squat], show: squat);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), nameOf(bench));
+    });
+
+    testWidgets('from a removed middle exercise: the one that was after it', (t) async {
+      await offPlan(t, [bench], show: bench);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), nameOf(row));
+    });
+
+    testWidgets('with two removed: the next one still in the plan', (t) async {
+      await offPlan(t, [squat, bench], show: squat);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), nameOf(row));
+    });
+
+    testWidgets('from a removed last exercise: what NEXT does on the last card', (t) async {
+      final control = await phone(t,
+          plan: Plan([const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench])]));
+      await control.open();
+      await logSet(t);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), nameOf(bench), reason: 'on the last card');
+      await tapKey(t, 'dialogue-next');
+      final afterLast = shown(t);
+
+      await offPlan(t, [row], show: row);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), afterLast);
+    });
+
+    testWidgets('it holds after an app restart', (t) async {
+      final p = await offPlan(t, [bench], show: bench);
+      await p.open();
+      await goTo(t, bench);
+      await tapKey(t, 'dialogue-next');
+      expect(shown(t), nameOf(row));
+    });
+  });
+
   group('the DAY sheet (D390)', () {
     testWidgets('on a plan day: the name, MOVE EARLIER / LATER and REMOVE DAY', (t) async {
       final p = await phone(t, plan: threeDays());

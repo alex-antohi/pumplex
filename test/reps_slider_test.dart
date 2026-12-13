@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/reps_slider.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -31,7 +32,6 @@ const _squat = 'Barbell_Squat';
 /// A past session on 18 Nov: bench 60 x 8, 62.5 x 6, 62.5 x 5.
 final _past = jsonEncode({
   '2026-11-18': {
-    'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
     'exercises': [
       {'exerciseId': _bench, 'sets': 3, 'log': [{'kg': 60, 'reps': 8}, {'kg': 62.5, 'reps': 6}, {'kg': 62.5, 'reps': 5}]},
     ],
@@ -45,7 +45,7 @@ Future<LogStore> _open(WidgetTester t, {String first = _bench}) async {
   t.view.devicePixelRatio = 3;
   t.view.padding = const FakeViewPadding(top: 120);
   addTearDown(t.view.reset);
-  SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), 'sessions_v3': _past});
+  SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), 'sessions_v4': v4(_past)});
   final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
   startWorkout(store, [first, _squat], {_squat: 3});
   store.selectExercise(first);

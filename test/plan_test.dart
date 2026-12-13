@@ -507,22 +507,23 @@ void main() {
     expect(s.questOptions, isEmpty);
   });
 
-  test('an old saved plan (no move lists) is filled once from its kinds on load', () async {
+  test('a plan day with no move list is an empty day: nothing is filled or written on load', () async {
+    final plan = jsonEncode({
+      'days': [
+        {'id': 'd1', 'kind': 'push'},
+        {'id': 'd2', 'kind': 'legs', 'exercises': <String>[]},
+      ],
+    });
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile('paladin', 'brutal').toJson()),
-      LogStore.planKey: jsonEncode({
-        'days': [
-          {'id': 'd1', 'kind': 'push'},
-          {'id': 'd2', 'kind': 'legs', 'exercises': <String>[]},
-        ],
-      }),
+      LogStore.planKey: plan,
     });
     final prefs = await SharedPreferences.getInstance();
     final s = LogStore(prefs, clock: () => _now);
-    expect(s.plan!.days.first.exercises, buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear));
-    expect(s.plan!.days.last.exercises, isEmpty);
-    final saved = jsonDecode(prefs.getString(LogStore.planKey)!) as Map;
-    expect((saved['days'] as List).first['exercises'], s.plan!.days.first.exercises);
+    for (final d in s.plan!.days) {
+      expect(s.questTemplate(d), isEmpty, reason: d.id);
+    }
+    expect(prefs.getString(LogStore.planKey), plan);
   });
 
   test('a card edit writes the plan day; saveTodayAsDay', () async {
@@ -589,7 +590,7 @@ void main() {
     expect((last.date, last.label, last.kind), ('2026-11-22', 'PUSH DAY', 'push'));
   });
 
-  test('backup: the plan, the quest days and the question go in and come back; an older file keeps them', () async {
+  test('backup: the plan goes in and comes back; a file with no plan has none; the question stays on the phone', () async {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.setPlanAsked();
@@ -597,22 +598,23 @@ void main() {
     logSet(s, s.todayIds.first);
     final file = s.backupJson();
     final data = jsonDecode(file) as Map;
-    expect(data['version'], 8);
-    expect(data.keys, containsAll(['plan_v1', 'sessions_v4', 'open_session_v1', 'plan_asked_v1']));
+    expect(data['version'], 9);
+    expect(data.keys, containsAll(['plan_v1', 'sessions_v4', 'open_session_v1']));
+    expect(data.containsKey('plan_asked_v1'), isFalse);
 
     final (t, tp) = await store();
     await t.importBackup(file);
     expect(t.plan!.toJson(), s.plan!.toJson());
     expect(t.openSession?.from?.planDayId, s.openSession!.from!.planDayId);
-    expect(t.planAsked, isTrue);
-
-    // A file with no plan keys keeps the phone's (D118).
-    final older = Map.of(data)..removeWhere((k, _) => k == 'plan_v1' || k == 'plan_asked_v1');
-    await t.importBackup(jsonEncode(older));
-    expect(t.plan!.toJson(), s.plan!.toJson());
-    expect(t.openSession?.from?.planDayId, s.openSession!.from!.planDayId);
-    expect(t.planAsked, isTrue);
     expect(tp.getString('plan_v1'), prefs.getString('plan_v1'));
+
+    // A load replaces everything: a file with no plan leaves none (D421).
+    t.setPlanAsked();
+    final bare = Map.of(data)..remove('plan_v1');
+    await t.importBackup(jsonEncode(bare));
+    expect(t.plan, isNull);
+    expect(tp.containsKey('plan_v1'), isFalse);
+    expect(t.planAsked, isTrue);
   });
 
   test('new plan day ids never reuse a plan or quest-history id', () async {
@@ -668,7 +670,7 @@ void main() {
     expect(jsonEncode(s.plan!.toJson()), before);
   });
 
-  test('backup: broken plan, quest days and done values keep the phone values', () async {
+  test('backup: a broken plan refuses the whole file; old quest keys in a file are not read', () async {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));
     s.openCard('d1');
@@ -682,13 +684,18 @@ void main() {
       'x',
       [1],
     ]) {
-      file[LogStore.planKey] = bad;
-      file[LogStore.questDaysKey] = bad is Map ? [bad] : {'2026-11-21': 5};
-      file[LogStore.questDoneKey] = bad is List ? {'a': bad} : bad;
-      await s.importBackup(jsonEncode(file));
+      await expectLater(s.importBackup(jsonEncode({...file, LogStore.planKey: bad})), throwsFormatException, reason: '$bad');
       expect(prefs.getString('plan_v1'), plan, reason: '$bad');
       expect(s.questToday?.id, 'd1', reason: '$bad');
     }
+    await s.importBackup(jsonEncode({
+      ...file,
+      'quest_days_v1': {'2026-11-21': 'd2'},
+      'quest_done_v1': ['2026-11-21'],
+    }));
+    expect(prefs.containsKey('quest_days_v1'), isFalse);
+    expect(prefs.containsKey('quest_done_v1'), isFalse);
+    expect(s.questToday?.id, 'd1');
   });
 
   group('round 6 coach picks (Q7, Q9, Q5)', () {

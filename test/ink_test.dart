@@ -61,22 +61,45 @@ void main() {
     expect(inkColors['natural'], isNull);
   });
 
-  Future<LogStore> store({String ink = 'natural', int xp = 0}) async {
+  /// Past workouts of the squat, one with each number of [sets] (50 + 10 a
+  /// set), their ids picked so that no set is a CRITICAL!.
+  List<Map<String, Object>> past(List<int> sets) {
+    final group = exerciseCatalog.groupKeyOf('Barbell_Squat');
+    final out = <Map<String, Object>>[];
+    var k = 0;
+    for (final n in sets) {
+      String id;
+      do {
+        id = '2026-11-01T10:00:00#${k++}';
+      } while ([for (var i = 1; i <= n; i++) isCritical(id, group, i)].contains(true));
+      out.add({
+        'id': id,
+        'day': '2026-11-01',
+        'endedAt': '2026-11-01T11:00:00',
+        'exercises': [
+          {'exerciseId': 'Barbell_Squat', 'sets': n},
+        ],
+      });
+    }
+    return out;
+  }
+
+  Future<LogStore> store({String ink = 'natural', List<int> sets = const []}) async {
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile(ink: ink).toJson()),
-      'xp_events_v1': jsonEncode([
-        {'at': '2026-11-01T10:00:00', 'source': 'workout', 'amount': xp, 'ref': '2026-11-01'},
-      ]),
+      LogStore.sessionsKey: jsonEncode(past(sets)),
     });
     return LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
   }
 
   test('setInk refuses a locked ink and saves an open one', () async {
-    final s = await store(xp: 25 + 50 + 75 + 100 + 149); // level 5
+    final s = await store(sets: [8, 8, 8]); // 390 XP: level 5
+    expect(s.totalXp, 390);
     expect(levelFor(s.totalXp).level, 5);
     s.setInk('sky');
     expect(s.profile!.ink, 'natural');
-    final s2 = await store(xp: 25 + 50 + 75 + 100 + 150); // level 6
+    final s2 = await store(sets: [3, 3, 3, 3, 3]); // 400 XP: level 6
+    expect(s2.totalXp, 25 + 50 + 75 + 100 + 150);
     expect(levelFor(s2.totalXp).level, greaterThanOrEqualTo(6));
     s2.setInk('sky');
     expect(s2.profile!.ink, 'sky');
@@ -90,7 +113,7 @@ void main() {
   });
 
   test('a saved ink stays at a low level', () async {
-    final s = await store(ink: 'violet', xp: 0);
+    final s = await store(ink: 'violet');
     expect(s.profile!.ink, 'violet');
   });
 

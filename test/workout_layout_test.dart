@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gym_app/i18n.dart';
 import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
+import 'fixtures/v4.dart';
 import 'package:gym_app/game/area_art.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -392,16 +393,16 @@ void main() {
         final g = _cards(store).firstWhere((g) => store.isLoadedMove(store.variantFor(g).id) == weighted);
         final id = store.variantFor(g).id;
         if (withLast) {
-          prefs0['sessions_v3'] = jsonEncode({
+          prefs0['sessions_v4'] = v4(jsonEncode({
             '2026-11-18': {
-              'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
               'exercises': [
                 {'exerciseId': id, 'sets': 5, 'log': [for (var i = 0; i < 5; i++) {'kg': 62.5, 'reps': 6}]},
               ],
             },
-          });
+          }));
           SharedPreferences.setMockInitialValues(prefs0);
           store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+          expect(store.history, isNotEmpty);
         }
         addCard(store, id);
         store.selectExercise(id);
@@ -570,17 +571,17 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   final id = store.variantFor(g).id;
   final past = otherSets == null ? id : g.variants.firstWhere((v) => v.id != id).id;
   final n = otherSets ?? 3;
-  prefs0['sessions_v3'] = jsonEncode({
+  prefs0['sessions_v4'] = v4(jsonEncode({
     for (var i = 0; i < days; i++)
       '2026-11-${18 - i}': {
-        'classId': 'paladin', 'difficultyId': 'sweat', 'areaId': 'gainsgard', 'legacy': false,
         'exercises': [
           {'exerciseId': past, 'sets': n, 'log': [for (var k = 0; k < n; k++) {'kg': 102 - k, 'reps': 4 + k}]},
         ],
       },
-  });
+  }));
   SharedPreferences.setMockInitialValues(prefs0);
   store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
+  expect(store.history.length, days);
   addCard(store, id);
   store.selectExercise(id);
   await t.pumpWidget(GymApp(store: store));

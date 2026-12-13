@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backup.dart';
 import 'dates.dart';
 import 'game/content.dart';
 import 'game/chalk.dart';
@@ -21,23 +22,15 @@ import 'sound.dart';
 class LogStore extends ChangeNotifier {
   LogStore(this._prefs, {DateTime Function()? clock})
       : _clock = clock ?? DateTime.now {
-    _dropOldWorkoutKeysWhenDone();
+    _finishRestore();
     _load();
-    _migrateIds();
-    _freezeStreakXp();
-    _freezeOldWorkouts();
-    _migrateSessions();
     _pruneMade(); // a record with no Today place and no sets is not kept
-    removedKeys.forEach(_prefs.remove);
     Sfx.load(_prefs); // the SOUND switch (D188)
   }
 
-  static const _profileKey = 'profile_v1';
-  static const _bodyKey = 'body_history_v1';
-
-  /// The old sessions (before D150): a map date -> session, one per day.
-  /// Read once by [_migrateSessions], then deleted.
-  static const _sessionsKey = 'sessions_v3';
+  /// The keys of the phone store; the backup file uses the same names (D424).
+  static const profileKey = 'profile_v1';
+  static const bodyKey = 'body_history_v1';
 
   /// The finished sessions (D150, docs/data-schema.md §7.2): a list of
   /// session records, oldest start first. A day can have several.
@@ -48,40 +41,15 @@ class LogStore extends ChangeNotifier {
   static const openSessionKey = 'open_session_v1';
 
   /// The moves picked on HOME before the first set (D152):
-  /// `{"exercises": [ids]}`, no date. No session is open for them.
+  /// `{"exercises": [ids]}`, no date. No session is open for them. Phone
+  /// state: not in the backup (D429).
   static const pickedMovesKey = 'picked_moves_v1';
 
-  /// Written once by [_migrateSessions]: the old texts of the keys it replaces.
-  static const sessionsBackupKey = 'sessions_by_day_v0_backup';
-  static const _xpKey = 'xp_events_v1';
-  static const _favoritesKey = 'favorites_v1';
+  static const favoritesKey = 'favorites_v1';
 
   /// "My gear" (D89): the lifter's adds to and removes from the class gear
-  /// ([MyGear]). In the backup; an old save has none.
+  /// ([MyGear]).
   static const myGearKey = 'my_gear_v1';
-
-  /// Copy of the sessions as they were before the old exercise lists were
-  /// dropped (D54), kept on the phone.
-  static const oldExercisesBackupKey = 'old_exercises_v0_backup';
-
-  /// Keys of removed features, deleted on start: achievements (D35; the XP
-  /// they gave stays as saved `achievement` XP events), gear (D38), chaos
-  /// mode (D39), cel shader (D40) and sound (D41).
-  static const removedKeys = ['achievements_v1', 'gear_v1', 'chaos', 'cel', 'sound'];
-
-  /// Set once the streak bonus of every session is saved as XP events (D34).
-  static const streakFrozenKey = 'streak_xp_frozen_v1';
-
-  /// Copy of the profile and sessions as they were before the class id
-  /// migration (D31) and the area id migration (D36), kept on the phone.
-  static const classIdBackupKey = 'class_ids_v0_backup';
-  static const areaIdBackupKey = 'area_ids_v0_backup';
-
-  /// Keys of the old app (deleted by the one-time migration).
-  static const oldKeys = ['sessions_v2', 'logs_v2', 'swaps_v2', 'session_started_ms'];
-  static const oldKeyPrefix = 'snooze2_';
-
-  static bool _isOldKey(String k) => oldKeys.contains(k) || k.startsWith(oldKeyPrefix);
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;
@@ -89,7 +57,7 @@ class LogStore extends ChangeNotifier {
   Profile? _profile;
   final List<BodyChange> _body = [];
 
-  /// The finished sessions, by id (a session from before D150: its date).
+  /// The finished sessions, by id.
   final Map<String, Session> _sessions = {};
 
   /// The open card of HOME (D422): a draft workout in memory (no sets), or,
@@ -106,10 +74,6 @@ class LogStore extends ChangeNotifier {
   /// The moves picked on HOME (D152).
   final List<String> _pickedMoves = [];
 
-  /// True while the sessions are still the old date map ([_sessionsKey]),
-  /// before [_migrateSessions]: the old one-time steps save that map.
-  bool _dayMap = false;
-  final List<XpEvent> _events = [];
   final Set<String> _favorites = {};
   MyGear _gear = MyGear.none;
 
@@ -128,225 +92,65 @@ class LogStore extends ChangeNotifier {
     }
   }
 
-  /// One-time: saved data with old class ids (speedy, rogue, warrior, mage;
-  /// D31) or old area ids (beach, castle, summit; D36) is written back with
-  /// the design ids. _load already maps the ids; this keeps a copy of the
-  /// old text first, then saves the new text.
-  void _migrateIds() {
-    final rawProfile = _prefs.getString(_profileKey) ?? '';
-    final rawSessions = _prefs.getString(_sessionsKey) ?? '';
-    bool has(RegExp old) => old.hasMatch(rawProfile) || old.hasMatch(rawSessions);
-    final oldClass = has(RegExp('"(${oldClassIds.keys.join('|')})[".]'));
-    final oldArea = has(RegExp('"areaId": ?"(${oldAreaIds.keys.join('|')})"'));
-    if (!oldClass && !oldArea) return;
-    final copy = jsonEncode({'profile': rawProfile, 'sessions': rawSessions});
-    for (final (old, key) in [(oldClass, classIdBackupKey), (oldArea, areaIdBackupKey)]) {
-      if (old && !_prefs.containsKey(key)) _prefs.setString(key, copy);
-    }
-    if (_profile != null) _prefs.setString(_profileKey, jsonEncode(_profile!.toJson()));
-    _saveSessions();
-  }
-
-  /// One-time (D34): the streak is gone. The streak bonus each session had
-  /// is saved as a `streak` XP event, so no one loses XP.
-  void _freezeStreakXp() {
-    if (_prefs.getBool(streakFrozenKey) ?? false) return;
-    final known = {for (final e in _events) if (e.source == 'streak') e.ref};
-    _events.addAll(_oldStreakEvents(_rawSessions()).where((e) => !known.contains(e.ref)));
-    _saveEvents();
-    _prefs.setBool(streakFrozenKey, true);
-  }
-
-  /// The saved sessions with the old fields the parsed model no longer has
-  /// (each exercise's target), for the one-time XP freezes.
-  List<_RawSession> _rawSessions() => [
-        for (final e in (_json(_sessionsKey, const {}) as Map).entries)
-          if (e.value is Map)
-            (
-              date: e.key as String,
-              difficultyId: (e.value as Map)['difficultyId'] as String? ?? '',
-              legacy: (e.value as Map)['legacy'] as bool? ?? false,
-              lastMarkAt: (e.value as Map)['lastMarkAt'] as String?,
-              exercises: [
-                for (final x in (e.value as Map)['exercises'] as List? ?? const [])
-                  if (x is Map && x['exerciseId'] is String)
-                    (
-                      id: newExerciseId(x['exerciseId'] as String),
-                      target: (x['targetSets'] as num?)?.toInt() ?? 0,
-                      sets: (x['sets'] as num?)?.toInt() ?? 0,
-                    ),
-              ],
-            ),
-      ];
-
-  /// One-time (D54): sessions from before the exercise list use the old
-  /// class-pool ids (`paladin.squat`). Their exercise lists are dropped;
-  /// each training day stays in history as a legacy day, and its XP (sets
-  /// by the old target rules, and the first-set bonus) is saved as a
-  /// `workout` XP event, so no one loses XP.
-  void _freezeOldWorkouts() {
-    final old = _rawSessions().where((s) => !s.legacy && s.exercises.any((e) => e.id.contains('.'))).toList();
-    if (old.isEmpty) return;
-    if (!_prefs.containsKey(oldExercisesBackupKey)) {
-      _prefs.setString(oldExercisesBackupKey, _prefs.getString(_sessionsKey) ?? '');
-    }
-    final known = {for (final e in _events) if (e.source == 'workout') e.ref};
-    for (final s in old) {
-      final had = _sessions[s.date]!;
-      final sets = s.exercises.fold(0, (a, e) => a + e.sets);
-      if (sets == 0) {
-        _sessions.remove(s.date);
-        continue;
-      }
-      final d = difficultyIndex(s.difficultyId);
-      var xp = 0;
-      for (final e in s.exercises) {
-        for (var n = 1; n <= e.sets; n++) {
-          xp += oldSetXp(setNumber: n, target: e.target, difficulty: d, critical: isCritical(s.date, e.id, n)).round();
-        }
-      }
-      if (!known.contains(s.date)) {
-        _events.add(XpEvent(
-          at: s.lastMarkAt ?? '${s.date}T00:00:00',
-          source: 'workout',
-          amount: xp + xpFirstSetOfSession,
-          ref: s.date,
-        ));
-      }
-      _sessions[s.date] = Session(
-        date: s.date,
-        classId: had.classId,
-        difficultyId: had.difficultyId,
-        areaId: had.areaId,
-        firstMarkAt: had.firstMarkAt,
-        lastMarkAt: had.lastMarkAt,
-        legacy: true,
-      );
-    }
-    _saveEvents();
-    _saveSessions();
-  }
-
-  /// The streak bonus of each session, by the rules before D34: a week with
-  /// N training days (N by difficulty: 2, 2, 2, 3, 3, 4) is a streak week; a
-  /// session gets +5% set XP per streak week in a row before its week, at
-  /// most +25%, rounded set by set.
-  static List<XpEvent> _oldStreakEvents(List<_RawSession> all) {
-    const streakN = [2, 2, 2, 3, 3, 4];
-    String weekOf(String date) {
-      final d = parseDateKey(date);
-      return dateKey(addDays(d, 1 - d.weekday));
-    }
-
-    String before(String w) => dateKey(addDays(parseDateKey(w), -7));
-    final played = all.where((s) => !s.legacy && s.exercises.any((e) => e.sets > 0)).toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
-    final weeks = <String, ({int days, int n})>{};
-    for (final s in played) {
-      final w = weekOf(s.date);
-      weeks[w] = (days: (weeks[w]?.days ?? 0) + 1, n: streakN[difficultyIndex(s.difficultyId).clamp(0, 5)]);
-    }
-    bool met(String w) => (weeks[w]?.days ?? 0) >= (weeks[w]?.n ?? 999);
-    final out = <XpEvent>[];
-    for (final s in played) {
-      var run = 0;
-      for (var w = before(weekOf(s.date)); met(w); w = before(w)) {
-        run++;
-      }
-      if (run == 0) continue;
-      final mult = 1 + min(0.25, 0.05 * run);
-      final d = difficultyIndex(s.difficultyId);
-      var bonus = 0;
-      for (final e in s.exercises) {
-        for (var n = 1; n <= e.sets; n++) {
-          final xp = oldSetXp(setNumber: n, target: e.target, difficulty: d, critical: isCritical(s.date, e.id, n));
-          bonus += (xp * mult).round() - xp.round();
-        }
-      }
-      if (bonus > 0) out.add(XpEvent(at: s.lastMarkAt ?? '${s.date}T00:00:00', source: 'streak', amount: bonus, ref: s.date));
-    }
-    return out;
-  }
-
   void _load() {
-    final p = _json(_profileKey, const {}) as Map;
+    final p = _json(profileKey, const {}) as Map;
     _profile = p.isEmpty ? null : Profile.fromJson(Map<String, dynamic>.from(p));
     _body
       ..clear()
       ..addAll([
-        for (final b in _json(_bodyKey, const []) as List) BodyChange.fromJson(Map<String, dynamic>.from(b as Map)),
+        for (final b in _json(bodyKey, const []) as List) BodyChange.fromJson(Map<String, dynamic>.from(b as Map)),
       ]);
-    _dayMap = _prefs.containsKey(_sessionsKey) && !_prefs.containsKey(sessionsKey);
     _sessions.clear();
     _card = null;
     _rowKey = null;
     _planned.clear();
     _pickedMoves.clear();
-    if (_dayMap) {
-      for (final e in (_json(_sessionsKey, const {}) as Map).entries) {
-        // old ids of merged exercises (D90)
-        _sessions[e.key as String] = Session.fromJson(e.key as String, Map<String, dynamic>.from(e.value as Map))
-            .withExerciseIds(exerciseCatalog.resolveId);
-      }
-    } else {
-      for (final j in _json(sessionsKey, const []) as List) {
-        final s = Session.fromRecord(Map<String, dynamic>.from(j as Map)).withExerciseIds(exerciseCatalog.resolveId);
-        _sessions[s.id] = s;
-      }
-      try {
-        final j = _json(openSessionKey, const {});
-        if (j is Map && j['day'] is String) {
-          final s = Session.fromRecord(Map<String, dynamic>.from(j)).withExerciseIds(exerciseCatalog.resolveId);
-          _card = s.copyWith(
-            moves: {for (final id in s.moves) exerciseCatalog.resolveId(id)}.toList(),
-            setOrder: [for (final id in s.setOrder) exerciseCatalog.resolveId(id)],
-          );
-        }
-      } on FormatException {
-        // A broken value: no open session.
-      }
-      // The app died between the two writes of FINISH (§7.2): the session
-      // is already a past one, so the open key goes; no set counts twice.
-      // An open session with no set (before D374) is not one any more.
-      if (_card != null && (_card!.totalSets == 0 || _sessions.containsKey(_card!.id))) {
-        _card = null;
-        _prefs.remove(openSessionKey);
-      }
-      try {
-        final j = _json(pickedMovesKey, const {});
-        if (j is Map && j['exercises'] is List) {
-          _pickedMoves.addAll({for (final id in j['exercises'] as List) if (id is String) exerciseCatalog.resolveId(id)});
-        }
-      } on FormatException {
-        // A broken value: nothing picked.
-      }
+    for (final j in _json(sessionsKey, const []) as List) {
+      final s = Session.fromRecord(Map<String, dynamic>.from(j as Map)).withExerciseIds(exerciseCatalog.resolveId);
+      _sessions[s.id] = s;
     }
-    _events
-      ..clear()
-      ..addAll([
-        for (final e in _json(_xpKey, const []) as List) XpEvent.fromJson(Map<String, dynamic>.from(e as Map)),
-      ]);
+    try {
+      final j = _json(openSessionKey, const {});
+      if (j is Map && j['day'] is String) {
+        final s = Session.fromRecord(Map<String, dynamic>.from(j)).withExerciseIds(exerciseCatalog.resolveId);
+        _card = s.copyWith(
+          moves: {for (final id in s.moves) exerciseCatalog.resolveId(id)}.toList(),
+          setOrder: [for (final id in s.setOrder) exerciseCatalog.resolveId(id)],
+        );
+      }
+    } on FormatException {
+      // A broken value: no open session.
+    }
+    // The app died between the two writes of FINISH (§7.2): the session
+    // is already a past one, so the open key goes; no set counts twice.
+    // An open session with no set (before D374) is not one any more.
+    if (_card != null && (_card!.totalSets == 0 || _sessions.containsKey(_card!.id))) {
+      _card = null;
+      _prefs.remove(openSessionKey);
+    }
+    try {
+      final j = _json(pickedMovesKey, const {});
+      if (j is Map && j['exercises'] is List) {
+        _pickedMoves.addAll({for (final id in j['exercises'] as List) if (id is String) exerciseCatalog.resolveId(id)});
+      }
+    } on FormatException {
+      // A broken value: nothing picked.
+    }
     _favorites
       ..clear()
-      ..addAll([for (final id in _json(_favoritesKey, const []) as List) if (id is String) exerciseCatalog.resolveId(id)]);
+      ..addAll([for (final id in _json(favoritesKey, const []) as List) if (id is String) exerciseCatalog.resolveId(id)]);
     try {
       _gear = MyGear.fromJson(_json(myGearKey, const {}));
     } on FormatException {
       _gear = MyGear.none; // a broken value: the class gear only
     }
     _picked.clear();
-    final forgedJson = _uiList(forgedKey);
     _forged
       ..clear()
       ..addAll([
-        for (final j in forgedJson)
+        for (final j in _uiList(forgedKey))
           if (j is Map && j['id'] is String) ForgedMove.fromJson(Map<String, dynamic>.from(j)),
       ]);
-    // An older entry kept an English name: keep only the words (the name
-    // is composed in the current language), once.
-    if (forgedJson.any((j) => j is Map && j.containsKey('name'))) {
-      _prefs.setString(forgedKey, jsonEncode([for (final f in _forged) f.toJson()]));
-    }
     exerciseCatalog = catalogWithForged(exerciseCatalog, _forged);
     _made
       ..clear()
@@ -382,10 +186,6 @@ class LogStore extends ChangeNotifier {
   /// Today's date key (yyyy-MM-dd), by the store's clock.
   String get today => _today;
 
-  /// Old sessions as saved before D150: date -> session.
-  static Map<String, Object?> _sessionsJson(Iterable<Session> sessions) =>
-      {for (final s in sessions) s.date: s.toDayJson()};
-
   /// Sessions in their saved order: the oldest start first.
   static List<Session> _byStart(Iterable<Session> sessions) => sessions.toList()
     ..sort((a, b) {
@@ -397,9 +197,8 @@ class LogStore extends ChangeNotifier {
 
   static List<Object?> _recordsJson(Iterable<Session> sessions) => [for (final s in _byStart(sessions)) s.toJson()];
 
-  void _saveSessions() => _dayMap
-      ? _prefs.setString(_sessionsKey, jsonEncode(_sessionsJson(_sessions.values)))
-      : _prefs.setString(sessionsKey, jsonEncode(_recordsJson(_sessions.values)));
+  void _saveSessions() => _prefs.setString(sessionsKey, jsonEncode(_recordsJson(_sessions.values)));
+
   /// The open session is saved from its first set (D374). A draft is not:
   /// only the picks of a one-off card stay on the phone (D429).
   void _saveCard() {
@@ -419,214 +218,6 @@ class LogStore extends ChangeNotifier {
   void _savePicked() => _pickedMoves.isEmpty
       ? _prefs.remove(pickedMovesKey)
       : _prefs.setString(pickedMovesKey, jsonEncode({'exercises': _pickedMoves}));
-  void _saveEvents() => _prefs.setString(_xpKey, jsonEncode([for (final e in _events) e.toJson()]));
-
-  // ---------------------------------------------- sessions by day -> sessions
-
-  /// The keys that held the workout before D150 (docs/data-schema.md §7.5).
-  static const _oldWorkoutKeys = [_sessionsKey, todayKey, oldTodayKey, endedKey, questDaysKey, questDoneKey];
-
-  /// A start after a run of [_migrateSessions] that died in its last step
-  /// (`sessions_v4` is there): only the old keys that are left go.
-  void _dropOldWorkoutKeysWhenDone() {
-    if (!_prefs.containsKey(sessionsKey)) return;
-    for (final k in _oldWorkoutKeys) {
-      if (_prefs.containsKey(k)) _prefs.remove(k);
-    }
-  }
-
-  /// One time (D150, docs/data-schema.md §7.5): the date map becomes a list
-  /// of sessions with ids; the Today of the day of the update becomes the
-  /// open session or the picked moves. Runs after the older one-time steps,
-  /// which work on the date map. Safe to run twice: it reads only the old
-  /// keys and today's date, and writes `sessions_v4` before it deletes them.
-  /// [backup] false (a loaded backup file): no backup key.
-  void _migrateSessions({bool backup = true}) {
-    if (_prefs.containsKey(sessionsKey) || !_oldWorkoutKeys.any(_prefs.containsKey)) return;
-    // 1. The old texts, once.
-    if (backup && !_prefs.containsKey(sessionsBackupKey)) {
-      _prefs.setString(sessionsBackupKey, jsonEncode({
-        for (final k in [_sessionsKey, todayKey, endedKey, questDaysKey, questDoneKey]) k: _prefs.getString(k),
-      }));
-    }
-    // 2. The date map (read by _load, ids already mapped). The plan day of each date.
-    final questDays = <String, String>{};
-    try {
-      final j = _json(questDaysKey, const {});
-      if (j is Map) {
-        for (final e in j.entries) {
-          if (e.key is String && e.value is String) questDays[e.key as String] = e.value as String;
-        }
-      }
-    } on FormatException {
-      // A broken value: no plan day history.
-    }
-    // 3. Today's list as the old todayIds gave it.
-    _loadToday();
-    final day = _today;
-    final todayEntry = _sessions[day];
-    final ended = _readEnded();
-    final endedIds = ended.date == day ? ended.ids : const <String>{};
-    final list = <String>[if (_todayDate == day) ..._todaySaved];
-    for (final e in todayEntry == null || todayEntry.legacy ? const <SessionExercise>[] : todayEntry.exercises) {
-      if (e.sets > 0 && !list.contains(e.exerciseId) && !endedIds.contains(e.exerciseId)) list.add(e.exerciseId);
-    }
-    list.removeWhere((id) => !exerciseCatalog.byId.containsKey(id));
-    // 4. One session per date.
-    final refs = {for (final e in _events) e.ref};
-    final out = <String, Session>{};
-    for (final s in _sessions.values) {
-      if (!s.legacy && s.totalSets == 0 && !refs.contains(s.date)) continue;
-      out[s.date] = Session(
-        id: s.date,
-        date: s.date,
-        classId: s.classId,
-        difficultyId: s.difficultyId,
-        areaId: s.areaId,
-        firstMarkAt: s.firstMarkAt,
-        lastMarkAt: s.lastMarkAt,
-        legacy: s.legacy,
-        exercises: s.exercises,
-        startedAt: s.firstMarkAt,
-        endedAt: s.lastMarkAt ?? s.firstMarkAt ?? '${s.date}T23:59:59',
-        from: questDays[s.date] == null ? null : SessionFrom.plan(questDays[s.date]!),
-      );
-    }
-    // 5. The day of the update.
-    Session? open;
-    final picked = <String>[];
-    final todayDone = out[day];
-    if (list.isNotEmpty && todayDone != null && !todayDone.legacy && todayDone.totalSets > 0) {
-      // In a workout with sets: it stays open with its sets (and all the
-      // sets of the day when one was finished earlier, Q43).
-      final moves = <String>[
-        for (final e in todayDone.exercises)
-          if (e.sets > 0 && endedIds.contains(e.exerciseId) && exerciseCatalog.byId.containsKey(e.exerciseId)) e.exerciseId,
-      ];
-      for (final id in list) {
-        if (!moves.contains(id)) moves.add(id);
-      }
-      open = Session(
-        id: day,
-        date: day,
-        classId: todayDone.classId,
-        difficultyId: todayDone.difficultyId,
-        areaId: todayDone.areaId,
-        firstMarkAt: todayDone.firstMarkAt,
-        lastMarkAt: todayDone.lastMarkAt,
-        exercises: todayDone.exercises,
-        startedAt: todayDone.firstMarkAt,
-        from: todayDone.from,
-        moves: moves,
-        setOrder: [
-          for (final e in todayDone.exercises)
-            for (var k = 0; k < e.sets; k++) e.exerciseId,
-        ],
-      );
-      out.remove(day);
-    } else if (list.isNotEmpty) {
-      // Cards and no set: picked, unless it is the plan day as it is.
-      final q = questDays[day] == null ? null : _plan?.dayById(questDays[day]!);
-      if (q == null || !listEquals(list, questTemplate(q))) picked.addAll(list);
-    }
-    // 6. Write: the open session and the picked moves, then the sessions.
-    // (An open session or picked moves already saved in the new keys stay.)
-    if (_open == null && open != null && open.totalSets > 0) {
-      _card = open;
-      _saveCard();
-    }
-    if (_pickedMoves.isEmpty && picked.isNotEmpty) {
-      _pickedMoves.addAll(picked);
-      _savePicked();
-    }
-    _sessions
-      ..clear()
-      ..addAll(out);
-    _dayMap = false;
-    _saveSessions();
-    // 7. The old keys go.
-    for (final k in _oldWorkoutKeys) {
-      _prefs.remove(k);
-    }
-    _todayDate = null;
-    _todaySaved.clear();
-  }
-
-  // ------------------------------------------------------------- old data
-
-  /// True while the old app's data is still on the phone (before the
-  /// one-time migration, docs/data-schema.md §5).
-  bool get hasOldData => _prefs.getKeys().any(_isOldKey);
-
-  /// Old workout days still waiting for the migration (for the screen text).
-  int get oldWorkoutCount => _oldWorkoutDates(_json('sessions_v2', const []) as List).length;
-
-  /// Step 1 of the migration: the old data as a version-2 backup file,
-  /// with every old key (extra keys under `raw`).
-  String oldBackupJson() => const JsonEncoder.withIndent(' ').convert({
-        'app': 'pumplex',
-        'version': 2,
-        'sessions': _json('sessions_v2', const []),
-        'logs': _json('logs_v2', const {}),
-        'swaps': _json('swaps_v2', const {}),
-        'raw': {
-          for (final k in _prefs.getKeys())
-            if (_isOldKey(k)) k: _prefs.get(k),
-        },
-      });
-
-  /// Dates of old workout days (rest days dropped, one per date).
-  static Set<String> _oldWorkoutDates(List raw) => {
-        for (final s in raw)
-          if (s is Map && s['rested'] != true && s['date'] is String) s['date'] as String,
-      };
-
-  /// Old sessions -> legacy sessions + one legacy XP event each.
-  static (List<Session>, List<XpEvent>) _convertOld(List raw) {
-    String? iso(Object? ms) => ms is num ? isoNow(DateTime.fromMillisecondsSinceEpoch(ms.toInt())) : null;
-    final byDate = <String, Session>{};
-    for (final s in raw) {
-      if (s is! Map || s['rested'] == true || s['date'] is! String) continue;
-      final date = s['date'] as String;
-      final had = byDate[date];
-      byDate[date] = Session(
-        date: date,
-        classId: '',
-        difficultyId: '',
-        areaId: '',
-        legacy: true,
-        firstMarkAt: had?.firstMarkAt ?? iso(s['startMs']),
-        lastMarkAt: iso(s['endMs']) ?? had?.lastMarkAt,
-      );
-    }
-    final sessions = byDate.values.toList()..sort((a, b) => a.date.compareTo(b.date));
-    return (
-      sessions,
-      [
-        for (final s in sessions)
-          XpEvent(at: '${s.date}T00:00:00', source: 'legacy', amount: xpPerLegacySession, ref: s.date),
-      ],
-    );
-  }
-
-  /// Steps 2-5 of the migration. Call it only after the backup file from
-  /// [oldBackupJson] was saved.
-  Future<void> migrateOld() async {
-    final (legacy, events) = _convertOld(_json('sessions_v2', const []) as List);
-    for (final s in legacy) {
-      _sessions.putIfAbsent(
-          s.id, () => _dayMap ? s : s.copyWith(endedAt: s.lastMarkAt ?? s.firstMarkAt ?? '${s.date}T23:59:59', open: false));
-    }
-    final known = {for (final e in _events) if (e.source == 'legacy') e.ref};
-    _events.addAll(events.where((e) => !known.contains(e.ref)));
-    _saveSessions();
-    _saveEvents();
-    for (final k in _prefs.getKeys().toList()) {
-      if (_isOldKey(k)) await _prefs.remove(k);
-    }
-    notifyListeners();
-  }
-
   // -------------------------------------------------------------- profile
 
   /// Null until the initial setup is done.
@@ -641,8 +232,7 @@ class LogStore extends ChangeNotifier {
   /// Saves the setup. A changed body goes into [bodyHistory].
   ///
   /// Class, difficulty and area can change any time (XP does not depend on
-  /// them, D406). Each session keeps the ones it was made with; the open one
-  /// takes a new area (D64). It is never deleted.
+  /// them, D406).
   void setProfile(Profile p) {
     final first = _profile;
     // The editor's draft does not know the ink: keep the saved one.
@@ -650,16 +240,11 @@ class LogStore extends ChangeNotifier {
         createdAt: first?.createdAt.isNotEmpty == true ? first!.createdAt : _now,
         ink: first != null && p.ink == 'natural' ? first.ink : p.ink);
     _profile = saved;
-    _prefs.setString(_profileKey, jsonEncode(saved.toJson()));
+    _prefs.setString(profileKey, jsonEncode(saved.toJson()));
     if (_body.isEmpty || !_body.last.character.sameBody(p.character)) {
       _body.add(BodyChange(at: _now, character: p.character));
-      _prefs.setString(_bodyKey, jsonEncode([for (final b in _body) b.toJson()]));
+      _prefs.setString(bodyKey, jsonEncode([for (final b in _body) b.toJson()]));
     }
-    // The area is only the look and the marks (no XP): a change shows on the
-    // workout at once, also after sets (D64). A draft takes the profile's
-    // class, mode and area at its first set ([_stamp]).
-    final t = _open;
-    if (t != null && t.areaId != p.areaId) _put(t.copyWith(areaId: p.areaId));
     notifyListeners();
   }
 
@@ -669,7 +254,7 @@ class LogStore extends ChangeNotifier {
     final p = _profile;
     if (p == null || p.ink == id || !inkOpen(id, levelFor(totalXp).level)) return;
     _profile = p.copyWith(ink: id);
-    _prefs.setString(_profileKey, jsonEncode(_profile!.toJson()));
+    _prefs.setString(profileKey, jsonEncode(_profile!.toJson()));
     notifyListeners();
   }
 
@@ -683,31 +268,13 @@ class LogStore extends ChangeNotifier {
 
   void toggleFavorite(String exerciseId) {
     if (!_favorites.remove(exerciseId)) _favorites.add(exerciseId);
-    _prefs.setString(_favoritesKey, jsonEncode(_favorites.toList()));
+    _prefs.setString(favoritesKey, jsonEncode(_favorites.toList()));
     notifyListeners();
-  }
-
-  /// A favorite saved as a card (`move:<name>`, D55, before D72) becomes the
-  /// exercise picked on that card last, else its rack default (R1).
-  void _favoritesToVariants() {
-    final moved = {
-      for (final f in _favorites)
-        if (exerciseCatalog.byId.containsKey(f) || exerciseCatalog.byKey[exerciseCatalog.resolveKey(f)] == null)
-          f
-        else
-          (_picked[exerciseCatalog.resolveKey(f)]?.firstOrNull ??
-              rackDefault(exerciseCatalog.byKey[exerciseCatalog.resolveKey(f)]!, litTools).id),
-    };
-    if (moved.length == _favorites.length && moved.containsAll(_favorites)) return;
-    _favorites
-      ..clear()
-      ..addAll(moved);
-    _prefs.setString(_favoritesKey, jsonEncode(_favorites.toList()));
   }
 
   /// The exercises picked on each card, the last one first: group key ->
   /// ids. Kept on the phone, so the exercise picked is still there after
-  /// leaving the workout or the app. UI state only: not in the backup.
+  /// leaving the workout or the app. In the backup (D419).
   static const pickedVariantsKey = 'workout_variants_v1';
   final Map<String, List<String>> _picked = {};
 
@@ -858,8 +425,8 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The forged moves (D72, lib/game/forge.dart), kept on the phone. UI
-  /// data: not in the backup file yet (still open, HANDOFF.md).
+  /// The forged moves (D72, lib/game/forge.dart), kept on the phone and in
+  /// the backup file.
   static const forgedKey = 'custom_exercises_v1';
   final List<ForgedMove> _forged = [];
   List<ForgedMove> get forged => List.unmodifiable(_forged);
@@ -945,7 +512,7 @@ class LogStore extends ChangeNotifier {
       _savePlan();
     }
     if (_pickedMoves.remove(id)) _savePicked();
-    if (_favorites.remove(id)) _prefs.setString(_favoritesKey, jsonEncode(_favorites.toList()));
+    if (_favorites.remove(id)) _prefs.setString(favoritesKey, jsonEncode(_favorites.toList()));
     if (allSets(id) > 0) {
       for (final e in _sessions.entries.toList()) {
         if (e.value.exercises.any((x) => x.exerciseId == id)) {
@@ -1020,70 +587,6 @@ class LogStore extends ChangeNotifier {
 
   // ---------------------------------------------------------------- today
 
-  /// The old TODAY (before D150): `{"date": "yyyy-MM-dd", "exercises":
-  /// [ids]}`. Read once by [_migrateSessions], then deleted. Today's cards
-  /// are now the open session's [Session.moves].
-  static const todayKey = 'today_v2';
-
-  /// The older Today (card keys), read once and changed to [todayKey].
-  static const oldTodayKey = 'today_v1';
-
-  /// The old Today, for [_migrateSessions] only.
-  String? _todayDate;
-  final List<String> _todaySaved = [];
-
-  void _loadToday() {
-    _todayDate = null;
-    _todaySaved.clear();
-    try {
-      final j = _json(todayKey, const {});
-      if (j is Map && j['date'] is String && j['exercises'] is List) {
-        _todayDate = j['date'] as String;
-        // An old id of a merged exercise goes to the one that replaces it (D90).
-        _todaySaved.addAll({for (final k in j['exercises'] as List) if (k is String) exerciseCatalog.resolveId(k)});
-      }
-    } on FormatException {
-      // A broken value is only UI data: start with an empty Today.
-    }
-    if (_prefs.containsKey(oldTodayKey)) _migrateToday();
-  }
-
-  /// Once: the old Today held card keys. Each card becomes its variations
-  /// with sets on that day, else the one picked on it, else its first one.
-  /// The picked card becomes its first variation.
-  void _migrateToday() {
-    try {
-      final j = _json(oldTodayKey, const {});
-      if (_todayDate == null && j is Map && j['date'] is String && j['cards'] is List) {
-        final date = j['date'] as String, s = _sessions[date];
-        final ids = <String>[];
-        String? pickedTo;
-        final picked = pickedCard;
-        for (final k in j['cards'] as List) {
-          final g = k is String ? exerciseCatalog.byKey[exerciseCatalog.resolveKey(k)] : null;
-          if (g == null) continue;
-          final of = {for (final v in g.variants) v.id};
-          final done = [
-            for (final e in s == null || s.legacy ? const <SessionExercise>[] : s.exercises)
-              if (e.sets > 0 && of.contains(e.exerciseId)) e.exerciseId,
-          ];
-          final add = done.isNotEmpty ? done : [_picked[g.key]?.where(of.contains).firstOrNull ?? rackDefault(g, litTools).id];
-          if (k == picked) pickedTo = add.first;
-          ids.addAll([for (final id in add) if (!ids.contains(id)) id]);
-        }
-        _todayDate = date;
-        _todaySaved
-          ..clear()
-          ..addAll(ids);
-        _prefs.setString(todayKey, jsonEncode({'date': date, 'exercises': ids}));
-        if (pickedTo != null) _prefs.setString(pickedCardKey, pickedTo);
-      }
-    } on FormatException {
-      // A broken old value: nothing to keep.
-    }
-    _prefs.remove(oldTodayKey);
-  }
-
   /// STARTED (D374): the open card has a set. Nothing else decides it: not
   /// the cards, not the date.
   bool get started => _open != null;
@@ -1122,15 +625,7 @@ class LogStore extends ChangeNotifier {
         : last != null
             ? (SessionFrom.last(last.id), [for (final m in last.moves) m.id])
             : (const SessionFrom.picked(), pickedMoves);
-    return Session(
-      id: '',
-      date: _today,
-      classId: gameClass.id,
-      difficultyId: difficulties[difficulty].id,
-      areaId: areaById(_profile?.areaId).id,
-      from: from,
-      moves: moves,
-    );
+    return Session(id: '', date: _today, from: from, moves: moves);
   }
 
   /// JUST TODAY of + NEW WORKOUT (D388): an empty one-off card; the earlier
@@ -1231,18 +726,13 @@ class LogStore extends ChangeNotifier {
     if (persist) _saveCard();
   }
 
-  /// The draft [s] with its first set: it starts now, with the profile's
-  /// class, mode and area. A card whose only set was taken back today keeps
+  /// The draft [s] with its first set: it starts now. A card whose only set was taken back today keeps
   /// its id, so UNDO and LOG SET do not roll CRITICAL again.
   Session _stamp(Session s) {
     final at = _now;
     return Session(
       id: s.id.isNotEmpty && s.date == _today ? s.id : _newSessionId(at),
       date: _today,
-      classId: gameClass.id,
-      difficultyId: difficulties[difficulty].id,
-      areaId: areaById(_profile?.areaId).id,
-      firstMarkAt: s.lastMarkAt,
       lastMarkAt: s.lastMarkAt,
       startedAt: at,
       from: s.from,
@@ -1309,22 +799,6 @@ class LogStore extends ChangeNotifier {
         for (final id in _pickedMoves)
           if (exerciseCatalog.byId.containsKey(id)) id,
       ];
-
-  /// The exercises of today's finished workouts before D150 (D140). Read
-  /// once by [_migrateSessions], then deleted.
-  static const endedKey = 'ended_today_v1';
-
-  ({String date, Set<String> ids}) _readEnded() {
-    try {
-      final j = _json(endedKey, const {});
-      if (j is Map && j['date'] is String && j['ids'] is List) {
-        return (date: j['date'] as String, ids: {for (final id in j['ids'] as List) if (id is String) id});
-      }
-    } on FormatException {
-      // A broken value: nothing ended.
-    }
-    return (date: '', ids: const <String>{});
-  }
 
   /// A new id for a session started at [at]: the time, or `#2`, `#3` when
   /// a session already has it.
@@ -1580,7 +1054,6 @@ class LogStore extends ChangeNotifier {
   /// The exercises (variations) a finished session trained, each one once,
   /// in its order. Exercises the list no longer has are left out.
   List<CatalogExercise> sessionMoves(Session s) {
-    if (s.legacy) return const [];
     final seen = <String>{};
     return [
       for (final e in s.exercises)
@@ -1598,10 +1071,6 @@ class LogStore extends ChangeNotifier {
   /// Set once the plan setup question was answered (yes or no).
   static const planAskedKey = 'plan_asked_v1';
 
-  /// Before D150: which plan day was started on each date (date -> plan day
-  /// id). Read once by [_migrateSessions] into each session's `from`.
-  static const questDaysKey = 'quest_days_v1';
-
   Plan? _plan;
 
   /// The plan day ids the sessions were started from (the quest history).
@@ -1616,24 +1085,11 @@ class LogStore extends ChangeNotifier {
       final j = _json(planKey, const {});
       if (j is Map && j['days'] is List) {
         final p = Plan.fromJson(Map<String, dynamic>.from(j));
-        _plan = p.days.isEmpty ? null : _fillOldDays(p);
+        _plan = p.days.isEmpty ? null : p;
       }
     } on FormatException {
       // A broken value: no plan.
     }
-  }
-
-  /// An old saved plan: a day with no move list (made from its kind) gets
-  /// its moves once ([buildDay]) and the plan is saved, so nothing changes
-  /// for the lifter. After that, an empty list is an empty day.
-  Plan _fillOldDays(Plan p) {
-    if (p.days.every((d) => d.exercises != null)) return p;
-    final filled = Plan([
-      for (final d in p.days)
-        d.exercises != null ? d : d.copyWith(exercises: buildDay(d.kind ?? 'full', difficulty: difficulty, fits: fitsMyGear)),
-    ]);
-    _prefs.setString(planKey, jsonEncode(filled.toJson()));
-    return filled;
   }
 
   void _savePlan() =>
@@ -1690,7 +1146,7 @@ class LogStore extends ChangeNotifier {
     final p = _plan;
     if (p == null) return null;
     for (final s in history) {
-      if (s.legacy || s.totalSets == 0) continue;
+      if (s.totalSets == 0) continue;
       final id = s.from?.planDayId;
       if (id == null) continue;
       final i = p.days.indexWhere((x) => x.id == id);
@@ -1736,7 +1192,6 @@ class LogStore extends ChangeNotifier {
   List<String> get sideQuest {
     final last = <String, String>{};
     for (final s in _sessions.values) {
-      if (s.legacy) continue;
       for (final e in s.exercises) {
         final p = e.sets > 0 ? exerciseCatalog.byId[e.exerciseId]?.pattern : null;
         if (p != null && (last[p] ?? '').compareTo(s.date) < 0) last[p] = s.date;
@@ -1790,10 +1245,6 @@ class LogStore extends ChangeNotifier {
     return d;
   }
 
-  /// Before D150: the dates whose workout was marked done (FINISH). Deleted
-  /// by [_migrateSessions].
-  static const questDoneKey = 'quest_done_v1';
-
   /// Every card of the workout has at least one set in this session.
   bool get allTodayCardsHaveSets {
     final ids = todayIds;
@@ -1805,7 +1256,6 @@ class LogStore extends ChangeNotifier {
   /// way to the other cards. A card keeps all the exercises of its move: no
   /// chip is greyed by class (D89).
   List<TodayEntry> get carousel {
-    _favoritesToVariants();
     final preview = previewId;
     final out = <TodayEntry>[];
     for (final id in [...todayIds, ?preview]) {
@@ -1821,7 +1271,7 @@ class LogStore extends ChangeNotifier {
 
   // ------------------------------------------------------------- sessions
 
-  /// Every finished session (legacy too), by id. The open session is not
+  /// Every finished session, by id. The open session is not
   /// here ([openSession]).
   Map<String, Session> get sessions => Map.unmodifiable(_sessions);
 
@@ -1884,7 +1334,7 @@ class LogStore extends ChangeNotifier {
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
       return i < 0
-          ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [], score: exerciseCatalog.byId[id]?.score, loaded: isLoadedMove(id) && !forgedMoves.containsKey(id))))
+          ? (l..add(SessionExercise(exerciseId: id, sets: 1, log: log ?? const [])))
           : (l..[i] = l[i].copyWith(sets: l[i].sets + 1, log: log));
     }, order: [..._shown.setOrder, id]);
   }
@@ -1973,7 +1423,7 @@ class LogStore extends ChangeNotifier {
   /// The finished sessions with exercises, newest first by their end
   /// (else their day): what "last time" reads (D159, §7.4). A workout
   /// finished earlier today counts; the open session does not.
-  List<Session> get _pastNewestFirst => _sessions.values.where((s) => !s.legacy).toList()
+  List<Session> get _pastNewestFirst => _sessions.values.toList()
     ..sort((a, b) => (b.endedAt ?? b.date).compareTo(a.endedAt ?? a.date));
 
   /// The last set log of exercise [id] with values: this session's, else
@@ -2150,40 +1600,12 @@ class LogStore extends ChangeNotifier {
     return xp;
   }
 
-  /// All XP events: the saved ones (legacy, and the old streak and
-  /// achievement XP) and the computed ones of every session, the open one
-  /// too (sets, and session = its first-set bonus, D160). See
-  /// lib/game/model.dart.
-  List<XpEvent> get xpEvents {
-    final out = [..._events];
-    // A session frozen by D54 already holds its first-set bonus.
-    final frozen = {for (final e in _events) if (e.source == 'workout') e.ref};
-    for (final s in [..._sessions.values, ?_open]) {
-      if (s.legacy || s.totalSets == 0) continue;
-      final at = s.lastMarkAt ?? '${s.date}T00:00:00';
-      out.add(XpEvent(at: at, source: 'sets', amount: _setsXp(s), ref: s.id));
-      if (!frozen.contains(s.id)) {
-        out.add(XpEvent(at: s.firstMarkAt ?? at, source: 'session', amount: xpFirstSetOfSession, ref: s.id));
-      }
-    }
-    return out;
-  }
+  /// XP is never saved: it is counted from the sets that are left (D416,
+  /// D428), the open session's too.
+  int get totalXp => [..._sessions.values, ?_open].fold(0, (a, s) => a + xpOfSession(s));
 
-  int get totalXp => xpEvents.fold(0, (a, e) => a + e.amount);
-
-  /// Saved XP events that belong to one session (by its id: an old date).
-  static const _sessionSources = {'legacy', 'streak', 'workout'};
-
-  /// XP a session brought: sets and the first-set bonus, plus its saved
-  /// events (legacy: the old-app day; old streak bonus; old workout, D54).
-  int xpOfSession(Session s) {
-    final saved = _events
-        .where((e) => e.ref == s.id && _sessionSources.contains(e.source))
-        .fold(0, (a, e) => a + e.amount);
-    if (s.legacy || s.totalSets == 0) return saved;
-    final day = _events.any((e) => e.ref == s.id && e.source == 'workout') ? 0 : xpFirstSetOfSession;
-    return _setsXp(s) + day + saved;
-  }
+  /// XP a session brought: its sets and the first-set bonus (D160).
+  int xpOfSession(Session s) => s.totalSets == 0 ? 0 : _setsXp(s) + xpFirstSetOfSession;
 
   /// XP of card [key] in the open session so far (with criticals).
   int groupXpToday(String key) {
@@ -2230,184 +1652,80 @@ class LogStore extends ChangeNotifier {
     final crit = n <= xpSetsPerExercise && isCritical(s.id, g, n);
     var xp = xpForSet(setNumber: n, critical: crit);
     final first = s.totalSets == 1;
-    if (first && !_events.any((e) => e.ref == s.id && e.source == 'workout')) xp += xpFirstSetOfSession;
+    if (first) xp += xpFirstSetOfSession;
     return (xp: xp, critical: crit, firstOfSession: first, moveSet: n);
   }
 
   // ----------------------------------------------------------------- backup
 
-  /// 4: no achievements, and the old streak XP is in the XP events (D34).
-  /// 5: no gear (D38).
-  /// 6: favorites; exercise ids from the exercise list (D50, D53).
-  /// 7: my gear (D89).
-  /// 8: the sessions as a list with ids (D150, `sessions_v4`), the open
-  /// session and the picked moves; no quest history keys.
-  static const backupVersion = 8;
-
-  /// The backup file versions LOAD BACKUP reads.
-  static const backupVersions = [2, 3, 4, 5, 6, 7, 8];
-
-  /// A parsed backup file of version 3 or later with no profile: loading
-  /// it keeps the profile, body, favorites and my gear ([importBackup]).
-  static bool backupKeepsProfile(Map data) =>
-      data['version'] is int && (data['version'] as int) >= 3 && data[_profileKey] is! Map;
-
-  /// Backup file contents: every key of docs/data-schema.md §4 and §7.6.
+  /// Backup file contents: what the player made (D419), by the key names of
+  /// the phone store ([readBackup] reads it).
   String backupJson() => const JsonEncoder.withIndent(' ').convert({
         'app': 'pumplex',
         'version': backupVersion,
-        if (_profile != null) _profileKey: _profile!.toJson(),
-        _bodyKey: [for (final b in _body) b.toJson()],
+        if (_profile != null) profileKey: _profile!.toJson(),
+        bodyKey: [for (final b in _body) b.toJson()],
         sessionsKey: _recordsJson(_sessions.values),
         if (_open != null) openSessionKey: _open!.toJson(),
-        if (_pickedMoves.isNotEmpty) pickedMovesKey: {'exercises': _pickedMoves},
-        _xpKey: [for (final e in _events) e.toJson()],
-        _favoritesKey: _favorites.toList(),
+        favoritesKey: _favorites.toList(),
         myGearKey: _gear.toJson(),
-        // The forged moves (D78): sessions point to them by id.
+        // The forged moves (D78) and the made-up variants (R3): sessions
+        // point to them by id.
         forgedKey: [for (final f in _forged) f.toJson()],
-        // The made-up variants (R3): sessions point to them by id.
         madeKey: [for (final m in _made) m.toJson()],
-        // The plan (TODAY IS NEVER EMPTY); the sessions hold its history.
         if (_plan != null) planKey: _plan!.toJson(),
-        if (planAsked) planAskedKey: true,
+        pickedVariantsKey: _picked,
       });
 
-  /// The workout state on the phone that a load clears first (D157, §7.6).
-  static const _workoutStateKeys = [todayKey, endedKey, openSessionKey, pickedMovesKey, pickedCardKey];
+  /// What a load replaces: the backup's keys, and the phone's picks that
+  /// belong to the data that goes.
+  static const _restoredKeys = [
+    profileKey, bodyKey, sessionsKey, openSessionKey, favoritesKey, myGearKey, forgedKey, madeKey, planKey,
+    pickedVariantsKey, pickedMovesKey, pickedCardKey,
+  ];
 
-  /// Replaces everything with a backup file. Version 8 is [backupJson].
-  /// Version 7 has the sessions as a date map (`sessions_v3`) and the quest
-  /// history; version 6 is the same with no my gear (the class gear only).
-  /// Versions 3 to 5 have no favorites, and their old exercise lists are
-  /// frozen on import (D54). Versions 3 and 4 may hold achievements or gear (ignored); version 3
-  /// has no saved streak XP (worked out again on import). Version 2 (the old app) goes through the same migration: its workout
-  /// days become legacy sessions with legacy XP; there is no profile, so
-  /// the setup runs again. Versions 2 to 7 then become sessions with ids
-  /// ([_migrateSessions]); they hold no open session and nothing picked.
-  ///
-  /// Every load first clears the workout on the phone (D157): no card from
-  /// before the load stays. The app is STARTED only when the file holds an
-  /// open session.
-  ///
-  /// A file of version 3 or later with no profile (for example one made by
-  /// tools/import_original.mjs) replaces only the sessions and XP: the
-  /// profile, body, favorites and my gear on the phone stay. Its sessions
-  /// with no class, mode or area take the current profile's.
+  /// Puts checked [values] in place of the data. Every write starts before
+  /// the first wait, so no tap can write between them; the pending mark goes
+  /// last.
+  Future<void> _restore(Map<String, String> values) {
+    final writes = [
+      for (final k in _restoredKeys) values[k] == null ? _prefs.remove(k) : _prefs.setString(k, values[k]!),
+      _prefs.remove(restorePendingKey),
+    ];
+    return Future.wait(writes);
+  }
+
+  /// A load the app did not finish (it was closed half way) is written now.
+  void _finishRestore() {
+    try {
+      final j = _json(restorePendingKey, const {});
+      if (j is Map && j.isNotEmpty) _restore(Map<String, String>.from(j));
+    } on FormatException {
+      _prefs.remove(restorePendingKey); // the mark itself was not written
+    }
+  }
+
+  /// LOAD BACKUP (D421): the whole file replaces the data, or nothing
+  /// changes. Throws a [FormatException] for a file [readBackup] refuses.
   Future<void> importBackup(String raw) async {
-    final data = jsonDecode(raw);
-    if (data is! Map || data['app'] != 'pumplex' || !backupVersions.contains(data['version'])) {
-      throw const FormatException('Not a PUMPLEX backup');
-    }
-    final v8 = data['version'] == 8;
-    final sessKey = v8 ? sessionsKey : _sessionsKey;
-    final keep = backupKeepsProfile(data);
-    if (keep && _profile != null) {
-      final now = _profile!.toJson();
-      final all = switch (data[sessKey]) {
-        final Map m => m.values,
-        final List l => l,
-        _ => const [],
-      };
-      for (final s in [...all, if (v8) data[openSessionKey]]) {
-        if (s is! Map) continue;
-        for (final k in ['classId', 'difficultyId', 'areaId']) {
-          if ((s[k] as String? ?? '').isEmpty) s[k] = now[k];
-        }
-      }
-    }
-    // Parse everything before touching current data.
-    final Map<String, String> out;
-    if (data['version'] == 2) {
-      final (sessions, events) = _convertOld(data['sessions'] as List? ?? const []);
-      out = {
-        _sessionsKey: jsonEncode(_sessionsJson(sessions)),
-        _xpKey: jsonEncode([for (final e in events) e.toJson()]),
-      };
-    } else {
-      final p = data[_profileKey];
-      if (p is Map) Profile.fromJson(Map<String, dynamic>.from(p));
-      if (v8) {
-        for (final j in data[sessionsKey] as List? ?? const []) {
-          Session.fromRecord(Map<String, dynamic>.from(j as Map));
-        }
-        if (data[openSessionKey] case final Map j) Session.fromRecord(Map<String, dynamic>.from(j));
-      } else {
-        for (final e in (data[_sessionsKey] as Map? ?? const {}).entries) {
-          Session.fromJson(e.key as String, Map<String, dynamic>.from(e.value as Map));
-        }
-      }
-      for (final e in data[_xpKey] as List? ?? const []) {
-        XpEvent.fromJson(Map<String, dynamic>.from(e as Map));
-      }
-      for (final b in data[_bodyKey] as List? ?? const []) {
-        BodyChange.fromJson(Map<String, dynamic>.from(b as Map));
-      }
-      // The forged moves as _load reads them: a broken one stops the load here.
-      if (data[forgedKey] case final List l) {
-        for (final j in l) {
-          if (j is Map && j['id'] is String) ForgedMove.fromJson(Map<String, dynamic>.from(j));
-        }
-      }
-      out = {
-        if (p is Map) _profileKey: jsonEncode(p),
-        _bodyKey: jsonEncode(data[_bodyKey] ?? const []),
-        sessKey: jsonEncode(data[sessKey] ?? (v8 ? const [] : const {})),
-        if (v8 && data[openSessionKey] is Map) openSessionKey: jsonEncode(data[openSessionKey]),
-        if (data[pickedMovesKey] case final Map m when v8 && m['exercises'] is List)
-          pickedMovesKey: jsonEncode({'exercises': [for (final id in m['exercises'] as List) if (id is String) id]}),
-        _xpKey: jsonEncode(data[_xpKey] ?? const []),
-        if (data[_favoritesKey] is List) _favoritesKey: jsonEncode(data[_favoritesKey]),
-        if (data[myGearKey] is Map) myGearKey: jsonEncode(MyGear.fromJson(data[myGearKey]).toJson()),
-        if (data[forgedKey] is List) forgedKey: jsonEncode(data[forgedKey]),
-        if (data[madeKey] is List) madeKey: jsonEncode([for (final j in data[madeKey] as List) ?MadeVariant.tryParse(j)].map((m) => m.toJson()).toList()),
-        if (data[planKey] is Map && Plan.fromJson(Map<String, dynamic>.from(data[planKey] as Map)).days.isNotEmpty)
-          planKey: jsonEncode(Plan.fromJson(Map<String, dynamic>.from(data[planKey] as Map)).toJson()),
-        // A broken value (wrong types) counts as missing.
-        if (!v8)
-          if (data[questDaysKey] case final Map m when m.entries.every((e) => e.key is String && e.value is String))
-            questDaysKey: jsonEncode(m),
-        if (!v8)
-          if (data[questDoneKey] case final List l when l.every((d) => d is String)) questDoneKey: jsonEncode(l),
-      };
-    }
-    // D157: the workout on the phone goes first; only the file's stays.
-    for (final k in _workoutStateKeys) {
-      await _prefs.remove(k);
-    }
+    final values = readBackup(raw);
+    if (values == null) throw const FormatException('Not a PUMPLEX backup');
+    // The checked file first, in one write ([_finishRestore]).
+    await _prefs.setString(restorePendingKey, jsonEncode(values));
+    final written = _restore(values);
+    _forgetCard();
+    _load();
+    _pruneMade();
+    notifyListeners();
+    await written;
+  }
+
+  /// Memory-only card state of the data that goes.
+  void _forgetCard() {
     _preview = null;
     _swapTarget = null;
     _next.clear();
-    // The sessions of the other format go: the file's are the only ones.
-    await _prefs.remove(v8 ? _sessionsKey : sessionsKey);
-    for (final k in [questDaysKey, questDoneKey]) {
-      await _prefs.remove(k);
-    }
-    for (final k in keep ? [sessKey, _xpKey] : [_profileKey, _bodyKey, sessKey, _xpKey, _favoritesKey, myGearKey]) {
-      out.containsKey(k) ? await _prefs.setString(k, out[k]!) : await _prefs.remove(k);
-    }
-    // A file with forged moves (D78) puts them back; an older file has none,
-    // and the forged moves on the phone stay.
-    if (out.containsKey(forgedKey)) await _prefs.setString(forgedKey, out[forgedKey]!);
-    // The same for the made-up variants (R3).
-    if (out.containsKey(madeKey)) await _prefs.setString(madeKey, out[madeKey]!);
-    // The plan and the plan question (D118 rule): a file without them keeps
-    // the phone's. The open session, the picked moves and the old quest
-    // history are the file's only.
-    for (final k in [planKey, openSessionKey, pickedMovesKey, questDaysKey, questDoneKey]) {
-      if (out.containsKey(k)) await _prefs.setString(k, out[k]!);
-    }
-    if (data[planAskedKey] == true) await _prefs.setBool(planAskedKey, true);
-    await _prefs.setBool(streakFrozenKey, (data['version'] as int) >= 4);
-    // Old-app keys on this phone are left alone: only the migration deletes
-    // them, after its own backup file.
-    _load();
-    _migrateIds();
-    _freezeStreakXp();
-    _freezeOldWorkouts();
-    _migrateSessions(backup: false); // the user still has the file
-    _pruneMade();
-    notifyListeners();
+    _chalk.clear();
   }
 
   /// DELETE CHARACTER (D139): wipes everything on the phone, like a new
@@ -2419,43 +1737,11 @@ class LogStore extends ChangeNotifier {
     await _prefs.clear();
     if (language != null) await _prefs.setString(I18n.prefsKey, language);
     if (sound != null) await _prefs.setBool(Sfx.prefsKey, sound);
-    _preview = null;
-    _swapTarget = null;
-    _next.clear();
+    _forgetCard();
     _load();
     notifyListeners();
   }
-
-  /// The id of the session of the last recap card shown (phone-only UI
-  /// state, not in the backup). An old value is a date: the id of a session
-  /// from before D150.
-  static const recapSeenKey = 'recap_seen_v1';
-  String? get recapSeen => _prefs.getString(recapSeenKey);
-  void setRecapSeen(String sessionId) => _prefs.setString(recapSeenKey, sessionId);
-
-  /// The session the recap card is about (D97, Q42): none while a set was
-  /// done today (in the open session or a session started today); else the
-  /// newest finished session with sets started before today, when it was
-  /// not shown yet.
-  Session? get recapSession {
-    if ((_open?.totalSets ?? 0) > 0) return null;
-    for (final s in history) {
-      if (s.legacy || s.totalSets == 0) continue;
-      if (s.date.compareTo(_today) >= 0) return null;
-      return s.id == recapSeen ? null : s;
-    }
-    return null;
-  }
 }
-
-/// A saved session read straight from the JSON, with the old target field.
-typedef _RawSession = ({
-  String date,
-  String difficultyId,
-  bool legacy,
-  String? lastMarkAt,
-  List<({String id, int target, int sets})> exercises,
-});
 
 /// One card of the workout carousel (D82): a Today exercise (or the CHALK
 /// preview) and the card whose chips pick its variation.

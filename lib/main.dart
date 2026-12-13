@@ -1,10 +1,10 @@
-import 'dart:convert';
 import 'dart:ui' show DisplayFeatureType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backup.dart';
 import 'dates.dart';
 import 'files.dart';
 import 'game/area_art.dart';
@@ -159,8 +159,8 @@ class _GameShellState extends State<GameShell> {
     }
   }
 
-  /// LOAD BACKUP: a confirm, then [LogStore.importBackup] replaces the data
-  /// (only sessions and XP for a file with no profile).
+  /// LOAD BACKUP: the whole file is checked, then a confirm, then
+  /// [LogStore.importBackup] replaces the data (D421).
   Future<void> _loadBackup() async {
     String? raw;
     try {
@@ -174,28 +174,16 @@ class _GameShellState extends State<GameShell> {
       _snack(t('backup.noFile'));
       return;
     }
-    Object? data;
-    try {
-      data = jsonDecode(raw.startsWith(bom) ? raw.substring(1) : raw);
-    } on FormatException {
-      data = null;
-    }
-    if (data is! Map || data['app'] != 'pumplex' || !LogStore.backupVersions.contains(data['version'])) {
+    if (readBackup(raw) == null) {
       _snack(t('backup.notBackup'));
       return;
     }
-    // The original app's own file (version 2 with its logs): load the file
-    // that tools/import_original.mjs made from it instead.
-    if (data['version'] == 2 && data.containsKey('logs')) {
-      _snack(t('backup.original'));
-      return;
-    }
-    final ok = await confirmReplaceBackup(context, keepsProfile: LogStore.backupKeepsProfile(data));
+    final ok = await confirmReplaceBackup(context);
     if (ok != true || !mounted) return;
     try {
-      await _store.importBackup(jsonEncode(data));
+      await _store.importBackup(raw);
     } catch (e) {
-      if (mounted) _snack(t('backup.loadFailed', {'error': e is FormatException ? e.message : '$e'}));
+      if (mounted) _snack(t('backup.loadFailed', {'error': '$e'}));
       return;
     }
     if (!mounted) return;
@@ -411,7 +399,7 @@ class _GameShellState extends State<GameShell> {
       if (reached.any(isTitleLevel)) t('level.newTitle', {'title': levelTitle(after)}),
       if (ink != null) t('level.newInk', {'ink': t('ink.$ink')}),
     ];
-    final area = areaById(_store.openSession?.areaId ?? _store.profile?.areaId);
+    final area = areaById(_store.profile?.areaId);
     _level = (
       run: ++_levelRun,
       level: after,
