@@ -17,8 +17,7 @@ import 'sprite.dart';
 import 'stage.dart';
 
 /// The lifter editor's order (D63): BODY, CLASS, AREA. Up from BODY is
-/// CLASS; down from BODY is AREA (round and round). The summary's EDIT
-/// steps use it too (0 body, 1 class and difficulty, 2 area).
+/// CLASS; down from BODY is AREA (round and round).
 const lifterProps = [Scene.create, Scene.classSelect, Scene.area];
 
 /// One property of the lifter editor (D60): the setup screen of [prop]
@@ -97,28 +96,23 @@ class LifterEditor extends StatelessWidget {
           stage: stage,
           classId: classId,
           difficultyId: difficultyId,
-          editing: true,
           buttons: false,
           onPick: onClass,
           onDifficulty: onDifficulty,
           onBack: () {},
-          onNext: () {},
+          onGo: () {},
         ),
       _ => AreaView(
           stage: stage,
           areaId: areaId,
           classId: classId,
-          editing: true,
-          buttons: false,
           onPick: (id) {
             // The lifter jumps out of the old area and lands in the new one
-            // (the same jump as in the setup flow, main.dart).
+            // (D62).
             if (id != areaId) LifterFx.jump.value++;
             onArea(id);
           },
           inkRow: inkRow,
-          onBack: () {},
-          onNext: () {},
         ),
     };
     return Stack(
@@ -139,7 +133,7 @@ class LifterEditor extends StatelessWidget {
               character: character,
               classId: classId,
               pedestal: scene != Scene.area,
-              pixelScale: scene == Scene.area ? areaLayout(size, inset, buttons: false).scale : null,
+              pixelScale: scene == Scene.area ? areaLayout(size, inset).scale : null,
             ),
             ),
           ),

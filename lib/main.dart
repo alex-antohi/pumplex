@@ -11,6 +11,7 @@ import 'game/area_art.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
+import 'game/plan.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
@@ -82,19 +83,14 @@ class GameShell extends StatefulWidget {
 class _GameShellState extends State<GameShell> {
   LogStore get _store => widget.store;
 
-  late Scene _scene = _openingScene;
+  late Scene _scene = _startScene;
   Motion _motion = Motion.zoomIn;
-
-  /// The upgrade scene while old data is on the phone, else [_startScene].
-  Scene get _openingScene => _store.hasOldData ? Scene.migrate : _startScene;
 
   Scene get _startScene => _store.profile == null ? Scene.create : Scene.workout;
 
   // Setup draft (the profile is only saved on LET'S GO).
   late Character _char;
   late String _classId, _difficultyId, _areaId;
-  bool _editing = false;
-  bool _areaPicked = false;
 
   late final AppLifecycleListener _life;
   bool _precached = false;
@@ -140,29 +136,6 @@ class _GameShellState extends State<GameShell> {
     _classId = classById(p?.classId).id;
     _difficultyId = difficulties[difficultyIndex(p?.difficultyId)].id;
     _areaId = p == null ? defaultAreaFor(_classId).id : areaById(p.areaId).id;
-    _areaPicked = p != null;
-  }
-
-  /// The one-time migration: backup file first, or nothing changes.
-  Future<void> _upgrade() async {
-    bool saved;
-    try {
-      saved = await saveTextFile(
-        name: 'pumplex_old_data_${dateKey(DateTime.now())}.json',
-        mime: 'application/json',
-        content: _store.oldBackupJson(),
-      );
-    } on PlatformException catch (e) {
-      if (mounted) _snack(t('migrate.saveFailed', {'error': e.message}));
-      return;
-    }
-    if (!mounted) return;
-    if (!saved) {
-      _snack(t('migrate.noBackup'));
-      return;
-    }
-    await _store.migrateOld();
-    if (mounted) _go(_startScene);
   }
 
   /// SAVE BACKUP: the backup file (every key of docs/data-schema.md §4).
@@ -258,7 +231,7 @@ class _GameShellState extends State<GameShell> {
   _Focus _focus = _Focus.none;
 
   /// The property the lifter editor shows, in [lifterProps]: 0 body, 1 class
-  /// and difficulty, 2 area (the setup screens, D60). Swipe up for the next,
+  /// and difficulty, 2 area (D60). Swipe up for the next,
   /// down for the one before, round and round (D62, D63).
   int _prop = 0;
 
@@ -410,35 +383,30 @@ class _GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
+  /// LET'S GO!!! (D402): the profile is saved and the first plan is built from
+  /// the class gear, whole body and the mode's size and split. HOME opens on
+  /// plan day 1.
   void _finishSetup() {
     _saveDraft();
-    final first = !_editing;
-    _editing = false;
-    if (first) {
-      // D185: no plan and no starter day; HOME shows FREE WORKOUT and MAKE A PLAN.
-      _store.setPlan(null);
-      _store.setPlanAsked();
+    if (_store.plan == null) {
+      _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
     }
+    _store.setPlanAsked();
     _go(Scene.workout);
-    if (first) {
-      celebratePr(
-        context,
-        id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
-        title: t('burst.go'),
-      );
-    }
+    celebratePr(
+      context,
+      id: 'welcome-${DateTime.now().microsecondsSinceEpoch}',
+      title: t('burst.go'),
+    );
   }
 
-  void _pickClass(String id) {
-    setState(() {
-      _classId = id;
-      // The class picks the default area, until the player picks one.
-      if (!_areaPicked) _areaId = defaultAreaFor(id).id;
-    });
-    // No freeze-frame intro card on the class carousel (D46).
-  }
+  void _pickClass(String id) => setState(() {
+        _classId = id;
+        _areaId = defaultAreaFor(id).id; // the class's home area (D400)
+      });
+  // No freeze-frame intro card on the class carousel (D46).
 
-  /// The difficulty slider on the class step (D47): no freeze-frame card.
+  /// The mode slider on the class step (D47): no freeze-frame card.
   void _pickDifficulty(String id) => setState(() => _difficultyId = id);
 
   // ---------------------------------------------------------------- workout
@@ -535,48 +503,35 @@ class _GameShellState extends State<GameShell> {
   String get _info {
     final l = levelFor(_store.totalXp).level;
     return switch (_scene) {
-      Scene.migrate => t('bar.migrate'),
       Scene.create => t('bar.create'),
       Scene.classSelect => t('bar.class'),
-      Scene.area => t('bar.area'),
-      Scene.summary => t('bar.summary'),
+      Scene.area => '', // the profile's AREA, never a scene of the shell
       Scene.workout => t('bar.workout', {'sets': tn('sets', _store.openSession?.totalSets ?? 0), 'level': l}),
     };
   }
 
   /// Android back: one step back in the flow, never out of the app mid-flow.
   Scene? get _backTo => switch (_scene) {
-        Scene.migrate => null,
-        Scene.create => _editing ? Scene.workout : null,
         Scene.classSelect => Scene.create,
-        Scene.area => Scene.classSelect,
-        Scene.summary => Scene.area,
         // The workout is home (D49): back leaves the app (or closes the
         // lifter profile first, D59).
-        Scene.workout => null,
+        Scene.create || Scene.area || Scene.workout => null,
       };
 
   void _back() {
     if (_head) return setState(() => _head = false);
     final to = _backTo;
     if (to == null) return;
-    if (_scene == Scene.create) _editing = false;
     _go(to, Motion.zoomOut);
   }
 
   Widget _view(Scene s, Rect stage) => switch (s) {
-        Scene.migrate => MigrateView(
-            stage: stage,
-            oldWorkouts: _store.oldWorkoutCount,
-            onUpgrade: _upgrade,
-            onLater: () => _go(_startScene),
-          ),
         Scene.create => CreateView(
             stage: stage,
             character: _char,
             classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
-            onNext: () => _go(_editing ? Scene.summary : Scene.classSelect),
+            onNext: () => _go(Scene.classSelect),
             headOpen: _head,
             onHead: (open) => setState(() => _head = open),
           ),
@@ -584,39 +539,12 @@ class _GameShellState extends State<GameShell> {
             stage: stage,
             classId: _classId,
             difficultyId: _difficultyId,
-            editing: _editing,
             onPick: _pickClass,
             onDifficulty: _pickDifficulty,
             onBack: _back,
-            onNext: () => _go(_editing ? Scene.summary : Scene.area),
-          ),
-        Scene.area => AreaView(
-            stage: stage,
-            areaId: _areaId,
-            classId: _classId,
-            editing: _editing,
-            onPick: (id) {
-              // The lifter jumps out of the old area and lands in the new one.
-              if (id != _areaId) LifterFx.jump.value++;
-              setState(() {
-                _areaId = id;
-                _areaPicked = true;
-              });
-            },
-            onBack: _back,
-            onNext: () => _go(Scene.summary),
-          ),
-        Scene.summary => SummaryView(
-            stage: stage,
-            store: _store,
-            classId: _classId,
-            difficultyId: _difficultyId,
-            areaId: _areaId,
-            editing: _editing,
-            onEdit: (step) => _go(lifterProps[step], Motion.zoomOut),
-            onBack: _back,
             onGo: _finishSetup,
           ),
+        Scene.area => const SizedBox.shrink(),
         Scene.workout => QuestShake(
             run: _shakeRun,
             child: WorkoutView(
@@ -636,13 +564,11 @@ class _GameShellState extends State<GameShell> {
           ),
       };
 
-  static bool _isSetupScene(Scene s) => s.index <= Scene.summary.index;
-
-  bool get _inSetup => _isSetupScene(_scene);
+  bool get _inSetup => _scene != Scene.workout;
 
   /// The scene and the one character, shared by every scene; [shrink]
   /// moves both into the minimised window (D61).
-  Widget _world(Matrix4 shrink, Rect stage, Character char, String classId, double? pixelScale) => Stack(
+  Widget _world(Matrix4 shrink, Rect stage, Character char, String classId) => Stack(
         children: [
           Positioned.fill(
             child: Transform(
@@ -678,9 +604,7 @@ class _GameShellState extends State<GameShell> {
                         child: CharacterSprite(
                           character: char,
                           classId: classId,
-                          // In an area scene the scene has its own ground.
-                          pedestal: _scene != Scene.workout && _scene != Scene.area,
-                          pixelScale: pixelScale,
+                          pedestal: _scene != Scene.workout,
                           // The press plays on a press card of the workout (D225).
                           move: _scene == Scene.workout && !_lifter ? LifterFx.move : null,
                         ),
@@ -800,7 +724,7 @@ class _GameShellState extends State<GameShell> {
                           Positioned.fill(
                             child: ClipRect(
                               clipper: _WindowClip(window),
-                              child: _world(shrink, stage, char, classId, _scene == Scene.area ? areaLayout(box.biggest, inset).scale : null),
+                              child: _world(shrink, stage, char, classId),
                             ),
                           ),
                           // Beside the arena (D62): the part that gave up its

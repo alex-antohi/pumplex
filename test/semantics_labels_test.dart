@@ -74,7 +74,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('setup: the class card and the area card have labels', (t) async {
+  testWidgets('the setup class card and the profile area card have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({});
@@ -85,7 +85,11 @@ void main() {
     await _frames(t, 30);
     final cls = gameClasses.first;
     expect(find.bySemanticsLabel(tr('a11y.classCard', {'name': cls.name})), findsOneWidget);
-    await t.tap(find.text('NEXT: STARTING AREA'));
+    await t.tap(find.text("LET'S GO!!!"));
+    await _frames(t, 80);
+    await t.tap(find.byKey(const ValueKey('top-level')));
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 30);
     final area = areas.firstWhere((a) => find.bySemanticsLabel(tr('a11y.areaCard', {'name': a.name})).evaluate().isNotEmpty);
     expect(find.bySemanticsLabel(tr('a11y.areaCard', {'name': area.name})), findsOneWidget);

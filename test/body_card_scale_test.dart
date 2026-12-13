@@ -1,7 +1,7 @@
-// The body card is the SAME in the first setup and in the lifter editor's
-// BODY tab: the same stage height, the same scale, the same sliders (owner,
-// 5 Dec 2026). The stage is what the lifter needs, with room for the tallest
-// hair; the edit page only adds the DELETE CHARACTER block.
+// The body card in the first setup and in the lifter editor's BODY tab: the
+// same stage height, scale, title, HEIGHT and sex buttons (owner, 5 Dec 2026).
+// The stage is what the lifter needs, with room for the tallest hair. The edit
+// page adds WEIGHT, EN / RO, SOUND and the DELETE CHARACTER block (D401).
 
 import 'dart:convert';
 import 'dart:io';
@@ -79,7 +79,7 @@ Finder _text(String s) => find.descendant(
     of: find.byKey(const ValueKey('body-card')),
     matching: find.byWidgetPredicate((w) => w is Text && w.data?.toUpperCase() == s.toUpperCase()));
 
-/// What the body card looks like, relative to its top-left corner.
+/// What the body card looks like in both flows, relative to its top-left corner.
 Map<String, Object> _record(WidgetTester tt) {
   final card = tt.getRect(find.byKey(const ValueKey('body-card')));
   Rect rel(Finder f) => tt.getRect(f).shift(-card.topLeft);
@@ -88,14 +88,13 @@ Map<String, Object> _record(WidgetTester tt) {
   final create = tt.widget<CreateView>(find.byType(CreateView));
   final theme = tt.widget<SliderTheme>(find.ancestor(of: find.byKey(const ValueKey('slider-HEIGHT')), matching: find.byType(SliderTheme)).first).data;
   final title = _text(t('body.title'));
-  final labels = [t('body.height'), t('body.weight'), t('body.muscle')];
+  final labels = [t('body.height')];
   return {
     'card width': card.width,
     'stage height': create.stage.height,
     'scale': spriteGeometry(create.stage.size, create.character.height).scale,
-    for (final id in ['HEIGHT', 'WEIGHT', 'MUSCLE']) 'slider-$id': relKey('slider-$id'),
+    'slider-HEIGHT': relKey('slider-HEIGHT'),
     'value-HEIGHT': relKey('value-HEIGHT'),
-    'value-WEIGHT': relKey('value-WEIGHT'),
     'title': rel(title),
     'title font': size(title),
     for (final l in labels) 'label $l': rel(_text(l)),
@@ -103,7 +102,7 @@ Map<String, Object> _record(WidgetTester tt) {
     'value font': size(find.byKey(const ValueKey('value-HEIGHT'))),
     'track': theme.trackHeight!,
     'thumb': (theme.thumbShape as RoundSliderThumbShape).enabledThumbRadius,
-    for (final k in ['sex-male', 'sex-female', 'lang-en', 'lang-ro', 'head-outline']) k: relKey(k),
+    for (final k in ['sex-male', 'sex-female', 'head-outline']) k: relKey(k),
   };
 }
 
@@ -158,10 +157,13 @@ void main() {
       expect(setup['scale'], scale, reason: name);
       expect(edit['scale'], scale, reason: name);
 
-      // The edit card is the setup card plus the DELETE CHARACTER block:
+      // The edit card is the setup card plus the WEIGHT slider (the step from
+      // HEIGHT to MUSCLE, twice in the edit) and the DELETE CHARACTER block:
       // the button (its 4 dp shadow is inside its box) and the 6 dp gap.
       final del = t.getRect(find.byKey(const ValueKey('delete-character')));
-      expect(editCard.height, moreOrLessEquals(setupCard.height + del.height + 6, epsilon: 1), reason: '$name: DELETE ${del.height}');
+      final weight = t.getRect(find.byKey(const ValueKey('slider-WEIGHT'))).top - t.getRect(find.byKey(const ValueKey('slider-HEIGHT'))).top;
+      expect(editCard.height, moreOrLessEquals(setupCard.height + weight + del.height + 6, epsilon: 1),
+          reason: '$name: WEIGHT $weight, DELETE ${del.height}');
     });
 
     testWidgets('$name: the tallest hair stays inside the card, in both flows', (t) async {
@@ -226,7 +228,7 @@ void main() {
         }
         final create = t.widget<CreateView>(find.byType(CreateView));
         final panel = t.getRect(find.byKey(const ValueKey('body-card'))).height - create.stage.height;
-        final counted = edit ? 275 + 80 * k : 236 + 64 * k;
+        final counted = edit ? 275 + 80 * k : 172 + 44 * k;
         // ignore: avoid_print
         print('text $text ${edit ? 'edit' : 'setup'}: panel $panel, counted $counted');
         expect(counted, greaterThanOrEqualTo(panel - 1e-9));

@@ -1,4 +1,5 @@
-// Initial setup: character + class, difficulty, starting area, summary.
+// Initial setup (D400): CHARACTER, then CLASS with the MODE slider. The area
+// view is the lifter editor's (D60).
 // The character itself is drawn by the shell (one sprite for the whole app);
 // these views leave room for it at the [stage] rect.
 
@@ -13,7 +14,6 @@ import '../game/model.dart';
 import '../game/rules.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
-import '../store.dart';
 import 'area_scene.dart';
 import 'carousel.dart';
 import 'head_editor.dart';
@@ -156,7 +156,7 @@ Rect bodyStage(Size a, {double bottomInset = 0, bool buttons = true, double text
   final top = buttons ? 12.0 : 4.0;
   final k = textScale - 1;
   // The card minus the stage, borders included. Measured (test/body_card_scale_test.dart).
-  final panel = buttons ? 236 + 64 * k : 275 + 80 * k;
+  final panel = buttons ? 172 + 44 * k : 275 + 80 * k; // the setup has no WEIGHT slider (D401)
   // The stage height the lifter needs at scale s: the sprite's top is at
   // height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
   // the stage keeps bodyHairRows * s above the sprite.
@@ -332,7 +332,8 @@ class CreateView extends StatelessWidget {
                     ),
                 ])),
               ),
-            
+                          // The language and the sound are in the lifter editor only (D401).
+              if (!buttons)
               Positioned(
                 right: 10,
                 top: 10,
@@ -429,6 +430,8 @@ class CreateView extends StatelessWidget {
           onChanged: (v) => onCharacter(character.copyWith(height: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
+        // WEIGHT is in the lifter editor only (D401).
+        if (!buttons)
         _BodySlider(
           id: 'WEIGHT',
           label: t('body.weight'),
@@ -503,8 +506,8 @@ const classTextHeight = 112.0;
   return (card: card, stage: stage);
 }
 
-/// Setup step 2 (docs/moodboard/README.md "Class select", D46, D47): on
-/// top, the DIFFICULTY card (6 modes): the mode name on the right, who it
+/// Setup step 2 (docs/moodboard/README.md "Class select", D46, D400): on
+/// top, the MODE card (6 modes): the mode name on the right, who it
 /// is for, the slider. Under it one big card with the lifter, the class
 /// name and the equipment. Swipe the card to change the class, both ways,
 /// round and round. Dots under it show where you are.
@@ -517,16 +520,17 @@ class ClassView extends StatefulWidget {
     required this.onPick,
     required this.onDifficulty,
     required this.onBack,
-    required this.onNext,
-    required this.editing,
+    required this.onGo,
     this.buttons = true,
   });
 
   final Rect stage;
   final String classId, difficultyId;
   final ValueChanged<String> onPick, onDifficulty;
-  final VoidCallback onBack, onNext;
-  final bool editing;
+  final VoidCallback onBack;
+
+  /// LET'S GO!!!: the setup ends (D400).
+  final VoidCallback onGo;
 
   /// False when editing the lifter under the minimised workout (D60).
   final bool buttons;
@@ -621,7 +625,7 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
               left: 0,
               right: 0,
               bottom: 0,
-              child: _Nav(onBack: widget.onBack, next: widget.editing ? t('nav.next') : t('nav.nextArea'), onNext: widget.onNext),
+              child: _Nav(onBack: widget.onBack, next: t('nav.go'), onNext: widget.onGo),
             ),
         ],
       );
@@ -909,15 +913,12 @@ Color difficultyColor(Pal p, int i) =>
 
 // ----------------------------------------------------------- starting area
 
-/// Room under the area card: the dots row and the BACK / NEXT row.
+/// Room under the area card: the dots row.
 const _areaDotsHeight = 48.0;
 
-/// Height of the texts at the bottom of the area card (name, home tag).
-const _areaTextHeight = 92.0;
-
-/// The same in the lifter editor (no BACK / NEXT buttons), where the mark
-/// colour row sits under the name (D110). The first setup keeps 92.
-const _areaTextHeightInk = 124.0;
+/// Height of the texts at the bottom of the area card (name, home tag and
+/// the mark colour row, D110).
+const _areaTextHeight = 124.0;
 
 /// The art-pixel span (left, right) that holds the lifter, the object and all
 /// marks of every area: it must stay visible in the area card.
@@ -945,12 +946,10 @@ final (double, double) _areaContentSpan = () {
 /// fills the card above the texts (D63): the biggest whole-number scale for
 /// that height, the sides cut off if it is wider (crop, never stretch),
 /// standing on the texts; the sky colour fills any room above it.
-({Rect card, Rect arena, Rect scene, double scale, Rect stage}) areaLayout(Size area, double bottomInset, {bool buttons = true}) {
-  final card = Rect.fromLTRB(16, _setupCardTop, area.width - 22,
-      area.height - bottomInset - (buttons ? _classNavHeight : 8) - _areaDotsHeight);
+({Rect card, Rect arena, Rect scene, double scale, Rect stage}) areaLayout(Size area, double bottomInset) {
+  final card = Rect.fromLTRB(16, _setupCardTop, area.width - 22, area.height - bottomInset - 8 - _areaDotsHeight);
   // Inside the card's 4 px border, above the texts.
-  final arena = Rect.fromLTRB(
-      card.left + 4, card.top + 4, card.right - 4, card.bottom - 4 - (buttons ? _areaTextHeight : _areaTextHeightInk));
+  final arena = Rect.fromLTRB(card.left + 4, card.top + 4, card.right - 4, card.bottom - 4 - _areaTextHeight);
   // The sides may be cropped, but never the lifter, the object or a mark of
   // any area: the scale is capped so that span stays inside the arena.
   final (spanL, spanR) = _areaContentSpan;
@@ -963,7 +962,7 @@ final (double, double) _areaContentSpan = () {
   return (card: card, arena: arena, scene: scene, scale: scale, stage: sceneLifterRect(areaArt.values.first, scene, scale));
 }
 
-/// Setup step 3 (docs/moodboard/README.md "Starting areas", D47): one big
+/// The lifter editor's AREA (docs/moodboard/README.md "Starting areas"): one big
 /// card like the class card: the area's scene with the lifter in it, then
 /// the name and the default-path tag. Swipe the
 /// card to change the area, both ways, round and round. Dots show where
@@ -974,24 +973,15 @@ class AreaView extends StatefulWidget {
     required this.stage,
     required this.areaId,
     required this.classId,
-    required this.editing,
     required this.onPick,
-    required this.onBack,
-    required this.onNext,
-    this.buttons = true,
     this.inkRow,
   });
 
-  /// The mark colour picker (D110): only in the lifter editor.
+  /// The mark colour picker (D110).
   final Widget? inkRow;
   final Rect stage;
   final String areaId, classId;
-  final bool editing;
   final ValueChanged<String> onPick;
-  final VoidCallback onBack, onNext;
-
-  /// False when editing the lifter under the minimised workout (D60).
-  final bool buttons;
 
   @override
   State<AreaView> createState() => _AreaViewState();
@@ -1013,7 +1003,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
     final a = areaById(widget.areaId);
     final accent = Color(a.accent);
     return LayoutBuilder(builder: (context, box) {
-      final l = areaLayout(box.biggest, MediaQuery.paddingOf(context).bottom, buttons: widget.buttons);
+      final l = areaLayout(box.biggest, MediaQuery.paddingOf(context).bottom);
       return Stack(
         children: [
           Positioned.fromRect(
@@ -1069,7 +1059,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                       ),
                       // The title and the subtext at the bottom.
                       SizedBox(
-                        height: (widget.buttons ? _areaTextHeight : _areaTextHeightInk) - 3,
+                        height: _areaTextHeight - 3,
                         child: _AreaText(area: a, isDefault: a.defaultFor == widget.classId, extra: widget.inkRow),
                       ),
                     ],
@@ -1092,13 +1082,6 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
               onTap: jump,
             ),
           ),
-          if (widget.buttons)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _Nav(onBack: widget.onBack, next: widget.editing ? t('nav.next') : t('nav.nextReady'), onNext: widget.onNext),
-            ),
         ],
       );
     });
@@ -1147,160 +1130,6 @@ class _AreaText extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-// ----------------------------------------------------------------- summary
-
-class SummaryView extends StatefulWidget {
-  const SummaryView({
-    super.key,
-    required this.stage,
-    required this.store,
-    required this.classId,
-    required this.difficultyId,
-    required this.areaId,
-    required this.editing,
-    required this.onEdit,
-    required this.onBack,
-    required this.onGo,
-  });
-
-  final Rect stage;
-  final LogStore store;
-  final String classId, difficultyId, areaId;
-
-  /// Changing an existing profile from the menu (not the first launch).
-  final bool editing;
-
-  /// Jump back to a step: 0 character, 1 class and difficulty, 2 area.
-  final ValueChanged<int> onEdit;
-  final VoidCallback onBack;
-
-  /// GO (D185: no plan choice here).
-  final VoidCallback onGo;
-
-  @override
-  State<SummaryView> createState() => _SummaryViewState();
-}
-
-class _SummaryViewState extends State<SummaryView> {
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final cls = classById(widget.classId);
-    final d = difficulties[difficultyIndex(widget.difficultyId)];
-    final a = areaById(widget.areaId);
-    final color = classColor(p, cls.id);
-    return Column(
-      children: [
-        SizedBox(height: widget.stage.bottom + 10),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 24, 8),
-            children: [
-              Center(child: Tag(t('summary.tag'), bg: p.lime, fg: p.on, size: 18)),
-              const SizedBox(height: 14),
-              Brutal(
-                color: kNight,
-                shadow: color,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Column(
-                    children: [
-                      // D158: no pencil, no tap; BACK changes a value.
-                      _SummaryRow(label: t('label.class'), value: cls.name, color: color),
-                      _SummaryRow(label: t('label.gear'), value: cls.equipment, color: p.sky),
-                      _SummaryRow(label: t('label.difficulty'), value: d.name, color: p.pink),
-                      _SummaryRow(label: t('label.area'), value: a.name, color: p.orange),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        _Nav(
-          onBack: widget.onBack,
-          next: widget.editing ? t('nav.save') : t('nav.go'),
-          onNext: widget.onGo,
-        ),
-      ],
-    );
-  }
-}
-
-/// One summary line: the label and the value.
-class _SummaryRow extends StatelessWidget {
-  const _SummaryRow({required this.label, required this.value, required this.color});
-
-  final String label, value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          SizedBox(width: 92, child: Shout(label, color: color, size: 12)),
-          Expanded(child: Text(value.toUpperCase(), style: display(19, Pal.of(context).onNight))),
-        ],
-      ),
-    );
-  }
-}
-
-// --------------------------------------------------------------- migration
-
-/// One time, before the setup: the old app's data. A backup file is saved
-/// first; only then are the old sessions turned into XP and the old kg /
-/// reps data deleted (docs/data-schema.md §5).
-class MigrateView extends StatelessWidget {
-  const MigrateView({
-    super.key,
-    required this.stage,
-    required this.oldWorkouts,
-    required this.onUpgrade,
-    required this.onLater,
-  });
-
-  final Rect stage;
-  final int oldWorkouts;
-  final VoidCallback onUpgrade, onLater;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Column(
-      children: [
-        SizedBox(height: stage.bottom + 10),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 24, 8),
-            children: [
-              Center(child: Tag(t('migrate.found'), bg: p.orange, fg: p.on, size: 20)),
-              const SizedBox(height: 16),
-              Terminal([
-                tn('migrate.days', oldWorkouts),
-                t('migrate.xp', {'xp': xpPerLegacySession}),
-                t('migrate.delete'),
-                t('migrate.first'),
-              ]),
-            ],
-          ),
-        ),
-        ActionBar(
-          padding: _setupBarPadding(context),
-          back: BrutalButton(color: p.sky, onTap: onLater, child: Text(t('migrate.later'))),
-          main: BrutalButton(
-            color: p.pink,
-            onTap: onUpgrade,
-            child: Text(t('migrate.upgrade'), textAlign: TextAlign.center, style: display(19, p.on)),
-          ),
-        ),
-      ],
     );
   }
 }

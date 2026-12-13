@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
+import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
-import 'package:gym_app/views/sprite.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 50, muscle: 100, fat: 0),
@@ -87,17 +87,22 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('first setup: the lifter matches the area scene', (t) async {
+  testWidgets('a new lifter: the profile AREA shows the class home area, lifter on its spot (D400)', (t) async {
     _phone(t);
     final store = await _store();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t, 30);
-    await t.tap(find.textContaining('NEXT'));
+    await t.tap(find.text("LET'S GO!!!"));
+    await _frames(t, 80); // past the welcome burst
+    expect(store.profile!.areaId, defaultAreaFor(store.profile!.classId).id);
+    await t.tap(find.byKey(const ValueKey('top-level')));
+    await _frames(t, 20);
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 30);
-    _checkLifterMatchesScene(t, 'setup', find.byType(CharacterSprite));
-    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: 'no press in the setup (D225)');
+    _checkLifterMatchesScene(t, 'new lifter', find.byKey(const ValueKey('edit-lifter')));
+    expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing);
     expect(t.takeException(), isNull);
   });
 }

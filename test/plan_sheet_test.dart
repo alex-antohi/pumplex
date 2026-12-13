@@ -13,7 +13,6 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show chalkWordsOfExercise;
@@ -507,56 +506,6 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-
-  group('setup summary', () {
-    Future<LogStore> toSummary(WidgetTester t) async {
-      _phone(t);
-      final store = await _store(profile: false);
-      await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.light), home: GameShell(store: store)));
-      await _frames(t);
-      await t.tap(find.text('NEXT: CLASS'));
-      await _frames(t);
-      await t.tap(find.text('NEXT: STARTING AREA'));
-      await _frames(t);
-      await t.tap(find.text('NEXT: READY?'));
-      await _frames(t);
-      return store;
-    }
-
-    testWidgets('READY rows have no pencil and no tap; the four rows show; no plan choice (D158, D185)', (t) async {
-      await toSummary(t);
-      for (final l in ['CLASS', 'GEAR', 'DIFFICULTY', 'AREA']) {
-        expect(find.text(l), findsOneWidget);
-      }
-      expect(find.byWidgetPredicate((w) => w is PxIcon && w.id == 'edit'), findsNothing);
-      final before = find.text("LET'S GO!!!");
-      await t.tap(find.text('CLASS'));
-      await _frames(t, 12);
-      expect(before, findsOneWidget); // still on READY
-      expect(find.text('GOT A PLAN?'), findsNothing);
-      expect(find.text('BUILD ME ONE'), findsNothing);
-      expect(find.text('I HAVE MY OWN'), findsNothing);
-      expect(find.byKey(const ValueKey('plan-build')), findsNothing);
-      expect(find.byKey(const ValueKey('plan-own')), findsNothing);
-    });
-
-    testWidgets("LET'S GO!!! leads to HOME with NO PLAN, ADD EXERCISE and MAKE A PLAN, no plan, no workout (D185)", (t) async {
-      final store = await toSummary(t);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      expect(store.profile, isNotNull);
-      expect(store.plan, isNull);
-      expect(store.started, isFalse);
-      expect(store.pickedMoves, isEmpty);
-      expect(store.todayIds, isEmpty);
-      expect(find.text("LET'S GO!!!"), findsNothing);
-      expect(find.text('NO PLAN'), findsOneWidget);
-      expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-      expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
-      expect(find.byKey(const ValueKey('complete-quest')), findsNothing); // no workout card
-      expect(t.takeException(), isNull);
-    });
-  });
 
   group('PLAN sheet rows and height', () {
 
