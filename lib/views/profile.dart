@@ -170,53 +170,12 @@ class DataButtons extends StatelessWidget {
   }
 }
 
-/// Asks before a backup file replaces the data on the phone: everything,
-/// or only the sessions and XP when the file has no profile ([keepsProfile]).
-/// True: load.
-Future<bool?> confirmReplaceBackup(BuildContext context) => showDialog<bool>(
-      context: context,
-      builder: (context) {
-        final p = Pal.of(context);
-        return Dialog(
-          key: const ValueKey('backup-replace-dialog'),
-          backgroundColor: p.bg,
-          shape: Border.all(color: p.ink, width: 3),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Shout(t('backup.replaceTitle'), size: 18, color: p.ink),
-                const SizedBox(height: 4),
-                Text(t('backup.replaceAll'), style: mono(12, p.ink)),
-                const SizedBox(height: 14),
-                Row(
-                  spacing: 10,
-                  children: [
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('backup-replace-cancel'),
-                        small: true,
-                        color: p.sky,
-                        onTap: () => Navigator.pop(context, false),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('backup.cancel'))),
-                      ),
-                    ),
-                    Expanded(
-                      child: BrutalButton(
-                        key: const ValueKey('backup-replace-confirm'),
-                        small: true,
-                        color: p.pink,
-                        onTap: () => Navigator.pop(context, true),
-                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('backup.replace'))),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+/// Asks before a backup file replaces the data on the phone. True: load.
+Future<bool?> confirmReplaceBackup(BuildContext context) => confirmRemove(
+      context,
+      title: t('backup.replaceTitle'),
+      detail: t('backup.replaceAll'),
+      yes: t('backup.replace'),
+      keep: t('backup.cancel'),
+      keyPrefix: 'backup-replace',
     );

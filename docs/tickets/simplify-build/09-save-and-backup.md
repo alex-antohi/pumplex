@@ -49,7 +49,6 @@ Decisions: D412 (dead keys), D416–D419, D421, D424.
 
 ### Left
 
-- `test/body_slider_steps_test.dart` has 3 failures: it looks for WEIGHT in first setup, which ticket 06 moved.
 - `ChalkPick` in `chalk.dart` still has no caller (CHALK was being fixed in parallel).
 - Field defaults for old values stay: head looks (`Character.fromJson`) and a forged `name` (`ForgedMove.fromJson`).
 

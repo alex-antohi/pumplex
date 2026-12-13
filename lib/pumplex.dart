@@ -1041,9 +1041,9 @@ Future<T?> askDialog<T>(BuildContext context,
       },
     );
 
-/// A question button's label on one line: a long word shrinks, it never
-/// breaks.
-Widget _oneLine(Widget label) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: label);
+/// A question button's label on one line, in the middle: a long word
+/// shrinks, it never breaks.
+Widget _oneLine(Widget label) => Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: label));
 
 Future<bool> confirmRemove(BuildContext context,
     {required String title, String? detail, required String yes, String? yesIcon, required String keep, String keyPrefix = 'confirm'}) async {
