@@ -35,6 +35,7 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 <!-- one line per closed ticket: [title](file): gist -->
 
 - [Health Connect import for time sports](01-health-connect-import.md): possible with the `health` package, but costly (Play health declaration, toolchain pin); recommend later, with a `source` field in v1.
+- [Backend options for a shared workout](03-multiplayer-backend-options.md): Firebase Realtime Database + anonymous auth + our own App Links recommended, Supabase second; Dynamic Links closes Jan 2027.
 
 ## Not yet specified
 
