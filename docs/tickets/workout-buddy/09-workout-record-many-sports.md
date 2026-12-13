@@ -30,7 +30,7 @@ Notes for the spec (not owner questions):
 - New records also keep the UTC offset of their local times, and a nullable `externalId` beside `source`, for a later import.
 - A climb row also keeps the rank, the time and the critical roll (ticket 07). The roll is seeded by workout id, kind and row position, then saved, so UNDO and log again cannot reroll it.
 - The counted minutes or climbs of D310 are saved on the record; XP stays computed from the record. The 90 minutes are one limit for all time sports, in start order. D310 replaces the "by each row's time" note of ticket 07.
-- The open workout also keeps the timer state (the 4-hour pause of D264 is applied on restore), the rounds, the open climb of each kind and the last kind (D276). Only one workout is open at a time.
+- The open workout also keeps the timer state (the 4-hour pause of D264 is applied on restore), the rounds, the open climb of each kind and the last kind (D346). Only one workout is open at a time.
 - `trained`, XP and FINISH today skip a record with 0 sets (`lib/game/model.dart`, `lib/store.dart`): each sport needs its own "has something" rule. The 1-minute rule reads the corrected time, so the correction stops at 1 minute.
 - Readers that are for lifting only (next plan day, LAST TIME AGAIN, KEEP / SAVE, set history) filter on the sport.
 - Note for the multiplayer spec (phase 2, `docs/tickets/multiplayer/` on `wayfinder/multiplayer`): the record saves only `shared: true`, set when the phone saw the partner join and the player logged something (D291). The history shows no partner name. The once-a-day +25 freezes like D310.

@@ -176,16 +176,16 @@ const hub = top_() + `<div class="world">${art(296)}<div class="bubble" style="t
   `<div class="bar" style="height:76px"><div class="bigs" style="margin-top:2px"><div class="go anton">DONE</div></div></div>`;
 
 const FRAMES = [
-  ['Q1 A2 · CHOSEN (D274)', screen({})],
+  ['Q1 A2 · CHOSEN (D344)', screen({})],
   ['Q1 A · NOT CHOSEN', screen({ small: ['TIP', 'HISTORY', '+1 TRY', 'NO SEND', 'UNDO'], bigs: [['SEND']] })],
   ['Q1 B · NOT CHOSEN', screen({ count: '2 SENDS', say: 'V5. Try 1.', small: ['TIP', 'HISTORY', 'UNDO'], bigs: [['FELL', 'fell'], ['SEND']], val: 'V5', last: 'V3',
     list: [['V3', null, 'send'], ['V4', null, 'fail'], ['V4', null, 'fail'], ['V4', null, 'send'], ['V5', null, 'open']] })],
-  ['Q3 · ROUTES CARD (D276)', screen({ title: 'ROUTES', dot: 2, say: '6b+. Try 2.', grades: ['6a', '6a+', '6b', '6b+', '6c', '6c+'], val: '6b+', last: '6b',
+  ['Q3 · ROUTES CARD (D346)', screen({ title: 'ROUTES', dot: 2, say: '6b+. Try 2.', grades: ['6a', '6a+', '6b', '6b+', '6c', '6c+'], val: '6b+', last: '6b',
     list: [['6a', 1, 'send'], ['6b+', 3, 'send'], ['6c', 2, 'fail'], ['6b+', 2, 'open']] })],
-  ['Q4 · GYM COLOURS (D278)', screen({ colors: true, say: 'BLUE. Try 2.', grades: Object.keys(COL), val: 'BLUE', last: 'GREEN',
+  ['Q4 · GYM COLOURS (D348)', screen({ colors: true, say: 'BLUE. Try 2.', grades: Object.keys(COL), val: 'BLUE', last: 'GREEN',
     list: [['GREEN', 1, 'send'], ['BLUE', 3, 'send'], ['RED', 2, 'fail'], ['BLUE', 2, 'open']] })],
-  ['Q5 · FIX A ROW (D277)', screen({ say: 'Climb 3: V5, 2 tries.', val: 'V5', list: [['V3', 1, 'send'], ['V4', 3, 'send'], ['V5', 2, 'fail sel'], ['V4', 2, 'wait']] })],
-  ['Q7 A · CHOSEN (D281)', stamp],
+  ['Q5 · FIX A ROW (D347)', screen({ say: 'Climb 3: V5, 2 tries.', val: 'V5', list: [['V3', 1, 'send'], ['V4', 3, 'send'], ['V5', 2, 'fail sel'], ['V4', 2, 'wait']] })],
+  ['Q7 A · CHOSEN (D351)', stamp],
   ['Q7 B · NOT CHOSEN', hub],
 ];
 document.getElementById('row').innerHTML = FRAMES.map(([c, h]) => `<div class="fig"><div class="cap anton">${c}</div><div class="phone">${h}</div></div>`).join('');
