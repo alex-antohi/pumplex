@@ -7,6 +7,7 @@ parent: MAP.md
 blocked_by:
   - 05-sport-choice-setup-and-hub.md
   - 06-time-sport-active-workout.md
+  - 06a-time-sport-coach-lines.md
   - 07-climbing-active-workout.md
   - 08-xp-per-sport.md
   - 09-workout-record-many-sports.md

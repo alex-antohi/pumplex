@@ -43,8 +43,8 @@ multi-sport (lifting, running, walking, cycling, home cardio, climbing), and pha
 
 ## Not yet specified
 
-- **Coach lines and tips for the new sports**: what the buddy says in each time sport and in
-  climbing, after the active-workout prototypes settle the moments.
+- **Coach lines and tips for climbing**: what the buddy says in a climbing session, after the
+  climbing prototype settles the moments (the time sports are ticket 06a).
 - **Difficulty inside basic sports**: what Sofa to Nightmare means for a run or a climb beyond
   the XP (the XP part is D251–D253), for example a longer planned run.
 - **Health Connect follow-ups**: depends on the import research (permissions screen, what to do
