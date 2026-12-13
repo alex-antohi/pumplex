@@ -78,13 +78,10 @@ void main() {
     await _frames(t, 4);
     expect(_bar(t), 'DAY 1  2/$n');
 
-    for (final id in [...store.todayIds]) {
-      store.removeFromToday(id);
-    }
+    while (store.undoNewestSet() != null) {}
     await _frames(t);
     expect(store.started, isFalse);
     draft();
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

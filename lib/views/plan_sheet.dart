@@ -55,9 +55,6 @@ Future<void> editPlan(BuildContext context, LogStore store, {String? openDay, bo
 /// The most letters in a plan day name.
 const maxDayNameLength = 16;
 
-/// The most moves a plan day holds.
-const maxDayMoves = 12;
-
 /// The day that was open when the sheet last closed, for the next open in
 /// this app run (in memory only, not saved).
 String? _lastOpenDay;
@@ -420,10 +417,7 @@ class _PlanSheetState extends State<PlanSheet> {
                   style: display(13, p.ink).copyWith(height: 1.3),
                 ),
               ),
-              _arrow(p, 'plan-up-$i-$j', Icons.arrow_upward, t('today.moveEarlier'), j > 0 ? () => _shiftMove(d.id, j, -1) : null),
-              _arrow(p, 'plan-down-$i-$j', Icons.arrow_downward, t('today.moveLater'), j < ids.length - 1 ? () => _shiftMove(d.id, j, 1) : null),
               _cardIcon(p, 'plan-edit-$i-$j', 'edit', t('today.edit'), () => _editMove(d.id, j)),
-              _cardIcon(p, 'plan-rm-move-$i-$j', 'trash', t('today.remove'), () => _removeMove(d.id, j)),
             ],
           ),
         ),

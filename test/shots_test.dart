@@ -189,20 +189,12 @@ Future<void> _withConfig(WidgetTester t, String name, Map<String, String> langFi
   }
 }
 
-/// Group 1: the first setup, from the old-save screen to the first workout.
+/// Group 1: the first setup to the first workout.
 Future<void> _setup(WidgetTester t) async {
-  // Old data on the phone: the upgrade screen comes first; NOT NOW goes on.
-  final store = await _store({
-    'sessions_v2': jsonEncode([
-      {'day': 1, 'date': '2026-11-02', 'rested': false, 'startMs': 0, 'endMs': 3000000},
-    ]),
-  });
+  final store = await _store({});
   await _pumpApp(t, store);
-  await shot(t, 'migrate');
-  await _tap(t, _text('migrate.later'), 30);
   await shot(t, 'create');
   await t.drag(_k('slider-MUSCLE'), const Offset(400, 0));
-  await t.drag(_k('slider-WEIGHT'), const Offset(-400, 0));
   await _tap(t, _k('sex-female'), 10);
   await shot(t, 'create-edited');
   await _tap(t, _k('creator-head'), 30);
@@ -228,14 +220,6 @@ Future<void> _setup(WidgetTester t) async {
   }
   t.widget<Slider>(_k('slider-DIFFICULTY')).onChanged!(2);
   await _frames(t, 6);
-  await _tap(t, _text('nav.nextArea'), 30);
-  for (final a in areas) {
-    await _tap(t, _k('area-dot-${a.id}'), 12);
-    await shot(t, 'area-${a.id}');
-  }
-  await _tap(t, _k('area-dot-gainsgard'), 12);
-  await _tap(t, _text('nav.nextReady'), 30);
-  await shot(t, 'summary');
   await _tap(t, _text('nav.go'), 10);
   await shot(t, 'go-burst');
   await _frames(t, 60);
@@ -313,17 +297,14 @@ Future<void> _app(WidgetTester t) async {
 
   // The lifter profile.
   await _tap(t, _k('top-level'), 30); // the level bar opens the profile (D279)
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < 4; i++) {
     await _tap(t, _k('editor-tab-$i'), 20);
     await shot(t, 'lifter-tab$i');
   }
-  await _tap(t, _k('tile-session'), 30);
-  await shot(t, 'days');
   await _tap(t, _k('session-row-$_pastDay'), 30);
   await shot(t, 'day-$_pastDay');
-  await _tap(t, _k('session-detail-back'), 20);
-  await _tap(t, _k('sessions-back'), 20);
-  await _tap(t, _k('mini-workout'), 30);
+  await _tap(t, _k('profile-back'), 20);
+  await _tap(t, _k('profile-back'), 30);
 
   // CHALK: the rows, then results (words set as a swap does).
   Future<void> words(List<String> keys) async {
@@ -385,14 +366,6 @@ Future<void> _intro(WidgetTester t) async {
 }
 
 Future<void> _quest(WidgetTester t) async {
-  // Setup summary.
-  final s0 = await _store({});
-  await _pumpApp(t, s0);
-  await _tap(t, _text('nav.nextClass'), 30);
-  await _tap(t, _text('nav.nextArea'), 30);
-  await _tap(t, _text('nav.nextReady'), 30);
-  await shot(t, 'summary');
-
   // HOME with a plan: the day ladder, each row opened, then + NEW WORKOUT.
   final withPlan = await _questStore(plan: true);
   await _pumpApp(t, withPlan);

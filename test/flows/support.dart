@@ -1,0 +1,276 @@
+// Shared set-up for the flow tests: the whole app on a 360 x 780 dp phone,
+// with the store in memory. The tests drive it by widget key and by the text
+// on screen. Expected values come from the spec
+// (docs/tickets/simplify/SPEC.md, D374-D435).
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:gym_app/game/exercises.dart';
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/game/rules.dart';
+import 'package:gym_app/i18n.dart';
+import 'package:gym_app/labels.dart';
+import 'package:gym_app/main.dart';
+import 'package:gym_app/store.dart';
+
+/// Gym exercises of the catalog, one for each of the three plan days and two
+/// spare ones.
+const squat = 'Barbell_Squat';
+const bench = 'Barbell_Bench_Press_-_Medium_Grip';
+const row = 'Bent_Over_Barbell_Row';
+const curl = 'Barbell_Curl';
+const deadlift = 'Barbell_Deadlift';
+
+const paladin = Profile(
+  character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
+  classId: 'paladin',
+  difficultyId: 'sweat',
+  areaId: 'gainsgard',
+);
+
+/// The three plan days: d1 squat + bench, d2 row + curl, d3 deadlift.
+Plan threeDays() => Plan([
+      const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench]),
+      const PlanDay(id: 'd2', kind: 'pull', exercises: [row, curl]),
+      const PlanDay(id: 'd3', kind: 'legs', exercises: [deadlift]),
+    ]);
+
+Map<String, String>? _lang;
+
+/// Call once in main(): the catalog and the two languages.
+void flowSetUp() {
+  setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+  setUp(() {
+    _lang ??= {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+    I18n.instance.useJson(_lang!, lang: 'en');
+  });
+}
+
+/// Romanian at text scale 1.6 for this test.
+void bigRomanian(WidgetTester t) {
+  I18n.instance.useJson(_lang!, lang: 'ro');
+  addTearDown(() => I18n.instance.useJson(_lang!, lang: 'en'));
+  t.platformDispatcher.textScaleFactorTestValue = 1.6;
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+}
+
+/// The app's clock, the phone store and the store of one test.
+class Phone {
+  Phone(this.t, this.prefs, this.now);
+
+  final WidgetTester t;
+  final SharedPreferences prefs;
+  DateTime now;
+
+  late LogStore store = LogStore(prefs, clock: () => now);
+
+  /// Opens the app (again): a fresh store reads the phone, as after a kill.
+  Future<void> open() async {
+    await t.pumpWidget(const SizedBox());
+    store = LogStore(prefs, clock: () => now);
+    await t.pumpWidget(GymApp(store: store));
+    await frames(t);
+  }
+
+  /// Shows the app with the store as it is now.
+  Future<void> show() async {
+    await t.pumpWidget(GymApp(store: store));
+    await frames(t);
+  }
+
+  /// Everything on the phone, to see that nothing changed.
+  Map<String, Object?> dump() => {for (final k in prefs.getKeys()) k: prefs.get(k)};
+
+  bool get savedWorkoutOpen => prefs.containsKey(LogStore.openSessionKey);
+}
+
+/// A test that does not run yet: [skip] is 'until ticket NN' (the ticket that
+/// builds it) or 'BUG: ...' (docs/tickets/simplify-build/BUGS-tests.md). Change
+/// it back to testWidgets to run it.
+void skippedTest(String description, WidgetTesterCallback body, {required String skip}) =>
+    group(description, () => testWidgets(skip, body), skip: skip);
+
+/// A 360 x 780 dp phone. [profile] null: a new install. [plan] null: no plan.
+Future<Phone> phone(
+  WidgetTester t, {
+  Profile? profile = paladin,
+  Plan? plan,
+  DateTime? at,
+  Map<String, Object> extra = const {},
+}) async {
+  t.view.physicalSize = const Size(1080, 2340);
+  t.view.devicePixelRatio = 3;
+  addTearDown(t.view.reset);
+  SharedPreferences.setMockInitialValues({
+    if (profile != null) 'profile_v1': jsonEncode(profile.toJson()),
+    if (profile != null) LogStore.planAskedKey: true,
+    ...extra,
+  });
+  final p = Phone(t, await SharedPreferences.getInstance(), at ?? DateTime(2026, 11, 21, 10));
+  if (plan != null) p.store.setPlan(plan);
+  return p;
+}
+
+/// A finished workout in the past: each exercise of [sets] with that many sets
+/// of 40 kg x 8, on the plan day [day] (null: a one-off).
+void pastWorkout(Phone p, Map<String, int> sets, {String? day, double kg = 40}) {
+  final store = p.store;
+  store.openCard(day ?? LogStore.freeKey);
+  for (final e in sets.entries) {
+    if (!store.inToday(e.key)) store.addToToday(e.key);
+    for (var i = 0; i < e.value; i++) {
+      store.setNextSetLog(e.key, kg: kg, reps: 8);
+      store.addSet(e.key);
+    }
+  }
+  store.finishWorkout();
+  p.now = p.now.add(const Duration(days: 1));
+}
+
+/// A start time at which none of the first 12 sets of [ids] is a CRITICAL!
+/// set, so that XP is plain: 10 a set and 50 for the first one. The id of a
+/// workout is its start time (the CRITICAL! seed, D416).
+DateTime plainXpTime(List<String> ids) {
+  var at = DateTime(2026, 11, 21, 10);
+  while (ids.any((id) => [
+        for (var n = 1; n <= 12; n++) isCritical(isoNow(at), exerciseCatalog.groupKeyOf(id), n),
+      ].contains(true))) {
+    at = at.add(const Duration(seconds: 1));
+  }
+  return at;
+}
+
+Finder k(String key) => find.byKey(ValueKey(key));
+
+/// Every widget whose key starts with [prefix].
+Finder kPrefix(String prefix) => find.byWidgetPredicate((w) {
+      final key = w.key;
+      return key is ValueKey && key.value is String && (key.value as String).startsWith(prefix);
+    });
+
+Future<void> frames(WidgetTester t, [int n = 20]) async {
+  for (var i = 0; i < n; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> tapOn(WidgetTester t, Finder f) async {
+  await t.ensureVisible(f);
+  await t.tap(f);
+  await frames(t);
+}
+
+Future<void> tapKey(WidgetTester t, String key) => tapOn(t, k(key));
+
+Future<void> tapText(WidgetTester t, String text) => tapOn(t, find.text(text).last);
+
+/// The phone's back button.
+Future<void> phoneBack(WidgetTester t) async {
+  await t.binding.handlePopRoute();
+  await frames(t);
+}
+
+/// LOG SET.
+Future<void> logSet(WidgetTester t) => tapKey(t, 'dialogue-done');
+
+/// FINISH and SAVE.
+Future<void> finishAndSave(WidgetTester t) async {
+  await tapKey(t, 'complete-quest');
+  await tapKey(t, 'finish-save');
+  await _noLeftoverSheet(t);
+}
+
+/// Before ticket 04 a KEEP CHANGES / SAVE AS A PLAN DAY? sheet can follow
+/// SAVE; NOPE closes it. After ticket 04 there is none (its own test says so).
+Future<void> _noLeftoverSheet(WidgetTester t) async {
+  final nope = find.text('NOPE');
+  if (nope.evaluate().isNotEmpty) await tapOn(t, nope);
+}
+
+/// FINISH and DISCARD.
+Future<void> finishAndDiscard(WidgetTester t) async {
+  await tapKey(t, 'complete-quest');
+  await tapKey(t, 'finish-discard');
+}
+
+/// The line in the Buddy's bubble ('' with no bubble).
+String bubble(WidgetTester t) =>
+    k('coach-line').evaluate().isEmpty ? '' : t.widget<Text>(k('coach-line')).data!;
+
+/// The name over the open card before the first set.
+String dayTitle(WidgetTester t) => t.widget<Text>(k('day-title')).data!;
+
+/// The name of the exercise on the card.
+String cardName(WidgetTester t) => t.widget<Text>(k('exercise-title')).data!;
+
+String nameOf(String id) => displayName(exerciseCatalog.byId[id]!).toUpperCase();
+
+/// The name of plan day [id] as the screen writes it.
+String dayName(Phone p, String id) => planDayLabel(p.store.plan!.dayById(id)!, p.store.plan).toUpperCase();
+
+/// The text of the XP burst of the newest set.
+String burst(WidgetTester t) => k('burst-text').evaluate().isEmpty ? '' : t.widget<Text>(k('burst-text')).data!;
+
+/// The level on the top bar ("LVL 3").
+int shownLevel(WidgetTester t) {
+  final text = find.descendant(of: k('top-level'), matching: find.textContaining('LVL '));
+  return int.parse(t.widget<Text>(text).data!.substring(4));
+}
+
+/// The "into/need XP" text of the top bar.
+String shownXp(WidgetTester t) {
+  final text = find.descendant(of: k('top-level'), matching: find.textContaining(' XP'));
+  return t.widget<Text>(text).data!;
+}
+
+/// What the top bar shows for [xp] points in all.
+String barFor(int xp) {
+  final l = levelFor(xp);
+  return '${l.into}/${l.need} XP';
+}
+
+/// Holds done row [at] of the card and confirms: that set goes (D278).
+Future<void> holdRemoveSet(WidgetTester t, int at) async {
+  await t.ensureVisible(k('set-row-$at'));
+  await t.longPress(k('set-row-$at'));
+  await frames(t);
+  await tapKey(t, 'set-remove-confirm');
+}
+
+/// Answers Android's file screens: SAVE BACKUP writes into [saved], LOAD
+/// BACKUP reads [open] (null: the player backed out).
+class Files {
+  Files(WidgetTester t) {
+    const channel = MethodChannel('pumplex/files');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'saveText') {
+        saved = (call.arguments as Map)['content'] as String;
+        return true;
+      }
+      return open;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+  }
+
+  String? saved;
+  String? open;
+}
+
+/// The profile: a tap on the level bar (D394).
+Future<void> openProfile(WidgetTester t) => tapKey(t, 'top-level');
+
+/// SAVE BACKUP and LOAD BACKUP sit under the workout list from ticket 07 (D396);
+/// before it, they are on the profile's first screen.
+Future<void> openBackupButtons(WidgetTester t) async {
+  await openProfile(t);
+  if (k('backup-load').evaluate().isEmpty && find.text('WORKOUTS').evaluate().isNotEmpty) {
+    await tapText(t, 'WORKOUTS');
+  }
+}

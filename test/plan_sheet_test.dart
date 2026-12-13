@@ -13,7 +13,6 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show chalkWordsOfExercise;
@@ -373,7 +372,7 @@ void main() {
     expect(got!.days[0].exercises, [id]);
   });
 
-  testWidgets('a move row: the edit icon opens the EDIT sheet (a chip switches the move in the day); trash removes', (t) async {
+  testWidgets('a move row: the edit icon opens the EDIT sheet (a chip switches the move in the day); no trash', (t) async {
     _phone(t);
     final store = await _store();
     Plan? got;
@@ -386,7 +385,8 @@ void main() {
     // The same icons as a Today card.
     PxIcon icon(String key) => t.widget<PxIcon>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(PxIcon)));
     expect(icon('plan-edit-0-0').id, 'edit');
-    expect(icon('plan-rm-move-0-1').id, 'trash');
+    // REMOVE is only in EDIT (D384).
+    expect(find.byKey(const ValueKey('plan-rm-move-0-1')), findsNothing);
     await _tap(t, 'plan-edit-0-0');
     expect(find.byType(ExerciseEditSheet), findsOneWidget);
     final g = exerciseCatalog.byKey[exerciseCatalog.groupKeyOf(squat.id)]!;
@@ -398,7 +398,8 @@ void main() {
     await _tap(t, 'edit-done');
     expect(find.byType(ExerciseEditSheet), findsNothing);
     expect(store.todayIds, isEmpty);
-    await _trash(t, 'plan-rm-move-0-0'); // trash: the deadlift goes
+    await _tap(t, 'plan-edit-0-0'); // EDIT, REMOVE: the deadlift goes
+    await _trash(t, 'edit-remove');
     expect(find.byKey(const ValueKey('plan-move-0-1')), findsNothing);
     await _done(t);
     final ids = got!.days[0].exercises!;
@@ -508,56 +509,6 @@ void main() {
     });
   }
 
-  group('setup summary', () {
-    Future<LogStore> toSummary(WidgetTester t) async {
-      _phone(t);
-      final store = await _store(profile: false);
-      await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.light), home: GameShell(store: store)));
-      await _frames(t);
-      await t.tap(find.text('NEXT: CLASS'));
-      await _frames(t);
-      await t.tap(find.text('NEXT: STARTING AREA'));
-      await _frames(t);
-      await t.tap(find.text('NEXT: READY?'));
-      await _frames(t);
-      return store;
-    }
-
-    testWidgets('READY rows have no pencil and no tap; the four rows show; no plan choice (D158, D185)', (t) async {
-      await toSummary(t);
-      for (final l in ['CLASS', 'GEAR', 'DIFFICULTY', 'AREA']) {
-        expect(find.text(l), findsOneWidget);
-      }
-      expect(find.byWidgetPredicate((w) => w is PxIcon && w.id == 'edit'), findsNothing);
-      final before = find.text("LET'S GO!!!");
-      await t.tap(find.text('CLASS'));
-      await _frames(t, 12);
-      expect(before, findsOneWidget); // still on READY
-      expect(find.text('GOT A PLAN?'), findsNothing);
-      expect(find.text('BUILD ME ONE'), findsNothing);
-      expect(find.text('I HAVE MY OWN'), findsNothing);
-      expect(find.byKey(const ValueKey('plan-build')), findsNothing);
-      expect(find.byKey(const ValueKey('plan-own')), findsNothing);
-    });
-
-    testWidgets("LET'S GO!!! leads to HOME with NO PLAN, ADD EXERCISE and MAKE A PLAN, no plan, no workout (D185)", (t) async {
-      final store = await toSummary(t);
-      await t.tap(find.text("LET'S GO!!!"));
-      await _frames(t, 40);
-      expect(store.profile, isNotNull);
-      expect(store.plan, isNull);
-      expect(store.started, isFalse);
-      expect(store.pickedMoves, isEmpty);
-      expect(store.todayIds, isEmpty);
-      expect(find.text("LET'S GO!!!"), findsNothing);
-      expect(find.text('NO PLAN'), findsOneWidget);
-      expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-      expect(find.byKey(const ValueKey('quest-make-plan')), findsOneWidget);
-      expect(find.byKey(const ValueKey('complete-quest')), findsNothing); // no workout card
-      expect(t.takeException(), isNull);
-    });
-  });
-
   group('PLAN sheet rows and height', () {
 
     testWidgets('no NO PLAN; BUILD A PLAN on the YOUR PLAN row; the count on the title row', (t) async {
@@ -653,12 +604,13 @@ void main() {
     expect(got!.days.map((d) => d.id), ['d2']);
   });
 
-  testWidgets('the move trash asks first', (t) async {
+  testWidgets('REMOVE of a move asks first', (t) async {
     _phone(t);
     final store = await _store();
     await _open(t, store, initial: Plan(const [PlanDay(id: 'd1', exercises: ['Barbell_Squat'])]));
     await _tap(t, 'plan-day-edit-0');
-    await _tap(t, 'plan-rm-move-0-0');
+    await _tap(t, 'plan-edit-0-0');
+    await _tap(t, 'edit-remove');
     expect(find.text('REMOVE FROM THE DAY?'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('plan-confirm-cancel')));
     await _frames(t, 6);
