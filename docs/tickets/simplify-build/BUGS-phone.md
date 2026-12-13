@@ -242,3 +242,33 @@ from these tests are in Download: `pumplex_backup_2026-12-13 (1)` to `(3).json`.
 
 A new Scrapper character, LVL 1, no sets, language EN, font size 1.0. The test backup files from round 4 are still
 in Download.
+
+# Round 6: the R5-1 and R5-2 fixes
+
+13 Dec 2026, build c58f533 (simplify-build 9a02201), OPPO CPH2781. Screenshots:
+`docs/moodboard/simplify-build/phone/r6/`.
+
+## Bugs
+
+| # | Step | Expected | Seen | Screenshot |
+|---|------|----------|------|------------|
+| R6-1 | 3 plan days, DAY 1, before the first set, 3 set rows (EN, 1.0). This is R5-2, not fixed. | A small scroll bar at the right edge of the day rows | No scroll bar, at rest, during a swipe or after it. DAY 3 is hidden. A swipe shows it. | `01-no-scroll-bar-day-3-hidden.png` |
+
+**Likely cause** (from a throwaway widget test, then deleted): the `Scrollbar` in `DayRows` takes the safe-area
+padding of `MediaQuery` as its own inset. The view is 38 dp high. With a 36 dp status bar and a 16 dp bottom inset,
+`ScrollbarPainter` paints no rectangle. With no status bar padding it paints. The R5-2 test has no padding, so it
+passes. Possible fix: `MediaQuery.removePadding` (top and bottom) around the `ChalkScroll` in `lib/views/day_ladder.dart`.
+
+## Worked
+
+- R5-1: gear rack at font 1.6, RO and EN. Each one-word name is whole. KETTLEBELL and BODYWEIGHT shrink: they
+  are smaller than the other names, but readable.
+
+## Not tested
+
+- The turn of the phone (D438): adb cannot turn the phone. To force a rotation it must change the rotation
+  settings, and these stay as they are. The round 5 check of the app settings still applies.
+
+## State of the test app now
+
+The round 5 test character, no sets, 3 plan days (DAY 3 has one exercise), language EN, font size 1.0.
