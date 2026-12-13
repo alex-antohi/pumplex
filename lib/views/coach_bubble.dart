@@ -18,7 +18,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'set_log.dart' show kgText, pipText;
+import 'set_log.dart' show kgText;
 
 /// The bubble's height at the normal text size, and its tail.
 const coachBubbleHeight = 58.0, coachTailHeight = 10.0;
@@ -128,7 +128,7 @@ String coachText(BuddyLine line) => t(line.key, {
         key: switch (value) {
           final BuddyLine l => coachText(l),
           final double kg => kgText(kg),
-          final List<SetLog> sets => sets.map((l) => pipText(l).replaceAll('.', t('num.decimal'))).join(', '),
+          final List<SetLog> sets => _setsText(sets),
           final int n when key == 'count' => tn('sets', n).toLowerCase(),
           final int n when key == 'reps' => tn('buddy.reps', n),
           final int n when key == 'moves' => tn('buddy.hub.moves', n).toLowerCase(),
@@ -138,25 +138,46 @@ String coachText(BuddyLine line) => t(line.key, {
         },
     });
 
+/// Last time's sets with their units: the sets in a row at one weight make one
+/// part ("62.5 kg × 6, 5"). Sets with no reps give the weight and their count,
+/// bodyweight sets their reps.
+String _setsText(List<SetLog> sets) {
+  double? kgOf(SetLog l) => l.kg == 0 ? null : l.kg;
+  final parts = <List<SetLog>>[];
+  for (final l in sets) {
+    final p = parts.lastOrNull?.first;
+    if (p != null && kgOf(p) == kgOf(l) && (p.reps == null) == (l.reps == null)) {
+      parts.last.add(l);
+    } else {
+      parts.add([l]);
+    }
+  }
+  String part(List<SetLog> p) {
+    final kg = kgOf(p.first), count = tn('sets', p.length).toLowerCase();
+    if (p.first.reps == null) return kg == null ? count : t('buddy.history.kgSets', {'kg': kgText(kg), 'count': count});
+    if (kg == null) return p.map((l) => tn('buddy.reps', l.reps!)).join(', ');
+    return t('buddy.history.kgReps', {'kg': kgText(kg), 'reps': p.map((l) => l.reps).join(', ')});
+  }
+
+  return parts.map(part).join('; ');
+}
+
 /// The bubble with [text], [width] wide, its [tail] at x from its left
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.maxLines = 3});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0});
 
   final String text;
   final double width;
   final ({double x, double lean}) tail;
   final int run;
 
-  /// HOME's facts are longer than a set plan: they get more lines.
-  final int maxLines;
-
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.of(context).disableAnimations;
     final ink = kNight, chalk = Pal.chalkWhite;
-    // Big fonts get up to 1.3x; the bubble then grows, it does not cut.
+    // Big fonts get up to 1.3x; the bubble grows with the line, it does not cut.
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
     final box = Container(
       key: const ValueKey('coach-bubble'),
@@ -172,8 +193,6 @@ class CoachBubble extends StatelessWidget {
       child: Text(
         text,
         key: const ValueKey('coach-line'),
-        maxLines: maxLines,
-        overflow: TextOverflow.ellipsis,
         textScaler: scaler,
         style: mono(12.5, ink).copyWith(height: 1.25),
       ),

@@ -137,6 +137,8 @@
   "buddy.lastMove": "Last exercise. {finish} when you are done.",
   "buddy.history.last": "Last time: {sets}.",
   "buddy.history.lastCount": "Last time: {count}.",
+  "buddy.history.kgReps": "{kg} kg × {reps}",
+  "buddy.history.kgSets": "{kg} kg, {count}",
   "buddy.history.best": "Your best: {kg} kilos for {reps}.",
   "buddy.history.bestBw": "Your best: {reps}.",
   "buddy.history.none": "No history for this exercise yet.",

@@ -233,13 +233,13 @@ void main() {
     expect(_k('all-time-best'), findsNothing);
     await t.tap(_k('set-history'));
     await _settle(t);
-    expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
+    expect(_bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
     await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
     await t.tap(_k('set-history'));
     await _settle(t);
-    expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
+    expect(_bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
     await _open(t);
     await t.tap(_k('set-history'));
     await _settle(t);
@@ -263,7 +263,7 @@ void main() {
     expect(store.bestSet(_bench), isNull);
     await t.tap(_k('set-history'));
     await _settle(t);
-    expect(_bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5.');
+    expect(_bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
     await t.tap(_k('set-history'));
     await _settle(t);
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');

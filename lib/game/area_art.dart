@@ -111,7 +111,7 @@ const areaArt = <String, AreaArt>{
     markTint: null,
     tintMarks: false,
     marksOverObject: false,
-    markPositions: [Offset(127.5, 139.0), Offset(138.5, 139.0), Offset(149.5, 139.0), Offset(160.5, 139.0), Offset(127.5, 131.0), Offset(138.5, 131.0), Offset(149.5, 131.0), Offset(160.5, 131.0), Offset(127.5, 123.0), Offset(138.5, 123.0), Offset(149.5, 123.0), Offset(160.5, 123.0)],
+    markPositions: [Offset(115.0, 120.0), Offset(124.0, 120.0), Offset(133.0, 120.0), Offset(142.0, 120.0), Offset(151.0, 120.0), Offset(160.0, 120.0), Offset(115.0, 112.0), Offset(124.0, 112.0), Offset(133.0, 112.0), Offset(142.0, 112.0), Offset(151.0, 112.0), Offset(160.0, 112.0)],
   ),
   'gainsgard': AreaArt(
     id: 'gainsgard',
@@ -184,7 +184,7 @@ const areaArt = <String, AreaArt>{
     markTint: null,
     tintMarks: false,
     marksOverObject: false,
-    markPositions: [Offset(164.0, 142.0), Offset(157.0, 142.0), Offset(150.0, 142.0), Offset(143.0, 142.0), Offset(136.0, 142.0), Offset(129.0, 142.0), Offset(122.0, 142.0), Offset(115.0, 142.0), Offset(108.0, 142.0), Offset(101.0, 142.0), Offset(94.0, 142.0), Offset(87.0, 142.0)],
+    markPositions: [Offset(164.0, 124.0), Offset(157.0, 124.0), Offset(150.0, 124.0), Offset(143.0, 124.0), Offset(136.0, 124.0), Offset(129.0, 124.0), Offset(122.0, 124.0), Offset(115.0, 124.0), Offset(108.0, 124.0), Offset(101.0, 124.0), Offset(94.0, 124.0), Offset(87.0, 124.0)],
     ledRect: Rect.fromLTWH(137.0, 47.0, 30.0, 20.0),
   ),
   'frostbite': AreaArt(

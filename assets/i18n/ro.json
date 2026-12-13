@@ -137,6 +137,8 @@
   "buddy.lastMove": "Ultimul exercițiu. Apasă {finish} când termini.",
   "buddy.history.last": "Data trecută: {sets}.",
   "buddy.history.lastCount": "Data trecută: {count}.",
+  "buddy.history.kgReps": "{kg} kg × {reps}",
+  "buddy.history.kgSets": "{kg} kg, {count}",
   "buddy.history.best": "Recordul tău: {kg} kg, {reps}.",
   "buddy.history.bestBw": "Recordul tău: {reps}.",
   "buddy.history.none": "Încă nu ai istoric la acest exercițiu.",

@@ -618,7 +618,7 @@ void _pastDaysTests() {
     // The past days show in the coach bubble through HISTORY, the newest first.
     await t.tap(find.byKey(const ValueKey('set-history')));
     await _frames(t, 6);
-    expect(find.textContaining('102×4'), findsOneWidget);
+    expect(find.textContaining('102 kg × 4'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

@@ -62,7 +62,7 @@ A new mark pops in: scale 2.2 to 1 and rotate -14 deg to 0, in 4 steps over 220 
 
 | Area | Mark | Files | Notes |
 | --- | --- | --- | --- |
-| Riptide Shore | Shell (10 x 8) | `mark.png`, `mark_fifth.png` (pearl 9 x 9) | Pile, 4 per row, filled from the bottom up. Every 5th is a pearl. |
+| Riptide Shore | Shell (10 x 8) | `mark.png`, `mark_fifth.png` (pearl 9 x 9) | Pile, 6 per row, 2 rows, filled from the bottom up. Every 5th is a pearl. |
 | Gainsgard Keep | Chalk stroke (4 x 22) | `mark.png`, `mark_fifth.png` (slash 30 x 17) | 4 strokes, then the slash across them. Groups wrap. |
 | Rustbelt Flats | Spray X (8 x 12) | `mark.png` | White. Tint it with the rarity colour (`marks.tint`). |
 | Arcade Underpass | Ticket (6 x 5) | `mark.png` | A row on the floor, from the right edge going left. |

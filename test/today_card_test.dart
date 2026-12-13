@@ -214,7 +214,7 @@ void main() {
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.text('19 NOV'), findsNothing);
     await tapHistory(t);
-    expect(bubble(t), 'Last time: 102×4, 72×12.');
+    expect(bubble(t), 'Last time: 102 kg × 4; 72 kg × 12.');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
     expect(find.textContaining('/ 2'), findsNothing);
     expect(
@@ -277,7 +277,7 @@ void main() {
       await openPhone(t, store, scale);
       expect(find.byKey(const ValueKey('last-best')), findsNothing);
       await tapHistory(t);
-      expect(bubble(t), 'Last time: 60×8, 62.5×6, 62.5×5, 65×4.');
+      expect(bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5; 65 kg × 4.');
       await tapHistory(t);
       expect(bubble(t), 'Your best: 65 kilos for 4 reps.');
       await t.tap(find.byKey(const ValueKey('dialogue-done')));
@@ -324,7 +324,7 @@ void main() {
     await tapHistory(t);
     expect(bubble(t), 'Your best: 60 kilos for 3 reps.');
     await tapHistory(t);
-    expect(bubble(t), 'Last time: 60×3.');
+    expect(bubble(t), 'Last time: 60 kg × 3.');
     expect(find.textContaining('50×5'), findsNothing); // the newest session only
     expect(t.takeException(), isNull);
   });
@@ -348,7 +348,7 @@ void main() {
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     await tapHistory(t);
     expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
-    expect(bubble(t), contains('102,5×12'));
+    expect(bubble(t), contains('102,5 kg × 12'));
     await tapHistory(t);
     expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
     expect(t.takeException(), isNull);
