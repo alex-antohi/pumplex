@@ -65,20 +65,27 @@ class DayRows extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            // The scroll bar says that more days are under the edge (R5-2).
-            child: ChalkScroll(
-              fade: false,
-              minThumb: 12,
-              builder: (controller) => SingleChildScrollView(
-                controller: controller,
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.only(right: _barRoom),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final r in rows)
-                      if (r != partner) Padding(padding: pad, child: _row(context, r)),
-                  ],
+            // The scroll bar says that more days are under the edge (R5-2). It
+            // takes the phone's insets as its own, and in a view a row high
+            // that leaves nothing to paint, so they are removed (R6-1).
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              removeBottom: true,
+              child: ChalkScroll(
+                fade: false,
+                minThumb: 12,
+                builder: (controller) => SingleChildScrollView(
+                  controller: controller,
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.only(right: _barRoom),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final r in rows)
+                        if (r != partner) Padding(padding: pad, child: _row(context, r)),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -50,6 +50,9 @@ void main() {
   group('R5-2: hidden day rows show that they scroll, and take no room', () {
     testWidgets('3 days and 3 sets: a scroll bar at the right, clear of the rows', (tester) async {
       final p = await phone(tester, plan: threeDays());
+      // The OPPO: a camera hole in the top inset, and a bottom inset (R6-1).
+      tester.view.padding = const FakeViewPadding(top: 108, bottom: 72);
+      tester.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
       pastWorkout(p, {squat: 3}, day: 'd1');
       await p.open();
       await tapKey(tester, 'day-row-d1');
@@ -60,6 +63,15 @@ void main() {
       // The thumb is shorter than its track, so it says there is more below.
       final theme = ScrollbarTheme.of(tester.element(_bar));
       expect(theme.minThumbLength, lessThan(position.viewportDimension / 2));
+      // The thumb is painted, at the right edge of the rows.
+      final paint = find.descendant(of: _bar, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is ScrollbarPainter));
+      final right = tester.getSize(paint).width;
+      expect(paint, paints
+        ..something((method, args) {
+          if (method != #drawRect && method != #drawRRect) return false;
+          final r = args[0] is RRect ? (args[0] as RRect).outerRect : args[0] as Rect;
+          return r.width == 6 && r.right >= right - 2 && r.height > 8;
+        }));
       for (final key in ['day-row-d2', 'day-row-new']) {
         expect(tester.getRect(k(key)).right, lessThanOrEqualTo(360 - 8), reason: key);
       }
