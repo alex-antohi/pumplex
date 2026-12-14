@@ -11,8 +11,9 @@ import 'package:flutter/services.dart';
 
 import '../pumplex.dart';
 
-/// The weight grid of the buttons and the keypad (D84), and the top weight.
-const gridStepKg = 2.5, topKg = 999.0;
+/// The weight grid of the buttons (D84), the top weight, and the most reps
+/// (D465).
+const gridStepKg = 2.5, topKg = 999.0, topReps = 99;
 
 /// The weight one press of [step] kg gives from [kg], or null when it is
 /// refused (below 0 or over the top). A value off the 2.5 kg grid (an old
@@ -26,8 +27,8 @@ double? stepKg(double kg, double step) {
   return next;
 }
 
-/// A typed weight on the grid: the nearest 2.5 kg.
-double gridKg(double kg) => (min(max(kg, 0), topKg - topKg % gridStepKg) / gridStepKg).round() * gridStepKg;
+/// A typed weight as it is kept: to 0.5 kg, 0 to the top (D465).
+double typedKg(double kg) => (kg.clamp(0, topKg) * 2).round() / 2;
 
 /// The height of a row (a number and its buttons), the gap, and the width of
 /// a weight button. A reps button is as wide as two, so the numbers line up.
