@@ -1,0 +1,54 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Eye test: method 1 vs option M blocky</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f1ea;margin:16px;color:#222}
+.row{background:#fff;border:1px solid #ccc;border-radius:6px;margin:0 0 18px;padding:10px}
+h2{margin:0 0 6px;font-size:18px}
+.imgs{display:flex;gap:6px;align-items:flex-end}
+.cell{width:320px;text-align:center;font-size:12px;color:#666}
+.box{width:320px;height:320px;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #999;background:#fafafa}
+.box img{width:320px;height:320px;image-rendering:pixelated;display:block}
+.ph{align-self:center;color:#aaa;font-size:14px}
+.ctl{margin-top:8px}
+button{padding:5px 14px;margin-right:6px;border:1px solid #888;border-radius:4px;background:#eee;cursor:pointer}
+button.on.pass{background:#9d9;border-color:#363}button.on.fail{background:#e99;border-color:#933}
+textarea{width:560px;height:46px;vertical-align:top}
+</style></head><body>
+<div style="margin-bottom:10px">NEW column: <button id="bR1">R1</button><button id="bR2">R2</button></div>
+<div id="rows"></div>
+<script>
+const BODIES=[['M40','M04'],['M00','M00_FLAT'],['F00','F00_FLAT'],['F44','F44_FLAT']];
+const root=document.getElementById('rows');
+let MODE=localStorage.getItem('eye:mode')||'R2';
+const NEWIMGS=[];
+const nsrc=n=>(MODE=='R1'?'frames_r1/':'frames/')+n;
+function cell(label,src,nw){
+  const c=document.createElement('div');c.className='cell';
+  const b=document.createElement('div');b.className='box';
+  const i=new Image();i.src=nw?nsrc(nw):src;if(nw)NEWIMGS.push([i,nw,b]);
+  i.onerror=()=>{i.remove();const p=document.createElement('div');p.className='ph';p.textContent='not built yet';b.appendChild(p)};
+  b.appendChild(i);c.appendChild(b);c.appendChild(document.createTextNode(label));return c;
+}
+for(const [name,old] of BODIES){
+  const r=document.createElement('div');r.className='row';
+  r.innerHTML='<h2>'+name+'</h2>';
+  const im=document.createElement('div');im.className='imgs';
+  im.appendChild(cell('METHOD 1 front','../../blender/pilot/frames/'+old+'/stand_000.png'));
+  im.appendChild(cell('NEW front',null,name+'/stand_000.png'));
+  im.appendChild(cell('METHOD 1 side','../../blender/pilot/frames/'+old+'/stand_090.png'));
+  im.appendChild(cell('NEW side',null,name+'/stand_090.png'));
+  r.appendChild(im);
+  const key='eye:'+name;let st={};try{st=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
+  const ctl=document.createElement('div');ctl.className='ctl';
+  const bp=document.createElement('button'),bf=document.createElement('button'),ta=document.createElement('textarea');
+  bp.textContent='PASS';bf.textContent='FAIL';ta.placeholder='note';ta.value=st.note||'';
+  const save=()=>{localStorage.setItem(key,JSON.stringify(st));bp.className=st.mark=='PASS'?'on pass':'';bf.className=st.mark=='FAIL'?'on fail':''};
+  bp.onclick=()=>{st.mark='PASS';save()};bf.onclick=()=>{st.mark='FAIL';save()};
+  ta.oninput=()=>{st.note=ta.value;save()};
+  ctl.append(bp,bf,ta);r.appendChild(ctl);root.appendChild(r);save();
+}
+function setMode(m){MODE=m;localStorage.setItem('eye:mode',m);
+  document.getElementById('bR1').className=m=='R1'?'on pass':'';document.getElementById('bR2').className=m=='R2'?'on pass':'';
+  for(const [i,n,b] of NEWIMGS){const p=b.querySelector('.ph');if(p)p.remove();if(!i.parentNode)b.appendChild(i);i.src=nsrc(n)}}
+document.getElementById('bR1').onclick=()=>setMode('R1');document.getElementById('bR2').onclick=()=>setMode('R2');setMode(MODE);
+</script></body></html>

@@ -1,0 +1,40 @@
+| region | measure | M04 | M00 | F00 | F04 | mean | spread | pass | men/women gap | lean/muscle gap |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ankle | width | 5.67 | 4.29 | 3.96 | 5.61 | 4.88 | 35% | FAIL | within-sex spread 34%, between-sex gap 4% | |
+| ankle | depth | 2.08 | 1.60 | 1.99 | 2.59 | 2.07 | 48% | FAIL | within-sex spread 26%, between-sex gap 22% | |
+| calf | width | 4.92 | 3.94 | 4.28 | 5.26 | 4.60 | 29% | FAIL | within-sex spread 22%, between-sex gap 7% | |
+| calf | depth | 3.84 | 2.88 | 3.21 | 4.28 | 3.55 | 39% | FAIL | within-sex spread 29%, between-sex gap 11% | |
+| knee | width | 3.53 | 2.97 | 3.03 | 3.86 | 3.35 | 27% | FAIL | within-sex spread 24%, between-sex gap 6% | |
+| knee | depth | 2.66 | 2.33 | 2.52 | 2.78 | 2.57 | 18% | FAIL | within-sex spread 13%, between-sex gap 6% | |
+| thigh_low | width | 2.97 | 3.03 | 3.42 | 3.67 | 3.27 | 21% | FAIL | within-sex spread 7%, between-sex gap 17% | |
+| thigh_low | depth | 2.33 | 2.24 | 2.60 | 2.36 | 2.38 | 15% | PASS | within-sex spread 10%, between-sex gap 8% | |
+| thigh_mid | width | 2.44 | 2.46 | 2.80 | 2.77 | 2.62 | 14% | PASS | within-sex spread 1%, between-sex gap 13% | |
+| thigh_mid | depth | 2.09 | 1.93 | 2.42 | 2.01 | 2.11 | 23% | FAIL | within-sex spread 19%, between-sex gap 10% | |
+| thigh_high | width | 2.84 | 2.07 | 2.11 | 2.72 | 2.43 | 32% | FAIL | within-sex spread 31%, between-sex gap 2% | |
+| thigh_high | depth | 2.27 | 1.66 | 2.03 | 2.32 | 2.07 | 32% | FAIL | within-sex spread 31%, between-sex gap 10% | |
+| crotch | width | 1.30 | 0.81 | 0.90 | 1.33 | 1.08 | 48% | FAIL | within-sex spread 46%, between-sex gap 6% | |
+| crotch | depth | 1.20 | 0.80 | 1.05 | 1.19 | 1.06 | 37% | FAIL | within-sex spread 40%, between-sex gap 11% | |
+| buttock | width | 1.43 | 0.85 | 0.92 | 1.47 | 1.17 | 53% | FAIL | within-sex spread 51%, between-sex gap 5% | |
+| buttock | depth | 1.12 | 0.60 | 0.96 | 1.16 | 0.96 | 58% | FAIL | within-sex spread 61%, between-sex gap 21% | |
+| hips | width | 1.59 | 0.96 | 1.01 | 1.59 | 1.29 | 49% | FAIL | within-sex spread 50%, between-sex gap 2% | |
+| hips | depth | 1.07 | 0.64 | 0.90 | 1.16 | 0.94 | 55% | FAIL | within-sex spread 50%, between-sex gap 19% | |
+| belly | width | 1.58 | 1.00 | 0.97 | 1.61 | 1.29 | 49% | FAIL | within-sex spread 49%, between-sex gap 0% | |
+| belly | depth | 1.16 | 0.65 | 0.90 | 1.16 | 0.97 | 53% | FAIL | within-sex spread 57%, between-sex gap 13% | |
+| waist | width | 1.40 | 1.06 | 0.99 | 1.45 | 1.23 | 38% | FAIL | within-sex spread 38%, between-sex gap 1% | |
+| waist | depth | 1.12 | 0.63 | 0.83 | 1.06 | 0.91 | 53% | FAIL | within-sex spread 55%, between-sex gap 7% | |
+| low_chest | width | 1.46 | 1.08 | 0.85 | 1.29 | 1.17 | 52% | FAIL | within-sex spread 41%, between-sex gap 17% | |
+| low_chest | depth | 1.12 | 0.62 | 0.94 | 1.07 | 0.94 | 53% | FAIL | within-sex spread 58%, between-sex gap 14% | |
+| chest | width | 1.67 | 1.09 | 0.97 | 1.56 | 1.32 | 53% | FAIL | within-sex spread 47%, between-sex gap 8% | |
+| chest | depth | 1.46 | 0.79 | 1.14 | 1.53 | 1.23 | 60% | FAIL | within-sex spread 59%, between-sex gap 17% | |
+| armpit | width | 0.82 | 0.77 | 1.15 | 1.11 | 0.96 | 40% | FAIL | within-sex spread 6%, between-sex gap 35% | |
+| armpit | depth | 1.01 | 0.76 | 0.97 | 1.03 | 0.94 | 29% | FAIL | within-sex spread 29%, between-sex gap 12% | |
+| shoulder | width | 0.85 | 0.66 | 0.71 | 0.96 | 0.80 | 37% | FAIL | within-sex spread 29%, between-sex gap 10% | |
+| shoulder | depth | 1.14 | 0.88 | 1.10 | 1.28 | 1.10 | 37% | FAIL | within-sex spread 26%, between-sex gap 17% | |
+| neck_base | width | 0.92 | 0.79 | 0.81 | 1.06 | 0.90 | 31% | FAIL | within-sex spread 27%, between-sex gap 10% | |
+| neck_base | depth | 1.46 | 1.06 | 1.25 | 1.45 | 1.31 | 30% | FAIL | within-sex spread 31%, between-sex gap 7% | |
+| neck | width | 1.43 | 1.63 | 1.65 | 1.45 | 1.54 | 14% | PASS | within-sex spread 13%, between-sex gap 1% | |
+| neck | depth | 1.69 | 1.25 | 1.59 | 1.66 | 1.55 | 28% | FAIL | within-sex spread 29%, between-sex gap 10% | |
+| head | width | 1.45 | 1.30 | 1.13 | 1.20 | 1.27 | 26% | FAIL | within-sex spread 11%, between-sex gap 17% | |
+| head | depth | 1.35 | 1.20 | 1.21 | 1.28 | 1.26 | 12% | PASS | within-sex spread 12%, between-sex gap 2% | |
+4 8 36
+{'M04': (0.6987951807228916, np.float64(0.5357239389314293)), 'M00': (0.6451612903225806, np.float64(0.5357239389314293)), 'F00': (0.6021505376344086, np.float64(0.5329794993204672)), 'F04': (0.6206896551724138, np.float64(0.5357521634147334))}

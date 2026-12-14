@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Body methods: all of them, side by side</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 24px; color: #1d1d22; background: #f6f5f2; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 18px; max-width: 900px; }
+  .note { background: #fff7d6; border: 1px solid #e6d27a; padding: 8px 12px; margin: 0 0 18px; max-width: 900px; }
+  table { border-collapse: collapse; background: #fff; }
+  th, td { border: 1px solid #ddd; padding: 8px; vertical-align: top; }
+  th { background: #ecebe6; text-align: left; font-size: 13px; }
+  td.info { width: 300px; }
+  .num { display: inline-block; min-width: 34px; padding: 2px 6px; margin-right: 6px; background: #1d1d22; color: #fff; font-weight: 700; text-align: center; border-radius: 4px; }
+  .name { font-weight: 700; font-size: 15px; }
+  .k { color: #666; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .yes { background: #d8f0d8; color: #1e5a1e; }
+  .no { background: #f6d6d6; color: #7a1e1e; }
+  .open { background: #e3e6f8; color: #26307a; }
+  .pic { width: 150px; height: 220px; display: flex; align-items: flex-end; justify-content: center; background: #fbfbfa; }
+  .pic img { max-width: 150px; max-height: 220px; image-rendering: pixelated; }
+  .none { color: #999; font-size: 12px; align-self: center; }
+  code { font-size: 12px; background: #f1f0ec; padding: 0 3px; }
+</style>
+</head>
+<body>
+<h1>Body methods: all of them, side by side</h1>
+<p class="lead">Each row is one way to build a lifter body. Two bodies are shown for each method, a lean muscular man and a fat muscular woman, where the method built them. Click a picture to open it at full size.</p>
+<div class="note"><b>Names differ between methods.</b> Methods 1 and 2 write sex, then fat, then muscle: <b>M04</b> = no fat, most muscle. Methods 3 to 5 (bodygen) write sex, then muscle, then fat: the same body is <b>M40</b>. F44 is the same body in all of them.</div>
+
+<table id="t">
+<tr><th>Method</th><th>Man front</th><th>Man side</th><th>Woman F44 front</th><th>Woman F44 side</th></tr>
+</table>
+
+<script>
+const R = [
+  { n: '1', name: 'Old method: shape rule on the 2D art', made: 'This session, rounds 1 to 4c (to 11 Dec)',
+    how: 'Reads each body\'s drawn 2D front art row by row, adds depth by rules, builds cubes in Blender. No ANSUR data.',
+    where: 'blender/pilot/ (SHAPE-RULE.md, shape.html)', state: ['open', '8 test bodies. Keeps the drawn look.'],
+    pics: ['blender/pilot/frames/M04/stand_000.png', 'blender/pilot/frames/M04/stand_090.png', 'blender/pilot/frames/F44_FLAT/stand_000.png', 'blender/pilot/frames/F44_FLAT/stand_090.png'] },
+  { n: '2', name: 'My ANSUR generator (cubes)', made: 'This session, 13 Dec',
+    how: '18 slices with width and depth from ANSUR II, then cubes (1 art px = 1 cube). Head and colours from the art.',
+    where: 'blender/pilot/generator/ (GENERATOR.md, bodies.html)', state: ['open', '8 test bodies. 11 fixes planned, not built.'],
+    pics: ['blender/pilot/generator/frames/M04/front.png', 'blender/pilot/generator/frames/M04/side.png', 'blender/pilot/generator/frames/F44/front.png', 'blender/pilot/generator/frames/F44/side.png'] },
+  { n: '3', name: 'bodygen slices (smooth mesh)', made: 'Other session, 13 Dec',
+    how: 'ANSUR II slices joined into a smooth grey mesh. Real proportions, no game style. No MakeHuman.',
+    where: 'bodygen/ (check.html)', state: ['no', '12 bodies, 3 fix rounds. Reads as plates and corners.'],
+    pics: ['bodygen/out/M40_h3_e000/front.png', 'bodygen/out/M40_h3_e000/side.png', 'bodygen/out/F44_h3_e000/front.png', 'bodygen/out/F44_h3_e000/side.png'] },
+  { n: '3B', name: 'bodygen slices + muscle blobs (option B)', made: 'Other session, 14 Dec',
+    how: 'Method 3 with ball-shaped muscles (chest, shoulders, glutes, legs) added on top.',
+    where: 'bodygen/out_b/ (b_preview.html)', state: ['no', 'Not approved: balloon chest, ball glutes, hunched back.'],
+    pics: ['bodygen/out_b/M40_h3_e000/front.png', 'bodygen/out_b/M40_h3_e000/side.png', '', ''] },
+  { n: '3C', name: 'MakeHuman fitted to ANSUR (option C)', made: 'Other session, 14 Dec',
+    how: 'The free MakeHuman base body (CC0), scaled slice by slice to match the ANSUR II data.',
+    where: 'bodygen_c/ (compare.html)', state: ['open', '2 bodies. Reads as a body; tube shoulders, hooked buttock. Paused.'],
+    pics: ['bodygen_c/out/M40_h3_e000/front.png', 'bodygen_c/out/M40_h3_e000/side.png', 'bodygen_c/out/F44_h3_e000/front.png', 'bodygen_c/out/F44_h3_e000/side.png'] },
+  { n: '4', name: 'MakeHuman sliders only (option M)', made: 'Other session, 14 Dec',
+    how: 'The MakeHuman base body shaped only by MakeHuman\'s own sliders. ANSUR is only a report, not used for the shape.',
+    where: 'bodygen_m/ (compare.html)', state: ['yes', '25 bodies per sex. You approved its fat and muscle steps by eye.'],
+    pics: ['bodygen_m/out/M40_h3_e000/front.png', 'bodygen_m/out/M40_h3_e000/side.png', 'bodygen_m/out/F44_h3_e000/front.png', 'bodygen_m/out/F44_h3_e000/side.png'] },
+  { n: '5', name: 'Option M with the old M04 look (pixel art)', made: 'Other session, 14 Dec',
+    how: 'Method 4 body with the old head, forearms, hands and boots, turned into app pixel art by the pixelizer.',
+    where: 'pixel_m/ (check_m04.html)', state: ['open', 'Started today. Man (M40) only so far.'],
+    pics: ['pixel_m/out/m04/M40_blocky_a000_preview.png', 'pixel_m/out/m04/M40_blocky_a090_preview.png', '', ''] },
+];
+const t = document.getElementById('t');
+for (const r of R) {
+  const tr = document.createElement('tr');
+  const info = document.createElement('td'); info.className = 'info';
+  info.innerHTML = `<span class="num">${r.n}</span><span class="name">${r.name}</span><br>
+    <span class="k">Made:</span> ${r.made}<br><span class="k">How:</span> ${r.how}<br>
+    <span class="k">Files:</span> <code>${r.where}</code><br><span class="tag ${r.state[0]}">${r.state[1]}</span>`;
+  tr.appendChild(info);
+  for (const p of r.pics) {
+    const td = document.createElement('td'); const d = document.createElement('div'); d.className = 'pic';
+    if (p) { const a = document.createElement('a'); a.href = p; a.target = '_blank'; const im = document.createElement('img'); im.src = p; im.alt = r.n;
+      im.onerror = () => { d.innerHTML = '<span class="none">picture missing</span>'; }; a.appendChild(im); d.appendChild(a); }
+    else d.innerHTML = '<span class="none">not built</span>';
+    td.appendChild(d); tr.appendChild(td);
+  }
+  t.appendChild(tr);
+}
+</script>
+</body>
+</html>

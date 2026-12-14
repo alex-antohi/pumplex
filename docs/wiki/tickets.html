@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body engine tickets</title>
+<meta name="claude:search" content="A ticket board for building a 3D body engine: twelve tickets in six waves, from data fits to a render check page, with four later tickets. A flow strip shows which tickets run side by side and which wait; cards below give each ticket's goal, files, done-when checks, size and status. Like a kanban or sprint board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#ececea);--mut:light-dark(#5b5b58,#a8a8a3);--con:light-dark(#d8d8d4,#2c2c2a);--rule:light-dark(#bdbdb8,#3d3d3a);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+code{font:14px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;align-items:end}
+h1{font-weight:500;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+.meta{color:var(--mut);margin:0;max-width:52ch}
+.dead{background:var(--y);color:#111;font-weight:700;padding:6px 12px;white-space:nowrap}
+.flow{background:var(--con)}
+.waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:2px;background:var(--rule);border:2px solid var(--ink)}
+.wave{background:var(--bg);padding:14px;display:flex;flex-direction:column;gap:8px;min-height:190px}
+.wave h3{margin:0;font-size:13px;font-weight:500;color:var(--mut)}
+.wave p{margin:auto 0 0;font-size:13px;color:var(--mut)}
+.chip{display:block;border:1.5px solid var(--ink);padding:8px 10px;color:inherit;text-decoration:none;font-weight:500;line-height:1.25}
+.chip b{display:block;font-size:22px;font-weight:700}
+.chip.bl{border-style:dashed}
+.chip:hover,.chip:focus-visible{background:var(--ink);color:var(--bg);outline:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 24px;margin:14px 0 0;color:var(--mut);font-size:14px}
+h2{font-weight:500;font-size:28px;line-height:1.1;margin:0 0 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 40px}
+article{border-top:2px solid var(--ink);padding:14px 0 26px;scroll-margin-top:16px}
+article h3{margin:0 0 6px;font-size:21px;font-weight:700;line-height:1.2}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;font-size:13px}
+.tags span{border:1px solid var(--rule);padding:1px 8px}
+.tags .st{background:var(--con);border-color:var(--con)}
+article p{margin:0 0 8px}
+.k{color:var(--mut);font-size:14px}
+ol{margin:4px 0 0;padding-left:20px}li{margin:2px 0}
+.later article{border-top-style:dashed}
+footer{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+<header>
+<div><h1>Body engine tickets</h1>
+<p class="meta">bodygen: one body on demand from sex, height, muscle, fat and exaggeration, with real proportions. 8 tickets tonight, 4 later. Code goes in <code>docs/moodboard/lifter-3d/bodygen/</code>.</p></div>
+<span class="dead">T1 to T8 due today 23:59</span>
+</header>
+</div></div>
+
+<section class="band flow" aria-label="Build order"><div class="wrap">
+<div class="waves" id="waves"></div>
+<p class="legend"><span>Left to right: each wave waits for the one before it.</span><span>Solid box: no Blender. Dashed box: needs Blender, one at a time.</span></p>
+</div></section>
+
+<main class="band"><div class="wrap">
+<h2>Tonight</h2>
+<div class="cards" id="now"></div>
+<h2 style="margin-top:32px">Later, each on your OK</h2>
+<div class="cards later" id="later"></div>
+</div></main>
+
+<footer class="band"><div class="wrap">Every status: to do. Source: <code>docs/wiki/wiki/analyses/tickets.md</code>; the spec is <code>analyses/spec.md</code> beside it. Rules for builders: no commits, constants in <code>params.json</code>, report PASS or FAIL per check.</div></footer>
+
+<script>
+{
+const T=[
+{id:"T1",n:"Fits from ANSUR II",w:1,s:"S",d:"none",bl:0,g:"Fit every body measure on fat mass and lean mass per height, from the US Army data.",f:"bodygen/ansur.py, fit_ansur.py, fits.json",c:["Prints n 4082 men and 1986 women with the expected mean fat and lean values","Waist and biceps fits match the probe numbers","No width, depth or girth shrinks with more fat or muscle"]},
+{id:"T7a",n:"Write the render script",w:1,s:"S",d:"none",bl:0,g:"The script that renders front and side, 800 x 1200, same scale and floor line for every body.",f:"bodygen/render_bodies.py",c:["Written now, run in T7b"]},
+{id:"T2",n:"Model: inputs to body.json",w:2,s:"M",d:"T1",bl:0,g:"One body's measurements, sections, landmarks and joints from the five inputs.",f:"bodygen/params.json, model.py",c:["Writes body.json for the 10 bodies","Girths at 170 cm match the spec table within 1 %","Head top at 1700 mm","M44 and M44 max share waist, joints and heights","Every section is valid; arm angle 8 to 45 deg"]},
+{id:"T3",n:"Tubes: body.json to closed tubes",w:3,s:"M",d:"T2",bl:0,g:"Rings every 10 mm joined into closed tubes, arms turned out, feet forward.",f:"bodygen/tubes.py",c:["Every tube closed","Left and right exact mirrors","Floor at 0, head at 1700 mm","Legs touch but never cross"]},
+{id:"T4",n:"Model checks",w:3,s:"S",d:"T2",bl:0,g:"Checks C1 to C5 and C10: means, steps, heights, inside or outside the data.",f:"bodygen/check_model.py",c:["Exit 0, one row per body in checks.md","A real fault goes back to T2; no loosened tolerances"]},
+{id:"T5",n:"Blender: one smooth body + rig",w:4,s:"M",d:"T3",bl:1,g:"Join the tubes, voxel remesh at 5 mm, smooth, mirror, add a 17-bone skeleton.",f:"bodygen/blend_body.py",c:["One closed piece per body","Waist within 3 % of body.json","17 bones on the joints","10 bodies under 5 minutes"]},
+{id:"T6",n:"Mesh checks",w:5,s:"S",d:"T5",bl:0,g:"Checks C6 to C9: mesh against sections, closed, symmetric, mass against weight.",f:"bodygen/check_mesh.py",c:["Exit 0 for the 10 bodies","Mass, target mass and ratio shown"]},
+{id:"T7b",n:"Render the 10 bodies",w:5,s:"S",d:"T5, T7a",bl:1,g:"One Blender run: front and side for the 10 bodies.",f:"out/<code>/front.png, side.png",c:["20 pictures, 800 x 1200","Feet and head tops on the same rows","Builder looks: whole body, no holes or spikes, arms free, feet on the floor","Under 10 minutes"]},
+{id:"T8",n:"Check page",w:6,s:"S",d:"T6, T7b",bl:0,g:"Your page: men and women in two rows, columns 00, 40, 04, 44, 44 max, with numbers, checks and the 4 open questions.",f:"bodygen/check.html",c:["Opens from disk, 0 broken pictures","Your marks and notes survive a reload"]},
+{id:"T9",n:"Voxelize",w:0,s:"M",d:"T5 + your OK",bl:0,g:"Pixel art from the smooth mesh at any cell size, no Blender.",f:"bodygen/voxelize.py",c:["At 12 mm cells: one piece, exact mirror, outline within 1 cell"]},
+{id:"T10",n:"Skin weights and a pose test",w:0,s:"M",d:"T5",bl:1,g:"Bind the body to the skeleton; bend elbow, knee, hip, shoulder 90 deg without tearing.",f:"bodygen/",c:["No tearing at 90 deg"]},
+{id:"T11",n:"Lift engine skeleton export",w:0,s:"S",d:"T2",bl:0,g:"Write the joints in the lift engine's skeleton format.",f:"engine skeletons/<Body>.json",c:["The engine loads it unchanged"]},
+{id:"T12",n:"Tuning after your look",w:0,s:"S",d:"T8",bl:0,g:"Apply your answers on superhero size, muscle 0 and 4, feet and arm angle, in params.json only; rerun T4 to T8.",f:"bodygen/params.json",c:["Checks pass again"]}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const note=["","Start here, side by side","Needs T1","Side by side","Blender","T6 runs while T7b renders","Your page"];
+let wv="";for(let w=1;w<=6;w++){wv+=`<div class="wave"><h3>Wave ${w}</h3>${T.filter(t=>t.w===w).map(t=>`<a class="chip${t.bl?" bl":""}" href="#${t.id}"><b>${t.id}</b>${esc(t.n)}</a>`).join("")}<p>${note[w]}</p></div>`}
+wv+=`<div class="wave"><h3>Later</h3>${T.filter(t=>!t.w).map(t=>`<a class="chip${t.bl?" bl":""}" href="#${t.id}"><b>${t.id}</b>${esc(t.n)}</a>`).join("")}<p>On your OK</p></div>`;
+document.getElementById("waves").innerHTML=wv;
+const card=t=>`<article id="${t.id}"><h3>${t.id}. ${esc(t.n)}</h3><div class="tags"><span class="st">To do</span><span>Size ${t.s}</span><span>Needs: ${esc(t.d)}</span>${t.bl?"<span>Blender</span>":""}</div><p>${esc(t.g)}</p><p class="k">Files: <code>${esc(t.f)}</code></p><p class="k">Done when:</p><ol>${t.c.map(c=>`<li>${esc(c)}</li>`).join("")}</ol></article>`;
+document.getElementById("now").innerHTML=T.filter(t=>t.w).map(card).join("");
+document.getElementById("later").innerHTML=T.filter(t=>!t.w).map(card).join("");
+}
+</script>
+</body>
+</html>
