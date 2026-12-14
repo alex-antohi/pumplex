@@ -226,7 +226,7 @@ void main() {
     expect(text(), 'LAST — / LAST —');
   });
 
-  testWidgets('LAST under the reps alone for a set with no weight; cardio has none', (t) async {
+  testWidgets('a set with no weight has a dash over the reps LAST; cardio has no inputs', (t) async {
     final body = exerciseCatalog.byId.values.firstWhere((e) => e.equipment == 'body only' && e.category == 'strength' && !e.id.toLowerCase().contains('weighted')).id;
     final cardio = exerciseCatalog.byId.values.firstWhere((e) => e.category == 'cardio').id;
     SharedPreferences.setMockInitialValues({
@@ -242,7 +242,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _settle(t);
     String text() => _last(t);
-    expect(text(), 'LAST 8');
+    expect(text(), 'LAST — / LAST 8');
     // A tap on the cardio row opens it (D443).
     await t.ensureVisible(_in('set-row-0', cardio));
     await t.pump();

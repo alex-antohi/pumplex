@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/started.dart';
+import 'flows/support.dart' as flows show bubble;
 import 'flows/support.dart' show trashSet;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -184,8 +185,7 @@ void main() {
   });
 
   /// The text of the coach bubble.
-  String bubble(WidgetTester t) =>
-      t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('coach-bubble')), matching: find.byType(Text))).data!;
+  String bubble(WidgetTester t) => flows.bubble(t);
 
   Future<void> tapBuddy(WidgetTester t) async {
     await t.tap(find.byKey(const ValueKey('workout-character')));

@@ -22,7 +22,7 @@ import 'package:gym_app/views/area_life.dart' show LifterFx;
 import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show trashSet;
+import 'flows/support.dart' show bubble, trashSet;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -176,7 +176,7 @@ void main() {
 
   testWidgets('the coach bubble says the line for the open exercise, DONE, a delete, ONE MORE SET, the next one and the last move (D231, D461)', (t) async {
     final (store, ids) = await _open(t, sets: 1);
-    String line() => t.widget<Text>(_k('coach-line')).data!;
+    String line() => bubble(t);
     Future<void> tap(String k) async {
       if (k == 'trash') {
         await trashSet(t, 1, id: ids.first); // the newest set
@@ -234,7 +234,7 @@ void main() {
     final (store, ids) = await _open(t);
     store.addPlannedSet(ids.first); // the first exercise keeps the open row
     await _settle(t);
-    String line() => t.widget<Text>(_k('coach-line')).data!;
+    String line() => bubble(t);
     final keys = buddyTipKeys(exerciseCatalog.byId[ids.first]!.pattern);
     await t.tap(_k('workout-character'));
     await _settle(t);
@@ -271,7 +271,7 @@ void main() {
     store.selectExercise(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
-    String line() => t.widget<Text>(_k('coach-line')).data!;
+    String line() => bubble(t);
     Future<void> tap(String k) async {
       await t.tap(_k(k == 'buddy' ? 'workout-character' : 'dialogue-$k'));
       await _settle(t);
