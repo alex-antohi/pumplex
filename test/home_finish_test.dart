@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flows/support.dart' show bubble;
 
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -39,7 +40,7 @@ Future<void> _tap(WidgetTester t, String key) async {
 }
 
 String _text(WidgetTester t, String key) => t.widget<Text>(_k(key)).data!;
-String _bubble(WidgetTester t) => _text(t, 'coach-line');
+String _bubble(WidgetTester t) => bubble(t);
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};

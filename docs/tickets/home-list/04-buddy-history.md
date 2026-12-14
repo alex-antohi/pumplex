@@ -30,3 +30,5 @@
 - The bubble stays beside the Buddy. Each HISTORY line shrinks to fit and does not wrap. A wide bubble would sit under the character.
 - `hubHistory` (the day fact before the first set) is not changed.
 - New tests: `test/flows/buddy_history_test.dart`. Not checked on a phone.
+
+- Phone round 1 (BUGS-phone 1, 2): HISTORY is one text for each workout, at the normal size; the bubble grows to the left for the longest line, and only a line wider than the screen shrinks. This replaces "the bubble stays beside the Buddy".

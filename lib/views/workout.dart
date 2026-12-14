@@ -144,6 +144,20 @@ class _WorkoutViewState extends State<WorkoutView> {
   BuddyEvent? _lineEvent;
   int _lineRun = 0;
 
+  /// What the newest line of [_tell] was made from, and its language: a
+  /// change of language makes it again. [_history]: it is HISTORY, a list.
+  ({String id, BuddyEvent event, bool firstWorkout, int step, int? undone})? _said;
+  String? _saidIn;
+  bool _history = false;
+
+  String? _words(TodayEntry e, ({String id, BuddyEvent event, bool firstWorkout, int step, int? undone}) said) {
+    _said = said;
+    _saidIn = I18n.instance.language;
+    final line = coachLineFor(_store, e, said.event, firstWorkout: said.firstWorkout, tapStep: said.step, undone: said.undone);
+    _history = line?.key == 'buddy.history.list';
+    return line == null ? null : coachText(line);
+  }
+
   /// Buddy taps per card: tips, facts, HISTORY, round and round (D452).
   final Map<String, int> _tapStep = {};
 
@@ -152,8 +166,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false, int? undone}) {
     if (e == null) return;
     final step = event == BuddyEvent.tap ? (_tapStep[e.id] = (_tapStep[e.id] ?? -1) + 1) : 0;
-    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tapStep: step, undone: undone);
-    final text = line == null ? null : coachText(line);
+    final text = _words(e, (id: e.id, event: event, firstWorkout: firstWorkout, step: step, undone: undone));
     if (text != _line || e.id != _lineFor) _lineRun++;
     _line = text;
     _lineFor = e.id;
@@ -599,6 +612,16 @@ class _WorkoutViewState extends State<WorkoutView> {
     final picking = !started;
     if (started) _resetHub();
     _entries = store.carousel;
+    // Another language: the line on screen is made again in it.
+    final said = _said;
+    if (_lineFor != null && said != null && _saidIn != I18n.instance.language) {
+      final of = _entry(said.id);
+      if (of == null) {
+        _lineFor = null; // that exercise left the list: the card says its line
+      } else {
+        _line = _words(of, said);
+      }
+    }
     final e = _current;
     // The lifter does the move of the open exercise (D225, D461).
     final move = e == null ? null : lifterMoveOf(e.exercise);
@@ -660,7 +683,9 @@ class _WorkoutViewState extends State<WorkoutView> {
       final line = e == null && started ? null : _line;
       // Many result lines take the world's width.
       final wide = saved != null && line != null && '\n'.allMatches(line).length > 2;
-      final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage, wide: wide);
+      // HISTORY takes the width its lines need, to stay at the normal size.
+      final history = _history && _lineFor != null && line != null;
+      final bubble = coachBubbleRect(world: world, top: strip.bottom + 6, lifter: widget.stage, wide: wide, need: history ? coachTextWidth(context, line) : 0);
       final dayEdit = _dayEdit();
       return PopScope(
         // The phone back on + NEW WORKOUT's chooser is its BACK (D397).
@@ -744,7 +769,7 @@ class _WorkoutViewState extends State<WorkoutView> {
                   // The bubble grows with the line. Only a line taller than
                   // the scene (many new bests) shrinks, to stay over the card.
                   Size(bubble.width, below - bubble.top),
-                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: saved == null),
+                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: history),
                 ),
               ),
             ),
@@ -1088,7 +1113,7 @@ class _EndBlock extends StatelessWidget {
         );
     final build = onBuildPlan, finish = onFinish;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1100,7 +1125,8 @@ class _EndBlock extends StatelessWidget {
           button('today-open-chalk', '+ ${t('today.openChalk')}', p.lime, onAdd),
           if (finish != null) ...[
             const SizedBox(height: 10),
-            KeyedSubtree(key: finishKey, child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, finish)),
+            // With the room of its shadow: the list shows FINISH whole.
+            Padding(key: finishKey, padding: const EdgeInsets.only(bottom: 4), child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, finish)),
           ],
         ],
       ),
