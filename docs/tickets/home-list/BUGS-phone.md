@@ -49,4 +49,4 @@
 
 ### Test data left on the phone
 
-- Two or more new saved workouts (DAY 2, DAY 3), and Barbell Bench Press added to DAY 2.
+- Three new saved workouts (DAY 2 twice, DAY 3 once), and Barbell Bench Press added to DAY 2.
