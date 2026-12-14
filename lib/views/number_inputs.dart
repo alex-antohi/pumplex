@@ -12,18 +12,15 @@ import 'package:flutter/services.dart';
 
 import '../pumplex.dart';
 
-/// The weight grid of the buttons (D84), the top weight, and the most reps
-/// (D465).
-const gridStepKg = 2.5, topKg = 999.0, topReps = 99;
+/// The small step of the weight buttons (D84), the top weight, and the most
+/// reps (D465).
+const stepSmallKg = 2.5, topKg = 999.0, topReps = 99;
 
 /// The weight one press of [step] kg gives from [kg], or null when it is
-/// refused (below 0 or over the top). A value off the 2.5 kg grid (an old
-/// 61.5) first goes to the grid in the press's way: 61.5 + 2.5 is 62.5.
+/// refused (below 0 or over the top). It steps from the exact value (D472):
+/// 22 + 10 is 32.
 double? stepKg(double kg, double step) {
-  final q = kg / gridStepKg;
-  final onGrid = (q - q.round()).abs() < 1e-9;
-  final base = onGrid ? kg : (step > 0 ? q.floor() : q.ceil()) * gridStepKg;
-  final next = base + step;
+  final next = kg + step;
   if (next < -1e-9 || next > topKg + 1e-9) return null;
   return next;
 }

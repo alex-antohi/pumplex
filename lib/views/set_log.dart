@@ -135,7 +135,7 @@ class _LogStripState extends State<LogStrip> {
             onStep: () {
               // With no value yet, a press starts from last time, else 8. An
               // older count over the top comes down into the range.
-              final reps = now().reps ?? last?.reps ?? 8;
+              final reps = now().reps ?? last?.reps ?? LogStore.startReps;
               final next = step < 0 && reps > topReps ? topReps : reps + step;
               if (next < 1 || next > topReps) return false;
               save(reps: next);
@@ -157,7 +157,7 @@ class _LogStripState extends State<LogStrip> {
             children: [
               kgButton('kg-down-big', -10),
               gap,
-              kgButton('kg-down', -gridStepKg),
+              kgButton('kg-down', -stepSmallKg),
               gap,
               Expanded(
                 child: NumberValue(
@@ -178,7 +178,7 @@ class _LogStripState extends State<LogStrip> {
                 ),
               ),
               gap,
-              kgButton('kg-up', gridStepKg),
+              kgButton('kg-up', stepSmallKg),
               gap,
               kgButton('kg-up-big', 10),
             ],

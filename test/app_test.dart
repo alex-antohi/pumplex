@@ -662,7 +662,11 @@ void main() {
     expect(raw.single['endedAt'], '2026-11-21T18:00:00');
     expect(raw.single.containsKey('moves'), isFalse);
     expect((raw.single as Map).keys, ['id', 'day', 'startedAt', 'endedAt', 'from', 'exercises']); // D418
-    expect(raw.single['exercises'][0], {'exerciseId': _squat, 'sets': 2});
+    expect(raw.single['exercises'][0], {
+      'exerciseId': _squat,
+      'sets': 2,
+      'log': [{'reps': 8}, {'reps': 8}], // no history: 8 reps (D471)
+    });
     expect(store.history.single.duration, const Duration(hours: 11));
     expect(prefs.containsKey('sessions_v3'), isFalse);
   });
