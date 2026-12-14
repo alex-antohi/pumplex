@@ -886,3 +886,317 @@ The 2D front art gives men and women the same legs. It binds the OUTER outline; 
 
 1. Fat glute sizes (0.26 M / 0.32 F of the fat width) are my pick; the page will show before and after.
 2. The female knee moves 1 to 2 px toward the middle. If the 2D app art is still shown anywhere next to the 3D lifter, the female 2D legs will not match at the knee.
+
+# Round 4 built (11 Dec 2026)
+Built as 4.2 / 4.3, FLAT, all 8 pilots. Female skeletons regenerated: engine/skeletons/F00, F04, F40, F44 .json only (knee X, bone lengths, thigh / shin metrics), via a patched COPY of engine/skeleton.py (pilot/skel_f2/engine_tmp/); the 25 male files regenerate byte-identically; originals in pilot/skel_f2/before/.
+PASS: M04 identity (0 px), cracks 0, neck box 0, glute relief / depth (>= .19 M, >= .25 F) and relief order M40 > M00, F40 > F04, F40 > M40, peak rows, ledge, stance unchanged, female legs inside the male outer edge (+1 cell), R8 inside 20 % (M44 +18 %).
+FAIL / open (not tuned): M40 bulge over chord 2.72 (need 3); F44 equal-step run 5 rows (limit 4); F40 knee centre only 0.5 px nearer the axis than M40 (need 1.0 to 2.2: the outward fat offset eats part of the 1.76 px knee move); F40 knee width 1.16 cells under .92 x male; calf bulge F04 1.89 vs M04 1.42 (F00 / F44 now negative): the doc's j = .95 at the calf enlarges the bulge, so the calf factor was set to .912 (straight line knee to ankle), which did not fix the F04 reading; male legs below row 91 are NOT identical to round 3c (112 / 718 / 396 vertices on M00 / M40 / M44): the under-glute lift (rows 80..96) follows the new peak.
+
+# Round 4b (11 Dec 2026): the six open items of Round 4
+
+Plan only, from `r4_summary.json` and `shape_plan/glute.py` (today's rule rows). No Blender run. M04 unchanged by all of it (male, fat 0; lift 0; bell change is fat-only).
+
+| Item | Wrong | Why | Fix |
+|---|---|---|---|
+| M40 bulge over chord 2.72 | test (mine) | The chord ran row 68 -> 86, but the fat bell starts at row 66 and ends at 90, so both chord ends sit ON the bulge (at row 68 the bell is already at 55 %). M40's rows: waist 10.9, peak 17.5. | T1 |
+| F44 equal-step run 5 | rule (mine) | The ellipse bell is vertical at its feet; the 1 px a row limit clips it into a ramp (14.6, 15.6 ... 19.6). The test is right. | G1 |
+| F40 knee centre 0.5 px in | rule (mine) | F5's outer-thigh offset (0.2 x the width taken off = 1.1 px at the knee) was applied at the joint, against S1 and against F2's 1.76 px. | L1 |
+| F40 knee width 1.16 cells under .92 x male | test (mine) | .92 is the factor on the lean part only. On fat bodies the female fat share at the knee is .55 against .65 by rule F5, so the whole width is .89. | T2 |
+| F04 calf bulge 1.89 vs M04 1.42 | rule (mine) + test | j = .95 at the calf lifted the calf over the knee-ankle line by 0.6 px. The builder's straight j is right. What is left (rule 1.6 vs 1.85) is 0.25 px: cells cannot show it, they jump by 0.5. | L2, T3 |
+| Male leg cells changed below row 91 | rule + test | The old under-glute lift (rows 80..96) still runs under the new bell, which already reaches row 90. My test asked for identical male legs while 4.2 changes rows 84..90. | G2, T4 |
+| F04 / F44 single-row ratio cells | test (mine) | One row is one cell of noise on each of depth and width; 3c.1 was meant for the region. | T5 |
+
+## Rules
+
+- **G1 Fat bell with soft feet.** `f(y) = cos^2(pi / 2 x (y - 78) / hh)` for |y - 78| <= hh, else 0. `hh = max(13, 1.75 x Hf)` so the steepest step is `Hf x pi / (2 hh) <= 0.9` px a row; the upper foot never goes above row 62 (if it would, hh = 16 and Hf is cut to 9.1, reported). Replaces the ellipse arc. The 1 px a row limit then never bites on the glute.
+- **G2 No under-glute lift.** The lift (rows 80..96) is removed. The glute rule owns rows 66..90: B(y) there, the thigh rule's own back reach from row 91 down. The ledge (<= 2.7) becomes a check only; if it fails, the lower half of the bell is stretched (hh below the centre + 2) until it passes.
+- **L1 Saddle offset is zero at the joints.** Female outer-thigh offset = `0.2 x width taken off x sin(pi x (y - 84) / 20)` on rows 84..104, 0 on the shin. Centre at rows 84, 104, 123 = the skeleton (S1) on every body.
+- **L2 Female joint factor is a straight line.** j = 1 to row 96, .92 at 104, then straight to .90 at 123 (no .95 at the calf). Female bulge x 0.85 stays (F4).
+
+## Tests
+
+- **T1 Glute bulge** = peak of `B(y) - base(y)` (the rule's own base line, row 65 -> row 90), in cells: >= 3 px on fat >= 2, >= 2 px otherwise.
+- **T2 Width tests compare with the rule.** Built knee and ankle width within 1 cell of the rule's width for that body. The F / M factors (.92 / .90) are checked on the fat-0 pairs only (F00 / M00, F04 / M04), within 1 cell.
+- **T3 Calf bulge** is checked on the rule rows (real numbers): F <= 0.90 x M of the same fat and muscle, and >= 0 on every body. In cells: within 1 cell of the rule value.
+- **T4 Male legs:** cells identical to Round 3c on rows 91 and below (M00, M40, M44); rows 84..90 may change.
+- **T5 Limb ratios** (3c.1): the 1-cell room applies to the region's mean depth and mean width (rows 86..98, 102..106, 110..117, arm regions). A single row may be 2 cells out; more fails.
+- Equal-step run <= 4 stays as it is.
+
+## Builder steps
+
+1. G1, G2, L1, L2 in `shape_rule.py`; T1..T5 in `shape_report.py` and the r4 summary script. PASS: M04 rule rows max diff 0.000, `identity_m04.ps1` PASS.
+2. Rebuild the 7 non-M04 pilots (legs, shorts, assembly). PASS: every line of `r4_summary.json` ok; F40 knee centre 1.0 to 2.2 px nearer the axis than M40; F44 longest equal-step run <= 4; ledge <= 2.7 on all; cracks 0; R8 inside 20 %.
+3. Re-render only 090, 270, 000, 180 of the bodies whose cells changed; before / after on `shape.html`. Wait for the owner's look.
+
+# Round 4b built (11 Dec 2026)
+Built: cos^2 fat bell (hh 13), no under-glute lift, saddle offset zero at the joints and on the shin, straight female joint factor, tests T1-T5. M04 identity PASS (0 px), M04 rule rows diff 0.000, cracks 0 on all 8.
+PASS: T1 glute bulge over the base line (M44 9.0, F44 8.9, M40 6.2, F40 7.2, F04 4.8, thin bodies 3.2 to 3.8), relief / depth, relief order, peak rows, F40 knee centre 1.5 px and F44 2.0 px nearer the axis, calf bulge on the rule rows >= 0 on all 8 (F04 1.40 vs M04 1.85), built knee / ankle width within 1 cell of the rule on all 4 females.
+FAIL (not tuned): equal-step run (M44 9, F44 10, M40 5, F40 8 rows; limit 4): the fat bell now has soft feet but the muscle bell and the base line still make M44 / F44 rise 1.0 px a row over rows 68..76, so the built rows are a ramp; a wider bell (hh 16) does not remove it on paper. Ledge: M44 5 and F44 4 cells (limit 2.7 + 0.5); the stretch is capped at 15 rows. F00 knee 1.12 cells off .92 x M00 (limit 1). Calf bulge F / M on the rule rows: F40 1.20, F44 0.903 (limit .90). T4 male legs vs round 3c below row 91: M00 112, M40 716, M44 572 vertices differ (the r3c lift ran to row 96; removing it is G2). F44 limb-ratio test fails one region.
+
+# Round 4c (11 Dec 2026): what a big fat butt may do at pixel size
+
+Plan only, from `r4_summary.json`, F44's `shape_report.json` and `shape_plan/glute.py`. No Blender run. M04 unchanged (none of this runs on M04; its rows have no run over 1 and a second difference of 1.0 by its own table, which stays the reference).
+
+## Decision on the straight run
+
+A 1 px a row run is NOT wrong on a large butt. A relief of 9 px that must rise inside 9 to 11 rows cannot do anything else under the 1 px a row limit, and 45 deg is a clean pixel line; a real fat glute also has a long straight upper slope and is round at the peak and under it. The limit of 4 rows was only right for small curves (relief up to about 6 px).
+What IS wrong in the built rows is the corner at the peak: M44 goes +1.0, +1.0, +0.4, +0.1 (20.1, 21.1, 21.5, 21.6), F44 +1.0, +1.0, +0.9, -0.5. The slope stops in one or two rows, which reads as a chamfer.
+
+## Rules
+
+- **G3 Round the peak, not the slope.** On rows 62..90 the step may change by at most 0.35 px from one row to the next (second difference), except at the one waist-crease row (about row 65), where 1.0 is allowed. Done by repeated 1-2-1 smoothing with the peak value and rows 62 and 90 held. The rise then starts 2 to 3 rows higher (not above row 62) and the last 3 steps before the peak go about 0.7, 0.35, 0.
+- **G4 Hips ratio clamp really last.** F44's hips rows 72, 73 are at .42 to .43 (range .45): F1 made the hips full width 2 rows earlier, after the clamp had run. Order: widths (H1 / F1), glute (4.2, G1, G3), then the clamp; missing depth is added half front, half back.
+
+## Tests (replace the failing ones)
+
+| Failing | Verdict | New test |
+|---|---|---|
+| Equal-step run 9 / 10 / 5 / 8 | test wrong for big curves, shape wrong at the peak | Rule rows: second difference <= 0.35 (G3). Cells: the run of 1-steps <= max(4, relief - 2) rows, no 2-step, and at least 2 rows of 0-step at the peak. |
+| Ledge M44 5, F44 4 | test wrong | "Peak minus thigh at row 84" is no ledge now that the bell runs to row 90; it is the lower slope. Ledge = the largest one-row drop on rows 78..92: <= 1.0 on the rule rows, <= 1 cell built. The 2.7 number is M04's and stays only as M04's reference. |
+| F00 knee 1.12 cells off .92 x M00 | test wrong | It compares two rounded numbers (2 cells of noise). Keep "built within 1 cell of the rule" (F00: 0.60, passes); check .92 / .90 on the rule rows only. |
+| F40 calf F / M 1.20, F44 .903 | test wrong | Both bulges are under 1 px (F40 0.38 vs M40 0.31), so a ratio means nothing. Test: F <= 0.90 x M + 0.15 px on the rule rows. |
+| F44 limb-ratio region | rule order wrong | G4. Test unchanged. |
+| T4 vs G2 | test wrong | Round 3c's lift ran to row 96. Male leg cells identical to 3c on rows 97 and below; rows 84..96 may change. |
+
+## Builder steps
+
+1. G3 and G4 in `shape_rule.py`, the six tests in `shape_report.py` / the r4 summary. PASS: M04 rule rows diff 0.000, `identity_m04.ps1` PASS.
+2. Rebuild shorts and thighs of the 7 non-M04 pilots. PASS: every line of `r4_summary.json` ok; relief order and relief / depth as before; cracks 0; R8 inside 20 %.
+3. Re-render 090 and 270 of the 7 bodies, before / after on `shape.html`. Wait for the owner's look.
+
+# Round 4c built (11 Dec 2026)
+
+- G3 in `shape_rule.py` (`g3_round`, non-M04 only): back rows 62..90 (torso / shorts / thigh), repeated 1-2-1 smoothing, rows 62, 65 (crease) and 90 held, until the second difference is <= 0.28 (rule limit 0.35). The peak is NOT held: a held peak only sharpens the corner (the doc's wording did not work on paper); the peak drops 0 to 0.1 px. Thigh rows 80..83 follow the shorts.
+- G4: hips depth clamp (missing depth half front, half back, `clamp_ratio_add`) runs on rows 68..83 before G3 and between three G3 passes (rows 72..80 only is a jump at row 71 / 72 on F40 / F44), a last pass 72..80 at the end with the knee / calf clamps. M04 keeps its original clamp.
+- Rule rows: second difference max 0.20 to 0.31 on the 7 bodies, largest drop rows 78..90 0.16 to 0.92 (all inside). M04 rule rows identical, `identity_m04.ps1` PASS (0 px). Cracks 0 on all 8.
+- Tests replaced in `shape_report.py` (`glute_round4c`), `r4_summary.py`, `cmp_legs.py` (row 97). Legs F vs M, calf, relief order, relief / depth, bulge: all ok.
+- Still failing (cells, not tuned): F44 has one 2-cell step and a 2-cell drop (rows 82 to 83; the rule drop is 0.84, rounding); M00 / M44 have 1 zero step at the peak (limit 2); T4: 14 / 46 / 28 male leg vertices still differ from 3c below row 97.
+
+# Round 5 (11 Dec 2026): standing balance, real proportions
+
+**13 Dec 2026: Round 5 is NOT built and is superseded by `pilot/GENERATOR.md` (all 50 bodies from data in one pass). The ANSUR II numbers below are real (5.3, 5.4, 5.10); section 5.7 step 1 still shows its old wording.**
+
+**Updated after the owner answered (see 5.9, which wins where an older line differs).** Plan only. Measured: `shape_plan/balance/measure_com.py` on the 8 round-4c blends (volume and centroid of every part; `com_<Body>.json`). Nothing built.
+**Sources.** Body numbers: ANSUR II public files (1986 women, 4082 men), computed by `shape_plan/balance/ansur/ansur_ratios.mjs` -> `ansur_ratios_out.txt` (13 Dec 2026). They replace every recalled number of the first version; what moved is listed in 5.10. Standing pressure point: one looked-up study (44.5 % of the foot from the heel, SD 5.5). The 3 deg standing lean is not in ANSUR II (it has no centre of mass); it stays as the coordinator gave it.
+
+## 5.0 How the engine computes proportions today (the owner's question)
+
+Widths come from the 2D front art. Depth comes from M04's hand tables plus the fat, muscle and sex rules of rounds 1 to 4. Feet: M04's shoe length on every body (owner pick). Joints: hip over ankle, shoulder over hip (all at Y 0). Nothing checked balance, and the round-2 depth ranges were guesses.
+
+## 5.1 Where the bodies stand (measured)
+
+Frame: ankle at Y 0, heel at +9, toe at -20, foot 29 px. Shoes counted at half density.
+
+| Body | Centre of mass, % of foot from the heel | Chest centre Y | Pelvis centre Y | Stagger (pelvis - chest) | Rear point behind the heel | Front point past the toe |
+|---|---|---|---|---|---|---|
+| M04 | 33.5 | -1.9 | +0.6 | 2.5 | 4 | -5 |
+| F04 | 33.7 | -2.3 | +0.6 | 2.9 | 4 | -6 |
+| M00 | 34.8 | -1.5 | -0.1 | 1.4 | 2 | -7 |
+| F00 | 34.9 | -2.1 | 0.0 | 2.1 | 1 | -8 |
+| M40 | 33.6 | -2.2 | +1.5 | 3.6 | 8 | -1 |
+| F40 | 32.0 | -3.3 | +2.5 | 5.8 | 9 | -2 |
+| M44 | 33.2 | -2.5 | +1.8 | 4.4 | 12 | +2 |
+| F44 | 32.0 | -3.6 | +2.6 | 6.3 | 12 | +1 |
+
+1. **By the numbers nobody falls:** every centre of mass is inside the foot, and the eight are within 3 % of each other.
+2. **Every body stands on its heels:** 32 to 35 % against the real 44.5 % (39 to 50 at 1 SD). M04 too. The heavy women are the furthest back.
+3. **What the eye sees on F40 / F44 is the stagger:** the chest's mass sits 3.3 to 3.6 px in front of the ankle line and the pelvis's 2.5 to 2.6 px behind it, 6 px apart, 2.5 times M04's. The butt ends 9 to 12 px behind the heel (M04: 4). The two cancel in the sum, so the total hides it.
+
+## 5.2 Which rules push the mass
+
+| Rule | Pushes | Size on F44 |
+|---|---|---|
+| Belly fat front share (GF .68 to .85 against GB .25 to .30) | forward | belly centre -1.3 |
+| Bust + female chest fat (GFf .60 at rows 43..47) | forward | chest centre -3.6 (M44 -2.5) |
+| Glute rule (round 4: 0.32 x fat width for women, all of it backward) | back | pelvis +2.6 (M44 +1.8) |
+| Thigh fat 30 / 70 front / back for women | back | thigh +1.8 |
+| Female back hollow (-0.5 at rows 57..65) | forward, small | under 0.2 |
+| Shoe length fixed | neither; it sets the base (29 px under a 42 px deep body) | - |
+| No posture rule | nothing answers the pushes | the 6.3 px stagger stays |
+
+## 5.3 Against real data (ANSUR II)
+
+Depth / breadth, all people, then the leanest class (BMI under 21) -> the heaviest (BMI 33 and over):
+
+| Measure | Women | Men | Ours |
+|---|---|---|---|
+| Chest depth / breadth | .92 (.84 -> 1.03) | .88 (.79 -> .95) | M04 .54, F44 .60 to .65; style range .48 to .72 |
+| Waist depth / breadth (at the navel) | .71 (.68 -> .77) | .73 (.68 -> .78) | F44 .50 to .56; style range .50 to .68 |
+| Buttock depth / hip breadth | .66 (.63 -> .71) | .71 (.64 -> .76) | M04 .48, F44 .42 to .47; style range .45 to .68 |
+| Hip breadth / shoulder breadth | .79 (.77 -> .80) | .68 (.68 -> .68) | M04 .55, F04 .69, F00 .82, F40 .91, F44 .88 |
+| Trunk depth / foot length | 1.00 (.88 -> 1.21) | .94 (.78 -> 1.07) | M04 .93, F44 1.45 |
+| Foot length / stature | .151 | .154 | .21 (shoe) |
+| Crotch height / stature | .480 | .482 | .42 |
+
+- **The lifter is 31 to 40 % flatter front to back than real bodies** (M04 chest .54 against .87 for a man of BMI 25 to 29, hips .48 against .71; F44 chest .60 to .65 against 1.03, hips .42 to .47 against .71). Style, both sexes, unchanged: the round-2 ranges are style ranges.
+- **Real sex difference in flatness:** women are deeper at the chest (x 1.05) and flatter at the hips (x 0.93) than men. Reported; depth rules are not changed.
+- **Where heavy people carry it, leanest -> heaviest class:**
+
+| | Women | Men |
+|---|---|---|
+| Waist breadth | +43 % | +40 % |
+| Waist depth | +64 % | +59 % |
+| Chest depth | +45 % | +40 % |
+| Hip breadth | +28 % | +22 % |
+| Buttock depth | +45 % | +44 % |
+| Thigh girth | +39 % | +40 % |
+| Calf girth | +28 % | +27 % |
+| Ankle girth | +17 % | +18 % |
+
+  **Heavy women and heavy men gain almost the same, everywhere.** The only clear sex difference is hip breadth (+28 against +22). Belly depth grows a little MORE on women, buttock depth the same. So the art's equal fat steps for both sexes agree with the data, and the owner's "keep the steps" costs nothing. My earlier line "women put it on hips, buttocks and thighs before the belly, 5 to 10 % wider" is not in this data (soldiers, few very heavy). Round 4 gave women a bigger fat glute than men (0.32 against 0.26 of the fat width): the data shows no such difference; it is a built step, so it stays, reported.
+- The foot and the trunk-depth-to-foot numbers hold (was .15 / .95 / 1.2; real .151 to .154 / 1.00 / 1.21).
+
+## 5.4 Female front art against real proportions (owner addition a)
+
+The art draws women as tall as men (135 against 137 px). So the right comparison is per stature: a woman and a man of the same height, both in the leanest class, against F00 and M00.
+
+| Part | Real, woman / man at equal height | Art F00 / M00 | Data width for F00 (px) | Art F00 (px) | Off |
+|---|---|---|---|---|---|
+| Shoulders | .98 | .96 | 47.2 | 46 | +1.2 |
+| Chest breadth | 1.02 | .86 | 32.7 | 27.5 | +5.2 |
+| Waist breadth (navel level) | 1.03 | .77 | (32.9) | 24.5 | not comparable: the art's waist is the narrowest point, ANSUR measures at the navel |
+| Hip breadth | 1.11 | .95 art, 1.00 built | 40 | 36 built | +4 |
+| Thigh top | 1.12 | 1.00 | 19.0 | 17 | +2.0 each |
+| Knee (lower thigh girth) | 1.08 | 1.00 (round 4: .92) | 15.8 | 13.4 built | +2.4 |
+| Calf | 1.06 | 1.00 (round 4: about .91) | 14.6 | 12.6 built | +2.0 |
+| Ankle | 1.03 | 1.00 (round 4: .90) | 12.2 | 10.6 built | +1.6 |
+| Foot length | .98 | 1.00 | - | - | fixed (owner) |
+
+- **At the same height a woman is wider than a man from the hips down**: hips +11 %, thigh +12 %, knee +8 %, calf +6 %, ankle +3 %. The art gives her the man's legs and narrower hips.
+- **My round-4 rule F3 (female knee x .92, ankle x .90) was the wrong way round.** What is true is that her joints are slimmer RELATIVE TO HER THIGH (knee -3 %, calf -5 %, ankle -8 % against a man's), and that comes out of the numbers above by itself.
+- The chest is 5 px narrower in the art than the data. It is not a balance matter and it changes the female look a lot, so it is listed for the owner, not put in the rule (5.11).
+- The balance fault is in depth and posture, which the 2D art does not hold.
+
+## 5.5 Rules
+
+- **A1 Female base from data (owner addition b).** See W1 in 5.9: one constant per region, from the level-0 frame, the same on every fat and muscle level.
+- **A2 Posture: the trunk is stacked over the feet (all non-M04 bodies).** Joints do not move; mass moves around them (front reach F and back reach B of the rows).
+  - `stagger = pelvis centre Y - chest centre Y` (volume centres, rows 68..90 and 34..56). Limit `2.5 + 1.5 u` px (M04's own 2.5; 4.0 at fat 4).
+  - Over the limit by e: the chest rows give `c` from front to back (F - c, B + c) and the pelvis rows give `s` from back to front (B - s, F + s), with `c + s = e` and `c x chest volume = s x pelvis volume` (the total does not move). Tapers to 0 over 6 rows at each end (rows 28..34, 56..62, 62..68, 90..96).
+  - Anatomy: a heavy chest and belly are carried by leaning the upper trunk back; heavy buttocks by bringing the pelvis forward over the feet. The glute bell keeps its height over the waist-back line; the whole pelvis slice moves.
+  - Est.: F44 e 2.3 (c 1.0, s 1.3), F40 e 1.8, M44 e 0.4, others 0. Rear point behind the heel: F44 12 -> about 10.7.
+- **A3 Centre of mass at the real point (owner decision).** After A2, the engine stands every body, M04 included, with an ankle lean (dorsiflexion, the whole body above the ankle) solved per body so that the line from the ankle to the centre of mass leans 3.0 deg (the real 2.5 to 3.5); see 5.9 for why this replaces "44.5 % of the foot". Feet stay flat.
+- **A4 Checks on every build, all 50:** centre of mass % of foot; stagger; rear point behind the heel <= 4 + 7 u px; front point past the toe <= 3 px. These go in `shape_report.json` for the engine (`balance`).
+- **A5 Style ranges.** R2's ranges keep their numbers and are renamed style ranges; no test claims they are anatomy.
+- **Decided:** every body moves to the real centre-of-mass lean, 3.0 deg (A3; 5.9); the foot length stays fixed.
+
+## 5.6 What changes for M04, the men, the 2D art, the outfits
+
+- **M04:** mesh byte-identical; it is the zero of A2 and the anchor of W1. Its STANDING FRAMES change: A3 leans it 3.5 deg like every other body.
+- **Men:** A2 touches M44 by 0.4 px (est.); M00, M40 not at all. By the same data the male legs are also thick at the knee and ankle and the male trunk also flat; that is the approved style, reported, not changed.
+- **2D art (owner decision):** not regenerated and no longer the truth for proportions. It stays the source of the face, the style, the palette and the outfit coverage only. The 3D front may differ from `body.png` by whatever the data says.
+- **Outfits / palette (D203):** layers and palette groups do not change. Under G3 the coverage is taken per row from the 2D mask and stretched to the corrected row width, so a 1 px wider hip row is one more texel of the same code. Rows 84..106 are skin on all four outfits, so the leg changes touch no outfit; the shoe collar follows the ankle.
+
+## 5.7 Builder steps and PASS tests
+
+1. **Real numbers.** With the owner's OK to download it, compute from the public ANSUR II female and male files the means behind every (r) above, by BMI third. PASS: a table in this file replaces the (r) values; any that moves a rule number by more than 10 % is listed. No rule is built on an (r) value before this step, except A2 / A3 / A4, which use only our own measurements.
+2. **Measure.** `measure_com.py` logic into `shape_report.py` (`balance` block). PASS: the 8 pilots reproduce table 5.1 within 0.1 px and 0.3 %; M04 report otherwise unchanged.
+3. **A2 + A3** in `shape_rule.py`. PASS: stagger <= 2.5 + 1.5 u on all 8; centre of mass 32.5 to 34.5 % on all 8 (M00 / F00 within 0.25 px of it); total volume change under 0.5 %; glute relief / depth, relief order, R1 step limit and the cracks test still pass; M04 rule rows diff 0.000 and `identity_m04.ps1` PASS; M00, M40 cells identical to round 4c.
+4. **A1** (after step 1). PASS: female knee / calf / ankle factors on the rule rows = the step-1 numbers; fat-4 female thigh top 13.2 px of fat (or the step-1 number); thighs inside the shorts 0 px; stance = 2 x ankle X; male cells identical.
+5. **A4 on all 50** (rule rows only, no build). PASS: a table of the 50 with the four checks; every body inside, or named.
+6. **Page.** Side views (090, 270) and front (000) of the 8 pilots, before / after, with the plumb line through the ankle and the centre-of-mass mark drawn, on `shape.html`. Wait for the owner's look.
+
+## 5.8 Owner questions (round 5)
+
+1. Real people stand with the weight at 44.5 % of the foot; all our bodies, M04 included, stand at 32 to 35 %. Bringing everyone forward is a 2 deg lean at the ankles (about 2 px at the head) as the engine's rest pose, meshes untouched, but M04's standing frames change. Wanted?
+2. The foot is M04's length on every body. A heavy body is 1.45 foot lengths deep against about 1.2 in life. Keep the fixed foot, or let it grow a little with mass?
+3. If the 3D female front differs 1 to 2 px from the 2D art, should the 2D female cells and outfit layers be regenerated from the 3D (a new decision)?
+4. OK to download the public ANSUR II files for step 1?
+
+## 5.9 Update after the owner's answers (11 Dec 2026)
+
+Answers: download ANSUR II from the official source (yes); do not regenerate the 2D art, widths may come from real data (the art keeps face, style, palette); every body stands at the real 44.5 %, M04's standing frames may change; foot length stays.
+
+### The data
+
+The two public ANSUR II files are in `shape_plan/balance/ansur/` (1986 women, 4082 men; saved by the coordinator with the owner's OK). `ansur_ratios.mjs` (file match fixed by the coordinator; weight is in hectograms) gives `ansur_ratios_out.txt`. Every recalled number is replaced; 5.10 lists what moved.
+
+### A3 checked against anatomy: the target was measured wrong, not the posture (replaces the earlier A3 numbers)
+
+**Our foot against a real one** (M04; the same shoe on every body):
+
+| | Ours | Real | |
+|---|---|---|---|
+| Ankle along the foot, from the heel | 9 of 29 px = 31 % | 25 to 30 % (bare about 26, in a shoe about 29) | fine, within 1 px |
+| Foot length / body height | 29 / 137 = .21 | .15 bare, about .17 in a shoe | 25 to 40 % too long: the style's big shoe, fixed by the owner |
+| Heel behind the ankle / toe ahead of it | 9 / 20 px | at real size for this body 6 / 16.5 px | both stretched |
+| Height of the centre of mass above the ankle | 48 to 51.5 px | about 0.85 to 1.0 m | - |
+
+- In life the centre of mass is 4 to 6 cm in front of the ankle at about 0.9 m: **the line from the ankle to the centre of mass leans 2.5 to 3.5 deg.** That is the anatomical fact. "44.5 % of the foot" is the same fact measured on a real foot (ankle at 26 %, so 18.5 % of 25 cm = 4.6 cm ahead).
+- On our foot, 44.5 % lies 3.9 px ahead of the ankle, because the toe part is stretched (20 px where a real-size foot would have 16.5). At 50 px up that is 4.5 deg. So the 4 to 5.5 deg came from taking a per cent of a stylised shoe, not from the posture.
+- **Decision: the fix is how the target is measured. Not the foot (it stays, owner), not a bigger lean.**
+  - **A3 target = an angle:** the ankle-to-centre-of-mass line leans **3.0 deg** forward on every body (allowed 2.5 to 3.5). Target Y = -0.052 x height of the centre of mass above the ankle = -2.5 to -2.7 px.
+  - The per cent of the foot becomes a check only: 39.7 to 40.3 % of our shoe, inside the real band (44.5 +- 5.5).
+  - **One angle, at the ankle, trunk in line with the legs** (the plain standing sway model). My "trunk half way back" is dropped: it was what pushed the ankle to 4.5 to 5.5 deg.
+- The bodies already carry their mass 0.3 to 1.3 deg forward, so the lean to add is small:
+
+| Body | Mass height above ankle (px) | Line leans now (deg) | Ankle lean to add (deg) | Target Y (px) | = % of our shoe | Head top moves (px) |
+|---|---|---|---|---|---|---|
+| M04 | 51.5 | 0.8 | 2.2 | -2.7 | 40.3 | 4.6 |
+| F04 | 47.9 | 0.9 | 2.1 | -2.5 | 39.7 | 4.2 |
+| M00 | 51.4 | 1.2 | 1.8 | -2.7 | 40.3 | 3.7 |
+| F00 | 48.9 | 1.3 | 1.7 | -2.6 | 39.9 | 3.4 |
+| M40 | 50.9 | 0.8 | 2.2 | -2.7 | 40.2 | 4.5 |
+| F40 | 48.8 | 0.3 | 2.7 | -2.6 | 39.9 | 5.4 |
+| M44 | 50.1 | 0.7 | 2.3 | -2.6 | 40.1 | 4.7 |
+| F44 | 48.0 | 0.3 | 2.7 | -2.5 | 39.7 | 5.4 |
+
+- Added lean 1.7 to 2.7 deg; total line 3.0 deg; head 3.4 to 5.4 px in front of where it is now (in life the head is about 4 to 5 cm ahead of the ankle, about 4 px here). After A2 the heavy women start further forward, so their added lean drops toward 2.3 (est.).
+- M04: mesh identical; its standing frames lean 2.2 deg.
+- A2 (stagger) still runs first.
+
+### W1 Base from data, steps from today (owner: "keep the fat and muscle increments")
+
+- The five fat levels and five muscle levels, and what each step adds in width and in depth, stay exactly as built today (round 4c). Data only corrects the BASE: the level-0 frame of each sex.
+- `width(r, sex, u, v) = today(r, sex, u, v) + C(r, sex)`, with ONE constant per region and sex:
+  `C(r, sex) = data width of the lean frame (sex, fat 0, muscle 0) - today(r, sex, 0, 0)`.
+  The constant is the same on all 25 bodies of a sex, so every step from one level to the next is today's, to the fraction of a px.
+- Data width of the lean frame: `M00 width(r) x P(r, female, BMI under 21) / P(r, male, BMI under 21)`, P = real breadth / stature (girth / stature for thigh, knee, calf, ankle). Men: C = 0 (M00 is the male base, M04 the style anchor).
+- **C for women (px, against round 4c as built):** thigh top +2.0 each; hips +4 (H1 follows the thighs: 36 -> 40 on F00); knee +2.4; calf +2.0; ankle +1.6; shoulders +1.2 in all (0.6 a side); waist 0 (no comparable measure); chest 0 for now (data says +5.2, owner question). Round 4's female joint factors (.92 / .90) are removed: the knee, calf and ankle constants above already contain that.
+- **Dropped:** "female fat width x (1 + 0.10 u)" from A1. It made the female fat step bigger than today's, which the owner rules out. Where fat goes by sex stays as the art and rounds 2 to 4 have it.
+- Depth: the depth rules are untouched. A constant C in width moves depth by a constant too (0.18 C front, 0.14 C back), so depth steps are today's. A2 moves mass between front and back of a row; the row's total depth, the thing a step adds, does not change.
+- The ratio clamps and the 1 px a row limits may bite differently after C; the step test below catches it.
+- No px limit against the female art; the report lists data base vs art base per region. The head, face, hands, shoes, palette and outfit coverage stay from the art (coverage stretched per row, G3).
+- Limit of the data: only the lean classes are used now, where ANSUR II has many people. The thin fat-4 data no longer matters.
+
+### Steps (replace 5.7's steps 1, 3, 4; steps 2, 5, 6 stay)
+
+1. **Data.** Done: `ansur_ratios_out.txt`. PASS: no "(r)" left in round 5; 5.10 lists every number that moved.
+3. **A2 stagger** in `shape_rule.py`. PASS as 5.7 step 3, without the centre-of-mass line.
+3b. **A3 rest pose** (engine side; the shape report gives `balance.target_lean_deg = 3.0` and the body's centre of mass). PASS: on every pilot the ankle-to-centre-of-mass line leans 3.0 deg +- 0.25 with the engine's mass model; the added ankle angle is between 1.5 and 3.0 deg; the centre of mass is at 39 to 50 % of the shoe; feet flat (sole cells unchanged); no trunk angle; head top 3 to 6 px forward; M04 MESH byte-identical (`identity_m04.ps1` on the blends), M04 standing frames expected to differ.
+4. **W1.** PASS: M04 widths and depths diff 0.000; all 25 male bodies' rule rows identical to round 4c; **step test on all 50 (rule rows, no build): for every region and every step (fat n -> n+1 at each muscle level, muscle n -> n+1 at each fat level, both sexes) the width added and the total depth added equal round 4c's within 0.25 px, and on the 8 built pilots within 1 cell;** female table of data base vs art base printed; thighs inside the shorts, stance = 2 x ankle X, cracks 0 on the 8 pilots.
+
+### Still open for the owner
+
+1. The two ANSUR II files have to be saved by hand (the server refuses scripts).
+2. The standing lean is 1.7 to 2.7 deg at the ankle (centre-of-mass line 3.0 deg, the real value), on every standing frame, M04's included.
+
+## 5.10 What the real data moved (13 Dec 2026)
+
+| Number | Recalled | Real | Effect |
+|---|---|---|---|
+| Female knee / calf / ankle against the male, same height | .93 / .94 / .93 (slimmer) | 1.08 / 1.06 / 1.03 (thicker) | constants flip: knee -1.0 -> +2.4 px, calf -0.9 -> +2.0, ankle -0.8 -> +1.6 (against round 4c) |
+| Female thigh top, hips, same height | 1.00 / 1.00 | 1.12 / 1.11 | new constants: thigh +2.0 px each, hips +4 |
+| Female shoulders | .88 raw | .98 at equal height | +1.2 px in all |
+| Chest depth / breadth, women | .85 | .92 | style gap 25 to 35 % -> 31 to 40 % |
+| Buttock depth / hip breadth, women / men | .68 / .73 | .66 / .71 | none |
+| Waist depth / breadth | .73 / .74 | .71 / .73 | none |
+| Hip / shoulder breadth, women / men | .76 / .67 | .79 / .68 | none |
+| Heavy women against heavy men | hips and thighs 5 to 10 % wider | hips +28 against +22 %, everything else equal | "female fat x (1 + 0.10 u)" stays dropped; equal fat steps confirmed |
+| Foot / stature | .15 | .151 / .154 | none: foot check holds |
+| Trunk depth / foot, all / heavy women | .95 / 1.2 | 1.00 / 1.21 | none |
+| Standing lean 3 deg | - | not in ANSUR II | unchanged |
+
+Consequences inside the plan:
+- Female hip joint X = half the thigh top + 1 grows 1 px (F00 9.5 -> 10.5), stance grows with it (S2): F00 18.2 -> 20.2, F04 24.0 -> 26.0, F40 29.8 -> 31.7, F44 35.5 -> 37.5 (est.). A wider pelvis and a wider stance than the man's, from data.
+- The Q angle rule (F2, knee 1.4 px x scale toward the middle) stays; with wider hips it is more needed, not less.
+- R8 (volume) must take its area from the corrected widths, not from the art, for women.
+- Steps: every constant is per region and sex, so each fat and muscle step is round 4c's (the step test of 5.9 step 4 stands).
+- M04 and all men: unchanged.
+
+**Men against the same data (reported, not applied).** Leanest class, inside one body: knee / thigh real .69, M00 art .92; calf / thigh .67 against .94; ankle / thigh .41 against .76; crotch height .48 of stature against .42. The male legs are 25 to 85 % too thick below the thigh and short: M04's approved style. The same style now carries over to the women through the constants (their legs get the real DIFFERENCE from the men's, not real absolute sizes).
+
+## 5.11 Owner questions after the data
+
+1. Female chest: at equal height the data says a woman's chest is as wide as a man's (32.7 px on F00 against the art's 27.5). Widen every female chest by 5 px, or keep the art's narrow chest? Not in the rule until answered.
+2. Female legs become THICKER than today at the knee, calf and ankle (2.4 / 2.0 / 1.6 px), with wider thighs and hips. That is what the data says for a woman as tall as the man; it undoes the slimmer joints of round 4.

@@ -51,7 +51,7 @@ TF = [[84, 1.0], [91, .90], [100, .65], [104, .45], [108, .50], [113, .55], [119
 TF3 = [[84, 1.0], [92, .92], [100, .75], [104, .65], [110, .58], [116, .50], [123, .40], [129, .40]]      # round 3 L1: share of the fat width a leg row keeps; never rises going down
 HCF = [[67, 0], [68, .3], [69, .5], [70, .7], [71, .9], [72, 1], [83, 1]]      # round 4 F1: the female hips reach full width 2 rows higher
 TF3F = [[84, 1.0], [92, 1.0], [100, .72], [104, .55], [110, .50], [116, .45], [123, .35], [129, .35]]      # round 4 F5: female fat stays on the hips and the upper thigh, off faster below
-JF = [[96, 1.0], [104, .92], [113, .95], [123, .90], [129, .90]]      # round 4 F3: female knee / calf / ankle width over the chord
+JF = [[96, 1.0], [104, .92], [123, .90], [129, .90]]      # round 4 F3: female knee / calf / ankle width over the chord. The doc says .95 at the calf (113); that makes the calf bulge LARGER (F04 1.89 vs M04 1.42 built), against F4 and the PASS test, so the calf takes the straight line between the knee and the ankle values (.912)
 HC = [[67, 0], [68, .2], [69, .2], [70, .4], [71, .4], [72, .6], [73, .8], [74, 1], [83, 1]]      # round 3 H1: M04's own hip curve (share of the flare reached at each shorts row)
 RANGE = {'chest': [.48, .72], 'waist': [.50, .68], 'hips': [.45, .68], 'thigh': [.78, .95], 'knee': [.80, .92], 'calf': [.85, .98], 'upper': [.80, .95], 'fore': [.75, .90]}      # R2: depth / core width
 STEP = 1.0; UNDER_GLUTE = 2.7      # R1: px per row; the glute-to-thigh ledge of M04
@@ -70,6 +70,22 @@ def clamp_ratio(row, rg, w):
     d = row[0] + row[1]; r = d / w; t = rg[0] if r < rg[0] else (rg[1] if r > rg[1] else r)
     if t != r: row[0] *= t / r; row[1] *= t / r; return True
     return False
+def clamp_ratio_add(row, rg, w):      # round 4c G4: too thin (depth / width under the range) -> the missing depth is added half front, half back; too deep -> scaled down as clamp_ratio
+    d = row[0] + row[1]; r = d / w
+    if r < rg[0]: add = rg[0] * w - d; row[0] += add / 2.0; row[1] += add / 2.0; return True
+    return clamp_ratio(row, rg, w)
+G3_D2 = 0.28; G3_CREASE = 65      # the rule limit is 0.35; G3 smooths to 0.28 so the clamp passes that follow stay inside it
+def g3_round(o, T):      # round 4c G3: on back rows 62..90 (torso 62..67, shorts 68..83, thigh 84..90) the one-row step changes by at most 0.35 px (second difference), except at the waist-crease row; repeated 1-2-1 smoothing, rows 62, 65 (crease) and 90 held; the peak is smoothed with the rest (a held peak would only sharpen it)
+    ys = list(range(62, 91)); rowof = lambda y: T[y] if y < 68 else (o['shorts'][y] if y < 84 else o['thigh'][y])
+    v = [rowof(y)[1] for y in ys]; v0 = list(v); it = 0
+    d2 = lambda v: max(abs(v[j - 1] + v[j + 1] - 2 * v[j]) for j in range(1, len(v) - 1) if ys[j] != G3_CREASE)
+    while d2(v) > G3_D2 and it < 400:
+        w = list(v)
+        for j in range(1, len(v) - 1):
+            if ys[j] != G3_CREASE: w[j] = (v[j - 1] + 2 * v[j] + v[j + 1]) / 4.0
+        v = w; it += 1
+    for j, y in enumerate(ys): rowof(y)[1] = v[j]
+    o['glute']['g3'] = {'iter': it, 'peak_before': max(v0), 'peak_after': max(v), 'max_d2': d2(v)}
 def front_area(id):      # round 3 R8: the 2D art's front area (torso + shorts + 2 arms + 2 legs, no head, no shoes)
     P = widths()[id]['parts']; t = 0
     for k, m in (('torso', 1), ('shorts', 1), ('upperL', 2), ('foreL', 2), ('handL', 2), ('thighL', 2), ('shinL', 2)):
@@ -131,12 +147,21 @@ def shape(id, k):
     b04 = lambda y: tab([[65, tab(B04, 65)], [90, tab(T_TH['ZB'], 90)]], y)
     H04 = max(tab(ZB04, y) - b04(y) for y in range(68, 84))
     HmK = H04 * (Wd[L]['parts']['shorts']['w'] / 46.0) * (0.4 + 0.6 * v) * (1.15 if fem else 1.0); HfK = (0.32 if fem else 0.26) * fw78
-    fb = lambda y: math.sqrt(max(0.0, 1 - ((y - 78) / 12.0) ** 2))
+    hh = max(13.0, 1.75 * HfK); o['glute'] = {'Hf': HfK, 'hh': hh, 'cut': False}      # round 4b G1: a cos^2 bell with soft feet (steepest step Hf x pi / (2 hh) <= 0.9 px a row); the upper foot never goes above row 62. Tried hh 16 on paper: M44 / F44 still rise 1.0 px a row over rows 68..76 (the muscle bell and the base line add to the fat bell), so the equal-step test stays out; not built
+    if 78 - hh < 62: hh = 16.0; HfK = min(HfK, 9.1); o['glute'] = {'Hf': HfK, 'hh': hh, 'cut': True}; o['flags'].append('G1: fat bell cut to Hf 9.1, hh 16')
+    hl = [hh]      # lower half height (G2: stretched if the ledge fails)
+    fb = lambda y: (math.cos(math.pi / 2 * (y - 78) / (hh if y < 78 else hl[0])) ** 2) if abs(y - 78) < (hh if y < 78 else hl[0]) else 0.0
     FRs = {}
     for y in range(68, 84):
         W = core(Wd, id, 'shorts', y); Wl = core(Wd, L, 'shorts', y); W4 = core(Wd, 'M04', 'shorts', y); fw = dWs('shorts', y, 68, 83)
         FRs[y] = tab(ZF04, y) + 0.18 * (Wl - W4) + k * tab(GFs, y) * S['belly'] * fw
     tb90 = tb(90, tab(TFx, 90))
+    for it in range(8):      # round 4b G2: no under-glute lift; if the ledge (peak over the thigh back at row 84) passes 2.7, the lower half of the fat bell is stretched
+        Gt = {y: tab([[65, T[65][1]], [90, tb90]], y) + HmK * (tab(ZB04, y) - b04(y)) / H04 + HfK * fb(y) for y in range(68, 84)}
+        if max(Gt.values()) - (tb(84, tab(TFx, 84)) + HfK * fb(84)) <= UNDER_GLUTE + 0.001: break
+        if HfK <= 0 or hl[0] >= 15.0: o['flags'].append('G2: ledge over 2.7 (bell stretch limit)'); break      # the bell must reach 0.5 px at row 90 (the thigh rule owns row 91 and below): its lower half is at most 15 rows
+        hl[0] += 2.0
+    o['glute']['hh_lower'] = hl[0]
     def glute(): return {y: tab([[65, T[65][1]], [90, tb90]], y) + HmK * (tab(ZB04, y) - b04(y)) / H04 + HfK * fb(y) for y in range(68, 84)}
     G = glute(); peakG = max(G.values())
     if id != 'M04':      # the lower-back fat is capped so the hollow above the glute stays
@@ -148,18 +173,25 @@ def shape(id, k):
         W = core(Wd, id, 'shorts', y)
         o['shorts'][y] = [FRs[y], G[y], 2 * max(W / 2.0, w0 + (span - w0) * tab(HCx, y))]      # H1: the hips hold the legs
     SY = sorted(o['shorts'])
-    for y in range(72, 81):
-        if clamp_ratio(o['shorts'][y], RANGE['hips'], o['shorts'][y][2]): o['flags'].append('hips ratio clamped at row %d' % y)
+    for y in range(68, 84):
+        if id == 'M04':
+            if 72 <= y <= 80 and clamp_ratio(o['shorts'][y], RANGE['hips'], o['shorts'][y][2]): o['flags'].append('hips ratio clamped at row %d' % y)      # M04: its original clamp
+        else: clamp_ratio_add(o['shorts'][y], RANGE['hips'], o['shorts'][y][2])      # round 4c G4: depth first (half front, half back), then G3 rounds it, then the last clamp below checks again
     smooth(o['shorts'], SY, 0, lambda y: tab(ZF04, y)); smooth(o['shorts'], SY, 1, lambda y: tab(ZB04, y))
     Bpeak = max(o['shorts'][y][1] for y in SY)
     wd = lambda y, tf: (chord(y) * sl + (w04(y) - chord(y)) * sl * mW * (0.85 if fem else 1.0)) * (tab(JF, y) if fem else 1.0) + dW * tf
-    csh = lambda y, tf: (-0.2 * dW * (1 - tf) * min(1.0, max(0.0, (y - 96) / 8.0))) if fem else 0.0      # round 4 F5: 70 % of the width taken off comes off the inner side below row 96: the centre moves OUT by 0.2 x the width taken
+    csh = lambda y, tf: (-0.2 * dW * (1 - tf) * math.sin(math.pi * (y - 84) / 20.0)) if (fem and 84 <= y <= 104) else 0.0      # round 4 F5: 70 % of the width taken off comes off the inner side below row 96: the centre moves OUT by 0.2 x the width taken
     for y in range(80, 113):
         tf = tab(TFx, y); o['thigh'][y] = [bulge(T_TH['ZF'], y, 84, 104) * sl + k * FRt * S['thigh'] * dW * tf, tb(y, tf) + (HfK * fb(y) if y <= 90 else 0.0), wd(y, tf), csh(y, tf)]
     for y in range(97, 130):
-        tf = tab(TFx, y); o['shin'][y] = [bulge(T_SH['ZF'], y, 104, 123) * sl + k * 0.15 * dW * tf, bulge(T_SH['ZB'], y, 104, 123) * sl + k * 0.50 * dW * tf, wd(y, tf), csh(y, tf)]
-    lift = max(0.0, Bpeak - UNDER_GLUTE - o['thigh'][84][1]); o['under_glute'] = {'Bpeak': Bpeak, 'lift': lift}      # note 1
-    for y in range(80, 97): o['thigh'][y][1] += lift * (1 if y <= 86 else (97 - y) / 11.0)
+        tf = tab(TFx, y); o['shin'][y] = [bulge(T_SH['ZF'], y, 104, 123) * sl + k * 0.15 * dW * tf, bulge(T_SH['ZB'], y, 104, 123) * sl + k * 0.50 * dW * tf, wd(y, tf), 0.0]      # 4b L1: the saddle offset lives on the thigh only, zero at the joints
+    if id != 'M04':      # round 4c G3: the back profile rows 62..90 has no corner at the peak; G4: the hips depth clamp (68..83) and G3 alternate three times, the doc's last clamp (72..80) comes at the end
+        for _ in range(3):
+            g3_round(o, T)
+            for y in range(68, 84): clamp_ratio_add(o['shorts'][y], RANGE['hips'], o['shorts'][y][2])
+        g3_round(o, T)
+        for y in range(80, 84): o['thigh'][y][1] = o['shorts'][y][1]      # the thigh's own rows 80..83 follow the shorts (the thigh smoothing below reads them)
+    o['under_glute'] = {'Bpeak': Bpeak, 'lift': 0.0, 'ledge': Bpeak - o['thigh'][84][1]}      # round 4b G2: no lift, the ledge is a check
     for y in range(86, 99):
         if clamp_ratio(o['thigh'][y], RANGE['thigh'], o['thigh'][y][2]): o['flags'].append('thigh %d' % y)
     for y in range(102, 107):
@@ -193,6 +225,8 @@ def shape(id, k):
     o['joints'] = {'R_SHO': min(A(sho)[0], A(sho)[1], A(sho)[2]) - 0.6, 'R_ELB': min(A(59)[0], A(59)[1]) - 0.2, 'R_WRI': min(A(75)[0], A(75)[1]) * 0.886,
                    'cap_hip': 0.62 * hp, 'cap_knee': 0.95 * kn, 'cap_ankle': 0.89 * an, 'sho_row': sho, 'arm_top_row': top}
     o['exp'] = {'torso_front': 2.8 - 0.4 * u, 'torso_back': 2.2, 'flank_back_rows_55_74': 2.2 + 0.5 * u, 'shorts_front': 3.0 - 0.4 * u}
+    for y in range(72, 81) if id != 'M04' else []:      # round 4c G4: the hips clamp (first pass over rows 68..83 so the added depth has no jump at the span's edges, before G3; this last pass only the doc's rows 72..80) runs after the widths (H1 / F1) and the glute (G1, G3) and the smoothing; missing depth is added half front, half back
+        if clamp_ratio_add(o['shorts'][y], RANGE['hips'], o['shorts'][y][2]): o['flags'].append('hips ratio clamped at row %d' % y)
     for y in range(102, 107):      # round 3: the ratio clamps run LAST (after smoothing); strict doc ranges (round 3c: the rule does not bend to the cells; the test has one cell of room)
         if clamp_ratio(o['thigh'][y], RANGE['knee'], o['thigh'][y][2]): o['flags'].append('knee thigh %d' % y)
         if clamp_ratio(o['shin'][y], RANGE['knee'], o['shin'][y][2]): o['flags'].append('knee shin %d' % y)

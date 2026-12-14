@@ -90,3 +90,6 @@ Page: M40, F40, F04 in a second row under the five (AFTER only, hidden in BEFORE
 Built for the 8 pilots (FLAT) with build_body.ps1 (new -Steps switch, and every Blender call waits while another Blender runs). BEFORE set = pilot/frames_round2/, backups *_r2.* in each body folder. Details and numbers: "Round 3 built" at the end of SHAPE-RULE.md.
 PASS: cracks 0 (all 8), seam 0, legs centre on skeleton, calf bulge, thigh inside shorts, hip steps <= 2 px, stance, R8 inside 20 %, M04 identity.
 OPEN: strict calf ratio (M40 / F40 .84, M00 / F00 1.00), F44 neck gap 4 px.
+
+## Round 4c (11 Dec 2026)
+G3 peak rounding and G4 hips clamp order built, see SHAPE-RULE.md "Round 4c built". BEFORE frames = frames_round4b/. 090 / 270 re-rendered for 7 bodies.

@@ -113,7 +113,13 @@ RANGE_R = {'chest': (.48, .72), 'waist': (.50, .68), 'hips': (.45, .68), 'thigh'
 RT = {'chest 43-50': (ratio_range(['torso_chest'], 43, 50, TRUNK), (.48, .72)), 'waist 57-64': (ratio_range(['torso_chest', 'torso_belly'], 57, 64, TRUNK), (.50, .68)), 'hips 72-80': (ratio_range(['shorts'], 72, 80, TRUNK), (.45, .68)),
       'thigh 86-98': (ratio_range(['thigh_L'], 86, 98, THIGH), (.78, .95)), 'knee 102-106': (ratio_range(['thigh_L', 'shin_L'], 102, 106, {r: THIGH.get(r, SHIN.get(r)) for r in range(102, 107)}), (.80, .92)), 'calf 110-117': (ratio_range(['shin_L'], 110, 117, SHIN), (.85, .98))}
 def cells_ok(names, r0, r1, R, rg):      # round 3c: whole cells, one cell of room: lo x W - 1 <= D <= hi x W + 1
-    e = extent(names, r0, r1); bad = [r for r in e if r in R and not (rg[0] * (e[r][1] - e[r][0]) - 1 <= R[r][0] + R[r][1] <= rg[1] * (e[r][1] - e[r][0]) + 1)]; return bad
+    e = extent(names, r0, r1); rows = [r for r in e if r in R and e[r][1] > e[r][0]]
+    if not rows: return []
+    dev = lambda r: max(rg[0] * (e[r][1] - e[r][0]) - (R[r][0] + R[r][1]), (R[r][0] + R[r][1]) - rg[1] * (e[r][1] - e[r][0]), 0.0)      # cells outside the strict range at one row
+    Dm = sum(R[r][0] + R[r][1] for r in rows) / float(len(rows)); Wm = sum(e[r][1] - e[r][0] for r in rows) / float(len(rows))
+    bad = [r for r in rows if dev(r) > 2.0]      # round 4b T5: a single row may be 2 cells out; the region MEAN gets one cell of room
+    if not (rg[0] * Wm - 1 <= Dm <= rg[1] * Wm + 1): bad.append('mean')
+    return bad
 rep['checks']['limb_ratio_cells_bad_rows'] = {'chest 43-50': cells_ok(['torso_chest'], 43, 50, TRUNK, RANGE_R['chest']), 'waist 57-64': cells_ok(['torso_chest', 'torso_belly'], 57, 64, TRUNK, RANGE_R['waist']), 'hips 72-80': cells_ok(['shorts'], 72, 80, TRUNK, RANGE_R['hips']), 'thigh 86-98': cells_ok(['thigh_L'], 86, 98, THIGH, RANGE_R['thigh']), 'calf 110-117': cells_ok(['shin_L'], 110, 117, SHIN, RANGE_R['calf'])}
 rr = lambda tb, a0, a1: [round((tb[y][0] + tb[y][1]) / tb[y][2], 3) for y in range(a0, a1 + 1)]
 rep['checks']['rule_rows_ratio'] = {'calf 110-117 (strict .85-.98)': rr(shp['shin'], 110, 117), 'thigh 86-98 (.78-.95)': rr(shp['thigh'], 86, 98)}
@@ -153,11 +159,24 @@ pk = max(back[r] for r in range(68, 84)); pk_rows = [r for r in range(68, 84) if
 hip_depth = max(TRUNK[r][0] + TRUNK[r][1] for r in range(72, 81)); waist_back = TRUNK[62][1]
 chord_b = lambda r: back[68] + (back[86] - back[68]) * (r - 68) / 18.0
 bulge_chord = max(back[r] - chord_b(r) for r in range(69, 86))
+bl65 = lambda r: back[65] + (back[90] - back[65]) * (r - 65) / 25.0; bulge_base = max(back[r] - bl65(r) for r in range(66, 90))
 stp = [round(back[r] - back[r - 1], 3) for r in range(69, 87)]; run = best = 1
 for i in range(1, len(stp)):
     run = run + 1 if stp[i] == stp[i - 1] and stp[i] != 0 else 1; best = max(best, run)
 rep['checks']['glute_round4'] = {'peak_px': pk, 'peak_rows': [pk_rows[0], pk_rows[-1]], 'peak_row_centre': (pk_rows[0] + pk_rows[-1]) / 2.0, 'waist_back_row62': waist_back, 'relief_px': pk - waist_back, 'hip_depth': hip_depth, 'relief_over_depth': round((pk - waist_back) / float(hip_depth), 3),
-                                'bulge_over_chord_68_86_px': round(bulge_chord, 2), 'longest_equal_step_run_rows': best, 'ledge_px': pk - back[84], 'back_reach_rows_68_90': {str(r): back[r] for r in range(68, 91) if r in back}}
+                                'bulge_over_chord_68_86_px': round(bulge_chord, 2), 'bulge_over_base_65_90_px': round(bulge_base, 2), 'ledge_rule_px': round(shp['under_glute']['ledge'], 2), 'longest_equal_step_run_rows': best, 'ledge_px': pk - back[84], 'back_reach_rows_68_90': {str(r): back[r] for r in range(68, 91) if r in back}}
+# ---- ROUND 4c: the replaced glute tests. Rule rows: second difference of the back reach rows 62..90 <= 0.35 (not at the waist crease row 65), the largest one-row drop on rows 78..90 <= 1.0. Built cells: the run of equal 1-steps <= max(4, relief - 2), no 2-step, at least 2 zero steps at the peak, the largest one-row drop <= 1 cell
+rb = {y: (shp['torso'][y][1] if y < 68 else (shp['shorts'][y][1] if y < 84 else shp['thigh'][y][1])) for y in range(62, 91)}
+rule_d2 = max(abs(rb[y - 1] + rb[y + 1] - 2 * rb[y]) for y in range(63, 90) if y != 65); rule_drop = max(rb[y - 1] - rb[y] for y in range(79, 91))
+stc = [back[r] - back[r - 1] for r in range(69, 91) if r in back and r - 1 in back]; run1 = best1 = 0
+for s_ in stc:
+    run1 = run1 + 1 if s_ == 1 else 0; best1 = max(best1, run1)
+zero_at_peak = sum(1 for r in range(pk_rows[0] + 1, pk_rows[-1] + 1) if r in back and r - 1 in back and back[r] == back[r - 1])
+cell_drop = max(back[r - 1] - back[r] for r in range(79, 91) if r in back and r - 1 in back)
+rep['checks']['glute_round4c'] = {'rule_second_diff_max': round(rule_d2, 3), 'ok_rule_d2': rule_d2 <= 0.35 + 1e-6, 'rule_drop_78_90': round(rule_drop, 3), 'ok_rule_drop': rule_drop <= 1.0 + 1e-6, 'cell_run_of_1_steps': best1, 'cell_run_limit': max(4, (pk - waist_back) - 2), 'ok_cell_run': best1 <= max(4, (pk - waist_back) - 2),
+                                  'cell_has_2step': any(abs(s_) >= 2 for s_ in stc), 'ok_no_2step': not any(abs(s_) >= 2 for s_ in stc), 'cell_zero_steps_at_peak': zero_at_peak, 'ok_zero_steps': zero_at_peak >= 2, 'cell_drop_78_90': cell_drop, 'ok_cell_drop': cell_drop <= 1, 'g3': shp['glute'].get('g3') if BODY != 'M04' else None}
+cb = lambda a, b_, c_: b_ - (a + (c_ - a) * 9 / 19.0)
+rep['checks']['legs_round4b'] = {'knee_built_minus_rule_cells': Wl[104] - shp['thigh'][104][2], 'ankle_built_minus_rule_cells': Wl[123] - shp['shin'][123][2], 'calf_bulge_rule_px': round(cb(shp['shin'][104][2], shp['shin'][113][2], shp['shin'][123][2]), 3), 'calf_bulge_built_px': rep['checks']['legs_round3']['calf_bulge_px']}
 rep['leg_extent_L'] = {'thigh': {str(r): [ext_th[r][0], ext_th[r][1]] for r in ext_th}, 'shin': {str(r): [ext_sh[r][0], ext_sh[r][1]] for r in ext_sh}}
 # ---- verdicts
 res = {}

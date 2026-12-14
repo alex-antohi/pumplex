@@ -33,7 +33,7 @@
 </style></head>
 <body>
 <h1>Shape pilot: the eight bodies</h1>
-<p class="sub">Eight bodies, one rule (the FLAT look). AFTER = round 4 (one glute rule: a high tight muscle bell plus a lower, wider fat bell; female legs: hips full 2 rows higher, thighs lean in, slimmer knee and ankle, fat stays on the hips and upper thigh); BEFORE = round 3c. Only the front, side and back views were re-rendered. Mark PASS or FAIL and write what you see.</p>
+<p class="sub">Eight bodies, one rule (the FLAT look). AFTER = round 4c (the glute peak is rounded: no corner, second difference at most 0.35 px; hips depth clamp last). BEFORE = round 4b. Round 4 was: (one glute rule: a high tight muscle bell plus a lower, wider fat bell; female legs: hips full 2 rows higher, thighs lean in, slimmer knee and ankle, fat stays on the hips and upper thigh); BEFORE = round 4. Only the front, side and back views were re-rendered. Mark PASS or FAIL and write what you see.</p>
 
 <div class="bar">
   <div class="grp" id="asw"></div>
@@ -62,9 +62,9 @@ st.marks = st.marks || {}; st.notes = st.notes || {};
 let ba = 'AFTER', variant = 'FLAT', view = 'TURN', idx = 0, auto = true, timer = null;
 const $ = (id) => document.getElementById(id);
 function save() { localStorage.setItem(KEY, JSON.stringify(st)); $('saved').textContent = 'saved'; setTimeout(() => $('saved').textContent = '', 900); }
-function src(b, i) { if (BODIES2.includes(b)) return (ba === 'BEFORE' ? 'frames_round3c/' : 'frames/') + b + '_FLAT/stand_' + String(ANG[i]).padStart(3, '0') + '.png';
+function src(b, i) { if (BODIES2.includes(b)) return (ba === 'BEFORE' ? 'frames_round4b/' : 'frames/') + b + '_FLAT/stand_' + String(ANG[i]).padStart(3, '0') + '.png';
   return src0(b, i); }
-function src0(b, i) { return (ba === 'BEFORE' ? 'frames_round3c/' : 'frames/') + (b === 'M04' ? 'M04' : b + '_' + variant) + '/stand_' + String(ANG[i]).padStart(3, '0') + '.png'; }
+function src0(b, i) { return (ba === 'BEFORE' ? 'frames_round4b/' : 'frames/') + (b === 'M04' ? 'M04' : b + '_' + variant) + '/stand_' + String(ANG[i]).padStart(3, '0') + '.png'; }
 function build() {
   $('stage').innerHTML = BODIES.map((b) => '<div class="fig"><div class="box"><img id="im_' + b + '" alt="' + b + '"><div class="floor"></div></div><div class="name">' + b + '</div></div>').join('');
   $('stage2').innerHTML = BODIES2.map((b) => '<div class="fig"><div class="box"><img id="im_' + b + '" alt="' + b + '"><div class="floor"></div></div><div class="name">' + b + '</div></div>').join('');

@@ -19,7 +19,7 @@
     ]
    },
    "voxels": 660,
-   "mass_share": 0.00337,
+   "mass_share": 0.00345,
    "open_scan_rows": 0
   },
   "blade_R": {
@@ -38,7 +38,7 @@
     ]
    },
    "voxels": 660,
-   "mass_share": 0.00337,
+   "mass_share": 0.00345,
    "open_scan_rows": 0
   },
   "fore_L": {
@@ -57,7 +57,7 @@
     ]
    },
    "voxels": 2471,
-   "mass_share": 0.0126,
+   "mass_share": 0.01292,
    "open_scan_rows": 0
   },
   "fore_R": {
@@ -76,7 +76,7 @@
     ]
    },
    "voxels": 2471,
-   "mass_share": 0.0126,
+   "mass_share": 0.01292,
    "open_scan_rows": 0
   },
   "hand_L": {
@@ -95,7 +95,7 @@
     ]
    },
    "voxels": 903,
-   "mass_share": 0.00461,
+   "mass_share": 0.00472,
    "open_scan_rows": 0
   },
   "hand_R": {
@@ -114,7 +114,7 @@
     ]
    },
    "voxels": 903,
-   "mass_share": 0.00461,
+   "mass_share": 0.00472,
    "open_scan_rows": 0
   },
   "M04_head": {
@@ -133,52 +133,52 @@
     ]
    },
    "voxels": 8345,
-   "mass_share": 0.04257,
+   "mass_share": 0.04363,
    "open_scan_rows": 0
   },
   "shin_L": {
    "box": {
     "x": [
-     -34,
-     -6
+     -31,
+     -5
     ],
     "y": [
-     -12,
-     12
+     -11,
+     11
     ],
     "z": [
      -129,
      -97
     ]
    },
-   "voxels": 11769,
-   "mass_share": 0.06003,
+   "voxels": 9836,
+   "mass_share": 0.05143,
    "open_scan_rows": 0
   },
   "shin_R": {
    "box": {
     "x": [
-     6,
-     34
+     5,
+     31
     ],
     "y": [
-     -12,
-     12
+     -11,
+     11
     ],
     "z": [
      -129,
      -97
     ]
    },
-   "voxels": 11769,
-   "mass_share": 0.06003,
+   "voxels": 9836,
+   "mass_share": 0.05143,
    "open_scan_rows": 0
   },
   "shoe_L": {
    "box": {
     "x": [
-     -30,
-     -5
+     -29,
+     -7
     ],
     "y": [
      -20,
@@ -189,15 +189,15 @@
      -121
     ]
    },
-   "voxels": 10572,
-   "mass_share": 0.05393,
+   "voxels": 9406,
+   "mass_share": 0.04918,
    "open_scan_rows": 0
   },
   "shoe_R": {
    "box": {
     "x": [
-     5,
-     30
+     7,
+     29
     ],
     "y": [
      -20,
@@ -208,8 +208,8 @@
      -121
     ]
    },
-   "voxels": 10572,
-   "mass_share": 0.05393,
+   "voxels": 9406,
+   "mass_share": 0.04918,
    "open_scan_rows": 0
   },
   "shorts": {
@@ -219,16 +219,16 @@
      36
     ],
     "y": [
-     -14,
-     20
+     -15,
+     21
     ],
     "z": [
      -84,
      -68
     ]
    },
-   "voxels": 27580,
-   "mass_share": 0.14068,
+   "voxels": 29570,
+   "mass_share": 0.15462,
    "open_scan_rows": 0
   },
   "shoulder_L": {
@@ -247,7 +247,7 @@
     ]
    },
    "voxels": 1695,
-   "mass_share": 0.00865,
+   "mass_share": 0.00886,
    "open_scan_rows": 0
   },
   "shoulder_R": {
@@ -266,7 +266,7 @@
     ]
    },
    "voxels": 1695,
-   "mass_share": 0.00865,
+   "mass_share": 0.00886,
    "open_scan_rows": 0
   },
   "thigh_L": {
@@ -277,15 +277,15 @@
     ],
     "y": [
      -12,
-     17
+     19
     ],
     "z": [
      -113,
      -80
     ]
    },
-   "voxels": 19211,
-   "mass_share": 0.09799,
+   "voxels": 18745,
+   "mass_share": 0.09801,
    "open_scan_rows": 0
   },
   "thigh_R": {
@@ -296,15 +296,15 @@
     ],
     "y": [
      -12,
-     17
+     19
     ],
     "z": [
      -113,
      -80
     ]
    },
-   "voxels": 19211,
-   "mass_share": 0.09799,
+   "voxels": 18745,
+   "mass_share": 0.09801,
    "open_scan_rows": 0
   },
   "torso_belly": {
@@ -322,8 +322,8 @@
      -48
     ]
    },
-   "voxels": 30456,
-   "mass_share": 0.15535,
+   "voxels": 30798,
+   "mass_share": 0.16104,
    "open_scan_rows": 0
   },
   "torso_chest": {
@@ -342,7 +342,7 @@
     ]
    },
    "voxels": 23346,
-   "mass_share": 0.11908,
+   "mass_share": 0.12207,
    "open_scan_rows": 0
   },
   "trap_L": {
@@ -361,7 +361,7 @@
     ]
    },
    "voxels": 2185,
-   "mass_share": 0.01115,
+   "mass_share": 0.01143,
    "open_scan_rows": 0
   },
   "trap_R": {
@@ -380,7 +380,7 @@
     ]
    },
    "voxels": 2185,
-   "mass_share": 0.01115,
+   "mass_share": 0.01143,
    "open_scan_rows": 0
   },
   "upper_L": {
@@ -399,7 +399,7 @@
     ]
    },
    "voxels": 3693,
-   "mass_share": 0.01884,
+   "mass_share": 0.01931,
    "open_scan_rows": 0
   },
   "upper_R": {
@@ -418,7 +418,7 @@
     ]
    },
    "voxels": 3693,
-   "mass_share": 0.01884,
+   "mass_share": 0.01931,
    "open_scan_rows": 0
   }
  },
@@ -443,9 +443,9 @@
   "read_px": {
    "chest_over_waist": null,
    "belly_over_chest": null,
-   "belly_over_hips": 5,
-   "glute_over_waist_back": 10,
-   "glute_over_thigh": 6,
+   "belly_over_hips": 6,
+   "glute_over_waist_back": 11,
+   "glute_over_thigh": 7,
    "bust_over_underbust": 2,
    "back_hollow": 3
   },
@@ -461,13 +461,9 @@
   "limb_ratio_cells_bad_rows": {
    "chest 43-50": [],
    "waist 57-64": [],
-   "hips 72-80": [
-    80
-   ],
+   "hips 72-80": [],
    "thigh 86-98": [],
-   "calf 110-117": [
-    112
-   ]
+   "calf 110-117": []
   },
   "rule_rows_ratio": {
    "calf 110-117 (strict .85-.98)": [
@@ -481,19 +477,19 @@
     0.85
    ],
    "thigh 86-98 (.78-.95)": [
-    0.807,
-    0.805,
-    0.8,
     0.797,
-    0.794,
-    0.792,
+    0.786,
+    0.78,
+    0.78,
+    0.781,
     0.783,
-    0.78,
-    0.78,
-    0.78,
-    0.78,
+    0.777,
     0.779,
-    0.765
+    0.78,
+    0.78,
+    0.778,
+    0.78,
+    0.771
    ]
   },
   "ratio_depth_over_width": {
@@ -521,8 +517,8 @@
    },
    "hips 72-80": {
     "built": [
-     0.42,
-     0.47
+     0.44,
+     0.46
     ],
     "range": [
      0.45,
@@ -533,7 +529,7 @@
    "thigh 86-98": {
     "built": [
      0.76,
-     0.82
+     0.8
     ],
     "range": [
      0.78,
@@ -543,8 +539,8 @@
    },
    "knee 102-106": {
     "built": [
-     0.78,
-     0.82
+     0.76,
+     0.85
     ],
     "range": [
      0.8,
@@ -554,8 +550,8 @@
    },
    "calf 110-117": {
     "built": [
-     0.81,
-     0.91
+     0.82,
+     0.87
     ],
     "range": [
      0.85,
@@ -568,21 +564,26 @@
    "torso": 1,
    "shorts": 1,
    "thigh": 1,
-   "shin": 3
+   "shin": 2
   },
   "legs_round3": {
    "centre_minus_skeleton_px": {
     "hip_row_84": 0.03,
-    "knee_row_104": -0.17,
+    "knee_row_104": -0.04,
     "ankle_row_123": -0.26
+   },
+   "centre_shift_rule_px": {
+    "hip_row_84": 0.0,
+    "knee_row_104": 1.3226185430791415e-16,
+    "ankle_row_123": -0.0
    },
    "centre_within_0.5": true,
    "width_rows_84_96_104_113_123": [
     35,
-    32,
-    27,
+    31,
     25,
-    21
+    23,
+    19
    ],
    "max_width_rise_px_going_down": 0,
    "calf_bulge_px": 0.84
@@ -596,28 +597,28 @@
    },
    "shorts_half_width_row_67_to_83": {
     "68": [
-     -28,
-     28
+     -29,
+     29
     ],
     "69": [
-     -28,
-     28
+     -31,
+     31
     ],
     "70": [
-     -30,
-     30
+     -33,
+     33
     ],
     "71": [
-     -30,
-     30
+     -35,
+     35
     ],
     "72": [
-     -32,
-     32
+     -36,
+     36
     ],
     "73": [
-     -34,
-     34
+     -36,
+     36
     ],
     "74": [
      -36,
@@ -668,10 +669,79 @@
     "flare_doc": 7.940600000000003,
     "cut": 0.0
    }
+  },
+  "glute_round4": {
+   "peak_px": 21,
+   "peak_rows": [
+    77,
+    80
+   ],
+   "peak_row_centre": 78.5,
+   "waist_back_row62": 10,
+   "relief_px": 11,
+   "hip_depth": 33,
+   "relief_over_depth": 0.333,
+   "bulge_over_chord_68_86_px": 6.0,
+   "bulge_over_base_65_90_px": 8.08,
+   "ledge_rule_px": 3.64,
+   "longest_equal_step_run_rows": 7,
+   "ledge_px": 3,
+   "back_reach_rows_68_90": {
+    "68": 13,
+    "69": 14,
+    "70": 15,
+    "71": 16,
+    "72": 17,
+    "73": 18,
+    "74": 19,
+    "75": 20,
+    "76": 20,
+    "77": 21,
+    "78": 21,
+    "79": 21,
+    "80": 21,
+    "81": 20,
+    "82": 20,
+    "83": 18,
+    "84": 18,
+    "85": 18,
+    "86": 17,
+    "87": 16,
+    "88": 16,
+    "89": 15,
+    "90": 15
+   }
+  },
+  "glute_round4c": {
+   "rule_second_diff_max": 0.244,
+   "ok_rule_d2": true,
+   "rule_drop_78_90": 0.842,
+   "ok_rule_drop": true,
+   "cell_run_of_1_steps": 7,
+   "cell_run_limit": 9,
+   "ok_cell_run": true,
+   "cell_has_2step": true,
+   "ok_no_2step": false,
+   "cell_zero_steps_at_peak": 3,
+   "ok_zero_steps": true,
+   "cell_drop_78_90": 2,
+   "ok_cell_drop": false,
+   "g3": {
+    "iter": 0,
+    "peak_before": 20.900187527006036,
+    "peak_after": 20.900187527006036,
+    "max_d2": 0.24391310806766597
+   }
+  },
+  "legs_round4b": {
+   "knee_built_minus_rule_cells": 0.2759999999999998,
+   "ankle_built_minus_rule_cells": 0.3999999999999986,
+   "calf_bulge_rule_px": 0.88,
+   "calf_bulge_built_px": 0.84
   }
  },
- "voxels_total_parts": 196045,
- "voxels_body_union": 126246,
+ "voxels_total_parts": 191247,
+ "voxels_body_union": 124742,
  "toe": {
   "front_Y": -20.0,
   "tip_Z": -142.0,
@@ -729,12 +799,12 @@
    -85.5
   ],
   "shin_L": [
-   -19.672,
+   -17.541,
    0.0,
    -104.5
   ],
   "shin_R": [
-   19.672,
+   17.541,
    0.0,
    -104.5
   ],
@@ -905,90 +975,90 @@
    "back": 13
   },
   "69": {
-   "front": 13,
+   "front": 14,
    "back": 14
   },
   "70": {
-   "front": 14,
+   "front": 15,
    "back": 15
   },
   "71": {
-   "front": 14,
+   "front": 15,
    "back": 16
   },
   "72": {
-   "front": 14,
-   "back": 16
+   "front": 15,
+   "back": 17
   },
   "73": {
    "front": 14,
-   "back": 17
+   "back": 18
   },
   "74": {
-   "front": 14,
-   "back": 18
+   "front": 13,
+   "back": 19
   },
   "75": {
    "front": 13,
-   "back": 19
+   "back": 20
   },
   "76": {
-   "front": 13,
-   "back": 19
+   "front": 12,
+   "back": 20
   },
   "77": {
-   "front": 13,
-   "back": 20
+   "front": 12,
+   "back": 21
   },
   "78": {
-   "front": 13,
-   "back": 20
+   "front": 12,
+   "back": 21
   },
   "79": {
-   "front": 13,
-   "back": 19
+   "front": 12,
+   "back": 21
   },
   "80": {
    "front": 12,
-   "back": 18
+   "back": 21
   },
   "81": {
    "front": 12,
-   "back": 17
+   "back": 20
   },
   "82": {
-   "front": 12,
-   "back": 17
+   "front": 13,
+   "back": 20
   },
   "83": {
    "front": 11,
-   "back": 17
+   "back": 18
   }
  },
  "depth_rows_thigh_L": {
   "80": {
-   "front": 9,
-   "back": 15
+   "front": 8,
+   "back": 18
   },
   "81": {
    "front": 9,
-   "back": 16
+   "back": 19
   },
   "82": {
    "front": 10,
-   "back": 16
+   "back": 19
   },
   "83": {
-   "front": 11,
-   "back": 17
+   "front": 10,
+   "back": 19
   },
   "84": {
    "front": 11,
-   "back": 17
+   "back": 18
   },
   "85": {
    "front": 11,
-   "back": 17
+   "back": 18
   },
   "86": {
    "front": 11,
@@ -1004,10 +1074,10 @@
   },
   "89": {
    "front": 11,
-   "back": 16
+   "back": 15
   },
   "90": {
-   "front": 11,
+   "front": 12,
    "back": 15
   },
   "91": {
@@ -1015,15 +1085,15 @@
    "back": 15
   },
   "92": {
-   "front": 11,
+   "front": 12,
    "back": 14
   },
   "93": {
-   "front": 11,
+   "front": 12,
    "back": 14
   },
   "94": {
-   "front": 11,
+   "front": 12,
    "back": 14
   },
   "95": {
@@ -1031,12 +1101,12 @@
    "back": 13
   },
   "96": {
-   "front": 12,
+   "front": 11,
    "back": 13
   },
   "97": {
-   "front": 12,
-   "back": 12
+   "front": 11,
+   "back": 13
   },
   "98": {
    "front": 11,
@@ -1044,69 +1114,69 @@
   },
   "99": {
    "front": 11,
-   "back": 11
+   "back": 12
   },
   "100": {
-   "front": 11,
+   "front": 10,
    "back": 11
   },
   "101": {
-   "front": 11,
+   "front": 10,
    "back": 11
   },
   "102": {
-   "front": 12,
+   "front": 11,
    "back": 11
   },
   "103": {
-   "front": 12,
-   "back": 11
+   "front": 10,
+   "back": 10
   },
   "104": {
-   "front": 12,
+   "front": 10,
    "back": 10
   },
   "105": {
-   "front": 11,
-   "back": 10
+   "front": 10,
+   "back": 9
   },
   "106": {
-   "front": 11,
-   "back": 10
+   "front": 10,
+   "back": 9
   },
   "107": {
    "front": 10,
    "back": 9
   },
   "108": {
-   "front": 10,
-   "back": 9
+   "front": 9,
+   "back": 8
   },
   "109": {
-   "front": 9,
+   "front": 8,
    "back": 8
   },
   "110": {
    "front": 8,
-   "back": 8
+   "back": 7
   },
   "111": {
    "front": 7,
-   "back": 7
+   "back": 6
   },
   "112": {
-   "front": 6,
-   "back": 6
+   "front": 5,
+   "back": 5
   }
  },
  "depth_rows_shin_L": {
   "97": {
-   "front": 7,
+   "front": 6,
    "back": 7
   },
   "98": {
    "front": 7,
-   "back": 8
+   "back": 7
   },
   "99": {
    "front": 8,
@@ -1114,7 +1184,7 @@
   },
   "100": {
    "front": 8,
-   "back": 9
+   "back": 8
   },
   "101": {
    "front": 9,
@@ -1122,79 +1192,79 @@
   },
   "102": {
    "front": 11,
-   "back": 11
+   "back": 10
   },
   "103": {
-   "front": 12,
-   "back": 11
+   "front": 11,
+   "back": 10
   },
   "104": {
-   "front": 12,
-   "back": 10
+   "front": 11,
+   "back": 9
   },
   "105": {
-   "front": 11,
-   "back": 10
+   "front": 10,
+   "back": 9
   },
   "106": {
-   "front": 11,
-   "back": 11
+   "front": 10,
+   "back": 9
   },
   "107": {
    "front": 10,
-   "back": 10
+   "back": 9
   },
   "108": {
-   "front": 11,
-   "back": 12
+   "front": 10,
+   "back": 10
   },
   "109": {
    "front": 10,
-   "back": 12
+   "back": 10
   },
   "110": {
-   "front": 10,
-   "back": 12
+   "front": 9,
+   "back": 11
   },
   "111": {
-   "front": 10,
-   "back": 12
+   "front": 9,
+   "back": 11
   },
   "112": {
    "front": 9,
-   "back": 12
+   "back": 11
   },
   "113": {
    "front": 9,
-   "back": 12
+   "back": 11
   },
   "114": {
-   "front": 9,
-   "back": 12
+   "front": 8,
+   "back": 11
   },
   "115": {
-   "front": 9,
-   "back": 12
+   "front": 8,
+   "back": 11
   },
   "116": {
-   "front": 9,
-   "back": 12
+   "front": 8,
+   "back": 10
   },
   "117": {
-   "front": 9,
-   "back": 12
+   "front": 8,
+   "back": 10
   },
   "118": {
    "front": 8,
-   "back": 11
+   "back": 10
   },
   "119": {
    "front": 8,
-   "back": 11
+   "back": 10
   },
   "120": {
    "front": 8,
-   "back": 11
+   "back": 9
   },
   "121": {
    "front": 7,
@@ -1232,38 +1302,38 @@
  "leg_centre_x_L": {
   "thigh": {
    "84": -18.5,
-   "88": -19.0,
-   "92": -18.5,
-   "96": -19.0,
-   "100": -19.5,
-   "104": -19.5
+   "88": -18.5,
+   "92": -18.0,
+   "96": -18.5,
+   "100": -18.0,
+   "104": -17.5
   },
   "shin": {
-   "105": -19.5,
-   "109": -19.0,
-   "113": -18.5,
-   "117": -18.5,
-   "121": -18.0,
+   "105": -17.5,
+   "109": -17.5,
+   "113": -17.5,
+   "117": -17.5,
+   "121": -17.5,
    "125": -18.0
   },
   "knee_row_104": {
-   "104": -19.5
+   "104": -17.5
   },
   "ankle_row_123": {
    "123": -17.5
   },
-  "skeleton_knee_x": -19.672,
+  "skeleton_knee_x": -17.541,
   "skeleton_ankle_x": -17.757
  },
  "volume": {
-  "voxels_body": 126246,
-  "index_vs_M04": 1.515,
+  "voxels_body": 124742,
+  "index_vs_M04": 1.497,
   "expected_index": 1.297,
   "within_20pct": true,
   "note": "body without head and shoes (union of cells of every part)"
  },
- "rest_abduction_deg": 17.0,
- "forearm_hand_in_or_touching_body_at_0deg_cells": 1413,
+ "rest_abduction_deg": 18.0,
+ "forearm_hand_in_or_touching_body_at_0deg_cells": 1563,
  "feet": {
   "L": {
    "ankle": [
@@ -1273,8 +1343,8 @@
    ],
    "shoe_box": {
     "x": [
-     -30,
-     -5
+     -29,
+     -7
     ],
     "y": [
      -20,
@@ -1286,7 +1356,7 @@
     ]
    },
    "sole_centre": [
-    -18.0,
+    -17.7,
     0.0
    ]
   },
@@ -1298,8 +1368,8 @@
    ],
    "shoe_box": {
     "x": [
-     5,
-     30
+     7,
+     29
     ],
     "y": [
      -20,
@@ -1311,7 +1381,7 @@
     ]
    },
    "sole_centre": [
-    18.0,
+    17.7,
     0.0
    ]
   },
@@ -1397,6 +1467,272 @@
   "xn": 8,
   "seam_max": 0.0
  },
+ "leg_extent_L": {
+  "thigh": {
+   "86": [
+    -36,
+    -1
+   ],
+   "80": [
+    -33,
+    -4
+   ],
+   "95": [
+    -34,
+    -2
+   ],
+   "84": [
+    -36,
+    -1
+   ],
+   "92": [
+    -35,
+    -1
+   ],
+   "106": [
+    -29,
+    -6
+   ],
+   "93": [
+    -35,
+    -2
+   ],
+   "107": [
+    -29,
+    -6
+   ],
+   "87": [
+    -36,
+    -1
+   ],
+   "89": [
+    -35,
+    -1
+   ],
+   "82": [
+    -35,
+    -2
+   ],
+   "88": [
+    -36,
+    -1
+   ],
+   "110": [
+    -27,
+    -9
+   ],
+   "97": [
+    -34,
+    -3
+   ],
+   "105": [
+    -30,
+    -5
+   ],
+   "109": [
+    -28,
+    -8
+   ],
+   "90": [
+    -35,
+    -1
+   ],
+   "91": [
+    -35,
+    -1
+   ],
+   "94": [
+    -35,
+    -2
+   ],
+   "85": [
+    -36,
+    -1
+   ],
+   "99": [
+    -33,
+    -4
+   ],
+   "108": [
+    -28,
+    -7
+   ],
+   "104": [
+    -30,
+    -5
+   ],
+   "100": [
+    -32,
+    -4
+   ],
+   "112": [
+    -24,
+    -11
+   ],
+   "81": [
+    -34,
+    -3
+   ],
+   "96": [
+    -34,
+    -3
+   ],
+   "83": [
+    -35,
+    -1
+   ],
+   "102": [
+    -31,
+    -5
+   ],
+   "98": [
+    -33,
+    -3
+   ],
+   "101": [
+    -32,
+    -4
+   ],
+   "103": [
+    -31,
+    -5
+   ],
+   "111": [
+    -25,
+    -10
+   ]
+  },
+  "shin": {
+   "117": [
+    -28,
+    -7
+   ],
+   "125": [
+    -27,
+    -9
+   ],
+   "113": [
+    -29,
+    -6
+   ],
+   "116": [
+    -29,
+    -7
+   ],
+   "110": [
+    -29,
+    -6
+   ],
+   "111": [
+    -29,
+    -6
+   ],
+   "106": [
+    -30,
+    -5
+   ],
+   "107": [
+    -30,
+    -6
+   ],
+   "105": [
+    -30,
+    -5
+   ],
+   "112": [
+    -29,
+    -6
+   ],
+   "120": [
+    -28,
+    -8
+   ],
+   "115": [
+    -29,
+    -7
+   ],
+   "109": [
+    -29,
+    -6
+   ],
+   "97": [
+    -28,
+    -7
+   ],
+   "114": [
+    -29,
+    -6
+   ],
+   "108": [
+    -29,
+    -6
+   ],
+   "104": [
+    -30,
+    -5
+   ],
+   "100": [
+    -31,
+    -5
+   ],
+   "122": [
+    -27,
+    -8
+   ],
+   "102": [
+    -31,
+    -5
+   ],
+   "98": [
+    -30,
+    -6
+   ],
+   "119": [
+    -28,
+    -7
+   ],
+   "101": [
+    -31,
+    -5
+   ],
+   "99": [
+    -30,
+    -5
+   ],
+   "127": [
+    -25,
+    -11
+   ],
+   "103": [
+    -30,
+    -5
+   ],
+   "126": [
+    -26,
+    -10
+   ],
+   "121": [
+    -27,
+    -8
+   ],
+   "124": [
+    -27,
+    -9
+   ],
+   "118": [
+    -28,
+    -7
+   ],
+   "128": [
+    -23,
+    -13
+   ],
+   "123": [
+    -27,
+    -8
+   ]
+  }
+ },
  "verdict": {
   "R8": true,
   "R9_mirror": true,
@@ -1407,9 +1743,9 @@
   "R3_legs_calf_bulge": true,
   "R3_hips_thigh_inside_shorts": true,
   "R3_hips_steps_le_2": true,
-  "R3_limb_ratio_cells": false,
+  "R3_limb_ratio_cells": true,
   "R3_calf_rule_rows_strict": true,
   "R3_stance": true
  },
- "verdict_all_pass": false
+ "verdict_all_pass": true
 }

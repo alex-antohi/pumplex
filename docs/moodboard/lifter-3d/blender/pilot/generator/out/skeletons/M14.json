@@ -1,0 +1,635 @@
+{
+ "id": "M14",
+ "sex": "M",
+ "fat": 1,
+ "muscle": 4,
+ "cell": [
+  1,
+  4
+ ],
+ "source": "pilot/generator/gen_body.py (data-driven generator; head from the art, taken from engine/skeletons/M14.json)",
+ "frame": "X right (L = -X), Y back (face -Y), Z up, art px; same as engine/skeletons",
+ "joints": {
+  "pelvis": [
+   0.0,
+   0.0,
+   -85.5
+  ],
+  "j_belt": [
+   0.0,
+   0.0,
+   -67.5
+  ],
+  "j_chest": [
+   0.0,
+   0.0,
+   -57.0
+  ],
+  "neck": [
+   0.0,
+   0.5,
+   -34.0
+  ],
+  "arms_root": [
+   0.0,
+   0.0,
+   -44.5
+  ],
+  "shoulder_L": [
+   -32.0,
+   0.0,
+   -44.0
+  ],
+  "elbow_L": [
+   -32.0,
+   0.0,
+   -65.173
+  ],
+  "wrist_L": [
+   -32.0,
+   0.0,
+   -83.7589
+  ],
+  "hip_L": [
+   -14.0,
+   0.0,
+   -85.5
+  ],
+  "knee_L": [
+   -15.0,
+   0.0,
+   -104.5
+  ],
+  "ankle_L": [
+   -13.0,
+   0.0,
+   -123.5
+  ],
+  "scapula_L": [
+   -32.0,
+   0.0,
+   -44.0
+  ],
+  "forearm_twist_L": [
+   -32.0,
+   0.0,
+   -65.173
+  ],
+  "shoulder_R": [
+   32.0,
+   0.0,
+   -44.0
+  ],
+  "elbow_R": [
+   32.0,
+   0.0,
+   -65.173
+  ],
+  "wrist_R": [
+   32.0,
+   0.0,
+   -83.7589
+  ],
+  "hip_R": [
+   14.0,
+   0.0,
+   -85.5
+  ],
+  "knee_R": [
+   15.0,
+   0.0,
+   -104.5
+  ],
+  "ankle_R": [
+   13.0,
+   0.0,
+   -123.5
+  ],
+  "scapula_R": [
+   32.0,
+   0.0,
+   -44.0
+  ],
+  "forearm_twist_R": [
+   32.0,
+   0.0,
+   -65.173
+  ]
+ },
+ "landmarks": {
+  "toe_L": [
+   -13,
+   -20.5,
+   -141
+  ],
+  "toe_R": [
+   13,
+   -20.5,
+   -141
+  ],
+  "fingertip_L": [
+   -32,
+   0,
+   -92.76
+  ],
+  "fingertip_R": [
+   32,
+   0,
+   -92.76
+  ],
+  "head_top": [
+   0.0,
+   0.5,
+   -5.0
+  ]
+ },
+ "bones": {
+  "spine_belt": {
+   "to": "j_belt",
+   "length": 18.0,
+   "from": "pelvis"
+  },
+  "spine_chest": {
+   "to": "j_chest",
+   "length": 10.5,
+   "from": "j_belt"
+  },
+  "neck": {
+   "to": "neck",
+   "length": 23.0054,
+   "from": "j_chest"
+  },
+  "head": {
+   "from": "neck",
+   "to": "head_top",
+   "length": 29.0
+  },
+  "pelvis_half_L": {
+   "from": "pelvis",
+   "to": "hip_L",
+   "length": 14.0
+  },
+  "clavicle_L": {
+   "from": "j_chest",
+   "to": "scapula_L",
+   "length": 34.5398
+  },
+  "upper_arm_L": {
+   "from": "shoulder_L",
+   "to": "elbow_L",
+   "length": 21.173
+  },
+  "forearm_L": {
+   "from": "elbow_L",
+   "to": "wrist_L",
+   "length": 18.586
+  },
+  "thigh_L": {
+   "from": "hip_L",
+   "to": "knee_L",
+   "length": 19.0263
+  },
+  "shin_L": {
+   "from": "knee_L",
+   "to": "ankle_L",
+   "length": 19.105
+  },
+  "hand_L": {
+   "from": "wrist_L",
+   "to": "fingertip_L",
+   "length": 9
+  },
+  "foot_L": {
+   "from": "ankle_L",
+   "to": "toe_L",
+   "length": 27
+  },
+  "pelvis_half_R": {
+   "from": "pelvis",
+   "to": "hip_R",
+   "length": 14.0
+  },
+  "clavicle_R": {
+   "from": "j_chest",
+   "to": "scapula_R",
+   "length": 34.5398
+  },
+  "upper_arm_R": {
+   "from": "shoulder_R",
+   "to": "elbow_R",
+   "length": 21.173
+  },
+  "forearm_R": {
+   "from": "elbow_R",
+   "to": "wrist_R",
+   "length": 18.586
+  },
+  "thigh_R": {
+   "from": "hip_R",
+   "to": "knee_R",
+   "length": 19.0263
+  },
+  "shin_R": {
+   "from": "knee_R",
+   "to": "ankle_R",
+   "length": 19.105
+  },
+  "hand_R": {
+   "from": "wrist_R",
+   "to": "fingertip_R",
+   "length": 9
+  },
+  "foot_R": {
+   "from": "ankle_R",
+   "to": "toe_R",
+   "length": 27
+  }
+ },
+ "parts": {
+  "head": {
+   "box": {
+    "x": [
+     -15.0,
+     15.0
+    ],
+    "y": [
+     -13.0,
+     11.0
+    ],
+    "z": [
+     -35.0,
+     -4.0
+    ]
+   },
+   "voxels": 10369,
+   "voxel_source": "today (art head, engine/skeletons)",
+   "sides": 1
+  },
+  "chest": {
+   "box": {
+    "x": [
+     -32,
+     32
+    ],
+    "y": [
+     -14,
+     14
+    ],
+    "z": [
+     -57,
+     -34
+    ]
+   },
+   "voxels": 24664,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 1,
+   "mesh_box": {
+    "x": [
+     -32,
+     32
+    ],
+    "y": [
+     -14,
+     14
+    ],
+    "z": [
+     -57,
+     -34
+    ]
+   }
+  },
+  "belly": {
+   "box": {
+    "x": [
+     -23,
+     23
+    ],
+    "y": [
+     -13,
+     13
+    ],
+    "z": [
+     -68,
+     -57
+    ]
+   },
+   "voxels": 10394,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 1,
+   "mesh_box": {
+    "x": [
+     -23,
+     23
+    ],
+    "y": [
+     -13,
+     13
+    ],
+    "z": [
+     -68,
+     -57
+    ]
+   }
+  },
+  "pelvis": {
+   "box": {
+    "x": [
+     -28,
+     28
+    ],
+    "y": [
+     -14,
+     15
+    ],
+    "z": [
+     -86,
+     -68
+    ]
+   },
+   "voxels": 21470,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 1,
+   "mesh_box": {
+    "x": [
+     -28,
+     28
+    ],
+    "y": [
+     -14,
+     15
+    ],
+    "z": [
+     -86,
+     -68
+    ]
+   }
+  },
+  "upper_arm": {
+   "box": {
+    "x": [
+     -41,
+     -23
+    ],
+    "y": [
+     -8,
+     8
+    ],
+    "z": [
+     -65,
+     -41
+    ]
+   },
+   "voxels": 4663,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -41,
+     -23
+    ],
+    "y": [
+     -8,
+     8
+    ],
+    "z": [
+     -65,
+     -41
+    ]
+   }
+  },
+  "forearm": {
+   "box": {
+    "x": [
+     -40,
+     -24
+    ],
+    "y": [
+     -6,
+     6
+    ],
+    "z": [
+     -84,
+     -65
+    ]
+   },
+   "voxels": 2154,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -40,
+     -24
+    ],
+    "y": [
+     -6,
+     6
+    ],
+    "z": [
+     -84,
+     -65
+    ]
+   }
+  },
+  "hand": {
+   "box": {
+    "x": [
+     -40,
+     -26
+    ],
+    "y": [
+     -7,
+     7
+    ],
+    "z": [
+     -93,
+     -84
+    ]
+   },
+   "voxels": 1214,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -40,
+     -26
+    ],
+    "y": [
+     -7,
+     7
+    ],
+    "z": [
+     -93,
+     -84
+    ]
+   }
+  },
+  "thigh": {
+   "box": {
+    "x": [
+     -27,
+     -1
+    ],
+    "y": [
+     -10,
+     10
+    ],
+    "z": [
+     -105,
+     -86
+    ]
+   },
+   "voxels": 6508,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -27,
+     -1
+    ],
+    "y": [
+     -10,
+     10
+    ],
+    "z": [
+     -105,
+     -86
+    ]
+   }
+  },
+  "shin": {
+   "box": {
+    "x": [
+     -26,
+     -3
+    ],
+    "y": [
+     -7,
+     9
+    ],
+    "z": [
+     -121,
+     -105
+    ]
+   },
+   "voxels": 4072,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -26,
+     -3
+    ],
+    "y": [
+     -7,
+     9
+    ],
+    "z": [
+     -121,
+     -105
+    ]
+   }
+  },
+  "shoe": {
+   "box": {
+    "x": [
+     -26,
+     0
+    ],
+    "y": [
+     -20,
+     9
+    ],
+    "z": [
+     -142,
+     -121
+    ]
+   },
+   "voxels": 10092,
+   "voxel_source": "measured (generated voxels)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -26,
+     0
+    ],
+    "y": [
+     -20,
+     9
+    ],
+    "z": [
+     -142,
+     -121
+    ]
+   }
+  },
+  "shoulder_cap": {
+   "box": {
+    "x": [
+     -41,
+     -23
+    ],
+    "y": [
+     -8,
+     8
+    ],
+    "z": [
+     -65,
+     -41
+    ]
+   },
+   "voxels": 394,
+   "voxel_source": "measured (ball)",
+   "sides": 2,
+   "mesh_box": {
+    "x": [
+     -41,
+     -23
+    ],
+    "y": [
+     -8,
+     8
+    ],
+    "z": [
+     -65,
+     -41
+    ]
+   },
+   "note": "ball shared with upper_arm: not counted in the total"
+  }
+ },
+ "total_voxels": 124303,
+ "com": [
+  0.0,
+  -0.72,
+  -76.53
+ ],
+ "metrics": {
+  "height": 137,
+  "head_px": 25,
+  "head_w": 30,
+  "shoulder_joint_width": 64,
+  "upper_arm": 21.173,
+  "forearm": 18.586,
+  "hand": 9,
+  "hip_to_hip": 28,
+  "thigh": 19.0263,
+  "shin": 19.105,
+  "foot": 27,
+  "arm_reach": 48.76,
+  "arm_to_wrist": 39.7589,
+  "torso_chest_rows": 23,
+  "torso_belly_rows": 10,
+  "cut_row": 25,
+  "chest_width": 46
+ },
+ "rules_used": {
+  "generator": "gen_body.py: 18 ANSUR II sections (KB 1.65, KD 0.70, heights today, fat steps today), superellipse rows n 2.6, monotone cubic between sections",
+  "cut_row_torso_local": 25
+ },
+ "flags": [],
+ "rest_pose": {
+  "ankle_lean_deg": 2.128,
+  "rest_abduction_deg": 3.0,
+  "note": "mesh rows are upright; lean = forward rotation about the ankle that puts the centre of mass 3.0 deg ahead of the ankle"
+ }
+}

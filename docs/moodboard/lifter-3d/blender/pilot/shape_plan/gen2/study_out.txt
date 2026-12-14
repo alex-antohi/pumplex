@@ -1,0 +1,171 @@
+== F n 1986 BMI pct 1 18.8 5 20.3 25 23.1 50 25.3 75 27.6 95 31.6 99 34.8 max 40.8
+F head_b           mean/stature 0.0909  at BMI 20 0.0902  27 0.0910  34 0.0918  change 20->34 2 %
+F head_l           mean/stature 0.1167  at BMI 20 0.1156  27 0.1170  34 0.1184  change 20->34 2 %
+F head_circ_dia    mean/stature 0.1098  at BMI 20 0.1086  27 0.1101  34 0.1116  change 20->34 3 %
+F face_b           mean/stature 0.0822  at BMI 20 0.0805  27 0.0827  34 0.0850  change 20->34 6 %
+F trag_top         mean/stature 0.0778  at BMI 20 0.0770  27 0.0779  34 0.0788  change 20->34 2 %
+F menton_sellion   mean/stature 0.0695  at BMI 20 0.0685  27 0.0698  34 0.0711  change 20->34 4 %
+F head_h_est       mean/stature 0.1348  at BMI 20 0.1332  27 0.1352  34 0.1371  change 20->34 3 %
+F neck_dia         mean/stature 0.0645  at BMI 20 0.0604  27 0.0656  34 0.0709  change 20->34 17 %
+F neckbase_dia     mean/stature 0.0726  at BMI 20 0.0690  27 0.0736  34 0.0781  change 20->34 13 %
+F cervicale_h      mean/stature 0.8570  at BMI 20 0.8561  27 0.8572  34 0.8582  change 20->34 0 %
+F neck_len_est     mean/stature 0.0488  at BMI 20 0.0536  27 0.0475  34 0.0414  change 20->34 -23 %
+F suprasternale_h  mean/stature 0.8164  at BMI 20 0.8132  27 0.8173  34 0.8215  change 20->34 1 %
+F acromial_h       mean/stature 0.8198  at BMI 20 0.8170  27 0.8205  34 0.8240  change 20->34 1 %
+F axilla_h         mean/stature 0.7607  at BMI 20 0.7618  27 0.7604  34 0.7591  change 20->34 -0 %
+F chest_h          mean/stature 0.7194  at BMI 20 0.7232  27 0.7183  34 0.7133  change 20->34 -1 %
+F rib10_h          mean/stature 0.6485  at BMI 20 0.6471  27 0.6489  34 0.6506  change 20->34 1 %
+F waist_h          mean/stature 0.6017  at BMI 20 0.6069  27 0.6003  34 0.5936  change 20->34 -2 %
+F iliocrist_h      mean/stature 0.6113  at BMI 20 0.6102  27 0.6116  34 0.6129  change 20->34 0 %
+F troch_h          mean/stature 0.5190  at BMI 20 0.5180  27 0.5192  34 0.5204  change 20->34 0 %
+F buttock_h        mean/stature 0.5118  at BMI 20 0.5091  27 0.5126  34 0.5161  change 20->34 1 %
+F crotch_h         mean/stature 0.4802  at BMI 20 0.4828  27 0.4795  34 0.4762  change 20->34 -1 %
+F knee_h           mean/stature 0.2756  at BMI 20 0.2748  27 0.2759  34 0.2769  change 20->34 1 %
+F tibial_h         mean/stature 0.2687  at BMI 20 0.2682  27 0.2689  34 0.2695  change 20->34 0 %
+F malleolus_h      mean/stature 0.0385  at BMI 20 0.0384  27 0.0386  34 0.0387  change 20->34 1 %
+F wrist_h          mean/stature 0.4877  at BMI 20 0.4849  27 0.4884  34 0.4919  change 20->34 1 %
+F biacromial       mean/stature 0.2244  at BMI 20 0.2213  27 0.2253  34 0.2293  change 20->34 4 %
+F bideltoid        mean/stature 0.2767  at BMI 20 0.2550  27 0.2826  34 0.3103  change 20->34 22 %
+F shoulder_len     mean/stature 0.0832  at BMI 20 0.0828  27 0.0833  34 0.0838  change 20->34 1 %
+F interscye        mean/stature 0.2295  at BMI 20 0.2134  27 0.2338  34 0.2543  change 20->34 19 %
+F chest_b          mean/stature 0.1655  at BMI 20 0.1545  27 0.1685  34 0.1824  change 20->34 18 %
+F chest_circ_dia   mean/stature 0.1852  at BMI 20 0.1646  27 0.1908  34 0.2170  change 20->34 32 %
+F waist_b          mean/stature 0.1842  at BMI 20 0.1593  27 0.1911  34 0.2228  change 20->34 40 %
+F hip_b            mean/stature 0.2174  at BMI 20 0.1986  27 0.2225  34 0.2464  change 20->34 24 %
+F buttock_circ_dia mean/stature 0.1997  at BMI 20 0.1802  27 0.2050  34 0.2299  change 20->34 28 %
+F chest_d          mean/stature 0.1520  at BMI 20 0.1311  27 0.1577  34 0.1844  change 20->34 41 %
+F waist_d          mean/stature 0.1309  at BMI 20 0.1058  27 0.1378  34 0.1697  change 20->34 60 %
+F buttock_d        mean/stature 0.1431  at BMI 20 0.1232  27 0.1486  34 0.1739  change 20->34 41 %
+F thigh_dia        mean/stature 0.1205  at BMI 20 0.1059  27 0.1245  34 0.1431  change 20->34 35 %
+F lowthigh_dia     mean/stature 0.0784  at BMI 20 0.0701  27 0.0806  34 0.0912  change 20->34 30 %
+F calf_dia         mean/stature 0.0730  at BMI 20 0.0667  27 0.0747  34 0.0827  change 20->34 24 %
+F ankle_dia        mean/stature 0.0422  at BMI 20 0.0400  27 0.0428  34 0.0456  change 20->34 14 %
+F bimalleolar      mean/stature 0.0412  at BMI 20 0.0404  27 0.0414  34 0.0425  change 20->34 5 %
+F biceps_dia       mean/stature 0.0598  at BMI 20 0.0517  27 0.0620  34 0.0722  change 20->34 40 %
+F forearm_dia      mean/stature 0.0516  at BMI 20 0.0475  27 0.0528  34 0.0581  change 20->34 22 %
+F wrist_dia        mean/stature 0.0303  at BMI 20 0.0291  27 0.0306  34 0.0321  change 20->34 10 %
+F upperarm_len     mean/stature 0.1911  at BMI 20 0.1892  27 0.1916  34 0.1939  change 20->34 2 %
+F forearm_len      mean/stature 0.1482  at BMI 20 0.1471  27 0.1485  34 0.1498  change 20->34 2 %
+F hand_len         mean/stature 0.1112  at BMI 20 0.1097  27 0.1116  34 0.1136  change 20->34 4 %
+F hand_b           mean/stature 0.0480  at BMI 20 0.0470  27 0.0483  34 0.0496  change 20->34 5 %
+F foot_len         mean/stature 0.1513  at BMI 20 0.1492  27 0.1518  34 0.1545  change 20->34 4 %
+F foot_b           mean/stature 0.0570  at BMI 20 0.0554  27 0.0574  34 0.0594  change 20->34 7 %
+F heel_b           mean/stature 0.0413  at BMI 20 0.0393  27 0.0418  34 0.0443  change 20->34 13 %
+F span             mean/stature 1.0195  at BMI 20 1.0134  27 1.0211  34 1.0289  change 20->34 2 %
+F sitting_h        mean/stature 0.5262  at BMI 20 0.5267  27 0.5261  34 0.5255  change 20->34 -0 %
+== M n 4082 BMI pct 1 19.5 5 21.4 25 24.9 50 27.5 75 30.3 95 34.8 99 38.2 max 43.5
+M head_b           mean/stature 0.0880  at BMI 20 0.0860  27 0.0878  34 0.0897  change 20->34 4 %
+M head_l           mean/stature 0.1137  at BMI 20 0.1119  27 0.1135  34 0.1152  change 20->34 3 %
+M head_circ_dia    mean/stature 0.1042  at BMI 20 0.1021  27 0.1040  34 0.1060  change 20->34 4 %
+M face_b           mean/stature 0.0813  at BMI 20 0.0778  27 0.0810  34 0.0842  change 20->34 8 %
+M trag_top         mean/stature 0.0748  at BMI 20 0.0742  27 0.0747  34 0.0752  change 20->34 1 %
+M menton_sellion   mean/stature 0.0699  at BMI 20 0.0687  27 0.0698  34 0.0708  change 20->34 3 %
+M head_h_est       mean/stature 0.1321  at BMI 20 0.1306  27 0.1319  34 0.1333  change 20->34 2 %
+M neck_dia         mean/stature 0.0721  at BMI 20 0.0651  27 0.0715  34 0.0779  change 20->34 20 %
+M neckbase_dia     mean/stature 0.0788  at BMI 20 0.0725  27 0.0783  34 0.0841  change 20->34 16 %
+M cervicale_h      mean/stature 0.8639  at BMI 20 0.8603  27 0.8636  34 0.8668  change 20->34 1 %
+M neck_len_est     mean/stature 0.0489  at BMI 20 0.0553  27 0.0494  34 0.0436  change 20->34 -21 %
+M suprasternale_h  mean/stature 0.8191  at BMI 20 0.8141  27 0.8186  34 0.8231  change 20->34 1 %
+M acromial_h       mean/stature 0.8203  at BMI 20 0.8146  27 0.8197  34 0.8249  change 20->34 1 %
+M axilla_h         mean/stature 0.7567  at BMI 20 0.7578  27 0.7568  34 0.7557  change 20->34 -0 %
+M chest_h          mean/stature 0.7351  at BMI 20 0.7348  27 0.7351  34 0.7353  change 20->34 0 %
+M rib10_h          mean/stature 0.6380  at BMI 20 0.6356  27 0.6378  34 0.6400  change 20->34 1 %
+M waist_h          mean/stature 0.6014  at BMI 20 0.6089  27 0.6021  34 0.5953  change 20->34 -2 %
+M iliocrist_h      mean/stature 0.6044  at BMI 20 0.6064  27 0.6045  34 0.6027  change 20->34 -1 %
+M troch_h          mean/stature 0.5128  at BMI 20 0.5159  27 0.5131  34 0.5103  change 20->34 -1 %
+M buttock_h        mean/stature 0.5054  at BMI 20 0.5076  27 0.5056  34 0.5036  change 20->34 -1 %
+M crotch_h         mean/stature 0.4815  at BMI 20 0.4868  27 0.4820  34 0.4772  change 20->34 -2 %
+M knee_h           mean/stature 0.2780  at BMI 20 0.2781  27 0.2780  34 0.2779  change 20->34 -0 %
+M tibial_h         mean/stature 0.2665  at BMI 20 0.2669  27 0.2665  34 0.2661  change 20->34 -0 %
+M malleolus_h      mean/stature 0.0415  at BMI 20 0.0404  27 0.0414  34 0.0424  change 20->34 5 %
+M wrist_h          mean/stature 0.4825  at BMI 20 0.4745  27 0.4818  34 0.4891  change 20->34 3 %
+M biacromial       mean/stature 0.2368  at BMI 20 0.2288  27 0.2361  34 0.2434  change 20->34 6 %
+M bideltoid        mean/stature 0.2909  at BMI 20 0.2615  27 0.2882  34 0.3149  change 20->34 20 %
+M shoulder_len     mean/stature 0.0853  at BMI 20 0.0853  27 0.0853  34 0.0853  change 20->34 0 %
+M interscye        mean/stature 0.2456  at BMI 20 0.2221  27 0.2435  34 0.2649  change 20->34 19 %
+M chest_b          mean/stature 0.1649  at BMI 20 0.1526  27 0.1638  34 0.1750  change 20->34 15 %
+M chest_circ_dia   mean/stature 0.1920  at BMI 20 0.1650  27 0.1896  34 0.2142  change 20->34 30 %
+M waist_b          mean/stature 0.1860  at BMI 20 0.1539  27 0.1831  34 0.2123  change 20->34 38 %
+M hip_b            mean/stature 0.1970  at BMI 20 0.1771  27 0.1952  34 0.2132  change 20->34 20 %
+M buttock_circ_dia mean/stature 0.1849  at BMI 20 0.1617  27 0.1828  34 0.2039  change 20->34 26 %
+M chest_d          mean/stature 0.1446  at BMI 20 0.1204  27 0.1425  34 0.1646  change 20->34 37 %
+M waist_d          mean/stature 0.1355  at BMI 20 0.1029  27 0.1326  34 0.1622  change 20->34 58 %
+M buttock_d        mean/stature 0.1401  at BMI 20 0.1148  27 0.1378  34 0.1608  change 20->34 40 %
+M thigh_dia        mean/stature 0.1134  at BMI 20 0.0955  27 0.1118  34 0.1280  change 20->34 34 %
+M lowthigh_dia     mean/stature 0.0742  at BMI 20 0.0651  27 0.0734  34 0.0817  change 20->34 26 %
+M calf_dia         mean/stature 0.0711  at BMI 20 0.0630  27 0.0704  34 0.0779  change 20->34 24 %
+M ankle_dia        mean/stature 0.0416  at BMI 20 0.0384  27 0.0413  34 0.0442  change 20->34 15 %
+M bimalleolar      mean/stature 0.0426  at BMI 20 0.0413  27 0.0425  34 0.0437  change 20->34 6 %
+M biceps_dia       mean/stature 0.0650  at BMI 20 0.0552  27 0.0641  34 0.0730  change 20->34 32 %
+M forearm_dia      mean/stature 0.0562  at BMI 20 0.0505  27 0.0557  34 0.0609  change 20->34 21 %
+M wrist_dia        mean/stature 0.0319  at BMI 20 0.0302  27 0.0317  34 0.0333  change 20->34 10 %
+M upperarm_len     mean/stature 0.1909  at BMI 20 0.1899  27 0.1908  34 0.1917  change 20->34 1 %
+M forearm_len      mean/stature 0.1525  at BMI 20 0.1523  27 0.1525  34 0.1527  change 20->34 0 %
+M hand_len         mean/stature 0.1101  at BMI 20 0.1088  27 0.1100  34 0.1112  change 20->34 2 %
+M hand_b           mean/stature 0.0503  at BMI 20 0.0486  27 0.0501  34 0.0517  change 20->34 6 %
+M foot_len         mean/stature 0.1544  at BMI 20 0.1520  27 0.1542  34 0.1564  change 20->34 3 %
+M foot_b           mean/stature 0.0580  at BMI 20 0.0558  27 0.0578  34 0.0599  change 20->34 7 %
+M heel_b           mean/stature 0.0413  at BMI 20 0.0386  27 0.0411  34 0.0435  change 20->34 13 %
+M span             mean/stature 1.0330  at BMI 20 1.0267  27 1.0325  34 1.0382  change 20->34 1 %
+M sitting_h        mean/stature 0.5231  at BMI 20 0.5214  27 0.5229  34 0.5244  change 20->34 1 %
+== F / M per stature at BMI 20
+head_b           1.049
+head_l           1.033
+head_circ_dia    1.064
+face_b           1.035
+trag_top         1.038
+menton_sellion   0.997
+head_h_est       1.020
+neck_dia         0.928
+neckbase_dia     0.953
+cervicale_h      0.995
+neck_len_est     0.970
+suprasternale_h  0.999
+acromial_h       1.003
+axilla_h         1.005
+chest_h          0.984
+rib10_h          1.018
+waist_h          0.997
+iliocrist_h      1.006
+troch_h          1.004
+buttock_h        1.003
+crotch_h         0.992
+knee_h           0.988
+tibial_h         1.005
+malleolus_h      0.950
+wrist_h          1.022
+biacromial       0.967
+bideltoid        0.975
+shoulder_len     0.970
+interscye        0.961
+chest_b          1.013
+chest_circ_dia   0.998
+waist_b          1.035
+hip_b            1.121
+buttock_circ_dia 1.114
+chest_d          1.089
+waist_d          1.028
+buttock_d        1.073
+thigh_dia        1.108
+lowthigh_dia     1.076
+calf_dia         1.059
+ankle_dia        1.041
+bimalleolar      0.977
+biceps_dia       0.937
+forearm_dia      0.939
+wrist_dia        0.964
+upperarm_len     0.997
+forearm_len      0.966
+hand_len         1.008
+hand_b           0.968
+foot_len         0.981
+foot_b           0.994
+heel_b           1.017
+span             0.987
+sitting_h        1.010
+F BMI 20: head_b/bideltoid 0.354 head_h/stature 0.133 (1/7.5 heads) neck/head_b 0.669 neck_len/head_h 0.402 bideltoid/biacromial 1.152 calf/knee(lowthigh) 0.952 ankle/calf 0.600 thigh/calf 1.587 wrist/forearm 0.613 forearm/biceps 0.918 chest_circ_dia/chest_b 1.065 hand_len/head_h 0.823
+F BMI 27: head_b/bideltoid 0.322 head_h/stature 0.135 (1/7.4 heads) neck/head_b 0.721 neck_len/head_h 0.351 bideltoid/biacromial 1.255 calf/knee(lowthigh) 0.927 ankle/calf 0.573 thigh/calf 1.666 wrist/forearm 0.580 forearm/biceps 0.852 chest_circ_dia/chest_b 1.133 hand_len/head_h 0.826
+F BMI 34: head_b/bideltoid 0.296 head_h/stature 0.137 (1/7.3 heads) neck/head_b 0.772 neck_len/head_h 0.302 bideltoid/biacromial 1.353 calf/knee(lowthigh) 0.907 ankle/calf 0.551 thigh/calf 1.730 wrist/forearm 0.552 forearm/biceps 0.805 chest_circ_dia/chest_b 1.190 hand_len/head_h 0.828
+M BMI 20: head_b/bideltoid 0.329 head_h/stature 0.131 (1/7.7 heads) neck/head_b 0.757 neck_len/head_h 0.423 bideltoid/biacromial 1.143 calf/knee(lowthigh) 0.968 ankle/calf 0.610 thigh/calf 1.517 wrist/forearm 0.597 forearm/biceps 0.915 chest_circ_dia/chest_b 1.081 hand_len/head_h 0.833
+M BMI 27: head_b/bideltoid 0.305 head_h/stature 0.132 (1/7.6 heads) neck/head_b 0.814 neck_len/head_h 0.375 bideltoid/biacromial 1.221 calf/knee(lowthigh) 0.959 ankle/calf 0.587 thigh/calf 1.587 wrist/forearm 0.570 forearm/biceps 0.869 chest_circ_dia/chest_b 1.157 hand_len/head_h 0.833
+M BMI 34: head_b/bideltoid 0.285 head_h/stature 0.133 (1/7.5 heads) neck/head_b 0.869 neck_len/head_h 0.327 bideltoid/biacromial 1.294 calf/knee(lowthigh) 0.953 ankle/calf 0.568 thigh/calf 1.644 wrist/forearm 0.547 forearm/biceps 0.835 chest_circ_dia/chest_b 1.224 hand_len/head_h 0.834

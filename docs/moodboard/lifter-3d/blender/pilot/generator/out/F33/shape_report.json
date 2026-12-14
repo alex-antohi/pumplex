@@ -1,0 +1,335 @@
+{
+ "body": "F33",
+ "generator": "pilot/generator/gen_body.py",
+ "frame": "X right, Y back (face -Y), Z up, px",
+ "parts": {
+  "chest": {
+   "box": {
+    "x": [
+     -31,
+     31
+    ],
+    "y": [
+     -18,
+     17
+    ],
+    "z": [
+     -57,
+     -34
+    ]
+   },
+   "voxels": 31688,
+   "mass_share": 0.20644,
+   "ball_voxels": 6696,
+   "odd_edges": 0
+  },
+  "belly": {
+   "box": {
+    "x": [
+     -27,
+     27
+    ],
+    "y": [
+     -18,
+     17
+    ],
+    "z": [
+     -68,
+     -57
+    ]
+   },
+   "voxels": 17192,
+   "mass_share": 0.112,
+   "ball_voxels": 7240,
+   "odd_edges": 0
+  },
+  "pelvis": {
+   "box": {
+    "x": [
+     -34,
+     34
+    ],
+    "y": [
+     -18,
+     18
+    ],
+    "z": [
+     -86,
+     -68
+    ]
+   },
+   "voxels": 33166,
+   "mass_share": 0.21607,
+   "ball_voxels": 0,
+   "odd_edges": 0
+  },
+  "upper_arm_L": {
+   "box": {
+    "x": [
+     -38,
+     -25
+    ],
+    "y": [
+     -7,
+     7
+    ],
+    "z": [
+     -65,
+     -41
+    ]
+   },
+   "voxels": 2883,
+   "mass_share": 0.01878,
+   "ball_voxels": 519,
+   "odd_edges": 0
+  },
+  "upper_arm_R": {
+   "box": {
+    "x": [
+     25,
+     38
+    ],
+    "y": [
+     -7,
+     7
+    ],
+    "z": [
+     -65,
+     -41
+    ]
+   },
+   "voxels": 2883,
+   "mass_share": 0.01878,
+   "ball_voxels": 519,
+   "odd_edges": 0
+  },
+  "fore_L": {
+   "box": {
+    "x": [
+     -38,
+     -25
+    ],
+    "y": [
+     -5,
+     5
+    ],
+    "z": [
+     -83,
+     -65
+    ]
+   },
+   "voxels": 1008,
+   "mass_share": 0.00657,
+   "ball_voxels": 230,
+   "odd_edges": 0
+  },
+  "fore_R": {
+   "box": {
+    "x": [
+     25,
+     38
+    ],
+    "y": [
+     -5,
+     5
+    ],
+    "z": [
+     -83,
+     -65
+    ]
+   },
+   "voxels": 1008,
+   "mass_share": 0.00657,
+   "ball_voxels": 230,
+   "odd_edges": 0
+  },
+  "hand_L": {
+   "box": {
+    "x": [
+     -37,
+     -32
+    ],
+    "y": [
+     -6,
+     6
+    ],
+    "z": [
+     -92,
+     -83
+    ]
+   },
+   "voxels": 226,
+   "mass_share": 0.00147,
+   "ball_voxels": 0,
+   "odd_edges": 0
+  },
+  "hand_R": {
+   "box": {
+    "x": [
+     32,
+     37
+    ],
+    "y": [
+     -6,
+     6
+    ],
+    "z": [
+     -92,
+     -83
+    ]
+   },
+   "voxels": 226,
+   "mass_share": 0.00147,
+   "ball_voxels": 0,
+   "odd_edges": 0
+  },
+  "thigh_L": {
+   "box": {
+    "x": [
+     -34,
+     0
+    ],
+    "y": [
+     -13,
+     13
+    ],
+    "z": [
+     -105,
+     -86
+    ]
+   },
+   "voxels": 10188,
+   "mass_share": 0.06637,
+   "ball_voxels": 5812,
+   "odd_edges": 0
+  },
+  "thigh_R": {
+   "box": {
+    "x": [
+     0,
+     34
+    ],
+    "y": [
+     -13,
+     13
+    ],
+    "z": [
+     -105,
+     -86
+    ]
+   },
+   "voxels": 10188,
+   "mass_share": 0.06637,
+   "ball_voxels": 5812,
+   "odd_edges": 0
+  },
+  "shin_L": {
+   "box": {
+    "x": [
+     -30,
+     -3
+    ],
+    "y": [
+     -8,
+     10
+    ],
+    "z": [
+     -122,
+     -105
+    ]
+   },
+   "voxels": 5484,
+   "mass_share": 0.03573,
+   "ball_voxels": 1184,
+   "odd_edges": 0
+  },
+  "shin_R": {
+   "box": {
+    "x": [
+     3,
+     30
+    ],
+    "y": [
+     -8,
+     10
+    ],
+    "z": [
+     -122,
+     -105
+    ]
+   },
+   "voxels": 5484,
+   "mass_share": 0.03573,
+   "ball_voxels": 1184,
+   "odd_edges": 0
+  },
+  "shoe_L": {
+   "box": {
+    "x": [
+     -32,
+     0
+    ],
+    "y": [
+     -20,
+     9
+    ],
+    "z": [
+     -142,
+     -121
+    ]
+   },
+   "voxels": 12316,
+   "mass_share": 0.08024,
+   "ball_voxels": 128,
+   "odd_edges": 0
+  },
+  "shoe_R": {
+   "box": {
+    "x": [
+     0,
+     32
+    ],
+    "y": [
+     -20,
+     9
+    ],
+    "z": [
+     -142,
+     -121
+    ]
+   },
+   "voxels": 12316,
+   "mass_share": 0.08024,
+   "ball_voxels": 128,
+   "odd_edges": 0
+  }
+ },
+ "rest_abduction_deg": 9.0,
+ "leg_centre_x_L": -17,
+ "skeleton_knee_x": -17,
+ "skeleton_ankle_x": -16,
+ "balance": {
+  "com": [
+   0.0,
+   -0.68,
+   -79.52
+  ],
+  "upright_com_angle_deg": 0.89,
+  "rest_lean_deg": 2.11,
+  "com_angle_after_lean_deg": 3.0,
+  "trunk_stagger_px": 0.93,
+  "rear_point_y": 18.0,
+  "front_point_y": -20.0,
+  "heel_y": 9.0,
+  "toe_y": -20.0
+ },
+ "toe": [
+  -20.5
+ ],
+ "total_voxels": 153496,
+ "odd_edges_total": 0,
+ "sex": "F",
+ "fat": 3,
+ "muscle": 3,
+ "skeleton_total_voxels": 153496
+}

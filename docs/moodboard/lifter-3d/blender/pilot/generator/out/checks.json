@@ -1,0 +1,1805 @@
+{
+ "rows": [
+  {
+   "body": "M00",
+   "odd_edges": 0,
+   "voxels": 54336,
+   "ratios": {
+    "chest": [
+     0.789,
+     0.787,
+     true
+    ],
+    "waist": [
+     0.669,
+     0.681,
+     true
+    ],
+    "hips": [
+     0.648,
+     0.643,
+     true
+    ],
+    "waist/hip": [
+     0.869,
+     0.87,
+     true
+    ]
+   },
+   "stagger": 0.91,
+   "lean": 1.8,
+   "com_deg": 1.2,
+   "rear": 9.0,
+   "front": -20.0,
+   "abduction": 1.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.76
+  },
+  {
+   "body": "M01",
+   "odd_edges": 0,
+   "voxels": 64625,
+   "ratios": {
+    "chest": [
+     0.81,
+     0.787,
+     true
+    ],
+    "waist": [
+     0.693,
+     0.681,
+     true
+    ],
+    "hips": [
+     0.684,
+     0.643,
+     true
+    ],
+    "waist/hip": [
+     0.848,
+     0.87,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 1.89,
+   "com_deg": 1.11,
+   "rear": 10.0,
+   "front": -20.0,
+   "abduction": 2.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.76
+  },
+  {
+   "body": "M02",
+   "odd_edges": 0,
+   "voxels": 75713,
+   "ratios": {
+    "chest": [
+     0.828,
+     0.787,
+     true
+    ],
+    "waist": [
+     0.715,
+     0.681,
+     true
+    ],
+    "hips": [
+     0.713,
+     0.643,
+     true
+    ],
+    "waist/hip": [
+     0.83,
+     0.87,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 1.93,
+   "com_deg": 1.07,
+   "rear": 11.0,
+   "front": -20.0,
+   "abduction": 2.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.87
+  },
+  {
+   "body": "M03",
+   "odd_edges": 0,
+   "voxels": 89078,
+   "ratios": {
+    "chest": [
+     0.844,
+     0.787,
+     true
+    ],
+    "waist": [
+     0.734,
+     0.681,
+     true
+    ],
+    "hips": [
+     0.739,
+     0.643,
+     true
+    ],
+    "waist/hip": [
+     0.814,
+     0.87,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 2.04,
+   "com_deg": 0.96,
+   "rear": 12.0,
+   "front": -20.0,
+   "abduction": 2.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.26,
+   "seconds": 1.94
+  },
+  {
+   "body": "M04",
+   "odd_edges": 0,
+   "voxels": 103595,
+   "ratios": {
+    "chest": [
+     0.858,
+     0.787,
+     true
+    ],
+    "waist": [
+     0.752,
+     0.681,
+     true
+    ],
+    "hips": [
+     0.761,
+     0.643,
+     true
+    ],
+    "waist/hip": [
+     0.801,
+     0.87,
+     true
+    ]
+   },
+   "stagger": 0.89,
+   "lean": 2.09,
+   "com_deg": 0.91,
+   "rear": 13.0,
+   "front": -20.0,
+   "abduction": 2.5,
+   "skeleton_ok": true,
+   "min_section_px": 7.1,
+   "seconds": 2.07
+  },
+  {
+   "body": "M10",
+   "odd_edges": 0,
+   "voxels": 70546,
+   "ratios": {
+    "chest": [
+     0.803,
+     0.874,
+     true
+    ],
+    "waist": [
+     0.712,
+     0.72,
+     true
+    ],
+    "hips": [
+     0.67,
+     0.708,
+     true
+    ],
+    "waist/hip": [
+     0.905,
+     0.938,
+     true
+    ]
+   },
+   "stagger": 0.94,
+   "lean": 1.84,
+   "com_deg": 1.16,
+   "rear": 10.0,
+   "front": -20.0,
+   "abduction": 2.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.86
+  },
+  {
+   "body": "M11",
+   "odd_edges": 0,
+   "voxels": 80909,
+   "ratios": {
+    "chest": [
+     0.82,
+     0.874,
+     true
+    ],
+    "waist": [
+     0.73,
+     0.72,
+     true
+    ],
+    "hips": [
+     0.699,
+     0.708,
+     true
+    ],
+    "waist/hip": [
+     0.884,
+     0.938,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 1.9,
+   "com_deg": 1.1,
+   "rear": 11.0,
+   "front": -20.0,
+   "abduction": 3.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.93
+  },
+  {
+   "body": "M12",
+   "odd_edges": 0,
+   "voxels": 93227,
+   "ratios": {
+    "chest": [
+     0.836,
+     0.874,
+     true
+    ],
+    "waist": [
+     0.747,
+     0.72,
+     true
+    ],
+    "hips": [
+     0.725,
+     0.708,
+     true
+    ],
+    "waist/hip": [
+     0.866,
+     0.938,
+     true
+    ]
+   },
+   "stagger": 0.85,
+   "lean": 1.97,
+   "com_deg": 1.03,
+   "rear": 12.0,
+   "front": -20.0,
+   "abduction": 3.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.02
+  },
+  {
+   "body": "M13",
+   "odd_edges": 0,
+   "voxels": 108940,
+   "ratios": {
+    "chest": [
+     0.849,
+     0.874,
+     true
+    ],
+    "waist": [
+     0.762,
+     0.72,
+     true
+    ],
+    "hips": [
+     0.747,
+     0.708,
+     true
+    ],
+    "waist/hip": [
+     0.85,
+     0.938,
+     true
+    ]
+   },
+   "stagger": 0.91,
+   "lean": 2.05,
+   "com_deg": 0.95,
+   "rear": 14.0,
+   "front": -20.0,
+   "abduction": 3.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.46,
+   "seconds": 2.09
+  },
+  {
+   "body": "M14",
+   "odd_edges": 0,
+   "voxels": 124303,
+   "ratios": {
+    "chest": [
+     0.862,
+     0.874,
+     true
+    ],
+    "waist": [
+     0.775,
+     0.72,
+     true
+    ],
+    "hips": [
+     0.766,
+     0.708,
+     true
+    ],
+    "waist/hip": [
+     0.836,
+     0.938,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 2.13,
+   "com_deg": 0.87,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 3.0,
+   "skeleton_ok": true,
+   "min_section_px": 7.3,
+   "seconds": 2.26
+  },
+  {
+   "body": "M20",
+   "odd_edges": 0,
+   "voxels": 87463,
+   "ratios": {
+    "chest": [
+     0.814,
+     0.947,
+     false
+    ],
+    "waist": [
+     0.743,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.687,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.932,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.91,
+   "lean": 1.87,
+   "com_deg": 1.13,
+   "rear": 12.0,
+   "front": -20.0,
+   "abduction": 3.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.02
+  },
+  {
+   "body": "M21",
+   "odd_edges": 0,
+   "voxels": 100029,
+   "ratios": {
+    "chest": [
+     0.828,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.757,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.711,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.912,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 1.95,
+   "com_deg": 1.05,
+   "rear": 13.0,
+   "front": -20.0,
+   "abduction": 4.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.11
+  },
+  {
+   "body": "M22",
+   "odd_edges": 0,
+   "voxels": 114041,
+   "ratios": {
+    "chest": [
+     0.842,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.77,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.733,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.894,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 2.03,
+   "com_deg": 0.97,
+   "rear": 14.0,
+   "front": -20.0,
+   "abduction": 8.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.18
+  },
+  {
+   "body": "M23",
+   "odd_edges": 0,
+   "voxels": 129984,
+   "ratios": {
+    "chest": [
+     0.854,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.782,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.753,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.878,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 2.06,
+   "com_deg": 0.94,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 4.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.65,
+   "seconds": 2.27
+  },
+  {
+   "body": "M24",
+   "odd_edges": 0,
+   "voxels": 145621,
+   "ratios": {
+    "chest": [
+     0.864,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.793,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.77,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.864,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 2.19,
+   "com_deg": 0.81,
+   "rear": 16.0,
+   "front": -20.0,
+   "abduction": 3.0,
+   "skeleton_ok": true,
+   "min_section_px": 7.49,
+   "seconds": 2.41
+  },
+  {
+   "body": "M30",
+   "odd_edges": 0,
+   "voxels": 108965,
+   "ratios": {
+    "chest": [
+     0.822,
+     0.947,
+     false
+    ],
+    "waist": [
+     0.765,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.7,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.954,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 1.99,
+   "com_deg": 1.01,
+   "rear": 14.0,
+   "front": -20.0,
+   "abduction": 7.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.28
+  },
+  {
+   "body": "M31",
+   "odd_edges": 0,
+   "voxels": 122395,
+   "ratios": {
+    "chest": [
+     0.835,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.777,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.721,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.934,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 2.05,
+   "com_deg": 0.95,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 8.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.22
+  },
+  {
+   "body": "M32",
+   "odd_edges": 0,
+   "voxels": 136344,
+   "ratios": {
+    "chest": [
+     0.846,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.788,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.74,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.917,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 2.11,
+   "com_deg": 0.89,
+   "rear": 16.0,
+   "front": -20.0,
+   "abduction": 8.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.01,
+   "seconds": 2.27
+  },
+  {
+   "body": "M33",
+   "odd_edges": 0,
+   "voxels": 154105,
+   "ratios": {
+    "chest": [
+     0.857,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.798,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.757,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.901,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 2.14,
+   "com_deg": 0.86,
+   "rear": 17.0,
+   "front": -20.0,
+   "abduction": 8.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.85,
+   "seconds": 2.45
+  },
+  {
+   "body": "M34",
+   "odd_edges": 0,
+   "voxels": 172458,
+   "ratios": {
+    "chest": [
+     0.867,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.807,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.773,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.887,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 2.26,
+   "com_deg": 0.74,
+   "rear": 18.0,
+   "front": -20.0,
+   "abduction": 8.0,
+   "skeleton_ok": true,
+   "min_section_px": 7.69,
+   "seconds": 2.52
+  },
+  {
+   "body": "M40",
+   "odd_edges": 0,
+   "voxels": 128657,
+   "ratios": {
+    "chest": [
+     0.829,
+     0.947,
+     false
+    ],
+    "waist": [
+     0.783,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.71,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.971,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.91,
+   "lean": 2.05,
+   "com_deg": 0.95,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 10.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.24
+  },
+  {
+   "body": "M41",
+   "odd_edges": 0,
+   "voxels": 144361,
+   "ratios": {
+    "chest": [
+     0.84,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.792,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.729,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.953,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 2.08,
+   "com_deg": 0.92,
+   "rear": 16.0,
+   "front": -20.0,
+   "abduction": 10.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.37
+  },
+  {
+   "body": "M42",
+   "odd_edges": 0,
+   "voxels": 160288,
+   "ratios": {
+    "chest": [
+     0.85,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.802,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.746,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.936,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 2.12,
+   "com_deg": 0.88,
+   "rear": 17.0,
+   "front": -20.0,
+   "abduction": 11.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.2,
+   "seconds": 2.41
+  },
+  {
+   "body": "M43",
+   "odd_edges": 0,
+   "voxels": 178653,
+   "ratios": {
+    "chest": [
+     0.86,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.81,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.761,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.921,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.97,
+   "lean": 2.1,
+   "com_deg": 0.9,
+   "rear": 19.0,
+   "front": -20.0,
+   "abduction": 12.0,
+   "skeleton_ok": true,
+   "min_section_px": 7.04,
+   "seconds": 2.58
+  },
+  {
+   "body": "M44",
+   "odd_edges": 0,
+   "voxels": 198244,
+   "ratios": {
+    "chest": [
+     0.869,
+     0.947,
+     true
+    ],
+    "waist": [
+     0.818,
+     0.777,
+     true
+    ],
+    "hips": [
+     0.776,
+     0.758,
+     true
+    ],
+    "waist/hip": [
+     0.907,
+     0.999,
+     true
+    ]
+   },
+   "stagger": 0.94,
+   "lean": 2.21,
+   "com_deg": 0.79,
+   "rear": 20.0,
+   "front": -20.0,
+   "abduction": 7.0,
+   "skeleton_ok": true,
+   "min_section_px": 7.88,
+   "seconds": 2.72
+  },
+  {
+   "body": "F00",
+   "odd_edges": 0,
+   "voxels": 54297,
+   "ratios": {
+    "chest": [
+     0.848,
+     0.844,
+     true
+    ],
+    "waist": [
+     0.664,
+     0.677,
+     true
+    ],
+    "hips": [
+     0.621,
+     0.625,
+     true
+    ],
+    "waist/hip": [
+     0.802,
+     0.804,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 1.87,
+   "com_deg": 1.13,
+   "rear": 9.0,
+   "front": -20.0,
+   "abduction": 3.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.71
+  },
+  {
+   "body": "F01",
+   "odd_edges": 0,
+   "voxels": 64064,
+   "ratios": {
+    "chest": [
+     0.863,
+     0.844,
+     true
+    ],
+    "waist": [
+     0.694,
+     0.677,
+     true
+    ],
+    "hips": [
+     0.657,
+     0.625,
+     true
+    ],
+    "waist/hip": [
+     0.795,
+     0.804,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 1.84,
+   "com_deg": 1.16,
+   "rear": 10.0,
+   "front": -20.0,
+   "abduction": 3.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.73
+  },
+  {
+   "body": "F02",
+   "odd_edges": 0,
+   "voxels": 74589,
+   "ratios": {
+    "chest": [
+     0.876,
+     0.844,
+     true
+    ],
+    "waist": [
+     0.719,
+     0.677,
+     true
+    ],
+    "hips": [
+     0.688,
+     0.625,
+     true
+    ],
+    "waist/hip": [
+     0.789,
+     0.804,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 1.92,
+   "com_deg": 1.08,
+   "rear": 12.0,
+   "front": -20.0,
+   "abduction": 4.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.86
+  },
+  {
+   "body": "F03",
+   "odd_edges": 0,
+   "voxels": 86861,
+   "ratios": {
+    "chest": [
+     0.888,
+     0.844,
+     true
+    ],
+    "waist": [
+     0.741,
+     0.677,
+     true
+    ],
+    "hips": [
+     0.714,
+     0.625,
+     true
+    ],
+    "waist/hip": [
+     0.784,
+     0.804,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 1.96,
+   "com_deg": 1.04,
+   "rear": 13.0,
+   "front": -20.0,
+   "abduction": 3.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.93
+  },
+  {
+   "body": "F04",
+   "odd_edges": 0,
+   "voxels": 99166,
+   "ratios": {
+    "chest": [
+     0.898,
+     0.844,
+     true
+    ],
+    "waist": [
+     0.761,
+     0.677,
+     true
+    ],
+    "hips": [
+     0.737,
+     0.625,
+     true
+    ],
+    "waist/hip": [
+     0.779,
+     0.804,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 2.02,
+   "com_deg": 0.98,
+   "rear": 14.0,
+   "front": -20.0,
+   "abduction": 7.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.99
+  },
+  {
+   "body": "F10",
+   "odd_edges": 0,
+   "voxels": 70919,
+   "ratios": {
+    "chest": [
+     0.874,
+     0.932,
+     true
+    ],
+    "waist": [
+     0.77,
+     0.717,
+     true
+    ],
+    "hips": [
+     0.665,
+     0.665,
+     true
+    ],
+    "waist/hip": [
+     0.802,
+     0.859,
+     true
+    ]
+   },
+   "stagger": 0.99,
+   "lean": 1.9,
+   "com_deg": 1.1,
+   "rear": 11.0,
+   "front": -20.0,
+   "abduction": 4.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.83
+  },
+  {
+   "body": "F11",
+   "odd_edges": 0,
+   "voxels": 82054,
+   "ratios": {
+    "chest": [
+     0.885,
+     0.932,
+     true
+    ],
+    "waist": [
+     0.789,
+     0.717,
+     true
+    ],
+    "hips": [
+     0.694,
+     0.665,
+     true
+    ],
+    "waist/hip": [
+     0.795,
+     0.859,
+     true
+    ]
+   },
+   "stagger": 0.9,
+   "lean": 1.98,
+   "com_deg": 1.02,
+   "rear": 12.0,
+   "front": -20.0,
+   "abduction": 3.5,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.88
+  },
+  {
+   "body": "F12",
+   "odd_edges": 0,
+   "voxels": 93563,
+   "ratios": {
+    "chest": [
+     0.896,
+     0.932,
+     true
+    ],
+    "waist": [
+     0.806,
+     0.717,
+     true
+    ],
+    "hips": [
+     0.72,
+     0.665,
+     true
+    ],
+    "waist/hip": [
+     0.79,
+     0.859,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 1.98,
+   "com_deg": 1.02,
+   "rear": 14.0,
+   "front": -20.0,
+   "abduction": 10.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.97
+  },
+  {
+   "body": "F13",
+   "odd_edges": 0,
+   "voxels": 107449,
+   "ratios": {
+    "chest": [
+     0.905,
+     0.932,
+     true
+    ],
+    "waist": [
+     0.821,
+     0.717,
+     true
+    ],
+    "hips": [
+     0.742,
+     0.665,
+     true
+    ],
+    "waist/hip": [
+     0.785,
+     0.859,
+     true
+    ]
+   },
+   "stagger": 0.94,
+   "lean": 2.03,
+   "com_deg": 0.97,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 7.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.13
+  },
+  {
+   "body": "F14",
+   "odd_edges": 0,
+   "voxels": 119602,
+   "ratios": {
+    "chest": [
+     0.913,
+     0.932,
+     true
+    ],
+    "waist": [
+     0.835,
+     0.717,
+     true
+    ],
+    "hips": [
+     0.761,
+     0.665,
+     true
+    ],
+    "waist/hip": [
+     0.781,
+     0.859,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 2.14,
+   "com_deg": 0.86,
+   "rear": 16.0,
+   "front": -20.0,
+   "abduction": 3.5,
+   "skeleton_ok": true,
+   "min_section_px": 6.06,
+   "seconds": 2.1
+  },
+  {
+   "body": "F20",
+   "odd_edges": 0,
+   "voxels": 89593,
+   "ratios": {
+    "chest": [
+     0.893,
+     1.03,
+     false
+    ],
+    "waist": [
+     0.854,
+     0.771,
+     false
+    ],
+    "hips": [
+     0.701,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.802,
+     0.905,
+     false
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 1.97,
+   "com_deg": 1.03,
+   "rear": 13.0,
+   "front": -20.0,
+   "abduction": 10.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 1.96
+  },
+  {
+   "body": "F21",
+   "odd_edges": 0,
+   "voxels": 101745,
+   "ratios": {
+    "chest": [
+     0.902,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.867,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.725,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.796,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.94,
+   "lean": 2.04,
+   "com_deg": 0.96,
+   "rear": 14.0,
+   "front": -20.0,
+   "abduction": 10.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.03
+  },
+  {
+   "body": "F22",
+   "odd_edges": 0,
+   "voxels": 113121,
+   "ratios": {
+    "chest": [
+     0.911,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.878,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.746,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.791,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 2.11,
+   "com_deg": 0.89,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 9.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.09
+  },
+  {
+   "body": "F23",
+   "odd_edges": 0,
+   "voxels": 128459,
+   "ratios": {
+    "chest": [
+     0.918,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.888,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.765,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.786,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.91,
+   "lean": 2.08,
+   "com_deg": 0.92,
+   "rear": 17.0,
+   "front": -20.0,
+   "abduction": 12.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.33
+  },
+  {
+   "body": "F24",
+   "odd_edges": 0,
+   "voxels": 143506,
+   "ratios": {
+    "chest": [
+     0.925,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.897,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.782,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.783,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.94,
+   "lean": 2.24,
+   "com_deg": 0.76,
+   "rear": 18.0,
+   "front": -20.0,
+   "abduction": 8.0,
+   "skeleton_ok": true,
+   "min_section_px": 6.25,
+   "seconds": 2.32
+  },
+  {
+   "body": "F30",
+   "odd_edges": 0,
+   "voxels": 109553,
+   "ratios": {
+    "chest": [
+     0.908,
+     1.03,
+     false
+    ],
+    "waist": [
+     0.923,
+     0.771,
+     false
+    ],
+    "hips": [
+     0.73,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.801,
+     0.905,
+     false
+    ]
+   },
+   "stagger": 0.88,
+   "lean": 2.08,
+   "com_deg": 0.92,
+   "rear": 15.0,
+   "front": -20.0,
+   "abduction": 10.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.06
+  },
+  {
+   "body": "F31",
+   "odd_edges": 0,
+   "voxels": 124105,
+   "ratios": {
+    "chest": [
+     0.916,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.931,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.751,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.796,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.97,
+   "lean": 2.06,
+   "com_deg": 0.94,
+   "rear": 16.0,
+   "front": -20.0,
+   "abduction": 9.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.16
+  },
+  {
+   "body": "F32",
+   "odd_edges": 0,
+   "voxels": 138335,
+   "ratios": {
+    "chest": [
+     0.923,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.938,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.769,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.792,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 2.12,
+   "com_deg": 0.88,
+   "rear": 17.0,
+   "front": -20.0,
+   "abduction": 9.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.3
+  },
+  {
+   "body": "F33",
+   "odd_edges": 0,
+   "voxels": 153496,
+   "ratios": {
+    "chest": [
+     0.929,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.944,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.785,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.788,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 2.11,
+   "com_deg": 0.89,
+   "rear": 18.0,
+   "front": -20.0,
+   "abduction": 9.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.39
+  },
+  {
+   "body": "F34",
+   "odd_edges": 0,
+   "voxels": 169560,
+   "ratios": {
+    "chest": [
+     0.935,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.95,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.799,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.784,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.92,
+   "lean": 2.23,
+   "com_deg": 0.77,
+   "rear": 20.0,
+   "front": -20.0,
+   "abduction": 11.5,
+   "skeleton_ok": true,
+   "min_section_px": 6.44,
+   "seconds": 2.52
+  },
+  {
+   "body": "F40",
+   "odd_edges": 0,
+   "voxels": 131959,
+   "ratios": {
+    "chest": [
+     0.92,
+     1.03,
+     false
+    ],
+    "waist": [
+     0.981,
+     0.771,
+     false
+    ],
+    "hips": [
+     0.755,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.801,
+     0.905,
+     false
+    ]
+   },
+   "stagger": 0.95,
+   "lean": 2.06,
+   "com_deg": 0.94,
+   "rear": 17.0,
+   "front": -20.0,
+   "abduction": 10.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.25
+  },
+  {
+   "body": "F41",
+   "odd_edges": 0,
+   "voxels": 148205,
+   "ratios": {
+    "chest": [
+     0.927,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.985,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.772,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.797,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.93,
+   "lean": 2.1,
+   "com_deg": 0.9,
+   "rear": 18.0,
+   "front": -20.0,
+   "abduction": 9.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.36
+  },
+  {
+   "body": "F42",
+   "odd_edges": 0,
+   "voxels": 161557,
+   "ratios": {
+    "chest": [
+     0.932,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.989,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.788,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.792,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.97,
+   "lean": 2.24,
+   "com_deg": 0.76,
+   "rear": 19.0,
+   "front": -20.0,
+   "abduction": 9.0,
+   "skeleton_ok": true,
+   "min_section_px": 6,
+   "seconds": 2.45
+  },
+  {
+   "body": "F43",
+   "odd_edges": 0,
+   "voxels": 180042,
+   "ratios": {
+    "chest": [
+     0.938,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.993,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.802,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.788,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.99,
+   "lean": 2.11,
+   "com_deg": 0.89,
+   "rear": 20.0,
+   "front": -20.0,
+   "abduction": 8.5,
+   "skeleton_ok": true,
+   "min_section_px": 6.06,
+   "seconds": 2.58
+  },
+  {
+   "body": "F44",
+   "odd_edges": 0,
+   "voxels": 197080,
+   "ratios": {
+    "chest": [
+     0.943,
+     1.03,
+     true
+    ],
+    "waist": [
+     0.996,
+     0.771,
+     true
+    ],
+    "hips": [
+     0.815,
+     0.709,
+     true
+    ],
+    "waist/hip": [
+     0.785,
+     0.905,
+     true
+    ]
+   },
+   "stagger": 0.96,
+   "lean": 2.17,
+   "com_deg": 0.83,
+   "rear": 22.0,
+   "front": -21.0,
+   "abduction": 8.5,
+   "skeleton_ok": true,
+   "min_section_px": 6.62,
+   "seconds": 2.76
+  }
+ ],
+ "total_seconds": 108.3
+}

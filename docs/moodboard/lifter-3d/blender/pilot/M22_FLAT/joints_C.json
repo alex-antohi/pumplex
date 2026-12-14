@@ -1,0 +1,50 @@
+{
+ "variant": "C",
+ "about": "World [X, Y, Z] of the assembled lifter (incl. the +16 length lift); face looks to -Y, X right (L leg is -X), Z up. Hinge = rotation about X: thigh forward = negative, knee bend = positive on the shin. Toe = tip of the shoe at the ground (toe Y = front of the shoe, Z = about one px above the sole). R = mirrored L.",
+ "name": "GAP + hips 2 px wider per side",
+ "hip_to_hip_px": 27.9312,
+ "L": {
+  "hip": [
+   -13.9656,
+   0.0,
+   -85.5
+  ],
+  "knee": [
+   -14.8617,
+   0.0,
+   -104.5
+  ],
+  "ankle": [
+   -13.4393,
+   0.0,
+   -123.5
+  ],
+  "toe": [
+   -13.4393,
+   -20.5,
+   -141.0
+  ]
+ },
+ "R": {
+  "hip": [
+   13.9656,
+   0.0,
+   -85.5
+  ],
+  "knee": [
+   14.8617,
+   0.0,
+   -104.5
+  ],
+  "ankle": [
+   13.4393,
+   0.0,
+   -123.5
+  ],
+  "toe": [
+   13.4393,
+   -20.5,
+   -141.0
+  ]
+ }
+}

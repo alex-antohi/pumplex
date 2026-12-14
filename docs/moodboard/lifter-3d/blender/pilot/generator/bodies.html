@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bodies: TODAY and REALISTIC</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #1b1d24; --panel: #262a35; --ink: #e8e6df; --dim: #9aa0ae; --acc: #f2b84b; --ok: #6fcf7f; --bad: #ef6a6a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; padding: 16px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 14px; color: var(--dim); max-width: 880px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-bottom: 12px; }
+  .grp { display: flex; gap: 0; border: 1px solid #3a4052; border-radius: 8px; overflow: hidden; }
+  .grp button { background: var(--panel); color: var(--ink); border: 0; padding: 9px 16px; font: inherit; cursor: pointer; border-right: 1px solid #3a4052; }
+  .grp button:last-child { border-right: 0; }
+  .grp button.on { background: var(--acc); color: #1b1d24; font-weight: 600; }
+  .lbl { color: var(--dim); font-size: 13px; margin-right: -10px; }
+  .row { background: var(--panel); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; display: grid; grid-template-columns: minmax(0, 700px) 240px; gap: 8px 16px; align-items: start; }
+  .row h2 { grid-column: 1 / -1; margin: 0; font-size: 16px; letter-spacing: .04em; }
+  .pair { display: flex; gap: 6px; background: #20232d; border-radius: 10px; padding: 8px; }
+  .fig { flex: 1 1 0; min-width: 0; text-align: center; }
+  .fig .box { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+  .fig img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  .fig .none { position: absolute; inset: 6% 10%; border: 1px dashed #4a5166; border-radius: 8px; display: none; align-items: center; justify-content: center; color: var(--dim); }
+  .fig.miss img { display: none; } .fig.miss .none { display: flex; }
+  .fig .floor { position: absolute; left: 0; right: 0; top: 93.7%; height: 0; border-top: 1px dashed #4a5166; pointer-events: none; }
+  .fig .plumb { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid #ef6a6a; pointer-events: none; display: none; }
+  body.plumb.side .fig .plumb { display: block; }
+  .fig .cap { margin-top: 4px; font-weight: 600; letter-spacing: .04em; font-size: 13px; }
+  .mark { display: flex; gap: 8px; margin-bottom: 8px; }
+  .mark button { border: 2px solid #3a4052; background: transparent; color: var(--ink); padding: 8px 18px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+  .mark button.pass.on { background: var(--ok); border-color: var(--ok); color: #10331a; }
+  .mark button.fail.on { background: var(--bad); border-color: var(--bad); color: #3a0e0e; }
+  textarea { width: 100%; min-height: 110px; background: #1b1d24; color: var(--ink); border: 1px solid #3a4052; border-radius: 8px; padding: 8px; font: inherit; resize: vertical; }
+  .hint { color: var(--dim); font-size: 13px; margin: 0 0 14px; }
+</style></head>
+<body>
+<h1>Bodies: TODAY and REALISTIC</h1>
+<p class="sub">TODAY = round 4c. REALISTIC = the new generator. Same scale, feet on the same baseline (the dashed line). Mark each body PASS or FAIL and write what you see.</p>
+<div class="bar" id="bar"></div>
+<div class="hint">Marks and notes are saved in this browser.</div>
+<div id="rows"></div>
+<script>
+const BODIES = ['M04', 'M00', 'M40', 'M44', 'F00', 'F04', 'F40', 'F44'];
+const $ = (id) => document.getElementById(id);
+let view = 'FRONT', plumb = true, sel = {}, man = { bodies: BODIES, variants: {} };
+// plumb line x position, as % of the image width (mid-foot in the side render; adjust here)
+const PLUMB_X = 53;
+function today(b) { const d = b === 'M04' ? 'M04' : b + '_FLAT'; return '../frames/' + d + '/stand_' + (view === 'FRONT' ? '000' : '090') + '.png'; }
+function real(b) {
+  let p = 'frames/' + b + '/';
+  for (const k of Object.keys(man.variants || {})) if (sel[k] && sel[k] !== 'BASE') p += sel[k] + '/';
+  return p + (view === 'FRONT' ? 'front' : 'side') + '.png';
+}
+function fig(cap, id) { return '<div class="fig miss" id="' + id + '"><div class="box"><img alt=""><div class="none">not built yet</div><div class="floor"></div><div class="plumb" style="left:' + PLUMB_X + '%"></div></div><div class="cap">' + cap + '</div></div>'; }
+function setImg(id, url) {
+  const f = $(id), im = f.querySelector('img'); f.classList.add('miss');
+  im.onload = () => f.classList.remove('miss'); im.onerror = () => f.classList.add('miss');
+  im.src = url;
+}
+function draw() {
+  document.body.classList.toggle('side', view === 'SIDE'); document.body.classList.toggle('plumb', plumb);
+  for (const b of man.bodies) { setImg('t_' + b, today(b)); setImg('r_' + b, real(b)); }
+}
+function bar() {
+  const sw = (id, items, cur, label) => (label ? '<span class="lbl">' + label + '</span>' : '') + '<div class="grp" id="' + id + '">' + items.map((k) => '<button data-k="' + k + '" class="' + (k === cur ? 'on' : '') + '">' + k + '</button>').join('') + '</div>';
+  let h = sw('sv', ['FRONT', 'SIDE'], view, 'VIEW') + sw('sp', ['PLUMB ON', 'PLUMB OFF'], plumb ? 'PLUMB ON' : 'PLUMB OFF');
+  for (const [k, vals] of Object.entries(man.variants || {})) h += sw('x_' + k, ['BASE'].concat(vals), sel[k], k.toUpperCase());
+  $('bar').innerHTML = h;
+  $('sv').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; view = k; bar(); draw(); };
+  $('sp').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; plumb = k === 'PLUMB ON'; bar(); draw(); };
+  for (const [k, vals] of Object.entries(man.variants || {})) $('x_' + k).onclick = (e) => { const v = e.target.dataset.k; if (!v) return; sel[k] = v; bar(); draw(); };
+}
+function rows() {
+  $('rows').innerHTML = man.bodies.map((b) => '<div class="row"><h2>' + b + '</h2><div class="pair">' + fig('TODAY', 't_' + b) + fig('REALISTIC', 'r_' + b) + '</div>' +
+    '<div><div class="mark"><button class="pass" data-b="' + b + '">PASS</button><button class="fail" data-b="' + b + '">FAIL</button></div><textarea data-b="' + b + '" placeholder="What do you see?"></textarea></div></div>').join('');
+  for (const b of man.bodies) {
+    const r = JSON.parse(localStorage.getItem('bodies:' + b) || '{}'), row = $('t_' + b).closest('.row');
+    const upd = () => { row.querySelector('.pass').classList.toggle('on', r.mark === 'PASS'); row.querySelector('.fail').classList.toggle('on', r.mark === 'FAIL'); };
+    const put = () => localStorage.setItem('bodies:' + b, JSON.stringify(r));
+    row.querySelector('textarea').value = r.note || '';
+    row.querySelector('textarea').oninput = (e) => { r.note = e.target.value; put(); };
+    row.querySelector('.pass').onclick = () => { r.mark = r.mark === 'PASS' ? '' : 'PASS'; put(); upd(); };
+    row.querySelector('.fail').onclick = () => { r.mark = r.mark === 'FAIL' ? '' : 'FAIL'; put(); upd(); };
+    upd();
+  }
+}
+fetch('out/manifest.json?t=' + Date.now()).then((r) => r.ok ? r.json() : null).catch(() => null).then((m) => {
+  if (m && Array.isArray(m.bodies) && m.bodies.length) man = { bodies: m.bodies, variants: m.variants || {} };
+  for (const [k, v] of Object.entries(man.variants)) sel[k] = 'BASE';
+  bar(); rows(); draw();
+});
+</script>
+</body></html>

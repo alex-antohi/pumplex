@@ -1,0 +1,62 @@
+
+== F n 1986
+BMI 0-99 n 1986 | stature 1628 weightkg 678 bideltoidbreadth 450 chestbreadth 269 chestdepth 247 waistbreadth 300 waistdepth 213 hipbreadth 354 buttockdepth 233 thighcircumference 616 lowerthighcircumference 401 calfcircumference 373 anklecircumference 216 footlength 246 bicepscircumferenceflexed 306 crotchheight 782 | chest d/b 0.919 waist d/b 0.710 buttock d / hip b 0.658 hip / bideltoid 0.786 waist / hip b 0.848 trunk depth / foot 1.005
+BMI 0-21 n 164 | stature 1618 weightkg 519 bideltoidbreadth 411 chestbreadth 250 chestdepth 211 waistbreadth 256 waistdepth 173 hipbreadth 318 buttockdepth 199 thighcircumference 527 lowerthighcircumference 351 calfcircumference 333 anklecircumference 199 footlength 241 bicepscircumferenceflexed 261 crotchheight 784 | chest d/b 0.844 waist d/b 0.677 buttock d / hip b 0.625 hip / bideltoid 0.774 waist / hip b 0.804 trunk depth / foot 0.875
+BMI 21-25 n 785 | stature 1628 weightkg 616 bideltoidbreadth 435 chestbreadth 261 chestdepth 233 waistbreadth 282 waistdepth 195 hipbreadth 341 buttockdepth 219 thighcircumference 586 lowerthighcircumference 384 calfcircumference 361 anklecircumference 212 footlength 245 bicepscircumferenceflexed 289 crotchheight 783 | chest d/b 0.892 waist d/b 0.690 buttock d / hip b 0.642 hip / bideltoid 0.784 waist / hip b 0.828 trunk depth / foot 0.951
+BMI 25-29 n 734 | stature 1631 weightkg 714 bideltoidbreadth 460 chestbreadth 275 chestdepth 256 waistbreadth 312 waistdepth 223 hipbreadth 363 buttockdepth 241 thighcircumference 638 lowerthighcircumference 411 calfcircumference 381 anklecircumference 218 footlength 248 bicepscircumferenceflexed 315 crotchheight 783 | chest d/b 0.932 waist d/b 0.717 buttock d / hip b 0.665 hip / bideltoid 0.788 waist / hip b 0.859 trunk depth / foot 1.035
+BMI 29-33 n 241 | stature 1628 weightkg 806 bideltoidbreadth 482 chestbreadth 285 chestdepth 278 waistbreadth 334 waistdepth 250 hipbreadth 379 buttockdepth 262 thighcircumference 680 lowerthighcircumference 438 calfcircumference 403 anklecircumference 226 footlength 249 bicepscircumferenceflexed 344 crotchheight 777 | chest d/b 0.975 waist d/b 0.749 buttock d / hip b 0.691 hip / bideltoid 0.787 waist / hip b 0.880 trunk depth / foot 1.115
+BMI 33-99 n 62 | stature 1638 weightkg 933 bideltoidbreadth 507 chestbreadth 296 chestdepth 305 waistbreadth 367 waistdepth 283 hipbreadth 406 buttockdepth 288 thighcircumference 735 lowerthighcircumference 475 calfcircumference 427 anklecircumference 233 footlength 253 bicepscircumferenceflexed 374 crotchheight 781 | chest d/b 1.030 waist d/b 0.771 buttock d / hip b 0.709 hip / bideltoid 0.801 waist / hip b 0.905 trunk depth / foot 1.207
+FIT F bideltoidbreadth / stature = 0.17612 + 0.003945 x BMI
+FIT F chestbreadth / stature = 0.11470 + 0.001992 x BMI
+FIT F chestdepth / stature = 0.05484 + 0.003811 x BMI
+FIT F waistbreadth / stature = 0.06842 + 0.004542 x BMI
+FIT F waistdepth / stature = 0.01445 + 0.004567 x BMI
+FIT F hipbreadth / stature = 0.13020 + 0.003419 x BMI
+FIT F buttockdepth / stature = 0.05093 + 0.003616 x BMI
+FIT F thighcircumference / stature = 0.16553 + 0.008354 x BMI
+FIT F lowerthighcircumference / stature = 0.12514 + 0.004747 x BMI
+FIT F calfcircumference / stature = 0.13756 + 0.003599 x BMI
+FIT F anklecircumference / stature = 0.10058 + 0.001254 x BMI
+FIT F footlength / stature = 0.14155 + 0.000381 x BMI
+FIT F bicepscircumferenceflexed / stature = 0.07065 + 0.004593 x BMI
+FIT F crotchheight / stature = 0.49226 + -0.000472 x BMI
+
+== M n 4082
+BMI 0-99 n 4082 | stature 1756 weightkg 855 bideltoidbreadth 510 chestbreadth 289 chestdepth 254 waistbreadth 326 waistdepth 238 hipbreadth 346 buttockdepth 246 thighcircumference 625 lowerthighcircumference 409 calfcircumference 392 anklecircumference 229 footlength 271 bicepscircumferenceflexed 358 crotchheight 846 | chest d/b 0.877 waist d/b 0.728 buttock d / hip b 0.711 hip / bideltoid 0.677 waist / hip b 0.944 trunk depth / foot 0.936
+BMI 0-21 n 146 | stature 1762 weightkg 619 bideltoidbreadth 455 chestbreadth 266 chestdepth 210 waistbreadth 271 waistdepth 185 hipbreadth 312 buttockdepth 200 thighcircumference 513 lowerthighcircumference 353 calfcircumference 342 anklecircumference 210 footlength 267 bicepscircumferenceflexed 294 crotchheight 860 | chest d/b 0.787 waist d/b 0.681 buttock d / hip b 0.643 hip / bideltoid 0.685 waist / hip b 0.870 trunk depth / foot 0.784
+BMI 21-25 n 924 | stature 1758 weightkg 722 bideltoidbreadth 482 chestbreadth 277 chestdepth 228 waistbreadth 293 waistdepth 205 hipbreadth 326 buttockdepth 220 thighcircumference 568 lowerthighcircumference 380 calfcircumference 367 anklecircumference 220 footlength 269 bicepscircumferenceflexed 327 crotchheight 853 | chest d/b 0.823 waist d/b 0.700 buttock d / hip b 0.674 hip / bideltoid 0.676 waist / hip b 0.900 trunk depth / foot 0.847
+BMI 25-29 n 1577 | stature 1753 weightkg 832 bideltoidbreadth 506 chestbreadth 287 chestdepth 251 waistbreadth 321 waistdepth 231 hipbreadth 342 buttockdepth 242 thighcircumference 620 lowerthighcircumference 406 calfcircumference 389 anklecircumference 228 footlength 270 bicepscircumferenceflexed 356 crotchheight 845 | chest d/b 0.874 waist d/b 0.720 buttock d / hip b 0.708 hip / bideltoid 0.677 waist / hip b 0.938 trunk depth / foot 0.929
+BMI 29-33 n 1030 | stature 1757 weightkg 950 bideltoidbreadth 531 chestbreadth 299 chestdepth 272 waistbreadth 351 waistdepth 261 hipbreadth 360 buttockdepth 264 thighcircumference 664 lowerthighcircumference 430 calfcircumference 411 anklecircumference 236 footlength 272 bicepscircumferenceflexed 379 crotchheight 841 | chest d/b 0.909 waist d/b 0.745 buttock d / hip b 0.734 hip / bideltoid 0.678 waist / hip b 0.975 trunk depth / foot 0.998
+BMI 33-99 n 405 | stature 1761 weightkg 1097 bideltoidbreadth 562 chestbreadth 310 chestdepth 293 waistbreadth 380 waistdepth 295 hipbreadth 380 buttockdepth 288 thighcircumference 718 lowerthighcircumference 458 calfcircumference 436 anklecircumference 247 footlength 277 bicepscircumferenceflexed 409 crotchheight 841 | chest d/b 0.947 waist d/b 0.777 buttock d / hip b 0.758 hip / bideltoid 0.677 waist / hip b 0.999 trunk depth / foot 1.068
+FIT M bideltoidbreadth / stature = 0.18523 + 0.003815 x BMI
+FIT M chestbreadth / stature = 0.12062 + 0.001600 x BMI
+FIT M chestdepth / stature = 0.05724 + 0.003157 x BMI
+FIT M waistbreadth / stature = 0.07032 + 0.004177 x BMI
+FIT M waistdepth / stature = 0.01828 + 0.004233 x BMI
+FIT M hipbreadth / stature = 0.12551 + 0.002581 x BMI
+FIT M buttockdepth / stature = 0.04908 + 0.003287 x BMI
+FIT M thighcircumference / stature = 0.15442 + 0.007287 x BMI
+FIT M lowerthighcircumference / stature = 0.12972 + 0.003737 x BMI
+FIT M calfcircumference / stature = 0.13108 + 0.003339 x BMI
+FIT M anklecircumference / stature = 0.09493 + 0.001291 x BMI
+FIT M footlength / stature = 0.14583 + 0.000311 x BMI
+FIT M bicepscircumferenceflexed / stature = 0.09383 + 0.003982 x BMI
+FIT M crotchheight / stature = 0.50051 + -0.000686 x BMI
+
+== female / male
+stature 0.927
+weightkg 0.792
+bideltoidbreadth 0.882
+chestbreadth 0.931
+chestdepth 0.975
+waistbreadth 0.919
+waistdepth 0.896
+hipbreadth 1.023
+buttockdepth 0.947
+thighcircumference 0.986
+lowerthighcircumference 0.979
+calfcircumference 0.952
+anklecircumference 0.941
+footlength 0.908
+bicepscircumferenceflexed 0.853
+crotchheight 0.925
