@@ -236,3 +236,9 @@ Probable cause: the move happens in the sheet, then `_keepCards` makes DAY 1 aft
 - The old plan was removed. The plan now has DAY 1 only (Deadlift, Crunch, Pendlay row).
 - No open workout. Phone left in English at font 1.0.
 - A `screenrecord` process from round 3 may still run on the phone. A phone restart removes it.
+
+### Round 5 bug 1: fixed
+
+The owner said "fix it first". The follow key in `lib/views/workout.dart` now has the day. A new test is in `test/flows/phone_r2_test.dart`: red before the fix, green after it.
+`flutter test test/flows test/app_test.dart`: 282 passed. `flutter analyze lib test`: no issues.
+On the OPPO, the same steps (MOVE LATER twice on LAST TIME) keep the open row in view: `r5-fixed-open-row-after-move.png`. Result of round 5 with the fix: clean.
