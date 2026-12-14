@@ -34,5 +34,5 @@
 - A done set picked on its row: each step is in memory, and the workout is saved when the finger lifts.
 - The open row takes no drag (D456 ends). The day swipe over it comes with H3 and is not tested yet.
 - Removed: `weight_dials.dart`, `reps_slider.dart`, `game/notch.dart`, `dialsActive`, their tests and the `log.dial*` texts. New texts: `log.repsUp`, `log.repsDown` (screen reader).
-- Merged with H2: the set number and the trash are at the left of the inputs. The row is at least 88 dp high, also with the reps alone.
-- D464, D465. Not checked on a phone: widget tests and test screenshots only.
+- Merged with H2: the set number and the trash are at the left of the inputs. A bodyweight move shows the weight greyed and off, so every row has one height (D466).
+- D464, D465, D466. Not checked on a phone: widget tests and test screenshots only.

@@ -51,7 +51,8 @@ class NumberValue extends StatelessWidget {
   final Key numberKey, lastKey;
   final String value, unit, last;
   final bool typed;
-  final VoidCallback onTap;
+  /// Null: the number is off.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +60,7 @@ class NumberValue extends StatelessWidget {
     final ink = typed ? p.ink : p.inkSoft;
     return Semantics(
       button: true,
+      enabled: onTap != null,
       child: Pressable(
         shift: 2,
         haptic: false,
@@ -114,8 +116,9 @@ class StepButton extends StatefulWidget {
   final String? semantics;
   final double size;
 
-  /// One step; false: refused (at an end), no click.
-  final bool Function() onStep;
+  /// One step; false: refused (at an end), no click. Null: the button is
+  /// off.
+  final bool Function()? onStep;
   final VoidCallback? onEnd;
 
   @override
@@ -138,7 +141,7 @@ class _StepButtonState extends State<StepButton> {
   bool _down = false;
 
   void _step() {
-    if (!widget.onStep()) return;
+    if (!(widget.onStep?.call() ?? false)) return;
     _save = widget.onEnd ?? _save;
     HapticFeedback.selectionClick();
   }
@@ -179,19 +182,23 @@ class _StepButtonState extends State<StepButton> {
       _stop();
     }
 
+    final on = widget.onStep != null;
     return Semantics(
       button: true,
+      enabled: on,
       label: widget.semantics ?? widget.label,
       excludeSemantics: true,
-      onTap: once,
+      onTap: on ? once : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _press(),
-        onTapUp: (_) {
-          if (!_repeated) _step();
-          _stop();
-        },
-        onTapCancel: _stop,
+        onTapDown: on ? (_) => _press() : null,
+        onTapUp: on
+            ? (_) {
+                if (!_repeated) _step();
+                _stop();
+              }
+            : null,
+        onTapCancel: on ? _stop : null,
         child: Container(
           height: inputHeight,
           alignment: Alignment.center,

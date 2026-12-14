@@ -19,6 +19,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/number_inputs.dart';
+import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
@@ -350,15 +351,41 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a bodyweight move has the reps only', (t) async {
+  testWidgets('a bodyweight move shows the weight greyed: no tap, no hold, no keypad; the reps work (D466)', (t) async {
+    final h = t.ensureSemantics();
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     final store = await _open(t, first: id);
-    for (final k in ['log-kg-value', 'kg-up', 'kg-down-big']) {
-      expect(_k(k), findsNothing, reason: k);
+    final clicks = _clicks(t);
+    expect(_text(t, 'log-kg-number'), '—');
+    expect(_text(t, 'log-kg-last'), 'LAST —');
+    double dim(String key) => t.widget<Opacity>(find.ancestor(of: _k(key), matching: find.byType(Opacity)).first).opacity;
+    for (final key in ['log-kg-value', 'kg-down-big', 'kg-down', 'kg-up', 'kg-up-big']) {
+      expect(_k(key), findsOneWidget, reason: key);
+      expect(dim(key), lessThan(0.5), reason: key);
+      await t.tap(_k(key));
+      await _settle(t);
+      expect(_k('arcade-keypad'), findsNothing, reason: key);
     }
+    final g = await t.startGesture(t.getCenter(_k('kg-up')));
+    for (var i = 0; i < 100; i++) {
+      await t.pump(const Duration(milliseconds: 10));
+    }
+    await g.up();
+    await _settle(t);
+    expect(store.nextSetLog(id), const SetLog(kg: 0));
+    expect(clicks, isEmpty);
+    expect(t.getSemantics(_k('kg-up')).flagsCollection.isEnabled, isFalse);
+    // The same height as a weighted row: the list does not jump.
+    expect(t.getSize(_k('log-strip')).height, openRowHeight);
     await _tap(t, 'reps-up');
     expect(store.nextSetLog(id).repsTyped, isTrue);
+    await _tap(t, 'dialogue-done');
+    await t.pump(const Duration(seconds: 5));
+    await _settle(t);
+    expect(store.setLogs(id).single.kg, 0);
+    expect(inSection(id, 'set-row-kg-0'), findsNothing, reason: 'a logged bodyweight set shows no weight');
     expect(t.takeException(), isNull);
+    h.dispose();
   });
 
   for (final (lang, scale, height) in [('en', 1.0, 780.0), ('en', 1.0, 791.0), ('ro', 1.6, 780.0), ('ro', 1.6, 791.0)]) {
