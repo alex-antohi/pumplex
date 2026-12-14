@@ -197,3 +197,42 @@ No new bug.
 - The open workout was discarded. No open workout now.
 - Phone left in English at font 1.0.
 - A `screenrecord` process from round 3 still runs on the phone (PID 14154). adb cannot stop it. A phone restart removes it.
+
+## Round 5
+
+Build: `home-list` at 00ee77f, arm64 release, `install -r` on the OPPO. 14 Dec 2026.
+Fonts: 1.0 and 1.6. Languages: English and Romanian.
+
+**Result: not fully clean. One small bug. No data loss.**
+
+| # | Step | Expected (D) | Seen | Screenshot |
+|---|------|--------------|------|------------|
+| 1 | No plan. LAST TIME, open row is the first exercise. Pencil, MOVE LATER twice, DONE. | The open row stays in view (D444). | DAY 1 is made, but the list is at the top. The open row is almost all under the LOG SET bar. Also seen with MOVE EARLIER of a 2-row exercise above the open row (the reps inputs are hidden). A scroll by hand shows the row. | `r5-open-row-cut-after-move-on-last-time.png`, `r5-open-row-cut-after-move-earlier.png` |
+
+Probable cause: the move happens in the sheet, then `_keepCards` makes DAY 1 after the sheet closes. A new day runs `_scroll.jumpTo(0)` (`lib/views/workout.dart`, near line 586). The `seen` key has no day, so `_follow` does not run again. A normal plan day is correct.
+
+### Notes for the owner, not bugs
+
+1. The bubble says "1 kilos" for 1 kg.
+2. A new variation (Pendlay row) can show "LAST 22" from the other variation while the weight input is empty. After a save it showed "LAST —".
+
+### Passed
+
+- D470: with no plan, SWAP, MOVE, REMOVE and a variation chip on LAST TIME make DAY 1. It stays after a swipe away and back.
+- "1 REP" (EN) and "1 REPETARE" (RO) on the number, the bubble and a thin row.
+- After MOVE, the open row stays on its exercise.
+- D471: with no history, reps start at 8 and LOG SET is on. With history, they start at the last value.
+- D472: 22 kg: +10 gives 32; −2.5 then −10 gives 9.5. At 999, +2.5 and +10 do nothing. At 1 kg, −2.5 and −10 do nothing.
+- Full workout to SAVE in EN at 1.0 (4 sets, +90 XP, DAY 2 is next).
+- Full workout to SAVE in RO at 1.6 (3 sets, +80 XP). Nothing clipped on the Home, the list end or the finish dialog.
+
+### Not tested
+
+- Animation (screen recording is blocked on this phone).
+
+### Test data changes
+
+- 2 workouts saved (4 sets and 3 sets). The level is now 7.
+- The old plan was removed. The plan now has DAY 1 only (Deadlift, Crunch, Pendlay row).
+- No open workout. Phone left in English at font 1.0.
+- A `screenrecord` process from round 3 may still run on the phone. A phone restart removes it.
