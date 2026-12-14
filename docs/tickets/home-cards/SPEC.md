@@ -1,9 +1,10 @@
 # Home cards: spec
 
-**Status:** draft for the owner's OK, then the Fable advisor review, then tickets.
+**Status:** reviewed by the Fable advisor; owner answered its nine questions.
 **Branch:** `home-cards` (from main da5cc82).
 **Prototype:** `docs/moodboard/simplify/home-cards.html` (owner: "it feels right", 14 Dec 2026).
-**Decisions:** D473–D484 in `docs/decisions.md` (owner grilling Q1–Q19, 14 Dec 2026).
+**Decisions:** D473–D486 in `docs/decisions.md` (owner grilling Q1–Q19 and the nine Fable review answers, 14 Dec 2026).
+**Status update:** owner OK on the review answers, 14 Dec 2026. Ready for to-tickets.
 
 ## Problem Statement
 
@@ -92,13 +93,13 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
     I know where to drop it to delete it.
 28. As a lifter, I want a drop on the trash to delete an exercise with no logged sets with no question,
     so that cleanup is fast.
-29. As a lifter, I want one question first when the exercise has logged sets ("ITS 3 SETS GO TOO."),
+29. As a lifter, I want one question first when the exercise has logged sets ("REMOVE BENCH PRESS? ITS 3 SETS GO TOO."),
     so that I do not lose sets and XP by mistake.
 30. As a lifter, I want the exercise's logged sets and their XP to go with it, so that a delete means
     the exercise is gone.
 31. As a lifter, I want a delete of the only exercise of a day to delete the day too, so that no empty
     day stays.
-32. As a lifter, I want the question to say the day goes too ("THIS DELETES DAY 2 TOO."), so that I
+32. As a lifter, I want the question to say the day goes too ("DAY 2 GOES TOO."), so that I
     am not surprised.
 33. As a lifter, I want one combined question when both apply ("ITS 3 SETS AND DAY 2 GO TOO."), so
     that I answer only once.
@@ -187,11 +188,11 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   | Logged sets | Only exercise | Question |
   |---|---|---|
   | no | no | none |
-  | yes | no | DELETE <NAME>? ITS N SETS GO TOO. |
-  | no | yes | DELETE <NAME>? THIS DELETES <DAY> TOO. |
-  | yes | yes | DELETE <NAME>? ITS N SETS AND <DAY> GO TOO. |
+  | yes | no | REMOVE <NAME>? ITS N SETS GO TOO. |
+  | no | yes | REMOVE <NAME>? <DAY> GOES TOO. |
+  | yes | yes | REMOVE <NAME>? ITS N SETS AND <DAY> GO TOO. |
 
-  Buttons DELETE and KEEP (wording: see Further Notes). With no logged set left, the workout is a
+  Buttons REMOVE and KEEP (D414). With no logged set left, the workout is a
   draft again (D457) and the swipe unlocks. Replaces D387's "the sets stay in the workout" and D136's
   "every delete control asks" for this control.
 - **D480 Lift a day.** A long press on the day name lifts the whole day page: about 85% scale, tilt
@@ -212,11 +213,36 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   Closing CHALK with no pick makes nothing; the view stays on + NEW WORKOUT. The same holds for the
   first plan day with no plan. With D479, a plan day always has at least one exercise. Replaces D426
   and the empty-day part of D470.
+- **D485 Page order and today.** The day pages follow the plan order (DAY 1, DAY 2 ...), then
+  + NEW WORKOUT. The Home opens on today's page. Today stays the plan day after the last trained one
+  (D124), so a day move or delete can change it; a test covers it. Unnamed days take their name from
+  their place, so a moved DAY 2 can become DAY 1. Replaces the "pages start at today" part of D448.
+- **D486 Edge cases.**
+  - Empty plan days from older saves, backups or MELT (D392) still show; the day trash removes them.
+  - A NOT IN THE PLAN card (D423, from SWAP or a variation change after logged sets) cannot be lifted
+    to reorder; the trash removes it with its sets, always with a question. It does not count as
+    "the only exercise" of the day.
+  - On the LAST TIME page (no plan), the trash is off for its only card.
+  - The day squares are under 44 dp (accepted against D100: the swipe is the main way).
+  - Only the finger point decides a drop on the trash, not the card's edges.
+  - The lift and the slide respect the reduced-motion setting (D207): no tilt animation, instant moves.
 - **D484 Screen readers.** Each card's title and the day name carry hidden semantic actions:
   Move up / Move down (Move earlier / Move later for days) and Delete. They use the same store changes
   and the same questions as the drag.
-- **Store.** No new data. Reorder and delete reuse the existing store changes for moving and removing
-  exercises and days. The exercise delete changes from "sets stay" to "sets go with XP recount".
+- **Store.** No new saved data. New reads and changes: the cards of any day page without opening it
+  (for the peek and the 60% day row); move an exercise or a day to an index; remove an exercise with
+  its sets (XP recount); make a new plan day with its first exercise in one step (CHALK and FORGE).
+- **Open a day only when the swipe settles.** Opening a day clears the draft, so a half swipe must not
+  open the next day. Neighbour pages draw from the read above and take no taps.
+- **One lift engine for cards and days.** A long-press recognizer (400 ms), a snapshot in an overlay,
+  index maths and a ticker for edge scroll, in its own file. Not the stock reorderable list: it keeps
+  the full slot height and cannot drop outside the list. No new package (D26).
+- **Pager.** A page view with bounce physics, one scroll position per page, no scroll when locked.
+- **Gestures.** While anything is lifted, every other tap and swipe is blocked. A sideways slip on a
+  held ± button (D463) does not drag the page. After a drop, the list does not jump back to the open
+  row unless it is hidden (D444).
+- **Scene crop check.** The Buddy bubble, the scene marks (D461), the counter and the set badge stay
+  inside the cut window.
 - **Reuse.** The delete question uses the shared confirm dialog. The trash uses `PxIcon('trash')`. The
   sheets stay `showExerciseEdit` and the DAY sheet. CHALK stays `showChalkSheet`.
 
@@ -227,7 +253,7 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   squares, day lift, day swipe, + NEW WORKOUT.
 - Test behaviour, not widgets: "after a long press and a drag down past one card, the order is B, A, C
   on the Home and in the plan day after a restart"; "after a drop on the trash with 3 logged sets, the
-  question names 3 sets; after DELETE, XP drops by those sets".
+  question names 3 sets; after REMOVE, XP drops by those sets".
 - Drag tests use the widget tester's gesture with a long press, a move and a release, at 360 x 780 and
   360 x 791 with real insets (top about 36 dp plus a bottom inset), EN 1.0 and RO 1.6.
 - The scene height test checks that the header, scene and title row end between 45% and 55% of the
@@ -246,12 +272,13 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 
 ## Further Notes
 
-- **Open question for the owner: the word.** D414 says "REMOVE for sets, exercises and days; DELETE
-  only for the character." The owner said "delete" in the grilling. Recommended: keep REMOVE on the
-  question and its button ("REMOVE BENCH PRESS? ITS 3 SETS GO TOO."), per D414.
-- **Build order (proposed, for to-tickets):** C1 scene window, title row, squares and cards (D473–D476);
-  C2 lift, reorder and delete an exercise, the EDIT sheet (D477–D479, D481 part, D484 part); C3 the day
-  swipe (D482); C4 lift and delete a day, the DAY sheet (D480, D481 part, D484 part), after C1 and C3;
-  C5 no empty day (D483).
+- **The word:** REMOVE on the questions and buttons, per D414 (owner, 14 Dec 2026). The spec says
+  "delete" for the action.
+- **Build order (Fable advice, for to-tickets):** C0 first and alone, with no visible change: split the
+  Home list into card, title-row and pager files, add the store reads and changes above, add drag test
+  helpers, keep the old widget keys. Then in parallel: the scene window, the lift engine, no empty day
+  (D483). Then one at a time, never two that rewrite the list together: title row, squares and cards;
+  the pager (D482, D485); the exercise lift and delete (D477–D479); the day lift (D480). Old tests that
+  use the dots, the sign tap, MOVE and REMOVE move to the new gestures in the ticket that removes them.
 - The prototype stubs the DAY sheet, SWAP and CHALK; the app's real ones stay.
 - Touch drag was not tested on a phone in the prototype; the phone tester checks it per ticket.
