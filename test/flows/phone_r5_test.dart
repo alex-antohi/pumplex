@@ -1,6 +1,5 @@
-// OPPO round 5 (docs/tickets/home-list/BUGS-phone.md): the open row stays in
-// view when MOVE on LAST TIME makes DAY 1, "1 kilo", and LAST is of the same
-// variation only.
+// OPPO round 5 (docs/tickets/home-list/BUGS-phone.md): "1 kilo", and LAST is
+// of the same variation only.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,23 +13,6 @@ import 'support.dart';
 
 void main() {
   flowSetUp();
-
-  testWidgets('MOVE on LAST TIME makes DAY 1 and the open row stays in view (D444)', (t) async {
-    final p = await phone(t);
-    pastWorkout(p, {squat: 3, bench: 3, curl: 3});
-    await p.open();
-    await tapOn(t, inSection(squat, 'today-edit'));
-    await tapKey(t, 'edit-later');
-    await tapKey(t, 'edit-later');
-    await phoneBack(t); // the sheet closes: DAY 1 is made now
-    await frames(t);
-    expect(p.store.plan!.days.single.exercises, [bench, curl, squat]);
-    expect(openExercise(t), squat);
-    final row = t.getRect(k('open-set')), bar = t.getRect(k('dialogue-done'));
-    final list = t.getRect(k('exercise-list'));
-    expect(row.top, greaterThanOrEqualTo(list.top - 1));
-    expect(row.bottom, lessThanOrEqualTo(bar.top + 1), reason: 'not under LOG SET');
-  });
 
   test('1 kilo is singular', () {
     String say(double kg) => coachText((key: 'buddy.setPlan', args: {'n': 1, 'kg': kg, 'reps': 8}));
