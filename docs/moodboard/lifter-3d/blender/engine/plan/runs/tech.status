@@ -1,13 +1,20 @@
-done run_lifts
 done tech_solve
-done press_bar
-done press_db
-done curl_bar
-done curl_db
-done hammer
-done raise
-done front_raise
-done upright_safe
-done upright_ref
-done shrug
+done tech_curl_bar F44
+done tech_curl_bar M04
+done tech_curl_bar M44
+done tech_curl_db M04
+done tech_front_raise F00
+done tech_front_raise F44
+done tech_front_raise M00
+done tech_front_raise M04
+done tech_front_raise M44
+done tech_hammer M04
+done tech_press_bar F00
+done tech_press_bar M04
+done tech_press_db F44
+done tech_press_db M00
+done tech_press_db M04
+done tech_raise M04
+done tech_shrug M04
+done tech_upright M04
 ALLDONE

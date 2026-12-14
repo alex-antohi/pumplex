@@ -1,0 +1,6 @@
+PASS upright M04 | file clean True | grip 1.325 | elbow vs shoulder joint -0.03 px | elbow over fist 11.2 px | 24-frame turn 12.0 fist 5.31 jump 0.46 | hand off bar 0.0 deg | excess 0.00 (240: 0.00) | gap head 17.5 chest 2.1 | rep length 1.000 | 15s
+PASS upright F00 | file clean True | grip 2.050 | elbow vs shoulder joint -1.11 px (thin body: the joints stop it, printed) | elbow over fist 20.1 px | 24-frame turn 9.4 fist 4.26 jump 0.44 | hand off bar 0.0 deg | excess 0.00 (240: 0.00) | gap head 20.6 chest 7.9 | rep length 1.000 | 10s
+PASS upright M44 | file clean True | grip 1.275 | elbow vs shoulder joint 0.06 px | elbow over fist 7.6 px | 24-frame turn 12.3 fist 5.45 jump 0.48 | hand off bar 0.0 deg | excess 0.00 (240: 0.00) | gap head 14.9 chest 2.1 | rep length 1.000 | 11s
+PASS upright M00 | file clean True | grip 2.000 | elbow vs shoulder joint -0.16 px (thin body: the joints stop it, printed) | elbow over fist 18.0 px | 24-frame turn 10.4 fist 4.73 jump 0.51 | hand off bar 0.0 deg | excess 0.00 (240: 0.00) | gap head 17.9 chest 3.3 | rep length 1.000 | 12s
+PASS upright F44 | file clean True | grip 1.400 | elbow vs shoulder joint -0.02 px | elbow over fist 9.0 px | 24-frame turn 12.2 fist 5.50 jump 0.50 | hand off bar 0.0 deg | excess 0.00 (240: 0.00) | gap head 13.6 chest 2.9 | rep length 1.000 | 10s
+A6 PASS

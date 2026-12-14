@@ -1,0 +1,31 @@
+PASS press_front_db M04 | rep length 1.000 (24 frames) | 24-frame turn 19.1 fist 8.35 jump 0.47 | peak per 1/24 rep 20.4 / 9.14 (limits 25 / 9.5) | excess 0.00 (240: 0.00) goal moved False fist err 7e-03 | head gap 8.3 | elbow vs shoulder 18.06 | 9s
+LIST press_front_db M04 | posture True legs True []
+PASS press_front_db F00 | rep length 1.000 (24 frames) | 24-frame turn 19.6 fist 8.99 jump 0.45 | peak per 1/24 rep 20.7 / 9.19 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 3.0 | elbow vs shoulder 22.99 | 7s
+LIST press_front_db F00 | posture True legs True []
+PASS press_front_db M44 | rep length 1.000 (24 frames) | 24-frame turn 18.9 fist 9.13 jump 0.49 | peak per 1/24 rep 19.3 / 9.23 (limits 25 / 9.5) | excess 0.00 (240: 0.00) goal moved False fist err 7e-03 | head gap 8.2 | elbow vs shoulder 18.14 | 6s
+LIST press_front_db M44 | posture True legs True []
+PASS press_front_db M00 | rep length 1.000 (24 frames) | 24-frame turn 18.8 fist 9.17 jump 0.47 | peak per 1/24 rep 20.9 / 9.30 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 3.3 | elbow vs shoulder 22.81 | 6s
+LIST press_front_db M00 | posture True legs True []
+PASS press_front_db F44 | rep length 1.000 (24 frames) | 24-frame turn 18.0 fist 9.01 jump 0.56 | peak per 1/24 rep 20.2 / 9.15 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 1e-02 | head gap 3.7 | elbow vs shoulder 20.95 | 5s
+LIST press_front_db F44 | posture True legs True []
+PASS high_pull      M04 | rep length 1.000 (24 frames) | 24-frame turn 12.0 fist 5.31 jump 0.46 | peak per 1/24 rep 13.3 / 5.38 (limits 25 / 9.5) | excess 0.00 (240: 0.00) goal moved False fist err 8e-03 | head gap 17.5 | elbow vs shoulder -0.03 | 7s
+LIST high_pull      M04 | posture True legs True []
+PASS high_pull      F00 | rep length 1.000 (24 frames) | 24-frame turn 9.4 fist 4.26 jump 0.44 | peak per 1/24 rep 10.2 / 4.27 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 6e-03 | head gap 20.6 | elbow vs shoulder -1.11 | 7s
+LIST high_pull      F00 | posture True legs True []
+PASS high_pull      M44 | rep length 1.000 (24 frames) | 24-frame turn 12.3 fist 5.45 jump 0.48 | peak per 1/24 rep 13.0 / 5.49 (limits 25 / 9.5) | excess 0.00 (240: 0.00) goal moved False fist err 1e-02 | head gap 14.9 | elbow vs shoulder 0.06 | 7s
+LIST high_pull      M44 | posture True legs True []
+PASS high_pull      M00 | rep length 1.000 (24 frames) | 24-frame turn 10.4 fist 4.73 jump 0.51 | peak per 1/24 rep 11.8 / 4.74 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 7e-03 | head gap 17.9 | elbow vs shoulder -0.16 | 7s
+LIST high_pull      M00 | posture True legs True []
+PASS high_pull      F44 | rep length 1.000 (24 frames) | 24-frame turn 12.2 fist 5.50 jump 0.50 | peak per 1/24 rep 13.1 / 5.51 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 1e-02 | head gap 13.6 | elbow vs shoulder -0.02 | 7s
+LIST high_pull      F44 | posture True legs True []
+PASS y_raise        M04 | rep length 1.765 (42 frames) | 24-frame turn 12.6 fist 9.26 jump 0.31 | peak per 1/24 rep 12.9 / 9.50 (limits 25 / 9.5) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 39.6 | elbow vs shoulder 14.85 | 1s
+LIST y_raise        M04 | posture False legs True ['lockout_spine']
+PASS y_raise        F00 | rep length 1.876 (45 frames) | 24-frame turn 12.0 fist 9.80 jump 0.28 | peak per 1/24 rep 12.2 / 10.00 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 31.0 | elbow vs shoulder 18.39 | 1s
+LIST y_raise        F00 | posture True legs True []
+PASS y_raise        M44 | rep length 1.765 (42 frames) | 24-frame turn 12.6 fist 9.26 jump 0.31 | peak per 1/24 rep 12.9 / 9.50 (limits 25 / 9.5) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 38.2 | elbow vs shoulder 14.85 | 1s
+LIST y_raise        M44 | posture False legs True ['lockout_spine']
+PASS y_raise        M00 | rep length 1.876 (45 frames) | 24-frame turn 12.0 fist 9.80 jump 0.28 | peak per 1/24 rep 12.2 / 10.00 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 29.2 | elbow vs shoulder 18.39 | 1s
+LIST y_raise        M00 | posture True legs True []
+PASS y_raise        F44 | rep length 1.715 (41 frames) | 24-frame turn 12.7 fist 9.66 jump 0.31 | peak per 1/24 rep 12.9 / 10.00 (limits 25 / 10.0) | excess 0.00 (240: 0.00) goal moved False fist err 2e-02 | head gap 36.5 | elbow vs shoulder 16.09 | 1s
+LIST y_raise        F44 | posture True legs True []
+A10 PASS

@@ -1,0 +1,2 @@
+PASS press_bar    M04 | g 0.67 | load -4.5..+4.9 (rest -3.9 top +4.6) | COM +1.2..+3.1 | hinge -7.3..+4.2 leg -1.6..+1.9 thoracic 1.5 lumbar 0.3 | turn 18.6 fist 8.38 jump 0.49 gap 1.0 | load line True (max 4.9 of 6.2, lockout stack 0.9)
+PASS press_bar    F00 | g 0.47 | load -4.7..+4.9 (rest -4.2 top +4.9) | COM +2.0..+3.0 | hinge -2.5..+4.0 leg -0.7..+1.2 thoracic 1.6 lumbar 0.0 | turn 20.5 fist 9.37 jump 0.51 gap 1.0 | load line True (max 4.9 of 8.6, lockout stack 0.8)

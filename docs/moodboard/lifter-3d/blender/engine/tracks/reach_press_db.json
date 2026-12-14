@@ -1,30 +1,30 @@
 {
  "M04": {
-  "max_fist_err": 0.0,
+  "max_fist_err": 0.009,
   "relaxed": []
  },
  "F00": {
-  "max_fist_err": 0.0,
-  "limit_violations": 26,
+  "max_fist_err": 0.02,
+  "limit_violations": 24,
   "relaxed": [],
-  "seconds": 1.9
+  "seconds": 4.9
  },
  "M44": {
-  "max_fist_err": 0.0,
+  "max_fist_err": 0.008,
   "limit_violations": 34,
   "relaxed": [],
-  "seconds": 2.0
+  "seconds": 4.9
  },
  "M00": {
-  "max_fist_err": 0.0,
+  "max_fist_err": 0.018,
   "limit_violations": 26,
   "relaxed": [],
-  "seconds": 2.5
+  "seconds": 4.8
  },
  "F44": {
-  "max_fist_err": 0.0,
-  "limit_violations": 32,
+  "max_fist_err": 0.015,
+  "limit_violations": 30,
   "relaxed": [],
-  "seconds": 2.0
+  "seconds": 4.8
  }
 }

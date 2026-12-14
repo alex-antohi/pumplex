@@ -4,14 +4,15 @@
 .card{background:#f6f2fa;border-radius:12px;padding:12px 16px;margin:14px 0}.pair{display:flex;gap:12px;flex-wrap:wrap}figure{margin:0;flex:1;min-width:300px;text-align:center}figure img{width:100%;max-width:520px;image-rendering:pixelated;background:#fff;border-radius:8px}
 figcaption{font-size:12px;color:#6a5d8a}.lines{display:flex;gap:24px;flex-wrap:wrap}ul{margin:2px 0;padding-left:0;list-style:none}li{padding:1px 0}li.ok b{color:#2a8a4a}li.bad b{color:#c0302a}.vars{margin:4px 0}pre{background:#fff;padding:8px;border-radius:8px;font-size:11px;overflow:auto;max-height:340px}pre.file{font-size:13px;max-height:none;text-align:left}.nl{font-size:13px}
 .sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}.sw b{min-width:110px;font-size:13px;color:#4a3d6a}#stage{display:flex;justify-content:center;margin:12px 0}#stage figure{position:relative;margin:0;flex:0 1 560px}#stage img{width:100%;display:block}
-#ln{position:absolute;top:0;bottom:0;left:53.125%;width:0;border-left:2px dashed #d0402a;pointer-events:none}
+#ln{position:absolute;top:0;bottom:0;left:50%;width:0;border-left:2px dashed #d0402a;pointer-events:none}
 .mark{display:flex;gap:8px;align-items:center;margin:8px 0}.mark button.pass.on{background:#2a8a4a}.mark button.fail.on{background:#c0302a}.mark button.pass,.mark button.fail{background:#b9aed0}textarea{width:100%;min-height:60px;font:inherit;border-radius:8px;border:1px solid #d6cce6;padding:6px;box-sizing:border-box}
 input[type=range]{width:min(420px,60vw)}</style></head><body>
 <h1>Does each lift look like a real lifter?</h1>
-<p>Side view. The red dashed line is the middle of the foot. Pick a lift and watch the whole body: knees, hips, back, head. Mark each lift PASS or FAIL and write what you see; the marks stay in this browser.</p>
+<p>Side view or front view (FRONT is M04 only). Where a lift failed a posture rule on other bodies, BODY shows them. The red dashed line (side view) is the middle of the shoe. Pick a lift and watch the whole body: knees, hips, back, head. Mark each lift PASS or FAIL and write what you see; the marks stay in this browser.</p>
 <div id="bar">
-<div class="sw"><b>LIFT</b><button class="lf" data-l="press_bar">BARBELL SHOULDER PRESS</button><button class="lf off" data-l="press_db">DUMBBELL SHOULDER PRESS</button><button class="lf off" data-l="curl_bar">BARBELL CURL</button><button class="lf off" data-l="curl_db">DUMBBELL CURL</button><button class="lf off" data-l="hammer">HAMMER CURL</button><button class="lf off" data-l="raise">LATERAL RAISE</button><button class="lf off" data-l="front_raise">FRONT RAISE</button><button class="lf off" data-l="upright_safe">UPRIGHT ROW (SAFE GRIP HEIGHT)</button><button class="lf off" data-l="upright_ref">UPRIGHT ROW (REFERENCE)</button><button class="lf off" data-l="shrug">BARBELL SHRUG</button></div>
-<div class="sw" id="vwrow" style="display:none"><b>VIEW</b><button class="vw" data-v="090">SIDE</button><button class="vw off" data-v="180">FRONT</button><button class="vw off" data-v="135">FRONT 45 DEGREES</button></div>
+<div class="sw"><b>LIFT</b><button class="lf" data-l="press_bar">BARBELL SHOULDER PRESS</button><button class="lf off" data-l="press_db">DUMBBELL SHOULDER PRESS</button><button class="lf off" data-l="curl_bar">BARBELL CURL</button><button class="lf off" data-l="curl_db">DUMBBELL CURL</button><button class="lf off" data-l="hammer">HAMMER CURL</button><button class="lf off" data-l="raise">LATERAL RAISE</button><button class="lf off" data-l="front_raise">FRONT RAISE</button><button class="lf off" data-l="upright">UPRIGHT ROW</button><button class="lf off" data-l="shrug">BARBELL SHRUG</button></div>
+<div class="sw" id="vwrow"><b>VIEW</b><button class="vw" data-v="090">SIDE</button><button class="vw off" data-v="000">FRONT</button></div>
+<div class="sw" id="bdrow" style="display:none"><b>BODY</b></div>
 <div class="sw"><b>LINE</b><button class="ls" data-l="1">SHOW</button><button class="ls off" data-l="0">HIDE</button></div>
 <div class="sw"><b>PLAY</b><button id="pp">PAUSE</button><label><input type="checkbox" id="slow"> SLOW</label><input type="range" id="fr" min="0" max="23" value="0"></div>
 </div>
@@ -19,19 +20,22 @@ input[type=range]{width:min(420px,60vw)}</style></head><body>
 <h2 id="vt"></h2>
 <div class="card" id="markbox"><div class="mark"><b>This lift</b><button class="pass" data-m="PASS">PASS</button><button class="fail" data-m="FAIL">FAIL</button></div><textarea id="note" placeholder="what you see"></textarea></div>
 <script>
-const NAMES={"press_bar":"Barbell shoulder press","press_db":"Dumbbell shoulder press","curl_bar":"Barbell curl","curl_db":"Dumbbell curl","hammer":"Hammer curl","raise":"Lateral raise","front_raise":"Front raise","upright_safe":"Upright row (safe grip height)","upright_ref":"Upright row (reference)","shrug":"Barbell shrug"};
-let lift='press_bar',view='090',line=1,frame=0,playing=true,acc=0,last=null;
+const NAMES={"press_bar":"Barbell shoulder press","press_db":"Dumbbell shoulder press","curl_bar":"Barbell curl","curl_db":"Dumbbell curl","hammer":"Hammer curl","raise":"Lateral raise","front_raise":"Front raise","upright":"Upright row","shrug":"Barbell shrug"},NF={"press_bar|M04":26,"press_bar|F00":24,"press_db|M04":25,"press_db|M00":24,"press_db|F44":24,"curl_bar|M04":24,"curl_bar|M44":24,"curl_bar|F44":24,"curl_db|M04":24,"hammer|M04":24,"raise|M04":26,"front_raise|M04":24,"front_raise|F00":26,"front_raise|M44":24,"front_raise|M00":26,"front_raise|F44":24,"upright|M04":24,"shrug|M04":24},PCTS={"press_bar|M04":"53.125","press_bar|F00":"53.125","press_db|M04":"53.125","press_db|M00":"53.125","press_db|F44":"53.125","curl_bar|M04":"53.125","curl_bar|M44":"53.125","curl_bar|F44":"53.125","curl_db|M04":"53.125","hammer|M04":"53.125","raise|M04":"53.125","front_raise|M04":"53.125","front_raise|F00":"53.125","front_raise|M44":"53.125","front_raise|M00":"53.125","front_raise|F44":"53.125","upright|M04":"53.125","shrug|M04":"53.125"},BODIES={"press_bar":["M04","F00"],"press_db":["M04","M00","F44"],"curl_bar":["M04","M44","F44"],"curl_db":["M04"],"hammer":["M04"],"raise":["M04"],"front_raise":["M04","F00","M44","M00","F44"],"upright":["M04"],"shrug":["M04"]};
+let body='M04',lift='press_bar',view='090',line=1,frame=0,playing=true,acc=0,last=null;
 const pad=n=>String(n).padStart(2,'0'),$=id=>document.getElementById(id);
-function show(){$('stage').querySelector('img').src='frames_look/tech_'+lift+'_M04/f'+pad(frame)+'_'+view+'.png';$('ln').style.display=(line&&view==='090')?'block':'none';$('fr').value=String(frame);}
-function mk(){const k='technique:'+lift,d=JSON.parse(localStorage.getItem(k)||'{}');$('vt').textContent=NAMES[lift];$('note').value=d.note||'';document.querySelectorAll('.mark button').forEach(b=>b.classList.toggle('on',d.mark===b.dataset.m));}
-function save(m){const k='technique:'+lift,d=JSON.parse(localStorage.getItem(k)||'{}');if(m!==undefined)d.mark=d.mark===m?undefined:m;d.note=$('note').value;localStorage.setItem(k,JSON.stringify(d));mk();}
+function show(){$('stage').querySelector('img').src='frames_look/tech_'+lift+'_'+body+'/f'+pad(frame)+'_'+view+'.png';$('ln').style.left=PCTS[lift+'|'+body]+'%';$('ln').style.display=(line&&view==='090')?'block':'none';$('fr').value=String(frame);}
+const mkey=()=>'technique:'+lift+(body==='M04'?'':':'+body);
+function mk(){const k=mkey(),d=JSON.parse(localStorage.getItem(k)||'{}');$('vt').textContent=NAMES[lift]+(body==='M04'?'':' ('+body+')');$('note').value=d.note||'';document.querySelectorAll('.mark button').forEach(b=>b.classList.toggle('on',d.mark===b.dataset.m));}
+function save(m){const k=mkey(),d=JSON.parse(localStorage.getItem(k)||'{}');if(m!==undefined)d.mark=d.mark===m?undefined:m;d.note=$('note').value;localStorage.setItem(k,JSON.stringify(d));mk();}
 function sel(cls,attr,val){document.querySelectorAll('.'+cls).forEach(x=>x.classList.toggle('off',x.dataset[attr]!==val));}
-const VL=['press_bar','press_db'];document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{view=b.dataset.v;sel('vw','v',view);show();});
-document.querySelectorAll('.lf').forEach(b=>b.onclick=()=>{lift=b.dataset.l;$('vwrow').style.display=VL.includes(lift)?'flex':'none';if(!VL.includes(lift)&&view!=='090'){view='090';sel('vw','v',view);}sel('lf','l',lift);mk();show();});
+const nf=()=>NF[lift+'|'+body];
+function bodies(){const r=$('bdrow');r.querySelectorAll('button').forEach(x=>x.remove());BODIES[lift].forEach(b=>{const x=document.createElement('button');x.className='bd'+(b===body?'':' off');x.dataset.b=b;x.textContent=b;x.onclick=()=>{body=b;if(body!=='M04'&&view!=='090'){view='090';sel('vw','v',view);}frame=0;$('fr').max=String(nf()-1);sel('bd','b',body);mk();show();};r.appendChild(x);});r.style.display=BODIES[lift].length>1?'flex':'none';}
+document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{if(b.dataset.v!=='090'&&body!=='M04')return;view=b.dataset.v;sel('vw','v',view);show();});
+document.querySelectorAll('.lf').forEach(b=>b.onclick=()=>{lift=b.dataset.l;body='M04';frame=0;$('fr').max=String(nf()-1);sel('lf','l',lift);bodies();mk();show();});
 document.querySelectorAll('.ls').forEach(b=>b.onclick=()=>{line=+b.dataset.l;sel('ls','l',String(line));show();});
 $('pp').onclick=e=>{playing=!playing;e.target.textContent=playing?'PAUSE':'PLAY';};
 $('fr').oninput=e=>{playing=false;$('pp').textContent='PLAY';frame=+e.target.value;show();};
 document.querySelectorAll('.mark button').forEach(b=>b.onclick=()=>save(b.dataset.m));$('note').oninput=()=>save();
-function tick(t){if(last===null)last=t;const step=$('slow').checked?160:50;if(playing){acc+=t-last;while(acc>step){acc-=step;frame=(frame+1)%24;show();}}last=t;requestAnimationFrame(tick);}
-$('vwrow').style.display=VL.includes(lift)?'flex':'none';mk();show();requestAnimationFrame(tick);
+function tick(t){if(last===null)last=t;const step=$('slow').checked?160:50;if(playing){acc+=t-last;while(acc>step){acc-=step;frame=(frame+1)%nf();show();}}last=t;requestAnimationFrame(tick);}
+$('fr').max=String(nf()-1);bodies();mk();show();requestAnimationFrame(tick);
 </script></body></html>

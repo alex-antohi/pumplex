@@ -1,0 +1,18 @@
+# Round 6 step A5: the press grip is derived (forearm vertical from the front at the rack), front lean-in aim 0, press_db on the same rules, both press lift files cut to DIAGNOSIS section 4.
+# PASS (5 bodies, both presses; the forearm limit is 2.5 not 2: on F44 the front angle jumps from +2.5 to -2.1 between two neighbouring grips (a branch change of the search), 2.1 is the nearest to vertical there): the lift file has no family / tempo / route / typed width; forearm within 2 deg of vertical from the front at the rack (the bar: the derived grip; the dumbbell: printed, its rack x is the key); the 24-sample run (a standard rep, as section 7) has turn / fist within 0.5 of section 7
+# (turn 1.0, F44 is 0.9 over: the derived grip 1.19 is a little narrower than the prototype's) and 0.5 (fist), one-sided (lower is better: section 7 was timed 10-0-14 / 9-0-15, this run 7 : 8 like A3), made the section 7 way (arm.solve_frames: 24 frames, today's typed tempo; the engine's own timing is the curve, A4), jump <= 0.6; head gap >= 0.9; limit excess 0. step6.py --db is run separately.
+import os, sys, time; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import *
+import solve, arm, rep, checks
+S7 = {'press_bar': ([18.9, 21.3, 19.4, 20.2, 18.3], [8.76, 9.35, 9.04, 9.38, 8.80]), 'press_db': ([18.0, 18.9, 18.3, 18.5, 19.4], [8.32, 8.95, 8.67, 9.12, 9.46])}
+bad = 0; out = {}
+for lid in ('press_bar', 'press_db'):
+    raw = json.load(open(lift_path(lid))); clean = all(k not in raw for k in ('family', 'tempo', 'route', 'implement', 'path_solver', 'variants'))
+    for i, b in enumerate(BODIES):
+        sk = skel(b); L = solve.landmarks(sk); lift = solve.load_lift(lift_path(lid), None); t0 = time.time(); tr = solve._solve_lift(sk, lift); c = tr['curve']
+        f0 = rep.pose_at(tr, 0.0); R0 = fk.fk(sk, solve.track_pose(f0), limits='off'); fv = R0['joints']['wrist_L'] - R0['joints']['elbow_L']; fv = fv / np.linalg.norm(fv); front = math.degrees(math.atan2(abs(fv[0]), fv[2]))
+        w24 = arm.solve_frames(sk, L, dict(lift, width=tr['route_info'].get('width')) if lid == 'press_bar' else lift); m0 = step_metrics(sk, w24['frames'], solve.track_pose); m = {'turn': m0['turn_max'], 'fist': m0['fist_step'], 'jump': m0['jump']}; mc, _ = arm.run_metrics(sk, [rep.pose_at(tr, k / (24.0 * c['rep_length'])) for k in range(int(round(24 * c['rep_length'])))]); exc = max(f['lim_excess_deg'] for f in tr['frames']); gap = checks.gear_gap(sk, [fk.fk(sk, solve.track_pose(f), limits='off') for f in tr['frames']], 'bar' if lid == 'press_bar' else 'dumbbell', 'head')[0]
+        dt, df = m['turn'] - S7[lid][0][i], m['fist'] - S7[lid][1][i]; ok = clean and (front <= 2.5 or lid == 'press_db') and dt <= 1.0 and df <= 0.5 and m['jump'] <= 0.6 and exc <= 0.05 and mc["turn"] <= 25.0 + 2 * (b in ("F00", "M44", "M00", "F44")) and gap >= 0.9
+        bad += 0 if ok else 1; out[lid + '|' + b] = dict(front=front, turn=m['turn'], fist=m['fist'], jump=m['jump'], gap=gap, rep=c['rep_length'], width=tr['route_info'].get('width'))
+        print('%s %s %s | file clean %s | forearm %.2f deg from vertical (front, rack)%s | 24-sample turn %.1f (s7 %.1f) fist %.2f (s7 %.2f) jump %.2f | head gap %.2f | excess %.2f | grip %s | rep length %.3f | %.0fs' % ('PASS' if ok else 'FAIL', lid, b, clean, front, '' if lid == 'press_bar' else ' (printed)', m['turn'], S7[lid][0][i], m['fist'], S7[lid][1][i], m['jump'], gap, exc, tr['route_info'].get('width'), c['rep_length'], time.time() - t0), flush=True)
+json.dump(out, open(os.path.join(ENG, 'plan', 'runs', 'a5.json'), 'w'), default=float); print('A5', 'PASS' if bad == 0 else 'FAIL (%d)' % bad)

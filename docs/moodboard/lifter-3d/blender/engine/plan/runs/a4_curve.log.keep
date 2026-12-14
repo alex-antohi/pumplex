@@ -1,0 +1,6 @@
+PASS M04 | blended fist vs path 0.011 px (<= 0.15) | rep length 1.074 (section 3: 1.04) | peak per 1/24 rep: turn 19.7 (<= 25) fist 9.50 (<= 9.5) jump 0.14 (<= 0.55) | rise : fall = 1 : 1.600 | 26 frames, excess 0.00 | angle round trip 6e-14 | 8s
+PASS F00 | blended fist vs path 0.034 px (<= 0.15) | rep length 1.000 (section 3: 1.00) | peak per 1/24 rep: turn 22.5 (<= 25) fist 9.96 (<= 10.0) jump 0.20 (<= 0.55) | rise : fall = 1 : 1.600 | 24 frames, excess 0.00 | angle round trip 6e-14 | 7s
+PASS M44 | blended fist vs path 0.011 px (<= 0.15) | rep length 1.112 | peak per 1/24 rep: turn 19.8 (<= 25) fist 9.50 (<= 9.5) jump 0.16 (<= 0.55) | rise : fall = 1 : 1.600 | 27 frames, excess 0.00 | angle round trip 6e-14 | 7s
+PASS M00 | blended fist vs path 0.030 px (<= 0.15) | rep length 1.004 | peak per 1/24 rep: turn 22.3 (<= 25) fist 10.00 (<= 10.0) jump 0.12 (<= 0.55) | rise : fall = 1 : 1.600 | 24 frames, excess 0.00 | angle round trip 3e-14 | 7s
+PASS F44 | blended fist vs path 0.019 px (<= 0.15) | rep length 1.022 | peak per 1/24 rep: turn 21.8 (<= 25) fist 10.00 (<= 10.0) jump 0.10 (<= 0.55) | rise : fall = 1 : 1.600 | 25 frames, excess 0.00 | angle round trip 6e-14 | 7s
+A4 PASS

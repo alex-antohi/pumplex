@@ -1,0 +1,16 @@
+PASS press_db M04 9.2s | head gap frames 9.94 fine 10.04 (>= 0.9) | chest gap 0.20 fine 0.19 (u>=0.3: 12.46) | elbow at top 8.3 (8..11) | fist over head top 9.1 (>= 8) | side lean beside face 16 (<= 18) | reach pull 0.00 | limit excess 0.0 | solve 9.2s
+      twist used past the limits 75.0 deg (allowed 0.0)
+      step5 numbers: turn 17.7 fist_step 7.88 jump 0.53 | face free lockout 0.58 low half 0.42 frames<40% 7
+PASS press_db F00 8.3s | head gap frames 2.51 fine 2.94 (>= 0.9) | chest gap 0.26 fine 0.26 (u>=0.3: 16.79) | elbow at top 9.0 (8..11) | fist over head top 18.9 (>= 7) | side lean beside face 2 (<= 24) | reach pull 0.00 | limit excess 0.0 | solve 8.3s
+      twist used past the limits 45.6 deg (allowed 0.0)
+      step5 numbers: turn 18.9 fist_step 8.85 jump 0.47 | face free lockout 0.75 low half 0.67 frames<40% 3
+PASS press_db M44 7.7s | head gap frames 9.59 fine 9.62 (>= 0.9) | chest gap 0.06 fine 0.02 (u>=0.3: 11.64) | elbow at top 8.0 (8..11) | fist over head top 8.1 (>= 7) | side lean beside face 23 (<= 24) | reach pull 0.00 | limit excess 0.0 | solve 7.7s
+      twist used past the limits 75.1 deg (allowed 0.0)
+      step5 numbers: turn 17.4 fist_step 7.62 jump 0.50 | face free lockout 0.53 low half 0.38 frames<40% 10
+PASS press_db M00 7.8s | head gap frames 2.39 fine 2.88 (>= 0.9) | chest gap 1.19 fine 1.19 (u>=0.3: 17.38) | elbow at top 9.0 (8..11) | fist over head top 16.6 (>= 7) | side lean beside face 3 (<= 24) | reach pull 0.00 | limit excess 0.0 | solve 7.8s
+      twist used past the limits 45.7 deg (allowed 0.0)
+      step5 numbers: turn 18.4 fist_step 8.80 jump 0.52 | face free lockout 0.81 low half 0.72 frames<40% 4
+PASS press_db F44 7.7s | head gap frames 5.05 fine 5.36 (>= 0.9) | chest gap 0.05 fine 0.05 (u>=0.3: 15.84) | elbow at top 9.1 (8..11) | fist over head top 14.1 (>= 7) | side lean beside face 14 (<= 24) | reach pull 0.00 | limit excess 0.0 | solve 7.7s
+      twist used past the limits 50.8 deg (allowed 0.0)
+      step5 numbers: turn 18.3 fist_step 8.71 jump 0.56 | face free lockout 0.47 low half 0.55 frames<40% 8
+STEP6 PASS

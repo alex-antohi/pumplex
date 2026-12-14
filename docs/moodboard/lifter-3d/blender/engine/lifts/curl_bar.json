@@ -1,2 +1,1 @@
-{"load_share": {"total": 0.35, "why": "28 kg (share of the body mass at the hands, both hands together; step L2)"}, "id": "curl_bar", "title": "Barbell curl", "family": "curl",
- "implement": {"type": "bar", "grip": "under", "width": 1.05}}
+{"id":"curl_bar", "title":"Barbell curl", "gear":"bar", "mover":"elbow", "from":"hang", "to":"shoulder", "still":"upper_arm"}

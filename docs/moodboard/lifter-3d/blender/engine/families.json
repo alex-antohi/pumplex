@@ -1,331 +1,7 @@
 {
- "_about": "Family rules for the lift engine. A lift file states only what is specific to that lift (implement, grip, width, the landmark goals that define it, variants). Anything it leaves out comes from here: defaults, then by_implement[implement.type], then the lift file on top. A lift file that repeats a key found here is an OVERRIDE and must say why in its 'why' field. Handle rule (checked and, from step 9, aimed at): bar_axis = the hand's handle axis lies on the line through the two fists (every bar, press with dumbbells, front raise); forearm = the forearm twist follows the grip value, wrist straight (free dumbbells: curl, hammer, lateral raise). Tempo: every rise and fall is a smoothstep ease (speed 0 at both ends); the tick lengths are a family value, checked by the speed-jump rule (<0.7) on M04.",
- "curl": {
-  "wishes": {
-   "natural": [
-    8,
-    4
-   ],
-   "follow": 0,
-   "forearm_vertical": 0
-  },
-  "defaults": {
-   "tempo": [
-    0,
-    6,
-    1,
-    8,
-    0
-   ]
-  },
-  "by_implement": {
-   "bar": {
-    "handle": "bar_axis",
-    "upper": {
-     "flex": [
-      6,
-      12
-     ],
-     "out": [
-      3,
-      3
-     ]
-    },
-    "elbow": [
-     "clear",
-     135
-    ]
-   },
-   "dumbbell": {
-    "handle": "forearm",
-    "upper": {
-     "flex": [
-      2,
-      10
-     ],
-     "out": [
-      8,
-      8
-     ]
-    },
-    "elbow": [
-     8,
-     122
-    ]
-   }
-  }
- },
- "arc": {
-  "wishes": {
-   "natural": [
-    6,
-    6
-   ],
-   "follow": 0.3,
-   "forearm_vertical": 0
-  },
-  "defaults": {
-   "tempo": [
-    0,
-    6,
-    1,
-    8,
-    0
-   ],
-   "elbow": 12,
-   "handle": "forearm",
-   "arc": {
-    "from": {
-     "elev": 7
-    },
-    "to": {
-     "hand": "shoulder",
-     "up": -0.03
-    }
-   }
-  }
- },
- "press_load": {
-  "wishes": {
-   "natural": [
-    30,
-    20
-   ],
-   "follow": 1,
-   "forearm_vertical": 1.2,
-   "forearm_vertical_side": 18
-  },
-  "defaults": {
-   "tempo": [
-    0,
-    7,
-    1,
-    8,
-    0
-   ],
-   "scapula_free": true,
-   "head": [
-    [
-     0,
-     0
-    ],
-    [
-     0.5,
-     0
-    ],
-    [
-     0.8,
-     8
-    ],
-    [
-     1,
-     0
-    ]
-   ]
-  },
-  "by_implement": {
-   "bar": {
-    "handle": "bar_axis",
-    "solver": "path",
-    "route": {"start_fwd": 0.05, "start_up": 0.1, "lock_behind": 4.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "why": "lockout recipe (DIAGNOSIS 7): bar 3 px behind the shoulder joint, blades back 3 px from u 0.6, head 8 deg forward from u 0.8"},
-    "head": [[0, 0], [1, 0]],
-    "path": [
-     {
-      "u": 0,
-      "at": "collar",
-      "fwd": 0.05,
-      "up": 0.1
-     },
-     {
-      "u": 0.5,
-      "at": "collar",
-      "fwd": 0.03,
-      "up": 0.55
-     },
-     {
-      "u": 0.8,
-      "at": "head_top",
-      "fwd": 0.2,
-      "up": 0
-     },
-     {
-      "u": 1,
-      "at": "head_top",
-      "fwd": -0.05,
-      "up": 0.19
-     }
-    ],
-    "elbow_wish": [
-     {
-      "u": 0,
-      "out": 0.6
-     },
-     {
-      "u": 0.45,
-      "out": 0.92
-     },
-     {
-      "u": 0.8,
-      "out": null
-     }
-    ],
-    "lift": {
-     "top": 0.24,
-     "from": 0.4
-    },
-    "lockout": 0.5
-   },
-   "dumbbell": {
-    "handle": "bar_axis",
-    "solver": "path",
-    "route": {"start_fwd": 0.095, "start_up": 0.12, "lock_behind": 4.0, "rise": 6.0, "rise_from": 0.15, "rise_to": 0.65, "prot_top": -3.0, "prot_from": 0.6, "head_fwd": 8.0, "head_from": 0.8, "inner_reach": 17.8, "x": [[0, 0.58], [0.35, 0.62], [0.6, 0.57], [0.82, 0.55], [1, 0.54]], "why": "same recipe as the bar; x = the dumbbell own hand spacing (out, then in), kept from its old waypoints"},
-    "path": [
-     {
-      "u": 0,
-      "at": "collar",
-      "fwd": 0.04,
-      "up": 0.12,
-      "x": 0.7
-     },
-     {
-      "u": 0.35,
-      "at": "collar",
-      "fwd": 0.03,
-      "up": 0.45,
-      "x": 0.74
-     },
-     {
-      "u": 0.6,
-      "at": "head_top",
-      "fwd": 0.3,
-      "up": -0.1,
-      "x": 0.66
-     },
-     {
-      "u": 0.82,
-      "at": "head_top",
-      "fwd": 0.14,
-      "up": 0.02,
-      "x": 0.6
-     },
-     {
-      "u": 1,
-      "at": "head_top",
-      "fwd": -0.05,
-      "up": 0.2,
-      "x": 0.54
-     }
-    ],
-    "elbow_wish": [
-     {
-      "u": 0,
-      "out": 0.8
-     },
-     {
-      "u": 0.35,
-      "out": 1
-     },
-     {
-      "u": 0.7,
-      "out": null
-     }
-    ],
-    "lift": {
-     "top": 0.16,
-     "from": 0.5
-    },
-    "lockout": 0.2
-   }
-  }
- },
- "row": {
-  "wishes": {
-   "natural": [
-    14,
-    6
-   ],
-   "follow": 0,
-   "forearm_vertical": 0
-  },
-  "start": {
-   "u": 0,
-   "hang": 0.985,
-   "y_front": 0.1
-  },
-  "defaults": {
-   "tempo": [
-    0,
-    7,
-    0,
-    8,
-    0
-   ],
-   "lift": {
-    "top": 0.08,
-    "from": 0.4
-   },
-   "elbow_wish": [
-    {
-     "u": 0.5,
-     "out": 0.5,
-     "fwd": 0.25,
-     "up": -0.4
-    },
-    {
-     "u": 1,
-     "out": 0.82,
-     "fwd": 0.32,
-     "up": 0.1
-    }
-   ],
-   "handle": "bar_axis",
-   "wrist_open": [
-    55,
-    30
-   ]
-  }
- },
- "shrug": {
-  "wishes": {
-   "natural": [
-    14,
-    6
-   ],
-   "follow": 0,
-   "forearm_vertical": 0
-  },
-  "defaults": {
-   "tempo": [
-    0,
-    6,
-    2,
-    8,
-    0
-   ],
-   "elbow": 5,
-   "handle": "bar_axis",
-   "lift": {
-    "top": 0.24,
-    "from": 0
-   },
-   "path": [
-    {
-     "u": 0,
-     "hang": 0.985,
-     "y_front": 0.1,
-     "axes": "xy"
-    },
-    {
-     "u": 1,
-     "hang": 0.985,
-     "y_front": 0.1,
-     "axes": "xy"
-    }
-   ]
-  }
- },
+ "_about": "Rules for the lift engine (round 6, A9). A lift file says only gear / mover / from / to (still, grip, width, weight optional): everything else is here. _arm = the arm rules (hand path, cost, limits, timing), _keys = the key positions, _defaults = palm side and weight, _path_solver = the whole-rep search, _standing and _balance = the body under the load. The older per-family blocks (curl, arc, press_load, row, shrug: wishes, tempo, per-implement paths, _clearance, _tempo_about) were retired in A9 to plan/retired/families_before_A9.json.",
  "_standing": {
-  "knee": 10.0, "knee_min": 5.0, "knee_max": 15.0, "k0": 0.25, "band": 0.2, "hip": 0.7, "thoracic_cap": 6.0, "lumbar_cap": 2.0, "ankle_cap": 3.0, "margin": 6.0, "smooth_passes": 2, "hip_travel_max": 0.5,
+  "knee": 10.0, "knee_min": 5.0, "knee_max": 15.0, "k0": 0.25, "band": 0.2, "face_band": 0.1, "stack_why": "overhead lockout (fix round): the hinge at lockout is NOT a weight balance: head and chest through, hips under the bar, so the load stands straight over the hip joints whatever the weight (K2); the legs only lean it forward when the stack is further behind mid-foot than the strictness allows (K3); both fade in with lock = s x smooth((load - head top) / margin), no new number.", "hip": 0.85, "thoracic_cap": 6.0, "lumbar_cap": 2.0, "ankle_cap": 3.0, "margin": 6.0, "smooth_passes": 2, "hip_travel_max": 0.5,
   "_about": "round 4c: the general rules of a standing lift (no family numbers; a lift file gives gear, hand path and load_share only). R1 knees soft, never locked. R2 the support point P = s x load + (1 - s) x centre of mass stays over the foot (s = how much the load is carried ON the skeleton: 0 while it hangs below the shoulder joint, 1 once it is band arm lengths above it); strictness g = k / (k + k0) with k = the load share. R3 hips are the main hinge (hip share), ankles the rest. R4 the spine is braced: it leans back only for clearance (load carried but held in front of the shoulder joint because head or chest is beside it), upper back first, never forward. R5 the lower body moves less than the upper body: the order of R4 and R3, and a check.",
   "why": {
    "knee": "unlocked, not bent: 5 to 15 deg; above 15 a press becomes a push press. Coaching rule, not a measurement.",
@@ -339,17 +15,22 @@
  },
  "_path_solver": {"samples": 41, "retime": true, "ease": 0.25, "retime_turn": 18.0, "retime_fist": 8.0, "retime_passes": 1, "nphi": 72, "wrist_lim": [12, 30], "e_min": 8.0, "hangs": [0.0, 0.15], "w_lim": 40000.0, "excess_free": 2.0, "w_soft": 1000.0, "w_margin": 20.0, "w_step": 1.0, "rot_lim": [-90, 90], "twist_range": [-80, 5], "margin_deg": 3.0, "w_turn": 1.5, "turn_unit": 6.0, "jump_deg": 12.0, "w_jump": 30.0,
                   "cost": {"side_deg": 3.5, "front_deg": 10.0, "front_span": 12.0, "under_w": 30.0, "twist_mid": -20.0, "twist_w": 0.02, "wrist_w": 0.5}},
- "_clearance": {"gap": 1.5, "corner": 7.0, "why": "the same for any gear passing the head: the bar or dumbbell never closer than gap px to the face (plus its own radius), the round corner over the brow has radius corner px. General clearance constants (round 4c), no longer repeated in every route."},
  "_balance": {
   "margin_of_foot_length": 0.15,
   "zone_toe": 0.35, "zone_heel": 0.25, "soft_px": 2.0, "limit_deg": 6.0, "iters": 3, "step_deg": 0.9,
   "why": "step 11: the whole body leans about the ankle line (shoes flat) so the centre of mass (body + load) stays in a comfort zone of the foot: toe + zone_toe .. heel - zone_heel of the foot length, soft edge soft_px, at most limit_deg. A zone, not the standing value: it asks no lean for a shrug bar and only about 3 deg for the front raise. The hard zone (margin_of_foot_length) is still the check.",
   "_about": "COM (body voxel weights + load) seen from above must stay inside the feet footprint, minus margin_of_foot_length of the foot length at toe and heel (check). Corrected by solve.apply_balance."
  },
- "_tempo_about": "24 frames per rep. Each phase (up, down) is a trapezoid: short ease-in, constant speed, short ease-out. Down is longer than up (controlled lowering). A hold only where the lift has one: curl/raise top squeeze 1, press lockout 1, shrug top 2, row none. [rest, up, hold, down, tail] in relative lengths.",
+ "_defaults": {
+  "_about": "DIAGNOSIS round 6 sections 5 and 6: what a lift file does not say. grip: the palm side from the mover (elbow flexion = under, everything else = over; a lift says grip neutral for the hammer). weight = load / body weight, both hands together: base of the mover x 0.85 for dumbbells x the body factor (a lift file or the app may pass weight; the body factor is a coaching guess, not a measurement).",
+  "grip": {"elbow": "under", "other": "over"},
+  "weight_base": {"scapula": 1.0, "press": 0.5, "elbow": 0.35, "pull": 0.35, "raise": 0.19},
+  "weight_dumbbell": 0.85,
+  "body_muscle": 0.1, "body_base": 0.6, "body_female": 0.75, "body_fat": 0.05
+ },
  "_arm": {
   "_about": "round 6 (DIAGNOSIS 'Arm rules'): the numbers of the general hand-path rules H1 to H9 and the timing rules T1 to T6. A lift file says gear, mover, from, to, still; everything below is general. Every number has its why in _why.",
-  "gap": 2,
+  "gap": 2, "tw_over": -60.0, "tw_w": 0.05,
   "corner": 7,
   "e_min": 8,
   "soft_elbow": 10,
@@ -393,6 +74,8 @@
   "plane_tol": 20,
   "curl_still_tol": 10,
   "grip_step": 0.025,
+  "margin_deg": 1.0,
+  "front_aim": 0.0, "front_tol": 12.0,
   "grip_row_max": 2.6,
   "_why": {
    "gap": "gear never closer than this to the face (px), the same as _clearance",
@@ -429,7 +112,10 @@
    "limit_margin": "stay 1 deg inside every joint limit",
    "plane_tol": "near the scapular plane = within 20 deg",
    "curl_still_tol": "the upper arm of a curl stays within 10 deg of still",
-   "grip_step": "scan step of the derived grips in shoulder widths (2.5 %)",
+   "margin_deg": "the arm search keeps its path samples this far inside the joint limits (the frames lie between samples: 1 deg gives 0.00 deg over on all 10 press and row tracks, sampled at 240 times per rep; A3 started with 4 on a coarser sampling, the row ends need the 1)",
+  "front_tol": "carried load: how many degrees of lean (seen from the front) cost as much as one unit of the elbow cost; smaller = the forearm is held nearer the aim",
+  "front_aim": "carried load: the forearm leans in this many degrees seen from the front (0 once the press grip is the derived one: the forearm is vertical from the front at the rack; it was 10 with the typed grip)",
+  "grip_step": "scan step of the derived grips in shoulder widths (2.5 %)",
    "grip_row_max": "the row grip scan runs on to the arm's reach: widest tried (shoulder widths)"
   }
  },

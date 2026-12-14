@@ -1,8 +1,10 @@
 #!/bin/bash
-# engine/run_tech.sh (G9): run_lifts checks, solve the 10 lifts on M04, render side view (90) only, one Blender at a time. Status in plan/runs/tech.status
+# engine/run_tech.sh (G9, fix round): solve (tech_solve.py), then render SIDE (90) and FRONT (0: the front of the lifter, checked on pixels; 180 is the back) of every job, one Blender at a time. Jobs: all (default) or "side-extra": only the EXTRA bodies. Status in plan/runs/tech.status
 cd "$(dirname "$0")"; B="$LOCALAPPDATA/Programs/Blender/blender-5.3.1-windows-x64/blender.exe"
 w() { while tasklist 2>/dev/null | grep -qi '^blender.exe'; do sleep 0.3; done; }
-w; "$B" -b -P run_lifts.py > plan/runs/run_lifts.log 2>&1; echo done run_lifts >> plan/runs/tech.status
+rm -f plan/runs/tech.status
 w; "$B" -b -P tech_solve.py > plan/runs/tech_solve.log 2>&1; echo done tech_solve >> plan/runs/tech.status
-for k in press_bar press_db curl_bar curl_db hammer raise front_raise upright_safe upright_ref shrug; do w; "$B" -b -P press_look_render.py -- tech_$k M04 90 > plan/runs/render_tech_$k.log 2>&1; echo done $k >> plan/runs/tech.status; done
+for f in tracks_look/tech_*_*.json; do k=$(basename $f .json); b=${k##*_}; j=${k%_*}; case "$b" in M04|F00|M44|M00|F44|F04|F40) ;; *) continue;; esac
+  a=90,0; [ "$b" != "M04" ] && a=90
+  w; rm -rf frames_look/${j}_$b; "$B" -b -P press_look_render.py -- ${j} $b $a > plan/runs/render_${j}_$b.log 2>&1; echo done $j $b >> plan/runs/tech.status; done
 echo ALLDONE >> plan/runs/tech.status

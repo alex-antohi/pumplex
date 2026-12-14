@@ -1,0 +1,55 @@
+PASS press_bar    | clean True | grip over | weights 0.500 0.225 0.400 0.300 0.300 (table 0.50 0.22 0.40 0.30 0.30)
+PASS press_db     | clean True | grip over | weights 0.425 0.191 0.340 0.255 0.255 (table 0.42 0.19 0.34 0.26 0.26)
+PASS upright      | clean True | grip over | weights 0.350 0.157 0.280 0.210 0.210 (table 0.35 0.16 0.28 0.21 0.21)
+PASS curl_bar     | clean True | grip under | weights 0.350 0.157 0.280 0.210 0.210 (table 0.35 0.16 0.28 0.21 0.21)
+PASS curl_db      | clean True | grip under | weights 0.297 0.134 0.238 0.178 0.179 (table 0.30 0.13 0.24 0.18 0.18)
+PASS hammer       | clean True | grip neutral | weights 0.297 0.134 0.238 0.178 0.179 (table 0.30 0.13 0.24 0.18 0.18)
+PASS raise        | clean True | grip over | weights 0.162 0.073 0.129 0.097 0.097 (table 0.16 0.07 0.13 0.10 0.10)
+PASS front_raise  | clean True | grip over | weights 0.162 0.073 0.129 0.097 0.097 (table 0.16 0.07 0.13 0.10 0.10)
+PASS shrug        | clean True | grip over | weights 1.000 0.450 0.800 0.600 0.600 (table 1.00 0.45 0.80 0.60 0.60)
+LIST press_bar    M04 | posture True legs True [] | rep length 1.074 | 7.8s
+LIST press_bar    F00 | posture True legs True [] | rep length 1.000 | 7.4s
+LIST press_bar    M44 | posture True legs True [] | rep length 1.112 | 7.8s
+LIST press_bar    M00 | posture True legs True [] | rep length 1.004 | 7.8s
+LIST press_bar    F44 | posture True legs True [] | rep length 1.022 | 7.2s
+LIST press_db     M04 | posture True legs True [] | rep length 1.029 | 7.4s
+LIST press_db     F00 | posture True legs True [] | rep length 1.000 | 7.1s
+LIST press_db     M44 | posture True legs True [] | rep length 1.075 | 7.6s
+LIST press_db     M00 | posture True legs True [] | rep length 1.000 | 8.2s
+LIST press_db     F44 | posture True legs True [] | rep length 1.000 | 7.3s
+LIST upright      M04 | posture True legs True [] | rep length 1.000 | 10.1s
+LIST upright      F00 | posture True legs True [] | rep length 1.000 | 10.2s
+LIST upright      M44 | posture True legs True [] | rep length 1.000 | 10.8s
+LIST upright      M00 | posture True legs True [] | rep length 1.000 | 10.3s
+LIST upright      F44 | posture True legs True [] | rep length 1.000 | 10.3s
+LIST curl_bar     M04 | posture True legs True [] | rep length 1.000 | 7.5s
+LIST curl_bar     F00 | posture True legs True [] | rep length 1.000 | 7.1s
+LIST curl_bar     M44 | posture True legs True [] | rep length 1.000 | 10.6s
+LIST curl_bar     M00 | posture True legs True [] | rep length 1.000 | 7.9s
+LIST curl_bar     F44 | posture True legs True [] | rep length 1.000 | 7.3s
+LIST curl_db      M04 | posture True legs True [] | rep length 1.000 | 1.3s
+LIST curl_db      F00 | posture True legs True [] | rep length 1.009 | 1.5s
+LIST curl_db      M44 | posture True legs True [] | rep length 1.070 | 1.7s
+LIST curl_db      M00 | posture True legs True [] | rep length 1.000 | 1.3s
+LIST curl_db      F44 | posture True legs True [] | rep length 1.074 | 1.7s
+LIST hammer       M04 | posture True legs True [] | rep length 1.000 | 1.3s
+LIST hammer       F00 | posture True legs True [] | rep length 1.000 | 1.3s
+LIST hammer       M44 | posture True legs True [] | rep length 1.000 | 1.4s
+LIST hammer       M00 | posture True legs True [] | rep length 1.000 | 1.6s
+LIST hammer       F44 | posture True legs True [] | rep length 1.000 | 1.2s
+LIST raise        M04 | posture True legs True [] | rep length 1.100 | 1.4s
+LIST raise        F00 | posture True legs True [] | rep length 1.193 | 1.4s
+LIST raise        M44 | posture True legs True [] | rep length 1.100 | 1.3s
+LIST raise        M00 | posture True legs True [] | rep length 1.193 | 1.5s
+LIST raise        F44 | posture True legs True [] | rep length 1.074 | 1.3s
+LIST front_raise  M04 | posture True legs True [] | rep length 1.000 | 7.2s
+LIST front_raise  F00 | posture True legs True [] | rep length 1.103 | 7.6s
+LIST front_raise  M44 | posture True legs True [] | rep length 1.000 | 7.6s
+LIST front_raise  M00 | posture True legs True [] | rep length 1.103 | 7.6s
+LIST front_raise  F44 | posture True legs True [] | rep length 1.000 | 7.5s
+LIST shrug        M04 | posture True legs True [] | rep length 1.000 | 4.3s
+LIST shrug        F00 | posture True legs True [] | rep length 1.000 | 4.3s
+LIST shrug        M44 | posture True legs True [] | rep length 1.000 | 4.4s
+LIST shrug        M00 | posture True legs True [] | rep length 1.000 | 4.3s
+LIST shrug        F44 | posture True legs True [] | rep length 1.000 | 4.6s
+A9 PASS

@@ -1,0 +1,11 @@
+PASS press_bar M04 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 2.1 of shoulder 7.9 | steps leg 0.71 hinge 2.08 thoracic 0.77
+PASS press_bar F00 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 1.2 of shoulder 3.1 | steps leg 0.46 hinge 1.15 thoracic 0.54
+PASS press_bar M44 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 2.2 of shoulder 8.9 | steps leg 0.80 hinge 2.16 thoracic 0.96
+PASS press_bar M00 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 1.5 of shoulder 4.8 | steps leg 0.59 hinge 1.44 thoracic 0.56
+PASS press_bar F44 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 1.8 of shoulder 6.6 | steps leg 0.64 hinge 1.66 thoracic 0.70
+PASS press_db  M04 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 2.1 of shoulder 8.2 | steps leg 0.82 hinge 2.31 thoracic 0.80
+PASS press_db  F00 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 1.2 of shoulder 3.0 | steps leg 0.46 hinge 1.17 thoracic 0.40
+PASS press_db  M44 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 2.2 of shoulder 8.7 | steps leg 0.64 hinge 2.15 thoracic 0.84
+PASS press_db  M00 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 1.4 of shoulder 4.4 | steps leg 0.51 hinge 1.25 thoracic 0.57
+PASS press_db  F44 | knee [10.0, 10.0] legs ok True | plain track (no posture): knee [0.0, 0.0] -> knee_5_15 FAIL (expected FAIL) | hip travel 1.8 of shoulder 6.5 | steps leg 0.56 hinge 1.62 thoracic 0.64
+T2 PASS

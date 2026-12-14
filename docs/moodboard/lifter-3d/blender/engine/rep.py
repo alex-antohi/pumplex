@@ -31,6 +31,23 @@ def press_cost(P):
         if f[2] < 0.2: c += P['under_w'] * (0.2 - f[2])
         return c + P['twist_w'] * (r['q'][4] - P['twist_mid']) ** 2 / 100.0 + P.get('wrist_w', 0.0) * (r['wrist'][0] / 12.0) ** 2
     return cost
+def arm_cost(G):
+    """round 6, H4: ONE cost for every lift (the numbers G = families.json _arm). g carries s (the carried share 0..1), o (how far over the head 0..1), still (the direction a still upper arm keeps), plane (a shoulder mover's plane, deg), tw_mid (the easy forearm twist).
+    Carried (s > 0): the elbow under the load (forearm vertical from the side, a small lean in from the front, elbow below the hand). Hanging (s < 1): something still keeps its start direction; a free arm works in the mover's plane with the elbow on the outer side and leading the fist.
+    Always: forearm twist near its easy middle, a small wrist bend."""
+    def cost(g, r):
+        f = unit(r['W'] - r['E']); ua = unit(r['E'] - r['S']); s = g['s']; c = 0.0
+        if s > 0:
+            side = math.degrees(math.atan2(abs(f[1]), max(1e-6, f[2]))); front = math.degrees(math.asin(max(-1, min(1, f[0])))); cc = (1.0 if g['o'] < 0.4 else 0.35) * (side / 3.5) ** 2 + ((front - G.get('front_aim', 10.0)) / G.get('front_tol', 12.0)) ** 2
+            if f[2] < 0.2: cc += 30.0 * (0.2 - f[2])
+            c += s * cc
+        if g.get('still') is not None: c += (math.degrees(math.acos(max(-1, min(1, float(ua @ g['still']))))) / 4.0) ** 2
+        elif s < 1 and g.get('plane') is not None:
+            P = math.radians(g['plane']); n = np.array([math.sin(P), -math.cos(P), 0.0]); h = np.array([-math.cos(P), -math.sin(P), 0.0]); ax_ = unit(r['W'] - r['S']); t_ = float((r['E'] - r['S']) @ ax_); rho = math.sqrt(max(0.0, float((r['E'] - r['S']) @ (r['E'] - r['S'])) - t_ * t_))
+            ztop_ = float(r['S'][2]) + t_ * ax_[2] + rho * math.sqrt(max(0.0, 1 - ax_[2] ** 2)); c += (1 - s) * ((ztop_ - float(r['E'][2])) / G['lead_px']) ** 2 + (1 - s) * ((math.degrees(math.asin(max(-1, min(1, float(ua @ n))))) / 8.0) ** 2 + (max(0.0, -math.degrees(math.asin(max(-1, min(1, float(ua @ h)))))) / 8.0) ** 2)
+        if g.get('elbow_cap'): c += (max(0.0, float(r['E'][2] - r['S'][2])) / g['elbow_cap']) ** 2          # H8: a pull ends with the elbow AT the shoulder joint's height, never above it
+        return c + g.get('tw_w', 0.02) * (r['q'][4] - g['tw_mid']) ** 2 / 100.0 + 0.5 * (r['wrist'][0] / (12.0 if s > 0.5 else 30.0)) ** 2
+    return cost
 def _ik(sk, g, ph, e_min): return arm_ik(sk, g['F'], g['a'], ph, g['elev'], g['prot'], hang=g.get('hang', 0.0), e_min=e_min)
 def table(sk, goals, cost_fn, nphi=72, wrist_lim=(12.0, 8.0), rot_lim=(-90.0, 90.0), e_min=0.0, min_free=12, notes=None, twist_rng=None, margin=0.0, w_lim=250.0, w_margin=20.0, hangs=(0.0,), tol=0.0, w_soft=0.0):
     """-> (tab[i][j] = arm_ik result with 'phi', 'lim', 'branch'; C[i, j] total cost). A sample whose goal is out of reach for almost every swivel value is pulled toward the shoulder (goal['F'] changed, note added)."""
@@ -95,8 +112,8 @@ def retime(turn, fist, s_frames, turn_unit=18.0, fist_unit=8.0):
     return [float(np.interp(s * tot, cum, np.arange(len(cum)))) for s in s_frames], tot
 def _path_on(sk, goal_fn, grid, P, kstep):
     wl = tuple(P['wrist_lim']); rl = tuple(P.get('rot_lim', (-90.0, 90.0))); tw = tuple(P['twist_range']) if P.get('twist_range') else None; notes = []; goals = [goal_fn(u) for u in grid]
-    for g in goals: g['wrist_lim'] = wl
-    res, cost = solve_path(sk, goals, press_cost(P['cost']), P.get('nphi', 72), P.get('w_step', 1.0), wl, rl, P.get('e_min', 0.0), notes, tw, P.get('margin_deg', 0.0), P.get('w_turn', 0.0), P.get('w_lim', 250.0), P.get('w_margin', 20.0), P.get('jump_deg', 12.0), P.get('w_jump', 30.0), P.get('turn_unit', 3.0), kstep, tuple(P.get('hangs', [P.get('hang', 0.0)])), P.get('excess_free', 0.0), P.get('w_soft', 0.0))
+    for g in goals: g.setdefault('wrist_lim', wl)
+    res, cost = solve_path(sk, goals, P['cost_fn'] if P.get('cost_fn') else press_cost(P['cost']), P.get('nphi', 72), P.get('w_step', 1.0), wl, rl, P.get('e_min', 0.0), notes, tw, P.get('margin_deg', 0.0), P.get('w_turn', 0.0), P.get('w_lim', 250.0), P.get('w_margin', 20.0), P.get('jump_deg', 12.0), P.get('w_jump', 30.0), P.get('turn_unit', 3.0), kstep, tuple(P.get('hangs', [P.get('hang', 0.0)])), P.get('excess_free', 0.0), P.get('w_soft', 0.0))
     return res, goals, notes, cost
 def _smooth(x, passes):
     """3 passes of 1-2-1, ends fixed: takes the 5 deg staircase of the swivel out of the path"""
@@ -113,7 +130,7 @@ def solve_rep(sk, goal_fn, us, P):
         phi = _smooth(np.unwrap([r['phi'] for r in res]), sm); hang = _smooth([r['hang'] for r in res], sm); pulls = np.array([float(np.linalg.norm(g['F0'] - g['F'])) for g in goals])
         def arm(u):
             g = goal_fn(float(u)); ph = float(np.interp(u, ue, phi)); r = arm_ik(sk, g['F'], g['a'], ph, g['elev'], g['prot'], hang=float(np.interp(u, ue, hang)), e_min=e_min); r['phi'] = ph; r['hang'] = float(np.interp(u, ue, hang))
-            r['lim'], r['branch'] = limit_cost(r, wl, rl, tw, 0.0); g['F0'] = g['F']; return r, g
+            r['lim'], r['branch'] = limit_cost(r, g.get('wrist_lim', wl), rl, tw, 0.0); g['F0'] = g['F']; return r, g
         uf = np.linspace(0.0, 1.0, (N - 1) * sub + 1); fine_r = [arm(u) for u in uf]; fine_br = []; prev = None
         for r, g in fine_r:
             br = pick_branch(r, rl, prev); q = r['q'].copy(); q[:3] = br; prev = q; fine_br.append(br)
@@ -146,3 +163,76 @@ def solve_rep(sk, goal_fn, us, P):
         if fr: report.append({'what': what, 'by': round(max(frames[i][key] for i in fr), 2), 'unit': 'px' if key == 'pull_px' else 'deg', 'frames': fr})
     fine = [pose_of(r, g['neck'], pick_branch(r, rl, None)) for r, g in zip(res, goals)]         # every path sample as a pose: the tests measure the gear against the head on these too
     return {'frames': frames, 'report': report, 'path_cost': cost, 'motion': info, 'fine': fine, 'fine_u': grid}
+
+# ---------------------------------------------------------------- round 6, A4: the rep as a curve in time (DIAGNOSIS section 3). A track['curve'] holds knots (solved arm poses along the path, the shoulder as a ROTATION), the time law (path position over rep time) and the rep length;
+# pose_at(track, t) blends the two neighbouring knots. Rotations are blended, not angle numbers: on a press there is one place where the same pose is written with other angle numbers.
+IDXQ = ['flex', 'abd', 'rot', 'elbow', 'twist', 'elev', 'prot']
+def _shoulder_R(q): return fk.ry(math.radians(q['abd'])) @ fk.rx(-math.radians(q['flex'])) @ fk.rz(math.radians(q['rot']))          # fk: Ry(abduction) Rx(-flexion) Rz(rotation)
+def _quat(R):
+    t = np.trace(R)
+    if t > 0: s = math.sqrt(t + 1.0) * 2; q = np.array([0.25 * s, (R[2, 1] - R[1, 2]) / s, (R[0, 2] - R[2, 0]) / s, (R[1, 0] - R[0, 1]) / s])
+    elif R[0, 0] > R[1, 1] and R[0, 0] > R[2, 2]: s = math.sqrt(1.0 + R[0, 0] - R[1, 1] - R[2, 2]) * 2; q = np.array([(R[2, 1] - R[1, 2]) / s, 0.25 * s, (R[0, 1] + R[1, 0]) / s, (R[0, 2] + R[2, 0]) / s])
+    elif R[1, 1] > R[2, 2]: s = math.sqrt(1.0 + R[1, 1] - R[0, 0] - R[2, 2]) * 2; q = np.array([(R[0, 2] - R[2, 0]) / s, (R[0, 1] + R[1, 0]) / s, 0.25 * s, (R[1, 2] + R[2, 1]) / s])
+    else: s = math.sqrt(1.0 + R[2, 2] - R[0, 0] - R[1, 1]) * 2; q = np.array([(R[1, 0] - R[0, 1]) / s, (R[0, 2] + R[2, 0]) / s, (R[1, 2] + R[2, 1]) / s, 0.25 * s])
+    return q / np.linalg.norm(q)
+def _quat_R(q):
+    w, x, y, z = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+def _slerp(a, b, t):
+    d = float(a @ b)
+    if d < 0: b = -b; d = -d
+    if d > 0.9995: q = a + (b - a) * t; return q / np.linalg.norm(q)
+    th = math.acos(min(1.0, d)); return (math.sin((1 - t) * th) * a + math.sin(t * th) * b) / math.sin(th)
+def _both(Rs):
+    """the two equal answers (flex, abd, rot) deg of one shoulder rotation"""
+    w180 = lambda t: (t + 180.0) % 360.0 - 180.0; b = math.asin(max(-1.0, min(1.0, -Rs[1, 2]))); gim = abs(Rs[1, 2]) > 0.99999
+    aa = math.atan2(-Rs[2, 0], Rs[0, 0]) if gim else math.atan2(Rs[0, 2], Rs[2, 2]); cc = 0.0 if gim else math.atan2(Rs[1, 0], Rs[1, 1])
+    A = (-math.degrees(b), math.degrees(aa), math.degrees(cc)); B = (w180(-(180.0 - math.degrees(b))), w180(math.degrees(aa) + 180.0), w180(math.degrees(cc) + 180.0))
+    return A, B
+def _angles(Rs, near):
+    """the shoulder rotation as (flex, abd, rot) deg: of the two equal answers the one nearest `near`"""
+    return min(_both(Rs), key=lambda c: sum(abs(x - y) for x, y in zip(c, near)))
+def blend_poses(a, b, t):
+    """the pose between knots a and b (t 0..1): shoulder by quaternion slerp, everything else linear"""
+    qa, qb = _quat(_shoulder_R(a['q'])), _quat(_shoulder_R(b['q'])); R = _quat_R(_slerp(qa, qb, t)); near = tuple(a['q'][k] + (b['q'][k] - a['q'][k]) * t for k in ('flex', 'abd', 'rot')) if max(abs(a['q'][k] - b['q'][k]) for k in ('flex', 'abd', 'rot')) < 60 else tuple((a if t < 0.5 else b)['q'][k] for k in ('flex', 'abd', 'rot'))
+    f, ab, ro = _angles(R, near); q = {'flex': f, 'abd': ab, 'rot': ro}
+    for k in ('elbow', 'twist', 'elev', 'prot'): q[k] = a['q'][k] + (b['q'][k] - a['q'][k]) * t
+    out = {'q': q, 'neck': a['neck'] + (b['neck'] - a['neck']) * t}
+    for k in ('wrist', 'F', 'wl'):
+        if k in a: out[k] = [x + (y - x) * t for x, y in zip(a[k], b[k])]
+    return out
+def frame_excess(f, twist_rng, rot_lim=(-90.0, 90.0)):
+    """degrees outside the joint ranges of a curve pose (shoulder: the better of the two equal answers; wrist limits of its own goal f['wl'])"""
+    A, B = _both(_shoulder_R(f['q'])); q = np.array([f['q'][k] for k in IDXQ]); return limit_cost({'q': q, 'alt': B if min((A, B), key=lambda c: sum(abs(x - y) for x, y in zip(c, q[:3]))) is A else A, 'wrist': f['wrist']}, tuple(f['wl']), rot_lim, twist_rng, 0.0)[0]
+def time_s(c, t):
+    """the motion scale s (0 bottom .. 1 top) at rep time t (0..1): rise then hold then fall, rise : fall exact, eased (trap)"""
+    t = t % 1.0; up, hold = c['tempo'][1], c['tempo'][2]; a, b = 0.0, up; h = b + hold; e = c['ease']
+    if t < b: return trap(t / b, e)
+    if t <= h: return 1.0
+    return 1.0 - trap((t - h) / (1.0 - h), e)
+def u_of_t(c, t):
+    s = time_s(c, t); return float(np.interp(s * c['cum'][-1], c['cum'], c['uf']))
+def pose_at(track, t):
+    """a pose of the rep at time t (0..1 of the rep, any t): blends the two neighbouring knots at the path position of that time"""
+    c = track['curve']; u = u_of_t(c, t); K = c['knots']; ku = c['knot_u']; j = int(np.searchsorted(ku, u, side='right') - 1); j = max(0, min(len(K) - 2, j)); w = (u - ku[j]) / (ku[j + 1] - ku[j])
+    f = blend_poses(K[j], K[j + 1], float(min(1.0, max(0.0, w)))); f['u'] = u; f['t'] = t % 1.0; return f
+def _refine_phi(sk, g, ph, hang, r0, P, wl, rl, tw, e_min, span=6.0, n=49):
+    """the swivel near ph (+- span deg, n values) with the lowest cost + limit price of the table: continuous version of the 72-value search for the ends of a pull"""
+    phis = ph + np.radians(np.linspace(-span, span, n)); B = ik.arm_ik_batch(sk, g['F'], g['a'], phis, g['elev'], g['prot'], hang=hang, e_min=e_min); best = (1e18, r0); cf = P['cost_fn']; mg = P.get('margin_deg', 0.0); wlm = g.get('wrist_lim', wl)
+    for j in range(n):
+        if B['short'][j]: continue
+        r = ik.batch_entry(B, j); lc, _ = limit_cost(r, wlm, rl, tw, 0.0); lm, _ = limit_cost(r, wlm, rl, tw, mg); c = cf(dict(g, elbow_cap=0.1), r) + P.get('w_lim', 250.0) * max(0.0, lc) + P.get('w_margin', 20.0) * lm + 0.002 * math.degrees(phis[j] - ph) ** 2
+        if c < best[0]: best = (c, r)
+    return best[1]
+def fine_path(sk, goal_fn, P, sub=None):
+    """round 6, A4: the solved path as poses at (N - 1) x sub + 1 even path positions (the retime branch of solve_rep without the timing): -> uf, [{'u', 'q' (IDXQ), 'neck', 'wrist', 'F', 'lim'}], notes, cost.
+    The search runs once on the N even samples; between them the swivel and the hand hang are read from the smoothed solution (as solve_rep does)."""
+    N = P.get('samples', 41); rl = tuple(P.get('rot_lim', (-90.0, 90.0))); even = [round(i / (N - 1.0), 6) for i in range(N)]; sub = int(P.get('sub', 4)) if sub is None else sub
+    res, goals, notes, cost = _path_on(sk, goal_fn, even, P, None); ue = np.array(even); sm = int(P.get('smooth_passes', 3)); e_min = P.get('e_min', 0.0); tw = tuple(P['twist_range']) if P.get('twist_range') else None; wl = tuple(P['wrist_lim'])
+    phi = _smooth(np.unwrap([r['phi'] for r in res]), sm); hang = _smooth([r['hang'] for r in res], sm); uf = np.linspace(0.0, 1.0, (N - 1) * sub + 1); out = []; prev = None
+    for u in uf:
+        g = goal_fn(float(u)); ph = float(np.interp(u, ue, phi)); r = arm_ik(sk, g['F'], g['a'], ph, g['elev'], g['prot'], hang=float(np.interp(u, ue, hang)), e_min=e_min)
+        if g.get('elbow_cap'): r = _refine_phi(sk, g, ph, float(np.interp(u, ue, hang)), r, P, wl, rl, tw, e_min)          # H8: the swivel is refined (the 5 deg grid of the search is too coarse to put the elbow exactly at the shoulder's height)
+        lim, _ = limit_cost(r, g.get('wrist_lim', wl), rl, tw, 0.0)
+        br = pick_branch(r, rl, prev); q = r['q'].copy(); q[:3] = br; prev = q
+        out.append({'u': float(u), 'q': {k: float(q[c]) for c, k in enumerate(IDXQ)}, 'neck': g['neck'], 'wrist': [float(r['wrist'][0]), float(r['wrist'][1])], 'F': [float(v) for v in g['F']], 'wl': [float(v) for v in g.get('wrist_lim', wl)], 'lim': float(lim)})
+    return uf, out, notes, cost

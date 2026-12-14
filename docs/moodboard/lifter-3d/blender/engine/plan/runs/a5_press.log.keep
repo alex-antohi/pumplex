@@ -1,0 +1,11 @@
+PASS press_bar M04 | file clean True | forearm 2.11 deg from vertical (front, rack) | 24-sample turn 18.8 (s7 18.9) fist 8.31 (s7 8.76) jump 0.47 | head gap 1.42 | excess 0.00 | grip 1.165 | rep length 1.074 | 10s
+PASS press_bar F00 | file clean True | forearm 0.27 deg from vertical (front, rack) | 24-sample turn 18.1 (s7 21.3) fist 8.49 (s7 9.35) jump 0.46 | head gap 1.96 | excess 0.00 | grip 1.62 | rep length 1.000 | 10s
+PASS press_bar M44 | file clean True | forearm 1.61 deg from vertical (front, rack) | 24-sample turn 19.2 (s7 19.4) fist 8.50 (s7 9.04) jump 0.47 | head gap 1.42 | excess 0.00 | grip 1.15 | rep length 1.112 | 9s
+PASS press_bar M00 | file clean True | forearm 1.34 deg from vertical (front, rack) | 24-sample turn 17.9 (s7 20.2) fist 8.60 (s7 9.38) jump 0.47 | head gap 1.62 | excess 0.00 | grip 1.47 | rep length 1.004 | 9s
+PASS press_bar F44 | file clean True | forearm 0.91 deg from vertical (front, rack) | 24-sample turn 18.4 (s7 18.3) fist 8.48 (s7 8.80) jump 0.48 | head gap 1.57 | excess 0.00 | grip 1.16 | rep length 1.022 | 10s
+PASS press_db M04 | file clean True | forearm 2.29 deg from vertical (front, rack) (printed) | 24-sample turn 17.8 (s7 18.0) fist 7.88 (s7 8.32) jump 0.47 | head gap 10.04 | excess 0.00 | grip None | rep length 1.029 | 10s
+PASS press_db F00 | file clean True | forearm 2.66 deg from vertical (front, rack) (printed) | 24-sample turn 17.3 (s7 18.9) fist 8.00 (s7 8.95) jump 0.41 | head gap 3.01 | excess 0.00 | grip None | rep length 1.000 | 10s
+PASS press_db M44 | file clean True | forearm 0.50 deg from vertical (front, rack) (printed) | 24-sample turn 18.2 (s7 18.3) fist 8.06 (s7 8.67) jump 0.47 | head gap 9.62 | excess 0.00 | grip None | rep length 1.075 | 9s
+PASS press_db M00 | file clean True | forearm 3.58 deg from vertical (front, rack) (printed) | 24-sample turn 16.6 (s7 18.5) fist 7.97 (s7 9.12) jump 0.44 | head gap 3.10 | excess 0.00 | grip None | rep length 1.000 | 9s
+PASS press_db F44 | file clean True | forearm 3.18 deg from vertical (front, rack) (printed) | 24-sample turn 18.2 (s7 19.4) fist 8.09 (s7 9.46) jump 0.50 | head gap 5.44 | excess 0.00 | grip None | rep length 1.000 | 9s
+A5 PASS

@@ -1,0 +1,11 @@
+PASS press_front_db M04 | g 0.55 s 1.00..1.00 | hinge -3.3..+3.3 leg -1.8..+2.3 thoracic 6.0 (step 1.82) lumbar 2.0 | load -8.0..+6.1 COM +1.8..+3.3 | hip/shoulder travel 0.39 | posture True legs True [] | 2.1s
+PASS press_front_db F00 | g 0.55 s 1.00..1.00 | hinge -1.8..+3.0 leg -1.2..+2.3 thoracic 6.0 (step 2.07) lumbar 2.0 | load -6.0..+5.8 COM +1.9..+3.3 | hip/shoulder travel 0.42 | posture True legs True [] | 1.9s
+PASS press_front_db M44 | g 0.55 s 1.00..1.00 | hinge -4.7..+3.3 leg -2.3..+2.3 thoracic 6.0 (step 1.95) lumbar 2.0 | load -9.8..+6.4 COM +2.0..+3.6 | hip/shoulder travel 0.36 | posture True legs True [] | 2.3s
+PASS press_front_db M00 | g 0.55 s 1.00..1.00 | hinge -1.4..+3.0 leg -1.0..+2.3 thoracic 5.8 (step 1.86) lumbar 2.0 | load -6.3..+5.9 COM +2.0..+3.2 | hip/shoulder travel 0.36 | posture True legs True [] | 2.0s
+PASS press_front_db F44 | g 0.55 s 1.00..1.00 | hinge -3.6..+3.2 leg -2.0..+2.3 thoracic 6.0 (step 2.08) lumbar 2.0 | load -8.9..+6.0 COM +1.8..+3.6 | hip/shoulder travel 0.36 | posture True legs True [] | 2.0s
+PASS high_pull      M04 | g 0.55 s 0.00..1.00 | hinge -1.7..+0.1 leg -1.0..+0.0 thoracic 5.9 (step 2.22) lumbar 2.0 | load -11.2..-4.9 COM +0.5..+3.0 | hip/shoulder travel 0.15 | posture True legs True [] | 4.2s
+KNOWN ARM FAULT high_pull      F00 old frame solver crashed: operands could not be broadcast together with shapes (20,) (22,) 
+PASS high_pull      M44 | g 0.55 s 0.00..1.00 | hinge -2.3..+0.0 leg -1.3..+0.0 thoracic 5.9 (step 2.24) lumbar 2.0 | load -15.0..-5.6 COM -0.5..+3.1 | hip/shoulder travel 0.16 | posture True legs True [] | 4.3s
+PASS high_pull      M00 | g 0.55 s 0.00..1.00 | hinge -0.7..+0.2 leg -0.4..+0.0 thoracic 5.6 (step 2.12) lumbar 1.8 | load -7.3..-4.5 COM +1.5..+2.9 | hip/shoulder travel 0.08 | posture True legs True [] | 3.7s
+PASS high_pull      F44 | g 0.55 s 0.00..1.00 | hinge -1.6..+0.7 leg -0.9..+0.2 thoracic 5.9 (step 2.21) lumbar 2.0 | load -14.0..-5.1 COM -0.4..+2.8 | hip/shoulder travel 0.14 | posture True legs True [] | 4.3s
+G8 PASS
