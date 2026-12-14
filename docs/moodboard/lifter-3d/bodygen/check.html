@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>bodygen: 12 bodies</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #1b1d24; --panel: #262a35; --ink: #e8e6df; --dim: #9aa0ae; --acc: #f2b84b; --ok: #6fcf7f; --bad: #ef6a6a; --line: #3a4052; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, sans-serif; padding: 16px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  p { margin: 0 0 10px; }
+  .dim { color: var(--dim); }
+  .scroll { overflow-x: auto; }
+  .row { display: grid; grid-template-columns: repeat(6, minmax(230px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .cell { background: var(--panel); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; }
+  .pics { display: flex; gap: 4px; }
+  .pics a { flex: 1 1 0; min-width: 0; }
+  .pics img { display: block; width: 100%; aspect-ratio: 5 / 6; border-radius: 6px; background: #fff; }
+  .name { font-weight: 700; font-size: 16px; margin-top: 6px; }
+  .nums { color: var(--dim); margin: 2px 0 8px; }
+  .marks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  button { border: 2px solid var(--line); background: transparent; color: var(--ink); padding: 6px 14px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+  button.on { background: var(--acc); border-color: var(--acc); color: #1b1d24; }
+  button.on[data-v="PASS"] { background: var(--ok); border-color: var(--ok); }
+  button.on[data-v="FAIL"] { background: var(--bad); border-color: var(--bad); }
+  textarea { width: 100%; min-height: 64px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; resize: vertical; margin-top: auto; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; white-space: nowrap; }
+  td.PASS { color: var(--ok); } td.FAIL { color: var(--bad); font-weight: 700; } td.WARN { color: var(--acc); }
+  .q { background: var(--panel); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; max-width: 900px; }
+  #warn { display: none; background: var(--bad); color: #3a0e0e; font-weight: 700; padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+  #export { min-height: 220px; display: none; margin-top: 10px; max-width: 900px; }
+</style></head>
+<body>
+<div id="warn"></div>
+<h1>bodygen: 12 bodies at 170 cm</h1>
+<p class="dim">Same scale and floor line on every picture. Code = muscle step, fat step. Click a picture to open it large. Marks and notes are saved in this browser.</p>
+<div class="scroll" id="grid"></div>
+
+<h2>Seen on the renders</h2>
+<div id="seen">
+<p class="dim">Round 3 (14 Dec; gate fixes, new section data, 96-point rings at 5 mm, envelope limiter with a 40 mm ball). C1 to C10, C6 and the web gate PASS on all 12; C11 (shelf gate) now FAILS on 4 of 12 (round 2: 12 of 12). Mass ratio M00 1.108 and F00 1.185 still WARN. The problems still visible, honestly:</p>
+<ul>
+  <li><b>Shelf gate C11, fails: M00 and F00</b> (shoulder cap from the front, 35 to 41 deg at z 1421 to 1428), <b>M40 max and M44 max</b> (buttock from the side, 35 and 39 deg at z 872). All the others pass; the heel, armpit and neck points are gone (gate fixes). Limiter gate (tubes.py 5) FAILS: the shoulder breadth is shaved 10 to 21 mm (over 0.8 x the C6 limit; C6 does not measure it, the arm covers it) and the hips back 9 to 10 mm on the two max bodies (C6 hips depth is -10 mm there, inside its limit of 10.5 and 12).</li>
+  <li><b>Chest</b>: no longer a prow, but still a flat slab with a soft lower edge on M44 and the max bodies (M44 max 443 x 393 mm); from the front the chest is a rectangle.</li>
+  <li><b>Shoulders</b>: the yoke is still a flat shelf with a corner where it meets the deltoid on the max bodies (front); the deltoid reads as a separate ball.</li>
+  <li><b>Hips and buttock</b>: the buttock is a round hump on the max bodies (side), no crease under it; thigh top still a small step on the hips in front view.</li>
+  <li><b>Neck</b>: a collar ring at the neck base remains on the max bodies; M44 max neck girth is 1.2 % short (n at its 2.8 limit).</li>
+  <li><b>Banding</b>: the horizontal stripes are weaker but still visible in the side view at rib, waist and hip rings on the big bodies.</li>
+  <li><b>Lats</b>: no V taper; on the max bodies the lats plus the arm still look like a sail behind the arm (side).</li>
+  <li><b>Hands</b>: mittens. <b>Legs</b>: F44 and F44 max stand at the 6 deg stance limit (flag), a bump from thigh to knee on the max bodies.</li>
+  <li>Arm angles: M00 12, M40 12, M04 14, M44 17, F00 12, F40 12, F04 13, F44 16, M40 max 12, M44 max 20, F40 max 12, F44 max 19 deg.</li>
+</ul>
+</div>
+
+<h2>Checks</h2>
+<div class="scroll" id="checks"></div>
+<p class="dim" id="c6"></p>
+
+<h2>Open questions</h2>
+<div id="questions"></div>
+
+<button id="exportBtn">Export marks</button>
+<textarea id="export" readonly></textarea>
+
+<script>
+const ROWS = ['M', 'F'].map((s) => [
+  [s + '00_h3_e000', s + '00', 'muscle 0, fat 0'],
+  [s + '40_h3_e000', s + '40', 'muscle 4, fat 0'],
+  [s + '04_h3_e000', s + '04', 'muscle 0, fat 4'],
+  [s + '44_h3_e000', s + '44', 'muscle 4, fat 4'],
+  [s + '40_h3_e100', s + '40 max', 'muscle 4, fat 0, superhero'],
+  [s + '44_h3_e100', s + '44 max', 'muscle 4, fat 4, superhero'],
+]);
+const QUESTIONS = [
+  ['q1', 'Superhero size: the max is 2.5 times the muscle gain (M44 max: biceps 56 cm, shoulders 65 cm across). Look at the two max bodies.', ['Bigger', 'Right', 'Smaller']],
+  ['q2', 'Is muscle 0 (untrained) too thin, or muscle 4 (strong natural lifter) too small or too big?', ['Both right', '0 too thin', '4 too small', '4 too big']],
+  ['q3', 'Feet: the bare foot is the same size on all heights (your "shoes stay the same size"). Is that what you meant?', ['Yes', 'No']],
+  ['q4', 'Arms are turned out just enough to clear the body (more on fat bodies). Fine, or one fixed A-pose angle for all? (round 2: the whole arm turns as one piece, 12 to 20 deg)', ['Fine', 'Fixed A-pose']],
+  ['q5', 'Max chest: if the chest ladder still flags on M44 max, widen shoulders beyond the data or accept a deeper chest?', ['Widen shoulders', 'Deeper chest']],
+  ['q6', 'Stance: wider stance on big bodies moves knee/ankle joints (skeleton no longer identical across shapes). OK?', ['OK', 'Not OK']],
+  ['q7', 'F00: keep 18 % body fat at fat step 0 for women (mass warning) or raise to about 21 %?', ['Keep 18 %', 'Raise to about 21 %']],
+  ['q8', 'Max bodies: upper arm sinks into the lats, arms near 20 deg. OK, or one fixed angle for every body?', ['OK', 'One fixed angle']],
+  ['q9', 'Exaggerated chest may be up to 5 % short of target girth, made up by width. OK?', ['OK', 'Not OK']],
+  ['q10', 'On max bodies elbows and knees grow half as much as the muscles (frame no longer fully natural). OK?', ['OK', 'Not OK']],
+  ['q11', 'Mitten hands are thicker (0.40 x breadth). OK?', ['OK', 'Not OK']],
+  ['q12', 'Max bodies: thighs are wider than the hips (hip step). Let hip breadth grow with the thighs, or keep hips natural and let thigh size fall short?', ['Hips grow with thighs', 'Hips natural, thighs smaller']],
+  ['q13', 'Max bodies: chest is deep and narrow (443 x 393 mm) because the arms cap its width. Let the chest grow wider past the arms, or keep it?', ['Wider past the arms', 'Keep it']],
+  ['q14', 'Soft buttock without a crease under it: OK for now?', ['OK', 'Not OK']],
+];
+const $ = (id) => document.getElementById(id);
+const PREFIX = 'bodygen:';
+
+function warn(text) { $('warn').textContent = text; $('warn').style.display = 'block'; }
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(PREFIX + key)) || {}; } catch (e) { return {}; }
+}
+// read fresh, change one field, write: a second open tab cannot wipe the other field
+function save(key, field, value) {
+  try {
+    const r = load(key); r[field] = value;
+    localStorage.setItem(PREFIX + key, JSON.stringify(r));
+  } catch (e) { warn('Marks can NOT be saved in this browser (storage is off). Open the page over http.'); }
+}
+
+function markBox(key, choices) {
+  const box = document.createElement('div');
+  box.dataset.key = key;
+  box.style.cssText = 'display:flex;flex-direction:column;flex:1';
+  box.innerHTML = '<div class="marks">' + choices.map((c) => '<button data-v="' + c + '">' + c + '</button>').join('') +
+    '</div><textarea placeholder="Note"></textarea>';
+  const buttons = box.querySelectorAll('button'), note = box.querySelector('textarea');
+  const show = () => {
+    const r = load(key);
+    buttons.forEach((b) => b.classList.toggle('on', b.dataset.v === r.mark));
+    if (document.activeElement !== note) note.value = r.note || '';
+  };
+  buttons.forEach((b) => b.onclick = () => { save(key, 'mark', load(key).mark === b.dataset.v ? '' : b.dataset.v); show(); });
+  note.oninput = () => save(key, 'note', note.value);
+  window.addEventListener('storage', show);
+  show();
+  return box;
+}
+
+$('exportBtn').onclick = () => {
+  const items = ROWS.flat().map(([code, short]) => [code, short]).concat(QUESTIONS.map((q, i) => [q[0], 'question ' + (i + 1)]));
+  $('export').value = items.map(([key, label]) => {
+    const r = load(key);
+    return label + ': ' + (r.mark || '-') + (r.note ? ' | ' + r.note : '');
+  }).join('\n');
+  $('export').style.display = 'block';
+  $('export').select();
+};
+
+async function get(path, type) {
+  const r = await fetch(path, { cache: 'no-store' });
+  if (!r.ok) throw new Error(path + ' ' + r.status);
+  return r[type]();
+}
+
+async function main() {
+  try { localStorage.setItem(PREFIX + 'probe', '1'); localStorage.removeItem(PREFIX + 'probe'); }
+  catch (e) { warn('Marks can NOT be saved in this browser (storage is off). Open the page over http.'); }
+  QUESTIONS.forEach(([key, text, choices], i) => {
+    const d = document.createElement('div');
+    d.className = 'q';
+    d.innerHTML = '<p><b>' + (i + 1) + '.</b> ' + text + '</p>';
+    d.appendChild(markBox(key, choices));
+    $('questions').appendChild(d);
+  });
+
+  // pictures and mark fields first, so they are there even if the data fails to load
+  const nums = {};
+  for (const row of ROWS) {
+    const div = document.createElement('div');
+    div.className = 'row';
+    for (const [code, short, words] of row) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.innerHTML = '<div class="pics">' + ['front', 'side'].map((v) => {
+        const src = 'out/' + code + '/' + v + '.png';
+        return '<a href="' + src + '" target="_blank"><img src="' + src + '" alt="' + short + ' ' + v + '"></a>';
+      }).join('') + '</div><div class="name">' + short + '</div><div>' + words + '</div><div class="nums"></div>';
+      nums[code] = cell.querySelector('.nums');
+      cell.appendChild(markBox(code, ['PASS', 'FAIL']));
+      div.appendChild(cell);
+    }
+    $('grid').appendChild(div);
+  }
+
+  try {
+    const [checks, md] = await Promise.all([get('out/checks.json', 'json'), get('out/checks.md', 'text')]);
+    for (const [code] of ROWS.flat()) {
+      const body = await get('out/' + code + '/body.json', 'json'), d = body.derived;
+      const fuse = await get('out/' + code + '/fuse.txt', 'text').catch(() => ''), frame = await get('out/' + code + '/frame.txt', 'text').catch(() => '');
+      const fj = await get('out/' + code + '/fuse.json', 'json').catch(() => null);
+      const webLine = fj ? 'web: ' + (fj.web_lowest_z === null ? 'none' : 'lowest z ' + Math.round(fj.web_lowest_z) + ', may reach ' + Math.round(body.arm_touch_z - 25) +
+        (fj.web_lowest_z < body.arm_touch_z - 25 ? ' (FAIL)' : ' (ok)')) + ' &middot; arm gap ' + fj.gap_min_mm.toFixed(0) + ' mm' + (fj.gap_min_mm < 10 ? ' (FAIL, under 10)' : '') + '<br>C11 shelf: ' + ((checks.bodies[code].C11 || {}).result || '-') : 'web: -';
+      nums[code].innerHTML = 'FFMI ' + d.FFMI.toFixed(1) + ' &middot; fat ' + (d.BF * 100).toFixed(1) + ' %<br>BMI ' + d.BMI.toFixed(1) +
+        ' &middot; ' + d.weight_kg.toFixed(1) + ' kg<br>data: ' + checks.bodies[code].C10.result +
+        '<br>arm ' + body.rest_abduction_deg + ' deg &middot; legs ' + body.leg_spread_deg + ' deg' +
+        '<br>' + webLine +
+        '<br>' + (fuse.startsWith('thighs apart') ? 'thighs apart' : 'THIGHS FUSED') +
+        '<br>frame: ' + (frame.includes('FAIL') ? 'FAIL (touches)' : frame ? 'ok' : '-') +
+        '<br>C9 mass ratio: ' + ((checks.bodies[code].C9 || {}).ratio || '-');
+    }
+    const cols = checks.columns;
+    $('checks').innerHTML = '<table><tr><th>body</th>' + cols.map((c) => '<th>' + c + '</th>').join('') + '</tr>' +
+      ROWS.flat().map(([code, short]) => '<tr><td>' + short + '</td>' + cols.map((c) => {
+        const v = (checks.bodies[code][c] || {}).result || '';
+        return '<td class="' + v + '">' + v + '</td>';
+      }).join('') + '</tr>').join('') + '</table>';
+    $('c6').textContent = md.split('\n').find((l) => l.startsWith('C6 misses')) || '';
+  } catch (e) {
+    warn('Data did not load (' + e.message + '). Open the page over http, not as a file.');
+  }
+}
+main();
+</script>
+</body></html>

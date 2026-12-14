@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Template bodies vs slice bodies</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; color: #222; background: #fff; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  p { margin: 0 0 8px; max-width: 70ch; font-size: 14px; }
+  .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  figure { margin: 0; border: 1px solid #ddd; }
+  img { width: 100%; display: block; }
+  figcaption { font-size: 13px; padding: 4px 8px; background: #f4f4f4; }
+  figure.new figcaption { background: #e3eefb; font-weight: 600; }
+  @media (max-width: 700px) { .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<h1>Template bodies (option C) next to the current slice bodies</h1>
+<p>170 cm, exaggeration 0, same camera and scale. The current bodies are a copy taken today. Blue labels are the new ones: the MakeHuman CC0 base mesh fitted to the same ANSUR sizes. Head and hands are plain; toes are kept (not decided yet).</p>
+
+<h2>M40: male, muscle 4, fat 0</h2>
+<div class="row">
+  <figure><img src="out/M40_h3_e000/current_front.png" alt="M40 current front"><figcaption>current, front</figcaption></figure>
+  <figure class="new"><img src="out/M40_h3_e000/front.png" alt="M40 template front"><figcaption>template, front</figcaption></figure>
+  <figure><img src="out/M40_h3_e000/current_side.png" alt="M40 current side"><figcaption>current, side</figcaption></figure>
+  <figure class="new"><img src="out/M40_h3_e000/side.png" alt="M40 template side"><figcaption>template, side</figcaption></figure>
+</div>
+
+<h2>F44: female, muscle 4, fat 4</h2>
+<div class="row">
+  <figure><img src="out/F44_h3_e000/current_front.png" alt="F44 current front"><figcaption>current, front</figcaption></figure>
+  <figure class="new"><img src="out/F44_h3_e000/front.png" alt="F44 template front"><figcaption>template, front</figcaption></figure>
+  <figure><img src="out/F44_h3_e000/current_side.png" alt="F44 current side"><figcaption>current, side</figcaption></figure>
+  <figure class="new"><img src="out/F44_h3_e000/side.png" alt="F44 template side"><figcaption>template, side</figcaption></figure>
+</div>
+
+<p style="margin-top:16px">Check results: <a href="out/checks.md">out/checks.md</a>.</p>
+</body>
+</html>

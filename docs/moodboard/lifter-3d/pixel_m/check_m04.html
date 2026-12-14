@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Old M04 look on the new body</title>
+<style>
+  body { margin: 0; padding: 16px; font: 15px system-ui, sans-serif; background: #e2e2e2; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 10px 0 6px; }
+  .bar, .step { background: #fff; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
+  .bar label { margin-right: 18px; }
+  .views { display: flex; gap: 10px; align-items: flex-end; overflow-x: auto; }
+  figure { margin: 0; text-align: center; background: #e2e2e2; border: 1px solid #bbb; border-radius: 8px; }
+  figcaption { padding: 4px; font-size: 13px; }
+  canvas, img { image-rendering: pixelated; display: block; }
+  textarea { width: 100%; box-sizing: border-box; height: 56px; font: inherit; }
+  button, select { font: inherit; }
+  pre { white-space: pre-wrap; background: #f3f3f3; padding: 8px; }
+</style>
+</head>
+<body>
+<h1>Old M04 look on the new body (M40: muscle 4, fat 0)</h1>
+<div class="bar">
+  <label>skin <select id="skin"></select></label>
+  <label>outfit colour <select id="outfit"></select></label>
+  <label>zoom <select id="zoom"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+</div>
+<h2>New</h2>
+<div class="views" id="views"></div>
+<p id="checks"></p>
+<h2>Old M04 (the target, in a curl)</h2>
+<div class="views" id="old"></div>
+<div id="steps"></div>
+<div class="bar"><button id="export">Export marks</button><pre id="exported" hidden></pre></div>
+
+<script src="out/m04/data.js"></script>
+<script>
+const D = window.DATA;
+const STEPS = [['s1', 'Step 1: shape (blocky head, forearms, hands, boots). No hair, vest or lines yet.']];
+const KEY = 'px_m04_marks_v1';             // never rename: the owner's marks live here
+const BG = [226, 226, 226];
+const NAMES = { 0: 'front', 45: '45 degrees', 90: 'side' };
+const $ = id => document.getElementById(id);
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const PAL = bytes(D.palette.rgba);
+const marks = JSON.parse(localStorage.getItem(KEY) || '{}');
+const ui = Object.assign({ skin: 'tan', outfit: 'scrapper', zoom: '3' }, JSON.parse(localStorage.getItem(KEY + '_ui') || '{}'));
+const pad = a => String(a).padStart(3, '0');
+
+function paint(canvas, cell, w, h, scale) {
+  const o = D.outfits[ui.outfit];
+  const rows = { 0: 0, 1: D.skins[ui.skin], 4: o.top, 5: o.bottom, 6: o.shoes };
+  const small = new ImageData(w, h), d = small.data;
+  for (let i = 0; i < w * h; i++) {
+    if (!cell[i * 3 + 2]) { d.set([...BG, 255], i * 4); continue; }
+    const p = (rows[cell[i * 3]] * D.palette.w + cell[i * 3 + 1]) * 4;
+    d.set([PAL[p], PAL[p + 1], PAL[p + 2], 255], i * 4);
+  }
+  const off = new OffscreenCanvas(w, h);
+  off.getContext('2d').putImageData(small, 0, 0);
+  canvas.width = w * scale; canvas.height = h * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(off, 0, 0, canvas.width, canvas.height);
+}
+
+function figure(box, node, caption) {
+  const f = document.createElement('figure'), t = document.createElement('figcaption');
+  t.textContent = caption;
+  f.append(node, t);
+  $(box).append(f);
+  return node;
+}
+
+function draw() {
+  $('views').replaceChildren();
+  $('old').replaceChildren();
+  const z = +ui.zoom;
+  for (const a of D.angles) {
+    paint(figure('views', document.createElement('canvas'), NAMES[a]), bytes(D.cells[`a${pad(a)}`]), D.w, D.h, z);
+    const img = new Image(176 * z, 176 * z);          // old frames: 176 px cells saved at 4x
+    img.src = `../blender/engine/frames/curl_bar/f00_${pad(a)}.png`;
+    figure('old', img, NAMES[a]);
+  }
+  $('checks').textContent = D.angles.map(a => `${a} deg: ${D.checks[`a${pad(a)}`]}`).join(' | ');
+}
+
+function save() { localStorage.setItem(KEY, JSON.stringify(marks)); }
+
+for (const [id, title] of STEPS) {
+  const m = marks[id] ||= { mark: '', note: '' };
+  const box = document.createElement('div');
+  box.className = 'step';
+  box.innerHTML = `<b></b><br><label><input type="radio" name="${id}" value="OK"> OK</label>
+    <label><input type="radio" name="${id}" value="not OK"> not OK</label>
+    <textarea placeholder="Note"></textarea>`;
+  box.querySelector('b').textContent = title;
+  for (const r of box.querySelectorAll('input')) {
+    r.checked = r.value === m.mark;
+    r.onchange = () => { m.mark = r.value; save(); };
+  }
+  const note = box.querySelector('textarea');
+  note.value = m.note;
+  note.oninput = () => { m.note = note.value; save(); };
+  $('steps').append(box);
+}
+for (const s of Object.keys(D.skins)) $('skin').add(new Option(s));
+for (const o of Object.keys(D.outfits)) $('outfit').add(new Option(o));
+for (const id of ['skin', 'outfit', 'zoom']) {
+  $(id).value = ui[id];
+  $(id).onchange = () => { ui[id] = $(id).value; localStorage.setItem(KEY + '_ui', JSON.stringify(ui)); draw(); };
+}
+$('export').onclick = () => {
+  const text = JSON.stringify(marks, null, 2);
+  $('exported').hidden = false;
+  $('exported').textContent = text;
+  navigator.clipboard?.writeText(text).catch(() => {});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = 'check_m04_marks.json';
+  a.click();
+};
+draw();
+</script>
+</body>
+</html>

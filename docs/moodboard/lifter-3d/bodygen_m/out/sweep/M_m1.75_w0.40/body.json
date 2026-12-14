@@ -1,0 +1,139 @@
+{
+ "inputs": {
+  "sex": "M"
+ },
+ "sliders": {
+  "gender": 1,
+  "age_years": 25,
+  "muscle": 1.75,
+  "weight": 0.4,
+  "height": 0.4585,
+  "proportions": "neutral"
+ },
+ "stature_mm": 1700.0,
+ "tape_bf": 0.119,
+ "arm_deg": 12,
+ "joints": [
+  {
+   "name": "pelvis",
+   "parent": null,
+   "x": 0.0,
+   "y": -4.86,
+   "z": 908.25
+  },
+  {
+   "name": "j_belt",
+   "parent": "pelvis",
+   "x": 0.0,
+   "y": 26.45,
+   "z": 986.63
+  },
+  {
+   "name": "j_chest",
+   "parent": "j_belt",
+   "x": 0.0,
+   "y": 18.23,
+   "z": 1051.2
+  },
+  {
+   "name": "neck",
+   "parent": "j_chest",
+   "x": 0.0,
+   "y": -11.56,
+   "z": 1456.21
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "x": 0.0,
+   "y": -47.5,
+   "z": 1551.66
+  },
+  {
+   "name": "shoulder_L",
+   "parent": "j_chest",
+   "x": 184.82,
+   "y": -17.75,
+   "z": 1352.07
+  },
+  {
+   "name": "elbow_L",
+   "parent": "shoulder_L",
+   "x": 226.83,
+   "y": -15.35,
+   "z": 1107.55
+  },
+  {
+   "name": "wrist_L",
+   "parent": "elbow_L",
+   "x": 274.3,
+   "y": -203.32,
+   "z": 931.11
+  },
+  {
+   "name": "hip_L",
+   "parent": "pelvis",
+   "x": 105.68,
+   "y": 5.81,
+   "z": 898.48
+  },
+  {
+   "name": "knee_L",
+   "parent": "hip_L",
+   "x": 146.29,
+   "y": -26.34,
+   "z": 492.05
+  },
+  {
+   "name": "ankle_L",
+   "parent": "knee_L",
+   "x": 196.04,
+   "y": -14.91,
+   "z": 70.84
+  },
+  {
+   "name": "shoulder_R",
+   "parent": "j_chest",
+   "x": -184.82,
+   "y": -17.75,
+   "z": 1352.07
+  },
+  {
+   "name": "elbow_R",
+   "parent": "shoulder_R",
+   "x": -226.83,
+   "y": -15.35,
+   "z": 1107.55
+  },
+  {
+   "name": "wrist_R",
+   "parent": "elbow_R",
+   "x": -274.3,
+   "y": -203.32,
+   "z": 931.11
+  },
+  {
+   "name": "hip_R",
+   "parent": "pelvis",
+   "x": -105.68,
+   "y": 5.81,
+   "z": 898.48
+  },
+  {
+   "name": "knee_R",
+   "parent": "hip_R",
+   "x": -146.29,
+   "y": -26.34,
+   "z": 492.05
+  },
+  {
+   "name": "ankle_R",
+   "parent": "knee_R",
+   "x": -196.04,
+   "y": -14.91,
+   "z": 70.84
+  }
+ ],
+ "crossing_faces": 10,
+ "faces": 53512
+}

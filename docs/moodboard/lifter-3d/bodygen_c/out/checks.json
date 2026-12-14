@@ -1,0 +1,95 @@
+{
+ "M40_h3_e000": {
+  "C6": {
+   "result": "PASS",
+   "worst": "0 of 33 measured over; worst calf depth -3.7 mm (122 vs 125, limit 4.0); not measured, another tube there: hips breadth, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+   "measured": 33,
+   "skipped": [
+    "hips breadth",
+    "thigh_high breadth",
+    "thigh_high back",
+    "thigh_top breadth",
+    "thigh_top front",
+    "thigh_top back",
+    "crotch breadth",
+    "crotch front",
+    "crotch back",
+    "chest breadth",
+    "axilla breadth",
+    "shoulder breadth"
+   ],
+   "misses": []
+  },
+  "C6 band (info)": {
+   "result": "+20.0 mm",
+   "worst": "crown depth",
+   "over": 5
+  },
+  "C7": {
+   "result": "PASS",
+   "worst": "1 piece(s), 0 of 474150 edges not in 2 faces, volume 69.3 l"
+  },
+  "C8": {
+   "result": "PASS",
+   "worst": "worst mirror distance 0.0000 mm"
+  },
+  "C9": {
+   "result": "PASS",
+   "worst": "mass 74.5 kg, target 79.1 kg, ratio 0.942",
+   "mass_kg": 74.54,
+   "target_kg": 79.15,
+   "ratio": 0.9417
+  },
+  "C11": {
+   "result": "PASS",
+   "worst": "worst +29 deg at z 871 (84 % of its limit)",
+   "count": 0
+  }
+ },
+ "F44_h3_e000": {
+  "C6": {
+   "result": "PASS",
+   "worst": "0 of 33 measured over; worst calf depth -3.0 mm (150 vs 153, limit 4.6); not measured, another tube there: thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, rib10 breadth, chest breadth, axilla breadth, shoulder breadth",
+   "measured": 33,
+   "skipped": [
+    "thigh_high breadth",
+    "thigh_top breadth",
+    "thigh_top front",
+    "thigh_top back",
+    "crotch breadth",
+    "crotch front",
+    "crotch back",
+    "rib10 breadth",
+    "chest breadth",
+    "axilla breadth",
+    "shoulder breadth"
+   ],
+   "misses": []
+  },
+  "C6 band (info)": {
+   "result": "+17.1 mm",
+   "worst": "crown depth",
+   "over": 6
+  },
+  "C7": {
+   "result": "PASS",
+   "worst": "1 piece(s), 0 of 576084 edges not in 2 faces, volume 104.4 l"
+  },
+  "C8": {
+   "result": "PASS",
+   "worst": "worst mirror distance 0.0000 mm"
+  },
+  "C9": {
+   "result": "PASS",
+   "worst": "mass 104.4 kg, target 107.1 kg, ratio 0.975",
+   "mass_kg": 104.44,
+   "target_kg": 107.08,
+   "ratio": 0.9753
+  },
+  "C11": {
+   "result": "PASS",
+   "worst": "worst -58 deg at z 1472 (97 % of its limit)",
+   "count": 0
+  }
+ }
+}

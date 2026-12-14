@@ -1,0 +1,927 @@
+{
+ "columns": [
+  "C1",
+  "C2",
+  "C3",
+  "C4",
+  "C5",
+  "C10",
+  "C6",
+  "C7",
+  "C8",
+  "C9",
+  "C11",
+  "Web",
+  "C6 band (info)"
+ ],
+ "bodies": {
+  "M00_h3_e000": {
+   "short": "M00",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.08 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step fat thigh +16.2 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (chest.girth)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "knee -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 17.0, FMI 1.9"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 33 measured over; worst neck depth +1.6 mm (108 vs 106, limit 4.0); not measured, another tube there: hips breadth, ankle front, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 33,
+    "skipped": [
+     "hips breadth",
+     "ankle front",
+     "thigh_high breadth",
+     "thigh_high back",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+13.4 mm",
+    "worst": "crown depth",
+    "over": 6
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 409050 edges not in 2 faces, volume 55.4 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "WARN",
+    "worst": "mass 59.7 kg, target 53.8 kg, ratio 1.108",
+    "mass_kg": 59.65,
+    "target_kg": 53.82,
+    "ratio": 1.1083
+   },
+   "C11": {
+    "result": "FAIL",
+    "worst": "2 points over: front z 1421 x -173 +36 deg; front z 1422 x 169 +35 deg"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1157, touch z 1166 (may reach 1141): ok; arm gap 53.3 mm at z 1027 (min 10): ok"
+   }
+  },
+  "M40_h3_e000": {
+   "short": "M40",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.08 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step fat thigh +16.2 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (chest.girth)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "knee -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "inside",
+    "worst": "FFMI 25.0, FMI 2.8"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 33 measured over; worst ankle depth +2.0 mm (74 vs 72, limit 4.0); not measured, another tube there: hips breadth, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 33,
+    "skipped": [
+     "hips breadth",
+     "thigh_high breadth",
+     "thigh_high back",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+13.4 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 473334 edges not in 2 faces, volume 74.6 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "PASS",
+    "worst": "mass 80.2 kg, target 79.1 kg, ratio 1.014",
+    "mass_kg": 80.23,
+    "target_kg": 79.15,
+    "ratio": 1.0137
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +33 deg at z 858 (94 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1127, touch z 1137 (may reach 1112): ok; arm gap 55.0 mm at z 1027 (min 10): ok"
+   }
+  },
+  "M04_h3_e000": {
+   "short": "M04",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.08 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step fat thigh +16.2 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (chest.girth)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "knee -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 17.0, FMI 9.2"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 33 measured over; worst ankle depth +2.4 mm (66 vs 63, limit 4.0); not measured, another tube there: hips breadth, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 33,
+    "skipped": [
+     "hips breadth",
+     "thigh_high breadth",
+     "thigh_high back",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+13.4 mm",
+    "worst": "crown depth",
+    "over": 7
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 458838 edges not in 2 faces, volume 74.4 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "PASS",
+    "worst": "mass 76.0 kg, target 74.5 kg, ratio 1.020",
+    "mass_kg": 75.98,
+    "target_kg": 74.52,
+    "ratio": 1.0196
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +34 deg at z 1423 (96 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1127, touch z 1138 (may reach 1113): ok; arm gap 21.8 mm at z 1027 (min 10): ok"
+   }
+  },
+  "M44_h3_e000": {
+   "short": "M44",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.08 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step fat thigh +16.2 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (chest.girth)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "knee -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 25.0, FMI 13.5"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 34 measured over; worst ankle depth +1.5 mm (81 vs 80, limit 4.0); not measured, another tube there: hips breadth, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 34,
+    "skipped": [
+     "hips breadth",
+     "thigh_high breadth",
+     "thigh_high back",
+     "thigh_top breadth",
+     "thigh_top front",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+13.4 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 554184 edges not in 2 faces, volume 108.0 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "PASS",
+    "worst": "mass 110.3 kg, target 109.6 kg, ratio 1.006",
+    "mass_kg": 110.28,
+    "target_kg": 109.59,
+    "ratio": 1.0062
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +31 deg at z 870 (89 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1117, touch z 1122 (may reach 1097): ok; arm gap 20.3 mm at z 1027 (min 10): ok"
+   }
+  },
+  "F00_h3_e000": {
+   "short": "F00",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.07 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step muscle shoulders +13.4 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (deltoid.z)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "chest -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 14.0, FMI 3.1"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 34 measured over; worst hips breadth +9.4 mm (337 vs 327, limit 9.8); not measured, another tube there: thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 34,
+    "skipped": [
+     "thigh_high breadth",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+16.6 mm",
+    "worst": "crown depth",
+    "over": 7
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 412896 edges not in 2 faces, volume 56.3 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "WARN",
+    "worst": "mass 59.6 kg, target 50.3 kg, ratio 1.185",
+    "mass_kg": 59.56,
+    "target_kg": 50.28,
+    "ratio": 1.1845
+   },
+   "C11": {
+    "result": "FAIL",
+    "worst": "2 points over: front z 1428 x -177 +38 deg; front z 1428 x 178 +41 deg"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1190, touch z 1194 (may reach 1169): ok; arm gap 53.6 mm at z 920 (min 10): ok"
+   }
+  },
+  "F40_h3_e000": {
+   "short": "F40",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.07 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step muscle shoulders +13.4 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (deltoid.z)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "chest -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 20.0, FMI 4.4"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 34 measured over; worst hips breadth +9.2 mm (346 vs 337, limit 10.1); not measured, another tube there: thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 34,
+    "skipped": [
+     "thigh_high breadth",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+16.6 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 471444 edges not in 2 faces, volume 72.9 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "PASS",
+    "worst": "mass 77.1 kg, target 71.8 kg, ratio 1.074",
+    "mass_kg": 77.14,
+    "target_kg": 71.83,
+    "ratio": 1.074
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +34 deg at z 1432 (97 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1165, touch z 1175 (may reach 1150): ok; arm gap 53.9 mm at z 930 (min 10): ok"
+   }
+  },
+  "F04_h3_e000": {
+   "short": "F04",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.07 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step muscle shoulders +13.4 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (deltoid.z)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "chest -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "inside",
+    "worst": "FFMI 14.0, FMI 11.5"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 34 measured over; worst hips breadth +11.1 mm (399 vs 387, limit 11.6); not measured, another tube there: thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 34,
+    "skipped": [
+     "thigh_high breadth",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+16.6 mm",
+    "worst": "crown depth",
+    "over": 6
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 478878 edges not in 2 faces, volume 80.8 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "PASS",
+    "worst": "mass 80.8 kg, target 75.0 kg, ratio 1.078",
+    "mass_kg": 80.77,
+    "target_kg": 74.96,
+    "ratio": 1.0775
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +33 deg at z 1435 (94 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1130, touch z 1136 (may reach 1111): ok; arm gap 20.8 mm at z 1025 (min 10): ok"
+   }
+  },
+  "F44_h3_e000": {
+   "short": "F44",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.07 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step muscle shoulders +13.4 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (deltoid.z)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "chest -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 20.0, FMI 16.4"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 33 measured over; worst hips breadth +11.8 mm (434 vs 423, limit 12.7); not measured, another tube there: thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, rib10 breadth, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 33,
+    "skipped": [
+     "thigh_high breadth",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "rib10 breadth",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+16.6 mm",
+    "worst": "crown depth",
+    "over": 4
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 572322 edges not in 2 faces, volume 113.4 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "PASS",
+    "worst": "mass 113.4 kg, target 107.1 kg, ratio 1.059",
+    "mass_kg": 113.39,
+    "target_kg": 107.08,
+    "ratio": 1.0589
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +33 deg at z 1400 (95 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1120, touch z 1130 (may reach 1105): ok; arm gap 17.5 mm at z 1025 (min 10): ok"
+   }
+  },
+  "M40_h3_e100": {
+   "short": "M40 max",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.08 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step fat thigh +16.2 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (chest.girth)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "knee -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 37.0, FMI 2.8"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 34 measured over; worst hips depth -9.8 mm (339 vs 348, limit 10.5); not measured, another tube there: hips breadth, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 34,
+    "skipped": [
+     "hips breadth",
+     "thigh_high breadth",
+     "thigh_high back",
+     "thigh_top breadth",
+     "thigh_top front",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+13.4 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 573924 edges not in 2 faces, volume 104.8 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "n/a",
+    "worst": "mass 113.5 kg, target 113.3 kg, ratio 1.002 (exaggerated: not judged)",
+    "mass_kg": 113.54,
+    "target_kg": 113.34,
+    "ratio": 1.0018
+   },
+   "C11": {
+    "result": "FAIL",
+    "worst": "1 points over: side z 872 y 204 +35 deg"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1102, touch z 1107 (may reach 1082): ok; arm gap 41.6 mm at z 1002 (min 10): ok"
+   }
+  },
+  "M44_h3_e100": {
+   "short": "M44 max",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.08 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step fat thigh +16.2 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (chest.girth)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %; flagged neck -1.2 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "knee -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 37.0, FMI 13.5"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 34 measured over; worst hips depth -10.5 mm (389 vs 399, limit 12.0); not measured, another tube there: hips breadth, thigh_high breadth, thigh_high back, thigh_top breadth, thigh_top front, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 34,
+    "skipped": [
+     "hips breadth",
+     "thigh_high breadth",
+     "thigh_high back",
+     "thigh_top breadth",
+     "thigh_top front",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+13.4 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 655440 edges not in 2 faces, volume 141.9 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "n/a",
+    "worst": "mass 147.4 kg, target 143.8 kg, ratio 1.025 (exaggerated: not judged)",
+    "mass_kg": 147.38,
+    "target_kg": 143.78,
+    "ratio": 1.025
+   },
+   "C11": {
+    "result": "FAIL",
+    "worst": "1 points over: side z 872 y 226 +39 deg"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1117, touch z 1126 (may reach 1101): ok; arm gap 24.5 mm at z 1017 (min 10): ok"
+   }
+  },
+  "F40_h3_e100": {
+   "short": "F40 max",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.07 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step muscle shoulders +13.4 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (deltoid.z)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "chest -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 29.0, FMI 4.4"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 33 measured over; worst ankle depth +1.1 mm (93 vs 91, limit 4.0); not measured, another tube there: hips breadth, hips front, thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 33,
+    "skipped": [
+     "hips breadth",
+     "hips front",
+     "thigh_high breadth",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+16.6 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 540510 edges not in 2 faces, volume 94.2 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "n/a",
+    "worst": "mass 100.7 kg, target 98.3 kg, ratio 1.024 (exaggerated: not judged)",
+    "mass_kg": 100.68,
+    "target_kg": 98.33,
+    "ratio": 1.024
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst -51 deg at z 1463 (85 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1140, touch z 1145 (may reach 1120): ok; arm gap 44.1 mm at z 935 (min 10): ok"
+   }
+  },
+  "F44_h3_e100": {
+   "short": "F44 max",
+   "C1": {
+    "result": "PASS",
+    "worst": "headbreadth +0.15 % (52 measures; chestbreadth +0.07 %)"
+   },
+   "C4": {
+    "result": "PASS",
+    "worst": "smallest step muscle shoulders +13.4 mm; waist moves 0.0e+00 mm over exag"
+   },
+   "C5": {
+    "result": "PASS",
+    "worst": "356 values, widest spread 2.2e-16 (deltoid.z)"
+   },
+   "C2": {
+    "result": "PASS",
+    "worst": "calf +0.37 %"
+   },
+   "C3": {
+    "result": "PASS",
+    "worst": "chest -0.000 %; top 1699.9 of 1700 mm"
+   },
+   "C10": {
+    "result": "extrapolated",
+    "worst": "FFMI 29.0, FMI 16.4"
+   },
+   "C6": {
+    "result": "PASS",
+    "worst": "0 of 33 measured over; worst neck_base breadth +3.1 mm (164 vs 161, limit 4.8); not measured, another tube there: hips breadth, thigh_high breadth, thigh_top breadth, thigh_top front, thigh_top back, crotch breadth, crotch front, crotch back, chest breadth, axilla breadth, shoulder breadth",
+    "measured": 33,
+    "skipped": [
+     "hips breadth",
+     "thigh_high breadth",
+     "thigh_top breadth",
+     "thigh_top front",
+     "thigh_top back",
+     "crotch breadth",
+     "crotch front",
+     "crotch back",
+     "chest breadth",
+     "axilla breadth",
+     "shoulder breadth"
+    ],
+    "misses": []
+   },
+   "C6 band (info)": {
+    "result": "+16.6 mm",
+    "worst": "crown depth",
+    "over": 5
+   },
+   "C7": {
+    "result": "PASS",
+    "worst": "1 piece(s), 0 of 649872 edges not in 2 faces, volume 138.9 l"
+   },
+   "C8": {
+    "result": "PASS",
+    "worst": "worst mirror distance 0.0000 mm"
+   },
+   "C9": {
+    "result": "n/a",
+    "worst": "mass 141.5 kg, target 133.6 kg, ratio 1.059 (exaggerated: not judged)",
+    "mass_kg": 141.47,
+    "target_kg": 133.59,
+    "ratio": 1.059
+   },
+   "C11": {
+    "result": "PASS",
+    "worst": "worst +33 deg at z 869 (93 % of its limit)"
+   },
+   "Web": {
+    "result": "PASS",
+    "worst": "web lowest z 1130, touch z 1143 (may reach 1118): ok; arm gap 24.2 mm at z 1020 (min 10): ok"
+   }
+  }
+ },
+ "notes": {
+  "C3": [
+   "measured above the ankle, which is a fixed height (spec 4.3). Counted from the floor instead, height / H_eff is off by up to -0.72 % (F00 knee), from that fixed ankle, not from the data."
+  ],
+  "C5": [
+   "the calf ring sits at 0.72 x tibial height from the floor, and the neck ring and crotch cap at fixed mm from a landmark (spec 4.4, params.json): those offsets are compared, not their share of H_eff. For the same reason the calf x is compared as its offset from the stance axis line (calf.cx - axis), not as a share."
+  ],
+  "C6": [
+   "a side of a section touched by another tube that reaches farther (arm on the chest, other thigh, pelvis over the thigh, foot under the ankle) is not measured there."
+  ],
+  "table": [],
+  "C7": [
+   "FUSE and web gates (blend_body.py, out/<code>/fuse.txt): thighs apart on all 12; web under the axilla must be <= 40 mm: M00 arm 19 deg, legs 0.0 deg, web 28 mm, thighs apart; M40 arm 27 deg, legs 0.5 deg, web 33 mm, thighs apart; M04 arm 22 deg, legs 0.0 deg, web 33 mm, thighs apart; M44 arm 35 deg, legs 5.0 deg, web 43 mm FAIL, thighs apart; F00 arm 20 deg, legs 0.0 deg, web 22 mm, thighs apart; F40 arm 28 deg, legs 1.5 deg, web 22 mm, thighs apart; F04 arm 31 deg, legs 1.5 deg, web 27 mm, thighs apart; F44 arm 35 deg, legs 6 deg, web 47 mm FAIL, thighs apart; M40 max arm 35 deg, legs 0.5 deg, web 63 mm FAIL, thighs apart; M44 max arm 35 deg, legs 5.5 deg, web 73 mm FAIL, thighs apart; F40 max arm 35 deg, legs 1.5 deg, web 52 mm FAIL, thighs apart; F44 max arm 35 deg, legs 6 deg, web 72 mm FAIL, thighs apart"
+  ],
+  "C9": [
+   "F00 ratio 1.158 (WARN, over 1.10): no geometry tuning, see the question about 18 % body fat."
+  ]
+ }
+}

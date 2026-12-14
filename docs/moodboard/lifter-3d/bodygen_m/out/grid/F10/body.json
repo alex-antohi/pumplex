@@ -1,0 +1,142 @@
+{
+ "inputs": {
+  "sex": "F",
+  "height": 3,
+  "muscle": 1,
+  "fat": 0,
+  "exag": 0
+ },
+ "sliders": {
+  "gender": 0,
+  "age_years": 25,
+  "muscle": 0.35,
+  "weight": 0.321,
+  "fat_weight": 0.2,
+  "height": 0.5761,
+  "proportions": "neutral"
+ },
+ "stature_mm": 1700.0,
+ "tape_bf": 0.273,
+ "arm_deg": 12,
+ "joints": [
+  {
+   "name": "pelvis",
+   "parent": null,
+   "x": 0.0,
+   "y": -23.68,
+   "z": 893.31
+  },
+  {
+   "name": "j_belt",
+   "parent": "pelvis",
+   "x": 0.0,
+   "y": 23.32,
+   "z": 969.01
+  },
+  {
+   "name": "j_chest",
+   "parent": "j_belt",
+   "x": 0.0,
+   "y": 0.38,
+   "z": 1036.21
+  },
+  {
+   "name": "neck",
+   "parent": "j_chest",
+   "x": 0.0,
+   "y": 0.66,
+   "z": 1444.1
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "x": -0.0,
+   "y": -41.51,
+   "z": 1553.81
+  },
+  {
+   "name": "shoulder_L",
+   "parent": "j_chest",
+   "x": 161.22,
+   "y": -21.55,
+   "z": 1357.43
+  },
+  {
+   "name": "elbow_L",
+   "parent": "shoulder_L",
+   "x": 213.64,
+   "y": -27.45,
+   "z": 1109.39
+  },
+  {
+   "name": "wrist_L",
+   "parent": "elbow_L",
+   "x": 249.75,
+   "y": -172.77,
+   "z": 940.94
+  },
+  {
+   "name": "hip_L",
+   "parent": "pelvis",
+   "x": 102.58,
+   "y": -17.42,
+   "z": 881.5
+  },
+  {
+   "name": "knee_L",
+   "parent": "hip_L",
+   "x": 140.81,
+   "y": -49.02,
+   "z": 480.2
+  },
+  {
+   "name": "ankle_L",
+   "parent": "knee_L",
+   "x": 172.53,
+   "y": -27.48,
+   "z": 72.75
+  },
+  {
+   "name": "shoulder_R",
+   "parent": "j_chest",
+   "x": -161.22,
+   "y": -21.55,
+   "z": 1357.43
+  },
+  {
+   "name": "elbow_R",
+   "parent": "shoulder_R",
+   "x": -213.64,
+   "y": -27.45,
+   "z": 1109.39
+  },
+  {
+   "name": "wrist_R",
+   "parent": "elbow_R",
+   "x": -249.75,
+   "y": -172.77,
+   "z": 940.94
+  },
+  {
+   "name": "hip_R",
+   "parent": "pelvis",
+   "x": -102.58,
+   "y": -17.42,
+   "z": 881.5
+  },
+  {
+   "name": "knee_R",
+   "parent": "hip_R",
+   "x": -140.81,
+   "y": -49.02,
+   "z": 480.2
+  },
+  {
+   "name": "ankle_R",
+   "parent": "knee_R",
+   "x": -172.53,
+   "y": -27.48,
+   "z": 72.75
+  }
+ ]
+}

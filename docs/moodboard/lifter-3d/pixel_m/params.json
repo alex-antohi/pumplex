@@ -1,0 +1,131 @@
+{
+  "scale_mm_per_px": 12,
+  "supersample": 4,
+
+  "view": {
+    "note": "Turntable angle in degrees: the body turns about world Z, camera and light stay. World: X right, Y back (camera at -Y), Z up.",
+    "angles_deg": { "front": 0, "side": 90 }
+  },
+
+  "light": {
+    "note": "Start values from blender/light_render.py. dir_to_sun is fixed in the world (from the surface to the sun) for every view.",
+    "dir_to_sun": [-0.45, -0.75, 0.48],
+    "ambient": 0.20,
+    "shadows": true,
+    "samples": 24
+  },
+
+  "tones": {
+    "note": "light value 0..1: dark < mid <= mid tone < light <= light tone; highlight = value >= highlight AND world normal Z >= highlight_up_min.",
+    "mid": 0.42,
+    "light": 0.84,
+    "highlight": 0.94,
+    "highlight_up_min": 0.35
+  },
+
+  "code": {
+    "note": "index cell RGBA: R = group, G = palette column, B = opacity (0 = opaque), A = 0 outside the body, 255 inside. outline = fixed ink 0:0 (shadow rim only). No trim group.",
+    "outline": { "group": 0, "column": 0 },
+    "groups": { "skin": 1, "top": 4, "bottom": 5, "shoes": 6 }
+  },
+
+  "tone_to_column": {
+    "note": "skin ramps run dark -> light, outfit ramps light -> dark. rim = the lit rim, the group's darkest column (STYLE.md rule 3). Shoes have no highlight step: that column reads as a light grey shoe.",
+    "skin":   { "rim": 0, "dark": 1, "mid": 2, "light": 3, "highlight": 4 },
+    "top":    { "rim": 4, "dark": 3, "mid": 2, "light": 1, "highlight": 0 },
+    "bottom": { "rim": 4, "dark": 3, "mid": 2, "light": 1, "highlight": 0 },
+    "shoes":  { "rim": 4, "dark": 3, "mid": 2, "light": 1, "highlight": 1 }
+  },
+
+  "palette": {
+    "file": "assets/body/lifter/palette.png",
+    "note": "Row numbers as skinRow / outfitRow in lib/views/palette_atlas.dart. Row 0 = fixed colours.",
+    "skin_rows": { "fair": 2, "light": 3, "tan": 4, "deep": 6, "ebony": 8 },
+    "outfit_rows": {
+      "scrapper":    { "top": 21, "bottom": 25, "shoes": 29 },
+      "bruiser":     { "top": 22, "bottom": 26, "shoes": 30 },
+      "paladin":     { "top": 23, "bottom": 27, "shoes": 31 },
+      "cablemancer": { "top": 24, "bottom": 28, "shoes": 32 }
+    }
+  },
+
+  "hand": {
+    "note": "PX5. Hand = arm faces (regions.arm_weight) from from_t along the arm (2 = wrist joint). Each hand becomes its convex hull (blender_id.mitten).",
+    "from_t": 2.0
+  },
+
+  "cleanup_passes": 2,
+
+  "outline": {
+    "note": "PX4. Silhouette pixels with lit value (dot of outward normal and light, -1..1) below this get ink, the others the darkest column.",
+    "ink_below_lit": 0.0
+  },
+
+  "inner_line": {
+    "note": "PX4, STYLE rule 10. Arm = faces with arm weight >= arm_weight, from from_t along the arm (0 shoulder, 1 elbow). Where arm and body of one group touch, the one behind gets a darker band width_px wide; the arm is in front unless more than depth_bias_mm farther. depth_range_mm = world Y mapped to 0..255 in the part pass. PX6: a part behind the other by more than clear_depth_mm gets the darkest column (a clear arm / torso line).",
+    "arm_weight": 0.2,
+    "from_t": 0.05,
+    "width_px": 2,
+    "depth_bias_mm": 40,
+    "clear_depth_mm": 60,
+    "depth_range_mm": [-1000, 1000]
+  },
+
+  "bands": { "note": "PX4: most passes of the 2 px band merge, and most 2x2 fills after them.", "passes": 12 },
+
+  "preview": {
+    "note": "Only for looking at coloured cells (pixelize.py): one skin, one outfit, scaled up.",
+    "skin": "tan",
+    "outfit": "scrapper",
+    "scale": 6,
+    "background": [225, 225, 225]
+  },
+
+  "checks": {
+    "p3_allow_tips": true,
+    "p4_lit_tolerance": 0.3,
+    "p5_height_tolerance_px": 1,
+    "p5_row_tolerance_px": 0,
+    "p6_wrist_band": [0.46, 0.54],
+    "p6_ankle_band": [0.04, 0.09],
+    "p6_gap_band": [0.48, 0.70]
+  },
+
+  "canvas": {
+    "note": "Cell size in px for every body and angle (turntable about the origin); floor_px = empty rows below the floor line.",
+    "width_px": 80,
+    "height_px": 176,
+    "floor_px": 8
+  },
+
+  "min_cover": 0.5,
+
+  "regions": {
+    "note": "Read once on the shared reference mesh (MakeHuman base.obj), see regions.py. neck_depth_mm = [mm in front of the neck joint where top.neck.front applies, mm behind it where top.neck.back applies].",
+    "arm_weight": 0.5,
+    "neck_depth_mm": [60, 30]
+  },
+
+  "id_view": {
+    "note": "Only for looking at ID pictures.",
+    "scale": 6,
+    "background": [225, 225, 225],
+    "colours": { "skin": [232, 172, 130], "top": [200, 62, 62], "bottom": [62, 96, 196], "shoes": [46, 46, 50] }
+  },
+
+  "styles": {
+    "note": "One row per clothing style, rule fields explained in regions.py. neck / hem / waist / line = height above the floor as a fraction of body height; sleeve = along the arm (0 shoulder, 1 elbow, 2 wrist); leg = along the leg (0 hip, 1 knee, 2 ankle). Where top and bottom overlap, the top wins.",
+    "tshirt_shorts": {
+      "name": "T-shirt + shorts",
+      "top": { "neck": { "front": 0.836, "back": 0.85 }, "sleeve": 0.6, "hem": 0.557 },
+      "bottom": { "waist": 0.6, "leg": 0.82 },
+      "shoes": { "line": 0.057 }
+    },
+    "longsleeve_trousers": {
+      "name": "Long sleeves + long trousers",
+      "top": { "neck": { "front": 0.836, "back": 0.85 }, "sleeve": 1.93, "hem": 0.557 },
+      "bottom": { "waist": 0.6, "leg": 1.95 },
+      "shoes": { "line": 0.057 }
+    }
+  }
+}

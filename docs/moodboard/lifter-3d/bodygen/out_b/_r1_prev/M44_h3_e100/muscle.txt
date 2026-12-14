@@ -1,0 +1,14 @@
+muscle scales: mu 2.50, fat 0.67, t x 1.365, k x 2.00
+  pec    t  30.0 k  56.0 r [98.2 66.1 92.3] c [  88.4 -215.2 1258.7] peak [  88.4 -281.3 1258.7]
+  delt   t  21.8 k  40.0 r [164.  106.8  96.7] c [ 196.3    0.  1291.6] peak [ 196.3    0.  1291.6]
+  trap   t  16.4 k  70.0 r [ 69.6 124.4  53. ] c [  82.3   25.5 1414. ] peak [ 124.8   25.5 1445.7]  silhouette radius still under 45: [40.3, 33.1]
+  lat    t  10.9 k  40.0 r [ 84.5  97.2 157.2] c [ 155.8   39.  1189.9] peak [ 155.8  136.2 1189.9]
+  glute  t  27.3 k  90.0 r [105.2  98.3  97.3] c [ 91.8 133.1 872.2] peak [ 91.8 231.4 872.2]
+  quad   t  21.8 k  50.0 r [ 86.1  76.9 189. ] c [122.3 -72.  692. ] peak [ 122.3 -148.9  692. ]  silhouette radius still under 45: [39.2, 31.3]
+  calf   t  13.7 k  40.0 r [ 76.6  48.1 139.7] c [136.6  66.8 325.9] peak [136.6 114.9 325.9]  silhouette radius still under 45: [42.0, 16.5]
+solve pass 0: max |residual| 31.7 mm, mean |residual| 5.7 mm over 36 reaches
+solve pass 1: max |residual| 8.4 mm, mean |residual| 1.7 mm over 36 reaches
+solve pass 2: max |residual| 7.7 mm, mean |residual| 0.7 mm over 36 reaches
+solve pass 3: max |residual| 7.8 mm, mean |residual| 0.4 mm over 36 reaches
+final residuals over 2 mm: neck_base side +7.8, neck_base back -4.0, knee back -2.2
+E (side, front, back) mm: hips [0.0, -0.0, -1.5]; waist [-0.1, -0.0, 2.9]; rib10 [13.1, 0.0, -0.0]; chest [0.0, 13.1, -0.0]; axilla [0.0, 17.7, -0.0]; shoulder [0.0, 1.2, 17.9]; neck_base [18.6, 2.0, 13.7]; neck [10.3, -0.0, 1.8]; ankle [0.1, 0.3, -0.0]; calf [-0.0, -0.0, 13.8]; knee [0.0, 0.5, 6.6]; thigh_low [-0.0, 30.8, -0.0]; thigh_mid [4.9, 18.6, -0.4]; thigh_high [0.0, 8.4, 0.0]

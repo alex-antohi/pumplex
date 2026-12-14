@@ -1,0 +1,1 @@
+front: rows 86..571, columns 165..334, ok

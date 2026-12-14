@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>bodygen option B: muscle primitives next to the slice trunk</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;margin:16px;background:#fff;color:#222}
+h1{font-size:18px} h2{font-size:15px;margin:22px 0 4px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:1500px}
+figure{margin:0} figure img{width:100%;display:block;border:1px solid #ddd;background:#fff}
+figcaption{font-size:12px;color:#555;padding:2px 0}
+pre{font-size:12px;background:#f5f5f5;padding:8px;white-space:pre-wrap;max-width:1500px}
+</style></head><body>
+<h1>Option B: muscle primitives on the slice trunk</h1>
+<p>Left pair = current slice engine (<code>out/</code>), right pair = option B (<code>out_b/</code>). Same camera, same light. Files: <code>out_b/&lt;code&gt;/front.png</code>, <code>side.png</code>, <code>muscle.txt</code>.</p>
+<div id="bodies"></div>
+<script>
+const codes = [['M40_h3_e000', 'M40 natural (FFMI 25, BF 10 %)'], ['M44_h3_e100', 'M44 max exaggeration (FFMI 37, BF 27 %)']];
+const root = document.getElementById('bodies');
+for (const [code, title] of codes) {
+  const h = document.createElement('h2'); h.textContent = title + ' (' + code + ')'; root.appendChild(h);
+  const row = document.createElement('div'); row.className = 'row';
+  for (const [dir, view, label] of [['out', 'front', 'slice, front'], ['out_b', 'front', 'B, front'], ['out', 'side', 'slice, side'], ['out_b', 'side', 'B, side']]) {
+    const f = document.createElement('figure'), i = document.createElement('img'), c = document.createElement('figcaption');
+    i.src = dir + '/' + code + '/' + view + '.png'; i.alt = label; c.textContent = label + ' (' + dir + ')';
+    f.append(i, c); row.appendChild(f);
+  }
+  root.appendChild(row);
+  fetch('out_b/' + code + '/muscle.txt').then(r => r.ok ? r.text() : '').then(t => { if (t) { const p = document.createElement('pre'); p.textContent = t; row.after(p); } }).catch(() => {});
+}
+</script>
+</body></html>

@@ -1,0 +1,2 @@
+front: rows 172..1141, columns 343..656, ok
+side: rows 172..1141, columns 320..553, ok
