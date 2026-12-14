@@ -140,7 +140,7 @@ void main() {
     expect(store.setLogs(id)[2], const SetLog(kg: 80, reps: 12));
   });
 
-  test('moveInToday: one place, stops at the ends, saves the whole list, the carousel follows', () async {
+  test('moveInToday: one place, stops at the ends, saves the whole list, the open exercise stays', () async {
     final (store, prefs) = await newStore();
     final [a, b, c] = cardIds(store, 3);
     addCard(store, a);
@@ -148,7 +148,7 @@ void main() {
     addCard(store, c);
     store.moveInToday(b, -1);
     expect(store.todayIds, [b, a, c]);
-    expect(store.pickedCard, b);
+    expect(store.pickedCard, c);
     store.moveInToday(b, -1); // already first
     expect(store.todayIds, [b, a, c]);
     store.moveInToday(b, 1);

@@ -195,7 +195,7 @@ class _LogStripState extends State<LogStrip> {
                 numberKey: const ValueKey('log-reps-number'),
                 lastKey: const ValueKey('log-reps-last'),
                 value: l.reps == null ? '—' : '${l.reps}',
-                unit: t('log.reps'),
+                unit: repsUnit(l.reps),
                 last: t('log.last', {'kg': last?.reps == null ? '—' : '${last!.reps}'}),
                 typed: l.repsTyped,
                 fill: p.orange,

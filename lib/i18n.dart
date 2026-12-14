@@ -120,6 +120,9 @@ String tOr(String key, String fallback, [Map<String, Object?> params = const {}]
 /// The plural form of [key] for [n] (`key.one` / `key.few` / `key.other`).
 String tn(String key, int n, [Map<String, Object?> params = const {}]) => I18n.instance.tn(key, n, params);
 
+/// The unit after [n] reps: REP for one, else REPS (no number: REPS).
+String repsUnit(int? n) => n == null ? t('log.reps') : tn('log.repsUnit', n);
+
 /// An exercise's name: its special name `exercise.<id>`, else the name
 /// composed from its move and modifiers in the current language (D80,
 /// composeName), else the English [name] (a forged move, an old id).

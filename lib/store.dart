@@ -941,7 +941,7 @@ class LogStore extends ChangeNotifier {
   }
 
   /// MOVE EARLIER / MOVE LATER: exercise [id] moves [delta] places in the
-  /// cards. The carousel stays on it.
+  /// cards. The open row stays on its exercise (D443, D444).
   void moveInToday(String id, int delta) {
     final list = _editable;
     final i = list.indexOf(id);
@@ -951,8 +951,9 @@ class LogStore extends ChangeNotifier {
     list
       ..removeAt(i)
       ..insert(j, id);
+    final open = openSet?.id;
     _saveToday(list);
-    setPickedCard(id);
+    if (open != null) setPickedCard(open);
     notifyListeners();
   }
 
