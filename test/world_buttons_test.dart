@@ -23,7 +23,7 @@ import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show trashSet, setReps;
+import 'flows/support.dart' show titleAction, trashSet, setReps;
 
 Profile _profile(String areaId) => Profile(
       character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -178,7 +178,7 @@ void main() {
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
     startWorkout(store, ids, {if (sets > 0) ids.first: sets});
-    store.selectExercise(ids.first);
+    store.addToToday(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
@@ -223,19 +223,8 @@ void main() {
           expect(r.right, lessThanOrEqualTo(view.right), reason: k);
         }
         expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // D190
-        // EDIT is a pencil at the right end of the title row (D191), inside the view.
-        final first = section(store.todayIds.first);
-        Rect inFirst(String k) => t.getRect(find.descendant(of: first, matching: find.byKey(ValueKey(k))));
-        await t.ensureVisible(first);
-        await t.pump();
-        final edit = inFirst('today-edit'), title = inFirst('exercise-title-area');
-        expect(edit.width, greaterThanOrEqualTo(44));
-        expect(edit.height, greaterThanOrEqualTo(44));
-        expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
-        expect(edit.right, lessThanOrEqualTo(view.right));
-        expect((edit.top - title.top).abs(), lessThan(1));
-        expect(edit.top, greaterThanOrEqualTo(sceneShown(view.size).shift(view.topLeft).bottom));
-        // The card has the title and the pencil, and no other buttons.
+        // The card has no pencil and no other buttons (the ticket: no EDIT sheet).
+        expect(find.byKey(const ValueKey('today-edit')), findsNothing);
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
         expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size).shift(view.topLeft).bottom));
         expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(front.top));
@@ -324,35 +313,16 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('no trash on the card; REMOVE in the EDIT sheet still removes the move', (t) async {
-    final store = await open(t);
-    final ids = [...store.todayIds];
-    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-    await t.tap(find.descendant(of: section(ids.first), matching: find.byKey(const ValueKey('today-edit'))));
-    await _frames(t, 10);
-    final remove = find.byKey(const ValueKey('edit-remove'));
-    await t.ensureVisible(remove);
-    await t.tap(remove);
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
-    await _frames(t, 10);
-    expect(store.todayIds, ids.skip(1).toList());
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('EDIT pencil (D191): named EDIT, opens the sheet; the name itself opens nothing', (t) async {
+  testWidgets('no trash on the card; the REMOVE action still removes the move', (t) async {
     final store = await open(t);
     final handle = t.ensureSemantics();
-    final first = section(store.todayIds.first);
-    expect(find.descendant(of: first, matching: find.bySemanticsLabel('Edit this exercise')), findsOneWidget);
-    await t.tap(find.descendant(of: first, matching: find.byKey(const ValueKey('exercise-title'))));
+    final ids = [...store.todayIds];
+    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+    expect(await titleAction(t, ids.first, 'REMOVE'), isTrue);
     await _frames(t, 10);
-    expect(find.byKey(const ValueKey('edit-swap')), findsNothing);
-    await t.tap(find.descendant(of: first, matching: find.byKey(const ValueKey('today-edit'))));
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('edit-swap')), findsOneWidget);
-    expect(store.todayIds.length, 3);
+    // No sets and not the only one: no question (D479).
+    expect(find.byKey(const ValueKey('today-remove-dialog')), findsNothing);
+    expect(store.todayIds, ids.skip(1).toList());
     handle.dispose();
     expect(t.takeException(), isNull);
   });

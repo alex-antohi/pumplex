@@ -68,7 +68,7 @@ void main() {
     for (final id in today) {
       addCard(store, id);
     }
-    store.selectExercise(today.first);
+    store.addToToday(today.first);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     return store;

@@ -46,10 +46,10 @@ Future<(Phone, String)> forgedInPlan(WidgetTester t) async {
   return (p, move.id);
 }
 
-/// EDIT of the forged card, then its FORGE page.
-Future<void> editForged(WidgetTester t) async {
-  await tapOn(t, inOpen('today-edit'));
-  await tapKey(t, 'edit-name-forge');
+/// CHALK, then the pencil of the forged exercise's card: its FORGE page (D488).
+Future<void> editForged(WidgetTester t, String id) async {
+  await tapKey(t, 'today-open-chalk');
+  await tapKey(t, 'chalk-forge-edit-$id');
 }
 
 void main() {
@@ -110,23 +110,9 @@ void main() {
     expect(p.store.todayIds.length, 1);
   });
 
-  testWidgets('FORGE IT during a SWAP takes the swapped exercise\'s place (D384)', (t) async {
-    final p = await phone(t, plan: threeDays());
-    await p.open();
-    await tapOn(t, inOpen('today-edit'));
-    await tapKey(t, 'edit-swap');
-    await tapKey(t, 'chalk-forge-it');
-    if (k('forge-it').evaluate().isNotEmpty) await t.ensureVisible(k('forge-it'));
-    await t.tap(k('forge-it'));
-    await frames(t, 4);
-    await phoneBack(t);
-    await frames(t, 20);
-    expect(p.store.todayIds, [p.store.forged.single.id, bench]);
-  });
-
-  testWidgets('a forged exercise is edited from its EDIT sheet (D392)', (t) async {
+  testWidgets('a forged exercise is edited from its CHALK card (D392, D488)', (t) async {
     final (p, id) = await forgedInPlan(t);
-    await editForged(t);
+    await editForged(t, id);
     expect(k('forge-sheet'), findsOneWidget);
     expect(k('forge-melt'), findsOneWidget);
     expect(find.text('SAVE'), findsOneWidget);
@@ -134,8 +120,8 @@ void main() {
   });
 
   testWidgets('the MELT question counts the sets and the plan days (D392)', (t) async {
-    await forgedInPlan(t);
-    await editForged(t);
+    final (_, id) = await forgedInPlan(t);
+    await editForged(t, id);
     await tapKey(t, 'forge-melt');
     expect(find.textContaining('2 SETS'), findsOneWidget);
     expect(find.textContaining('2 PLAN DAYS'), findsOneWidget);
@@ -143,7 +129,7 @@ void main() {
 
   testWidgets('MELT takes the sets, their XP and the exercise out of every plan day (D392)', (t) async {
     final (p, id) = await forgedInPlan(t);
-    await editForged(t);
+    await editForged(t, id);
     await tapKey(t, 'forge-melt');
     await tapText(t, 'MELT');
     expect(p.store.forgedById(id), isNull);
@@ -158,7 +144,7 @@ void main() {
   testWidgets('KEEP at the MELT question keeps everything', (t) async {
     final (p, id) = await forgedInPlan(t);
     final xp = p.store.totalXp;
-    await editForged(t);
+    await editForged(t, id);
     await tapKey(t, 'forge-melt');
     await tapText(t, 'KEEP');
     expect(p.store.forgedById(id), isNotNull);

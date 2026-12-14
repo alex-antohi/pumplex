@@ -62,7 +62,7 @@ Future<LogStore> _open(WidgetTester t, {bool past = false}) async {
   addTearDown(t.view.reset);
   final store = await _store(past: past);
   startWorkout(store, [_bench, _squat], {_squat: 3});
-  store.selectExercise(_bench);
+  store.addToToday(_bench);
   await t.pumpWidget(GymApp(store: store));
   await _settle(t);
   return store;
@@ -237,7 +237,7 @@ void main() {
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     startWorkout(store, [body, cardio]);
-    store.selectExercise(body);
+    store.addToToday(body);
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -284,7 +284,7 @@ void main() {
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     startWorkout(store, [_bench]);
-    store.selectExercise(_bench);
+    store.addToToday(_bench);
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -417,7 +417,7 @@ void main() {
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       final store = await _store(past: true);
       startWorkout(store, [_bench, _squat]);
-      store.selectExercise(_bench);
+      store.addToToday(_bench);
       logSet(store, _bench);
       logSet(store, _bench);
       store.addPlannedSet(_bench);
@@ -435,8 +435,6 @@ void main() {
       expect(list.bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
       final rows = t.getRect(_in('set-rows'));
       expect(rows.top, greaterThan(t.getRect(_in('exercise-title-area')).bottom - 1));
-      // The pencil's 44 dp tap box ends above the ladder.
-      expect(t.getRect(_in('today-edit')).bottom, lessThanOrEqualTo(rows.top + 0.01));
       debugPrint('$w x $h x$scale: list ${list.height}, open ${strip.height}');
       // Every row of the exercise shows whole when scrolled to.
       for (var i = 0; _in('set-row-$i').evaluate().isNotEmpty; i++) {

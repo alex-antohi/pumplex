@@ -69,7 +69,7 @@ Future<LogStore> _open(
   SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), 'sessions_v4': v4(_past)});
   final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
   startWorkout(store, [first, ...more], {for (final id in more) id: 3});
-  store.selectExercise(first);
+  store.addToToday(first);
   await t.pumpWidget(GymApp(store: store));
   await _settle(t);
   return store;

@@ -1,9 +1,11 @@
-// One exercise of the Home list (D235, D441): the exercise as the title, the
-// x / y counter and the EDIT pencil (D191) on one line, then its set rows.
+// One exercise of the Home list (D235, D441): the variant's full name as the
+// title (D490) and the x / y counter on one line, then its set rows. The title
+// has a REMOVE action for screen readers (D484).
 // LAST TIME and the best are in HISTORY (D239), not here. Numbers only: no
 // tags, no HARD badge (D189, D192).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../i18n.dart';
 import '../pumplex.dart';
@@ -20,7 +22,7 @@ class ExerciseCard extends StatelessWidget {
     required this.open,
     required this.openKey,
     required this.addedKey,
-    required this.onEdit,
+    required this.onRemove,
     required this.onMore,
     required this.onTapDone,
     required this.onTapGhost,
@@ -39,8 +41,8 @@ class ExerciseCard extends StatelessWidget {
   final Key openKey;
   final Key? addedKey;
 
-  /// The EDIT pencil (D191). Not shown on the CHALK preview and off the plan.
-  final VoidCallback onEdit;
+  /// REMOVE of the exercise (D479); null: it cannot go.
+  final VoidCallback? onRemove;
 
   /// ONE MORE SET (D447).
   final VoidCallback onMore;
@@ -54,22 +56,9 @@ class ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final ids = store.todayIds;
-    final at = ids.indexOf(entry.id);
-    // The CHALK preview (not in Today): a thin line on top (D82).
-    final preview = at < 0;
-    // Out of the plan day (D423): the mark, and no EDIT.
-    final off = store.isOffPlan(entry.id);
-    final counter = preview || off ? null : '${at + 1} / ${ids.length}';
-    Widget tag(Key key, String text) => Container(
-          key: key,
-          constraints: const BoxConstraints(maxWidth: 150),
-          margin: const EdgeInsets.only(left: 6),
-          padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
-          color: kNight,
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: display(12, p.chalk).copyWith(letterSpacing: 1.1))),
-        );
+    final remove = onRemove;
     // The rows have a fixed height: their numbers keep their size up to 1.3x.
-    final card = MediaQuery.withClampedTextScaling(
+    return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 9, 3),
@@ -82,49 +71,41 @@ class ExerciseCard extends StatelessWidget {
                 children: [
                   // The exercise picked is the title (D75).
                   Expanded(
-                    child: Align(
-                      key: const ValueKey('exercise-title-area'),
-                      alignment: Alignment.centerLeft,
-                      child: ShadowTitle(displayName(entry.exercise).toUpperCase(), textKey: const ValueKey('exercise-title'), size: 22, maxLines: 1, shadowColor: p.orange),
-                    ),
-                  ),
-                  if (counter != null) tag(const ValueKey('card-counter'), counter),
-                  // NOT IN THE PLAN (D423), in the counter's and the pencil's room.
-                  if (off) tag(const ValueKey('card-off-plan'), t('today.offPlan')),
-                  if (!preview && !off)
-                    Semantics(
+                    child: Semantics(
+                      key: const ValueKey('exercise-title-actions'),
                       container: true,
-                      button: true,
-                      label: t('today.edit'),
-                      excludeSemantics: true,
-                      child: Pressable(
-                        key: const ValueKey('today-edit'),
-                        shift: 2,
-                        haptic: false, // the workout view has its own
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onEdit,
-                        child: SizedBox(width: 44, height: 44, child: Center(child: PxIcon('edit', size: 20, color: p.ink))),
+                      customSemanticsActions:
+                          remove == null ? null : {CustomSemanticsAction(label: t('today.removeYes')): remove},
+                      child: Align(
+                        key: const ValueKey('exercise-title-area'),
+                        alignment: Alignment.centerLeft,
+                        child: ShadowTitle(displayName(entry.exercise).toUpperCase(), textKey: const ValueKey('exercise-title'), size: 22, maxLines: 1, shadowColor: p.orange),
                       ),
                     ),
+                  ),
+                  Container(
+                    key: const ValueKey('card-counter'),
+                    constraints: const BoxConstraints(maxWidth: 150),
+                    margin: const EdgeInsets.only(left: 6),
+                    padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
+                    color: kNight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('${ids.indexOf(entry.id) + 1} / ${ids.length}', maxLines: 1, style: display(12, p.chalk).copyWith(letterSpacing: 1.1)),
+                    ),
+                  ),
                 ],
               ),
             ),
-            _ladder(preview),
+            _ladder(),
           ],
         ),
       ),
     );
-    return !preview
-        ? card
-        : DecoratedBox(
-            key: const ValueKey('suggested-line'),
-            decoration: BoxDecoration(border: Border(top: BorderSide(color: p.ink.withValues(alpha: 0.35)))),
-            child: card,
-          );
   }
 
   /// The set rows (D277).
-  Widget _ladder(bool preview) {
+  Widget _ladder() {
     final id = entry.id;
     final sets = store.setsToday(id);
     final logs = store.isWeighted(id);
@@ -144,7 +125,7 @@ class ExerciseCard extends StatelessWidget {
       weighted: hasWeight(store, id),
       controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-$id'), store: store, id: id, editing: editing, leading: number),
       onMore: more ? onMore : null,
-      onTapDone: preview ? null : onTapDone,
+      onTapDone: onTapDone,
       onTapGhost: onTapGhost,
       onTrash: onTrash,
     );

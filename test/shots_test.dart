@@ -237,7 +237,7 @@ Future<void> _app(WidgetTester t) async {
   // Level-up: a new lifter's first set on the world.
   final fresh = await _store({'profile_v1': jsonEncode(_profile.toJson())});
   addCard(fresh, _squat);
-  fresh.selectExercise(_squat);
+  fresh.addToToday(_squat);
   await _pumpApp(t, fresh);
   await setReps(t);
   await t.tap(_k('dialogue-done'));
@@ -267,7 +267,7 @@ Future<void> _app(WidgetTester t) async {
   await shot(t, 'home-lasttime');
 
   addCard(store, _squat);
-  store.selectExercise(_squat);
+  store.addToToday(_squat);
   await _frames(t);
   await shot(t, 'workout-squat-0sets');
   store.setNextSetLog(_squat, kg: 60, reps: 8);
@@ -283,16 +283,9 @@ Future<void> _app(WidgetTester t) async {
   }
 
   addCard(store, _bench);
-  store.selectExercise(_bench);
+  store.addToToday(_bench);
   await _frames(t, 30);
   await shot(t, 'workout-bench');
-  // The edit sheet of the card (D112): the modifier chips live there.
-  if (await _tap(t, _k('today-edit'), 20)) {
-    await shot(t, 'edit-sheet-bench');
-    await t.tapAt(const Offset(180, 60)); // the barrier above the sheet closes it
-    await _frames(t, 20);
-  }
-
   // The lifter profile.
   await _tap(t, _k('top-level'), 30); // the level bar opens the profile (D279)
   for (var i = 0; i < 4; i++) {
@@ -320,7 +313,7 @@ Future<void> _app(WidgetTester t) async {
     await shot(t, 'chalk-barbell');
     await words(['body.arms', 'tool.barbell']);
     await shot(t, 'chalk-arms-barbell');
-    store.removeFromToday(_bench); // so the Bench Press card offers ADD TO TODAY
+    store.removeExercise(_bench); // so the Bench Press card offers ADD TO TODAY
     await words(['move.bench']);
     await shot(t, 'chalk-bench');
     // ADD TO TODAY on the first result card: it shows IN TODAY ✓ · REMOVE.
@@ -418,7 +411,7 @@ Future<void> _quest(WidgetTester t) async {
   // No plan: SAVE AS A PLAN DAY.
   final n = await _questStore();
   addCard(n, _squat);
-  n.selectExercise(_squat);
+  n.addToToday(_squat);
   logSet(n, _squat);
   await _pumpApp(t, n);
   await _intro(t);

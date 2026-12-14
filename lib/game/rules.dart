@@ -12,11 +12,6 @@ import 'dart:math';
 /// the plan (D409).
 const xpPerSet = 10;
 
-/// Only the first this many sets of one exercise (move, D55) in one session
-/// give XP (no farming, D160). There are no targets (D52), so this is the
-/// only cap.
-const xpSetsPerExercise = 10;
-
 /// XP for the first working set of a session (D160: each session gets it).
 const xpFirstSetOfSession = 50;
 
@@ -36,12 +31,8 @@ bool isCritical(String seed, String exerciseId, int setNumber) {
   return h % 10000 < (critChance * 10000).round();
 }
 
-/// XP of set number [setNumber] (from 1) of one exercise in a session: ×3 on
-/// a critical, 0 past the cap.
-int xpForSet({required int setNumber, bool critical = false}) {
-  if (setNumber > xpSetsPerExercise) return 0;
-  return critical ? xpPerSet * critMultiplier : xpPerSet;
-}
+/// XP of one set: ×3 on a critical. Every set earns (D491).
+int xpForSet({bool critical = false}) => critical ? xpPerSet * critMultiplier : xpPerSet;
 
 // ---------------------------------------------------------------- levels
 

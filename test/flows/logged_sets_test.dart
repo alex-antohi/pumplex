@@ -162,18 +162,6 @@ void main() {
       expect(t.widget<AreaScene>(find.byType(AreaScene)).count, 0);
     });
 
-    testWidgets('a NOT IN THE PLAN exercise leaves the list', (t) async {
-      final p = await open(t);
-      await logSet(t);
-      p.store.addSet(curl);
-      p.store.removeSet(squat);
-      await p.show();
-      expect(section(curl), findsOneWidget);
-      await tapOn(t, inSection(curl, 'set-row-0'));
-      await tapKey(t, 'set-trash');
-      expect(section(curl), findsNothing);
-      expect(p.store.started, isFalse);
-    });
   });
 
   group('+ ONE MORE SET (D447, D444)', () {

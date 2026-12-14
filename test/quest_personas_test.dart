@@ -144,7 +144,7 @@ void main() {
       if (d == 16) {
         expect(want, 'd1');
         final out = s.todayIds[1];
-        s.removeFromToday(out);
+        s.removeExercise(out);
         final inn = s.sideQuest.firstWhere((x) => !s.todayIds.contains(x) && x != out, orElse: () => '');
         expect(inn, isNotEmpty);
         s.addToToday(inn);

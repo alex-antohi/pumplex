@@ -15,16 +15,14 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The ids to play for a set, in order (the stamp comes after the set
-/// sound). Past the cap only a dull thud; a critical set wins over the first
-/// set of a session; both replace the area sound.
+/// sound). A critical set wins over the first set of a session; both replace
+/// the area sound.
 List<String> setSounds({
   required String area,
   bool critical = false,
   bool first = false,
-  bool capped = false,
   bool fifth = false,
 }) {
-  if (capped) return const ['set_capped'];
   const areas = {'riptide', 'gainsgard', 'rustbelt', 'arcade', 'frostbite'};
   final main = critical
       ? 'critical'

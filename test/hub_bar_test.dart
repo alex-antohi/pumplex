@@ -170,7 +170,7 @@ void main() {
     expect(_k('day-dot-d1'), findsNothing);
   });
 
-  testWidgets('+ NEW WORKOUT adds an empty day, opens it and opens CHALK (D455)', (t) async {
+  testWidgets('+ NEW WORKOUT opens CHALK and makes no empty day (D455, D483)', (t) async {
     final store = await open(t);
     await _tap(t, 'day-dot-new');
     expect(_line(t), 'A new plan day.');
@@ -178,11 +178,10 @@ void main() {
     expect(await _fact(t), 'A new plan day.');
     await _tap(t, 'day-new');
     expect(_k('chalk-sheet'), findsOneWidget);
-    expect(store.plan!.days.length, 4);
-    expect(store.cardKey, store.plan!.days.last.id);
+    expect(store.plan!.days.length, 3);
     await _tap(t, 'chalk-back-today');
-    expect(store.plan!.days.last.exercises, isEmpty);
-    expect(_k('dialogue-done'), findsOneWidget);
+    expect(store.plan!.days.length, 3);
+    expect(_k('day-new'), findsOneWidget); // still on the + NEW WORKOUT page
   });
 
   testWidgets('no plan: the no-plan line; LOG SET off until a move is picked; BUILD A PLAN builds (D389)', (t) async {

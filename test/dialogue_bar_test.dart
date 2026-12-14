@@ -45,7 +45,7 @@ Future<(LogStore, List<String>)> _open(WidgetTester t, {int sets = 3}) async {
   for (var i = 0; i < sets; i++) {
     logSet(store, ids.first); // the level-ups (and their intro cards) happen here
   }
-  store.selectExercise(ids.first);
+  store.addToToday(ids.first);
   await t.pumpWidget(GymApp(store: store));
   await t.pump(const Duration(seconds: 1));
   return (store, ids);
@@ -271,7 +271,7 @@ void main() {
     expect(finishWorkout(store), isTrue);
     now = DateTime(2026, 11, 21, 10);
     startWorkout(store, ids, {all[2]: 1}); // a workout: the tap is about the exercise (D461)
-    store.selectExercise(ids.first);
+    store.addToToday(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     String line() => bubble(t);

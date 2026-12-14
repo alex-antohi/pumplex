@@ -180,18 +180,18 @@ void main() {
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     addCard(store, _press);
     addCard(store, _squat);
-    store.selectExercise(_press);
+    store.addToToday(_press);
     await t.pumpWidget(GymApp(store: store));
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
     expect(LifterFx.move.value, 'press');
-    store.selectExercise(_squat);
+    store.addToToday(_squat);
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
     expect(LifterFx.move.value, isNull);
-    store.selectExercise(_press);
+    store.addToToday(_press);
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }

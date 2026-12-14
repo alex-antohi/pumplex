@@ -257,7 +257,7 @@ void main() {
     final (store, _) = await newStore();
     final id = firstWith('body only');
     addCard(store, id);
-    store.selectExercise(id);
+    store.addToToday(id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
@@ -300,7 +300,7 @@ void main() {
     final (store, _) = await newStore();
     final id = exerciseCatalog.all.firstWhere((e) => e.category == 'cardio').id;
     addCard(store, id);
-    store.selectExercise(id);
+    store.addToToday(id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsNothing);

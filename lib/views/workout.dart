@@ -25,9 +25,8 @@
 //   list changes the day; dots under the sign show the pages (D448).
 // - The stage front (D164) at the very bottom (D238): the dialogue bar
 //   (D229, D230), one row: LOG SET (D276, D379).
-// - CHALK is the only way to the catalog. An exercise a CHALK row selected
-//   that is not in Today shows at the end of the list as a preview (a thin
-//   line on top) until the lifter picks another one; its first set adds it.
+// - CHALK is the only way to the catalog, and the only way an exercise gets
+//   on the list (D493).
 
 import 'dart:math';
 
@@ -40,7 +39,6 @@ import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
-import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
 import '../dates.dart';
 import '../labels.dart';
@@ -56,7 +54,7 @@ import 'day_sheet.dart';
 import 'day_title.dart';
 import 'dialogue_bar.dart';
 import 'exercise_card.dart';
-import 'exercise_edit.dart';
+import 'remove_exercise.dart';
 import 'set_rows.dart';
 import 'workout_layout.dart';
 
@@ -126,7 +124,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   String? _seenDay;
 
   String? _burst;
-  bool _burstMuted = false;
   Color? _burstColor;
   int _hitRun = 0;
 
@@ -208,33 +205,25 @@ class _WorkoutViewState extends State<WorkoutView> {
     final sets = _store.setsToday(e.id);
     final area = areaById(_store.profile?.areaId);
     final rw = _store.lastSetReward(e.id);
-    final muted = rw.moveSet > xpSetsPerExercise;
-    final String text;
-    if (muted) {
-      text = t('workout.plusOne');
-    } else {
-      final top = rw.critical
-          ? t('workout.critShort')
-          : rw.firstOfSession
-              ? t('workout.firstSet')
-              : sets % 5 == 0
-                  ? area.stamp
-                  : null;
-      final xp = t('workout.xp', {'n': rw.xp});
-      text = top == null ? xp : '$top\n$xp';
-    }
+    final top = rw.critical
+        ? t('workout.critShort')
+        : rw.firstOfSession
+            ? t('workout.firstSet')
+            : sets % 5 == 0
+                ? area.stamp
+                : null;
+    final xp = t('workout.xp', {'n': rw.xp});
+    final text = top == null ? xp : '$top\n$xp';
     // A critical set is orange, the first set of the day lime, the rest white.
     final p = Pal.of(context);
-    final color = muted
-        ? null
-        : rw.critical
-            ? p.orange
-            : rw.firstOfSession
-                ? p.lime
-                : null;
+    final color = rw.critical
+        ? p.orange
+        : rw.firstOfSession
+            ? p.lime
+            : null;
     LifterFx.lift.value++; // the buddy's turn (D232)
-    playSetHaptic(setHaptic(critical: rw.critical, first: rw.firstOfSession, capped: muted));
-    Sfx.playAll(setSounds(area: area.id, critical: rw.critical, first: rw.firstOfSession, capped: muted, fifth: sets % 5 == 0));
+    playSetHaptic(setHaptic(critical: rw.critical, first: rw.firstOfSession));
+    Sfx.playAll(setSounds(area: area.id, critical: rw.critical, first: rw.firstOfSession, fifth: sets % 5 == 0));
     // The open row goes on by itself (D443, D454); the pick follows it, so it
     // stays over an app restart (D458).
     final next = _store.openSet?.id ?? e.id;
@@ -243,7 +232,6 @@ class _WorkoutViewState extends State<WorkoutView> {
       _resetHub();
       _held = next == e.id ? null : e.id;
       _burst = text;
-      _burstMuted = muted;
       _burstColor = color;
       _hitRun++;
     });
@@ -330,30 +318,23 @@ class _WorkoutViewState extends State<WorkoutView> {
     setState(() => _tell(e, BuddyEvent.tap));
   }
 
-  /// A chip changes the variation of this card (D82): [id] takes its place.
-  void _pick(TodayEntry e, String id) {
-    HapticFeedback.selectionClick();
-    _held = null;
-    _store.changeVariant(e.id, id);
-    setState(() {});
-  }
-
-  /// REMOVE in the EDIT sheet (D165, the only way): exercise [e] leaves the
-  /// card's list. A dialog asks first; with sets today, it says if they stay
-  /// (a plan day's card, D387) or go too, with their XP (a one-off).
+  /// REMOVE of exercise [e] (D479): it leaves the day with its sets. It asks
+  /// when sets or the day go too ([askRemoveExercise]).
   Future<void> _remove(TodayEntry e) async {
-    if (!await _confirmRemove(context, _store.setsToday(e.id), plan: _onPlanDay)) return;
-    if (!mounted) return;
-    HapticFeedback.mediumImpact();
-    setState(() => _burst = null);
-    _store.removeFromToday(e.id);
+    final before = _store.todayIds;
+    if (!await askRemoveExercise(context, _store, e) || !mounted) return;
+    setState(() {
+      _held = null;
+      _edit = null;
+      _burst = null;
+      _resetHub();
+    });
+    // The only card gone leaves nothing to keep: the cards shown now are
+    // another page's, and they make no plan day (D483).
+    if (before.length > 1) _keepCards(before);
   }
 
-  /// The card shown is a plan day's (D423).
-  bool get _onPlanDay => _store.plan?.dayById(_store.cardKey) != null;
-
-  /// Opens CHALK. A swap that waits (SWAP EXERCISE) ends when CHALK closes
-  /// with no pick: the "+" clears it by using it.
+  /// Opens CHALK.
   Future<void> _openChalk(BuildContext context) async {
     setState(() {
       _release();
@@ -361,46 +342,18 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
     final before = _store.todayIds;
     await showChalkSheet(context, _store);
-    _store.clearSwap();
     _keepCards(before);
   }
 
   /// With no plan, a change of the cards [before] the first set makes DAY 1
-  /// of a plan: a pick on the empty card (D455), and a pick, SWAP, MOVE or
-  /// REMOVE on LAST TIME (D470). So the swipe keeps it.
+  /// of a plan: a pick on the empty card (D455), and a pick or a REMOVE on
+  /// LAST TIME (D470). So the swipe keeps it.
   void _keepCards(List<String> before) {
     final store = _store;
     if (store.plan != null || store.started || listEquals(store.todayIds, before)) return;
     if (store.cardKey != LogStore.lastKey && !store.todayIds.any((id) => !before.contains(id))) return;
     final picked = store.pickedCard;
-    // With its last exercise removed, DAY 1 is an empty day.
-    final made = store.todayIds.isEmpty ? store.addPlanDay() : store.saveTodayAsDay(null) != null;
-    if (made && picked != null && store.inToday(picked)) store.setPickedCard(picked);
-  }
-
-  /// The EDIT pencil next to the name (D191): the sheet with the variations, the order and SWAP.
-  Future<void> _editCard(TodayEntry e) async {
-    HapticFeedback.selectionClick();
-    final before = _store.todayIds;
-    final act = await showExerciseEdit(context, _store, e, onPick: (id) => _pick(e, id));
-    if (!mounted) return;
-    // MOVE and a variation chip are done in the sheet.
-    _keepCards(before);
-    if (act == null) return;
-    switch (act) {
-      case ExerciseEditAct.earlier || ExerciseEditAct.later:
-        break; // done in the sheet
-      case ExerciseEditAct.remove:
-        await _remove(e);
-        if (mounted) _keepCards(before);
-      case ExerciseEditAct.swap:
-        // A plan day's card keeps the sets (D387); a one-off asks first.
-        final sets = _store.setsToday(e.id);
-        if (!_onPlanDay && sets > 0 && !await _confirmRemove(context, sets)) return;
-        if (!mounted) return;
-        _store.startSwap(e.id);
-        await _openChalk(context);
-    }
+    if (store.saveTodayAsDay(null) != null && picked != null && store.inToday(picked)) store.setPickedCard(picked);
   }
 
   /// The bubble's line about the open day before the first set (D279): on
@@ -465,11 +418,10 @@ class _WorkoutViewState extends State<WorkoutView> {
     return utc(_store.today).difference(utc(key)).inDays;
   }
 
-  /// + NEW WORKOUT (D455): a new empty plan day, then CHALK.
-  Future<void> _newWorkout() async {
-    if (!_store.addPlanDay()) return;
+  /// + NEW WORKOUT: CHALK; the first pick makes the plan day (D483).
+  Future<void> _newWorkout() {
     setState(_resetHub);
-    await _openChalk(context);
+    return _openChalk(context);
   }
 
   /// A tap on the sign (D449): the DAY sheet. Off on a one-off card with
@@ -657,7 +609,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               undoRun: _undoRun,
               undoText: t('workout.minusOne'),
               burstText: _burst,
-              burstMuted: _burstMuted,
               burstColor: _burstColor,
               live: e != null,
               ink: inkColors[store.profile?.ink],
@@ -758,7 +709,8 @@ class _WorkoutViewState extends State<WorkoutView> {
         open: open,
         openKey: _openKey,
         addedKey: _addedTo == x.id ? _addedKey : null,
-        onEdit: () => _editCard(x),
+        // The only card of LAST TIME stays (D486).
+        onRemove: _store.cardKey == LogStore.lastKey && _entries.length == 1 ? null : () => _remove(x),
         onMore: () => _oneMore(x),
         onTapDone: (i) => setState(() {
           final sets = _store.setsToday(x.id);
@@ -955,85 +907,6 @@ class _CountLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_CountLayout old) => true;
 }
 
-/// Asks before a card with [sets] sets today goes (D82). [plan]: a plan
-/// day's card, whose sets stay (D387). True: remove.
-Future<bool> _confirmRemove(BuildContext context, int sets, {bool plan = false}) => confirmRemove(
-      context,
-      title: t(plan ? 'today.removePlan' : sets > 0 ? 'today.removeTitle' : 'today.removeEmpty'),
-      detail: sets > 0 ? tn(plan ? 'today.staySets' : 'today.removeSets', sets) : null,
-      yes: t('today.removeYes'),
-      keep: t('today.removeKeep'),
-      keyPrefix: 'today-remove',
-    );
-
-/// The chip rows the fixed chip area holds (D79): the most any card of the
-/// catalog has (Bench Press, Pull-Up, Lat Pulldown). A test checks it.
-const chipAreaRows = 5;
-
-/// The chip's side padding and border (as [PickChip] draws it; the thin
-/// border of a chip that also changes another modifier is measured as the
-/// full one, so a tap never moves the chips).
-const _chipPadX = 9.0, _chipBorder = 2.0, _chipPadY = 5.0;
-
-/// The text style of a group's name: the header line and the inline labels.
-TextStyle _axisNameStyle(Color c) => mono(10.5, c);
-
-/// The modifier chips of a card, measured and packed (D106): the inline
-/// label of each group (null: none, as for the first group, whose name is
-/// the header line, and for a self-describing group), the lines, and the
-/// height the chip area needs for them.
-class ChipFlow {
-  const ChipFlow(this.labels, this.groups, this.lines, this.height);
-
-  final List<String?> labels;
-
-  /// The measured groups, as [packChipLines] took them.
-  final List<ChipGroupSize> groups;
-  final List<List<ChipSegment>> lines;
-  final double height;
-
-  /// Measures the chips of [axes] for a chip area [areaWidth] wide (its 14
-  /// dp side margins included) with the text styles and the text scale of
-  /// [context].
-  factory ChipFlow.of(BuildContext context, List<(ModifierAxis, List<String?>)> axes, double areaWidth,
-      {bool oneGroupPerLine = false, CatalogExercise? v}) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final bold = MediaQuery.boldTextOf(context);
-    final base = DefaultTextStyle.of(context).style;
-    Size measure(String text, TextStyle style) {
-      var s = base.merge(style);
-      if (bold) s = s.merge(const TextStyle(fontWeight: FontWeight.bold));
-      final tp = TextPainter(text: TextSpan(text: text, style: s), textDirection: TextDirection.ltr, textScaler: scaler)
-        ..layout();
-      final size = tp.size;
-      tp.dispose();
-      return size;
-    }
-
-    final nameStyle = _axisNameStyle(const Color(0xFF000000)), chipStyle = display(13);
-    final labels = <String?>[];
-    final groups = <ChipGroupSize>[];
-    for (final (i, (axis, values)) in axes.indexed) {
-      final texts = [for (final value in values) chipText(axis, value, v)];
-      final name = axisLabel(axis).toUpperCase();
-      final label = i == 0 || chipGroupNamesItself(name, texts) ? null : name;
-      labels.add(label);
-      groups.add(ChipGroupSize(
-        label == null ? 0 : measure(label, nameStyle).width,
-        [for (final s in texts) measure(s, chipStyle).width + 2 * (_chipPadX + _chipBorder)],
-      ));
-    }
-    // A little slack, so a sum of widths never wraps a line by rounding.
-    final lines = packChipLines(groups, areaWidth - 28 - 0.1, oneGroupPerLine: oneGroupPerLine);
-    final chip = measure('X', chipStyle).height + 2 * (_chipPadY + _chipBorder);
-    return ChipFlow(labels, groups, lines, chipFlowHeight(lines.length, header: measure('X', nameStyle).height, chip: chip));
-  }
-
-  /// The shown text of chip [value] of [axis] on variant [v]'s card (in
-  /// capitals, as [PickChip]; chipLabel).
-  static String chipText(ModifierAxis axis, String? value, [CatalogExercise? v]) =>
-      chipLabel(axis, value, v).toUpperCase();
-}
 /// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
 /// alpha in the dark theme, a stronger [light] alpha in the light theme,
 /// where the pale background hides a thin ink.

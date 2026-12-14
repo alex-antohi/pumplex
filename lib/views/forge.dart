@@ -23,8 +23,8 @@
 // as a NEW ITEM! loot card. When the card closes (3 s, a tap, or the phone's
 // back), FORGE and CHALK close too (D385).
 //
-// Edit mode (D78): the name in the EDIT sheet of a forged exercise opens the
-// same page, filled in. The bar reads SAVE, plus MELT (delete; a dialog asks
+// Edit mode (D78, D488): the pencil on the CHALK card of a forged exercise
+// opens the same page, filled in. The bar reads SAVE, plus MELT (delete; a dialog asks
 // first and counts the sets and the plan days that use it, D392).
 
 import 'dart:async';

@@ -135,12 +135,12 @@ void main() {
     final sessions = store.history;
     expect(sessions.length, 2);
     expect(sessions.map((s) => s.date).toSet(), {'2026-11-30'});
-    // Set 11 and 12 give 0 in each session (xpForSet is 0 past the cap).
+    // Sets 11 and 12 pay too (D491).
     final ten = <int>[];
     for (final s in sessions) {
       var xp = 0;
       for (var k = 1; k <= 12; k++) {
-        xp += xpForSet(setNumber: k, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(ids[0]), k));
+        xp += xpForSet(critical: isCritical(s.id, exerciseCatalog.groupKeyOf(ids[0]), k));
       }
       ten.add(xp + xpFirstSetOfSession);
       expect(store.xpOfSession(s), xp + xpFirstSetOfSession);
@@ -167,10 +167,10 @@ void main() {
   test('the trash on the last card ends the session like CANCEL, with no confirm', () {
     final store = open();
     startWorkout(store, [ids[0], ids[1]], {ids[0]: 2, ids[1]: 1});
-    store.removeFromToday(ids[0]);
+    store.removeExercise(ids[0]);
     expect(store.started, isTrue);
     expect(store.setsToday(ids[1]), 1);
-    store.removeFromToday(ids[1]);
+    store.removeExercise(ids[1]);
     expect(store.started, isFalse);
     expect(store.totalXp, 0);
     expect(store.history, isEmpty);
@@ -180,7 +180,7 @@ void main() {
   test('the trash on the only card with sets takes the workout back to a draft (D374)', () {
     final store = open();
     startWorkout(store, [ids[0], ids[1]], {ids[0]: 2});
-    store.removeFromToday(ids[0]);
+    store.removeExercise(ids[0]);
     expect(store.started, isFalse);
     expect(store.todayIds, [ids[1]]);
     expect(store.totalXp, 0);

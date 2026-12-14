@@ -654,13 +654,10 @@ void main() {
     expect(got.toSet().length, 6);
   });
 
-  test('an emptied plan day stays empty; save does nothing on an empty card', () async {
+  test('an old empty plan day still shows; save does nothing on an empty card (D486)', () async {
     final (s, _) = await store();
-    s.setPlan(Plan(starterCycle('paladin', 4)));
+    s.setPlan(Plan([...starterCycle('paladin', 4).skip(1), const PlanDay(id: 'd1', kind: 'push', exercises: [])]));
     s.openCard('d1');
-    for (final id in s.todayIds) {
-      s.removeFromToday(id);
-    }
     expect(s.todayIds, isEmpty);
     expect(s.questToday, isNull);
     expect(s.started, isFalse); // an emptied draft: no workout

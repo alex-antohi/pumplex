@@ -190,14 +190,16 @@ void main() {
       expect(p.store.plan, isNull);
     });
 
-    testWidgets('+ NEW WORKOUT makes DAY 1 and opens CHALK', (t) async {
+    testWidgets('+ NEW WORKOUT opens CHALK; the first pick makes DAY 1 (D483)', (t) async {
       final p = await phone(t);
       pastWorkout(p, {curl: 1});
       await p.open();
       await swipeDay(t);
       await tapKey(t, 'day-new');
       expect(find.byType(ChalkSheet), findsOneWidget);
-      expect(p.store.plan!.days.single.exercises, isEmpty);
+      expect(p.store.plan, isNull);
+      p.store.addToToday(squat);
+      expect(p.store.plan!.days.single.exercises, [squat]);
     });
 
     testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE and BUILD A PLAN', (t) async {
@@ -236,14 +238,16 @@ void main() {
   });
 
   group('+ NEW WORKOUT on a plan (D455)', () {
-    testWidgets('a new plan day at the end, and CHALK', (t) async {
+    testWidgets('CHALK first; the first pick makes a new plan day at the end (D483)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'day-dot-new');
       await tapKey(t, 'day-new');
       expect(find.byType(ChalkSheet), findsOneWidget);
-      expect(p.store.plan!.days.length, 4);
+      expect(p.store.plan!.days.length, 3);
+      p.store.addToToday(squat);
       await phoneBack(t);
+      expect(p.store.plan!.days.length, 4);
       expect(dayTitle(t), 'DAY 4');
       expect(dots(t), ['d1', 'd2', 'd3', p.store.plan!.days.last.id, 'new']);
     });

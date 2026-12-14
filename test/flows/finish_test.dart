@@ -95,9 +95,7 @@ void main() {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
-    await tapOn(t, inSection(bench, 'today-edit')); // bench, no sets
-    await tapKey(t, 'edit-remove');
-    await tapKey(t, 'today-remove-confirm');
+    expect(await titleAction(t, bench, 'REMOVE'), isTrue); // bench, no sets: no question (D479)
     await finishAndDiscard(t);
     expect(p.store.plan!.dayById('d1')!.exercises, [squat]);
   });
@@ -264,9 +262,8 @@ void main() {
   testWidgets('no KEEP CHANGES or SAVE AS A PLAN DAY question after SAVE (D387)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await tapOn(t, inSection(squat, 'today-edit'));
-    await tapKey(t, 'edit-later');
-    await tapKey(t, 'edit-done');
+    p.store.moveInTodayTo(squat, 1); // the lift of a card comes with ticket 07
+    await frames(t);
     await logSet(t);
     await tapKey(t, 'complete-quest');
     await tapKey(t, 'finish-save');

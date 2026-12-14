@@ -6,14 +6,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/pumplex.dart';
-import 'package:gym_app/store.dart';
-import 'package:gym_app/views/exercise_edit.dart';
+import 'package:gym_app/views/mod_chips.dart';
 
 /// The words of a name that carry meaning (filler words out, the first five
 /// letters, so "înclinat" and "înclinate" are one word).
@@ -227,17 +225,15 @@ void main() {
 
   // R2 of the variation fixes: the rows are the selected tool's (they were
   // the same for every tool before).
-  testWidgets('the EDIT sheet chips are the selected tool\'s rows (Overhead Triceps Extension)', (t) async {
+  testWidgets('the CHALK card chips are the selected tool\'s rows (Overhead Triceps Extension)', (t) async {
     I18n.instance.useJson(langFiles);
-    SharedPreferences.setMockInitialValues({});
-    final store = LogStore(await SharedPreferences.getInstance());
     final g = exerciseCatalog.byKey['move:overhead triceps extension']!;
     final cable = g.variants.firstWhere((v) => v.id == 'Cable_Rope_Overhead_Triceps_Extension');
     final dumbbell = g.variants.firstWhere((v) => v.id == 'Seated_Triceps_Press');
     Future<List<String>> chips(CatalogExercise v) async {
       await t.pumpWidget(MaterialApp(
         theme: pumplexTheme(Brightness.light),
-        home: Scaffold(body: ExerciseEditSheet(store: store, entry: TodayEntry(v, g), onPick: (_) {}, onAct: (_) {})),
+        home: Scaffold(body: ModChips(g: g, v: v, axes: g.axesFor(v), width: 400, onPick: (_) {})),
       ));
       return [
         for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-')).evaluate())

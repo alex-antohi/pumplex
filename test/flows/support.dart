@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -204,6 +205,22 @@ Future<void> longPressDrag(WidgetTester t, Finder f, Offset to) async {
   final thumb = await longPress(t, f);
   await dragTo(t, thumb, to, from: from);
   await release(t, thumb);
+}
+
+/// The screen-reader action [label] of exercise [id]'s title; false: the
+/// title has none.
+Future<bool> titleAction(WidgetTester t, String id, String label) async {
+  final title = inSection(id, 'exercise-title-actions');
+  await t.ensureVisible(title);
+  await frames(t);
+  final handle = t.ensureSemantics();
+  final node = t.getSemantics(title);
+  final action = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+  final has = node.getSemanticsData().customSemanticsActionIds?.contains(action) ?? false;
+  if (has) node.owner!.performAction(node.id, SemanticsAction.customAction, action);
+  handle.dispose();
+  await frames(t);
+  return has;
 }
 
 /// The phone's back button.

@@ -68,8 +68,8 @@ void main() {
     testWidgets('REMOVE an exercise', (t) async {
       final p = await phone(t, plan: fiveDays());
       await p.open();
-      await tapOn(t, inOpen('today-edit'));
-      await tapKey(t, 'edit-remove');
+      await logSet(t); // with a set, the removal asks (D479)
+      expect(await titleAction(t, p.store.openSet!.id, 'REMOVE'), isTrue);
       expectCentred(t, 'today-remove-cancel');
       expectCentred(t, 'today-remove-confirm');
     });
