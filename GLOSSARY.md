@@ -33,7 +33,7 @@ The row of buttons at the bottom of the screen through which the lifter answers 
 _Avoid_: Toolbar, action bar, menu
 
 **Exercise card**:
-One **Exercise** in the **Home** list, as a card with a border: the title row (name, counter, edit pencil), the set rows and + ONE MORE SET. It can be lifted.
+One **Exercise** in the **Home** list, as a card with a border: the title row (name, counter), the set rows and + ONE MORE SET. It can be lifted.
 _Avoid_: Card panel, exercise panel
 
 **Open set**:
@@ -77,7 +77,7 @@ One movement the lifter logs sets of, such as a bench press. "Move" is only a ve
 _Avoid_: Move (as a noun), movement, lift
 
 **Variant**:
-One version of an **Exercise** (for example incline or with dumbbells), picked in EDIT.
+One version of an **Exercise** (for example incline or with dumbbells), picked in CHALK. Each variant is its own card.
 _Avoid_: Variation
 
 **Gear**:

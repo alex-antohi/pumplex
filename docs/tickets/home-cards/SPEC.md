@@ -3,8 +3,8 @@
 **Status:** reviewed by the Fable advisor; owner answered its nine questions.
 **Branch:** `home-cards` (from main da5cc82).
 **Prototype:** `docs/moodboard/simplify/home-cards.html` (owner: "it feels right", 14 Dec 2026).
-**Decisions:** D473–D486 in `docs/decisions.md` (owner grilling Q1–Q19 and the nine Fable review answers, 14 Dec 2026).
-**Status update:** owner OK on the review answers, 14 Dec 2026. Ready for to-tickets.
+**Decisions:** D473–D493 in `docs/decisions.md` (owner grilling Q1–Q19, the nine Fable review answers, and the data-model decisions D487–D493, 14 Dec 2026).
+**Status update:** owner OK on the review answers, 14 Dec 2026. D487–D493 added after the Fable data-model check. Ready for to-tickets.
 
 ## Problem Statement
 
@@ -27,7 +27,12 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   to a trash at the top right to delete it.
 - A long press on the day name lifts the whole day. The lifter drags it sideways to a new place, or
   to the trash.
-- The EDIT sheet loses MOVE and REMOVE. The DAY sheet loses MOVE and REMOVE DAY.
+- The EDIT sheet, the edit pencil, SWAP, the variant chips and NOT IN THE PLAN go. To change an
+  exercise, the lifter adds the new one in CHALK, lifts it into place and drops the old one on the
+  trash. A forged exercise is edited in FORGE, opened from CHALK.
+- The DAY sheet loses MOVE and REMOVE DAY.
+- One day may hold several variants of one exercise, as separate cards.
+- Every logged set earns XP. No set exists without a card.
 - The day swipe follows the finger and snaps by position and speed. It has two ends and no
   wrap-around.
 - + NEW WORKOUT makes a day only when the lifter picks an exercise.
@@ -62,8 +67,8 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 
 15. As a lifter, I want each exercise on its own card with a border and a shadow, so that the
     exercises read apart.
-16. As a lifter, I want the card to hold its title, its counter, its edit pencil, its set rows and
-    + ONE MORE SET, so that everything of one exercise is in one place.
+16. As a lifter, I want the card to hold its title, its counter, its set rows and + ONE MORE SET,
+    so that everything of one exercise is in one place. The title has no pencil: it only lifts.
 
 ### Lift and reorder an exercise
 
@@ -130,7 +135,8 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 
 ### Sheets
 
-46. As a lifter, I want the EDIT sheet to keep only SWAP and the variation choice, so that it is short.
+46. As a lifter, I want no EDIT sheet and no edit pencil on the card, so that a card title does one
+    thing: a long press lifts it. (A forged exercise is edited in FORGE: stories 57 and 58.)
 47. As a lifter, I want the DAY sheet to keep only the name (and SAVE AS PLAN DAY on a one-off), so
     that it is short.
 
@@ -159,6 +165,28 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 56. As a lifter who uses TalkBack, I want "Move up", "Move down" and "Delete" actions on each card and
     day name, so that I can reorder and delete without a long press.
 
+### Change an exercise, variants and XP
+
+57. As a lifter, I want to change an exercise by adding the new one in CHALK, lifting it into place
+    and dropping the old one on the trash, so that one way adds, orders and removes.
+58. As a lifter, I want to edit a forged exercise in FORGE, opened from CHALK, so that the Home has no
+    edit menu.
+59. As a lifter, I want no SWAP and no variant chips on the Home, so that the cards stay short.
+60. As a lifter, I want no NOT IN THE PLAN card, so that every card is an exercise of my day.
+61. As a lifter, I want one day to hold several variants of one exercise as separate cards (incline
+    barbell bench and incline dumbbell bench), so that I log each one on its own.
+62. As a lifter, I want the same variant only once a day, with CHALK showing IN THE DAY, so that I do
+    not add it twice by mistake.
+63. As a lifter, I want the card title, the trash question and the screen-reader labels to show the
+    variant's full name, so that I know which variant I lift or remove.
+64. As a lifter, I want every logged set to earn XP, so that I never lose XP to a hidden cap.
+65. As a lifter, I want CHALK to open each exercise on the gear's default variant, so that the first
+    choice is always the same.
+66. As a lifter, I want CHALK's preview to log no set, so that I add the exercise first and every set
+    has a card.
+67. As a lifter with an old open workout or backup, I want an old NOT IN THE PLAN exercise with sets
+    to be added once to the end of its plan day, so that no set loses its card at the update.
+
 ## Implementation Decisions
 
 - **D473 Scene window.** The scene keeps its whole-number pixel scale (2 on the owner's phones). Its
@@ -171,8 +199,9 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 - **D475 Day squares.** One square per plan day, then a "+" square for + NEW WORKOUT (hidden at 7
   days). The shown page's square is filled. Today's square (the next plan day in the rotation) has a
   lime outline. A tap goes to that page. The title row's name slides with its page; the squares do not.
-- **D476 Exercise card.** Each exercise is one bordered card with a shadow: the title row (name, n/m
-  counter, edit pencil), the set rows and + ONE MORE SET.
+- **D476 Exercise card.** Each exercise is one bordered card with a shadow: the title row (the
+  variant's full name, n/m counter), the set rows and + ONE MORE SET. The pencil of the first design
+  goes (D488).
 - **D477 Lift an exercise.** A long press (about 400 ms) on the card's title lifts the card: tilt about
   3°, bigger shadow, collapsed to the title, the first set row and "..". Vertical drag; the other cards
   animate aside; the list scrolls near its edges. The drop writes the new order to the plan day (the
@@ -201,9 +230,9 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   (the same store change as the old MOVE on the DAY sheet), and the squares update. A drop on the trash
   always asks (REMOVE THIS DAY? as now). Only before the first set. The LAST TIME and + NEW WORKOUT
   pages cannot be lifted. Haptic on lift and drop.
-- **D481 Sheets.** The EDIT sheet keeps SWAP and the variation chips; MOVE EARLIER, MOVE LATER and
-  REMOVE go. The DAY sheet keeps the name (and SAVE AS PLAN DAY on a one-off); MOVE EARLIER,
-  MOVE LATER and REMOVE DAY go. Replaces those parts of D112, D384 and D390.
+- **D481 DAY sheet.** The DAY sheet keeps the name (and SAVE AS PLAN DAY on a one-off); MOVE EARLIER,
+  MOVE LATER and REMOVE DAY go. Replaces that part of D390. (Its EDIT-sheet part is replaced by
+  D487 and D488.)
 - **D482 Day swipe.** The day pages follow the finger. Release snaps to the page more than half in view,
   or one page on in the flick direction above a speed threshold. No wrap-around: a pull past the first
   day or + NEW WORKOUT bounces back. The lock from the first set (D448) stays. This replaces the
@@ -219,9 +248,6 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   their place, so a moved DAY 2 can become DAY 1. Replaces the "pages start at today" part of D448.
 - **D486 Edge cases.**
   - Empty plan days from older saves, backups or MELT (D392) still show; the day trash removes them.
-  - A NOT IN THE PLAN card (D423, from SWAP or a variation change after logged sets) cannot be lifted
-    to reorder; the trash removes it with its sets, always with a question. It does not count as
-    "the only exercise" of the day.
   - On the LAST TIME page (no plan), the trash is off for its only card.
   - The day squares are under 44 dp (accepted against D100: the swipe is the main way).
   - Only the finger point decides a drop on the trash, not the card's edges.
@@ -229,9 +255,29 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 - **D484 Screen readers.** Each card's title and the day name carry hidden semantic actions:
   Move up / Move down (Move earlier / Move later for days) and Delete. They use the same store changes
   and the same questions as the drag.
+- **D487 No SWAP, no variant chips.** The Home has no SWAP and no variant chips. The lifter adds the
+  new exercise in CHALK, lifts it into place and drops the old one on the trash (D477–D479).
+  Replaces the SWAP and variant-chip parts of D112, D384 and D481, and every SWAP rule.
+- **D488 No edit pencil, no EDIT sheet.** A card title does one thing: a long press lifts it. A
+  forged exercise is edited in FORGE, opened from CHALK. Replaces the rest of D481's EDIT part.
+- **D489 No NOT IN THE PLAN.** Replaces D423 and D486's NOT IN THE PLAN bullet. A plan-day list is
+  the plan day's exercises, and D493 makes sure every set has a card.
+- **D490 Variants as separate cards.** One day may hold several variants of one exercise, each as
+  its own card. The same variant is held once a day: CHALK shows IN THE DAY. No data change: the
+  stored exercise id already is the variant id. Card titles, the trash question and the
+  screen-reader labels show the variant's full name.
+- **D491 No XP cap.** Every logged set earns XP. The 10-set cap goes. It was set by D52, kept by D160
+  and D407, and counted again in D416 and D428. All of them lose the cap. The grey +1 SET sign of a
+  set past the cap goes too.
+- **D492 Default variant.** CHALK opens each exercise on the gear's default variant. D190's "last
+  pick, then last used today" ends.
+- **D493 No set without a card.** CHALK's preview can no longer log a set: the lifter adds the
+  exercise first. One fix of old data at the update: an old NOT IN THE PLAN exercise with sets in an
+  open workout or a restored backup is added to the end of its plan day. It runs once. No backup
+  version bump.
 - **Store.** No new saved data. New reads and changes: the cards of any day page without opening it
   (for the peek and the 60% day row); move an exercise or a day to an index; remove an exercise with
-  its sets (XP recount); make a new plan day with its first exercise in one step (CHALK and FORGE).
+  its sets (XP recount); make a new plan day with its first exercise in one step (CHALK and FORGE); the one-time old-data fix (D493).
 - **Open a day only when the swipe settles.** Opening a day clears the draft, so a half swipe must not
   open the next day. Neighbour pages draw from the read above and take no taps.
 - **One lift engine for cards and days.** A long-press recognizer (400 ms), a snapshot in an overlay,
@@ -244,7 +290,8 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
 - **Scene crop check.** The Buddy bubble, the scene marks (D461), the counter and the set badge stay
   inside the cut window.
 - **Reuse.** The delete question uses the shared confirm dialog. The trash uses `PxIcon('trash')`. The
-  sheets stay `showExerciseEdit` and the DAY sheet. CHALK stays `showChalkSheet`.
+  DAY sheet stays. CHALK stays `showChalkSheet` and FORGE stays `showForge`. `showExerciseEdit`
+  goes with the EDIT sheet (D488).
 
 ## Testing Decisions
 
@@ -276,9 +323,12 @@ The Home is one list (D440–D472), but it still feels crowded and slow to chang
   "delete" for the action.
 - **Build order (Fable advice, for to-tickets):** C0 first and alone, with no visible change: split the
   Home list into card, title-row and pager files, add the store reads and changes above, add drag test
-  helpers, keep the old widget keys. Then in parallel: the scene window, the lift engine, no empty day
+  helpers, keep the old widget keys. C0 also removes SWAP, the variant change, the off-plan check (NOT IN THE PLAN)
+  and the CHALK swap path, removes preview logging in CHALK (D493), and adds the one-time old-data fix
+  (D487–D489, D493). Then in parallel: the scene window, the lift engine, no empty day
   (D483). Then one at a time, never two that rewrite the list together: title row, squares and cards;
   the pager (D482, D485); the exercise lift and delete (D477–D479); the day lift (D480). Old tests that
   use the dots, the sign tap, MOVE and REMOVE move to the new gestures in the ticket that removes them.
-- The prototype stubs the DAY sheet, SWAP and CHALK; the app's real ones stay.
+- The prototype stubs the DAY sheet and CHALK; the app's real ones stay. The prototype's edit
+  pencil and SWAP are not in the app (D487, D488).
 - Touch drag was not tested on a phone in the prototype; the phone tester checks it per ticket.
