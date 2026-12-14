@@ -38,6 +38,7 @@
 ## Work style
 - Design changes: a mockup page in docs/moodboard/ first, when asked.
 - Decisions go in docs/decisions.md (next free D number, same table style).
+- When you add a decision to docs/decisions.md, update docs/product-rules.md (the rules in force) in the same commit.
 - Reuse the app's existing screens and controls. Never build look-alikes.
   Pick an exercise = CHALK (`showChalkSheet`), edit = the EDIT sheet
   (`showExerciseEdit`), remove = `PxIcon('trash')`, edit icon = `PxIcon('edit')`.
