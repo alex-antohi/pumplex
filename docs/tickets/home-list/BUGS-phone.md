@@ -50,3 +50,57 @@
 ### Test data left on the phone
 
 - Three new saved workouts (DAY 2 twice, DAY 3 once), and Barbell Bench Press added to DAY 2.
+
+## Round 2 (H2 + H5)
+
+- Build: `home-list` at `539786b`, arm64 release, installed with `adb install -r`.
+- Phone: the same OPPO, 14 Dec 2026. English font 1.0 and Romanian font 1.6.
+- The phone is left in English at font 1.0, with no open workout.
+- Round-1 bugs 1-4 and 6 were not tested again (a fix is in progress).
+
+### Bugs (most severe first)
+
+| # | Step | Expected (D) | Seen | Screenshot |
+|---|---|---|---|---|
+| 1 | With the open row first in the list, pencil → MOVE EARLIER → DONE. Or REMOVE the exercise that has the open row and a logged set. | The open row stays in view (D444: the list moves when the open row would be hidden). | The list does not move. The open row is out of view. LOG SET still logs it and shows the next row (D459). | `r2-open-row-out-of-view-after-move.png`, `r2-open-row-out-of-view-after-remove.png` |
+| 2 | RO 1.6. Pencil → SCOATE. Look at PĂSTREAZĂ. | The text is inside the button. | The marks of both "Ă" go into the top border. The dialog is probably older than this branch. Same kind as round-1 bug 5. | `r2-ro-16-breve-on-button-border.png` |
+| 3 | RO. Compare the button on an open logged set with the button at the list end. | Two actions have two names. | DONE is "GATA" and FINISH is "GATA!". The owner decides. | `r2-ro-16-finish-dialog-gata.png` |
+
+### Notes, not bugs for this round
+
+- LOG SET logs a set with no numbers ("— KG × —") on a lift with no history, and gives XP. The owner decides if this is
+  OK. It was probably the same before H5 (not checked on the old build). `r2-empty-set-logged-no-history.png`
+- With no history, the open row has an empty band under the inputs, where the LAST line goes.
+- W1 and R1 have each number between its buttons, not over them as in the prototype. H5 "Built" asks the owner to
+  confirm. `r2-w1-r1-open-row.png`
+
+### Passed
+
+- W1: −10, −2.5, +2.5, +10. It stops at 0 and near 999. A typed 22 gives 22.5 (D463).
+- R1: − and +. A hold repeats after 0.5 s and gets faster.
+- A tap on a number opens the keypad. A drag on the open row scrolls the list and does not change a value.
+- A tap on a logged set opens it, with the trash under its number. The bar button reads DONE (GATA). DONE goes back to
+  the row that was open before (D445, D459).
+- A tap and a hold on a logged set are saved: both stay after an app kill.
+- Trash: no question, −1 SET (−1 SERIE), XP and level counted again, rows numbered again (D446).
+- Delete of the only set: FINISH goes away and the day rows come back. A NOT IN THE PLAN exercise leaves the list (D457).
+- + ONE MORE SET: not there with rows still to log. There after the last planned set, and it stays after the list moves
+  on. A tap adds row 4 and opens it (D447). No UNDO plate.
+- NOT IN THE PLAN after REMOVE of an exercise with sets. The confirm dialog says how many sets stay.
+- Exercise MOVE EARLIER and REMOVE. Day rename, MOVE EARLIER, REMOVE DAY with its confirm.
+- A new plan day with no exercise: the Buddy says so, and LOG SET is off.
+- A lift with no history: "—" and "LAST —". + on reps starts from 8.
+- RO 1.6: the open row, DONE, −1 SERIE, + ÎNCĂ O SERIE, NU E ÎN PLAN, the EDIT sheet and the FINISH dialog fit.
+  Nothing overlaps.
+
+### Not tested
+
+- A lifter with no plan at all, or with no workout at all. It needs all plan days removed or the app data cleared.
+- MOVE LATER of an exercise or a day, the swap button of the EDIT sheet, cardio rows.
+- 360 x 780 dp (the Samsung). Landscape.
+
+### Test data changes
+
+- DAY 1: Barbell Bench Press was removed and added again. It is now last.
+- DAY 3: Crunch was removed and is not back. Plank is the only exercise.
+- A DAY 4 was made, renamed and removed. No new saved workout.
