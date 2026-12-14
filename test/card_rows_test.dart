@@ -23,6 +23,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
+import 'flows/support.dart' show setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -101,6 +102,7 @@ Future<void> _ask(WidgetTester t, String start) async {
 
 /// A tap on [key], then time for a level-up card (it holds a few seconds).
 Future<void> _press(WidgetTester t, String key) async {
+  if (key == 'dialogue-done') await setReps(t);
   // A row of the ladder may be below the view.
   if (key.startsWith('set-')) {
     await t.ensureVisible(_f(key));
@@ -126,7 +128,7 @@ List<bool> _rows(WidgetTester t, [String id = _bench]) {
 String _text(WidgetTester t, String key) => t.widget<Text>(_f(key)).data!;
 
 /// The text of the coach bubble.
-String _bubble(WidgetTester t) => t.widget<Text>(find.descendant(of: _k('coach-bubble'), matching: find.byType(Text))).data!;
+String _bubble(WidgetTester t) => t.widget<Text>(find.descendant(of: _k('coach-bubble'), matching: find.byType(Text))).data!.replaceAll('\u00a0', ' ');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

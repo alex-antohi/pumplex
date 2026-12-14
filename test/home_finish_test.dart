@@ -8,7 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'flows/support.dart' show bubble;
+import 'flows/support.dart' show bubble, setReps;
 
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -34,6 +34,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 }
 
 Future<void> _tap(WidgetTester t, String key) async {
+  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
@@ -271,6 +272,10 @@ void main() {
     expect(welcome, findsOneWidget);
     if (store.todayIds.isEmpty) store.addToToday(exerciseCatalog.byId.keys.first);
     await _frames(t, 2);
+    // Typed reps would outlast the 2.6 s burst (D403): the store gives them.
+    store.setNextSetLog(store.openSet!.id, reps: 8);
+    await _frames(t, 2);
+    expect(welcome, findsOneWidget);
     await _tap(t, 'dialogue-done');
     expect(store.started, isTrue);
     expect(welcome, findsNothing);

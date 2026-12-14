@@ -16,7 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection;
+import 'flows/support.dart' show inSection, setReps;
 
 const _squat = 'Barbell_Squat';
 final _at = DateTime(2026, 11, 21, 10);
@@ -50,6 +50,7 @@ Future<void> _wait(WidgetTester t, int ms) async {
 
 /// LOG SET in the bar, then time for the set burst to show.
 Future<void> _log(WidgetTester t) async {
+  await setReps(t);
   await t.tap(_k('dialogue-done'));
   await _wait(t, 200);
 }

@@ -22,7 +22,7 @@ import 'package:gym_app/views/area_life.dart' show LifterFx;
 import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show bubble, trashSet;
+import 'flows/support.dart' show bubble, trashSet, setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -98,6 +98,7 @@ void main() {
     final (store, ids) = await _open(t);
     store.addPlannedSet(ids.first); // ONE MORE SET: its row is the open one
     await _settle(t);
+    await setReps(t);
     await t.tap(_k('dialogue-done'));
     await _settle(t);
     expect(store.setsToday(ids.first), 4);
@@ -108,6 +109,7 @@ void main() {
     final before = LifterFx.lift.value;
     store.addPlannedSet(ids.first);
     await _settle(t);
+    await setReps(t);
     await t.tap(_k('dialogue-done'));
     await _settle(t);
     expect(LifterFx.lift.value, before + 1);
@@ -182,6 +184,7 @@ void main() {
         await trashSet(t, 1, id: ids.first); // the newest set
       } else {
         final key = k == 'more' ? _in(ids.first, 'set-more') : _k('dialogue-$k');
+        if (k == 'done') await setReps(t);
         await t.ensureVisible(key);
         await t.pump();
         await t.tap(key);

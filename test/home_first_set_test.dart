@@ -15,7 +15,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'flows/support.dart' show trashSet;
+import 'flows/support.dart' show trashSet, setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -33,6 +33,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 }
 
 Future<void> _tap(WidgetTester t, String key) async {
+  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
@@ -88,7 +89,7 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan: today opens with the list and LOG SET; nothing is saved before the set; 1 tap logs it', (t) async {
+  testWidgets('with a plan: today opens with the list and LOG SET; nothing is saved before the set; the reps, then 1 tap logs it (D468)', (t) async {
     final store = await open(t, past: true);
     expect(_text(t, 'day-title'), 'DAY 2');
     expect(_k('day-today'), findsOneWidget);
@@ -108,6 +109,11 @@ void main() {
     await pump(t, again);
     expect(again.started, isFalse);
 
+    // Day 2 has no history: LOG SET is off until the reps are set.
+    await t.tap(_k('dialogue-done'), warnIfMissed: false);
+    await _frames(t);
+    expect(again.started, isFalse);
+    await setReps(t);
     await _tap(t, 'dialogue-done');
     expect(again.started, isTrue);
     expect(again.openSession!.totalSets, 1);
@@ -121,7 +127,8 @@ void main() {
     expect(_text(t, 'day-title'), 'LAST TIME');
     final id = store.todayIds.single;
     expect(store.nextSetLog(id).kg, 40);
-    await _tap(t, 'dialogue-done');
+    await t.tap(_k('dialogue-done')); // one tap: history gives the reps
+    await _frames(t);
     expect(store.openSession!.from?.kind, 'last');
     expect(store.setLogs(id).single.kg, 40);
   });

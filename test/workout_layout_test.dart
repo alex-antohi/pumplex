@@ -25,6 +25,7 @@ import 'package:gym_app/views/workout_layout.dart';
 import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
+import 'flows/support.dart' show setReps;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -620,6 +621,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   expect(open.bottom, lessThanOrEqualTo(list.bottom + 0.01));
   final before = band();
   expect(t.takeException(), isNull);
+  await setReps(t);
   await t.tap(find.byKey(const ValueKey('dialogue-done')));
   await _frames(t, 100);
   expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
@@ -641,11 +643,11 @@ void _pastDaysTests() {
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
     // The past days show in the coach bubble on a Buddy tap (D452).
-    for (var i = 0; i < 10 && find.textContaining('102 kg × 4').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 10 && find.textContaining(RegExp(r'102\skg\s×\s4')).evaluate().isEmpty; i++) {
       await t.tap(find.byKey(const ValueKey('workout-character')));
       await _frames(t, 6);
     }
-    expect(find.textContaining('102 kg × 4'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'102\skg\s×\s4')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

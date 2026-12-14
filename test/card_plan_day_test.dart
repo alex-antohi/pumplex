@@ -18,7 +18,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show chalkWordsOfExercise;
 
-import 'flows/support.dart' show cardName, inOpen, inSection, tapOn;
+import 'flows/support.dart' show cardName, inOpen, inSection, tapOn, setReps;
 import 'open_chalk_helper.dart';
 
 const _profile = Profile(
@@ -74,7 +74,10 @@ void main() {
   List<String> day(LogStore store) => store.plan!.dayById('d1')!.exercises!;
 
   /// LOG SET on the card shown: the workout starts on the first one.
-  Future<void> logSet(WidgetTester t) => _tap(t, 'dialogue-done');
+  Future<void> logSet(WidgetTester t) async {
+    await setReps(t);
+    await _tap(t, 'dialogue-done');
+  }
 
   Future<void> openEdit(WidgetTester t) => tapOn(t, inOpen('today-edit'));
 
@@ -99,6 +102,7 @@ void main() {
 
     store.setPickedCard(id);
     await t.pump();
+    await setReps(t);
     await t.tap(_k('dialogue-done'));
     await _frames(t);
     expect(store.setsToday(id), 3);

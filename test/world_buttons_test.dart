@@ -23,7 +23,7 @@ import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show trashSet;
+import 'flows/support.dart' show trashSet, setReps;
 
 Profile _profile(String areaId) => Profile(
       character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -306,6 +306,7 @@ void main() {
     final trash = find.byKey(const ValueKey('set-trash'));
     expect(trash, findsNothing);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 40);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
@@ -360,6 +361,7 @@ void main() {
     final store = await open(t);
     final id = store.todayIds.first;
     store.setNextSetLog(id, kg: 40, reps: 8);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 40);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {

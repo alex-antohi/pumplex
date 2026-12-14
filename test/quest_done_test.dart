@@ -19,6 +19,7 @@ import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/views/set_log.dart' show hasWeight;
 import 'package:gym_app/store.dart';
+import 'flows/support.dart' show setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -141,6 +142,7 @@ void main() {
     await _frames(t);
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     expect(find.byKey(_button), findsOneWidget);
@@ -196,6 +198,7 @@ void main() {
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     expect(find.byKey(_button), findsNothing);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     expect(find.byKey(_button), findsOneWidget);

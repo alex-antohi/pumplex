@@ -1041,9 +1041,19 @@ Future<T?> askDialog<T>(BuildContext context,
       },
     );
 
+/// Room over a button's label for the accents of Ă and Î: the display font
+/// draws them above its line, and big text takes the button's own padding.
+/// [size]: the label's text size. No room at the normal text scale.
+Widget accentRoom(Widget label, {double size = 15}) => Builder(
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(top: max(0, MediaQuery.textScalerOf(context).scale(size) - size) * 0.5),
+        child: label,
+      ),
+    );
+
 /// A question button's label on one line, in the middle: a long word
 /// shrinks, it never breaks.
-Widget _oneLine(Widget label) => Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: label));
+Widget _oneLine(Widget label) => Center(heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: accentRoom(label)));
 
 Future<bool> confirmRemove(BuildContext context,
     {required String title, String? detail, required String yes, String? yesIcon, required String keep, String keyPrefix = 'confirm'}) async {
