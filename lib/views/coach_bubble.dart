@@ -150,6 +150,7 @@ List<BuddyLine> resultLinesFor(LogStore store, Session s) {
 /// decimal mark, reps as "8 reps", the FINISH sign's word.
 String coachText(BuddyLine line) => t(line.key, {
       'finish': t('questDone.button'),
+      if (line.args['kg'] case final double kg) 'kilos': tn('buddy.kilos', kg == 1 ? 1 : 2),
       for (final MapEntry(:key, :value) in line.args.entries)
         key: switch (value) {
           final BuddyLine l => coachText(l),
