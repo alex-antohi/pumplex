@@ -25,11 +25,8 @@ enum BuddyEvent {
   /// UNDO took a set back.
   undo,
 
-  /// TIP asked for a form cue (D234).
-  tip,
-
-  /// HISTORY asked for last time or the best (D239).
-  history,
+  /// A tap on the Buddy in a workout: tips, facts, HISTORY (D452).
+  tap,
 }
 
 /// The form cues per movement pattern (D69, D234): `buddy.tip.<pattern>.<n>`,
@@ -42,7 +39,7 @@ const buddyTips = <String, int>{
   'rotation': 1, 'plyo': 1, 'power': 1, 'carry': 1, 'cardio': 1, 'any': 1,
 };
 
-/// The i18n keys of the cues TIP steps through for [pattern], in order.
+/// The i18n keys of the form cues of [pattern], in order.
 List<String> buddyTipKeys(String? pattern) {
   final p = buddyTips.containsKey(pattern) ? pattern! : 'any';
   return [
@@ -54,6 +51,10 @@ List<String> buddyTipKeys(String? pattern) {
 
 /// A coach line: the i18n [key] and its values. Kilos are [double]s.
 typedef BuddyLine = ({String key, Map<String, Object> args});
+
+/// One past workout of an exercise, for HISTORY: its [date] in words, the log
+/// of each set and the set count.
+typedef PastWorkout = ({String date, List<SetLog> log, int sets});
 
 /// The sets a move is planned for with no history (no targets in the app, D52).
 const buddyDefaultTarget = 3;
@@ -71,12 +72,11 @@ int buddyTarget(int? lastTimeSets) => lastTimeSets == null || lastTimeSets <= 0 
 ///   move with no load reads as a bodyweight set.
 /// - [lastCard]: the card is the last move of the day; [target] its planned sets.
 /// - [firstWorkout]: no workout before; the first card adds the working-set rule.
-/// - [pattern], [tipStep]: TIP's cue: the [tipStep]th (from 0, round and
-///   round) of the card's pattern.
-/// - [historyLast], [historyLastSets], [best], [historyStep]: HISTORY's
-///   line (D239): last time's sets (null: no last time) and their count,
-///   the best set ever. Step 0 says last time, step 1 the best, round and
-///   round; with only one of them, that one.
+/// - [pattern], [historyLast], [historyLastSets], [best], [past], [tapStep]:
+///   a tap on the Buddy (D452): the [tapStep]th line (from 0, round and round)
+///   of the cues of the card's pattern, then last time's sets (null: no last
+///   time) and their count, the best set ever, and HISTORY, the [past]
+///   workouts, newest first. A part with no data is skipped.
 /// - [undone]: undo names this set (1 = the first), the one a hold removed
 ///   (D278); null: the newest.
 BuddyLine? buddyLine(
@@ -91,11 +91,11 @@ BuddyLine? buddyLine(
   int target = buddyDefaultTarget,
   bool firstWorkout = false,
   String? pattern,
-  int tipStep = 0,
+  int tapStep = 0,
   List<SetLog>? historyLast,
   int historyLastSets = 0,
   SetLog? best,
-  int historyStep = 0,
+  List<PastWorkout> past = const [],
   int? undone,
 }) {
   switch (event) {
@@ -107,21 +107,31 @@ BuddyLine? buddyLine(
       return (key: 'buddy.nextMove', args: {'name': name});
     case BuddyEvent.more:
       return (key: 'buddy.oneMore', args: const {});
-    case BuddyEvent.tip:
-      final keys = buddyTipKeys(pattern);
-      return (key: keys[tipStep % keys.length], args: const {});
-    case BuddyEvent.history:
-      final lines = [
+    case BuddyEvent.tap:
+      final lines = <BuddyLine>[
+        for (final key in buddyTipKeys(pattern)) (key: key, args: const {}),
         if (historyLast != null)
           historyLast.every((l) => l.isEmpty)
-              ? (key: 'buddy.history.lastCount', args: <String, Object>{'count': historyLastSets})
-              : (key: 'buddy.history.last', args: <String, Object>{'sets': historyLast}),
+              ? (key: 'buddy.history.lastCount', args: {'count': historyLastSets})
+              : (key: 'buddy.history.last', args: {'sets': historyLast}),
         if (best != null && best.reps != null)
           best.kg == null || best.kg == 0
-              ? (key: 'buddy.history.bestBw', args: <String, Object>{'reps': best.reps!})
-              : (key: 'buddy.history.best', args: <String, Object>{'kg': best.kg!, 'reps': best.reps!}),
+              ? (key: 'buddy.history.bestBw', args: {'reps': best.reps!})
+              : (key: 'buddy.history.best', args: {'kg': best.kg!, 'reps': best.reps!}),
+        if (past.isNotEmpty)
+          (
+            key: 'buddy.history.list',
+            args: {
+              'lines': <BuddyLine>[
+                for (final w in past)
+                  w.log.every((l) => l.isEmpty)
+                      ? (key: 'buddy.history.dayCount', args: {'date': w.date, 'count': w.sets})
+                      : (key: 'buddy.history.day', args: {'date': w.date, 'sets': w.log}),
+              ],
+            },
+          ),
       ];
-      return lines.isEmpty ? (key: 'buddy.history.none', args: const {}) : lines[historyStep % lines.length];
+      return lines[tapStep % lines.length];
     case BuddyEvent.undo:
       return (key: 'buddy.undo', args: {'n': undone ?? sets + 1});
     case BuddyEvent.done:

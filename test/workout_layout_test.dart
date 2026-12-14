@@ -597,7 +597,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   // the whole open row is on it.
   final ladder = t.getRect(find.byKey(const ValueKey('mod-area')));
   expect(ladder.height, greaterThanOrEqualTo(openRowHeight));
-  expect(t.getRect(find.byKey(const ValueKey('set-history'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
+  expect(t.getRect(find.byKey(const ValueKey('set-last'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
   expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('exercise-card'))).bottom + 0.01));
   final before = band();
   expect(t.takeException(), isNull);
@@ -621,9 +621,11 @@ void _pastDaysTests() {
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
-    // The past days show in the coach bubble through HISTORY, the newest first.
-    await t.tap(find.byKey(const ValueKey('set-history')));
-    await _frames(t, 6);
+    // The past days show in the coach bubble on a Buddy tap (D452).
+    for (var i = 0; i < 10 && find.textContaining('102 kg × 4').evaluate().isEmpty; i++) {
+      await t.tap(find.byKey(const ValueKey('workout-character')));
+      await _frames(t, 6);
+    }
     expect(find.textContaining('102 kg × 4'), findsOneWidget);
     expect(t.takeException(), isNull);
   });

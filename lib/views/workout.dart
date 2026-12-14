@@ -144,22 +144,15 @@ class _WorkoutViewState extends State<WorkoutView> {
   BuddyEvent? _lineEvent;
   int _lineRun = 0;
 
-  /// Buddy taps per card: its tips, then HISTORY, round and round.
+  /// Buddy taps per card: tips, facts, HISTORY, round and round (D452).
   final Map<String, int> _tapStep = {};
-
-  /// TIP's next cue per card (D234): it steps round and round.
-  final Map<String, int> _tipStep = {};
-
-  /// HISTORY's next line per card (D239): last time, the best, round and round.
-  final Map<String, int> _historyStep = {};
 
   /// The buddy says the line for [event] on card [e] (no setState: the
   /// caller builds).
   void _tell(TodayEntry? e, BuddyEvent event, {bool firstWorkout = false, int? undone}) {
     if (e == null) return;
-    final step = event == BuddyEvent.tip ? (_tipStep[e.id] = (_tipStep[e.id] ?? -1) + 1) : 0;
-    final hist = event == BuddyEvent.history ? (_historyStep[e.id] = (_historyStep[e.id] ?? -1) + 1) : 0;
-    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tipStep: step, historyStep: hist, undone: undone);
+    final step = event == BuddyEvent.tap ? (_tapStep[e.id] = (_tapStep[e.id] ?? -1) + 1) : 0;
+    final line = coachLineFor(_store, e, event, firstWorkout: firstWorkout, tapStep: step, undone: undone);
     final text = line == null ? null : coachText(line);
     if (text != _line || e.id != _lineFor) _lineRun++;
     _line = text;
@@ -324,10 +317,10 @@ class _WorkoutViewState extends State<WorkoutView> {
     setState(() => _tell(e, BuddyEvent.more));
   }
 
-  /// A tap on the Buddy (D279, D379): in a workout the next TIP cue of the
-  /// card's pattern (D234), after the last one its HISTORY, and a lift that
-  /// plays ends at once (D232); before the first set the next fact about the
-  /// open day (it ends the result lines, D430). It never logs a set (D229).
+  /// A tap on the Buddy (D279, D452): in a workout the next tip, fact or
+  /// HISTORY of the card's exercise, and a lift that plays ends at once
+  /// (D232); before the first set the next fact about the open day (it ends
+  /// the result lines, D430). It never logs a set (D229).
   void _tapBuddy() {
     if (!_store.started) {
       if (_choosing) return;
@@ -341,9 +334,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (e == null) return;
     HapticFeedback.selectionClick();
     LifterFx.rest.value++;
-    final tips = buddyTipKeys(e.exercise.pattern ?? e.card.pattern).length;
-    final step = _tapStep[e.id] = (_tapStep[e.id] ?? -1) + 1;
-    setState(() => _tell(e, step % (tips + 1) == tips ? BuddyEvent.history : BuddyEvent.tip));
+    setState(() => _tell(e, BuddyEvent.tap));
   }
 
   /// A chip changes the variation of this card (D82): [id] takes its place.
@@ -780,7 +771,7 @@ class _WorkoutViewState extends State<WorkoutView> {
                   // The bubble grows with the line. Only a line taller than
                   // the scene (many new bests) shrinks, to stay over the card.
                   Size(bubble.width, below - bubble.top),
-                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun),
+                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: saved == null),
                 ),
               ),
             ),
@@ -882,10 +873,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final store = _store;
     final logs = store.isWeighted(e.id);
     final editing = open != null && open < sets ? open : null;
-    final line = HistoryLine(
-      text: historyText(store, e.id, editing ?? sets),
-      onTap: () => setState(() => _tell(e, BuddyEvent.history)), // D239
-    );
+    final line = HistoryLine(text: historyText(store, e.id, editing ?? sets));
     return SetLadder(
       key: const ValueKey('mod-area'),
       rows: setRowsOf(store, e.id),

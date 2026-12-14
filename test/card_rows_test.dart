@@ -74,6 +74,19 @@ Future<void> _settle(WidgetTester t) async {
 
 Finder _k(String k) => find.byKey(ValueKey(k));
 
+/// The text of the open row's LAST line.
+String _last(WidgetTester t) => t.widget<Text>(find.descendant(of: _k('set-last'), matching: find.byType(Text))).data!;
+
+/// Buddy taps until the bubble's line starts with [start] (D452).
+Future<void> _ask(WidgetTester t, String start) async {
+  for (var i = 0; i < 10; i++) {
+    await t.tap(_k('workout-character'));
+    await _settle(t);
+    if (_bubble(t).startsWith(start)) return;
+  }
+  fail('no "$start" line, the bubble says "${_bubble(t)}"');
+}
+
 /// A tap on [key], then time for a level-up card (it holds a few seconds).
 Future<void> _press(WidgetTester t, String key) async {
   // A row of the ladder may be below the view.
@@ -181,26 +194,26 @@ void main() {
     expect(kg.style!.color, Pal.of(t.element(_k('set-row-kg-1'))).inkSoft, reason: 'a ghost row is grey');
   });
 
-  testWidgets('the history line (D277): last time\'s values for this set; "HISTORY" with none', (t) async {
+  testWidgets('the LAST line (D277, D461): last time\'s values for this set; empty with none', (t) async {
     await _open(t, past: true);
-    String text() => t.widget<Text>(find.descendant(of: _k('set-history'), matching: find.byType(Text))).data!;
-    expect(find.descendant(of: _k('log-strip'), matching: _k('set-history')), findsOneWidget);
-    expect(text(), 'LAST 60 × 8 · HISTORY ›');
+    String text() => _last(t);
+    expect(find.descendant(of: _k('log-strip'), matching: _k('set-last')), findsOneWidget);
+    expect(text(), 'LAST 60 × 8');
     await _press(t, 'dialogue-done');
-    expect(text(), 'LAST 62.5 × 6 · HISTORY ›');
+    expect(text(), 'LAST 62.5 × 6');
     // A done row open: its own set.
     await _press(t, 'set-row-0');
-    expect(text(), 'LAST 60 × 8 · HISTORY ›');
+    expect(text(), 'LAST 60 × 8');
     // Past last time's sets: its last one.
     for (var i = 0; i < 3; i++) {
       await _press(t, 'dialogue-done');
     }
-    expect(text(), 'LAST 62.5 × 5 · HISTORY ›');
+    expect(text(), 'LAST 62.5 × 5');
     await _open(t);
-    expect(text(), 'HISTORY ›');
+    expect(text(), '');
   });
 
-  testWidgets('the history line: reps only for a set with no weight; cardio keeps a line under its row', (t) async {
+  testWidgets('the LAST line: reps only for a set with no weight; cardio keeps a line under its row', (t) async {
     final body = exerciseCatalog.byId.values.firstWhere((e) => e.equipment == 'body only' && e.category == 'strength' && !e.id.toLowerCase().contains('weighted')).id;
     final cardio = exerciseCatalog.byId.values.firstWhere((e) => e.category == 'cardio').id;
     SharedPreferences.setMockInitialValues({
@@ -215,38 +228,35 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(GymApp(store: store));
     await _settle(t);
-    String text() => t.widget<Text>(find.descendant(of: _k('set-history'), matching: find.byType(Text))).data!;
-    expect(text(), 'LAST 8 REPS · HISTORY ›');
+    String text() => _last(t);
+    expect(text(), 'LAST 8 REPS');
     await _press(t, 'dialogue-next');
     expect(store.isWeighted(cardio), isFalse);
     expect(_k('log-strip'), findsNothing);
-    expect(text(), 'HISTORY ›');
-    await _press(t, 'set-history');
-    expect(_bubble(t), 'No history for this exercise yet.');
+    expect(text(), '');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('HISTORY (D239): the last day, then the best set, then the last day again; none with no history; the card has no box', (t) async {
+  testWidgets('a Buddy tap (D452): last time, the best, HISTORY; tips only with no history; the card has no box', (t) async {
     await _open(t, past: true);
     expect(_k('last-best'), findsNothing);
     expect(_k('last-time-sets'), findsNothing);
     expect(_k('all-time-best'), findsNothing);
-    await t.tap(_k('set-history'));
-    await _settle(t);
+    await _ask(t, 'Last time: ');
     expect(_bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
-    await t.tap(_k('set-history'));
-    await _settle(t);
+    await _ask(t, 'Your best');
     expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
-    await t.tap(_k('set-history'));
-    await _settle(t);
-    expect(_bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
+    await _ask(t, '18 Nov');
+    expect(_bubble(t), '18 Nov: 60 kg × 8; 62.5 kg × 6, 5');
     await _open(t);
-    await t.tap(_k('set-history'));
-    await _settle(t);
-    expect(_bubble(t), 'No history for this exercise yet.');
+    for (var i = 0; i < 6; i++) {
+      await t.tap(_k('workout-character'));
+      await _settle(t);
+      expect(_bubble(t), isNot(anyOf(startsWith('Last time'), startsWith('Your best'), startsWith('18 Nov'))));
+    }
   });
 
-  testWidgets('HISTORY: with no set of this variation, the best of the variation last time was shows', (t) async {
+  testWidgets('a Buddy tap: with no set of this variation, the best of the variation last time was shows', (t) async {
     final other = exerciseCatalog.groupOf(_bench)!.variants.firstWhere((v) => v.id != _bench).id;
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode(_profile.toJson()),
@@ -261,12 +271,11 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _settle(t);
     expect(store.bestSet(_bench), isNull);
-    await t.tap(_k('set-history'));
+    store.addSet(_bench); // a workout: the tap is about the exercise (D461)
     await _settle(t);
+    await _ask(t, 'Last time: ');
     expect(_bubble(t), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
-    await t.tap(_k('set-history'));
-    await _settle(t);
-    expect(_bubble(t), 'Your best: 62.5 kilos for 6 reps.');
+    await _ask(t, '18 Nov');
   });
 
   testWidgets('the open row sets the next set (D236); a tap on a done row opens it, a tap on its number lets it go', (t) async {
