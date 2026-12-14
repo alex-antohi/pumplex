@@ -103,14 +103,14 @@ void main() {
     // Saved in the open session (D150).
     expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], [a, b]);
     // Taking the sets back does not drop it (no remove gesture). With no set
-    // left it is a draft again: the picks stay on the phone (D422, D429).
+    // left it is a draft again (D422); a one-off draft is not kept (D455).
     store.removeSet(a);
     store.removeSet(a);
     expect(store.todayIds, [a, b]);
     expect(store.started, isFalse);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     final again = LogStore(prefs, clock: () => now);
-    expect(again.todayIds, [a, b]);
+    expect(again.todayIds, isEmpty);
   });
 
   test('two variations of one move are both in Today, each its own carousel card; sets, XP cap and critical stay per move', () async {
@@ -185,7 +185,7 @@ void main() {
     final (store, _) = await newStore();
     final move = store.forge({'tool.kettlebell', 'move.pulldown'}, 'lats', null);
     expect(store.started, isFalse);
-    expect(store.pickedMoves, [move.id]);
+    expect(store.todayIds, [move.id]);
     startWorkout(store, [others(store)[0]]);
     final again = store.forge({'tool.kettlebell', 'move.press'}, 'lats', null);
     expect(store.todayIds.last, again.id);
@@ -275,7 +275,7 @@ void main() {
     store.removeFromToday(x);
     store.removeFromToday(a);
     expect(store.started, isFalse);
-    expect(store.todayIds, store.pickedMoves);
+    expect(store.todayIds, isEmpty); // the one-off card is not kept (D455)
     expect(store.openSession, isNull);
     expect(store.totalXp, 0);
     expect(store.pickedCard, isNull);
@@ -428,7 +428,6 @@ void main() {
     await _frames(t);
     // NO PLAN, ADD EXERCISE: CHALK; two moves are added there (the CHALK
     // "+" is LogStore.addToToday), then DONE.
-    await openFreeDay(t); // HOME: the day row (D272)
     await t.ensureVisible(find.byKey(const ValueKey('today-open-chalk')));
     await t.tap(find.byKey(const ValueKey('today-open-chalk')));
     await _frames(t, 10);
@@ -441,9 +440,10 @@ void main() {
     // HOME: not started; the draft card holds the picked moves.
     expect(store.started, isFalse);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
-    expect(store.pickedMoves, [a, b]);
-    expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'FREE WORKOUT');
     expect(store.todayIds, [a, b]);
+    // No plan and no history: the picks are DAY 1 of a plan (D455).
+    expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'DAY 1');
+    expect(store.plan!.days.single.exercises, [a, b]);
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
     for (final id in [a, b]) {
       expect(section(id), findsOneWidget, reason: id);
@@ -482,7 +482,6 @@ void main() {
     // No plan, no workouts: the empty one-off card (D375).
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-build-plan')), findsOneWidget);
-    await openFreeDay(t);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(kPrefix('section-'), findsNothing, reason: 'no exercise of the catalog ${_cards(store).first.key}');
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // nothing to add a set to
@@ -656,11 +655,11 @@ void main() {
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsNothing);
     expect(store.setsToday(a), 0);
     expect(store.totalXp, xp0);
-    // The last card gone: the session ended like CANCEL; HOME shows the draft
-    // it was started from (here the picked moves, D151).
+    // The last card gone: the session ended like CANCEL; the one-off card is
+    // empty again (D151, D455).
     expect(store.started, isFalse);
-    expect(store.todayIds, [a]);
-    expect(section(a), findsOneWidget);
+    expect(store.todayIds, isEmpty);
+    expect(section(a), findsNothing);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(t.takeException(), isNull);
   });

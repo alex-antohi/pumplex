@@ -254,7 +254,7 @@ void main() {
     final add = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('chalk-result-add-')).first;
     await t.tap(add);
     await _frames(t, 6);
-    expect(store.pickedMoves, isNotEmpty);
+    expect(store.todayIds, isNotEmpty);
     expect(find.byKey(const ValueKey('chalk-rows')), findsOneWidget);
     expect(find.text('IN TODAY'), findsWidgets);
     expect(find.byKey(const ValueKey('chalk-filters')), findsNothing);
@@ -327,7 +327,6 @@ void main() {
   testWidgets('HOME with a plan: no BUILD A PLAN button', (t) async {
     await _open(t, chalk: false, plan: true);
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
-    await openFreeDay(t);
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
   });
 

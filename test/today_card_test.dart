@@ -233,13 +233,13 @@ void main() {
     expect(
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
-    // Before the first set the other days are under the card; they go with it
-    // (D375), and the card takes their room.
-    expect(find.byKey(const ValueKey('day-row-last')), findsOneWidget);
+    // Before the first set the dots show the other days; they go with it
+    // (D448).
+    expect(find.byKey(const ValueKey('day-dot-new')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 1);
-    expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
+    expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);

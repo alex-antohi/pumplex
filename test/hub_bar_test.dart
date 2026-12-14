@@ -109,7 +109,7 @@ void main() {
     expect(log.width, greaterThan(360 - 24), reason: 'the whole bar');
     expect(log.height, greaterThanOrEqualTo(48));
     expect(_on(t, 'dialogue-done'), isTrue);
-    for (final k in ['dialogue-next', 'dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-undo', 'quest-accept', 'quest-edit-plan', 'day-row-free', 'scene-dim']) {
+    for (final k in ['dialogue-next', 'dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-undo', 'quest-accept', 'quest-edit-plan', 'day-new', 'scene-dim']) {
       expect(_k(k), findsNothing, reason: k);
     }
     expect(find.descendant(of: _k('stage-front'), matching: find.text('LAST TIME')), findsNothing);
@@ -122,7 +122,7 @@ void main() {
     expect(_line(t), startsWith('Set 1.'));
     expect(await _fact(t), 'Today: DAY 2. $n2 exercises.');
 
-    await _tap(t, 'day-row-d1');
+    await _tap(t, 'day-dot-d1');
     expect(_line(t), startsWith('Set 1.'), reason: 'another row: the card speaks again');
     expect(await _fact(t), 'Today is DAY 2. DAY 1 instead: tap LOG SET.');
     expect(await _fact(t), 'DAY 1: $n1 exercises. Last DAY 1: 2 days ago.');
@@ -134,16 +134,8 @@ void main() {
     expect(_k('lifter-profile'), findsNothing);
 
     // Back on today: its first fact again.
-    await _tap(t, 'day-row-d2');
+    await _tap(t, 'day-dot-d2');
     expect(await _fact(t), 'Today: DAY 2. $n2 exercises.');
-  });
-
-  testWidgets('LAST TIME is named by its workout in the facts, by its row when it is not today', (t) async {
-    await open(t, past: true);
-    await _tap(t, 'day-row-last');
-    expect(await _fact(t), 'Today is DAY 2. LAST TIME instead: tap LOG SET.');
-    expect(await _fact(t), 'DAY 1: 1 exercise. Last DAY 1: 2 days ago.');
-    expect(await _fact(t), 'Last DAY 1: 1 set.');
   });
 
   testWidgets('no plan: LAST TIME says its exercises and when; no "Today is"', (t) async {
@@ -155,85 +147,44 @@ void main() {
     await open(t, past: true);
     await _fact(t);
     expect(await _fact(t), 'No DAY 2 workouts yet.');
-    await _tap(t, 'day-row-d1');
+    await _tap(t, 'day-dot-d1');
     for (var i = 0; i < 4; i++) {
       await _fact(t);
     }
     final day = await _fact(t);
     expect(day, startsWith('DAY 1: 1 workout. Last: '));
     expect(day, endsWith(', 1 set.'));
-    await _tap(t, 'day-row-last');
-    final first = await _fact(t);
-    var line = first;
-    for (var i = 0; i < 8 && !line.startsWith('1 workout so far. Last: '); i++) {
-      line = await _fact(t);
-    }
-    expect(line, startsWith('1 workout so far. Last: '));
-    expect(await _fact(t), first);
   });
 
   testWidgets('LOG SET starts the open day', (t) async {
     final store = await open(t, past: true);
-    await _tap(t, 'day-row-d3');
+    await _tap(t, 'day-dot-d3');
     expect(_line(t), startsWith('Set 1.'));
     await _tap(t, 'dialogue-done');
     expect(store.questToday!.id, 'd3');
     expect(_k('dialogue-done'), findsOneWidget);
     expect(_k('complete-quest'), findsOneWidget);
-    expect(_k('day-row-d1'), findsNothing);
+    expect(_k('day-dot-d1'), findsNothing);
   });
 
-  testWidgets('+ NEW WORKOUT asks in the bar; BACK restores it', (t) async {
-    await open(t);
-    final first = _line(t);
-    await _tap(t, 'day-row-new');
-    expect(_line(t), 'A new plan day, or just today?');
-    final back = t.getRect(_k('dialogue-back'));
-    for (final k in ['dialogue-plan-day', 'dialogue-just-today']) {
-      expect(t.getRect(_k(k)).center.dy, back.center.dy, reason: k);
-      expect(t.getRect(_k(k)).right, lessThan(back.left), reason: k);
-    }
-    expect(_k('dialogue-done'), findsNothing);
-    // A tap on the Buddy does not change the question.
-    expect(await _fact(t), 'A new plan day, or just today?');
-    await _tap(t, 'dialogue-back');
-    expect(_k('dialogue-done'), findsOneWidget);
-    expect(_line(t), first);
-  });
-
-  testWidgets('PLAN DAY adds an empty day, opens it and opens CHALK (D388)', (t) async {
+  testWidgets('+ NEW WORKOUT adds an empty day, opens it and opens CHALK (D455)', (t) async {
     final store = await open(t);
-    await _tap(t, 'day-row-new');
-    await _tap(t, 'dialogue-plan-day');
+    await _tap(t, 'day-dot-new');
+    expect(_line(t), 'A new plan day.');
+    // A tap on the Buddy says the same.
+    expect(await _fact(t), 'A new plan day.');
+    await _tap(t, 'day-new');
     expect(_k('chalk-sheet'), findsOneWidget);
     expect(store.plan!.days.length, 4);
     expect(store.cardKey, store.plan!.days.last.id);
     await _tap(t, 'chalk-back-today');
     expect(store.plan!.days.last.exercises, isEmpty);
-    expect(_k('dialogue-done'), findsOneWidget, reason: 'the workout bar is back');
-  });
-
-  testWidgets('JUST TODAY opens CHALK; the picked moves show as the open card and LOG SET starts them, the plan stays', (t) async {
-    final store = await open(t);
-    await _tap(t, 'day-row-new');
-    await _tap(t, 'dialogue-just-today');
-    expect(_k('chalk-sheet'), findsOneWidget);
-    final id = exerciseCatalog.all.first.id;
-    store.addToToday(id); // what CHALK "+" does on HOME (D152)
-    await _frames(t);
-    await _tap(t, 'chalk-back-today');
-    expect(t.widget<Text>(_k('day-title')).data, 'FREE WORKOUT');
-    expect(_k('day-row-free'), findsNothing, reason: 'it is the open card');
-    expect(await _fact(t), 'Today is DAY 1. FREE WORKOUT instead: tap LOG SET.');
-    await _tap(t, 'dialogue-done');
-    expect(store.todayIds, [id]);
-    expect(store.questToday, isNull);
-    expect(store.plan!.days.length, 3);
+    expect(_k('dialogue-done'), findsOneWidget);
   });
 
   testWidgets('no plan: the no-plan line; LOG SET off until a move is picked; BUILD A PLAN builds (D389)', (t) async {
     final store = await open(t, plan: false);
-    expect(_line(t), 'No plan yet. Build one, or pick exercises for today.');
+    expect(_line(t), 'No plan yet. Build one, or add an exercise.');
     expect(_on(t, 'dialogue-done'), isFalse);
     await t.tap(_k('dialogue-done'), warnIfMissed: false);
     await _frames(t);
@@ -241,7 +192,6 @@ void main() {
     store.addToToday(exerciseCatalog.all.first.id);
     await _frames(t);
     expect(_on(t, 'dialogue-done'), isTrue);
-    expect(await _fact(t), 'Picked for today: 1 exercise.');
     await _tap(t, 'today-build-plan'); // at the end of the list
     expect(store.plan, isNotNull);
     expect(_on(t, 'dialogue-done'), isTrue);
@@ -260,15 +210,13 @@ void main() {
     }
 
     whole('the set plan');
-    await _tap(t, 'day-row-d1');
+    await _tap(t, 'day-dot-d1');
     for (var i = 0; i < 5; i++) {
       await _tap(t, 'workout-character');
       whole('fact $i of day 1');
     }
-    await _tap(t, 'day-row-new');
-    whole('the question');
-    for (final k in ['dialogue-back', 'dialogue-plan-day', 'dialogue-just-today']) {
-      expect(t.getRect(_k(k)).bottom, lessThanOrEqualTo(780), reason: k);
-    }
+    await _tap(t, 'day-dot-new');
+    whole('the + NEW WORKOUT line');
+    expect(t.getRect(_k('day-new')).bottom, lessThanOrEqualTo(780));
   });
 }

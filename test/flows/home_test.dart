@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
-import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/sprite.dart';
 
@@ -81,7 +80,7 @@ void main() {
     testWidgets('looking around saves nothing: no workout after a day change and an app restart', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-row-d3');
+      await tapKey(t, 'day-dot-d3');
       await tapKey(t, 'workout-character');
       expect(p.savedWorkoutOpen, isFalse);
       await p.open();
@@ -91,8 +90,8 @@ void main() {
     });
   });
 
-  group('the day rows (D375, D426, D434)', () {
-    testWidgets('a day row opens that day with its ladder, also when the days share an exercise (D374, D375)',
+  group('the day pages (D448, D450, D455)', () {
+    testWidgets('a page opens that day with its ladder, also when the days share an exercise (D374, D448)',
         (t) async {
       final p = await phone(t,
           plan: Plan([
@@ -100,44 +99,39 @@ void main() {
             const PlanDay(id: 'd2', kind: 'pull', exercises: [bench, row]),
           ]));
       await p.open();
-      await t.ensureVisible(k('day-row-d2'));
-      await tapKey(t, 'day-row-d2');
+      await tapKey(t, 'day-dot-d2');
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(inSection(bench, 'set-row-0'), findsOneWidget, reason: 'the open day shows its set ladder');
       expect(cardName(t), nameOf(bench));
     });
 
-    testWidgets('the other plan days are thin rows; a tap opens one', (t) async {
+    testWidgets('the other plan days are dots; a tap opens one', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      expect(k('day-row-d1'), findsNothing, reason: 'd1 is the open card');
-      expect(k('day-row-d2'), findsOneWidget);
-      expect(k('day-row-d3'), findsOneWidget);
-      await tapKey(t, 'day-row-d3');
+      for (final id in ['d1', 'd2', 'd3', 'new']) {
+        expect(k('day-dot-$id'), findsOneWidget, reason: id);
+      }
+      await tapKey(t, 'day-dot-d3');
       expect(dayTitle(t), dayName(p, 'd3'));
       expect(cardName(t), nameOf(deadlift));
-      expect(k('day-row-d1'), findsOneWidget);
       await logSet(t);
       expect(p.store.openSession!.exercises.single.exerciseId, deadlift);
     });
 
-    testWidgets('the rows fold away after the first set and come back after SAVE', (t) async {
+    testWidgets('the dots go after the first set and come back after SAVE', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      expect(kPrefix('day-row-'), findsNothing);
+      expect(kPrefix('day-dot-'), findsNothing);
       await finishAndSave(t);
-      expect(k('day-row-d1'), findsOneWidget);
-      expect(k('day-row-d3'), findsOneWidget);
+      expect(k('day-dot-d1'), findsOneWidget);
+      expect(k('day-dot-d3'), findsOneWidget);
     });
 
-    testWidgets('an empty plan day is a row marked EMPTY that opens and can be filled', (t) async {
+    testWidgets('an empty plan day is a page that opens and can be filled', (t) async {
       final p = await phone(t, plan: Plan([...threeDays().days, const PlanDay(id: 'd4', kind: 'full', exercises: [])]));
       await p.open();
-      final row4 = k('day-row-d4');
-      await t.ensureVisible(row4);
-      expect(find.descendant(of: row4, matching: find.text('EMPTY')), findsOneWidget);
-      await tapOn(t, row4);
+      await tapKey(t, 'day-dot-d4');
       expect(k('today-empty-card'), findsOneWidget);
       expect(find.text('+ ADD EXERCISE'), findsOneWidget);
     });
@@ -151,38 +145,35 @@ void main() {
       expect(k('today-empty-card'), findsOneWidget);
     });
 
-    testWidgets('with a plan the LAST TIME row stays, and it repeats the last workout', (t) async {
+    testWidgets('with a plan there is no LAST TIME page (D450)', (t) async {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {curl: 1}, day: 'd1');
       await p.open();
       expect(dayTitle(t), dayName(p, 'd2'));
-      await t.ensureVisible(k('day-row-last'));
-      await tapKey(t, 'day-row-last');
-      expect(cardName(t), nameOf(curl));
-      await logSet(t);
-      expect(p.store.openSession!.from!.kind, 'last');
+      expect(k('day-dot-last'), findsNothing);
+      expect(find.text('LAST TIME'), findsNothing);
     });
 
-    testWidgets('+ NEW WORKOUT ends the ladder and asks PLAN DAY, JUST TODAY or BACK in the bar', (t) async {
+    testWidgets('+ NEW WORKOUT is a page with its button; no PLAN DAY, JUST TODAY or BACK (D455)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await t.ensureVisible(k('day-row-new'));
-      await tapKey(t, 'day-row-new');
-      expect(find.text('PLAN DAY'), findsOneWidget);
-      expect(find.text('JUST TODAY'), findsOneWidget);
-      expect(find.text('BACK'), findsOneWidget);
-      expect(k('dialogue-done'), findsNothing);
-      await tapKey(t, 'dialogue-back');
+      await tapKey(t, 'day-dot-new');
+      expect(find.text('+ NEW WORKOUT'), findsOneWidget);
+      for (final gone in ['PLAN DAY', 'JUST TODAY', 'BACK']) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
       expect(k('dialogue-done'), findsOneWidget);
+      await tapKey(t, 'day-dot-d1');
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    testWidgets('the + NEW WORKOUT row folds away during a workout (D388)', (t) async {
+    testWidgets('no + NEW WORKOUT page during a workout (D448)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      expect(k('day-row-new'), findsNothing);
+      expect(k('day-dot-new'), findsNothing);
+      expect(k('day-new'), findsNothing);
     });
   });
 
@@ -205,7 +196,7 @@ void main() {
     testWidgets('no workout is left, the XP goes back and the draft stays', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-row-d2');
+      await tapKey(t, 'day-dot-d2');
       await logSet(t);
       expect(p.store.started, isTrue);
       await trashSet(t, 0, id: row);
@@ -215,7 +206,7 @@ void main() {
       expect(shownXp(t), barFor(0));
       expect(k('complete-quest'), findsNothing);
       expect(dayTitle(t), dayName(p, 'd2'), reason: 'back on the same draft');
-      expect(k('day-row-d1'), findsOneWidget, reason: 'the rows come back');
+      expect(k('day-dot-d1'), findsOneWidget, reason: 'the dots come back');
       await p.open();
       expect(p.store.history, isEmpty);
       expect(p.store.started, isFalse);
@@ -232,19 +223,6 @@ void main() {
       expect(k('complete-quest'), findsNothing);
     });
 
-    testWidgets('the trash of the only set of a one-off card keeps the picked exercises', (t) async {
-      final p = await phone(t);
-      p.store.openCard(LogStore.freeKey);
-      p.store.addToToday(squat);
-      p.store.addToToday(bench);
-      await p.show();
-      await logSet(t);
-      await trashSet(t, 0);
-      expect(p.store.started, isFalse);
-      expect(p.store.todayIds, [squat, bench]);
-      await p.open();
-      expect(p.store.todayIds, [squat, bench], reason: 'picks are phone state (D429)');
-    });
   });
 
   group('the Buddy and the bursts (D379, D381, D408)', () {
@@ -269,7 +247,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {squat: 2}, day: 'd1');
       await p.open();
-      await tapKey(t, 'day-row-d1');
+      await tapKey(t, 'day-dot-d1');
       await logSet(t);
       final said = <String>{};
       for (var i = 0; i < 6; i++) {
@@ -542,8 +520,7 @@ void main() {
     await frames(t);
     expect(screen.contains(t.getRect(k('complete-quest')).center), isTrue);
     await trashSet(t, 0);
-    await t.ensureVisible(k('day-row-new'));
-    await tapKey(t, 'day-row-new');
+    await tapKey(t, 'day-dot-new');
     expect(t.takeException(), isNull);
   });
 }

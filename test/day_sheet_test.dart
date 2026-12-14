@@ -80,18 +80,15 @@ void main() {
     });
 
     testWidgets('a LAST TIME card: the sign opens the sheet; SAVE AS PLAN DAY opens the new day', (t) async {
-      final p = await phone(t, plan: twoDays());
+      final p = await phone(t); // no plan: it opens on LAST TIME (D450)
       pastWorkout(p, {curl: 1});
       await p.open();
-      await t.ensureVisible(k('day-row-last'));
-      await tapKey(t, 'day-row-last');
       await openDay(t);
       expect(k('day-remove'), findsNothing);
       await tapKey(t, 'day-save');
       expect(k('day-sheet'), findsNothing);
-      expect(p.store.plan!.days.length, 3);
-      expect(p.store.plan!.days.last.exercises, [curl]);
-      expect(p.store.cardKey, p.store.plan!.days.last.id);
+      expect(p.store.plan!.days.single.exercises, [curl]);
+      expect(p.store.cardKey, p.store.plan!.days.single.id);
       expect(p.savedWorkoutOpen, isFalse);
     });
 
@@ -104,17 +101,6 @@ void main() {
       expect(k('day-sheet'), findsNothing);
     });
 
-    testWidgets('JUST TODAY starts empty: the earlier picks go', (t) async {
-      final p = await phone(t, plan: twoDays());
-      p.store.openCard(LogStore.freeKey);
-      p.store.addToToday(curl);
-      await p.open();
-      await tapKey(t, 'day-row-new');
-      await tapKey(t, 'dialogue-just-today');
-      await phoneBack(t);
-      expect(p.store.todayIds, isEmpty);
-      expect(p.store.pickedMoves, isEmpty);
-    });
   });
 
   group('BUILD A PLAN (D389, D432)', () {

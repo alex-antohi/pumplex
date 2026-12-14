@@ -234,32 +234,8 @@ void main() {
     expect(s.totalXp, 0);
     expect(s.history, isEmpty);
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, planDayLabel(days[0], s.plan).toUpperCase());
-    expect(find.byKey(ValueKey('day-row-${days[1].id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('day-dot-${days[1].id}')), findsOneWidget);
     expect(find.byKey(_button), findsNothing);
-  });
-
-  testWidgets('DISCARD of a workout started from the picked moves: HOME shows that card again (Q22)', (t) async {
-    phone(t);
-    final (s, _) = await fresh();
-    final ids = exerciseCatalog.byId.keys.take(2).toList();
-    s.addToToday(ids[0]);
-    s.addToToday(ids[1]);
-    await t.pumpWidget(GymApp(store: s));
-    await _frames(t);
-    expect(s.started, isFalse);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
-    await _frames(t);
-    expect(s.started, isTrue);
-    expect(s.todayIds, ids);
-    await tapFinish(t);
-    await _frames(t, 4);
-    await confirm(t, 'discard');
-    await _frames(t);
-    expect(s.started, isFalse);
-    expect(s.pickedMoves, ids);
-    expect(find.text('FREE WORKOUT'), findsOneWidget);
-    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
   });
 
   testWidgets('SAVE asks nothing about the plan, and a set off the plan day does not change it (D387, D423)', (t) async {

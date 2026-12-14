@@ -162,11 +162,11 @@ void main() {
     await _frames(t);
     expect(store.openSet?.id, store.todayIds[1]);
     expect(_bubble(t), lines);
-    await _tap(t, 'day-row-d3');
+    await _tap(t, 'day-dot-d3');
     expect(_bubble(t), lines);
     await _tap(t, 'workout-character');
     expect(_bubble(t), isNot(lines));
-    await _tap(t, 'day-row-d2');
+    await _tap(t, 'day-dot-d2');
     expect(_bubble(t), isNot(lines));
   });
 

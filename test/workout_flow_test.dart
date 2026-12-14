@@ -107,34 +107,6 @@ void main() {
     expect(store.history.single.totalSets, 3);
   });
 
-  test('CANCEL keeps the picked moves: HOME shows their card again (Q22)', () {
-    final store = open();
-    store.addToToday(ids[0]);
-    store.addToToday(ids[1]);
-    expect(store.started, isFalse); // a pick from HOME starts nothing (D152)
-    expect(store.pickedMoves, [ids[0], ids[1]]);
-    store.openCard(LogStore.freeKey);
-    expect(store.todayIds, [ids[0], ids[1]]);
-    store.addSet(ids[0]);
-    expect(store.openSession!.from?.kind, 'picked');
-    store.cancelWorkout();
-    expect(store.pickedMoves, [ids[0], ids[1]]);
-    expect(store.totalXp, 0);
-    // FINISH with a set: nothing is picked any more.
-    store.openCard(LogStore.freeKey);
-    store.addSet(ids[0]);
-    store.finishWorkout();
-    expect(store.pickedMoves, isEmpty);
-    expect(prefs.containsKey(LogStore.pickedMovesKey), isFalse);
-  });
-
-  test('the picked moves survive a restart', () {
-    final store = open();
-    store.addToToday(ids[0]);
-    expect(open().pickedMoves, [ids[0]]);
-    expect(open().started, isFalse);
-  });
-
   test('CANCEL after a level up: the level goes back; earned again it is a level up again (Q21, Q41)', () {
     final store = open();
     startWorkout(store, [ids[0], ids[1], ids[2]]);

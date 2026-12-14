@@ -32,8 +32,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 }
 
 Future<void> _openDay(WidgetTester t, String day) async {
-  await t.ensureVisible(find.byKey(ValueKey('day-row-$day')));
-  await t.tap(find.byKey(ValueKey('day-row-$day')));
+  await t.tap(find.byKey(ValueKey('day-dot-$day')));
   await _frames(t, 10);
 }
 
@@ -81,47 +80,22 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan and past days: today open, the other days, LAST TIME as rows, no NO PLAN row (D273); no COPY card (D148)', (t) async {
+  testWidgets('with a plan and past days: today open, the other days as dots, no LAST TIME page (D450); no COPY card (D148)', (t) async {
     final store = await open(t, past: true);
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
     expect(find.byKey(const ValueKey('day-today')), findsOneWidget);
     expect(_title(t), 'DAY 1');
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('dialogue-done'))).height, greaterThanOrEqualTo(44));
-    final tops = [
-      for (final k in ['section-${store.todayIds.first}', 'today-open-chalk', 'day-row-d2', 'day-row-d3', 'day-row-last'])
-        t.getTopLeft(find.byKey(ValueKey(k))).dy,
-    ];
-    expect(tops, [...tops]..sort());
-    // + NEW WORKOUT is the way to a one-off workout.
-    expect(find.byKey(const ValueKey('day-row-free')), findsNothing);
-    expect(find.byKey(const ValueKey('day-row-new')), findsOneWidget);
+    for (final k in ['day-dot-d1', 'day-dot-d2', 'day-dot-d3', 'day-dot-new']) {
+      expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+    }
+    expect(find.byKey(const ValueKey('day-dot-last')), findsNothing);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing); // there is a plan
     expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
     expect(find.textContaining('COPY'), findsNothing);
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('NO PLAN and a plan day: the title has the same size on screen', (t) async {
-    final store = await open(t, past: true);
-    store.openCard(LogStore.freeKey); // the one-off card, with picked moves
-    store.addToToday(store.sideQuest.first);
-    store.openCard('d1');
-    // No navigation bar (the phone's bars are hidden, D81).
-    t.view.padding = const FakeViewPadding(top: 110);
-    await _frames(t);
-    Offset titleSize() {
-      final f = find.byKey(const ValueKey('day-title'));
-      return t.getBottomRight(f) - t.getTopLeft(f);
-    }
-
-    final day = titleSize();
-    await _openDay(t, 'free');
-    expect(_title(t), 'FREE WORKOUT');
-    final noPlan = titleSize();
-    expect(noPlan.dy, day.dy);
     expect(t.takeException(), isNull);
   });
 
@@ -179,7 +153,7 @@ void main() {
   testWidgets('no plan and a past day: LAST TIME is open; LOG SET starts its moves', (t) async {
     final store = await open(t, plan: false, past: true);
     expect(_title(t), 'LAST TIME');
-    expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
+    expect(find.byKey(const ValueKey('day-dot-d1')), findsNothing);
     // Only in the end block, with ADD EXERCISE.
     expect(find.text('BUILD A PLAN'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('list-end')), matching: find.text('BUILD A PLAN')), findsOneWidget);
@@ -224,10 +198,10 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('HOME: a row per other day, no dots, no swipe text, no remark lines', (t) async {
+  testWidgets('HOME: a dot per day, no swipe text, no remark lines', (t) async {
     final store = await open(t, past: true);
-    for (final d in store.questOptions.skip(1)) {
-      expect(find.byKey(ValueKey('day-row-${d.id}')), findsOneWidget);
+    for (final d in store.questOptions) {
+      expect(find.byKey(ValueKey('day-dot-${d.id}')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);

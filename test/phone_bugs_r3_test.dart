@@ -100,24 +100,12 @@ void main() {
       await expectWholeRows(t);
     });
 
-    testWidgets('a tall phone: the first exercise shows whole, the rows follow the list', (t) async {
+    testWidgets('a tall phone: the first exercise shows whole', (t) async {
       final p = await phone(t, plan: fiveDays());
       oppo(t, height: 2700);
       await p.open();
       expect(t.getRect(section(squat)).bottom, lessThanOrEqualTo(listView(t).bottom + 0.5), reason: 'all of the squat shows');
-      expect(k('day-row-new'), findsOneWidget);
-      expect(k('day-row-d2'), findsOneWidget);
       await expectWholeRows(t);
-    });
-
-    testWidgets('every day row scrolls into view whole', (t) async {
-      final p = await phone(t, plan: fiveDays());
-      oppo(t, height: 2700);
-      await p.open();
-      for (var i = 2; i <= 5; i++) {
-        await expectWhole(t, k('day-row-d$i'), 'day-row-d$i');
-      }
-      await expectWhole(t, k('day-row-new'), 'day-row-new');
     });
   });
 }

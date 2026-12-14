@@ -63,8 +63,6 @@ Future<void> expectCardWhole(WidgetTester t, Phone p, int sets) async {
   for (var i = 0; i < sets; i++) {
     await expectWhole(t, inSection(squat, 'set-row-$i'), 'set row $i');
   }
-  // With no workout on: the rows of HOME follow the section (D374).
-  if (!p.store.started) await expectWhole(t, k('day-row-new'), '+ NEW WORKOUT');
   while (p.store.setsToday(squat) < sets) {
     await logSet(t);
   }

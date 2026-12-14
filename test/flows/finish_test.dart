@@ -131,14 +131,14 @@ void main() {
     final p = await phone(t, plan: threeDays());
     pastWorkout(p, {squat: 2}, day: 'd1', kg: 100);
     await p.open();
-    await tapKey(t, 'day-row-d1');
+    await tapKey(t, 'day-dot-d1');
     p.store.setNextSetLog(squat, kg: 102.5, reps: 8);
     await logSet(t);
     await finishAndSave(t);
     expect(bubble(t), contains('102.5 kg'));
     expect(bubble(t), contains('New best'));
 
-    await tapKey(t, 'day-row-d1');
+    await tapKey(t, 'day-dot-d1');
     p.store.setNextSetLog(squat, kg: 80, reps: 8);
     await logSet(t);
     await finishAndSave(t);
@@ -156,7 +156,7 @@ void main() {
       expect(bubble(t), lines);
       await tapOn(t, inSection(row, 'set-row-1'));
       expect(bubble(t), lines);
-      await tapKey(t, 'day-row-d3');
+      await tapKey(t, 'day-dot-d3');
       expect(bubble(t), lines);
       await tapKey(t, 'workout-character');
       expect(bubble(t), isNot(lines));
@@ -312,7 +312,7 @@ void main() {
     final p = await phone(t, plan: Plan(threeDays().days));
     pastWorkout(p, {squat: 1}, day: 'd1');
     await p.open();
-    await tapKey(t, 'day-row-d1');
+    await tapKey(t, 'day-dot-d1');
     p.store.setNextSetLog(squat, kg: 140, reps: 8);
     await logSet(t);
     await tapKey(t, 'complete-quest');

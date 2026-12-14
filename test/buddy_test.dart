@@ -87,19 +87,11 @@ void main() {
     test('another day open says which day is today', () {
       same(hubFacts(HubDay.other, name: 'PUSH', today: 'LEGS', moves: 4).first, 'buddy.hub.other', {'today': 'LEGS', 'day': 'PUSH'});
     });
-    test('no plan: the no-plan line; with picked moves their count', () {
+    test('no plan and no history: the no-plan line', () {
       same(hubFacts(HubDay.noPlan).single, 'buddy.hub.noPlan', const <String, Object>{});
-      same(hubFacts(HubDay.picked, moves: 3).first, 'buddy.hub.picked', {'moves': 3});
     });
-    test('LAST TIME with no plan: no day is today; with a plan its row name is used only there', () {
+    test('LAST TIME with no plan: no day is today', () {
       expect(hubFacts(HubDay.last, name: 'PUSH', moves: 4, daysAgo: 2).first.key, 'buddy.hub.dayLast');
-      final facts = hubFacts(HubDay.other, name: 'PUSH', row: 'LAST TIME', today: 'LEGS', moves: 4, daysAgo: 2);
-      same(facts[0], 'buddy.hub.other', {'today': 'LEGS', 'day': 'LAST TIME'});
-      expect(facts[1].args['day'], 'PUSH');
-    });
-    test('the picked moves of a lifter with a plan: no "not done yet"', () {
-      final facts = hubFacts(HubDay.oneOff, name: 'FREE WORKOUT', today: 'LEGS', moves: 2);
-      expect([for (final f in facts) f.key], ['buddy.hub.other', 'buddy.hub.picked']);
     });
     test('the next facts: the day, the sets of last time, the top set per move', () {
       final facts = hubFacts(HubDay.today, name: 'LEGS', moves: 2, daysAgo: 8, lastSets: 14, tops: [
