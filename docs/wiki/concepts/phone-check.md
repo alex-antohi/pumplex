@@ -3,9 +3,9 @@ title: Phone check
 aliases: [OPPO tester]
 type: concept
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 tags: [testing, phone, adb]
-sources: [simplify-lessons]
+sources: [simplify-lessons, home-list-lessons]
 ---
 
 # Phone check
@@ -26,6 +26,15 @@ A separate tester session checks each merge on a real phone. It changes no app c
 - Check at font 1.0 in English and at font 1.6 in Romanian.
 - Do not change system settings (clock, rotation) without the owner. Ask the owner to turn the phone.
 - If the phone is locked, stop and tell the owner.
+- Use no screenrecord: the OPPO blocks it, and the process stays until a restart. Check end states with screenshots.
+- Leave the phone in English at font 1.0 with no open workout after each round.
+- Put owner questions in the report (for example a wording or a number rule). They become decisions.
+
+## One tester per effort
+
+Keep one tester session for the whole effort. After each merge, send it the new commit and a list of
+what to test, and say which bugs are being fixed so it does not report them again. In the home list
+effort, each of five rounds found 2 to 6 real bugs.
 
 ## Why no emulator
 
@@ -37,3 +46,5 @@ tests, then merge; the phone check follows.
 
 - [[flow-tests]]
 - [[simplify-lessons]]
+- [[home-list-lessons]]
+- [[parallel-build-sessions]]
