@@ -101,6 +101,19 @@ void main() {
       expect(p.store.isOffPlan(squat), isTrue);
       expectOpenRowInView(t);
     });
+
+    // Round 5: the move in the sheet makes DAY 1 when the sheet closes (D470),
+    // and a new day starts at the top.
+    testWidgets('MOVE LATER on LAST TIME, which makes DAY 1', (t) async {
+      final p = await phone(t);
+      t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
+      pastWorkout(p, {squat: 3, bench: 3, row: 3});
+      await p.open();
+      await edit(t, squat, 'edit-later', times: 2);
+      expect(p.store.plan!.days.single.exercises, [bench, row, squat]);
+      expect(openExercise(t), squat);
+      expectOpenRowInView(t);
+    });
   });
 
   group('the accents stay inside the dialog buttons, ro 1.6', () {
