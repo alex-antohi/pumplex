@@ -158,3 +158,42 @@
 - Two new saved workouts, one set each.
 - A `screenrecord` process from my test stays on the phone (PID 14154). `adb` may not stop it. A restart of the phone
   removes it.
+
+## Round 4
+
+Build: `home-list` at cd57490 (merge 0eb3134), arm64 release, `install -r` on the OPPO. 14 Dec 2026.
+Fonts: 1.0 and 1.6. Languages: English and Romanian.
+
+No new bug.
+
+### Notes for the owner, not bugs
+
+1. A weight off the 2.5 kg grid: 22 kg and one +10 give 30 kg, not 32 kg. The code first moves the value down to the grid (20), then adds 10 (`lib/views/number_inputs.dart`). D465 says "keep the 2.5 kg steps". Is 30 correct for the big buttons?
+2. With empty reps and no history, the first + gives 9, not 1.
+3. Thin rows say "1 REPS" and "1 REPETĂRI". The bubble says "1 rep." correctly. Screenshot: `r4-one-rep-plural.png`.
+4. After MOVE EARLIER on a row that is not open, that moved exercise becomes the open row.
+5. D469: the sky-blue weight inputs and the sky-blue BUILD A PLAN button do not look alike in use. The button is one wide block below the set box. Screenshot: `r4-no-plan-build-a-plan.png`.
+
+### Passed
+
+- D444: the open row stays in view after MOVE EARLIER (3 times) and after REMOVE of an exercise with a logged set.
+- PĂSTREAZĂ fits its border at RO 1.6 (`r4-ro-16-keep-dialog.png`). The EDIT sheet accents do not collide at RO 1.6 (`r4-ro-16-edit-sheet-accents.png`).
+- D467: RO shows TERMINĂ for FINISH and GATA for DONE.
+- D468: LOG SET is off until reps are 1 or more. Reps start at the last value. They start empty with no history, also when a weight history exists with no reps.
+- D469: weight inputs are sky blue, reps inputs orange, bodyweight weight greyed, a held button lime.
+- D470: with no plan, a pick on LAST TIME makes DAY 1 with the LAST TIME exercise and the pick. DAY 1 stays after a swipe away and back.
+- D470: CHALK closed with no pick makes no plan.
+- "60 kg × 8." stays on one line in RO at 1.0 and 1.6.
+- RO 1.6: + ADAUGĂ EXERCIȚIU is not hidden under the bottom bar, on a plan day and on LAST TIME (after a scroll to the end).
+
+### Not tested
+
+- REMOVE, MOVE and SWAP on LAST TIME after a swipe: known open, being fixed.
+- Animation (screen recording is blocked on this phone).
+
+### Test data changes
+
+- All 3 plan days removed, then a new plan: DAY 1 (Squat, Bent-over row), DAY 2 (Bent-over row), DAY 3 (Crunch, Plank).
+- The open workout was discarded. No open workout now.
+- Phone left in English at font 1.0.
+- A `screenrecord` process from round 3 still runs on the phone (PID 14154). adb cannot stop it. A phone restart removes it.
