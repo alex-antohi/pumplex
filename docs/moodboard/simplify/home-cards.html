@@ -51,7 +51,7 @@ h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var
 .shake{animation:shake .35s}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 /* trash, only while something is lifted */
-#trash{position:absolute;top:62px;right:8px;width:76px;height:76px;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--night);border:3px dashed var(--pink);font-family:Anton;font-size:12px;color:var(--pink);transition:transform .12s,background .12s}
+#trash{position:absolute;top:62px;right:8px;width:76px;height:76px;z-index:9;pointer-events:none;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--night);border:3px dashed var(--pink);font-family:Anton;font-size:12px;color:var(--pink);transition:transform .12s,background .12s}
 #trash svg{width:34px;height:34px}
 #trash.show{display:flex}
 #trash.hot{background:var(--pink);color:var(--night);transform:scale(1.12);border-style:solid;border-color:var(--chalk)}
@@ -85,6 +85,19 @@ h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var
 #lift{position:absolute;inset:0;z-index:8;pointer-events:none}
 #lift .card{position:absolute;margin:0;transition:transform .15s,box-shadow .15s;border-color:var(--pink);background:var(--panel2)}
 #lift .card.tilt{transform:rotate(3deg) scale(1.03);box-shadow:10px 14px 0 #000a}
+#lift .dayclone{position:absolute;overflow:hidden;background:var(--bg);border:3px solid var(--pink);transition:transform .15s,box-shadow .15s,opacity .15s;opacity:.95}
+#lift .dayclone.tilt{transform:rotate(3deg) scale(.85);box-shadow:12px 16px 0 #000a}
+.dhead{height:44px;display:flex;align-items:center;gap:8px;padding:0 8px;border-bottom:2px solid #3a2560}
+.dhead b{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange)}
+.dhead small{font-size:12px;font-weight:700;color:var(--dim)}
+.dbody{height:calc(100% - 44px);overflow:hidden}
+.plabel{display:none;position:absolute;left:0;right:0;top:0;height:40px;padding:6px 10px;font-family:Anton;font-size:30px;color:var(--chalk);background:var(--bg);border-bottom:2px solid #3a2560;z-index:2}
+#pager.arr #track{transform:none!important;display:block;position:relative}
+.arr .pane{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--bg);border:3px solid #3a2560;pointer-events:none}
+.arr .pane.phd{border:3px dashed var(--pink)}
+.arr .pane.phd .list{visibility:hidden}
+.arr .plabel{display:block}
+.arr .list{overflow:hidden;padding-top:40px}
 #lift .chip{position:absolute;width:150px;padding:6px 10px 6px;border:3px solid var(--pink);background:var(--panel2);box-shadow:4px 4px 0 #000;transition:transform .15s,box-shadow .15s}
 #lift .chip.tilt{transform:rotate(3deg) scale(1.05);box-shadow:10px 14px 0 #000a}
 .chip b{display:block;font-family:Anton;font-weight:400;font-size:20px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange)}
@@ -188,7 +201,7 @@ Hold a card title or the day name for 0.4 s to lift it, then drag. Nothing is sa
       <li><b>Cards:</b> one per exercise: title, n/m, pencil, set rows, + ONE MORE SET inside.</li>
       <li><b>Hold a card title 0.4 s:</b> it lifts (tilt, big shadow, title + first set + ".."). Drag; cards make room; the list scrolls at its edges. Drop to reorder.</li>
       <li><b>Trash (top right, while lifted):</b> drop a card there. A delete takes the logged sets and their XP too. No logged sets and not the only exercise: no question. Otherwise one question (sets, day, or both). The only exercise: the day goes too, and the view moves to NEW WORKOUT. If no sets are left, the swipe unlocks.</li>
-      <li><b>Hold the day name 0.4 s:</b> lift the day; drag along the squares to move it; drop on the trash to delete it (always asks). Only before the first set. LAST TIME and NEW WORKOUT cannot be lifted.</li>
+      <li><b>Hold the day name 0.4 s:</b> the whole day page lifts (85%, tilt, big shadow). The other days shrink and slide sideways to make room; the strip scrolls near the left or right edge. Drop to set the position; the squares update after the drop. Drop on the trash to delete the day (always asks). Only before the first set. LAST TIME and NEW WORKOUT cannot be lifted.</li>
       <li><b>EDIT sheet:</b> SWAP and variation only. <b>DAY sheet:</b> no MOVE, no REMOVE.</li>
       <li><b>Swipe:</b> follows the finger; release snaps to the page more than half in view, or the next page after a fast flick. No wrap; the ends bounce. Locked after the first LOG SET.</li>
       <li><b>NEW WORKOUT:</b> opens a stub CHALK. First pick makes the day. Close = nothing made.</li>
@@ -315,7 +328,7 @@ function paneHTML(d){
 function renderPanes(){
   const tr=$('track'),st={};
   [...tr.children].forEach(c=>{st[c.dataset.id]=c.firstChild.scrollTop});
-  tr.innerHTML=S.pages.map(d=>`<div class="pane" data-id="${d.id}"><div class="list">${paneHTML(d)}</div></div>`).join('');
+  tr.innerHTML=S.pages.map(d=>`<div class="pane" data-id="${d.id}"><div class="list">${paneHTML(d)}</div><div class="plabel">${nm(d)}${d.ex?' '+logged(d)+'/'+total(d):''}</div></div>`).join('');
   [...tr.children].forEach(c=>{c.firstChild.scrollTop=st[c.dataset.id]||0});
 }
 function renderBar(){
@@ -585,12 +598,17 @@ function startLift(kind,card,g){
   if(kind==='day'){
     if(locked()){g.mode='x';shake('Days are locked after the first set.');return}
     const d=day();if(d.k!=='plan')return;
-    const chip=document.createElement('div');chip.className='chip';
-    chip.innerHTML=`<b>${nm(d)}</b><span>${d.ex[0].n}</span><i>..</i>`;
-    $('lift').appendChild(chip);
-    S.drag={kind:'day',id:d.id,order:S.pages.filter(p=>p.k==='plan').map(p=>p.id),chip,cx:g.x,cy:g.y,over:false,moved:false};
-    const sq=$('sqs').querySelector(`[data-id="${d.id}"]`);if(sq)sq.classList.add('ghost');
-    requestAnimationFrame(()=>chip.classList.add('tilt'));
+    const W=$('pager').clientWidth,H=$('pager').clientHeight,SW=W*.6+10;
+    const clone=document.createElement('div');clone.className='dayclone';
+    clone.innerHTML=`<div class="dhead"><b>${nm(d)}</b><small>${logged(d)}/${total(d)}</small></div><div class="dbody">${paneHTML(d)}</div>`;
+    clone.style.cssText=`width:${W}px;height:${H+44}px`;
+    $('lift').appendChild(clone);
+    clone.querySelector('.dbody').scrollTop=curList().scrollTop;
+    const full=S.pages.map(p=>p.id);
+    S.drag={kind:'day',id:d.id,order:full.slice(),clone,cx:g.x,cy:g.y,over:false,moved:false,W,H,SW,ax:S.p*SW};
+    enterArr(S.drag);
+    requestAnimationFrame(()=>clone.classList.add('tilt'));
+    requestAnimationFrame(dayScroll);
   }else{
     const d=day(),idx=+card.dataset.e,ex=d.ex[idx];if(!ex)return;
     const list=curList(),lin=list.firstChild,cr=card.getBoundingClientRect();
@@ -608,19 +626,44 @@ function startLift(kind,card,g){
   $('phone').classList.add('dragging');$('trash').classList.add('show');
   vib();dragUpdate();
 }
+const paneById=id=>[...$('track').children].find(c=>c.dataset.id===String(id));
+function enterArr(D){
+  const tr=$('track');tr.classList.remove('anim');
+  const panes=[...tr.children];
+  $('pager').classList.add('arr');
+  panes.forEach((el,i)=>{el.style.transition='none';el.style.transform=`translateX(${(i-S.p)*D.W}px)`});
+  void document.body.offsetWidth;
+  layoutArr(D);
+}
+function layoutArr(D){
+  const pad=(D.W-D.W*.6)/2,y=(D.H-D.H*.6)/2;
+  D.order.forEach((id,i)=>{const el=paneById(id);if(!el)return;
+    el.style.transition='transform .22s';
+    el.style.transform=`translate(${pad+i*D.SW-D.ax}px,${y}px) scale(.6)`;
+    el.classList.toggle('phd',id===D.id)});
+}
+function dayScroll(){
+  const D=S.drag;if(!D||D.kind!=='day')return;
+  const rr=$('pager').getBoundingClientRect(),z=50;let v=0;
+  if(D.cx<rr.left+z)v=-10*Math.min(1,(rr.left+z-D.cx)/z);
+  else if(D.cx>rr.right-z)v=10*Math.min(1,(D.cx-(rr.right-z))/z);
+  if(v){const a=Math.max(0,Math.min((D.order.length-1)*D.SW,D.ax+v));
+    if(a!==D.ax){D.ax=a;if(!D.over)dragUpdate();layoutArr(D)}}
+  requestAnimationFrame(dayScroll);
+}
 function setOver(o){const D=S.drag;if(D.over!==o){D.over=o;$('trash').classList.toggle('hot',o)}}
 function dragUpdate(){
   const D=S.drag;if(!D)return;
   const pr=$('phone').getBoundingClientRect();
   setOver(inTrash(D.cx,D.cy));
   if(D.kind==='day'){
-    D.chip.style.left=(D.cx-75-pr.left)+'px';D.chip.style.top=(D.cy-28-pr.top)+'px';
+    const rr=$('pager').getBoundingClientRect();
+    D.clone.style.left=(D.cx-D.W/2-pr.left)+'px';D.clone.style.top=(D.cy-70-pr.top)+'px';
     if(!D.over){
-      const sr=$('sqs').getBoundingClientRect();
-      const k=Math.max(0,Math.min(D.order.length-1,Math.floor((D.cx-sr.left)/STEP)));
+      const pad=(D.W-D.W*.6)/2;
+      const k=Math.max(0,Math.min(planCount()-1,Math.floor((D.cx-rr.left+D.ax-pad)/D.SW)));
       const cur=D.order.indexOf(D.id);
-      if(k!==cur){D.order.splice(cur,1);D.order.splice(k,0,D.id);D.moved=true;
-        D.order.forEach((id,i)=>{const el=$('sqs').querySelector(`[data-id="${id}"]`);if(el)el.style.left=i*STEP+'px'});vib()}
+      if(k!==cur){D.order.splice(cur,1);D.order.splice(k,0,D.id);D.moved=true;layoutArr(D);vib()}
     }
   }else{
     D.clone.style.left=(D.cx-D.gx-pr.left)+'px';D.clone.style.top=(D.cy-D.gy-pr.top)+'px';
@@ -653,15 +696,14 @@ function endDrag(cancel){
   $('phone').classList.remove('dragging');$('trash').classList.remove('show','hot');
   lastSwipe=performance.now();
   if(D.kind==='day'){
-    D.chip.remove();
-    if(!cancel&&D.over){S.modal={k:'delDay',id:D.id};vib();render();return}
+    const gone=()=>{D.clone.classList.remove('tilt');D.clone.style.opacity=0;setTimeout(()=>D.clone.remove(),170)};
+    if(!cancel&&D.over){D.clone.remove();$('pager').classList.remove('arr');S.modal={k:'delDay',id:D.id};vib();render();return}
     if(!cancel&&D.moved){
       const byId=Object.fromEntries(S.pages.map(p=>[p.id,p]));
-      const rest=S.pages.filter(p=>p.k!=='plan');
-      S.pages=D.order.map(id=>byId[id]).concat(rest);
-      S.p=S.pages.findIndex(p=>p.id===D.id);S.pos=S.p;vib();
+      S.pages=D.order.map(id=>byId[id]);
+      S.p=S.pages.findIndex(p=>p.id===D.id);S.pos=S.p;
     }
-    render();return;
+    vib();gone();$('pager').classList.remove('arr');render();return;
   }
   if(cancel){D.clone.remove();render();return}
   if(D.over){
