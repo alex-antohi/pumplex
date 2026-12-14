@@ -242,3 +242,5 @@ Probable cause: the move happens in the sheet, then `_keepCards` makes DAY 1 aft
 The owner said "fix it first". The follow key in `lib/views/workout.dart` now has the day. A new test is in `test/flows/phone_r2_test.dart`: red before the fix, green after it.
 `flutter test test/flows test/app_test.dart`: 282 passed. `flutter analyze lib test`: no issues.
 On the OPPO, the same steps (MOVE LATER twice on LAST TIME) keep the open row in view: `r5-fixed-open-row-after-move.png`. Result of round 5 with the fix: clean.
+
+The branch then merged `origin/home-list` (072aa59, with the other round 5 fixes). No conflict. The same two test paths: 284 passed. On the OPPO: the bubble says "1 kilo" for 1 kg, and the Pendlay row shows "LAST —" with an empty weight input.
