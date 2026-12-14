@@ -6,6 +6,7 @@
 
 - [Overview](overview.md) — what this wiki holds
 - [Conventions](conventions.md) — the owner's rules for this wiki
+- [Product rules in force](../product-rules.md) — short list of the rules in force now; decisions.md is the history
 
 ## Sources
 
