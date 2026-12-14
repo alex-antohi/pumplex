@@ -264,6 +264,39 @@ void main() {
     expect((again.setLogs(_bench).single.kg, again.setLogs(_bench).single.reps), (70, 7));
   });
 
+  testWidgets('a held step on a done set is saved even when the row closes before the finger lifts', (t) async {
+    final store = await _open(t);
+    await _tap(t, 'dialogue-done');
+    await t.pump(const Duration(seconds: 5));
+    await _settle(t);
+    Future<void> pickRow() async {
+      await t.ensureVisible(inSection(_bench, 'set-row-0'));
+      await t.pump();
+      await t.tap(inSection(_bench, 'set-row-0'), pointer: 7);
+      await _settle(t);
+    }
+
+    await pickRow();
+    final g = await t.startGesture(t.getCenter(_k('kg-up')), pointer: 1);
+    for (var i = 0; i < 70; i++) {
+      await t.pump(const Duration(milliseconds: 10));
+    }
+    final held = store.setLogs(_bench).single.kg!;
+    expect(held, greaterThan(60));
+    await pickRow(); // closes the row: the buttons set the coming set now
+    await g.up();
+    await _settle(t);
+    final again = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
+    expect(again.setLogs(_bench).single.kg, greaterThanOrEqualTo(held));
+  });
+
+  testWidgets('a screen reader hears the unit of a weight step', (t) async {
+    final h = t.ensureSemantics();
+    await _open(t);
+    expect(t.getSemantics(_k('kg-up-big')).label, '+10 KG');
+    h.dispose();
+  });
+
   testWidgets('a bodyweight move has the reps only', (t) async {
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     final store = await _open(t, first: id);

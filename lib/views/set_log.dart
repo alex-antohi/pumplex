@@ -111,6 +111,7 @@ class _LogStripState extends State<LogStrip> {
           child: StepButton(
             key: ValueKey(key),
             label: '${step > 0 ? '+' : '−'}${kgText(step.abs())}',
+            semantics: '${step > 0 ? '+' : '−'}${kgText(step.abs())} ${t('log.kg')}',
             size: 16,
             onStep: () {
               final next = stepKg(now().kg ?? 0, step);

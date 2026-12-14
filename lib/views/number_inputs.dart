@@ -131,13 +131,14 @@ class _StepButtonState extends State<StepButton> {
   /// The hold has repeated: its release adds no step.
   bool _repeated = false;
 
-  /// A step not yet given to [StepButton.onEnd].
-  bool _dirty = false;
+  /// The save of a step not yet saved: the one of the set it changed (the row
+  /// may show another set when the finger lifts).
+  VoidCallback? _save;
   bool _down = false;
 
   void _step() {
     if (!widget.onStep()) return;
-    _dirty = true;
+    _save = widget.onEnd ?? _save;
     HapticFeedback.selectionClick();
   }
 
@@ -157,17 +158,15 @@ class _StepButtonState extends State<StepButton> {
   void _stop() {
     _timer?.cancel();
     _timer = null;
-    if (_dirty) widget.onEnd?.call();
-    _dirty = false;
+    _save?.call();
+    _save = null;
     if (mounted && _down) setState(() => _down = false);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
-    final end = widget.onEnd;
-    // After the frame: a save tells its listeners, which may not rebuild now.
-    if (_dirty && end != null) WidgetsBinding.instance.addPostFrameCallback((_) => end());
+    _save?.call();
     super.dispose();
   }
 
