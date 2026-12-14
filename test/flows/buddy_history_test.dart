@@ -124,18 +124,20 @@ void main() {
         expect(box.right, lessThanOrEqualTo(360));
         expect(box.top, greaterThanOrEqualTo(36));
         expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
-        // Beside the buddy, who is drawn over the world: no word under him.
-        expect(box.left, greaterThanOrEqualTo(t.getRect(k('workout-character')).right - 14.5));
         final words = t.getRect(k('coach-line'));
         expect(words.right, lessThanOrEqualTo(box.right - 2), reason: 'no word is cut');
-        // One line of text for each workout: none wraps.
-        final text = t.renderObject<RenderBox>(k('coach-line'));
-        final one = TextPainter(
-          text: TextSpan(text: 'x', style: t.widget<Text>(k('coach-line')).style),
-          textDirection: TextDirection.ltr,
-          textScaler: TextScaler.linear(big ? 1.3 : 1),
-        )..layout();
-        expect(text.size.height, lessThan(one.height * 3.5), reason: 'a line wraps in "${bubble(t)}"');
+        // No word behind the buddy, who is drawn over the world.
+        final buddy = t.getRect(k('workout-character'));
+        expect(words.bottom <= buddy.top + 40 || words.left >= buddy.right - 14.5, isTrue, reason: 'words $words, buddy $buddy');
+        // One line of text for each workout, at the normal size or, when the
+        // line is too wide, shrunk: none wraps (BUGS-phone 1, 2).
+        final each = find.descendant(of: k('coach-line'), matching: find.byType(Text));
+        expect(each, findsNWidgets(3));
+        for (var i = 0; i < 3; i++) {
+          final line = t.renderObject<RenderBox>(each.at(i));
+          expect(line.size.height, lessThan(30), reason: 'a line wraps in "${bubble(t)}"');
+          expect(t.getRect(each.at(i)).width, closeTo(line.size.width, 0.5), reason: 'the normal size');
+        }
         expect(t.takeException(), isNull);
       });
     }

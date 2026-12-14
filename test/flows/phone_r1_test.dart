@@ -1,0 +1,165 @@
+// The bugs of the first phone check of the Home list
+// (docs/tickets/home-list/BUGS-phone.md): HISTORY lines keep the normal text
+// size and do not wrap (D452), the Buddy line follows a language change, and
+// FINISH keeps its shadow. Real fonts: the test font is much wider.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:gym_app/game/model.dart';
+import 'package:gym_app/views/sprite.dart';
+import 'package:gym_app/i18n.dart' as i18n show t;
+import 'package:gym_app/i18n.dart' show switchLanguage;
+
+import 'support.dart';
+
+Future<void> _loadFonts() async {
+  Future<ByteData> font(String file) async => ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync());
+  await (FontLoader('Anton')..addFont(font('Anton-Regular.ttf'))).load();
+  await (FontLoader('Space Mono')
+        ..addFont(font('SpaceMono-Regular.ttf'))
+        ..addFont(font('SpaceMono-Bold.ttf')))
+      .load();
+}
+
+/// A 360 x 791 dp phone with its insets, one finished squat workout for each
+/// of [days] (the sets as kg and reps), then day 1 open with one set logged.
+Future<Phone> squats(WidgetTester t, List<List<(double, int)>> days, {bool big = false}) async {
+  const tall = Profile(character: Character(sex: 'male', height: 100, muscle: 100, fat: 0), classId: 'paladin', difficultyId: 'sweat', areaId: 'gainsgard');
+  final p = await phone(t, plan: threeDays(), profile: tall);
+  t.view.physicalSize = const Size(1080, 2373);
+  t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
+  if (big) bigRomanian(t);
+  for (var i = 0; i < days.length; i++) {
+    p.now = DateTime(2026, 12, 10 + i, 10);
+    p.store.openCard('d1');
+    for (final (kg, reps) in days[i]) {
+      p.store.setNextSetLog(squat, kg: kg, reps: reps);
+      p.store.addSet(squat);
+    }
+    p.store.finishWorkout();
+  }
+  p.now = DateTime(2026, 12, 20, 10);
+  await p.open();
+  await tapKey(t, 'day-row-d1');
+  await logSet(t);
+  await frames(t, 40);
+  return p;
+}
+
+/// Taps the Buddy until the bubble holds HISTORY (its lines have dates).
+Future<void> toHistory(WidgetTester t) async {
+  final date = RegExp(r'^\d+ \S+: ');
+  for (var i = 0; i < 12; i++) {
+    await tapKey(t, 'workout-character');
+    if (date.hasMatch(bubble(t))) return;
+  }
+  fail('no HISTORY: ${bubble(t)}');
+}
+
+/// How much each HISTORY line is shrunk (1: the normal size), and checks that
+/// it is one line of text.
+List<double> lineScales(WidgetTester t) {
+  final lines = find.descendant(of: k('coach-line'), matching: find.byType(Text));
+  final count = bubble(t).split('\n').length;
+  expect(lines, findsNWidgets(count));
+  return [
+    for (var i = 0; i < count; i++)
+      () {
+        final box = t.renderObject<RenderBox>(lines.at(i));
+        expect(box.size.height, lessThan(30), reason: 'line $i wraps: "${bubble(t)}"');
+        return t.getRect(lines.at(i)).width / box.size.width;
+      }(),
+  ];
+}
+
+/// The bubble is on the screen, over the list, and its words are not behind
+/// the Buddy's head, also with the tallest character.
+void expectBubbleClear(WidgetTester t) {
+  final box = t.getRect(k('coach-bubble')), words = t.getRect(k('coach-line')), stage = t.getRect(find.byType(CharacterSprite));
+  final height = t.widget<CharacterSprite>(find.byType(CharacterSprite)).character.height;
+  final head = headRect(spriteGeometry(stage.size, height).sprite).shift(stage.topLeft);
+  expect(box.left, greaterThanOrEqualTo(0));
+  expect(box.right, lessThanOrEqualTo(360));
+  expect(box.top, greaterThanOrEqualTo(36));
+  expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
+  expect(words.bottom <= head.top + 0.5 || words.left >= head.right, isTrue, reason: 'words $words, head $head');
+}
+
+void main() {
+  flowSetUp();
+  setUpAll(_loadFonts);
+
+  for (final big in [false, true]) {
+    final name = big ? 'ro 1.6' : 'en 1.0';
+    testWidgets('HISTORY with one past workout is one line (D452), $name', (t) async {
+      await squats(t, [
+        [(60, 8), (70, 6), (80, 4)],
+      ], big: big);
+      await toHistory(t);
+      expect(bubble(t).split('\n'), hasLength(1));
+      final scale = lineScales(t).single;
+      // At 1.6 this long line is wider than the screen: only it shrinks.
+      big ? expect(scale, greaterThan(0.7)) : expect(scale, closeTo(1, 0.01));
+      expectBubbleClear(t);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('HISTORY lines keep the bubble text size; only a too wide one shrinks, $name', (t) async {
+      await squats(t, [
+        [(60, 8), (70, 6), (80, 4), (90, 3), (100, 2)],
+        [(60, 8), (60, 8)], // two sets: the squat stays open after one
+      ], big: big);
+      await toHistory(t);
+      final scales = lineScales(t);
+      expect(scales.first, closeTo(1, 0.01), reason: 'the short line (newest) keeps its size');
+      expect(scales.last, lessThan(1), reason: 'the line wider than the screen shrinks alone');
+      expectBubbleClear(t);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the Buddy line follows a language change', (t) async {
+    final p = await phone(t, plan: threeDays());
+    await p.open();
+    await logSet(t);
+    await logSet(t);
+    await tapOn(t, inSection(squat, 'set-more'));
+    final english = bubble(t);
+    switchLanguage('ro');
+    addTearDown(() => switchLanguage('en'));
+    await frames(t);
+    expect(bubble(t), isNot(english));
+    expect(bubble(t), i18n.t('buddy.oneMore'));
+  });
+
+  testWidgets('a deleted set line follows a language change too', (t) async {
+    final p = await phone(t, plan: threeDays());
+    await p.open();
+    await logSet(t);
+    await logSet(t);
+    await trashSet(t, 0, id: squat);
+    expect(bubble(t), 'Set 1 taken back.');
+    switchLanguage('ro');
+    addTearDown(() => switchLanguage('en'));
+    await frames(t);
+    expect(bubble(t), contains('1'));
+    expect(bubble(t), isNot('Set 1 taken back.'));
+    expect(p.store.setsToday(squat), 1);
+  });
+
+  testWidgets('with every set logged FINISH shows whole, with its shadow', (t) async {
+    final p = await phone(t, plan: threeDays());
+    t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
+    await p.open();
+    for (var i = 0; i < 6; i++) {
+      await logSet(t);
+    }
+    await frames(t, 40);
+    final view = t.getRect(k('exercise-list')), finish = t.getRect(k('complete-quest'));
+    expect(finish.bottom, lessThanOrEqualTo(view.bottom - 4), reason: 'the 4 dp shadow');
+  });
+}
