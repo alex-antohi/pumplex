@@ -5,6 +5,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,6 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show contrastRatio;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_signs.dart';
-import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
@@ -65,17 +65,14 @@ void main() {
       '412 x 915': Size(412, 814),
     };
     for (final MapEntry(key: name, value: view) in phones.entries) {
-      test('$name: the scale of before, the strip, the scene, the stage front, the exercise part', () {
+      test('$name: the scale of before, the strip, the scene window, the stage front, the exercise part', () {
         final f = workoutFrame(view);
         expect(f.scale, _oldScale(view), reason: 'the scene keeps its scale');
-        // With the one-row bar (D276) only 360 x 720 has no room for the strip.
-        final strip = view.height >= workoutStripMinHeight(f.scale);
-        final saved = dialogueBarHeight - stageFrontHeight; // the one-row bar's room went to the world (D276)
-        expect(f.signsOnScene, !strip, reason: 'the strip fits');
-        expect(strip, name != '360 x 720');
         expect(f.strip, Rect.fromLTWH(0, 0, view.width, signStripHeight));
-        expect(f.scene.top, lessThanOrEqualTo((view.height >= workoutStripMinHeight(f.scale, dialogueBarHeight) ? signStripHeight : thinSkyHeight) + saved));
-        if (strip) expect(f.scene.top, greaterThanOrEqualTo(signStripHeight));
+        // D473: the window ends at 250 dp; the scene above the view is cut.
+        expect(f.scene.bottom, sceneWindowHeight, reason: 'one window on every phone');
+        expect(f.signsOnScene, f.scene.top < signStripHeight);
+        expect(f.signsOnScene, f.scale == 2, reason: 'at scale 1 the whole scene is under the signs');
         expect(f.scene.size, sceneSize * f.scale.toDouble());
         expect(f.scene.center.dx, view.width / 2);
         expect(f.front, Rect.fromLTWH(0, view.height - stageFrontHeight, view.width, stageFrontHeight), reason: 'the bar at the bottom (D238)');
@@ -87,39 +84,28 @@ void main() {
 
     test('the scales and the exercise part of the four phones', () {
       expect([for (final v in phones.values) workoutScale(v)], [1, 2, 2, 2]);
-      expect([for (final v in phones.values) workoutFrame(v).front.top - workoutFrame(v).scene.bottom], [224, 220, 254, 349]);
+      expect([for (final v in phones.values) workoutFrame(v).front.top - workoutFrame(v).scene.bottom], [226, 306, 366, 501]);
     });
 
-    test('the strip needs 48 + scene + 63 + 220 dp; scale 2: 631 dp', () {
+    test('at scale 2 the top of the scene is cut off above the view; the signs sit over it (D473)', () {
       expect(stageFrontHeight, 63);
-      expect(workoutStripMinHeight(2), 631);
-      expect(workoutStripMinHeight(1), 481);
-      expect(workoutHasStrip(const Size(360, 631)), isTrue);
-      expect(workoutHasStrip(const Size(360, 630)), isFalse);
-      // The bottom inset counts.
-      expect(workoutHasStrip(const Size(360, 660), 30), isFalse);
-    });
-
-    test('fallback: too short for the strip, the sky is 8 dp and the signs sit over the scene; the stage front stays', () {
-      const view = Size(360, 620);
+      const view = Size(360, 679);
       final f = workoutFrame(view);
       expect(f.scale, 2);
+      expect(f.scene.top, sceneWindowHeight - 2 * sceneSize.height);
       expect(f.signsOnScene, isTrue);
-      expect(f.scene.top, 37);
       expect(f.strip.overlaps(f.scene), isTrue);
-      expect(f.front.bottom, view.height);
-      expect(f.front.height, stageFrontHeight);
-      expect(f.front.top - f.scene.bottom, 220);
     });
 
-    test('fallback: shorter still, the scale stays, the exercise part keeps 220 dp and the scene top is cut off', () {
-      const view = Size(360, 579);
-      final f = workoutFrame(view);
-      expect(f.scale, _oldScale(view));
-      expect(f.scale, 2);
-      expect(f.signsOnScene, isTrue);
-      expect(f.front.top - f.scene.bottom, 220);
-      expect(f.scene.top, -4);
+    test('fallback: too short for the window, the scale stays and the exercise part keeps 220 dp', () {
+      for (final view in const [Size(360, 500), Size(360, 400)]) {
+        final f = workoutFrame(view);
+        expect(f.scale, _oldScale(view));
+        expect(f.front.top - f.scene.bottom, 220);
+        expect(f.scene.bottom, lessThan(sceneWindowHeight));
+        expect(f.front.bottom, view.height);
+        expect(f.front.height, stageFrontHeight);
+      }
     });
 
     test('every view from 400 to 1000 dp high: the old scale, the stage front at the bottom (D238), 220 dp for the exercise part', () {
@@ -132,7 +118,7 @@ void main() {
           expect(f.front.top - f.scene.bottom, greaterThanOrEqualTo(220 - 0.001), reason: '$view');
           // The signs sit over the scene only when its top is in their strip.
           expect(f.signsOnScene, f.scene.top < signStripHeight, reason: '$view');
-          expect(f.scene.top, lessThanOrEqualTo(signStripHeight + dialogueBarHeight - stageFrontHeight), reason: '$view');
+          expect(f.scene.bottom, min(sceneWindowHeight, view.height - stageFrontHeight - 220), reason: '$view');
           expect(workoutStage(view).bottom, lessThanOrEqualTo(f.scene.bottom), reason: 'the lifter stands in the scene');
           expect(f.scene.contains(workoutArena(view).center), isTrue, reason: '$view');
         }
@@ -196,7 +182,7 @@ void main() {
         final store = await open(t, areaId: id, sets: 2, scale: scale);
         final view = t.getRect(find.byType(WorkoutView));
         final f = workoutFrame(view.size);
-        expect(f.signsOnScene, isFalse);
+        expect(f.signsOnScene, isTrue, reason: 'the scene window starts above the view (D473)');
         final strip = f.strip.shift(view.topLeft), front = f.front.shift(view.topLeft);
         expect(find.byType(DaySign), findsOneWidget);
         expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
