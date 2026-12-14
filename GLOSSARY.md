@@ -41,7 +41,7 @@ The one set row in the **Home** list that shows its weight and reps dials. LOG S
 _Avoid_: Active card, current set, picked card
 
 **Day page**:
-One page of the **Home** list that a sideways swipe shows before the first set: a **Plan day**, LAST TIME when there is no plan, or + NEW WORKOUT.
+One page of the **Home** list that a sideways swipe shows before the first set: a **Plan day**, LAST TIME when there is no plan, or + NEW WORKOUT, which makes a new **Plan day**.
 _Avoid_: Day row, day tab, ladder
 
 **Log a set**:
@@ -57,7 +57,7 @@ One saved day of the lifter's plan, with its exercises; it stays for later weeks
 _Avoid_: Template, routine, quest (in speech)
 
 **One-off workout**:
-A workout made from exercises picked today (JUST TODAY) or repeated from LAST TIME, which is not a **Plan day** unless the lifter saves it as one.
+A workout repeated from the LAST TIME **Day page**, shown only when the lifter has no **Plan**. It is not a **Plan day** unless the lifter saves it as one.
 _Avoid_: Free workout, custom workout, empty workout
 
 **Forge**:
