@@ -1,0 +1,9 @@
+{
+ "note": "The bodies on the check page. code = GLOSSARY body code (sex, fat, muscle). eye = the code in the eye test (sex, muscle, fat). method1 = the folder in ../blender/pilot/frames to show beside it.",
+ "bodies": [
+  {"code": "M04", "eye": "M40", "sex": "M", "height_cm": 175, "muscle": 4, "fat": 0, "method1": "M04"},
+  {"code": "M00", "eye": "M00", "sex": "M", "height_cm": 175, "muscle": 0, "fat": 0, "method1": "M00_FLAT"},
+  {"code": "F00", "eye": "F00", "sex": "F", "height_cm": 175, "muscle": 0, "fat": 0, "method1": "F00_FLAT"},
+  {"code": "F44", "eye": "F44", "sex": "F", "height_cm": 175, "muscle": 4, "fat": 4, "method1": "F44_FLAT"}
+ ]
+}
