@@ -20,7 +20,6 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
-import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
 
@@ -304,20 +303,20 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await _press(t, 'dialogue-done');
     }
-    // The coming set 3 is the open row and takes the dials' value.
-    await notches(t, 'dial-fine', 1); // one notch: 2.5 kg (D237)
+    // The coming set 3 is the open row and takes the buttons' value (D463).
+    await _press(t, 'kg-up');
     expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5]);
     expect(store.nextSetLog(_bench).kg, 65);
     expect(find.descendant(of: _k('log-kg-value'), matching: find.text('65')), findsOneWidget);
     await _press(t, 'set-row-0');
-    await notches(t, 'dial-fine', 1);
+    await _press(t, 'kg-up');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
     await _press(t, 'set-row-0');
     await _press(t, 'dialogue-done');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5, 65], reason: 'DONE logged the coming set');
   });
 
-  testWidgets('a tap on a ghost row copies its values to the dials and the slider; nothing is logged (D278)', (t) async {
+  testWidgets('a tap on a ghost row copies its values to the inputs; nothing is logged (D278)', (t) async {
     final store = await _open(t, past: true);
     final xp = store.totalXp;
     expect(store.nextSetLog(_bench), const SetLog(kg: 60, reps: 8).carried);
@@ -410,7 +409,7 @@ void main() {
     expect(rect('set-row-2').top, greaterThanOrEqualTo(strip.bottom));
     expect(rect('set-row-0').height, thinRowHeight);
     expect(strip.height, openRowHeight);
-    // The open row is the second set: its number, at the left of the dials.
+    // The open row is the second set: its number, at the left of the inputs.
     expect(find.descendant(of: _k('log-strip'), matching: _k('set-row-1')), findsOneWidget);
     // A done row opens in place; the coming set folds to a ghost row.
     await _press(t, 'set-row-0');

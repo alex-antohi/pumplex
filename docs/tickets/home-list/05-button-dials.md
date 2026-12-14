@@ -6,19 +6,32 @@
 
 **Blocked by:** H1.
 
-**Status:** ready-for-agent
+**Status:** built
 
 **Spec:** story 32; D456, D463.
 
-- [ ] W1 and R1 as in the prototype, prefilled from last time, with LAST n (D463).
-- [ ] Hold to repeat, faster after about 0.5 s; a tap on a number opens the keypad; weight stays on the 2.5 kg grid.
-- [ ] The inputs set the coming set; a done set is edited by its row (H2).
-- [ ] The dial and slider code and tests are gone.
-- [ ] A drag on the open row scrolls the list and swipes the day.
+- [x] W1 and R1 as in the prototype, prefilled from last time, with LAST n (D463).
+- [x] Hold to repeat, faster after about 0.5 s; a tap on a number opens the keypad; weight stays on the 2.5 kg grid.
+- [x] The inputs set the coming set; a done set is edited by its row (H2).
+- [x] The dial and slider code and tests are gone.
+- [x] A drag on the open row scrolls the list and swipes the day.
 
-- [ ] New texts in en and ro; no joke, tagline or flavour lines (owner, 29 Nov 2026).
-- [ ] Reuse, never look-alikes: `showChalkSheet`, `showExerciseEdit`, the DAY sheet, `PxIcon('trash')`, `PxIcon('edit')`, `ArcadeKeypad`, the FINISH dialog.
-- [ ] Tests first (tdd skill), by widget key, with real phone insets (top about 36 dp plus a bottom inset), at 360 x 780 and 360 x 791 dp, English 1.0 and Romanian 1.6.
-- [ ] The flow tests in `test/flows/` that this ticket changes are updated to the new rules (D-numbers), never weakened; run the flow files one at a time.
-- [ ] `flutter analyze lib test` is clean; only touched test files run.
-- [ ] Merged into the branch `home-list` (fetch first), pushed; never `main`. The OPPO tester checks after the merge.
+- [x] New texts in en and ro; no joke, tagline or flavour lines (owner, 29 Nov 2026).
+- [x] Reuse, never look-alikes: `showChalkSheet`, `showExerciseEdit`, the DAY sheet, `PxIcon('trash')`, `PxIcon('edit')`, `ArcadeKeypad`, the FINISH dialog.
+- [x] Tests first (tdd skill), by widget key, with real phone insets (top about 36 dp plus a bottom inset), at 360 x 780 and 360 x 791 dp, English 1.0 and Romanian 1.6.
+- [x] The flow tests in `test/flows/` that this ticket changes are updated to the new rules (D-numbers), never weakened; run the flow files one at a time.
+- [x] `flutter analyze lib test` is clean; only touched test files run.
+- [x] Merged into the branch `home-list` (fetch first), pushed; never `main`. The OPPO tester checks after the merge.
+
+## Built
+
+- W1 and R1 are in `lib/views/number_inputs.dart` (`NumberValue`, `StepButton`, `stepKg`, `gridKg`); `set_log.dart` puts them in the open row.
+- Layout: each number is between its buttons (row 1: −10, −2.5, weight, +2.5, +10; row 2: −, reps, +). The prototype has the number over the buttons. That is about 60 dp taller, and the exercise title then leaves the screen. Owner to confirm.
+- A tap is one step, on release. A hold repeats after 500 ms, from 170 ms down to 45 ms. A drag cancels the press and scrolls the list.
+- Weight: the buttons move on the 2.5 kg grid (an old 22 kg goes to 22.5 or 20). Range 0 to 999 kg. A typed weight goes to the nearest 2.5 kg, so 22 or 24 kg cannot be typed (D463). OK with no change keeps an old off-grid weight.
+- Reps: 1 to 999 (the slider stopped at 30).
+- LAST under a number is the same source as the LAST line of the row (`lastSetOf`).
+- A done set picked on its row: each step is in memory, and the workout is saved when the finger lifts.
+- The open row takes no drag (D456 ends). The day swipe over it comes with H3 and is not tested yet.
+- Removed: `weight_dials.dart`, `reps_slider.dart`, `game/notch.dart`, `dialsActive`, their tests and the `log.dial*` texts. New texts: `log.repsUp`, `log.repsDown` (screen reader).
+- No new D-number. Not checked on a phone: widget tests and test screenshots only.

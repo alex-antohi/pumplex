@@ -33,7 +33,7 @@ List<SetRow> setRowsOf(LogStore store, String id) {
 String rowKgText(SetLog l) => l.kg == null || l.kg == 0 ? '—' : kgText(l.kg);
 
 /// A row's height (D442), the gap between two rows, the history line, the ONE
-/// MORE SET row, and the open row's height (the 88 dp controls of ticket 09,
+/// MORE SET row, and the open row's height (the inputs of D463,
 /// the history line and the 3 dp frame).
 const thinRowHeight = 44.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHeight = 44.0, openRowHeight = stripRowHeight + historyLineHeight + 6;
 
@@ -194,16 +194,10 @@ class SetLadder extends StatelessWidget {
     );
   }
 
-  /// The open row. A drag on it moves neither the list nor the day (D456).
+  /// The open row. It takes no drag: the list scrolls under it (D463).
   Widget _openRow(BuildContext context, int i) => KeyedSubtree(
         key: const ValueKey('open-set'),
-        child: GestureDetector(
-          key: openKey,
-          excludeFromSemantics: true,
-          onVerticalDragStart: (_) {},
-          onHorizontalDragStart: (_) {},
-          child: controls?.call(_number(context, i)) ?? _thin(context, i),
-        ),
+        child: KeyedSubtree(key: openKey, child: controls?.call(_number(context, i)) ?? _thin(context, i)),
       );
 
   String _label(int i) {

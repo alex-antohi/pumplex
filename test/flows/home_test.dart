@@ -471,13 +471,13 @@ void main() {
       expect(open.bottom, lessThanOrEqualTo(view.bottom + 0.5));
     });
 
-    testWidgets('a drag on the open row does not scroll the list (D456)', (t) async {
+    testWidgets('a drag on the open row scrolls the list, like any other row (D463)', (t) async {
       final p = await phone(t, plan: long());
       await p.open();
       final open = t.getRect(k('open-set'));
       await t.dragFrom(Offset(open.left + 20, open.top + 10), const Offset(0, -300));
       await frames(t);
-      expect(offset(t), 0);
+      expect(offset(t), greaterThan(0));
     });
   });
 

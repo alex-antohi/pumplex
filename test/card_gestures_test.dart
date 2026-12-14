@@ -4,8 +4,8 @@
 //    previous exercise of Today; a tap on a chip still picks that chip.
 // 2. Bench Press: its chips do not fit, so the chip area scrolls up and down
 //    and the card keeps its exercise.
-// 3. The weight dials of the strip: a notch per drag, a tap does nothing, a
-//    tap box of at least 48 x 44 dp.
+// 3. The weight buttons of the strip (D463): a tap is one step, on the
+//    coming set and on a done set picked on its row.
 
 import 'dart:convert';
 import 'dart:io';
@@ -16,7 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
-import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show inSection;
 import 'package:gym_app/game/exercises.dart';
@@ -76,9 +75,7 @@ void main() {
   }
 
   for (final withSet in [false, true]) {
-    testWidgets(
-        'weight dials (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a notch per drag, a tap does nothing, 48 x 44 dp box (reps: the slider, reps_slider_test)',
-        (t) async {
+    testWidgets('weight buttons (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a tap is one step, both ways', (t) async {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
         store.setNextSetLog(_squat, kg: 60, reps: 8);
@@ -91,34 +88,12 @@ void main() {
       }
       expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);
-      Finder f(String id) => find.byKey(ValueKey(id));
-
-      for (final id in ['dial-big', 'dial-fine']) {
-        final size = t.getSize(f(id));
-        expect(size.width, greaterThanOrEqualTo(48), reason: '$id tap box width');
-        expect(size.height, greaterThanOrEqualTo(44), reason: '$id tap box height');
-      }
 
       final kg0 = now().kg ?? 0;
-      // The weight dials (D237): 1/12 of a turn on the fine dial is 2.5 kg,
-      // on the big dial 10 kg; back takes it off; a tap does nothing.
-      Future<void> notch(String id, int sign) async {
-        await notches(t, id, sign);
+      for (final (key, kg) in [('kg-up', 2.5), ('kg-up', 5.0), ('kg-down', 2.5), ('kg-up-big', 12.5), ('kg-down-big', 2.5)]) {
+        await t.tap(find.byKey(ValueKey(key)));
         await _frames(t, 2);
-      }
-
-      await notch('dial-fine', 1);
-      expect(now().kg, kg0 + 2.5, reason: 'fine dial up: 2.5');
-      await notch('dial-fine', 1);
-      expect(now().kg, kg0 + 5);
-      await notch('dial-fine', -1);
-      expect(now().kg, kg0 + 2.5, reason: 'fine dial down: 2.5');
-      await notch('dial-big', 1);
-      expect(now().kg, kg0 + 12.5, reason: 'big dial up: 10');
-      for (final id in ['dial-big', 'dial-fine']) {
-        await t.tap(f(id));
-        await _frames(t, 2);
-        expect(now().kg, kg0 + 12.5, reason: 'a tap on $id does nothing');
+        expect(now().kg, kg0 + kg, reason: key);
       }
       expect(t.takeException(), isNull);
     });
