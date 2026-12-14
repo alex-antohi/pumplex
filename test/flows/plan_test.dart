@@ -244,14 +244,16 @@ void main() {
       expect(p.store.plan!.days.last.exercises, [id]);
     });
 
-    testWidgets('edits on a LAST TIME card change only that one-off workout (D391, D450)', (t) async {
+    testWidgets('an edit on a LAST TIME card makes DAY 1, and the workout is of that day (D470)', (t) async {
       final p = await phone(t);
       pastWorkout(p, {squat: 1, curl: 1});
       await p.open();
       await removeExercise(t);
       await logSet(t);
       await finishAndSave(t);
-      expect(p.store.plan, isNull);
+      final day = p.store.plan!.days.single;
+      expect(day.exercises, [curl]);
+      expect(p.store.history.first.from!.planDayId, day.id);
       expect(p.store.history.first.exercises.single.exerciseId, curl);
     });
   });

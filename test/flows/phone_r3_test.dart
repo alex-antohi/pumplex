@@ -91,4 +91,66 @@ void main() {
     final lines = {for (final b in box.getBoxesForSelection(TextSelection(baseOffset: from, extentOffset: to))) b.top.round()};
     expect(lines, hasLength(1), reason: shown);
   });
+
+  // D470: every change of the LAST TIME cards makes DAY 1, not only a pick.
+  Future<void> openEdit(WidgetTester t) => tapOn(t, inOpen('today-edit'));
+  Future<void> remove(WidgetTester t) async {
+    await openEdit(t);
+    await tapKey(t, 'edit-remove');
+    await tapKey(t, 'today-remove-confirm');
+  }
+
+  Future<String> swap(WidgetTester t) async {
+    await openEdit(t);
+    await tapKey(t, 'edit-swap');
+    final add = kPrefix('chalk-result-add-').first;
+    final id = (t.widget(add).key! as ValueKey<String>).value.substring('chalk-result-add-'.length);
+    await tapOn(t, add);
+    await phoneBack(t);
+    return id;
+  }
+
+  final edits = <String, Future<List<String>> Function(WidgetTester)>{
+    'MOVE LATER': (t) async {
+      await openEdit(t);
+      await tapKey(t, 'edit-later');
+      await phoneBack(t);
+      return [curl, squat];
+    },
+    'REMOVE': (t) async {
+      await remove(t);
+      return [curl];
+    },
+    'SWAP': (t) async => [await swap(t), curl],
+    'REMOVE of every exercise': (t) async {
+      await remove(t);
+      await remove(t);
+      return [];
+    },
+  };
+  for (final e in edits.entries) {
+    testWidgets('with no plan, ${e.key} on LAST TIME makes DAY 1 and stays after a swipe', (t) async {
+      final p = await phone(t);
+      pastWorkout(p, {squat: 1, curl: 1});
+      await p.open();
+      final after = await e.value(t);
+      expect(p.store.plan!.days.single.exercises, after);
+      expect(dayTitle(t), dayName(p, p.store.plan!.days.single.id));
+      await _swipe(t);
+      expect(dayTitle(t), 'NEW WORKOUT');
+      await _swipe(t, back: true);
+      expect(p.store.todayIds, after);
+      expect(p.savedWorkoutOpen, isFalse);
+    });
+  }
+
+  testWidgets('the EDIT sheet closed with no change on LAST TIME makes no plan', (t) async {
+    final p = await phone(t);
+    pastWorkout(p, {squat: 1, curl: 1});
+    await p.open();
+    await openEdit(t);
+    await phoneBack(t);
+    expect(p.store.plan, isNull);
+    expect(dayTitle(t), 'LAST TIME');
+  });
 }

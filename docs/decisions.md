@@ -359,7 +359,7 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D467 | **In Romanian FINISH is TERMINĂ.** DONE stays GATA, so the two actions have two names. | 14 Dec 2026 | Owner, after phone check round 2. |
 | D468 | **LOG SET is off until the open set has at least 1 rep.** Reps start at the target reps of the plan when the exercise has one; the plan holds no target reps now, so they start at last time (D463), and with no history they are empty. A set with no reps input (cardio) is not held back. | 14 Dec 2026 | Owner, after phone check round 2 (a set with no numbers gave XP). |
 | D469 | **Each input group of the open row has its own colour**: the weight (number and four buttons) sky, the reps (number, − and +) orange, both with night ink; a held button stays lime. The greyed bodyweight weight (D466) stays on top of it. | 14 Dec 2026 | Owner (the inputs looked like a bunch of squares). |
-| D470 | **With no plan, a pick from + ADD EXERCISE on the LAST TIME page makes DAY 1** (extends D455, D460): the day holds the exercises of LAST TIME and the pick, so a swipe keeps it. CHALK closed with no pick makes no plan. | 14 Dec 2026 | Phone check round 3, bug 1. |
+| D470 | **With no plan, a change of the LAST TIME cards makes DAY 1** (extends D455, D460): a pick, SWAP, MOVE, REMOVE or a variation chip. The day holds the changed cards, so a swipe keeps them; with every exercise removed it is an empty day. A sheet closed with no change makes no plan. Changes D391 and D429 for LAST TIME. | 14 Dec 2026 | Phone check round 3, bug 1, and the same loss for the other edits. |
 
 ## 2. Where the current boards conflict
 
