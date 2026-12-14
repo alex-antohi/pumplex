@@ -6,23 +6,20 @@
 //
 // You act in the world, you read on the card (D163, D164, D165). Top to
 // bottom:
-// - The sign strip (D163): the day's sign at the right, the day name and its
-//   progress; a tap opens the DAY sheet (D449). The coach bubble (D231) hangs
-//   under it, next to the buddy. Each area has its own sign look
-//   (lib/views/area_signs.dart). On a short screen the strip is a thin band of
-//   sky and the sign sits over the top of the scene. The scene keeps one
-//   height (D440).
 // - The world: the area scene (design PNG layers, lib/views/area_scene.dart)
 //   with the lifter in it. The marks and the lifter's move are the open
 //   exercise's (D461).
 // The parts have their own files: the exercise card (exercise_card.dart), the
-// day title area (day_title.dart) and the day pages (day_pager.dart).
+// day title row (day_title.dart) and the day pages (day_pager.dart).
 //
+// - The day title row (D474, D475): the day name and progress, a tap opens
+//   the DAY sheet (D449), and one square for each day page. The coach bubble
+//   (D231) hangs over the scene, next to the buddy.
 // - The list (D441): every exercise of the day, each title with its set rows,
 //   the next one directly below, scrolling freely. One row in the whole list
 //   is open with its dials (D443); LOG SET logs it. At the end + ADD EXERCISE
 //   and FINISH after the first set (D451). Before it a sideways swipe on the
-//   list changes the day; dots under the sign show the pages (D448).
+//   list changes the day (D448).
 // - The stage front (D164) at the very bottom (D238): the dialogue bar
 //   (D229, D230), one row: LOG SET (D276, D379).
 // - CHALK is the only way to the catalog, and the only way an exercise gets
@@ -110,7 +107,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// open row went on to another one; null: the scene shows the open one.
   String? _held;
 
-  /// The day pages: the dots jump through it.
+  /// The day pages: the squares jump through it.
   final _pager = GlobalKey<DayPagerState>();
 
   /// The rows the list keeps in view (D444): the open row, else
@@ -118,6 +115,11 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// has its own keys: the one that slides out keeps its rows a moment.
   var _openKey = GlobalKey(), _addedKey = GlobalKey(), _finishKey = GlobalKey();
   String? _addedTo;
+
+  /// The workout ran at the last build: when it is over (FINISH, or by
+  /// itself) the list starts at the top again, so the open card shows with its
+  /// title. A set or an exercise removed here moves no list (D444).
+  late bool _wasStarted = widget.store.started;
 
   /// The open row and the rows at the last follow, and the day.
   Object? _seen;
@@ -247,6 +249,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     _held = null;
     _edit = null;
     widget.onRemove(e.id, at);
+    _wasStarted = false;
     _tell(e, BuddyEvent.undo, undone: at + 1);
     _lineFor = _openEntry?.id ?? e.id; // the line stays over another open card
     setState(() {
@@ -323,6 +326,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   Future<void> _remove(TodayEntry e) async {
     final before = _store.todayIds;
     if (!await askRemoveExercise(context, _store, e) || !mounted) return;
+    _wasStarted = false;
     setState(() {
       _held = null;
       _edit = null;
@@ -424,7 +428,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     return _openChalk(context);
   }
 
-  /// A tap on the sign (D449): the DAY sheet. Off on a one-off card with
+  /// A tap on the day's name (D449, D474): the DAY sheet. Off on a one-off card with
   /// nothing to save.
   VoidCallback? _dayEdit() {
     final store = _store;
@@ -466,6 +470,13 @@ class _WorkoutViewState extends State<WorkoutView> {
     show(_openKey.currentContext != null ? _openKey : _finishKey);
   }
 
+  /// The list from its top, then as far as the open row needs.
+  void _toTop() {
+    if (!mounted) return;
+    _pager.currentState?.toTop();
+    _follow();
+  }
+
   @override
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
@@ -484,6 +495,8 @@ class _WorkoutViewState extends State<WorkoutView> {
     // NOT STARTED (D374): the list is a draft.
     final started = store.started;
     if (!started) _held = null;
+    if (_wasStarted && !started) WidgetsBinding.instance.addPostFrameCallback((_) => _toTop());
+    _wasStarted = started;
     // Another day: its list starts at the top.
     final day = store.cardKey;
     if (_seenDay != null && day != _seenDay) {
@@ -498,7 +511,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     final result = !started && resultId != null ? store.sessionById(resultId) : null;
     // Before the first set: the day pages and facts about the open day.
     final picking = !started;
-    final dots = picking && store.dayPages.length > 1;
     if (started) _resetHub();
     _entries = store.carousel;
     // Another language: the line on screen is made again in it.
@@ -563,16 +575,15 @@ class _WorkoutViewState extends State<WorkoutView> {
                   ? BarSet.editDone(onDone: _done)
                   : BarSet.workout(onDone: ready ? _hit : null);
       final frame = workoutFrame(box.biggest, inset, bar.height);
-      final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
+      final (scene, scale) = (frame.scene, frame.scale);
       final below = scene.bottom; // where the world ends
       final world = Rect.fromLTRB(0, 0, box.maxWidth, below);
-      // The coach bubble (D231) hangs under the sign strip, next to the
-      // buddy's head (off his body), its tail at him; under the dots when
-      // they show.
+      // The coach bubble (D231) hangs over the scene, next to the buddy's
+      // head (off his body), its tail at him.
       final line = e == null && started ? null : _line;
       // HISTORY: one line for each workout; a too wide one shrinks.
       final history = _history && _lineFor != null && line != null;
-      final bubble = coachBubbleRect(world: world, top: strip.bottom + (dots ? 14 : 6), lifter: widget.stage);
+      final bubble = coachBubbleRect(world: world, top: coachBubbleTop, lifter: widget.stage);
       final dayEdit = _dayEdit();
       return Stack(
         children: [
@@ -591,6 +602,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           _ExercisePanel(
             maxHeight: max(0.0, frame.front.top - below),
             bottom: box.maxHeight - frame.front.top,
+            title: DayTitleRow(store: store, onName: dayEdit, onSquare: _openPage),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
           // The scene. The object takes no tap: DONE logs a set (D229).
@@ -613,16 +625,15 @@ class _WorkoutViewState extends State<WorkoutView> {
             ),
           ),
           // More sets than mark spots (the arcade has its own counter).
-          // It stays off the signs: under the strip, or off the signs when
-          // they sit over the scene, and off the coach bubble.
+          // It stays off the coach bubble.
           if (sets > art.markPositions.length && art.ledRect == null)
             _SetCountBadge(
               art: art,
               scene: scene,
               scale: scale,
               sets: sets,
-              bounds: Rect.fromLTRB(world.left + 6, frame.signsOnScene ? world.top + 6 : strip.bottom + 2, world.right - 6, world.bottom - 6),
-              avoid: Rect.fromLTRB(world.left, frame.signsOnScene ? world.top : strip.bottom, world.right, line != null ? bubble.bottom : strip.bottom),
+              bounds: Rect.fromLTRB(world.left + 6, world.top + 6, world.right - 6, world.bottom - 6),
+              avoid: Rect.fromLTRB(world.left, world.top, world.right, line != null ? bubble.bottom : world.top),
             ),
           // Tap the Buddy for a TIP (D279); the profile opens from the level
           // bar. The world tap logs no set (D229), so the whole lifter is the
@@ -639,7 +650,7 @@ class _WorkoutViewState extends State<WorkoutView> {
               ),
             ),
           ),
-          // The coach bubble (D231). The bubble and the title let taps through.
+          // The coach bubble (D231). It lets taps through.
           if (line != null)
             Positioned(
               left: bubble.left,
@@ -653,22 +664,17 @@ class _WorkoutViewState extends State<WorkoutView> {
                 ),
               ),
             ),
-          // The day pages' dots, under the sign (D448). The sign is over
-          // them, so it keeps its taps.
-          if (dots)
-            Positioned(
-              right: 2,
-              top: strip.top + 37,
-              child: DayDots(store: store, onTap: (i) => _pager.currentState?.jump(i)),
-            ),
-          Positioned(
-            right: 8,
-            top: strip.top + 2,
-            child: DayTitle(store: store, areaId: area.id, onTap: dayEdit),
-          ),
         ],
       );
     });
+  }
+
+  /// A tap on a day square (D475): its page opens.
+  void _openPage(String key) {
+    final at = _store.dayPages.indexOf(key);
+    if (at < 0 || key == _store.cardKey) return;
+    HapticFeedback.selectionClick();
+    _pager.currentState?.jump(at);
   }
 
   /// The list of the day (D441): every exercise, then the end block. Before
@@ -823,12 +829,12 @@ class _WorldBackdrop extends StatelessWidget {
 /// (D238), [maxHeight] tall, [bottom] over the view's bottom, so an empty
 /// Today has no floor band above it.
 /// No tag row (D82): the class shows in the outfit and the lifter profile.
-/// [child]: the list of the day.
+/// [title]: the day title row (D474); [child]: the list of the day under it.
 class _ExercisePanel extends StatelessWidget {
-  const _ExercisePanel({required this.maxHeight, required this.bottom, required this.child});
+  const _ExercisePanel({required this.maxHeight, required this.bottom, required this.title, required this.child});
 
   final double maxHeight, bottom;
-  final Widget child;
+  final Widget title, child;
 
   @override
   Widget build(BuildContext context) {
@@ -845,7 +851,10 @@ class _ExercisePanel extends StatelessWidget {
           decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
           child: Padding(
             padding: const EdgeInsets.only(top: 3), // the border
-            child: child,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [title, Expanded(child: child)],
+            ),
           ),
         ),
       ),
@@ -855,7 +864,7 @@ class _ExercisePanel extends StatelessWidget {
 
 /// More sets than mark spots: the number of [sets], next to the marks, in
 /// [bounds] (the free world) and never cut off (D74, D75), off [avoid] (the
-/// signs over the scene and the first-workout tip).
+/// coach bubble).
 class _SetCountBadge extends StatelessWidget {
   const _SetCountBadge({
     required this.art,

@@ -548,7 +548,7 @@ void main() {
     expect(find.text('SCRATCH THE WALL'), findsNothing);
     // No dots in a workout: the title says "n / m" (D277). There is no pencil
     // and no trash (D165).
-    expect(find.byKey(const ValueKey('today-dot-1')), findsNothing);
+    expect(find.byKey(const ValueKey('today-sq-1')), findsNothing);
     expect(t.widget<Text>(find.descendant(of: inOpen('card-counter'), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
     expect(inOpen('today-edit'), findsNothing);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
@@ -1147,7 +1147,7 @@ void main() {
       // the title row (D235).
       expect(find.descendant(of: section(ids[i]), matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
     }
-    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
+    expect(find.byKey(const ValueKey('today-sq-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // A scroll of the list changes no open row and moves nothing of the world.
     final before = t.getRect(find.byType(AreaScene));

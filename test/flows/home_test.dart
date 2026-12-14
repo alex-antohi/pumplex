@@ -31,7 +31,7 @@ void main() {
       pastWorkout(p, {squat: 2}, day: 'd1');
       await p.open();
       expect(dayTitle(t), dayName(p, 'd2'));
-      expect(k('day-today'), findsOneWidget);
+      expect(todayShown, findsOneWidget);
       expect(cardName(t), nameOf(row));
       expect(inSection(row, 'set-row-0'), findsOneWidget);
       expect(k('dialogue-done'), findsOneWidget);
@@ -81,7 +81,7 @@ void main() {
     testWidgets('looking around saves nothing: no workout after a day change and an app restart', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-d3');
+      await tapKey(t, 'day-sq-d3');
       await tapKey(t, 'workout-character');
       expect(p.savedWorkoutOpen, isFalse);
       await p.open();
@@ -100,7 +100,7 @@ void main() {
             const PlanDay(id: 'd2', kind: 'pull', exercises: [bench, row]),
           ]));
       await p.open();
-      await tapKey(t, 'day-dot-d2');
+      await tapKey(t, 'day-sq-d2');
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(inSection(bench, 'set-row-0'), findsOneWidget, reason: 'the open day shows its set ladder');
       expect(cardName(t), nameOf(bench));
@@ -110,29 +110,30 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       for (final id in ['d1', 'd2', 'd3', 'new']) {
-        expect(k('day-dot-$id'), findsOneWidget, reason: id);
+        expect(k('day-sq-$id'), findsOneWidget, reason: id);
       }
-      await tapKey(t, 'day-dot-d3');
+      await tapKey(t, 'day-sq-d3');
       expect(dayTitle(t), dayName(p, 'd3'));
       expect(cardName(t), nameOf(deadlift));
       await logSet(t);
       expect(p.store.openSession!.exercises.single.exerciseId, deadlift);
     });
 
-    testWidgets('the dots go after the first set and come back after SAVE', (t) async {
+    testWidgets('the squares take no tap after the first set and do again after SAVE', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      expect(kPrefix('day-dot-'), findsNothing);
+      await tapKey(t, 'day-sq-d3');
+      expect(dayTitle(t), dayName(p, 'd1'));
       await finishAndSave(t);
-      expect(k('day-dot-d1'), findsOneWidget);
-      expect(k('day-dot-d3'), findsOneWidget);
+      await tapKey(t, 'day-sq-d3');
+      expect(dayTitle(t), dayName(p, 'd3'));
     });
 
     testWidgets('an empty plan day is a page that opens and can be filled', (t) async {
       final p = await phone(t, plan: Plan([...threeDays().days, const PlanDay(id: 'd4', kind: 'full', exercises: [])]));
       await p.open();
-      await tapKey(t, 'day-dot-d4');
+      await tapKey(t, 'day-sq-d4');
       expect(k('today-empty-card'), findsOneWidget);
       expect(find.text('+ ADD EXERCISE'), findsOneWidget);
     });
@@ -151,20 +152,20 @@ void main() {
       pastWorkout(p, {curl: 1}, day: 'd1');
       await p.open();
       expect(dayTitle(t), dayName(p, 'd2'));
-      expect(k('day-dot-last'), findsNothing);
+      expect(k('day-sq-last'), findsNothing);
       expect(find.text('LAST TIME'), findsNothing);
     });
 
     testWidgets('+ NEW WORKOUT is a page with its button; no PLAN DAY, JUST TODAY or BACK (D455)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-new');
+      await tapKey(t, 'day-sq-new');
       expect(find.text('+ NEW WORKOUT'), findsOneWidget);
       for (final gone in ['PLAN DAY', 'JUST TODAY', 'BACK']) {
         expect(find.text(gone), findsNothing, reason: gone);
       }
       expect(k('dialogue-done'), findsOneWidget);
-      await tapKey(t, 'day-dot-d1');
+      await tapKey(t, 'day-sq-d1');
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(p.savedWorkoutOpen, isFalse);
     });
@@ -173,7 +174,8 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      expect(k('day-dot-new'), findsNothing);
+      await tapKey(t, 'day-sq-new'); // the square stays and takes no tap (D475)
+      expect(dayTitle(t), dayName(p, 'd1'));
       expect(k('day-new'), findsNothing);
     });
   });
@@ -197,7 +199,7 @@ void main() {
     testWidgets('no workout is left, the XP goes back and the draft stays', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-d2');
+      await tapKey(t, 'day-sq-d2');
       await logSet(t);
       expect(p.store.started, isTrue);
       await trashSet(t, 0, id: row);
@@ -207,7 +209,7 @@ void main() {
       expect(shownXp(t), barFor(0));
       expect(k('complete-quest'), findsNothing);
       expect(dayTitle(t), dayName(p, 'd2'), reason: 'back on the same draft');
-      expect(k('day-dot-d1'), findsOneWidget, reason: 'the dots come back');
+      expect(k('day-sq-d1'), findsOneWidget, reason: 'the dots come back');
       await p.open();
       expect(p.store.history, isEmpty);
       expect(p.store.started, isFalse);
@@ -248,7 +250,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {squat: 2}, day: 'd1');
       await p.open();
-      await tapKey(t, 'day-dot-d1');
+      await tapKey(t, 'day-sq-d1');
       await logSet(t);
       final said = <String>{};
       for (var i = 0; i < 6; i++) {
@@ -523,7 +525,7 @@ void main() {
     await frames(t);
     expect(screen.contains(t.getRect(k('complete-quest')).center), isTrue);
     await trashSet(t, 0);
-    await tapKey(t, 'day-dot-new');
+    await tapKey(t, 'day-sq-new');
     expect(t.takeException(), isNull);
   });
 }

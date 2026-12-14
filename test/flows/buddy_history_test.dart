@@ -37,7 +37,7 @@ Future<Phone> squatter(WidgetTester t) async {
 /// Opens the app on day 1, the squat day.
 Future<void> openSquats(Phone p) async {
   await p.open();
-  await tapKey(p.t, 'day-dot-d1');
+  await tapKey(p.t, 'day-sq-d1');
 }
 
 Future<List<String>> taps(WidgetTester t, int n) async {

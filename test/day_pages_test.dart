@@ -1,6 +1,6 @@
 // Day pages (ticket H3; D448, D450, D455, D457): before the first set a
 // sideways swipe on the list changes the day: the plan days from today's, then
-// + NEW WORKOUT; dots under the sign show the pages. With no plan and past
+// + NEW WORKOUT; the squares of the title row show the pages (D475). With no plan and past
 // workouts the first page is LAST TIME. The swipe is locked from the first set
 // until SAVE, DISCARD or the auto-save.
 
@@ -19,28 +19,21 @@ Future<void> swipeDay(WidgetTester t, {bool back = false, Finder? on}) async {
   await frames(t);
 }
 
-/// The ids of the dots, left to right.
+/// The ids of the day squares, left to right.
 List<String> dots(WidgetTester t) {
-  final found = kPrefix('day-dot-').evaluate().toList()
+  final found = kPrefix('day-sq-').evaluate().toList()
     ..sort((a, b) {
       double x(Element e) => (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dx;
       return x(a).compareTo(x(b));
     });
-  return [for (final e in found) (e.widget.key! as ValueKey<String>).value.substring('day-dot-'.length)];
-}
-
-/// A phone with insets as a real one: 36 dp on top and 24 dp at the bottom.
-void insets(WidgetTester t, {double height = 780}) {
-  t.view.physicalSize = Size(1080, height * 3);
-  t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
-  t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
+  return [for (final e in found) (e.widget.key! as ValueKey<String>).value.substring('day-sq-'.length)];
 }
 
 void main() {
   flowSetUp();
 
   group('the pages of a plan (D448)', () {
-    testWidgets('dots for every plan day and + NEW WORKOUT; no PageView, no day rows, no LAST TIME', (t) async {
+    testWidgets('squares for every plan day and + NEW WORKOUT; no PageView, no day rows, no LAST TIME', (t) async {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {squat: 1}, day: 'd3');
       await p.open();
@@ -56,7 +49,7 @@ void main() {
       pastWorkout(p, {squat: 1}, day: 'd1');
       await p.open();
       expect(dayTitle(t), dayName(p, 'd2'));
-      expect(dots(t), ['d2', 'd3', 'd1', 'new']);
+      expect(dots(t), ['d1', 'd2', 'd3', 'new']);
       await swipeDay(t);
       expect(dayTitle(t), dayName(p, 'd3'));
       expect(cardName(t), nameOf(deadlift));
@@ -74,14 +67,14 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse, reason: 'looking saves nothing');
     });
 
-    testWidgets('a dot tap opens its day', (t) async {
+    testWidgets('a square tap opens its day', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-d3');
+      await tapKey(t, 'day-sq-d3');
       expect(dayTitle(t), dayName(p, 'd3'));
-      expect(k('day-today'), findsNothing);
-      await tapKey(t, 'day-dot-d1');
-      expect(k('day-today'), findsOneWidget);
+      expect(todayShown, findsNothing);
+      await tapKey(t, 'day-sq-d1');
+      expect(todayShown, findsOneWidget);
     });
 
     testWidgets('the swipe works on a title, on a thin row, on the end block and on the open row\'s buttons', (t) async {
@@ -116,16 +109,18 @@ void main() {
       await frames(t);
       await swipeDay(t);
       expect(dayTitle(t), dayName(p, 'd2'));
-      expect(t.getTopLeft(section(deadlift)).dy, closeTo(t.getTopLeft(k('exercise-list')).dy, 4));
+      // 8 dp of room over the first card.
+      expect(t.getTopLeft(section(deadlift)).dy, closeTo(t.getTopLeft(k('exercise-list')).dy + 8, 4));
     });
   });
 
   group('the swipe locks from the first set (D448, D457)', () {
-    testWidgets('no swipe and no dots in a workout; the trash of the only set unlocks', (t) async {
+    testWidgets('no swipe and no square tap in a workout; the trash of the only set unlocks', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      expect(dots(t), isEmpty);
+      await tapKey(t, 'day-sq-d3');
+      expect(dayTitle(t), dayName(p, 'd1'));
       await swipeDay(t);
       await swipeDay(t, back: true);
       expect(dayTitle(t), dayName(p, 'd1'));
@@ -168,7 +163,7 @@ void main() {
       p.now = p.now.add(const Duration(hours: 5));
       await p.open();
       expect(p.store.started, isFalse);
-      expect(dots(t), ['d2', 'd3', 'd1', 'new']);
+      expect(dots(t), ['d1', 'd2', 'd3', 'new']);
     });
   });
 
@@ -241,7 +236,7 @@ void main() {
     testWidgets('CHALK first; the first pick makes a new plan day at the end (D483)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-new');
+      await tapKey(t, 'day-sq-new');
       await tapKey(t, 'day-new');
       expect(find.byType(ChalkSheet), findsOneWidget);
       expect(p.store.plan!.days.length, 3);
@@ -256,42 +251,13 @@ void main() {
       final p = await phone(t,
           plan: Plan([for (var i = 1; i <= maxPlanDays; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat])]));
       await p.open();
-      await tapKey(t, 'day-dot-new');
+      expect(k('day-sq-new'), findsNothing, reason: 'no day can be added (D475)');
+      await swipeDay(t, back: true);
       expect(bubble(t), 'PLAN IS FULL.');
       await tapKey(t, 'day-new');
       expect(find.byType(ChalkSheet), findsNothing);
       expect(p.store.plan!.days.length, maxPlanDays);
     });
-  });
-
-  group('the dots on a real phone', () {
-    for (final height in [780.0, 791.0]) {
-      for (final ro in [false, true]) {
-        testWidgets('360 x ${height.round()} dp, ${ro ? 'Romanian 1.6' : 'English'}: under the sign, clear of the bubble',
-            (t) async {
-          if (ro) bigRomanian(t);
-          final p = await phone(t,
-              plan: Plan([for (var i = 1; i <= maxPlanDays; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat, bench])]));
-          insets(t, height: height);
-          await p.open();
-          expect(t.takeException(), isNull);
-          final screen = Offset.zero & Size(360, height);
-          final sign = t.getRect(k('day-edit'));
-          final said = t.getRect(k('coach-bubble'));
-          for (final id in dots(t)) {
-            final dot = t.getRect(find.descendant(of: k('day-dot-$id'), matching: find.byType(AnimatedContainer)).last);
-            expect(screen.contains(dot.topLeft) && screen.contains(dot.bottomRight), isTrue, reason: id);
-            expect(dot.top, greaterThanOrEqualTo(sign.bottom - 0.5), reason: '$id under the sign');
-            expect(dot.bottom, lessThanOrEqualTo(said.top + 0.5), reason: '$id over the bubble');
-          }
-          await tapKey(t, 'day-dot-new');
-          expect(t.takeException(), isNull);
-          await t.ensureVisible(k('day-new'));
-          await frames(t, 2);
-          expect(screen.contains(t.getRect(k('day-new')).center), isTrue);
-        });
-      }
-    }
   });
 
   test('the free card\'s picks are not phone state any more (D455)', () {

@@ -237,7 +237,7 @@ void main() {
     expect(s.totalXp, 0);
     expect(s.history, isEmpty);
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, planDayLabel(days[0], s.plan).toUpperCase());
-    expect(find.byKey(ValueKey('day-dot-${days[1].id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('day-sq-${days[1].id}')), findsOneWidget);
     expect(find.byKey(_button), findsNothing);
   });
 

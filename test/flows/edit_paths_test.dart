@@ -77,7 +77,7 @@ void main() {
     testWidgets('the only exercise: the day goes too, and + NEW WORKOUT shows', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-d3');
+      await tapKey(t, 'day-sq-d3');
       final day = dayName(p, 'd3');
       await titleAction(t, deadlift, 'REMOVE');
       expect(find.text('$day GOES TOO.'), findsOneWidget);
@@ -90,7 +90,7 @@ void main() {
     testWidgets('the only exercise with a set: one question for both', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-d3');
+      await tapKey(t, 'day-sq-d3');
       final day = dayName(p, 'd3');
       await logSet(t);
       await titleAction(t, deadlift, 'REMOVE');
@@ -215,7 +215,7 @@ void main() {
     testWidgets('+ NEW WORKOUT closed with no pick makes nothing', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-new');
+      await tapKey(t, 'day-sq-new');
       await tapKey(t, 'day-new');
       expect(k('chalk-sheet'), findsOneWidget);
       expect(p.store.plan!.days.length, 3, reason: 'no day yet');
@@ -227,7 +227,7 @@ void main() {
     testWidgets('the first pick makes the day; the next one joins it', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'day-dot-new');
+      await tapKey(t, 'day-sq-new');
       await tapKey(t, 'day-new');
       final picked = <String>[];
       Future<void> pickOne() async {
@@ -248,7 +248,7 @@ void main() {
       final p = await phone(t);
       pastWorkout(p, {bench: 1});
       await p.open();
-      await tapKey(t, 'day-dot-new');
+      await tapKey(t, 'day-sq-new');
       await tapKey(t, 'day-new');
       await tapKey(t, 'chalk-back-today');
       expect(p.store.plan, isNull);

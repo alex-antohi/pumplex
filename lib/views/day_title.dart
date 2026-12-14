@@ -1,5 +1,5 @@
-// The day title area of the Home (D448, D449): the day's sign with its name
-// and progress, the TODAY tag and the dots of the day pages.
+// The day title row of the Home (D474, D475): the day's name and progress,
+// whose tap opens the DAY sheet, and one square for each day page.
 
 import 'package:flutter/material.dart';
 
@@ -9,8 +9,6 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'area_signs.dart';
-import 'carousel.dart';
 
 /// The name of day page [key].
 String dayPageName(LogStore store, String key) {
@@ -46,52 +44,156 @@ String? openDayProgress(LogStore store) {
   return '$done/${ids.length}${done == ids.length ? ' ✓' : ''}';
 }
 
-/// The day's sign (D449): its name and progress; a tap ([onTap], null: off)
-/// opens the DAY sheet. TODAY stands by it on today's day before the first set.
-class DayTitle extends StatelessWidget {
-  const DayTitle({super.key, required this.store, required this.areaId, required this.onTap});
-
-  final LogStore store;
-  final String areaId;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          if (!store.started && store.cardKey == store.nextPlanDay?.id) ...[
-            Tag(t('buddy.hub.today'), key: const ValueKey('day-today'), bg: Pal.of(context).pink, fg: Pal.of(context).on, size: 13, angle: -2),
-            const SizedBox(width: 6),
-          ],
-          DaySign(
-            key: const ValueKey('day-edit'),
-            areaId: areaId,
-            name: openDayName(store),
-            progress: openDayProgress(store),
-            loud: store.allTodayCardsHaveSets,
-            onTap: onTap,
-          ),
-        ],
-      );
+/// The pages that have a square (D475): the plan days in plan order, then
+/// + NEW WORKOUT while the plan has room; with no plan LAST TIME and
+/// + NEW WORKOUT, and none for the empty card alone.
+List<String> daySquares(LogStore store) {
+  final plan = store.plan;
+  if (plan == null) return store.dayPages.length > 1 ? store.dayPages : const [];
+  return [for (final d in plan.days) d.id, if (!store.planFull) LogStore.newKey];
 }
 
-/// The day pages' dots, under the sign (D448): a tap on dot i gives [onTap] i.
-class DayDots extends StatelessWidget {
-  const DayDots({super.key, required this.store, required this.onTap});
+/// The 44 dp row between the scene and the list (D474): the day's name and
+/// progress on the left, a tap on them gives [onName] (null: off), and the
+/// day squares on the right, a tap on one gives [onSquare] its page. From the
+/// first set the squares only show (D448).
+class DayTitleRow extends StatelessWidget {
+  const DayTitleRow({super.key, required this.store, required this.onName, required this.onSquare});
 
   final LogStore store;
-  final ValueChanged<int> onTap;
+  final VoidCallback? onName;
+  final ValueChanged<String> onSquare;
+
+  static const height = 44.0;
 
   @override
   Widget build(BuildContext context) {
-    final pages = store.dayPages;
-    return CarouselDots(
-      prefix: 'day',
-      height: 32,
-      ids: pages,
-      names: [for (final id in pages) dayPageName(store, id)],
-      current: store.cardKey,
-      colorOf: (_) => Pal.of(context).pink,
-      onTap: onTap,
+    final p = Pal.of(context);
+    final name = openDayName(store);
+    final progress = openDayProgress(store);
+    final title = Row(
+      children: [
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ShadowTitle(name, textKey: const ValueKey('day-title'), size: 21, maxLines: 1, shadowColor: p.orange),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(progress ?? '',
+            key: const ValueKey('day-progress'),
+            maxLines: 1,
+            style: display(14, store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink)),
+      ],
+    );
+    final next = store.nextPlanDay?.id;
+    // The row is 44 dp high: its texts keep their size up to 1.3x.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Container(
+        key: const ValueKey('day-title-row'),
+        height: height,
+        padding: const EdgeInsets.only(left: 10, right: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                key: const ValueKey('day-edit'),
+                container: true,
+                button: onName != null,
+                label: [name, ?progress, if (onName != null) t('day.edit')].join(', '),
+                excludeSemantics: true,
+                onTap: onName,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onName,
+                  child: SizedBox(height: height, child: title),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            for (final id in daySquares(store))
+              _DaySquare(
+                key: ValueKey('day-sq-$id'),
+                label: dayPageName(store, id),
+                plus: id == LogStore.newKey,
+                on: id == store.cardKey,
+                today: id == next,
+                onTap: store.started ? null : () => onSquare(id),
+              ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+/// One day square (D475): filled when its page shows, a lime outline on
+/// today's, "+" for + NEW WORKOUT. Its tap zone is the row's height; it is
+/// narrower than 44 dp so that seven fit (D486).
+class _DaySquare extends StatelessWidget {
+  const _DaySquare({super.key, required this.label, required this.plus, required this.on, required this.today, required this.onTap});
+
+  final String label;
+  final bool plus, on, today;
+  final VoidCallback? onTap;
+
+  static const size = 20.0, slot = 28.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final square = Container(
+      key: on ? const ValueKey('square-on') : null,
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: on ? p.ink : null, border: Border.all(color: p.ink, width: 2)),
+      // Drawn, not a letter: it stays in the middle at every text size.
+      child: plus ? CustomPaint(size: const Size.square(10), painter: _PlusPainter(on ? p.bg : p.ink)) : null,
+    );
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      selected: on,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: slot,
+          height: DayTitleRow.height,
+          child: Center(
+            child: !today
+                ? square
+                : Container(
+                    key: const ValueKey('square-today'),
+                    padding: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(border: Border.all(color: p.accentText(p.lime), width: 3)),
+                    child: square,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlusPainter extends CustomPainter {
+  _PlusPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final c = size.center(Offset.zero);
+    canvas.drawRect(Rect.fromCenter(center: c, width: size.width, height: 2), paint);
+    canvas.drawRect(Rect.fromCenter(center: c, width: 2, height: size.height), paint);
+  }
+
+  @override
+  bool shouldRepaint(_PlusPainter old) => old.color != color;
 }

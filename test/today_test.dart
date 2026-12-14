@@ -434,7 +434,7 @@ void main() {
     expect(add, findsOneWidget);
     expect(t.getRect(add).top, greaterThan(t.getRect(section(b)).bottom));
     expect(find.byKey(const ValueKey('card-counter')), findsNWidgets(2)); // one per exercise, none on the end
-    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing); // no dots (D277)
+    expect(find.byKey(const ValueKey('today-sq-0')), findsNothing); // no dots (D277)
     await t.ensureVisible(add);
     await t.pump();
     await t.tap(add);

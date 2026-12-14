@@ -1,5 +1,6 @@
-// One exercise of the Home list (D235, D441): the variant's full name as the
-// title (D490) and the x / y counter on one line, then its set rows. The title
+// One exercise of the Home list (D235, D441), on its own bordered card with a
+// shadow (D476): the variant's full name as the title (D490) and the x / y
+// counter on one line, then its set rows and + ONE MORE SET. The title
 // has a REMOVE action for screen readers (D484).
 // LAST TIME and the best are in HISTORY (D239), not here. Numbers only: no
 // tags, no HARD badge (D189, D192).
@@ -52,6 +53,9 @@ class ExerciseCard extends StatelessWidget {
 
   static const titleHeight = 44.0;
 
+  /// The room between two cards.
+  static const gap = 12.0;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -61,10 +65,19 @@ class ExerciseCard extends StatelessWidget {
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 9, 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        // Room for the shadow at the right and under, and between two cards.
+        padding: const EdgeInsets.fromLTRB(8, 0, 12, gap),
+        child: Container(
+          key: const ValueKey('exercise-card'),
+          padding: const EdgeInsets.fromLTRB(5, 0, 5, 6),
+          decoration: BoxDecoration(
+            color: p.panel,
+            border: Border.all(color: p.violet, width: 3),
+            boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             SizedBox(
               height: titleHeight,
               child: Row(
@@ -97,8 +110,9 @@ class ExerciseCard extends StatelessWidget {
                 ],
               ),
             ),
-            _ladder(),
-          ],
+              _ladder(),
+            ],
+          ),
         ),
       ),
     );

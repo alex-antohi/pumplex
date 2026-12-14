@@ -42,7 +42,7 @@ Future<(Phone, String)> forgedInPlan(WidgetTester t) async {
   ]));
   pastWorkout(p, {move.id: 2}, day: 'd1');
   await p.open();
-  await tapKey(t, 'day-dot-d1');
+  await tapKey(t, 'day-sq-d1');
   return (p, move.id);
 }
 

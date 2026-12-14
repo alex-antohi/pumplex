@@ -1,4 +1,4 @@
-// The workout's layout maths (D75, D163, D164): where the sign strip, the
+// The workout's layout maths (D75, D163, D164): where the
 // world, the scene, the stage front, the arena, the lifter and the
 // set-count badge go for a view size, and how the modifier chips flow in
 // lines (D106). No widgets here.
@@ -11,9 +11,8 @@ import '../game/area_art.dart';
 import 'area_scene.dart';
 import 'dialogue_bar.dart' show dialogueOneRowHeight;
 
-/// The sign strip (D163) at the top of the view: EXIT, the hint and FINISH,
-/// over the scene.
-const signStripHeight = 48.0;
+/// The top of the coach bubble (D231) over the scene.
+const coachBubbleTop = 54.0;
 
 /// The part of the scene that shows at pixel scale 2 (D473): from the top of
 /// the view down to the floor. The scene keeps its scale; its top is cut.
@@ -34,14 +33,14 @@ const stageFrontHeight = dialogueOneRowHeight;
 /// exercise (title, history lines, tags).
 const _exerciseMin = 220.0;
 
-/// The rule the scene's scale came from before the sign strip (D75): 8 dp
+/// The rule the scene's scale came from before D163 (D75): 8 dp
 /// of sky and 240 dp for the exercise part. The scale stays as it was.
 const _oldSky = 8.0, _oldExerciseMin = 240.0;
 
 /// The whole-number scale of the scene in a workout view of [area]: the
 /// biggest scale for the width, smaller only when the view is too short
-/// (D75). It is the same rule as before the sign strip, so the scene keeps
-/// its size on every phone.
+/// (D75). It is the same rule as before D163, so the scene keeps its size on
+/// every phone.
 int workoutScale(Size area, [double bottomInset = 0]) {
   final byWidth = max(1, (area.width / sceneSize.width).floor());
   final world = min(sceneSize.height * byWidth + _oldSky, area.height - bottomInset - _oldExerciseMin);
@@ -49,25 +48,23 @@ int workoutScale(Size area, [double bottomInset = 0]) {
 }
 
 /// Where the parts of the workout go in a view of [area], top to bottom:
-/// [strip] is the 48 dp band of the signs (over the scene when
-/// [signsOnScene]), [scene] the scene at whole-number [scale], its top cut off
-/// above the view so that [sceneWindowHeight] of it shows (D473), and [front]
-/// the stage front at the bottom, right above the bottom inset (D238). The
-/// exercise part takes the room between them, at least 220 dp: on a view too
-/// short for that, less of the scene shows (D75). It depends on the size only,
-/// so the scene (and the lifter the shell draws in it) never moves.
-({Rect strip, Rect scene, int scale, Rect front, bool signsOnScene}) workoutFrame(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
+/// [scene] the scene at whole-number [scale], its top cut off above the view
+/// so that [sceneWindowHeight] of it shows (D473), and [front] the stage
+/// front at the bottom, right above the bottom inset (D238). The exercise
+/// part (the day title row and the list) takes the room between them, at
+/// least 220 dp: on a view too short for that, less of the scene shows (D75).
+/// It depends on the size only, so the scene (and the lifter the shell draws
+/// in it) never moves.
+({Rect scene, int scale, Rect front}) workoutFrame(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
   final scale = workoutScale(area, bottomInset);
   final w = sceneSize.width * scale, h = sceneSize.height * scale;
   final window = sceneWindowHeight * max(1, scale / 2);
   final bottom = min(window, area.height - bottomInset - _exerciseMin - front);
   final scene = Rect.fromLTWH(area.width / 2 - w / 2, bottom - h, w, h);
   return (
-    strip: Rect.fromLTWH(0, 0, area.width, signStripHeight),
     scene: scene,
     scale: scale,
     front: Rect.fromLTWH(0, area.height - bottomInset - front, area.width, front),
-    signsOnScene: scene.top < signStripHeight,
   );
 }
 
@@ -103,7 +100,7 @@ Rect workoutStage(Size area, [double bottomInset = 0, double front = stageFrontH
 /// Where the set-count badge goes (size [badge]) for a scene at [scene],
 /// scale [scale], in a view whose free world is [bounds]: next to the marks'
 /// box (above it first), inside [bounds], off the object to hit, the marks
-/// and [avoid] (the signs over the scene and the first-workout tip). The
+/// and [avoid] (the coach bubble). The
 /// least covering spot when none is free.
 Offset sceneCountPos(AreaArt art, Rect scene, int scale, Size badge, Rect bounds, {Rect avoid = Rect.zero}) {
   final s = scale.toDouble();

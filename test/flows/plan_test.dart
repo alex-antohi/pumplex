@@ -35,8 +35,11 @@ Future<void> closeSheet(WidgetTester t) => phoneBack(t);
 Future<void> openDaySheet(WidgetTester t) => tapKey(t, 'day-edit');
 
 /// The + NEW WORKOUT page (D455).
+/// A full plan has no "+" square (D475): a swipe back from the first page.
 Future<void> newWorkout(WidgetTester t) async {
-  await tapKey(t, 'day-dot-new');
+  if (k('day-sq-new').evaluate().isNotEmpty) return tapKey(t, 'day-sq-new');
+  await t.drag(k('day-swipe'), const Offset(220, 0));
+  await frames(t);
 }
 
 Plan sevenDays() => Plan([

@@ -66,7 +66,7 @@ void main() {
       ]));
       pastWorkout(p, {squat: 3}, day: 'd1');
       await p.open();
-      await tapKey(tester, 'day-dot-d1');
+      await tapKey(tester, 'day-sq-d1');
       expect(inSection(squat, 'set-row-3'), findsNothing);
       Future<void> whole(String key) async {
         await tester.ensureVisible(inSection(squat, key));

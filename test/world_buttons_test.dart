@@ -16,9 +16,7 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
-import 'package:gym_app/pumplex.dart' show contrastRatio;
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/area_signs.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
@@ -65,14 +63,11 @@ void main() {
       '412 x 915': Size(412, 814),
     };
     for (final MapEntry(key: name, value: view) in phones.entries) {
-      test('$name: the scale of before, the strip, the scene window, the stage front, the exercise part', () {
+      test('$name: the scale of before, the scene window, the stage front, the exercise part', () {
         final f = workoutFrame(view);
         expect(f.scale, _oldScale(view), reason: 'the scene keeps its scale');
-        expect(f.strip, Rect.fromLTWH(0, 0, view.width, signStripHeight));
         // D473: the window ends at 250 dp; the scene above the view is cut.
         expect(f.scene.bottom, sceneWindowHeight, reason: 'one window on every phone');
-        expect(f.signsOnScene, f.scene.top < signStripHeight);
-        expect(f.signsOnScene, f.scale == 2, reason: 'at scale 1 the whole scene is under the signs');
         expect(f.scene.size, sceneSize * f.scale.toDouble());
         expect(f.scene.center.dx, view.width / 2);
         expect(f.front, Rect.fromLTWH(0, view.height - stageFrontHeight, view.width, stageFrontHeight), reason: 'the bar at the bottom (D238)');
@@ -87,14 +82,12 @@ void main() {
       expect([for (final v in phones.values) workoutFrame(v).front.top - workoutFrame(v).scene.bottom], [226, 306, 366, 501]);
     });
 
-    test('at scale 2 the top of the scene is cut off above the view; the signs sit over it (D473)', () {
+    test('at scale 2 the top of the scene is cut off above the view (D473)', () {
       expect(stageFrontHeight, 63);
       const view = Size(360, 679);
       final f = workoutFrame(view);
       expect(f.scale, 2);
       expect(f.scene.top, sceneWindowHeight - 2 * sceneSize.height);
-      expect(f.signsOnScene, isTrue);
-      expect(f.strip.overlaps(f.scene), isTrue);
     });
 
     test('fallback: too short for the window, the scale stays and the exercise part keeps 220 dp', () {
@@ -116,8 +109,6 @@ void main() {
           expect(f.scale, _oldScale(view), reason: '$view');
           expect(f.front.bottom, view.height, reason: '$view');
           expect(f.front.top - f.scene.bottom, greaterThanOrEqualTo(220 - 0.001), reason: '$view');
-          // The signs sit over the scene only when its top is in their strip.
-          expect(f.signsOnScene, f.scene.top < signStripHeight, reason: '$view');
           expect(f.scene.bottom, min(sceneWindowHeight, view.height - stageFrontHeight - 220), reason: '$view');
           expect(workoutStage(view).bottom, lessThanOrEqualTo(f.scene.bottom), reason: 'the lifter stands in the scene');
           expect(f.scene.contains(workoutArena(view).center), isTrue, reason: '$view');
@@ -126,18 +117,7 @@ void main() {
     });
   });
 
-  group('sign looks (D163)', () {
-    for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite', 'no-such-area']) {
-      test('$id: the sign texts are readable (4.5:1 or more)', () {
-        final ink = signInk(id);
-        expect(contrastRatio(ink.fg, ink.bg), greaterThanOrEqualTo(4.5));
-      });
-    }
-
-    test('an unknown area gets the arcade look', () {
-      expect(signInk('no-such-area'), signInk('arcade'));
-    });
-
+  group('the texts', () {
     test('both languages have the EDIT label; the EXIT word is gone (D376)', () {
       for (final lang in I18n.languages) {
         final m = jsonDecode(langFiles[lang]!) as Map;
@@ -178,25 +158,22 @@ void main() {
 
   for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite']) {
     for (final scale in [1.0, 1.6]) {
-      testWidgets('$id at 360 x 780, text scale $scale: the day sign in the strip, the coach bubble under it; the list, then the bar at the bottom (D238); FINISH ends the list; no overflow', (t) async {
+      testWidgets('$id at 360 x 780, text scale $scale: the day title row under the scene, the coach bubble over it; the list, then the bar at the bottom (D238); FINISH ends the list; no overflow', (t) async {
         final store = await open(t, areaId: id, sets: 2, scale: scale);
         final view = t.getRect(find.byType(WorkoutView));
         final f = workoutFrame(view.size);
-        expect(f.signsOnScene, isTrue, reason: 'the scene window starts above the view (D473)');
-        final strip = f.strip.shift(view.topLeft), front = f.front.shift(view.topLeft);
-        expect(find.byType(DaySign), findsOneWidget);
+        final front = f.front.shift(view.topLeft);
         expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
-        final sign = rect(t, 'day-edit'), bubble = rect(t, 'coach-bubble');
-        expect(sign.width, 120);
-        expect(sign.height, lessThanOrEqualTo(44));
-        expect(sign.right, view.right - 8);
-        expect(sign.top, greaterThanOrEqualTo(strip.top));
-        expect(sign.bottom, lessThanOrEqualTo(strip.bottom));
-        // The coach bubble (D231): under the signs, inside the world, over the stage front.
-        expect(bubble.top, greaterThan(strip.bottom));
+        final row = rect(t, 'day-title-row'), bubble = rect(t, 'coach-bubble'), part = rect(t, 'exercise-part');
+        expect(row.height, 44);
+        expect(row.width, view.width);
+        expect(row.top, greaterThanOrEqualTo(part.top));
+        expect(row.bottom, lessThanOrEqualTo(rect(t, 'exercise-list').top + 0.01));
+        // The coach bubble (D231): inside the world, over the title row.
+        expect(bubble.top, greaterThanOrEqualTo(view.top + coachBubbleTop));
         expect(bubble.left, greaterThanOrEqualTo(view.left + 8));
         expect(bubble.right, lessThanOrEqualTo(view.right - 8));
-        expect(bubble.bottom, lessThan(front.top));
+        expect(bubble.bottom, lessThanOrEqualTo(part.top));
         expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
         // The stage front and the dialogue bar on it (D229, D230), at the bottom (D238).
         expect(rect(t, 'stage-front'), front);
@@ -214,7 +191,7 @@ void main() {
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
         expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size).shift(view.topLeft).bottom));
         expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(front.top));
-        // Every card done: the sign turns loud; still no overflow.
+        // Every card done: the progress ticks; still no overflow.
         for (final x in store.todayIds) {
           if (store.setsToday(x) == 0) logSet(store, x);
         }
@@ -233,16 +210,14 @@ void main() {
     }
   }
 
-  testWidgets('short screen: the signs sit over the top of the scene; the list under it, the stage front at the bottom', (t) async {
-    await open(t, sets: 1); // the signs show after a set
+  testWidgets('short screen: the title row and the list under the scene, the stage front at the bottom', (t) async {
+    await open(t, sets: 1);
     t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
     await _frames(t);
     final view = t.getRect(find.byType(WorkoutView));
-    final f = workoutFrame(view.size);
-    expect(f.signsOnScene, isTrue, reason: 'view ${view.size}');
     final scene = sceneShown(view.size).shift(view.topLeft);
-    expect(rect(t, 'day-edit').bottom, lessThanOrEqualTo(view.top + signStripHeight));
     expect(rect(t, 'exercise-part').top, moreOrLessEquals(scene.bottom));
+    expect(rect(t, 'day-title-row').top, greaterThanOrEqualTo(scene.bottom));
     expect(rect(t, 'stage-front').bottom, moreOrLessEquals(view.bottom));
     expect(t.takeException(), isNull);
   });
@@ -261,12 +236,12 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the signs say what they do to a screen reader', (t) async {
+  testWidgets('the day name says what it does to a screen reader', (t) async {
     final handle = t.ensureSemantics();
     final store = await open(t, sets: 1);
     expect(find.bySemanticsLabel('CANCEL'), findsNothing);
     final n = store.todayIds.length;
-    // The sign: the day, its progress and what a tap does.
+    // The name: the day, its progress and what a tap does.
     final day = t.widget<Text>(find.byKey(const ValueKey('day-title'))).data!;
     expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, 1/$n, ')), findsOneWidget);
     await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));

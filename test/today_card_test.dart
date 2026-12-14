@@ -211,12 +211,14 @@ void main() {
         findsNothing);
     // Before the first set the dots show the other days; they go with it
     // (D448).
-    expect(find.byKey(const ValueKey('day-dot-new')), findsOneWidget);
+    expect(find.byKey(const ValueKey('day-sq-new')), findsOneWidget);
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 1);
-    expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('day-sq-new')));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('day-new')), findsNothing, reason: 'the squares take no tap in a workout');
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));

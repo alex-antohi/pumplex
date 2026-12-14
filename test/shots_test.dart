@@ -362,10 +362,10 @@ Future<void> _quest(WidgetTester t) async {
   await _intro(t);
   await shot(t, 'quest-nextup');
   for (final day in ['d2', 'd3']) {
-    await _tap(t, _k('day-dot-$day'), 25);
+    await _tap(t, _k('day-sq-$day'), 25);
     await shot(t, 'quest-day-$day');
   }
-  await _tap(t, _k('day-dot-new'), 25);
+  await _tap(t, _k('day-sq-new'), 25);
   await shot(t, 'quest-new-workout');
   await t.pumpWidget(const SizedBox());
 

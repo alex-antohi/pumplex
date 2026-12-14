@@ -9,7 +9,6 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/area_signs.dart' show DaySign;
 import 'package:gym_app/views/forge.dart' show ArcadeKeyboard;
 
 import 'flows/support.dart';
@@ -92,11 +91,11 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    testWidgets('a one-off card with no exercise: the sign takes no tap', (t) async {
+    testWidgets('a one-off card with no exercise: the day name takes no tap', (t) async {
       final p = await phone(t, plan: twoDays());
       p.store.openCard(LogStore.freeKey);
       await p.show();
-      expect(t.widget<DaySign>(k('day-edit')).onTap, isNull);
+      expect(t.widget<Semantics>(k('day-edit')).properties.onTap, isNull);
       await openDay(t);
       expect(k('day-sheet'), findsNothing);
     });

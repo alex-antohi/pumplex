@@ -236,7 +236,9 @@ void main() {
       expect(front.top - list.bottom, inInclusiveRange(0, 12));
       // No tag row (D82), no dead band: the section starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
-      expect(title.top - part.top, inInclusiveRange(0, 20));
+      // The list starts under the border and the 44 dp title row (D474).
+      expect(list.top - part.top, moreOrLessEquals(47));
+      expect(title.top - list.top, inInclusiveRange(0, 20));
       // No pencil, no star (D190), no trash (D165).
       expect(find.byKey(const ValueKey('today-edit')), findsNothing);
       expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
@@ -597,7 +599,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   await setReps(t);
   await t.tap(find.byKey(const ValueKey('dialogue-done')));
   await _frames(t, 100);
-  expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
+  expect(find.byKey(const ValueKey('day-title-row')), findsOneWidget);
   expect(t.takeException(), isNull);
   expect(band(), before);
   return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, before);

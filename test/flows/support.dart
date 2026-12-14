@@ -277,6 +277,9 @@ String bubble(WidgetTester t) {
 /// The name over the open card before the first set.
 String dayTitle(WidgetTester t) => t.widget<Text>(k('day-title')).data!;
 
+/// Today's outline on the filled square: the page shown is today's (D475).
+Finder get todayShown => find.ancestor(of: k('square-on'), matching: k('square-today'));
+
 /// The section of exercise [id] in the list (D441).
 Finder section(String id) => k('section-$id');
 

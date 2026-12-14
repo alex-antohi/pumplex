@@ -53,7 +53,12 @@ class DayPagerState extends State<DayPager> with SwipeCarousel {
   @override
   void didUpdateWidget(DayPager oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.day != oldWidget.day && _scroll.hasClients) _scroll.jumpTo(0);
+    if (widget.day != oldWidget.day) toTop();
+  }
+
+  /// The list from its first card.
+  void toTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   @override
@@ -73,7 +78,7 @@ class DayPagerState extends State<DayPager> with SwipeCarousel {
             key: const ValueKey('exercise-list'),
             controller: _scroll,
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(top: 8),
             child: slide(
               widget.day,
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),

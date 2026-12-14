@@ -44,7 +44,7 @@ Future<Phone> squats(WidgetTester t, List<List<(double, int)>> days, {bool big =
   }
   p.now = DateTime(2026, 12, 20, 10);
   await p.open();
-  await tapKey(t, 'day-dot-d1');
+  await tapKey(t, 'day-sq-d1');
   await logSet(t);
   await frames(t, 40);
   return p;
