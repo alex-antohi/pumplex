@@ -171,6 +171,41 @@ Future<void> tapKey(WidgetTester t, String key) => tapOn(t, k(key));
 
 Future<void> tapText(WidgetTester t, String text) => tapOn(t, find.text(text).last);
 
+/// A thumb that stays down on [f] past the long press (D477). It then moves
+/// with [dragTo] and lets go with [release].
+Future<TestGesture> longPress(WidgetTester t, Finder f) async {
+  final thumb = await t.startGesture(t.getCenter(f));
+  await frames(t, 12); // 600 ms: past the 400 ms of a lift
+  return thumb;
+}
+
+/// [thumb] moves to the point [to] of the screen in small steps, and stays.
+Future<void> dragTo(WidgetTester t, TestGesture thumb, Offset to, {Offset? from, int steps = 10}) async {
+  if (from == null) {
+    await thumb.moveTo(to);
+  } else {
+    for (var i = 1; i <= steps; i++) {
+      await thumb.moveTo(Offset.lerp(from, to, i / steps)!);
+      await t.pump(const Duration(milliseconds: 16));
+    }
+  }
+  await frames(t);
+}
+
+/// [thumb] lets go.
+Future<void> release(WidgetTester t, TestGesture thumb) async {
+  await thumb.up();
+  await frames(t);
+}
+
+/// A long press on [f], a move to [to] and a release.
+Future<void> longPressDrag(WidgetTester t, Finder f, Offset to) async {
+  final from = t.getCenter(f);
+  final thumb = await longPress(t, f);
+  await dragTo(t, thumb, to, from: from);
+  await release(t, thumb);
+}
+
 /// The phone's back button.
 Future<void> phoneBack(WidgetTester t) async {
   await t.binding.handlePopRoute();

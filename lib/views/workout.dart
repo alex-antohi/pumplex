@@ -15,6 +15,9 @@
 // - The world: the area scene (design PNG layers, lib/views/area_scene.dart)
 //   with the lifter in it. The marks and the lifter's move are the open
 //   exercise's (D461).
+// The parts have their own files: the exercise card (exercise_card.dart), the
+// day title area (day_title.dart) and the day pages (day_pager.dart).
+//
 // - The list (D441): every exercise of the day, each title with its set rows,
 //   the next one directly below, scrolling freely. One row in the whole list
 //   is open with its dials (D443); LOG SET logs it. At the end + ADD EXERCISE
@@ -37,7 +40,6 @@ import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
-import '../game/plan.dart' show dayKindOf;
 import '../game/rules.dart' show xpSetsPerExercise;
 import '../i18n.dart';
 import '../dates.dart';
@@ -47,14 +49,14 @@ import '../store.dart';
 import '../sound.dart';
 import 'area_life.dart' show LifterFx;
 import 'area_scene.dart';
-import 'area_signs.dart';
-import 'carousel.dart';
 import 'chalk.dart';
 import 'coach_bubble.dart';
+import 'day_pager.dart';
 import 'day_sheet.dart';
+import 'day_title.dart';
 import 'dialogue_bar.dart';
+import 'exercise_card.dart';
 import 'exercise_edit.dart';
-import 'set_log.dart';
 import 'set_rows.dart';
 import 'workout_layout.dart';
 
@@ -91,7 +93,7 @@ class WorkoutView extends StatefulWidget {
   State<WorkoutView> createState() => _WorkoutViewState();
 }
 
-class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
+class _WorkoutViewState extends State<WorkoutView> {
   /// The DAY sheet of a one-off card is open and the plan is full: the bubble
   /// says so (D390).
   bool _sayFull = false;
@@ -102,23 +104,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
 
   void _resetHub() => _factStep = 0;
 
-  /// The day pages (D448): the swipe is locked from the first set (D457).
-  @override
-  int get count => _store.started ? 1 : _store.dayPages.length;
-
-  @override
-  int get index => max(0, _store.dayPages.indexOf(_store.cardKey));
-
-  /// The swipe or a dot came to rest on page [i]: its draft opens (D422).
-  @override
-  void select(int i) {
-    if (_store.started) return;
-    final key = _store.dayPages[i];
-    if (key == _store.cardKey) return;
-    _store.openCard(key);
-    setState(_resetHub);
-  }
-
   /// The store's picked card at the last build: a workout that is over takes
   /// its picked card with it, and so its last line goes.
   late String? _seenPick = widget.store.pickedCard;
@@ -127,10 +112,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
   /// open row went on to another one; null: the scene shows the open one.
   String? _held;
 
-  /// The list and the rows it keeps in view (D444): the open row, else
+  /// The day pages: the dots jump through it.
+  final _pager = GlobalKey<DayPagerState>();
+
+  /// The rows the list keeps in view (D444): the open row, else
   /// FINISH; and the new row right after ONE MORE SET ([_addedTo]). Each day
   /// has its own keys: the one that slides out keeps its rows a moment.
-  final _scroll = ScrollController();
   var _openKey = GlobalKey(), _addedKey = GlobalKey(), _finishKey = GlobalKey();
   String? _addedTo;
 
@@ -502,41 +489,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
     };
   }
 
-  /// The name of the open day, for the sign: the plan day's, else the kind of
-  /// a running one-off, else the page's name.
-  String _dayName() {
-    final store = _store;
-    final key = store.cardKey;
-    final d = store.plan?.dayById(key);
-    final name = d == null && store.started
-        ? planKindLabel(dayKindOf([
-            for (final id in store.todayIds)
-              if (exerciseCatalog.byId[id] case final m?) m,
-          ]))
-        : _pageName(key);
-    return name.toUpperCase();
-  }
-
-  /// The name of day page [key].
-  String _pageName(String key) {
-    final d = _store.plan?.dayById(key);
-    if (d != null) return planDayLabel(d, _store.plan);
-    return t(switch (key) {
-      LogStore.lastKey => 'today.quest.last',
-      LogStore.newKey => 'dialogue.new',
-      _ => 'today.quest.noPlan',
-    });
-  }
-
-  /// The day's progress: the exercises with a set, of all, with a check mark
-  /// when all have one ("2/5"). Null: no exercise.
-  String? _progress() {
-    final ids = _store.todayIds;
-    if (ids.isEmpty) return null;
-    final done = ids.where((id) => _store.setsToday(id) > 0).length;
-    return '$done/${ids.length}${done == ids.length ? ' ✓' : ''}';
-  }
-
   /// [bubble], scaled down to fit [room] when it is taller (null: as it is).
   static Widget _fitBubble(Size room, Widget bubble) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: room.width, maxHeight: max(0, room.height)),
@@ -564,7 +516,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
 
   @override
   void dispose() {
-    _scroll.dispose();
     // After the frame: the sprite may still be mounted while the tree is torn down.
     if (LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
     super.dispose();
@@ -585,7 +536,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
     final day = store.cardKey;
     if (_seenDay != null && day != _seenDay) {
       _edit = null;
-      if (_scroll.hasClients) _scroll.jumpTo(0);
       _openKey = GlobalKey();
       _addedKey = GlobalKey();
       _finishKey = GlobalKey();
@@ -596,8 +546,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
     final result = !started && resultId != null ? store.sessionById(resultId) : null;
     // Before the first set: the day pages and facts about the open day.
     final picking = !started;
-    final pages = picking ? store.dayPages : const <String>[];
-    final dots = pages.length > 1;
+    final dots = picking && store.dayPages.length > 1;
     if (started) _resetHub();
     _entries = store.carousel;
     // Another language: the line on screen is made again in it.
@@ -761,37 +710,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
             Positioned(
               right: 2,
               top: strip.top + 37,
-              child: CarouselDots(
-                prefix: 'day',
-                height: 32,
-                ids: pages,
-                names: [for (final id in pages) _pageName(id)],
-                current: day,
-                colorOf: (_) => Pal.of(context).pink,
-                onTap: jump,
-              ),
+              child: DayDots(store: store, onTap: (i) => _pager.currentState?.jump(i)),
             ),
-          // The day's sign (D449): its name and progress; a tap opens the DAY
-          // sheet. TODAY stands by it on today's day before the first set.
           Positioned(
             right: 8,
             top: strip.top + 2,
-            child: Row(
-              children: [
-                if (picking && day == store.nextPlanDay?.id) ...[
-                  Tag(t('buddy.hub.today'), key: const ValueKey('day-today'), bg: Pal.of(context).pink, fg: Pal.of(context).on, size: 13, angle: -2),
-                  const SizedBox(width: 6),
-                ],
-                DaySign(
-                  key: const ValueKey('day-edit'),
-                  areaId: area.id,
-                  name: _dayName(),
-                  progress: _progress(),
-                  loud: store.allTodayCardsHaveSets,
-                  onTap: dayEdit,
-                ),
-              ],
-            ),
+            child: DayTitle(store: store, areaId: area.id, onTap: dayEdit),
           ),
         ],
       );
@@ -802,99 +726,48 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
   /// the first set a sideways swipe on it changes the day (D448).
   Widget _list(BuildContext context, {required TodayEntry? openEntry, required int? openAt}) {
     final store = _store;
-    final ids = store.todayIds;
     final picking = !store.started;
     final day = store.cardKey;
     final adding = day == LogStore.newKey;
     // With no plan the end of the list also offers BUILD A PLAN (D389).
     final build = store.plan == null && picking ? () => buildPlanFromGear(context, store) : null;
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
-      label: t('a11y.exerciseList'),
-      child: swipe(
-        key: const ValueKey('day-swipe'),
-        child: SingleChildScrollView(
-          key: const ValueKey('exercise-list'),
-          controller: _scroll,
-          physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 8),
-          child: slide(
-            day,
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final x in _entries) _section(x, ids, open: x.id == openEntry?.id ? openAt : null),
-                _EndBlock(
-                  key: ValueKey(_entries.isEmpty ? 'today-empty-card' : 'list-end'),
-                  onBuildPlan: build,
-                  onAdd: adding ? null : () => _openChalk(context),
-                  onNew: adding ? _newWorkout : null,
-                  newOff: store.planFull,
-                  finishKey: _finishKey,
-                  loud: store.allTodayCardsHaveSets,
-                  onFinish: store.started ? widget.onCompleteQuest : null,
-                ),
-              ],
-            ),
-          ),
+    return DayPager(
+      key: _pager,
+      store: store,
+      day: day,
+      onOpened: () => setState(_resetHub),
+      children: [
+        for (final x in _entries) _card(x, open: x.id == openEntry?.id ? openAt : null),
+        DayEndBlock(
+          key: ValueKey(_entries.isEmpty ? 'today-empty-card' : 'list-end'),
+          onBuildPlan: build,
+          onAdd: adding ? null : () => _openChalk(context),
+          onNew: adding ? _newWorkout : null,
+          newOff: store.planFull,
+          finishKey: _finishKey,
+          loud: store.allTodayCardsHaveSets,
+          onFinish: store.started ? widget.onCompleteQuest : null,
         ),
-      ),
+      ],
     );
   }
 
-  /// The section of exercise [x]: its title row and its set rows, row [open]
-  /// open. [ids]: the Today cards.
-  Widget _section(TodayEntry x, List<String> ids, {required int? open}) {
-    final at = ids.indexOf(x.id);
-    final preview = at < 0;
-    // Out of the plan day (D423): the mark, and no EDIT.
-    final off = _store.isOffPlan(x.id);
-    return KeyedSubtree(
-      key: ValueKey('section-${x.id}'),
-      child: _TopLine(
-        on: preview,
-        child: _ExerciseSection(
-          v: x.exercise,
-          counter: preview || off ? null : '${at + 1} / ${ids.length}',
-          offPlan: off,
-          onEdit: preview || off ? null : () => _editCard(x),
-          ladder: _ladder(x, _store.setsToday(x.id), open: open, preview: preview),
-        ),
-      ),
-    );
-  }
-
-  /// The set rows of exercise [e] with [sets] sets today (D277). Row [open]
-  /// is the coming set, or a done row picked (a second tap lets go, D236).
-  Widget _ladder(TodayEntry e, int sets, {required int? open, required bool preview}) {
-    final store = _store;
-    final logs = store.isWeighted(e.id);
-    final rows = setRowsOf(store, e.id);
-    // ONE MORE SET (D447): with a logged set, the open set on the last planned
-    // row or every planned row logged.
-    final next = store.openSet;
-    final more = sets > 0 && (sets >= rows.length || (next?.id == e.id && next!.at == rows.length - 1));
-    final editing = open != null && open < sets ? open : null;
-    return SetLadder(
-      key: const ValueKey('mod-area'),
-      rows: rows,
-      open: open,
-      openKey: open == null ? null : _openKey,
-      addedKey: _addedTo == e.id ? _addedKey : null,
-      weighted: hasWeight(store, e.id),
-      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number),
-      onMore: more ? () => _oneMore(e) : null,
-      onTapDone: preview
-          ? null
-          : (i) => setState(() {
-                _release();
-                _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i);
-              }),
-      onTapGhost: (i) => _tapRow(e.id, i),
-      onTrash: (i) => _delete(e, i),
-    );
-  }
+  Widget _card(TodayEntry x, {required int? open}) => ExerciseCard(
+        store: _store,
+        entry: x,
+        open: open,
+        openKey: _openKey,
+        addedKey: _addedTo == x.id ? _addedKey : null,
+        onEdit: () => _editCard(x),
+        onMore: () => _oneMore(x),
+        onTapDone: (i) => setState(() {
+          final sets = _store.setsToday(x.id);
+          _release();
+          _edit = _editingOf(x.id, sets) == i ? null : (id: x.id, sets: sets, at: i);
+        }),
+        onTapGhost: (i) => _tapRow(x.id, i),
+        onTrash: (i) => _delete(x, i),
+      );
 }
 
 /// The stage front (D164): the face the dialogue bar sits on, at the
@@ -1082,60 +955,6 @@ class _CountLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_CountLayout old) => true;
 }
 
-/// The end of the list (D451): BUILD A PLAN (with [onBuildPlan]), + ADD
-/// EXERCISE, which opens CHALK, the way to the catalog ([onAdd]), or on the
-/// + NEW WORKOUT page its button ([onNew]; [newOff]: the plan is full), and
-/// FINISH after the first set ([onFinish]; lime when every exercise has a
-/// set).
-class _EndBlock extends StatelessWidget {
-  const _EndBlock({super.key, this.onAdd, this.onNew, this.newOff = false, this.onBuildPlan, this.onFinish, this.finishKey, this.loud = false});
-
-  final VoidCallback? onAdd, onNew, onBuildPlan, onFinish;
-  final Key? finishKey;
-  final bool newOff, loud;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    Widget button(String key, String label, Color color, VoidCallback? onTap) => SizedBox(
-          height: 44, // a full tap target (D100)
-          child: BrutalButton(
-            key: ValueKey(key),
-            small: true,
-            color: color,
-            onTap: onTap == null
-                ? null
-                : () {
-                    HapticFeedback.selectionClick();
-                    onTap();
-                  },
-            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1))),
-          ),
-        );
-    final build = onBuildPlan, finish = onFinish, add = onAdd;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (build != null) ...[
-            button('today-build-plan', t('summary.planBuildPlan'), p.sky, build),
-            const SizedBox(height: 10),
-          ],
-          if (add != null) button('today-open-chalk', '+ ${t('today.openChalk')}', p.lime, add),
-          if (onNew != null) button('day-new', '+ ${t('dialogue.new')}', p.lime, newOff ? null : onNew),
-          if (finish != null) ...[
-            const SizedBox(height: 10),
-            // With the room of its shadow: the list shows FINISH whole.
-            Padding(key: finishKey, padding: const EdgeInsets.only(bottom: 4), child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, finish)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Asks before a card with [sets] sets today goes (D82). [plan]: a plan
 /// day's card, whose sets stay (D387). True: remove.
 Future<bool> _confirmRemove(BuildContext context, int sets, {bool plan = false}) => confirmRemove(
@@ -1215,108 +1034,6 @@ class ChipFlow {
   static String chipText(ModifierAxis axis, String? value, [CatalogExercise? v]) =>
       chipLabel(axis, value, v).toUpperCase();
 }
-/// The CHALK preview card, not in Today: a thin line on top (D82).
-class _TopLine extends StatelessWidget {
-  const _TopLine({required this.on, required this.child});
-
-  final bool on;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => !on
-      ? child
-      : DecoratedBox(
-          key: const ValueKey('suggested-line'),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: Pal.of(context).ink.withValues(alpha: 0.35)))),
-          child: child,
-        );
-}
-
-/// One exercise of the list (D235, D441): the exercise picked as the title,
-/// the x / y counter and the EDIT pencil (D191) on one line, then the set rows.
-/// LAST TIME and the best are in HISTORY (D239), not here. Numbers only: no
-/// tags, no HARD badge (D189, D192).
-class _ExerciseSection extends StatelessWidget {
-  const _ExerciseSection({required this.v, required this.ladder, this.counter, this.offPlan = false, this.onEdit});
-
-  /// The exercise picked.
-  final CatalogExercise v;
-
-  /// The set rows (D277).
-  final Widget ladder;
-
-  /// "2 / 5": the card's place among the Today cards; null on a preview.
-  final String? counter;
-
-  /// NOT IN THE PLAN (D423), in the counter's and the pencil's room.
-  final bool offPlan;
-
-  /// The EDIT pencil at the right end of the title row (D191); null on the
-  /// CHALK preview (not in Today) and off the plan: no button.
-  final VoidCallback? onEdit;
-
-  static const titleHeight = 44.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final counter = this.counter;
-    Widget tag(Key key, String text) => Container(
-          key: key,
-          constraints: const BoxConstraints(maxWidth: 150),
-          margin: const EdgeInsets.only(left: 6),
-          padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
-          color: kNight,
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, style: display(12, p.chalk).copyWith(letterSpacing: 1.1))),
-        );
-    // The rows have a fixed height: their numbers keep their size up to 1.3x.
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 9, 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              height: titleHeight,
-              child: Row(
-                children: [
-                  // The exercise picked is the title (D75).
-                  Expanded(
-                    child: Align(
-                      key: const ValueKey('exercise-title-area'),
-                      alignment: Alignment.centerLeft,
-                      child: ShadowTitle(displayName(v).toUpperCase(), textKey: const ValueKey('exercise-title'), size: 22, maxLines: 1, shadowColor: p.orange),
-                    ),
-                  ),
-                  if (counter != null) tag(const ValueKey('card-counter'), counter),
-                  if (offPlan) tag(const ValueKey('card-off-plan'), t('today.offPlan')),
-                  if (onEdit != null)
-                    Semantics(
-                      container: true,
-                      button: true,
-                      label: t('today.edit'),
-                      excludeSemantics: true,
-                      child: Pressable(
-                        key: const ValueKey('today-edit'),
-                        shift: 2,
-                        haptic: false, // _editCard has its own
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onEdit,
-                        child: SizedBox(width: 44, height: 44, child: Center(child: PxIcon('edit', size: 20, color: p.ink))),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            ladder,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
 /// alpha in the dark theme, a stronger [light] alpha in the light theme,
 /// where the pale background hides a thin ink.
