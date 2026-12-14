@@ -149,6 +149,18 @@ void main() {
       });
     }
 
+    testWidgets('the workout\'s day was removed: the trash of the only set opens today\'s page', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      await logSet(t);
+      await tapKey(t, 'day-edit');
+      await tapText(t, 'REMOVE DAY');
+      await tapText(t, 'REMOVE');
+      await trashSet(t, 0, id: squat);
+      expect(dayTitle(t), dayName(p, 'd2'));
+      expect(dots(t), ['d2', 'd3', 'new']);
+    });
+
     testWidgets('the auto-save unlocks', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
@@ -208,7 +220,7 @@ void main() {
       await phoneBack(t);
       expect(p.store.plan!.days.single.exercises, [squat, bench]);
       expect(dayTitle(t), 'DAY 1');
-      expect(openExercise(t), squat);
+      expect(openExercise(t), bench, reason: 'the newest pick is open, as on a plan day (D460)');
       await p.open();
       expect(p.store.todayIds, [squat, bench]);
     });

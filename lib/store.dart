@@ -697,7 +697,15 @@ class LogStore extends ChangeNotifier {
     final was = started;
     _card = !was && next.totalSets > 0 ? _stamp(next) : next;
     if (!was && started) _rowKey = null;
-    if (was && !started) _rowKey = cardKey;
+    if (was && !started) {
+      _rowKey = cardKey;
+      // Its plan day was removed in the workout: today's page opens.
+      final day = _card!.from?.planDayId;
+      if (day != null && _plan?.dayById(day) == null) {
+        _card = null;
+        _rowKey = null;
+      }
+    }
     if (persist) _saveCard();
   }
 
