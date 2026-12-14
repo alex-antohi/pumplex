@@ -24,7 +24,7 @@ Future<FinishChoice?> askFinish(BuildContext context, {required int sets}) => as
               small: small,
               color: color,
               onTap: () => Navigator.pop(context, choice),
-              child: Text(label, textAlign: TextAlign.center),
+              child: accentRoom(Text(label, textAlign: TextAlign.center), size: small ? 15 : 18),
             );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

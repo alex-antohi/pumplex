@@ -628,7 +628,9 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
     final openAt = openEntry == null
         ? null
         : _editingOf(openEntry.id, store.setsToday(openEntry.id)) ?? (open?.id == openEntry.id ? open?.at : null);
-    final seen = (openEntry?.id, openAt, _entries.fold(0, (n, x) => n + setRowsOf(store, x.id).length));
+    // The order and the rows of every exercise too: a move or REMOVE can take
+    // the open row out of view (D444).
+    final seen = (openEntry?.id, openAt, [for (final x in _entries) '${x.id} ${setRowsOf(store, x.id).length}'].join(','));
     if (seen != _seen || _addedTo != null) {
       _seen = seen;
       WidgetsBinding.instance.addPostFrameCallback((_) => _follow());
