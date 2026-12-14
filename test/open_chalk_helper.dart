@@ -20,24 +20,7 @@ Future<void> tapOpeningChalk(WidgetTester t, Finder target, {Set<String>? words,
   }
 }
 
-/// On HOME, opens the NO PLAN day of the ladder (D272) when its button is not
-/// shown. True: the button is there now.
-Future<bool> openFreeDay(WidgetTester t) async {
-  final button = find.byKey(const ValueKey('today-open-chalk'));
-  final row = find.byKey(const ValueKey('day-row-free'));
-  if (button.evaluate().isEmpty && row.evaluate().isNotEmpty) {
-    await t.ensureVisible(row);
-    await t.tap(row);
-    for (var f = 0; f < 10; f++) {
-      await t.pump(const Duration(milliseconds: 100));
-    }
-  }
-  return button.evaluate().isNotEmpty;
-}
-
-/// Opens the CHALK sheet: on HOME from the NO PLAN day; in a workout from the
-/// ADD EXERCISE card (the last one). The swipe goes round: from the first
-/// Today card, one swipe right shows the last card.
+/// Opens the CHALK sheet from + ADD EXERCISE at the end of the list (D451).
 ///
 /// [carryWords] true: the words set in `store.chalk` before the call are
 /// shown (the results view), see [tapOpeningChalk]; false: CHALK opens as it
@@ -52,11 +35,7 @@ Future<void> openChalkSheet(WidgetTester t, {bool carryWords = true}) async {
   }
 
   await frames();
-  await openFreeDay(t);
-  for (var i = 0; i < 30 && button.evaluate().isEmpty; i++) {
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000);
-    await frames();
-  }
+  await t.ensureVisible(button);
   await frames();
   await tapOpeningChalk(t, button, words: words);
   await frames();

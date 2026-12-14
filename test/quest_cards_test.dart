@@ -1,11 +1,12 @@
-// HOME's draft cards in the day ladder (D272, D375): today (the plan pointer)
-// is open, the other plan days and LAST TIME are rows. No plan: LAST TIME is
-// open. LOG SET starts the open day.
+// HOME's draft days (D272, D375, D441): today (the plan pointer) is open as
+// one list of its exercises; the other plan days and LAST TIME are rows at its
+// end. No plan: LAST TIME is open. LOG SET starts the open day.
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +17,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'flows/support.dart' show setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -31,8 +33,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 }
 
 Future<void> _openDay(WidgetTester t, String day) async {
-  await t.ensureVisible(find.byKey(ValueKey('day-row-$day')));
-  await t.tap(find.byKey(ValueKey('day-row-$day')));
+  await t.tap(find.byKey(ValueKey('day-dot-$day')));
   await _frames(t, 10);
 }
 
@@ -44,6 +45,12 @@ void main() {
     I18n.instance.useJson(langFiles);
   });
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+  // The sign shrinks a long name to fit: measure with the real font, the test
+  // font is much wider than Anton.
+  setUpAll(() async {
+    final bytes = File('assets/fonts/Anton-Regular.ttf').readAsBytesSync();
+    await (FontLoader('Anton')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+  });
 
   var now = DateTime(2026, 11, 21, 10);
 
@@ -74,46 +81,22 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan and past days: today open, the other days, LAST TIME as rows, no NO PLAN row (D273); no COPY card (D148)', (t) async {
+  testWidgets('with a plan and past days: today open, the other days as dots, no LAST TIME page (D450); no COPY card (D148)', (t) async {
     final store = await open(t, past: true);
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
     expect(find.byKey(const ValueKey('day-today')), findsOneWidget);
     expect(_title(t), 'DAY 1');
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('dialogue-done'))).height, greaterThanOrEqualTo(44));
-    final tops = [
-      for (final k in ['exercise-card', 'day-row-d2', 'day-row-d3', 'day-row-last']) t.getTopLeft(find.byKey(ValueKey(k))).dy,
-    ];
-    expect(tops, [...tops]..sort());
-    // + NEW WORKOUT is the way to a one-off workout.
-    expect(find.byKey(const ValueKey('day-row-free')), findsNothing);
-    expect(find.byKey(const ValueKey('day-row-new')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
+    for (final k in ['day-dot-d1', 'day-dot-d2', 'day-dot-d3', 'day-dot-new']) {
+      expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+    }
+    expect(find.byKey(const ValueKey('day-dot-last')), findsNothing);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing); // there is a plan
     expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
     expect(find.textContaining('COPY'), findsNothing);
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('NO PLAN and a plan day: the title has the same size on screen', (t) async {
-    final store = await open(t, past: true);
-    store.openCard(LogStore.freeKey); // the one-off card, with picked moves
-    store.addToToday(store.sideQuest.first);
-    store.openCard('d1');
-    // No navigation bar (the phone's bars are hidden, D81).
-    t.view.padding = const FakeViewPadding(top: 110);
-    await _frames(t);
-    Offset titleSize() {
-      final f = find.byKey(const ValueKey('day-title'));
-      return t.getBottomRight(f) - t.getTopLeft(f);
-    }
-
-    final day = titleSize();
-    await _openDay(t, 'free');
-    expect(_title(t), 'FREE WORKOUT');
-    final noPlan = titleSize();
-    expect(noPlan.dy, day.dy);
     expect(t.takeException(), isNull);
   });
 
@@ -122,26 +105,33 @@ void main() {
     final ids = store.questTemplate(store.questOptions.first);
     expect(ids, isNotEmpty);
     expect(store.todayIds, ids);
+    var above = double.negativeInfinity;
     for (var i = 0; i < ids.length; i++) {
-      expect(find.text('${i + 1} / ${ids.length}'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('dialogue-next')));
-      await _frames(t, 10);
+      final section = find.byKey(ValueKey('section-${ids[i]}'));
+      expect(find.descendant(of: section, matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
+      expect(t.getTopLeft(section).dy, greaterThan(above), reason: 'in the day\'s order');
+      above = t.getTopLeft(section).dy;
     }
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // ADD EXERCISE is last
+    final chalk = find.byKey(const ValueKey('today-open-chalk'));
+    expect(chalk, findsOneWidget);
+    expect(t.getTopLeft(chalk).dy, greaterThan(above), reason: 'ADD EXERCISE is last');
     expect(find.textContaining(RegExp(r'\+\d+ MORE'), skipOffstage: false), findsNothing);
     expect(store.started, isFalse);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('LOG SET fills Today and stays on card 1', (t) async {
+  testWidgets('LOG SET fills Today and stays on exercise 1', (t) async {
     final store = await open(t);
     final ids = store.questTemplate(store.plan!.days.first);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(store.todayIds, ids);
     expect(store.questToday?.id, 'd1');
     expect(find.byKey(const ValueKey('quest-card')), findsNothing);
-    expect(find.byKey(const ValueKey('exercise-title')), findsOneWidget);
+    final first = find.byKey(ValueKey('section-${ids.first}'));
+    expect(find.descendant(of: first, matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);
+    expect(find.descendant(of: first, matching: find.byKey(const ValueKey('exercise-title'))), findsOneWidget);
     expect(store.pickedCard, ids.first);
     expect(find.text('1 / ${ids.length}'), findsOneWidget); // no dots in a workout (D277)
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
@@ -165,8 +155,11 @@ void main() {
   testWidgets('no plan and a past day: LAST TIME is open; LOG SET starts its moves', (t) async {
     final store = await open(t, plan: false, past: true);
     expect(_title(t), 'LAST TIME');
-    expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
-    expect(find.text('BUILD A PLAN'), findsNothing); // only on the ADD EXERCISE card
+    expect(find.byKey(const ValueKey('day-dot-d1')), findsNothing);
+    // Only in the end block, with ADD EXERCISE.
+    expect(find.text('BUILD A PLAN'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('list-end')), matching: find.text('BUILD A PLAN')), findsOneWidget);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(store.todayIds, hasLength(1));
@@ -174,7 +167,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('360 dp, text scale 1.6, Romanian: the draft card fits', (t) async {
+  testWidgets('360 dp, text scale 1.6, Romanian: the draft list fits', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
@@ -184,19 +177,35 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('day-today')), matching: find.text('AZI')), findsOneWidget);
     final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
     final button = t.getRect(find.byKey(const ValueKey('dialogue-done')));
-    expect(t.getRect(find.byKey(const ValueKey('exercise-card'))).bottom, lessThanOrEqualTo(part.bottom + 0.5));
-    expect(button.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'LOG SET is on the bar, under the card');
+    final list = find.byKey(const ValueKey('exercise-list'));
+    expect(t.getRect(list).bottom, lessThanOrEqualTo(part.bottom + 0.5));
+    expect(button.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'LOG SET is on the bar, under the list');
+    // Each row of the first exercise shows whole when scrolled to.
+    final first = find.byKey(ValueKey('section-${store.todayIds.first}'));
+    for (var i = 0; i < store.plannedSets(store.todayIds.first); i++) {
+      var row = find.descendant(of: first, matching: find.byKey(ValueKey('set-row-$i')));
+      // The open row (the first one) is the whole box with the dials.
+      if (i == 0) row = find.byKey(const ValueKey('open-set'));
+      await t.ensureVisible(row);
+      await t.pump();
+      final r = t.getRect(row), view = t.getRect(list);
+      expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: 'row $i');
+      expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: 'row $i');
+      expect(r.left, greaterThanOrEqualTo(view.left - 0.5), reason: 'row $i');
+      expect(r.right, lessThanOrEqualTo(view.right + 0.5), reason: 'row $i');
+    }
     expect(button.height, greaterThanOrEqualTo(44));
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(store.started, isTrue);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('HOME: a row per other day, no dots, no swipe text, no remark lines', (t) async {
+  testWidgets('HOME: a dot per day, no swipe text, no remark lines', (t) async {
     final store = await open(t, past: true);
-    for (final d in store.questOptions.skip(1)) {
-      expect(find.byKey(ValueKey('day-row-${d.id}')), findsOneWidget);
+    for (final d in store.questOptions) {
+      expect(find.byKey(ValueKey('day-dot-${d.id}')), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
@@ -207,6 +216,7 @@ void main() {
   testWidgets('no dots on HOME or in a workout; the title says "n / m" (D277)', (t) async {
     final store = await open(t);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
@@ -225,6 +235,7 @@ void main() {
     t.view.physicalSize = const Size(990, 2172);
     await _frames(t);
     expect(t.takeException(), isNull);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     logSet(store, store.todayIds.first);

@@ -87,19 +87,11 @@ void main() {
     test('another day open says which day is today', () {
       same(hubFacts(HubDay.other, name: 'PUSH', today: 'LEGS', moves: 4).first, 'buddy.hub.other', {'today': 'LEGS', 'day': 'PUSH'});
     });
-    test('no plan: the no-plan line; with picked moves their count', () {
+    test('no plan and no history: the no-plan line', () {
       same(hubFacts(HubDay.noPlan).single, 'buddy.hub.noPlan', const <String, Object>{});
-      same(hubFacts(HubDay.picked, moves: 3).first, 'buddy.hub.picked', {'moves': 3});
     });
-    test('LAST TIME with no plan: no day is today; with a plan its row name is used only there', () {
+    test('LAST TIME with no plan: no day is today', () {
       expect(hubFacts(HubDay.last, name: 'PUSH', moves: 4, daysAgo: 2).first.key, 'buddy.hub.dayLast');
-      final facts = hubFacts(HubDay.other, name: 'PUSH', row: 'LAST TIME', today: 'LEGS', moves: 4, daysAgo: 2);
-      same(facts[0], 'buddy.hub.other', {'today': 'LEGS', 'day': 'LAST TIME'});
-      expect(facts[1].args['day'], 'PUSH');
-    });
-    test('the picked moves of a lifter with a plan: no "not done yet"', () {
-      final facts = hubFacts(HubDay.oneOff, name: 'FREE WORKOUT', today: 'LEGS', moves: 2);
-      expect([for (final f in facts) f.key], ['buddy.hub.other', 'buddy.hub.picked']);
     });
     test('the next facts: the day, the sets of last time, the top set per move', () {
       final facts = hubFacts(HubDay.today, name: 'LEGS', moves: 2, daysAgo: 8, lastSets: 14, tops: [
@@ -178,7 +170,7 @@ void main() {
 
   test('every line is in en and ro, with the same values; no joke words', () {
     final files = {for (final l in ['en', 'ro']) l: (jsonDecode(File('assets/i18n/$l.json').readAsStringSync()) as Map).cast<String, String>()};
-    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.none', 'result.sets', 'result.more', 'result.fewer', 'result.same', 'result.best', 'result.next'];
+    const keys = ['setPlan', 'setPlanBw', 'setOnly', 'firstSet', 'myTurn', 'beatLast', 'sameAsLast', 'nextMove', 'oneMore', 'undo', 'lastMove', 'reps.one', 'reps.few', 'reps.other', 'history.last', 'history.lastCount', 'history.best', 'history.bestBw', 'history.list', 'history.day', 'history.dayCount', 'result.sets', 'result.more', 'result.fewer', 'result.same', 'result.best', 'result.next'];
     final holes = RegExp(r'\{(\w+)\}');
     for (final k in keys) {
       final en = files['en']!['buddy.$k'], ro = files['ro']!['buddy.$k'];
@@ -211,36 +203,40 @@ void main() {
       expect(files['ro']!.keys.where((k) => k.startsWith('buddy.tip.')).toSet(), all);
     });
 
-    test('TIP steps through the cues of the pattern, then the general cue, round and round', () {
-      String? tip(String? p, int n) => buddyLine(BuddyEvent.tip, name: 'x', sets: 0, pattern: p, tipStep: n)?.key;
+    test('a tap steps through the cues of the pattern, then the general cue, round and round', () {
+      String? tip(String? p, int n) => buddyLine(BuddyEvent.tap, name: 'x', sets: 0, pattern: p, tapStep: n)?.key;
       expect([for (var n = 0; n < 4; n++) tip('hpush', n)], ['buddy.tip.hpush.1', 'buddy.tip.hpush.2', 'buddy.tip.any.1', 'buddy.tip.hpush.1']);
       expect([tip('biceps', 0), tip('biceps', 1)], ['buddy.tip.biceps.1', 'buddy.tip.any.1']);
       expect([tip(null, 0), tip('nope', 3)], ['buddy.tip.any.1', 'buddy.tip.any.1']);
     });
   });
 
-  group('HISTORY (D239)', () {
-    BuddyLine? hist(int step, {List<SetLog>? last, int lastSets = 0, SetLog? best}) =>
-        buddyLine(BuddyEvent.history, name: 'x', sets: 0, historyLast: last, historyLastSets: lastSets, best: best, historyStep: step);
+  group('a tap after the tips: last time, the best, HISTORY (D452)', () {
     const last = [SetLog(kg: 80, reps: 8), SetLog(kg: 80, reps: 8), SetLog(kg: 77.5, reps: 7)];
     const best = SetLog(kg: 85, reps: 6);
+    const past = [(date: '12 Dec', log: last, sets: 3), (date: '8 Dec', log: <SetLog>[SetLog(), SetLog()], sets: 2)];
+    // 'biceps' has two cues with the general one, so the facts start at tap 2.
+    BuddyLine? fact(int n, {List<SetLog>? last, int lastSets = 0, SetLog? best, List<PastWorkout> past = const []}) =>
+        buddyLine(BuddyEvent.tap, name: 'x', sets: 0, pattern: 'biceps', historyLast: last, historyLastSets: lastSets, best: best, past: past, tapStep: 2 + n);
 
-    test('tap 1: last time, tap 2: the best, then round again', () {
-      same(hist(0, last: last, lastSets: 3, best: best), 'buddy.history.last', {'sets': last});
-      same(hist(1, last: last, lastSets: 3, best: best), 'buddy.history.best', {'kg': 85.0, 'reps': 6});
-      same(hist(2, last: last, lastSets: 3, best: best), 'buddy.history.last', {'sets': last});
+    test('last time, the best, HISTORY, then the first tip again', () {
+      same(fact(0, last: last, lastSets: 3, best: best, past: past), 'buddy.history.last', {'sets': last});
+      same(fact(1, last: last, lastSets: 3, best: best, past: past), 'buddy.history.best', {'kg': 85.0, 'reps': 6});
+      final history = fact(2, last: last, lastSets: 3, best: best, past: past)!;
+      expect(history.key, 'buddy.history.list');
+      final lines = history.args['lines']! as List<BuddyLine>;
+      same(lines[0], 'buddy.history.day', {'date': '12 Dec', 'sets': last});
+      same(lines[1], 'buddy.history.dayCount', {'date': '8 Dec', 'count': 2});
+      expect(fact(3, last: last, lastSets: 3, best: best, past: past)?.key, 'buddy.tip.biceps.1');
     });
-    test('no history: one line', () {
-      same(hist(0), 'buddy.history.none', const {});
-      same(hist(1), 'buddy.history.none', const {});
-    });
-    test('only one of the two: it says that one each tap', () {
-      same(hist(1, best: best), 'buddy.history.best', {'kg': 85.0, 'reps': 6});
-      same(hist(1, last: last, lastSets: 3), 'buddy.history.last', {'sets': last});
+    test('an empty part is skipped; with no history the tips only', () {
+      expect(fact(0)?.key, 'buddy.tip.biceps.1');
+      same(fact(0, best: best), 'buddy.history.best', {'kg': 85.0, 'reps': 6});
+      expect(fact(1, best: best)?.key, 'buddy.tip.biceps.1');
     });
     test('a bodyweight move: set count last time, reps for the best', () {
-      same(hist(0, last: const [SetLog(), SetLog()], lastSets: 2, best: const SetLog(kg: 0, reps: 15)), 'buddy.history.lastCount', {'count': 2});
-      same(hist(1, last: const [SetLog(), SetLog()], lastSets: 2, best: const SetLog(kg: 0, reps: 15)), 'buddy.history.bestBw', {'reps': 15});
+      same(fact(0, last: const [SetLog(), SetLog()], lastSets: 2), 'buddy.history.lastCount', {'count': 2});
+      same(fact(0, best: const SetLog(kg: 0, reps: 15)), 'buddy.history.bestBw', {'reps': 15});
     });
   });
 }

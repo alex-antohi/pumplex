@@ -137,6 +137,7 @@ class AreaScene extends StatefulWidget {
     required this.scale,
     this.count = 0,
     this.hitRun = 0,
+    this.onHitEnd,
     this.undoRun = 0,
     this.undoText,
     this.burstText,
@@ -155,6 +156,9 @@ class AreaScene extends StatefulWidget {
 
   /// Goes up by one on every set: plays the hit, the effect and the burst.
   final int hitRun;
+
+  /// The hit of the newest set played to its end.
+  final VoidCallback? onHitEnd;
 
   /// Goes up by one on every undo: shows [undoText] for [undoTextMs].
   final int undoRun;
@@ -192,6 +196,17 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
   late final _t = AnimationController(vsync: this, duration: const Duration(milliseconds: _length));
   bool _played = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _t.addStatusListener((status) {
+      if (status != AnimationStatus.completed) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onHitEnd?.call();
+      });
+    });
+  }
+
   /// The −1 SET sign of an undo: on while this runs.
   late final _u = AnimationController(vsync: this, duration: const Duration(milliseconds: undoTextMs));
 
@@ -202,7 +217,9 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
       // The lifter flexes on every new set (the shell draws it: sprite.dart).
       WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.flex.value++);
     }
-    if (widget.hitRun != old.hitRun && widget.count > old.count) {
+    // A new hit plays, also when the scene shows another exercise with fewer
+    // sets now.
+    if (widget.hitRun != old.hitRun && widget.count > 0) {
       _played = true;
       if (MediaQuery.disableAnimationsOf(context)) {
         _t.value = 1;

@@ -177,8 +177,27 @@ Future<void> phoneBack(WidgetTester t) async {
   await frames(t);
 }
 
-/// LOG SET.
-Future<void> logSet(WidgetTester t) => tapKey(t, 'dialogue-done');
+/// A lifter with no history has no reps, and LOG SET is off until they are
+/// set (D468): type [reps] on the keypad when the open row shows '—'. With
+/// reps already there (history, the set before, cardio) nothing happens.
+Future<void> setReps(WidgetTester t, [int reps = 8]) async {
+  final number = k('log-reps-number');
+  if (number.evaluate().isEmpty || t.widget<Text>(number).data != '—') return;
+  // ensureVisible would move a list that already shows the number.
+  if (k('log-reps-value').hitTestable().evaluate().isEmpty) await t.ensureVisible(k('log-reps-value'));
+  await t.tap(k('log-reps-value'));
+  await frames(t);
+  for (final digit in '$reps'.split('')) {
+    await tapKey(t, 'pad-$digit');
+  }
+  await tapKey(t, 'pad-ok');
+}
+
+/// LOG SET, after the reps when the open row has none.
+Future<void> logSet(WidgetTester t) async {
+  await setReps(t);
+  await tapKey(t, 'dialogue-done');
+}
 
 /// FINISH and SAVE.
 Future<void> finishAndSave(WidgetTester t) async {
@@ -192,15 +211,40 @@ Future<void> finishAndDiscard(WidgetTester t) async {
   await tapKey(t, 'finish-discard');
 }
 
-/// The line in the Buddy's bubble ('' with no bubble).
-String bubble(WidgetTester t) =>
-    k('coach-line').evaluate().isEmpty ? '' : t.widget<Text>(k('coach-line')).data!;
+/// The line in the Buddy's bubble ('' with no bubble). A list (HISTORY) has
+/// one text for each line.
+String bubble(WidgetTester t) {
+  if (k('coach-line').evaluate().isEmpty) return '';
+  final line = t.widget(k('coach-line'));
+  // The kilos and the reps hang together with non-breaking spaces.
+  if (line is Text) return line.data!.replaceAll('\u00a0', ' ');
+  final each = find.descendant(of: k('coach-line'), matching: find.byType(Text));
+  return t.widgetList<Text>(each).map((x) => x.data).join('\n').replaceAll('\u00a0', ' ');
+}
 
 /// The name over the open card before the first set.
 String dayTitle(WidgetTester t) => t.widget<Text>(k('day-title')).data!;
 
-/// The name of the exercise on the card.
-String cardName(WidgetTester t) => t.widget<Text>(k('exercise-title')).data!;
+/// The section of exercise [id] in the list (D441).
+Finder section(String id) => k('section-$id');
+
+/// [key] inside the section of exercise [id].
+Finder inSection(String id, String key) => find.descendant(of: section(id), matching: k(key));
+
+/// The section with the open row (D443).
+Finder get openSection => find.ancestor(of: k('open-set'), matching: kPrefix('section-'));
+
+/// [key] in the section with the open row.
+Finder inOpen(String key) => find.descendant(of: openSection, matching: k(key));
+
+/// The exercise whose row is open; null: no row is open.
+String? openExercise(WidgetTester t) {
+  final found = openSection.evaluate();
+  return found.isEmpty ? null : (found.first.widget.key! as ValueKey<String>).value.substring('section-'.length);
+}
+
+/// The name of the exercise whose row is open.
+String cardName(WidgetTester t) => t.widget<Text>(find.descendant(of: openSection, matching: k('exercise-title'))).data!;
 
 String nameOf(String id) => displayName(exerciseCatalog.byId[id]!).toUpperCase();
 
@@ -228,12 +272,11 @@ String barFor(int xp) {
   return '${l.into}/${l.need} XP';
 }
 
-/// Holds done row [at] of the card and confirms: that set goes (D278).
-Future<void> holdRemoveSet(WidgetTester t, int at) async {
-  await t.ensureVisible(k('set-row-$at'));
-  await t.longPress(k('set-row-$at'));
-  await frames(t);
-  await tapKey(t, 'set-remove-confirm');
+/// Opens done row [at] of exercise [id] (null: the open one) and taps its
+/// trash: that set goes, with no question (D445, D446).
+Future<void> trashSet(WidgetTester t, int at, {String? id}) async {
+  await tapOn(t, find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at')));
+  await tapKey(t, 'set-trash');
 }
 
 /// Answers Android's file screens: SAVE BACKUP writes into [saved], LOAD

@@ -1,6 +1,6 @@
-// HOME has one look (D374, D375): the world is in full colour; before the
-// first set the sign strip names the day; after it, the day bar ("DAY 1  1/5")
-// is on the FINISH sign.
+// HOME has one look (D374, D375): the world is in full colour; the sign names
+// the day and its progress ("DAY 1", "1/5") before and after the first set
+// (D449), and FINISH comes at the list end after it (D451).
 
 import 'dart:convert';
 import 'dart:io';
@@ -16,6 +16,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'flows/support.dart' show setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -30,7 +31,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-String _bar(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('today-day-bar-text'))).data!;
+String _text(WidgetTester t, String key) => t.widget<Text>(find.byKey(ValueKey(key))).data!;
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -56,29 +57,38 @@ void main() {
     return store;
   }
 
-  testWidgets('before the first set: the day name; after it: the day bar; the sets gone: the day name again', (t) async {
+  testWidgets('the sign: day name and progress; FINISH only with a set; the sets gone: a draft again', (t) async {
     final store = await open(t);
     void draft() {
-      expect(find.byKey(const ValueKey('day-title')), findsOneWidget);
-      expect(find.byKey(const ValueKey('today-day-bar')), findsNothing);
+      expect(_text(t, 'day-title'), 'DAY 1');
+      expect(_text(t, 'day-progress'), '0/${store.todayIds.length}');
+      expect(find.byKey(const ValueKey('day-today')), findsOneWidget);
+      expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
       expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
       expect(find.text("WHAT'S TODAY?"), findsNothing);
     }
 
     draft();
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     final n = store.todayIds.length;
     expect(n, greaterThan(1));
-    expect(find.byKey(const ValueKey('day-title')), findsNothing);
+    expect(_text(t, 'day-title'), 'DAY 1');
+    expect(_text(t, 'day-progress'), '1/$n');
+    expect(find.byKey(const ValueKey('day-today')), findsNothing);
+    expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
     expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
-    expect(_bar(t), 'DAY 1  1/$n');
 
     logSet(store, store.todayIds[1]);
     await _frames(t, 4);
-    expect(_bar(t), 'DAY 1  2/$n');
+    expect(_text(t, 'day-progress'), '2/$n');
 
-    while (store.undoNewestSet() != null) {}
+    for (final id in store.todayIds) {
+      while (store.setsToday(id) > 0) {
+        store.removeSet(id);
+      }
+    }
     await _frames(t);
     expect(store.started, isFalse);
     draft();
@@ -95,12 +105,15 @@ void main() {
     expect(t.getRect(find.byKey(const ValueKey('day-title'))).left, greaterThanOrEqualTo(0));
     expect(t.getRect(find.byKey(const ValueKey('day-today'))).right, lessThanOrEqualTo(360));
     expect(t.takeException(), isNull);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     expect(store.started, isTrue);
-    final bar = t.getRect(find.byKey(const ValueKey('today-day-bar')));
-    expect(bar.right, lessThanOrEqualTo(360));
-    expect(bar.left, greaterThanOrEqualTo(0));
+    for (final key in ['day-edit', 'day-title', 'day-progress']) {
+      final r = t.getRect(find.byKey(ValueKey(key)));
+      expect(r.right, lessThanOrEqualTo(360), reason: key);
+      expect(r.left, greaterThanOrEqualTo(0), reason: key);
+    }
     expect(t.takeException(), isNull);
   });
 }

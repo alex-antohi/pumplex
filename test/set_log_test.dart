@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
-import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -35,8 +34,13 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-/// [n] notches on weight dial [key] (D237): 1/12 of a turn each (n < 0: back).
-Future<void> _dial(WidgetTester t, String key, int n) => notches(t, key, n);
+/// [n] taps on button [key].
+Future<void> _taps(WidgetTester t, String key, [int n = 1]) async {
+  for (var i = 0; i < n; i++) {
+    await t.tap(find.byKey(ValueKey(key)));
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -65,9 +69,9 @@ void main() {
     expect(store.isLoadedMove(db), isTrue);
     expect(store.isWeighted(firstWith('bands')), isTrue);
     expect(store.isWeighted(cardio), isFalse);
-    // No history: empty values.
+    // No history: no weight, and 8 reps (D471).
     logSet(store, db);
-    expect(store.setLogs(db), [const SetLog()]);
+    expect(store.setLogs(db), [const SetLog(reps: 8)]);
     store.setSetLog(db, 0, kg: 22, reps: 10);
     expect(store.setLogs(db).single, const SetLog(kg: 22, reps: 10, kgTyped: true, repsTyped: true));
     // A new set carries the values, marked carried.
@@ -91,7 +95,7 @@ void main() {
     expect(store.setLogs(db)[2], const SetLog(kg: 200, reps: 1, kgTyped: true, repsTyped: true));
     // A bodyweight move logs from 0 kg (D122); cardio has no log.
     logSet(store, body);
-    expect(store.setLogs(body).single, const SetLog(kg: 0));
+    expect(store.setLogs(body).single, const SetLog(kg: 0, reps: 8));
     logSet(store, cardio);
     expect(store.openSession!.exercises.firstWhere((e) => e.exerciseId == cardio).log, isEmpty);
     // The next workout starts from the last session's sets.
@@ -105,7 +109,7 @@ void main() {
     expect(SessionExercise.fromJson({'exerciseId': db, 'sets': 2}).log, isEmpty); // old sets stay valid
   });
 
-  testWidgets('the strip: there from the start (D85), sets the coming set (D236), dials (D237), keypad; the set rows pick a done set (D235)', (t) async {
+  testWidgets('the strip: there from the start (D85), sets the coming set (D236), buttons (D463), keypad; the set rows pick a done set (D235)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -119,15 +123,15 @@ void main() {
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
     expect(find.text('SET 1'), findsNothing); // the set rows show the set (D235)
     expect(find.text('OPTIONAL'), findsNothing); // no text in the corner (D85)
-    await _dial(t, 'dial-fine', 1);
-    expect(store.nextSetLog(db), const SetLog(kg: 2.5, kgTyped: true));
+    await _taps(t, 'kg-up');
+    expect(store.nextSetLog(db), const SetLog(kg: 2.5, reps: 8, kgTyped: true));
     logSet(store, db);
     await _frames(t, 4);
-    expect(store.setLogs(db).single, const SetLog(kg: 2.5, kgTyped: true)); // the set took it
+    expect(store.setLogs(db).single, const SetLog(kg: 2.5, reps: 8, kgTyped: true)); // the set took it
     // The set rows show the set (D235; the trail of D107 moved there).
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '2.5');
-    // After a set the strip sets the next one (D236): the fine dial, 2.5 kg a notch, typed.
-    await _dial(t, 'dial-fine', 3);
+    // After a set the strip sets the next one (D236): 2.5 kg a tap, typed.
+    await _taps(t, 'kg-up', 3);
     await t.pump();
     expect((store.nextSetLog(db).kg, store.nextSetLog(db).kgTyped), (10.0, true));
     expect(store.setLogs(db).single.kg, 2.5, reason: 'set 1 stays');
@@ -140,9 +144,9 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
     expect(store.nextSetLog(db).reps, 8);
-    await _dial(t, 'dial-fine', -2); // the dials step 2.5 kg a notch, down too
+    await _taps(t, 'kg-down', 2); // 2.5 kg a tap, down too
     expect(store.nextSetLog(db).kg, 5);
-    await _dial(t, 'dial-fine', 2);
+    await _taps(t, 'kg-up', 2);
     expect(store.nextSetLog(db).kg, 10);
     logSet(store, db);
     await _frames(t, 4);
@@ -151,11 +155,11 @@ void main() {
     // A tap on the first row fixes set 1; a second tap lets it go.
     await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    await _dial(t, 'dial-fine', 1);
+    await _taps(t, 'kg-up');
     expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
     await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    await _dial(t, 'dial-fine', 1);
+    await _taps(t, 'kg-up');
     expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
     expect(store.nextSetLog(db).kg, 12.5, reason: 'the coming set 3');
     expect(t.takeException(), isNull);
@@ -245,52 +249,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('D196: the weight dials with the total between them; the reps slider under its number (D236, ticket 09); no overflow at 360 x 640', (t) async {
-    t.view.physicalSize = const Size(360, 640);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final (store, _) = await newStore();
-    final db = firstWith('dumbbell');
-    addCard(store, db);
-    logSet(store, db);
-    store.setSetLog(db, 0, kg: 102.5, reps: 100);
-    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
-    await t.pump();
-    // The weight has dials (D237); the total sits between them.
-    final kgV = t.getRect(find.byKey(const ValueKey('log-kg-value')));
-    expect(kgV.left, greaterThan(t.getRect(find.byKey(const ValueKey('dial-big'))).right - 0.5));
-    expect(kgV.right, lessThan(t.getRect(find.byKey(const ValueKey('dial-fine'))).left + 0.5));
-    expect(kgV.height, greaterThanOrEqualTo(44));
-    final rv = t.getRect(find.byKey(const ValueKey('log-reps-value'))), rs = t.getRect(find.byKey(const ValueKey('log-reps-slider')));
-    // Ticket 09: the slider is 52 dp wide, the number on top of the ruler.
-    expect(rv.bottom, lessThanOrEqualTo(rs.top + 0.01));
-    expect(rv.height, greaterThanOrEqualTo(24));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('dials and slider: tap box at least 48 x 44, the strip keeps its height, no overflow at 360 dp', (t) async {
-    t.view.physicalSize = const Size(360, 640);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final (store, _) = await newStore();
-    final db = firstWith('dumbbell');
-    addCard(store, db);
-    logSet(store, db);
-    store.setSetLog(db, 0, kg: 102.5, reps: 100);
-    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: db))));
-    await t.pump();
-    for (final k in ['dial-big', 'dial-fine', 'log-kg-value', 'log-reps-slider']) {
-      final s = t.getSize(find.byKey(ValueKey(k)));
-      expect(s.width, greaterThanOrEqualTo(48), reason: k);
-      expect(s.height, greaterThanOrEqualTo(44), reason: k);
-    }
-    // The strip: an 88 dp row and the 3 dp borders (ticket 09). Its SET n
-    // label and trail moved to the set rows (D235).
-    expect(t.getSize(find.byKey(const ValueKey('log-strip'))).height, 94);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('a bodyweight squat: the open row has only the slider (D277); a set saves 0 kg and the reps', (t) async {
+  testWidgets('a bodyweight squat: the weight is greyed (D466); a set saves 0 kg and the reps', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -302,17 +261,11 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
-    expect(store.nextSetLog(id), const SetLog(kg: 0));
-    for (final k in ['dial-big', 'dial-fine', 'log-kg-value']) {
-      expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
-    }
-    // Reps work as on a weighted move: two taps over the slider's marker
-    // (it starts at 8 with no history, D236).
-    final slider = t.getRect(find.byKey(const ValueKey('log-reps-slider')));
-    await t.tapAt(slider.topCenter + const Offset(0, 6));
-    await t.pump();
-    await t.tapAt(slider.topCenter + const Offset(0, 6));
-    await t.pump();
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
+    await _taps(t, 'kg-up'); // greyed: it does nothing
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
+    // Reps work as on a weighted move (they start at 8 with no history).
+    await _taps(t, 'reps-up', 2);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 10, repsTyped: true));
     logSet(store, id);
     await _frames(t, 4);
@@ -323,7 +276,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a bodyweight move with a weight last time, or a Weighted variation, keeps the dials', (t) async {
+  testWidgets('a bodyweight move with a weight last time, or a Weighted variation, keeps the weight', (t) async {
     final (store, _) = await newStore();
     final id = firstWith('body only');
     expect(hasWeight(store, id), isFalse);

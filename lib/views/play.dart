@@ -50,7 +50,7 @@ class SessionPage extends StatelessWidget {
       ? '—'
       : [
           if (l.kg != null && l.kg != 0) '${kgText(l.kg)} ${t('log.kg')}',
-          if (l.reps != null) '${l.reps} ${t('log.reps')}',
+          if (l.reps != null) '${l.reps} ${repsUnit(l.reps)}',
         ].join(' × ');
 
   @override

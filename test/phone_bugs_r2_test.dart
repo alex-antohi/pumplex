@@ -1,6 +1,6 @@
-// Round 2 of the OPPO test (BUGS-phone.md): the card after a CHALK pick
-// (R2-1), whole words on the question buttons (R2-2) GEAR as the only word
-// for gear (R2-3, D415) and NEXT on a NOT IN THE PLAN card (R2-4, D436).
+// Round 2 of the OPPO test (BUGS-phone.md): the open exercise after a CHALK
+// pick (R2-1), whole words on the question buttons (R2-2) and GEAR as the only
+// word for gear (R2-3, D415).
 
 import 'dart:convert';
 import 'dart:io';
@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/game/plan.dart';
 
 import 'flows/support.dart';
 
@@ -27,14 +26,6 @@ Future<String> addFromChalk(WidgetTester t) async {
   return id;
 }
 
-/// The ADD EXERCISE card, then CHALK.
-Future<void> openChalkFromAddCard(WidgetTester t, Phone p) async {
-  while (k('today-open-chalk').evaluate().isEmpty) {
-    await tapKey(t, 'dialogue-next');
-  }
-  await tapKey(t, 'today-open-chalk');
-}
-
 void main() {
   flowSetUp();
 
@@ -46,8 +37,7 @@ void main() {
         final p = await phone(t, plan: threeDays());
         await p.open();
         if (started) await logSet(t);
-        await tapKey(t, 'dialogue-next'); // the bench press
-        await tapKey(t, 'today-edit');
+        await tapOn(t, inSection(bench, 'today-edit'));
         await tapKey(t, 'edit-swap');
         // x on two words: more exercises than the bench press.
         await tapKey(t, 'chalk-word-move.bench');
@@ -63,7 +53,7 @@ void main() {
         final p = await phone(t, plan: threeDays());
         await p.open();
         if (started) await logSet(t);
-        await openChalkFromAddCard(t, p);
+        await tapKey(t, 'today-open-chalk');
         final id = await addFromChalk(t);
         await tapKey(t, 'chalk-back-today');
         expect(cardName(t), nameOf(id));
@@ -75,8 +65,9 @@ void main() {
     testWidgets('DONE with no pick leaves the card in front', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'dialogue-next');
-      await tapKey(t, 'today-edit');
+      await tapOn(t, inSection(bench, 'set-row-0')); // the bench press is open
+      expect(cardName(t), nameOf(bench));
+      await tapOn(t, inSection(bench, 'today-edit'));
       await tapKey(t, 'edit-swap');
       await tapKey(t, 'chalk-back-today');
       expect(cardName(t), nameOf(bench));
@@ -87,7 +78,7 @@ void main() {
     bigRomanian(t);
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await tapKey(t, 'today-edit');
+    await tapOn(t, inOpen('today-edit'));
     await tapKey(t, 'edit-remove');
     final keep = find.descendant(of: k('today-remove-cancel'), matching: find.byType(RichText));
     final text = t.renderObject<RenderParagraph>(keep);
@@ -99,78 +90,11 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  group('R2-4: NEXT on a NOT IN THE PLAN card goes to the next plan exercise (D436)', () {
-    Plan threeMoves() => Plan(const [
-          PlanDay(id: 'd1', kind: 'full', exercises: [squat, bench, row]),
-        ]);
-
-    /// Logs one set on card [at], then removes it: it is NOT IN THE PLAN.
-    Future<Phone> removed(WidgetTester t, int at) async {
-      final p = await phone(t, plan: threeMoves());
-      await p.open();
-      for (var i = 0; i < at; i++) {
-        await tapKey(t, 'dialogue-next');
-      }
-      await logSet(t);
-      await tapKey(t, 'today-edit');
-      await tapKey(t, 'edit-remove');
-      await tapKey(t, 'today-remove-confirm');
-      expect(k('card-off-plan'), findsOneWidget);
-      return p;
-    }
-
-    testWidgets('the exercise that came after it', (t) async {
-      await removed(t, 1);
-      await tapKey(t, 'dialogue-next');
-      expect(cardName(t), nameOf(row));
-    });
-
-    testWidgets('the first card of the day too', (t) async {
-      await removed(t, 0);
-      await tapKey(t, 'dialogue-next');
-      expect(cardName(t), nameOf(bench));
-    });
-
-    testWidgets('after the app starts again', (t) async {
-      final p = await removed(t, 1);
-      await p.open();
-      while (k('card-off-plan').evaluate().isEmpty) {
-        await tapKey(t, 'dialogue-next');
-      }
-      await tapKey(t, 'dialogue-next');
-      expect(cardName(t), nameOf(row));
-    });
-
-    testWidgets('SWAP: the exercise that took its place', (t) async {
-      final p = await phone(t, plan: threeMoves());
-      await p.open();
-      await tapKey(t, 'dialogue-next');
-      await logSet(t);
-      await tapKey(t, 'today-edit');
-      await tapKey(t, 'edit-swap');
-      await tapKey(t, 'chalk-word-move.bench');
-      await tapKey(t, 'chalk-word-tool.barbell');
-      final id = await addFromChalk(t);
-      await tapKey(t, 'chalk-back-today');
-      while (k('card-off-plan').evaluate().isEmpty) {
-        await tapKey(t, 'dialogue-next');
-      }
-      await tapKey(t, 'dialogue-next');
-      expect(cardName(t), nameOf(id));
-    });
-
-    testWidgets('none after it: NEXT as on the last card, to ADD EXERCISE', (t) async {
-      await removed(t, 2);
-      await tapKey(t, 'dialogue-next');
-      expect(k('today-open-chalk'), findsOneWidget);
-    });
-  });
-
   group('R2-3: GEAR is the word for gear (D415)', () {
     testWidgets('EDIT labels the gear chips GEAR', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'today-edit');
+      await tapOn(t, inOpen('today-edit'));
       expect(find.text('GEAR'), findsOneWidget);
       expect(find.text('EQUIPMENT'), findsNothing);
     });

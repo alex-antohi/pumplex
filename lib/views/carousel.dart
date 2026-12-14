@@ -60,11 +60,6 @@ class SwipeSwitcher extends StatelessWidget {
       );
 }
 
-/// How many weight dials a finger holds now (ticket 09, D241). While it is
-/// above 0 the carousel takes no swipe: a second finger on the card cannot
-/// change the page while a dial is held.
-final dialsActive = ValueNotifier<int>(0);
-
 /// Swipe handling for a carousel of [count] items. Mix it into the State
 /// of a view and use [swipe] around the card and [slide] for its content.
 mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
@@ -72,9 +67,6 @@ mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
   int dir = 1;
   /// Where the finger went down and where it is now (both axes).
   Offset _from = Offset.zero, _to = Offset.zero;
-
-  /// A dial was held during this swipe ([dialsActive]): it does not count.
-  bool _dialHeld = false;
 
   int get count;
   int get index;
@@ -98,16 +90,9 @@ mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
   Widget swipe({required Key key, required Widget child, String? label}) => _labelled(label, GestureDetector(
         key: key,
         behavior: HitTestBehavior.opaque,
-        onHorizontalDragDown: (d) {
-          _from = _to = d.globalPosition;
-          _dialHeld = dialsActive.value > 0;
-        },
-        onHorizontalDragUpdate: (d) {
-          _to = d.globalPosition;
-          if (dialsActive.value > 0) _dialHeld = true;
-        },
+        onHorizontalDragDown: (d) => _from = _to = d.globalPosition,
+        onHorizontalDragUpdate: (d) => _to = d.globalPosition,
         onHorizontalDragEnd: (d) {
-          if (_dialHeld || dialsActive.value > 0) return;
           // Only a sideways swipe counts: one that went mostly up or down
           // (with a little drift) does nothing (D66).
           final move = _to - _from;
@@ -145,7 +130,11 @@ class CarouselDots extends StatelessWidget {
     required this.current,
     required this.colorOf,
     this.onTap,
+    this.height = 48,
   });
+
+  /// The height of a sideways dot's tap box.
+  final double height;
 
   final Axis axis;
 
@@ -166,9 +155,9 @@ class CarouselDots extends StatelessWidget {
     Widget dot(int i, String id) {
       final on = id == current;
       final box = across
-          // The box itself is 48 dp high: that is the tap area (the dot stays small).
+          // The box itself is [height] dp high: that is the tap area (the dot stays small).
           ? SizedBox(
-              height: 48,
+              height: height,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Center(

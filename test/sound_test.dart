@@ -1,5 +1,5 @@
 // Sound for the set family (D187, D188, docs/tickets/sound): the sound map,
-// the files, the switch and the sounds a set and an undo play.
+// the files, the switch and the sounds a set and a delete play.
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +15,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection, setReps;
 
 /// Keeps the ids it is asked to play.
 class _Recorder implements SoundOut {
@@ -51,6 +52,21 @@ Future<(LogStore, String)> _open(WidgetTester t, {Map<String, Object> prefs = co
 Future<void> _wait(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 400));
   await t.pump(const Duration(milliseconds: 400));
+}
+
+/// Deletes set 4 of [id]: a tap on its row, then its trash (D446). The
+/// sounds up to the trash are dropped from [rec].
+Future<void> _trash(WidgetTester t, String id, _Recorder rec) async {
+  final row = inSection(id, 'set-row-3');
+  await t.ensureVisible(row);
+  await t.pump();
+  await t.tap(row);
+  await _wait(t);
+  rec.ids.clear();
+  await t.ensureVisible(find.byKey(const ValueKey('set-trash')));
+  await t.pump();
+  await t.tap(find.byKey(const ValueKey('set-trash')));
+  await _wait(t);
 }
 
 void main() {
@@ -113,24 +129,30 @@ void main() {
     expect(rec.ids, ['ui_toggle']); // turning it on says so
   });
 
-  testWidgets('a set plays the area sound (or critical); an undo plays set_back', (t) async {
+  testWidgets('a set plays the area sound (or critical); a delete plays set_back', (t) async {
     final (store, id) = await _open(t);
+    store.addPlannedSet(id);
+    await _wait(t);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
     expect(rec.ids.first, anyOf('set_gainsgard', 'critical'));
-    rec.ids.clear();
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
-    await _wait(t);
+    expect(store.setsToday(id), 4);
+    await _trash(t, id, rec);
     expect(rec.ids, ['set_back']);
     expect(store.setsToday(id), 3);
   });
 
-  testWidgets('with the switch off a set and an undo are silent', (t) async {
-    await _open(t, prefs: {Sfx.prefsKey: false});
+  testWidgets('with the switch off a set and a delete are silent', (t) async {
+    final (store, id) = await _open(t, prefs: {Sfx.prefsKey: false});
+    store.addPlannedSet(id);
+    await _wait(t);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
-    await _wait(t);
+    expect(store.setsToday(id), 4);
+    await _trash(t, id, rec);
+    expect(store.setsToday(id), 3);
     expect(rec.ids, isEmpty);
   });
 

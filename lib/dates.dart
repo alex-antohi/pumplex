@@ -18,6 +18,9 @@ DateTime parseDateKey(String k) {
   return DateTime(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
 }
 
+/// "4 Nov": a date with no weekday (D68).
+String dayMonth(DateTime d) => t('date.dayMonth', {'day': d.day, 'month': t('date.month.${d.month}')});
+
 /// "Mon 4 Nov": the words and their order come from the language file (D68).
 String shortDate(DateTime d) =>
     t('date.short', {'weekday': t('date.weekday.${d.weekday}'), 'day': d.day, 'month': t('date.month.${d.month}')});

@@ -18,6 +18,7 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
+import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, trashSet, setReps;
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
@@ -100,6 +101,14 @@ Future<(LogStore, SharedPreferences)> _openApp(WidgetTester t, {int today = 3}) 
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   return (store, prefs);
+}
+
+/// Taps [key] of exercise [id]'s section, scrolled into view first.
+Future<void> _tapIn(WidgetTester t, String id, String key) async {
+  await t.ensureVisible(inSection(id, key));
+  await t.pump();
+  await t.tap(inSection(id, key));
+  await t.pump(const Duration(milliseconds: 80));
 }
 
 /// Adds sets (in the store, not on screen) until one more set of [id] does
@@ -516,21 +525,26 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.text('SCRATCH THE WALL'), findsNothing); // the coach bubble took the hint's place (D231)
+    await _tapIn(t, first, 'set-more'); // the 3 planned rows are logged (D454)
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done'))); // 4th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining(RegExp(r'[+][0-9]+ XP')), findsWidgets); // the burst shows the XP (D95)
     expect(find.text('CRUSHED!'), findsNothing);
     await _frames(t, 40);
+    await _tapIn(t, first, 'set-more');
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done'))); // 5th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('SLASHED!'), findsOneWidget);
     expect(store.setsToday(first), 5);
-    expect(find.byKey(ValueKey('exercise-${card.key}')), findsOneWidget); // no moving on
+    expect(section(first), findsOneWidget); // it stays in the list
     await _frames(t, 80);
   });
 
   testWidgets('the coach bubble, not the area hint; full tap targets on the card (D100, D231)', (t) async {
     final (store, _) = await _openApp(t); // 3 Today cards, no sets
+    expect(openExercise(t), store.todayIds.first);
     final bubble = find.byKey(const ValueKey('coach-bubble'));
     expect(bubble, findsOneWidget);
     expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
@@ -538,11 +552,16 @@ void main() {
     // No dots in a workout: the title says "n / m" (D277). The pencil and the
     // stage front's plates are full tap targets. There is no trash (D165).
     expect(find.byKey(const ValueKey('today-dot-1')), findsNothing);
-    expect(t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('card-counter')), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
-    for (final k in ['today-edit', 'undo-plate']) {
-      expect(t.getSize(find.byKey(ValueKey(k))).shortestSide, greaterThanOrEqualTo(44), reason: k);
-    }
+    expect(t.widget<Text>(find.descendant(of: inOpen('card-counter'), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
+    expect(t.getSize(inOpen('today-edit')).shortestSide, greaterThanOrEqualTo(44));
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+    // The trash of an open logged set is a full target too (D446).
+    final first = store.todayIds.first;
+    logSet(store, first);
+    await _frames(t, 100); // the level-up card goes by itself
+    await _tapIn(t, first, 'set-row-0');
+    await _frames(t, 10);
+    expect(t.getSize(find.byKey(const ValueKey('set-trash'))).shortestSide, greaterThanOrEqualTo(44));
     // The minimised arena tile has no bubble: its square crop would cut it.
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 30);
@@ -643,7 +662,11 @@ void main() {
     expect(raw.single['endedAt'], '2026-11-21T18:00:00');
     expect(raw.single.containsKey('moves'), isFalse);
     expect((raw.single as Map).keys, ['id', 'day', 'startedAt', 'endedAt', 'from', 'exercises']); // D418
-    expect(raw.single['exercises'][0], {'exerciseId': _squat, 'sets': 2});
+    expect(raw.single['exercises'][0], {
+      'exerciseId': _squat,
+      'sets': 2,
+      'log': [{'reps': 8}, {'reps': 8}], // no history: 8 reps (D471)
+    });
     expect(store.history.single.duration, const Duration(hours: 11));
     expect(prefs.containsKey('sessions_v3'), isFalse);
   });
@@ -1048,7 +1071,7 @@ void main() {
     expect(pushes.pushes, 1); // the home route
   });
 
-  testWidgets('workout: DONE adds a working set, UNDO takes one away (D229, D230)', (t) async {
+  testWidgets('workout: LOG SET adds a working set, the trash takes one away (D229, D446)', (t) async {
     final (store, _) = await _openApp(t);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the app opens on the workout
     expect(find.text('TRAIN'), findsNothing);
@@ -1059,6 +1082,7 @@ void main() {
     expect(find.text('NO SETS YET'), findsNothing); // no sets on the card (D74): they show in the world
 
     final card = find.byKey(const ValueKey('dialogue-done'));
+    await setReps(t);
     await t.tap(card);
     await _frames(t, 70); // level-up intro card
     // A tap on a level-up card only closes it; let it close by itself.
@@ -1071,13 +1095,17 @@ void main() {
 
     for (var i = 0; i < 5; i++) {
       await closeCard();
+      // Past the planned rows the open row is on the next exercise (D454).
+      if (openExercise(t) != first) await _tapIn(t, first, 'set-more');
+      await setReps(t);
       await t.tap(card);
       await t.pump(const Duration(milliseconds: 80));
     }
     await closeCard();
     await _frames(t, 20);
-    expect(find.byKey(ValueKey('exercise-${firstCard.key}')), findsOneWidget); // no targets: it stays
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
+    expect(store.setsToday(first), 6);
+    expect(section(first), findsOneWidget); // no targets: it stays
+    await trashSet(t, 5, id: first); // the newest set
     await _frames(t, 70);
     expect(store.setsToday(first), 5);
     expect(find.textContaining('SETS · +'), findsNothing); // no set line on the card (D74)
@@ -1108,30 +1136,28 @@ void main() {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing); // D277: no dots
-    expect(find.byKey(const ValueKey('card-counter')), findsOneWidget);
+    expect(find.byKey(const ValueKey('card-counter')), findsNWidgets(3)); // one per exercise (D441)
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout (D48, D50): swipe the exercise carousel; the world adds to the one shown', (t) async {
+  testWidgets('workout (D48, D441): the exercises in one list; the world adds to the open one', (t) async {
     final (store, _) = await _openApp(t);
-    final list = [for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)]; // 3 cards (D82: only Today shows)
-    expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    // No dots (D277) and no SUGGESTED label (D81). The x / y counter is in
-    // the card's title row (D235).
-    expect(find.text('1 / ${list.length}'), findsOneWidget);
+    final ids = store.todayIds; // 3 exercises (D82: only Today shows)
+    final list = [for (final id in ids) exerciseCatalog.groupKeyOf(id)];
+    for (var i = 0; i < ids.length; i++) {
+      // No dots (D277) and no SUGGESTED label (D81). The x / y counter is in
+      // the title row (D235).
+      expect(find.descendant(of: section(ids[i]), matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
+    }
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
-    // Up / down does nothing to the exercise carousel (D65).
-    final before = t.getRect(find.byKey(const ValueKey('undo-plate')));
-    await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(0, -200));
+    // A scroll of the list changes no open row and moves nothing of the world.
+    final before = t.getRect(find.byType(AreaScene));
+    await t.drag(inSection(ids[0], 'exercise-title-area'), const Offset(0, -200));
     await _frames(t, 10);
-    expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    // A swipe up with a little sideways drift does nothing either (D66).
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-60, -260), 1200);
-    await _frames(t, 10);
-    expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
-    expect(t.getRect(find.byKey(const ValueKey('undo-plate'))), before);
+    expect(openExercise(t), ids[0]);
+    expect(t.getRect(find.byType(AreaScene)), before);
     // No tag row (D82): no class label, no difficulty, class, BODY PART or
     // star tags; the class shows in the outfit and the lifter profile.
     expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
@@ -1140,17 +1166,16 @@ void main() {
     for (final k in ['filter-difficulty', 'filter-class', 'filter-body', 'filter-favorites']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
-    // No "+ CHALK" button by the dots any more: the ADD EXERCISE card is the way.
+    // No "+ CHALK" button by the dots any more: + ADD EXERCISE ends the list.
     expect(find.byKey(const ValueKey('filter-chalk')), findsNothing);
-    // The card has no muscle / level / equipment line.
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
+    // No muscle / level / equipment line.
     expect(find.byKey(const ValueKey('exercise-info')), findsNothing);
     // The level and XP bar sits in the PUMPLEX bar.
     expect(find.byKey(const ValueKey('top-level')), findsOneWidget);
-    // Swipe on the title: a drag on a long chip row scrolls the row (D79).
-    final carousel = find.byKey(const ValueKey('exercise-title'));
-    await t.fling(carousel, const Offset(-300, 0), 1000); // next
+    await _tapIn(t, ids[1], 'set-row-0'); // the second one is open (D443)
     await _frames(t, 10);
-    expect(find.byKey(ValueKey('exercise-${list[1]}')), findsOneWidget);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
@@ -1158,23 +1183,9 @@ void main() {
       await _frames(t, 4);
     }
     expect((store.groupSetsToday(list[0]), store.groupSetsToday(list[1])), (0, 1));
-    expect(find.byKey(ValueKey('exercise-${list[1]}')), findsOneWidget);
-    await t.fling(carousel, const Offset(-300, 0), 1000); // next: the last Today card
-    await _frames(t, 10);
-    expect(find.byKey(ValueKey('exercise-${list[2]}')), findsOneWidget);
-    await t.fling(carousel, const Offset(-300, 0), 1000); // the ADD EXERCISE card
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000); // round to the first
-    await _frames(t, 10);
-    expect(find.byKey(ValueKey('exercise-${list[0]}')), findsOneWidget);
+    expect(t.widget<AreaScene>(find.byType(AreaScene)).count, 1); // the scene's marks (D461)
+    expect(openExercise(t), ids[1]);
     expect(find.byKey(const ValueKey('suggested-line')), findsNothing);
-    await t.fling(carousel, const Offset(300, 0), 1000); // back, round to the ADD EXERCISE card
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(300, 0), 1000); // and the last one
-    await _frames(t, 10);
-    expect(find.byKey(ValueKey('exercise-${list.last}')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -1182,13 +1193,17 @@ void main() {
     final (store, _) = await _openApp(t);
     // The Bench Press card joins Today and shows (D79).
     final bench = exerciseCatalog.byKey['move:bench press']!;
-    addCard(store, store.variantFor(bench).id);
+    final was = store.variantFor(bench).id;
+    addCard(store, was);
     await _frames(t, 8);
-    expect(find.text(store.variantFor(bench).name.toUpperCase()), findsOneWidget); // the title (D75)
+    await _tapIn(t, was, 'set-row-0'); // open it
+    await _frames(t, 8);
+    expect(openExercise(t), was);
+    expect(find.descendant(of: section(was), matching: find.text(store.variantFor(bench).name.toUpperCase())), findsOneWidget); // the title (D75)
     expect(find.byKey(const ValueKey('exercise-variant')), findsNothing); // no subtitle (D74)
     // The chips left the card (LAST TIME took their place): the EDIT sheet has them.
     expect(find.byKey(const ValueKey('mod-angle-Incline')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await _tapIn(t, was, 'today-edit');
     await _frames(t, 10);
     // Rows for equipment and angle; no Smith machine for a Paladin (greyed).
     expect(find.text('GEAR'), findsOneWidget);
@@ -1201,8 +1216,10 @@ void main() {
     expect(picked.mods['angle'], 'Incline');
     await t.tapAt(const Offset(10, 10)); // the barrier closes the sheet
     await _frames(t, 10);
-    expect(find.text(picked.name.toUpperCase()), findsOneWidget); // the picked exercise is the title (D75)
+    expect(openExercise(t), picked.id);
+    expect(find.descendant(of: openSection, matching: find.text(picked.name.toUpperCase())), findsOneWidget); // the picked exercise is the title (D75)
     // The world adds the set to the exercise picked.
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(picked.id), 1);
@@ -1212,8 +1229,7 @@ void main() {
 
   testWidgets('no star button (D190); a favorite no longer picks the variation', (t) async {
     final (store, _) = await _openApp(t);
-    final carousel = find.byKey(const ValueKey('exercise-card'));
-    await t.fling(carousel, const Offset(-300, 0), 1000);
+    await _tapIn(t, store.todayIds[1], 'set-row-0'); // the second one is open
     await _frames(t, 10);
     final card = _cards(store)[1];
     expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
@@ -1239,15 +1255,15 @@ void main() {
     final (store, prefs) = await _openApp(t);
     expect(find.text('PUMPLEX'), findsWidgets); // drawn in layers
     expect(find.textContaining('™'), findsNothing);
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
+    final second = store.variantFor(_cards(store)[1]).id;
+    await _tapIn(t, second, 'set-row-0');
     await _frames(t, 10);
-    final second = _cards(store)[1].key;
-    expect(prefs.getString(LogStore.pickedCardKey), store.variantFor(_cards(store)[1]).id); // the exercise (D82)
+    expect(prefs.getString(LogStore.pickedCardKey), second); // the exercise (D82)
     // Leave and come back: a new app on the same data opens on that card.
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.byKey(ValueKey('exercise-$second')), findsOneWidget);
+    expect(openExercise(t), second); // its row is open again (D458)
     expect(t.takeException(), isNull);
   });
 
@@ -1257,6 +1273,8 @@ void main() {
     for (var i = 0; i < 25; i++) {
       logSet(store, first);
     }
+    await _frames(t, 10);
+    await _tapIn(t, first, 'set-more'); // the scene follows the open row (D461)
     await _frames(t, 10);
     final spots = find.byKey(const ValueKey('scene-count'));
     if (store.profile!.areaId != 'arcade') {
@@ -1681,13 +1699,23 @@ void main() {
     final sets = store.setsToday(id);
     final level = levelFor(store.totalXp).level;
     await t.pump();
+    // Three rows to log: the planned ones are full (D454). In the store: ONE
+    // MORE SET is not there before the last planned row (D447).
+    for (var i = 0; i < 3; i++) {
+      store.addPlannedSet(id);
+    }
+    await _frames(t, 100); // the list is still, no burst
+    expect(openExercise(t), id);
     final log = find.byKey(const ValueKey('dialogue-done'));
+    await setReps(t);
     await t.tap(log); // no level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, level);
+    await setReps(t);
     await t.tap(log); // the level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, greaterThan(level));
+    await setReps(t);
     await t.tap(log);
     await t.pump(const Duration(milliseconds: 80));
     expect(store.setsToday(id), sets + 3);
@@ -1698,6 +1726,7 @@ void main() {
 
   testWidgets('a level-up shows the LEVEL burst, which goes by itself', (t) async {
     final (store, _) = await _openApp(t);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done'))); // first set: +50 and more
     await _frames(t, 30);
     final level = levelFor(store.totalXp).level;

@@ -42,7 +42,7 @@ void main() {
     ].take(3).toList();
   });
 
-  test('NOT STARTED: an empty draft, nothing saved; the first set starts the workout, its UNDO goes back (D374, D380)', () {
+  test('NOT STARTED: an empty draft, nothing saved; the first set starts the workout, its removal goes back (D374, D380)', () {
     final store = open();
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
@@ -51,7 +51,7 @@ void main() {
     store.addSet(ids[0]);
     expect(store.started, isTrue);
     expect(prefs.containsKey(LogStore.openSessionKey), isTrue);
-    store.undoNewestSet();
+    store.removeSet(ids[0]);
     expect(store.started, isFalse);
     expect(store.totalXp, 0);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
@@ -105,34 +105,6 @@ void main() {
     expect(store.started, isFalse);
     expect(store.totalXp, xp);
     expect(store.history.single.totalSets, 3);
-  });
-
-  test('CANCEL keeps the picked moves: HOME shows their card again (Q22)', () {
-    final store = open();
-    store.addToToday(ids[0]);
-    store.addToToday(ids[1]);
-    expect(store.started, isFalse); // a pick from HOME starts nothing (D152)
-    expect(store.pickedMoves, [ids[0], ids[1]]);
-    store.openCard(LogStore.freeKey);
-    expect(store.todayIds, [ids[0], ids[1]]);
-    store.addSet(ids[0]);
-    expect(store.openSession!.from?.kind, 'picked');
-    store.cancelWorkout();
-    expect(store.pickedMoves, [ids[0], ids[1]]);
-    expect(store.totalXp, 0);
-    // FINISH with a set: nothing is picked any more.
-    store.openCard(LogStore.freeKey);
-    store.addSet(ids[0]);
-    store.finishWorkout();
-    expect(store.pickedMoves, isEmpty);
-    expect(prefs.containsKey(LogStore.pickedMovesKey), isFalse);
-  });
-
-  test('the picked moves survive a restart', () {
-    final store = open();
-    store.addToToday(ids[0]);
-    expect(open().pickedMoves, [ids[0]]);
-    expect(open().started, isFalse);
   });
 
   test('CANCEL after a level up: the level goes back; earned again it is a level up again (Q21, Q41)', () {
@@ -243,7 +215,7 @@ void main() {
     expect(store.questOptions.first.id, days[1].id);
   });
 
-  test('UNDO (D155): the newest set of any move goes, in the order logged; the order survives a restart', () {
+  test('the order of the logged sets is saved and follows a removed set; with none left, a draft again', () {
     final store = open();
     startWorkout(store, [ids[0], ids[1]]);
     store.addSet(ids[0]);
@@ -251,20 +223,18 @@ void main() {
     store.addSet(ids[0]);
     store.addSet(ids[1]);
     expect(store.openSession!.setOrder, [ids[0], ids[1], ids[0], ids[1]]);
-    expect(store.newestSetId, ids[1]);
     // A restart (or a visit to PROFILE) keeps the order: it is saved.
     final again = open();
-    expect(again.newestSetId, ids[1]);
-    expect(again.undoNewestSet(), ids[1]);
-    expect(again.undoNewestSet(), ids[0]);
+    expect(again.openSession!.setOrder, [ids[0], ids[1], ids[0], ids[1]]);
+    again.removeSet(ids[1]);
+    again.removeSet(ids[0]);
     expect((again.setsToday(ids[0]), again.setsToday(ids[1])), (1, 1));
     expect(again.openSession!.setOrder, [ids[0], ids[1]]);
-    // The hold on one card takes that card's last set, and the order follows.
+    // One card's last set goes, and the order follows.
     again.removeSet(ids[0]);
     expect(again.openSession!.setOrder, [ids[1]]);
-    expect(again.undoNewestSet(), ids[1]);
-    expect(again.undoNewestSet(), isNull);
-    // UNDO of the only set: a draft again, with its cards (D380).
+    again.removeSet(ids[1]);
+    // The only set gone: a draft again, with its cards (D380).
     expect(again.started, isFalse);
     expect(again.todayIds, [ids[0], ids[1]]);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);

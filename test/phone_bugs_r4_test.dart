@@ -1,11 +1,9 @@
 // Round 4 of the OPPO test (BUGS-phone.md) and the owner's calls after it:
-// portrait only (D438, R4-1), NEXT past the NOT IN THE PLAN cards (D439),
-// and the words of R4-2 to R4-6 in Romanian at text size 1.6.
+// portrait only (D438, R4-1), and the words of R4-2 to R4-6 in Romanian at text size 1.6.
 
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,13 +14,6 @@ import 'package:gym_app/main.dart' show lockPortrait;
 import 'fixtures/fonts.dart';
 import 'flows/support.dart';
 
-/// Removes the card in front, a plan day's card with a set.
-Future<void> removeCard(WidgetTester t) async {
-  await tapKey(t, 'today-edit');
-  await tapKey(t, 'edit-remove');
-  await tapKey(t, 'today-remove-confirm');
-}
-
 void main() {
   flowSetUp();
   setUpAll(loadFonts);
@@ -32,7 +23,6 @@ void main() {
       bigRomanian(tester);
       final p = await phone(tester, plan: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: [squat])]));
       await p.open();
-      await tapKey(tester, 'dialogue-next');
       await tapKey(tester, 'today-open-chalk');
       expectWholeWords(tester, k('chalk-gear-card'));
       await tapKey(tester, 'chalk-gear-card');
@@ -68,7 +58,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('R4-4: the 3 sets of last time show before the first set (D437)', (tester) async {
+    testWidgets('R4-4: the 3 sets of last time each show whole before the first set', (tester) async {
       bigRomanian(tester);
       final p = await phone(tester, plan: Plan(const [
         PlanDay(id: 'd1', kind: 'full', exercises: [squat]),
@@ -76,11 +66,25 @@ void main() {
       ]));
       pastWorkout(p, {squat: 3}, day: 'd1');
       await p.open();
-      await tapKey(tester, 'day-row-d1');
-      final view = tester.getRect(find.descendant(of: k('set-rows'), matching: find.byType(SingleChildScrollView)).first);
-      for (final key in ['set-row-1', 'set-row-2', 'set-more']) {
-        expect(tester.getRect(k(key)).bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: key);
+      await tapKey(tester, 'day-dot-d1');
+      expect(inSection(squat, 'set-row-3'), findsNothing);
+      Future<void> whole(String key) async {
+        await tester.ensureVisible(inSection(squat, key));
+        await frames(tester, 2);
+        final view = tester.getRect(k('exercise-list')), r = tester.getRect(inSection(squat, key));
+        expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: key);
+        expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: key);
       }
+
+      for (final key in ['set-row-0', 'set-row-1', 'set-row-2']) {
+        await whole(key);
+      }
+      // ONE MORE SET comes with the logged sets (D447).
+      for (var i = 0; i < 3; i++) {
+        await logSet(tester);
+      }
+      await whole('set-more');
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -113,24 +117,5 @@ void main() {
       expect(File('lib/main.dart').readAsStringSync(), contains('await lockPortrait();'));
       expect(File('android/app/src/main/AndroidManifest.xml').readAsStringSync(), contains('android:screenOrientation="portrait"'));
     });
-  });
-
-  testWidgets('D439: NEXT on a NOT IN THE PLAN card skips the others and opens ADD EXERCISE', (t) async {
-    final p = await phone(t, plan: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: [squat, bench, row])]));
-    await p.open();
-    await tapKey(t, 'dialogue-next');
-    await logSet(t);
-    await removeCard(t); // bench: at the end
-    while (cardName(t) != nameOf(row)) {
-      await tapKey(t, 'dialogue-next');
-    }
-    await logSet(t);
-    await removeCard(t); // row: after bench
-    p.store.setPickedCard(bench); // back to the first one out of the plan
-    await p.open();
-    expect(cardName(t), nameOf(bench));
-    expect(k('card-off-plan'), findsOneWidget);
-    await tapKey(t, 'dialogue-next');
-    expect(k('today-open-chalk'), findsOneWidget);
   });
 }

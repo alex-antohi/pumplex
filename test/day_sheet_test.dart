@@ -9,6 +9,7 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/area_signs.dart' show DaySign;
 import 'package:gym_app/views/forge.dart' show ArcadeKeyboard;
 
 import 'flows/support.dart';
@@ -78,40 +79,28 @@ void main() {
       expect(p.store.cardKey, 'd2');
     });
 
-    testWidgets('a LAST TIME card has the pencil; SAVE AS PLAN DAY opens the new day', (t) async {
-      final p = await phone(t, plan: twoDays());
+    testWidgets('a LAST TIME card: the sign opens the sheet; SAVE AS PLAN DAY opens the new day', (t) async {
+      final p = await phone(t); // no plan: it opens on LAST TIME (D450)
       pastWorkout(p, {curl: 1});
       await p.open();
-      await t.ensureVisible(k('day-row-last'));
-      await tapKey(t, 'day-row-last');
       await openDay(t);
       expect(k('day-remove'), findsNothing);
       await tapKey(t, 'day-save');
       expect(k('day-sheet'), findsNothing);
-      expect(p.store.plan!.days.length, 3);
-      expect(p.store.plan!.days.last.exercises, [curl]);
-      expect(p.store.cardKey, p.store.plan!.days.last.id);
+      expect(p.store.plan!.days.single.exercises, [curl]);
+      expect(p.store.cardKey, p.store.plan!.days.single.id);
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    testWidgets('a one-off card with no exercise has no pencil', (t) async {
+    testWidgets('a one-off card with no exercise: the sign takes no tap', (t) async {
       final p = await phone(t, plan: twoDays());
       p.store.openCard(LogStore.freeKey);
       await p.show();
-      expect(k('day-edit'), findsNothing);
+      expect(t.widget<DaySign>(k('day-edit')).onTap, isNull);
+      await openDay(t);
+      expect(k('day-sheet'), findsNothing);
     });
 
-    testWidgets('JUST TODAY starts empty: the earlier picks go', (t) async {
-      final p = await phone(t, plan: twoDays());
-      p.store.openCard(LogStore.freeKey);
-      p.store.addToToday(curl);
-      await p.open();
-      await tapKey(t, 'day-row-new');
-      await tapKey(t, 'dialogue-just-today');
-      await phoneBack(t);
-      expect(p.store.todayIds, isEmpty);
-      expect(p.store.pickedMoves, isEmpty);
-    });
   });
 
   group('BUILD A PLAN (D389, D432)', () {
@@ -130,12 +119,12 @@ void main() {
       expect(k('day-title'), findsOneWidget);
     });
 
-    testWidgets('with no plan but a past workout it is on the ADD EXERCISE card', (t) async {
+    testWidgets('with no plan but a past workout it is at the end of the list', (t) async {
       final p = await phone(t);
       pastWorkout(p, {curl: 1});
       await p.open();
-      expect(k('today-build-plan'), findsNothing); // the LAST TIME card is in front
-      await tapKey(t, 'dialogue-next');
+      // Under the LAST TIME exercise, in the end block.
+      expect(t.getRect(k('today-build-plan')).top, greaterThanOrEqualTo(t.getRect(section(curl)).bottom));
       await tapKey(t, 'today-build-plan');
       expect(p.store.plan, isNotNull);
       expect(p.store.cardKey, p.store.plan!.days.first.id);
@@ -176,7 +165,7 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('SAVE AS PLAN DAY, the empty card with no plan and the gear rack fit', (t) async {
+    testWidgets('SAVE AS PLAN DAY, the list end with no plan and the gear rack fit', (t) async {
       bigRomanian(t);
       final p = await phone(t, extra: noGear);
       pastWorkout(p, {curl: 1});
@@ -184,7 +173,6 @@ void main() {
       await openDay(t);
       expect(t.takeException(), isNull);
       await phoneBack(t);
-      await tapKey(t, 'dialogue-next');
       await tapKey(t, 'today-build-plan');
       expect(t.takeException(), isNull);
       await t.ensureVisible(k('gear-build'));

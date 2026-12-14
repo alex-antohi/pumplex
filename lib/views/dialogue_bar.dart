@@ -2,9 +2,8 @@
 // docs/tickets/lifting-buddy/01): at the bottom of the screen, under the
 // card (D238), always on screen. It draws the button set of the screen
 // state (D276, D379): small options, and one big button or none. Before and
-// in a workout ([BarSet.workout]) it is one row: NEXT at the left and LOG
-// SET, about 70 % wide, at the right in the thumb zone. + NEW WORKOUT turns
-// it into PLAN DAY, JUST TODAY, BACK ([BarSet.newWorkout], D388). HISTORY
+// in a workout ([BarSet.workout]) it is one row: LOG SET, the whole width,
+// in the thumb zone (D441). HISTORY
 // and ONE MORE SET are on the card's ladder (D277), TIP is a tap on the Buddy (D279), UNDO
 // is the plate under the scene (D280).
 
@@ -40,25 +39,19 @@ class BarButton {
 class BarSet {
   const BarSet({this.small = const [], this.big, this.oneRow = false});
 
-  /// + NEW WORKOUT was tapped (D388): a new plan day, or just today, or
-  /// back. One row, as high as the workout's.
-  BarSet.newWorkout({VoidCallback? onPlanDay, VoidCallback? onJustToday, VoidCallback? onBack})
+  /// The set of the workout. With no open row the callback is null.
+  /// LOG SET has no haptic here: the set path plays the set's feel (D94).
+  BarSet.workout({VoidCallback? onDone})
       : this(
           oneRow: true,
-          small: [
-            BarButton(key: 'dialogue-plan-day', label: t('dialogue.planDay'), onTap: onPlanDay),
-            BarButton(key: 'dialogue-just-today', label: t('buddy.hub.justToday'), onTap: onJustToday),
-            BarButton(key: 'dialogue-back', label: t('nav.back'), onTap: onBack),
-          ],
+          big: BarButton(key: 'dialogue-done', label: t('dialogue.done'), onTap: onDone, haptic: false),
         );
 
-  /// The set of the workout. With no exercise card every callback is null.
-  /// LOG SET has no haptic here: the set path plays the set's feel (D94).
-  BarSet.workout({VoidCallback? onDone, VoidCallback? onNext})
+  /// A logged set is open (D445): the same button reads DONE and closes it.
+  BarSet.editDone({required VoidCallback onDone})
       : this(
           oneRow: true,
-          small: [BarButton(key: 'dialogue-next', label: t('dialogue.next'), onTap: onNext)],
-          big: BarButton(key: 'dialogue-done', label: t('dialogue.done'), onTap: onDone, haptic: false),
+          big: BarButton(key: 'dialogue-done', label: t('dialogue.editDone'), onTap: onDone, haptic: false),
         );
 
   final List<BarButton> small;

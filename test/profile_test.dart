@@ -69,14 +69,14 @@ void main() {
     expect(find.text('WORKOUTS'), findsOneWidget);
     expect(_k('body-card'), findsOneWidget);
     // No workout tile, no tiles beside it.
-    for (final k in ['mini-workout', 'tile-session', 'tile-lifter', 'exercise-card']) {
+    for (final k in ['mini-workout', 'tile-session', 'tile-lifter', 'exercise-list']) {
       expect(_k(k), findsNothing, reason: k);
     }
     // BACK sits over the tabs, the tabs over the page.
     expect(t.getRect(_k('profile-back')).bottom, lessThanOrEqualTo(t.getRect(_k('editor-tab-0')).top));
     await _tap(t, 'profile-back');
     expect(_k('profile'), findsNothing);
-    expect(_k('exercise-card'), findsOneWidget);
+    expect(_k('exercise-list'), findsOneWidget);
   });
 
   testWidgets('the tabs are the only switch (no flick); the profile always opens on BODY', (t) async {
@@ -119,7 +119,7 @@ void main() {
     await t.binding.handlePopRoute();
     await _frames(t);
     expect(_k('profile'), findsNothing);
-    expect(_k('exercise-card'), findsOneWidget);
+    expect(_k('exercise-list'), findsOneWidget);
   });
 
   testWidgets('BACK from the head editor goes to BODY; from a tab to the home', (t) async {

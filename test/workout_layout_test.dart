@@ -25,6 +25,7 @@ import 'package:gym_app/views/workout_layout.dart';
 import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
+import 'flows/support.dart' show setReps;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -76,10 +77,16 @@ void _seedToday(LogStore store) {
 /// The workout view's box (the content area under the top bar).
 Rect _view(WidgetTester t) => t.getRect(find.byType(WorkoutView));
 
-/// Swipes the exercise carousel to the next card.
-Future<void> _swipe(WidgetTester t) async {
-  await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
+/// [key] in the section of exercise [id] (D441).
+Finder _in(String id, String key) =>
+    find.descendant(of: find.byKey(ValueKey('section-$id')), matching: find.byKey(ValueKey(key)));
+
+/// Opens exercise [id] in the list and scrolls its section to the top.
+Future<void> _showExercise(WidgetTester t, LogStore store, String id) async {
+  store.selectExercise(id);
   await _frames(t, 10);
+  await Scrollable.ensureVisible(t.element(find.byKey(ValueKey('section-$id'))));
+  await _frames(t, 4);
 }
 
 void main() {
@@ -158,6 +165,10 @@ void main() {
       final store = await _openApp(t, areaId: id);
       final art = areaArt[id]!;
       final first = store.variantFor(_cards(store).first).id;
+      // The scene counts the open exercise's sets (D461): keep its row open.
+      for (var i = 0; i < art.markPositions.length + 3; i++) {
+        store.addPlannedSet(first);
+      }
       for (var i = 0; i < art.markPositions.length + 3; i++) {
         logSet(store, first);
       }
@@ -170,7 +181,7 @@ void main() {
       expect(badge, findsOneWidget);
       final view = _view(t);
       final (_, scale) = workoutLayout(view.size, 146 / 2.75);
-      final scene = sceneShown(view.size, store, 146 / 2.75).shift(view.topLeft);
+      final scene = sceneShown(view.size, 146 / 2.75).shift(view.topLeft);
       final r = t.getRect(badge);
       // Fully in the screen and above the exercise part.
       expect(r.left, greaterThanOrEqualTo(view.left));
@@ -198,7 +209,7 @@ void main() {
     });
   }
 
-  testWidgets('workout layout: the exercise part is as tall as its content, the set ladder at its bottom; the scene stays put', (t) async {
+  testWidgets('workout layout: the list fills the exercise part down to the stage front; the scene stays put', (t) async {
     final store = await _openApp(t);
     final view = _view(t);
     final inset = 146 / 2.75;
@@ -208,21 +219,24 @@ void main() {
     expect(scene.shift(view.topLeft).contains(workoutArena(view.size, inset).shift(view.topLeft).center), isTrue);
     final object = t.getRect(find.byKey(const ValueKey('world-object')));
     final front = workoutFrame(view.size, inset).front.shift(view.topLeft);
-    for (var i = 0; i < 8 && i < _cards(store).length; i++) {
+    final ids = [for (final e in store.carousel) e.id];
+    for (var i = 0; i < 8 && i < ids.length; i++) {
+      await _showExercise(t, store, ids[i]);
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
-      final rows = t.getRect(find.byKey(const ValueKey('set-rows')));
-      final title = t.getRect(find.byKey(const ValueKey('exercise-title')));
-      final edit = t.getRect(find.byKey(const ValueKey('today-edit')));
+      final list = t.getRect(find.byKey(const ValueKey('exercise-list')));
+      final rows = t.getRect(_in(ids[i], 'set-rows'));
+      final title = t.getRect(_in(ids[i], 'exercise-title'));
+      final edit = t.getRect(_in(ids[i], 'today-edit'));
       // Between the scene and the stage front, which is at the bottom of the view (D238).
-      expect(part.top, moreOrLessEquals(sceneShown(view.size, store, inset).bottom + view.top));
+      expect(part.top, moreOrLessEquals(sceneShown(view.size, inset).bottom + view.top));
       expect(part.bottom, moreOrLessEquals(front.top));
       expect(front.bottom, moreOrLessEquals(view.bottom - inset));
-      // No dots (D277): the set ladder reaches down to the stage front.
+      // No dots (D277): the list reaches down to the stage front.
       expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
-      expect(front.top - rows.bottom, inInclusiveRange(0, 12));
-      // No tag row (D82), no dead band: the card starts right at the top.
+      expect(front.top - list.bottom, inInclusiveRange(0, 12));
+      // No tag row (D82), no dead band: the section starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
-      expect(title.top - part.top, lessThan(20));
+      expect(title.top - part.top, inInclusiveRange(0, 20));
       // The pencil is on the title row, at its right end (D191); no star (D190); no trash (D165).
       expect(edit.right, lessThanOrEqualTo(view.right));
       expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
@@ -232,7 +246,6 @@ void main() {
       expect(rows.right, lessThanOrEqualTo(view.right));
       // The scene does not move.
       expect(t.getRect(find.byKey(const ValueKey('world-object'))), object);
-      await _swipe(t);
     }
     expect(t.takeException(), isNull);
   });
@@ -312,7 +325,9 @@ void main() {
     final id = store.carousel.firstWhere((e) => (exerciseCatalog.byKey[e.card.key] ?? e.card).axesFor(e.exercise).length >= 3).id;
     store.selectExercise(id);
     await _frames(t, 10);
-    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await t.ensureVisible(_in(id, 'today-edit'));
+    await t.pump();
+    await t.tap(_in(id, 'today-edit'));
     await _frames(t, 10);
     final tops = [
       for (final e in find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value.toString().startsWith('mod-row-')).evaluate())
@@ -417,12 +432,11 @@ void main() {
         // card starts under the 63 dp top bar, the 48 dp sign strip, the 300 dp
         // scene and the 54 dp the one-row bar gave to the world (D276), and
         // ends at the 63 dp stage front with the bar at the bottom of the view
-        // (D163, D164, D238). The scene gets shorter when the cards of the
-        // day need the room (D437).
+        // (D163, D164, D238). The scene keeps one height (D440).
         final view = t.getRect(find.byType(WorkoutView));
         final inset = MediaQuery.paddingOf(t.element(find.byKey(const ValueKey('exercise-part')))).bottom;
-        expect(rect('exercise-part').top, moreOrLessEquals(sceneShown(view.size, store, inset).bottom + view.top, epsilon: 4));
-        expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-next').top));
+        expect(rect('exercise-part').top, moreOrLessEquals(sceneShown(view.size, inset).bottom + view.top, epsilon: 4));
+        expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-done').top));
         expect(t.takeException(), isNull);
       });
     }
@@ -438,16 +452,16 @@ void main() {
     expect(most, lessThanOrEqualTo(chipAreaRows));
   });
 
-  testWidgets('workout layout: the card stays put whatever its number of chip rows (D79)', (t) async {
+  testWidgets('workout layout: a section looks the same whatever its number of chip rows (D79)', (t) async {
     final store = await _openApp(t);
     final title = <int, Rect>{}, ladder = <int, Rect>{};
-    for (var i = 0; i < 40 && i < _cards(store).length; i++) {
-      final e = store.carousel.firstWhere((c) => c.id == store.pickedCard, orElse: () => store.carousel.first);
+    // The open section (the first one) is taller: the others are compared.
+    for (final e in store.carousel.skip(1)) {
       final full = exerciseCatalog.byKey[e.card.key] ?? e.card;
       final rows = full.axesFor(e.exercise).length;
-      title[rows] = t.getRect(find.byKey(const ValueKey('exercise-title')));
-      ladder[rows] = t.getRect(find.byKey(const ValueKey('set-rows')));
-      await _swipe(t);
+      final at = t.getTopLeft(find.byKey(ValueKey('section-${e.id}')));
+      title[rows] = t.getRect(_in(e.id, 'exercise-title')).shift(-at);
+      ladder[rows] = t.getRect(_in(e.id, 'set-rows')).shift(-at);
     }
     expect(title.length, greaterThanOrEqualTo(3), reason: 'cards with different numbers of chip rows');
     final few = title.keys.reduce(min), many = title.keys.reduce(max);
@@ -459,7 +473,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout layout: on a short screen the card has no overflow and no tags (D189)', (t) async {
+  testWidgets('workout layout: on a short screen the list has no overflow and no tags (D189)', (t) async {
     _phone(t);
     t.platformDispatcher.textScaleFactorTestValue = 1.6; // the body is higher than the room
     addTearDown(t.platformDispatcher.clearAllTestValues);
@@ -475,11 +489,11 @@ void main() {
     addCard(store, store.variantFor(g).id); // only Today shows (D82)
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    final area = find.byKey(const ValueKey('mod-area'));
-    expect(area, findsOneWidget);
+    final id = store.variantFor(g).id;
+    expect(_in(id, 'mod-area'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-info')), findsNothing);
-    expect(find.byKey(const ValueKey('today-edit')), findsOneWidget);
-    expect(store.pickedCard, store.variantFor(g).id);
+    expect(_in(id, 'today-edit'), findsOneWidget);
+    expect(store.pickedCard, id);
     expect(t.takeException(), isNull);
   });
 
@@ -498,27 +512,29 @@ void main() {
     store.selectExercise(most.first.variants.first.id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    for (var i = 0; i < 6; i++) {
+    for (final x in store.carousel) {
+      await _showExercise(t, store, x.id);
       expect(t.takeException(), isNull);
-      final box = t.getRect(find.byKey(const ValueKey('mod-area')));
-      for (final e in find.descendant(of: find.byKey(const ValueKey('mod-area')), matching: find.byType(PickChip)).evaluate()) {
+      final box = t.getRect(_in(x.id, 'mod-area'));
+      expect(box.right, lessThanOrEqualTo(320));
+      for (final e in find.descendant(of: _in(x.id, 'mod-area'), matching: find.byType(PickChip)).evaluate()) {
         expect(t.getRect(find.byWidget(e.widget)).right, lessThanOrEqualTo(box.right - 14 + 0.01));
       }
-      await _swipe(t);
     }
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('workout layout: a card taller than the room is cut off cleanly', (t) async {
+  testWidgets('workout layout: a list taller than the room is cut off cleanly', (t) async {
     _phone(t);
     t.view.physicalSize = const Size(1080, 1500); // a short screen
     final store = await _openAppKeepView(t);
-    for (var i = 0; i < 6 && i < _cards(store).length; i++) {
+    final ids = [for (final e in store.carousel) e.id];
+    for (var i = 0; i < 6 && i < ids.length; i++) {
+      await _showExercise(t, store, ids[i]);
       expect(t.takeException(), isNull);
       final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
       final (scene, _) = workoutLayout(_view(t).size, 146 / 2.75);
       expect(part.top, greaterThanOrEqualTo(scene.bottom + _view(t).top - 0.01));
-      await _swipe(t);
     }
     expect(t.takeException(), isNull);
   });
@@ -593,17 +609,22 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
     return box.top + workoutFrame(box.size, inset).front.top - t.getRect(part).bottom;
   }
 
-  // Before the first set the days are under the card (D375): it is lower, but
-  // the whole open row is on it.
+  // Before the first set the days end the list (D375): the whole open row is
+  // still in view.
   final ladder = t.getRect(find.byKey(const ValueKey('mod-area')));
   expect(ladder.height, greaterThanOrEqualTo(openRowHeight));
-  expect(t.getRect(find.byKey(const ValueKey('set-history'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
-  expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('exercise-card'))).bottom + 0.01));
+  expect(t.getRect(find.byKey(const ValueKey('log-strip'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
+  expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(ValueKey('section-$id'))).bottom + 0.01));
+  final list = t.getRect(find.byKey(const ValueKey('exercise-list')));
+  final open = t.getRect(find.byKey(const ValueKey('open-set')));
+  expect(open.top, greaterThanOrEqualTo(list.top - 0.01));
+  expect(open.bottom, lessThanOrEqualTo(list.bottom + 0.01));
   final before = band();
   expect(t.takeException(), isNull);
+  await setReps(t);
   await t.tap(find.byKey(const ValueKey('dialogue-done')));
   await _frames(t, 100);
-  expect(find.byKey(const ValueKey('day-row-new')), findsNothing);
+  expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
   expect(t.takeException(), isNull);
   expect(band(), before);
   return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, before);
@@ -615,16 +636,18 @@ void _pastDaysTests() {
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);
     expect([band0, band1, band5], [0, 0, 0]);
-    // With no past day there are no day rows, so the scene stays taller (D437).
-    expect(h0, lessThanOrEqualTo(h1));
+    // The scene keeps one height (D440), with day rows or without.
+    expect(h0, h1);
     expect(h5, h1, reason: 'one body height whatever the number of days');
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.byKey(const ValueKey('last-time-label')), findsNothing);
     expect(find.byKey(const ValueKey('card-info')), findsNothing); // D189
-    // The past days show in the coach bubble through HISTORY, the newest first.
-    await t.tap(find.byKey(const ValueKey('set-history')));
-    await _frames(t, 6);
-    expect(find.textContaining('102 kg × 4'), findsOneWidget);
+    // The past days show in the coach bubble on a Buddy tap (D452).
+    for (var i = 0; i < 10 && find.textContaining(RegExp(r'102\skg\s×\s4')).evaluate().isEmpty; i++) {
+      await t.tap(find.byKey(const ValueKey('workout-character')));
+      await _frames(t, 6);
+    }
+    expect(find.textContaining(RegExp(r'102\skg\s×\s4')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

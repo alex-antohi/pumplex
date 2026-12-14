@@ -75,6 +75,7 @@ void main() {
 
   testWidgets('FIRST SET! comes once in a workout, not again for a second exercise', (t) async {
     await freeCard(t, [squat, bench]);
+    await setReps(t);
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), startsWith('FIRST SET!'));
@@ -83,7 +84,8 @@ void main() {
     await frames(t, 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     await frames(t, 40);
-    await tapKey(t, 'dialogue-next');
+    await tapOn(t, inSection(bench, 'set-row-0'));
+    await setReps(t);
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
@@ -94,17 +96,17 @@ void main() {
     final p = await freeCard(t, [squat]);
     await logSet(t);
     await logSet(t);
-    await holdRemoveSet(t, 0);
+    await trashSet(t, 0);
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     expect(p.store.totalXp, 70);
   });
 
-  testWidgets('after UNDO of the only set the next set is a first set again (D380)', (t) async {
+  testWidgets('after the trash of the only set the next set is a first set again (D457)', (t) async {
     final p = await freeCard(t, [squat]);
     await logSet(t);
-    await tapKey(t, 'undo-plate');
+    await trashSet(t, 0);
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), startsWith('FIRST SET!'));
@@ -122,7 +124,7 @@ void main() {
     expect(p.store.totalXp, greaterThanOrEqualTo(120));
   });
 
-  testWidgets('CRITICAL! pays 3 times and UNDO takes it all back (D408)', (t) async {
+  testWidgets('CRITICAL! pays 3 times and the trash takes it all back (D408)', (t) async {
     var at = DateTime(2026, 11, 21, 10);
     while (!isCritical(isoNow(at), exerciseCatalog.groupKeyOf(squat), 2) ||
         isCritical(isoNow(at), exerciseCatalog.groupKeyOf(squat), 1)) {
@@ -135,7 +137,7 @@ void main() {
     expect(burst(t), startsWith('CRITICAL!'));
     expect(p.store.totalXp, 90);
     await frames(t);
-    await tapKey(t, 'undo-plate');
+    await trashSet(t, 1, id: squat);
     expect(p.store.totalXp, 60);
     expect(shownXp(t), barFor(60));
     await t.tap(k('dialogue-done'));
@@ -146,14 +148,17 @@ void main() {
 
   testWidgets('the 11th set shows only +1 SET and pays nothing (D407)', (t) async {
     final p = await freeCard(t, [squat]);
+    p.store.setNextSetLog(squat, reps: 8);
     for (var i = 0; i < 9; i++) {
       p.store.addSet(squat);
     }
     await frames(t);
+    await tapOn(t, inSection(squat, 'set-more'));
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(p.store.totalXp, 150);
     await frames(t, 40);
+    await tapOn(t, inSection(squat, 'set-more'));
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), '+1 SET');
@@ -172,17 +177,19 @@ void main() {
     expect(p.store.totalXp, 160);
   });
 
-  testWidgets('with 11 sets, UNDO takes no XP; a set removed below the cap lets the 11th count (D428)', (t) async {
+  testWidgets('with 11 sets, the trash on the last takes no XP; a set removed below the cap lets the 11th count (D428)', (t) async {
     final p = await freeCard(t, [squat]);
     for (var i = 0; i < 11; i++) {
       p.store.addSet(squat);
     }
     await frames(t);
     expect(p.store.totalXp, 150);
-    await tapKey(t, 'undo-plate');
+    await trashSet(t, 10, id: squat);
+    expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150);
+    await tapOn(t, inSection(squat, 'set-more'));
     await logSet(t);
-    await holdRemoveSet(t, 2);
+    await trashSet(t, 2, id: squat);
     expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150, reason: 'a fresh count of the 10 sets left');
   });
@@ -191,10 +198,11 @@ void main() {
     final at = DateTime(2026, 11, 21, 10);
     final p = await freeCard(t, [squat], at: at);
     for (var i = 0; i < 4; i++) {
+      if (i == 3) await tapOn(t, inSection(squat, 'set-more'));
       await logSet(t);
     }
     expect(p.store.totalXp, xpOf(at, List.filled(4, squat)));
-    await holdRemoveSet(t, 1);
+    await trashSet(t, 1, id: squat);
     expect(p.store.openSession!.totalSets, 3);
     expect(p.store.totalXp, xpOf(at, List.filled(3, squat)));
     expect(shownXp(t), barFor(p.store.totalXp));
@@ -207,6 +215,9 @@ void main() {
     Future<Phone> oneSetBelow(WidgetTester t) async {
       final ids = [squat, bench, row, curl, deadlift];
       final p = await freeCard(t, ids);
+      for (final id in ids) {
+        p.store.setNextSetLog(id, reps: 8); // LOG SET needs reps (D468)
+      }
       for (final id in ids) {
         p.store.setPickedCard(id);
         for (var i = 0; i < 10; i++) {
@@ -239,13 +250,15 @@ void main() {
       expect(k('level-burst'), findsNothing);
     });
 
-    testWidgets('UNDO of the level set takes the level back (level-down, D408)', (t) async {
+    testWidgets('the trash on the level set takes the level back (level-down, D408)', (t) async {
       final p = await oneSetBelow(t);
       final level = shownLevel(t);
       final xp = p.store.totalXp;
       await logSet(t);
       expect(shownLevel(t), level + 1);
-      await tapKey(t, 'undo-plate');
+      final id = p.store.openSession!.setOrder.last;
+      await frames(t, 120); // the LEVEL burst goes
+      await trashSet(t, p.store.setsToday(id) - 1, id: id);
       expect(shownLevel(t), level);
       expect(p.store.totalXp, xp);
       expect(shownXp(t), barFor(xp));
@@ -288,6 +301,9 @@ void main() {
   testWidgets('the LEVEL burst fits 360 x 780 dp in Romanian at text scale 1.6', (t) async {
     bigRomanian(t);
     final p = await freeCard(t, [squat, bench]);
+    for (final id in [squat, bench]) {
+      p.store.setNextSetLog(id, reps: 8);
+    }
     for (var i = 0; i < 10; i++) {
       final l = levelFor(p.store.totalXp);
       if (l.need - l.into <= 10) break;

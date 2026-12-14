@@ -18,6 +18,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show chalkWordsOfExercise;
 
+import 'flows/support.dart' show cardName, inOpen, inSection, tapOn, setReps;
 import 'open_chalk_helper.dart';
 
 const _profile = Profile(
@@ -40,8 +41,6 @@ Future<void> _tap(WidgetTester t, String key) async {
   await t.tap(_k(key));
   await _frames(t);
 }
-
-String _title(WidgetTester t) => t.widget<Text>(_k('exercise-title')).data!;
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -75,9 +74,12 @@ void main() {
   List<String> day(LogStore store) => store.plan!.dayById('d1')!.exercises!;
 
   /// LOG SET on the card shown: the workout starts on the first one.
-  Future<void> logSet(WidgetTester t) => _tap(t, 'dialogue-done');
+  Future<void> logSet(WidgetTester t) async {
+    await setReps(t);
+    await _tap(t, 'dialogue-done');
+  }
 
-  Future<void> openEdit(WidgetTester t) => _tap(t, 'today-edit');
+  Future<void> openEdit(WidgetTester t) => tapOn(t, inOpen('today-edit'));
 
   testWidgets('REMOVE in a workout changes the plan day; the sets stay on a NOT IN THE PLAN card', (t) async {
     final store = await newStore(t);
@@ -100,13 +102,14 @@ void main() {
 
     store.setPickedCard(id);
     await t.pump();
+    await setReps(t);
     await t.tap(_k('dialogue-done'));
     await _frames(t);
     expect(store.setsToday(id), 3);
     expect(day(store), before.sublist(1)); // LOG SET does not add it back
     expect(_k('card-off-plan'), findsOneWidget);
     expect(find.text('NOT IN THE PLAN'), findsOneWidget);
-    expect(_k('today-edit'), findsNothing);
+    expect(inSection(id, 'today-edit'), findsNothing);
   });
 
   testWidgets('REMOVE with no set takes the card away and writes the plan day, also before the first set', (t) async {
@@ -296,7 +299,7 @@ void main() {
     expect(t.takeException(), isNull);
     final tag = t.getRect(_k('card-off-plan'));
     expect(tag.right, lessThanOrEqualTo(360));
-    expect(t.getRect(_k('exercise-title-area')).width, greaterThan(150));
+    expect(t.getRect(inSection(id, 'exercise-title-area')).width, greaterThan(150));
     expect(find.text('NU E ÎN PLAN'), findsOneWidget);
   });
 
@@ -306,6 +309,6 @@ void main() {
     final ids = store.todayIds;
     store.removeFromToday(ids.first);
     await _frames(t);
-    expect(_title(t), displayName(exerciseCatalog.byId[ids[1]]!).toUpperCase());
+    expect(cardName(t), displayName(exerciseCatalog.byId[ids[1]]!).toUpperCase());
   });
 }

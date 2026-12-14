@@ -3,13 +3,14 @@
 // they fix that set. Doing nothing is fine: the values carry over from the
 // set before (muted until touched).
 //
-// - Weight: two dials (D237, weight_dials.dart); reps: a slider (D236). A
-//   tap on a number opens the arcade keypad (digits only, D101).
-// - A bodyweight move has only the slider ([hasWeight]).
+// - W1 weight and R1 reps (D463, number_inputs.dart): the number with LAST
+//   under it, step buttons with hold to repeat; a tap on a number opens the
+//   arcade keypad (digits only, D101). Weight is sky, reps orange (D469).
+// - A bodyweight move ([hasWeight] false) shows the weight greyed and off
+//   (D466): the row is as high as any other.
 // Log only: weight and reps never change XP.
 
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,8 +21,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart' show LifeFx;
-import 'reps_slider.dart';
-import 'weight_dials.dart';
+import 'number_inputs.dart';
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -43,27 +43,25 @@ bool hasWeight(LogStore store, String id) {
   return [...store.setLogs(id), ...?store.lastDaySets(id)?.log].any((l) => (l.kg ?? 0) > 0);
 }
 
-/// Last time's set [k] (0 = the first) of the move of [id]: set k of its
-/// last day, or that day's last set when it had fewer (D237); null: none.
+/// Last time's set [k] (0 = the first) of [id]: set k of its last day, or
+/// that day's last set when it had fewer (D237); null: none. Of this variation
+/// only, as the values the inputs start with.
 SetLog? lastSetOf(LogStore store, String id, int k) {
-  final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
+  final log = store.lastDaySets(id)?.log.where((l) => !l.isEmpty).toList() ?? const [];
   return log.isEmpty ? null : log[k.clamp(0, log.length - 1)];
 }
 
-/// The open set row of exercise [id]: [leading] (its number), the weight
-/// dials and the reps slider, and [footer] under them. It sets the coming set (the next DONE logs it,
-/// D236), or the done set [editing] (0 = the first) picked on the card's set
-/// rows (D235). Empty on cardio.
+/// The open set row of exercise [id]: [leading] (its number), the weight and
+/// reps inputs. It sets the coming set (the next
+/// DONE logs it, D236), or the done set [editing] (0 = the first) picked on
+/// the card's set rows (D235). Empty on cardio.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading, this.footer});
+  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading});
 
   final LogStore store;
   final String id;
   final int? editing;
   final Widget? leading;
-
-  /// The history line (D277), under the controls, inside the frame.
-  final Widget? footer;
 
   /// The done set the strip edits for [editing] when there are [sets] sets
   /// today; null: the coming set.
@@ -73,92 +71,160 @@ class LogStrip extends StatefulWidget {
   State<LogStrip> createState() => _LogStripState();
 }
 
-/// The height of the strip's row (dials and slider): 94 dp with the frame
-/// (ticket 09), without the history line under it.
-const stripRowHeight = 88.0;
+/// The height of the inputs: the weight row and the reps row. With the title
+/// over it, the open row stays on the screen. Over 88 dp: the set number and
+/// the trash (D446) have 44 dp each.
+const stripRowHeight = 2 * inputHeight + 3 * inputGap;
 
 class _LogStripState extends State<LogStrip> {
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
+    final id = widget.id;
     final p = Pal.of(context);
-    final logs = store.setLogs(widget.id);
-    if (!store.isWeighted(widget.id)) return const SizedBox.shrink();
+    if (!store.isWeighted(id)) return const SizedBox.shrink();
     // The coming set (D85, D236), else the done set picked on the rows.
-    final picked = LogStrip.editedSet(logs.length, widget.editing);
-    final coming = picked == null;
-    final at = picked ?? logs.length;
-    final l = coming ? store.nextSetLog(widget.id) : logs[at];
-    // Last time's reps for this set (the slider's ghost mark): set k of the
-    // last day, else its last set.
-    final lastLog = store.lastDaySets(widget.id)?.log.where((x) => x.reps != null).toList();
-    final ghost = lastLog == null || lastLog.isEmpty ? null : lastLog[min(at, lastLog.length - 1)].reps;
-    final lastKg = lastSetOf(store, widget.id, at)?.kg;
-    void save({double? kg, int? reps}) => coming
-        ? store.setNextSetLog(widget.id, kg: kg, reps: reps)
-        : store.setSetLog(widget.id, at, kg: kg, reps: reps);
-    void setKg(double v) => save(kg: (v.clamp(0, 999) * 2).round() / 2);
-    void setReps(int v) => save(reps: v.clamp(0, 999));
+    final picked = LogStrip.editedSet(store.setLogs(id).length, widget.editing);
+    final at = picked ?? store.setLogs(id).length;
+    // Read from the store on each press: a held button steps many times.
+    SetLog now() {
+      final logs = store.setLogs(id);
+      return picked == null || picked >= logs.length ? store.nextSetLog(id) : logs[picked];
+    }
 
-    final slider = SizedBox(
-      width: repsSliderWidth,
-      child: RepsSlider(
-        value: l.reps,
-        ghost: ghost,
-        typed: l.repsTyped,
-        onChanged: setReps,
-        onType: () => _type(context, '${l.reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
-          final v = int.tryParse(s);
-          if (v != null) setReps(v);
-        }),
-      ),
+    // A done set is saved when the finger lifts.
+    void save({double? kg, int? reps}) => picked == null
+        ? store.setNextSetLog(id, kg: kg, reps: reps)
+        : store.setSetLog(id, picked, kg: kg, reps: reps, persist: false);
+    final end = picked == null ? null : store.saveOpenSession;
+    void typed({double? kg, int? reps}) {
+      save(kg: kg, reps: reps);
+      end?.call();
+    }
+
+    final l = now();
+    final last = lastSetOf(store, id, at);
+    // A bodyweight move: the weight shows, greyed and off (D466).
+    final weight = hasWeight(store, id);
+
+    Widget kgButton(String key, double step) => SizedBox(
+          width: stepWidth,
+          child: StepButton(
+            key: ValueKey(key),
+            label: '${step > 0 ? '+' : '−'}${kgText(step.abs())}',
+            semantics: '${step > 0 ? '+' : '−'}${kgText(step.abs())} ${t('log.kg')}',
+            size: 16,
+            fill: p.sky,
+            onStep: !weight
+                ? null
+                : () {
+                    final next = stepKg(now().kg ?? 0, step);
+                    if (next != null) save(kg: next);
+                    return next != null;
+                  },
+            onEnd: end,
+          ),
+        );
+    Widget repsButton(String key, int step) => SizedBox(
+          width: 2 * stepWidth + inputGap,
+          child: StepButton(
+            key: ValueKey(key),
+            label: step > 0 ? '+' : '−',
+            semantics: t(step > 0 ? 'log.repsUp' : 'log.repsDown'),
+            size: 26,
+            fill: p.orange,
+            onStep: () {
+              // With no value yet, a press starts from last time, else 8. An
+              // older count over the top comes down into the range.
+              final reps = now().reps ?? last?.reps ?? LogStore.startReps;
+              final next = step < 0 && reps > topReps ? topReps : reps + step;
+              if (next < 1 || next > topReps) return false;
+              save(reps: next);
+              return true;
+            },
+            onEnd: end,
+          ),
+        );
+
+    const gap = SizedBox(width: inputGap);
+    // Each number between its buttons: less on the left, more on the right.
+    final inputs = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Opacity(
+          opacity: weight ? 1 : 0.35,
+          child: Row(
+            children: [
+              kgButton('kg-down-big', -10),
+              gap,
+              kgButton('kg-down', -stepSmallKg),
+              gap,
+              Expanded(
+                child: NumberValue(
+                  key: const ValueKey('log-kg-value'),
+                  numberKey: const ValueKey('log-kg-number'),
+                  lastKey: const ValueKey('log-kg-last'),
+                  value: weight ? kgText(l.kg) : '—',
+                  unit: t('log.kg'),
+                  last: t('log.last', {'kg': weight ? kgText(last?.kg) : '—'}),
+                  typed: l.kgTyped,
+                  fill: p.sky,
+                  onTap: !weight
+                      ? null
+                      : () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
+                          final v = parseKg(s);
+                          if (v != null) typed(kg: typedKg(v));
+                        }),
+                ),
+              ),
+              gap,
+              kgButton('kg-up', stepSmallKg),
+              gap,
+              kgButton('kg-up-big', 10),
+            ],
+          ),
+        ),
+        const SizedBox(height: inputGap),
+        Row(
+          children: [
+            repsButton('reps-down', -1),
+            gap,
+            Expanded(
+              child: NumberValue(
+                key: const ValueKey('log-reps-value'),
+                numberKey: const ValueKey('log-reps-number'),
+                lastKey: const ValueKey('log-reps-last'),
+                value: l.reps == null ? '—' : '${l.reps}',
+                unit: repsUnit(l.reps),
+                last: t('log.last', {'kg': last?.reps == null ? '—' : '${last!.reps}'}),
+                typed: l.repsTyped,
+                fill: p.orange,
+                onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
+                  final v = int.tryParse(s);
+                  if (v != null) typed(reps: v.clamp(1, topReps));
+                }),
+              ),
+            ),
+            gap,
+            repsButton('reps-up', 1),
+          ],
+        ),
+      ],
     );
-    final weight = hasWeight(store, widget.id);
     return Container(
       key: const ValueKey('log-strip'),
       decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.pink, width: 3)),
-      // Ticket 09 (D241): the 10 kg dial (84 dp box), the total, the 2.5 kg
-      // dial (84 dp box), 8 dp, the reps slider (52 dp). 88 dp high.
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The dials' boxes are 84 dp round their 76 dp faces.
-          Container(
-            height: stripRowHeight,
-            padding: const EdgeInsets.only(right: 3),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ?widget.leading,
-                if (weight)
-                  Expanded(
-                    child: WeightDials(
-                      kg: l.kg,
-                      typed: l.kgTyped,
-                      unit: t('log.kg'),
-                      last: t('log.last', {'kg': kgText(lastKg)}),
-                      lastKg: lastKg,
-                      // In memory per notch; a done set is saved when the drag ends.
-                      onSet: (v) => coming ? store.setNextSetLog(widget.id, kg: v) : store.setSetLog(widget.id, at, kg: v, persist: false),
-                      onEnd: coming ? null : store.saveOpenSession,
-                      onType: () => _type(context, kgText(l.kg), decimal: true, unit: t('log.kg'), (s) {
-                        final v = parseKg(s);
-                        if (v != null) setKg(v);
-                      }),
-                    ),
-                  )
-                else
-                  const Spacer(), // bodyweight: the slider alone, in the middle
-                const SizedBox(width: 8),
-                // The reps slider (D236, ticket 05).
-                slider,
-                if (!weight) const Spacer(),
-              ],
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?widget.leading,
+            Expanded(
+              child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
             ),
-          ),
-          ?widget.footer,
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -106,8 +106,8 @@ void main() {
     // Looking at it saves nothing.
     store.selectExercise(cableRope);
     expect(store.madeVariants, isEmpty);
-    // Add to Today: saved, and it is in the list.
-    addCard(store, store.useVariant(v).id);
+    // Used with a set: saved, and it is in the list.
+    logSet(store, store.useVariant(v).id);
     expect(store.madeVariants.map((m) => m.id), [madeId]);
     expect(store.madeVariants.single.from, cableRope);
     expect(store.madeVariants.single.mods, {'equip': 'Dumbbell', 'attach': 'Rope'});

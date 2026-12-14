@@ -9,7 +9,7 @@ The lifter's own created character, shown in the world, who talks through the **
 _Avoid_: Avatar, mascot, lifter sprite, lifter or body (for the character)
 
 **Home**:
-The one workout scene: the open day card, the **Buddy** and the **Dialogue bar**. Sets are logged here; there is no separate start.
+The one workout scene: the **Buddy** in a fixed scene, and under it the day's exercises as one list, with the **Dialogue bar**. Sets are logged here; there is no separate start.
 _Avoid_: Buddy hub, active workout, workout mode, lobby, dashboard
 
 **Session**:
@@ -33,15 +33,23 @@ The row of buttons at the bottom of the screen through which the lifter answers 
 _Avoid_: Toolbar, action bar, menu
 
 **Exercise card**:
-The panel for one **Exercise** on the **Home**: its name, set rows, weight dials and reps slider.
+One **Exercise** in the **Home** list: its name with the edit pencil, and its set rows.
 _Avoid_: Card panel, exercise panel
+
+**Open set**:
+The one set row in the **Home** list that shows its weight and reps dials. LOG SET logs it; a logged set opened again is edited, not logged.
+_Avoid_: Active card, current set, picked card
+
+**Day page**:
+One page of the **Home** list that a sideways swipe shows before the first set: a **Plan day**, LAST TIME when there is no plan, or + NEW WORKOUT, which makes a new **Plan day**.
+_Avoid_: Day row, day tab, ladder
 
 **Log a set**:
 To record one finished set on the **Exercise card**; its button is LOG SET. "Done" and FINISH mean only the end of the whole workout.
 _Avoid_: Done (for a set), complete a set
 
 **Plan**:
-All of the lifter's **Plan days**, shown as the day ladder on the **Home**.
+All of the lifter's **Plan days**, shown as **Day pages** on the **Home**.
 _Avoid_: Program, schedule, split
 
 **Plan day**:
@@ -49,7 +57,7 @@ One saved day of the lifter's plan, with its exercises; it stays for later weeks
 _Avoid_: Template, routine, quest (in speech)
 
 **One-off workout**:
-A workout made from exercises picked today (JUST TODAY) or repeated from LAST TIME, which is not a **Plan day** unless the lifter saves it as one.
+A workout repeated from the LAST TIME **Day page**, shown only when the lifter has no **Plan**. It is not a **Plan day** unless the lifter saves it as one.
 _Avoid_: Free workout, custom workout, empty workout
 
 **Forge**:

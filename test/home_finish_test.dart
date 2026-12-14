@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'flows/support.dart' show bubble, setReps;
 
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -33,13 +34,14 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 }
 
 Future<void> _tap(WidgetTester t, String key) async {
+  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
 }
 
 String _text(WidgetTester t, String key) => t.widget<Text>(_k(key)).data!;
-String _bubble(WidgetTester t) => _text(t, 'coach-line');
+String _bubble(WidgetTester t) => bubble(t);
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -147,7 +149,7 @@ void main() {
     }
   });
 
-  testWidgets('the result lines stay over NEXT, day rows and the profile, until a Buddy tap', (t) async {
+  testWidgets('the result lines stay over a row tap, day rows and the profile, until a Buddy tap', (t) async {
     final store = await newStore(t);
     await pump(t, store);
     await _tap(t, 'dialogue-done');
@@ -155,13 +157,18 @@ void main() {
     await _tap(t, 'finish-save');
     final lines = _bubble(t);
     expect(lines, contains('XP.'));
-    await _tap(t, 'dialogue-next');
+    // A tap on a row of the next exercise opens it (D443): the lines stay.
+    final second = find.descendant(of: _k('section-${store.todayIds[1]}'), matching: _k('set-row-0'));
+    await t.ensureVisible(second);
+    await t.tap(second);
+    await _frames(t);
+    expect(store.openSet?.id, store.todayIds[1]);
     expect(_bubble(t), lines);
-    await _tap(t, 'day-row-d3');
+    await _tap(t, 'day-dot-d3');
     expect(_bubble(t), lines);
     await _tap(t, 'workout-character');
     expect(_bubble(t), isNot(lines));
-    await _tap(t, 'day-row-d2');
+    await _tap(t, 'day-dot-d2');
     expect(_bubble(t), isNot(lines));
   });
 
@@ -237,6 +244,7 @@ void main() {
     store.openCard('d1');
     final id = logSets(store, 40);
     store.setPickedCard(id);
+    store.addPlannedSet(id); // its row stays the open one (D452: the tap is about it)
     await pump(t, store);
     final said = <String>[];
     for (var i = 0; i < 6; i++) {
@@ -264,6 +272,10 @@ void main() {
     expect(welcome, findsOneWidget);
     if (store.todayIds.isEmpty) store.addToToday(exerciseCatalog.byId.keys.first);
     await _frames(t, 2);
+    // Typed reps would outlast the 2.6 s burst (D403): the store gives them.
+    store.setNextSetLog(store.openSet!.id, reps: 8);
+    await _frames(t, 2);
+    expect(welcome, findsOneWidget);
     await _tap(t, 'dialogue-done');
     expect(store.started, isTrue);
     expect(welcome, findsNothing);

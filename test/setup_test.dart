@@ -1,6 +1,6 @@
 // Setup in 2 steps (D400-D405, D409): CHARACTER, then CLASS with the MODE
 // slider and LET'S GO!!!. LET'S GO!!! builds the first plan and the home
-// opens on plan day 1, so a new lifter logs the first set in 3 taps.
+// opens on plan day 1, so a new lifter logs the first set with 3 taps (D405, D471).
 
 import 'dart:convert';
 import 'dart:io';
@@ -90,7 +90,7 @@ void main() {
   });
   tearDown(() => Sfx.on.value = true);
 
-  testWidgets('a new lifter logs the first set in 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D400, D402, D405)', (t) async {
+  testWidgets('a new lifter logs the first set after 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
     final (store, _) = await _open(t);
     await _tapText(t, 'NEXT: CLASS');
     await _tapText(t, "LET'S GO!!!");

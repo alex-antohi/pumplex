@@ -132,7 +132,8 @@ void main() {
     for (final theme in [Brightness.dark, Brightness.light]) {
       await t.pumpWidget(MaterialApp(
         theme: pumplexTheme(theme),
-        home: Scaffold(body: SizedBox(height: 120, child: SetLadder(rows: setRowsOf(store, id)))),
+        // The ladder does not scroll by itself: the list round it does (D441).
+        home: Scaffold(body: SizedBox(height: 120, child: SingleChildScrollView(child: SetLadder(rows: setRowsOf(store, id))))),
       ));
       await t.pump(const Duration(seconds: 1)); // the theme change animates
       final p = theme == Brightness.dark ? Pal.dark : Pal.light;

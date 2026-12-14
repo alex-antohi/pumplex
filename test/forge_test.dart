@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection, openExercise;
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/forge.dart';
@@ -271,7 +272,9 @@ void main() {
       expect(find.byKey(const ValueKey('forge-card')), findsNothing);
       expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing); // CHALK does not stay (D385)
       // The Today card: the Romanian name; no info chips (D189).
-      expect(t.widget<Text>(find.byKey(const ValueKey('exercise-title'))).data, 'HELCOMETRU CU KETTLEBELL');
+      final id = store.forged.single.id;
+      expect(openExercise(t), id, reason: 'the pick joins the list with its row open (D460)');
+      expect(t.widget<Text>(inSection(id, 'exercise-title')).data, 'HELCOMETRU CU KETTLEBELL');
       expect(find.byKey(const ValueKey('card-info')), findsNothing);
       expect(find.byKey(const ValueKey('card-info-tool')), findsNothing);
       expect(find.byKey(const ValueKey('card-info-body')), findsNothing);

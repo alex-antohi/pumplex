@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../dates.dart';
 import '../game/buddy.dart';
 import '../game/exercises.dart';
 import '../game/model.dart' show Session, SetLog;
@@ -30,13 +31,34 @@ const coachSideMin = 170.0;
 /// Where the bubble goes in the world [world], its top at [top]: right of
 /// the [lifter] (the sprite leaves a margin in its rect, so it may overlap
 /// it by 14 dp), else across the world.
-/// With [wide] (many lines) it spans the world.
-Rect coachBubbleRect({required Rect world, required double top, required Rect lifter, bool wide = false}) {
+/// With [wide] (many lines) it spans the world. [need]: the width its lines
+/// take at the normal size; it grows to the left for them, up to the world.
+Rect coachBubbleRect({required Rect world, required double top, required Rect lifter, bool wide = false, double need = 0}) {
   const h = coachBubbleHeight + coachTailHeight;
   final left = lifter.right - 14, right = world.right - 8;
-  if (!wide && right - left >= coachSideMin) return Rect.fromLTRB(left, top, right, top + h);
-  final w = min(340.0, world.width - 20);
+  if (!wide && right - left >= coachSideMin) {
+    return Rect.fromLTRB(max(world.left + 8, min(left, right - need)), top, right, top + h);
+  }
+  final w = min(max(340.0, need), world.width - 16);
   return Rect.fromLTWH(world.center.dx - w / 2, top, w, h);
+}
+
+/// Big fonts get up to 1.3x.
+TextScaler _bubbleScaler(BuildContext context) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+
+TextStyle _bubbleStyle() => mono(12.5, kNight).copyWith(height: 1.25);
+
+/// The bubble's width for the longest line of [text] at the normal size: the
+/// words, the padding and the border.
+double coachTextWidth(BuildContext context, String text) {
+  final style = DefaultTextStyle.of(context).style.merge(_bubbleStyle());
+  var widest = 0.0;
+  for (final line in text.split('\n')) {
+    final painter = TextPainter(text: TextSpan(text: line, style: style), textDirection: TextDirection.ltr, textScaler: _bubbleScaler(context))..layout();
+    widest = max(widest, painter.width);
+    painter.dispose();
+  }
+  return widest.ceilToDouble() + 26;
 }
 
 /// The tail of [bubble]: its x on the bubble and how far its tip leans
@@ -45,13 +67,19 @@ Rect coachBubbleRect({required Rect world, required double top, required Rect li
     bubble.left > lifter.center.dx ? (x: 24.0, lean: -16.0) : (x: lifter.center.dx - bubble.left, lean: 0.0);
 
 /// The coach line for [event] on the card of exercise [e].
-BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tipStep = 0, int historyStep = 0, int? undone}) {
+BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tapStep = 0, int? undone}) {
   final id = e.id;
   final sets = store.setsToday(id);
   final last = store.lastDaySets(id);
   final logs = store.setLogs(id);
   final today = store.todayIds;
-  final hist = event == BuddyEvent.history ? store.lastDaySets(id, sameMove: true) : null;
+  // A Buddy tap reads the past workouts (D452): of this variation, else of
+  // the exercise's other variations, as last time does.
+  final tap = event == BuddyEvent.tap;
+  final all = tap ? store.lastDaysSets(id, days: 1 << 30, sameMove: true) : null;
+  final own = all?.where((d) => d.other == null).toList();
+  final days = own == null || own.isEmpty ? all ?? const [] : own;
+  final hist = days.firstOrNull;
   return buddyLine(
     event,
     name: displayName(e.exercise),
@@ -64,14 +92,12 @@ BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool fi
     target: buddyTarget(last?.sets),
     firstWorkout: firstWorkout,
     pattern: e.exercise.pattern ?? e.card.pattern,
-    tipStep: tipStep,
-    // HISTORY (D239): the data the card's LAST TIME / BEST box had (D159):
-    // last time with this move; the best of this variation, else of the
-    // variation last time was.
+    tapStep: tapStep,
+    // The best of this variation, else of the variation last time was.
     historyLast: hist?.log,
     historyLastSets: hist?.sets ?? 0,
-    best: event != BuddyEvent.history ? null : store.bestSet(id) ?? (hist?.other == null ? null : store.bestSet(hist!.other!)),
-    historyStep: historyStep,
+    best: !tap ? null : store.bestSet(id) ?? (hist?.other == null ? null : store.bestSet(hist!.other!)),
+    past: [for (final d in days.take(3)) (date: dayMonth(parseDateKey(d.date)), log: d.log, sets: d.sets)],
     undone: undone,
   );
 }
@@ -124,9 +150,11 @@ List<BuddyLine> resultLinesFor(LogStore store, Session s) {
 /// decimal mark, reps as "8 reps", the FINISH sign's word.
 String coachText(BuddyLine line) => t(line.key, {
       'finish': t('questDone.button'),
+      if (line.args['kg'] case final double kg) 'kilos': tn('buddy.kilos', kg == 1 ? 1 : 2),
       for (final MapEntry(:key, :value) in line.args.entries)
         key: switch (value) {
           final BuddyLine l => coachText(l),
+          final List<BuddyLine> lines => lines.map(coachText).join('\n'),
           final double kg => kgText(kg),
           final List<SetLog> sets => _setsText(sets),
           final int n when key == 'count' => tn('sets', n).toLowerCase(),
@@ -166,19 +194,33 @@ String _setsText(List<SetLog> sets) {
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false});
 
   final String text;
   final double width;
   final ({double x, double lean}) tail;
   final int run;
 
+  /// The text is a list (HISTORY, D452): one line each, at the normal size;
+  /// only a line wider than the bubble shrinks.
+  final bool oneEach;
+
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.of(context).disableAnimations;
     final ink = kNight, chalk = Pal.chalkWhite;
-    // Big fonts get up to 1.3x; the bubble grows with the line, it does not cut.
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    // The bubble grows with the line, it does not cut.
+    final scaler = _bubbleScaler(context);
+    final style = _bubbleStyle();
+    Widget line(String s, {Key? key}) => Text(s, key: key, softWrap: !oneEach, textScaler: scaler, style: style);
+    final words = !oneEach
+        ? line(text, key: const ValueKey('coach-line'))
+        : Column(
+            key: const ValueKey('coach-line'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [for (final s in text.split('\n')) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: line(s))],
+          );
     final box = Container(
       key: const ValueKey('coach-bubble'),
       width: width,
@@ -190,12 +232,7 @@ class CoachBubble extends StatelessWidget {
         border: Border.all(color: ink, width: 3),
         boxShadow: [BoxShadow(color: ink, offset: const Offset(4, 4))],
       ),
-      child: Text(
-        text,
-        key: const ValueKey('coach-line'),
-        textScaler: scaler,
-        style: mono(12.5, ink).copyWith(height: 1.25),
-      ),
+      child: words,
     );
     final bubble = Column(
       mainAxisSize: MainAxisSize.min,

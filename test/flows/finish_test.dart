@@ -95,8 +95,7 @@ void main() {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
-    await tapKey(t, 'dialogue-next'); // the bench card, no sets
-    await tapKey(t, 'today-edit');
+    await tapOn(t, inSection(bench, 'today-edit')); // bench, no sets
     await tapKey(t, 'edit-remove');
     await tapKey(t, 'today-remove-confirm');
     await finishAndDiscard(t);
@@ -132,14 +131,14 @@ void main() {
     final p = await phone(t, plan: threeDays());
     pastWorkout(p, {squat: 2}, day: 'd1', kg: 100);
     await p.open();
-    await tapKey(t, 'day-row-d1');
+    await tapKey(t, 'day-dot-d1');
     p.store.setNextSetLog(squat, kg: 102.5, reps: 8);
     await logSet(t);
     await finishAndSave(t);
     expect(bubble(t), contains('102.5 kg'));
     expect(bubble(t), contains('New best'));
 
-    await tapKey(t, 'day-row-d1');
+    await tapKey(t, 'day-dot-d1');
     p.store.setNextSetLog(squat, kg: 80, reps: 8);
     await logSet(t);
     await finishAndSave(t);
@@ -147,7 +146,7 @@ void main() {
   });
 
   group('the result lines stay until the next Buddy tap or set (D430)', () {
-    testWidgets('they stay over NEXT and a day change, and go on a Buddy tap', (t) async {
+    testWidgets('they stay over a tap on a row and a day change, and go on a Buddy tap', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
@@ -155,9 +154,9 @@ void main() {
       final lines = bubble(t);
       await frames(t, 200); // no time limit
       expect(bubble(t), lines);
-      await tapKey(t, 'dialogue-next');
+      await tapOn(t, inSection(row, 'set-row-1'));
       expect(bubble(t), lines);
-      await tapKey(t, 'day-row-d3');
+      await tapKey(t, 'day-dot-d3');
       expect(bubble(t), lines);
       await tapKey(t, 'workout-character');
       expect(bubble(t), isNot(lines));
@@ -265,7 +264,7 @@ void main() {
   testWidgets('no KEEP CHANGES or SAVE AS A PLAN DAY question after SAVE (D387)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await tapKey(t, 'today-edit');
+    await tapOn(t, inSection(squat, 'today-edit'));
     await tapKey(t, 'edit-later');
     await tapKey(t, 'edit-done');
     await logSet(t);
@@ -280,7 +279,7 @@ void main() {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
-    await tapKey(t, 'dialogue-next');
+    await tapOn(t, inSection(bench, 'set-row-0'));
     await logSet(t);
     p.now = p.now.add(const Duration(minutes: 30));
     await p.open();
@@ -313,7 +312,7 @@ void main() {
     final p = await phone(t, plan: Plan(threeDays().days));
     pastWorkout(p, {squat: 1}, day: 'd1');
     await p.open();
-    await tapKey(t, 'day-row-d1');
+    await tapKey(t, 'day-dot-d1');
     p.store.setNextSetLog(squat, kg: 140, reps: 8);
     await logSet(t);
     await tapKey(t, 'complete-quest');
