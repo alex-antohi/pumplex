@@ -66,12 +66,16 @@ List<double> lineScales(WidgetTester t) {
   final lines = find.descendant(of: k('coach-line'), matching: find.byType(Text));
   final count = bubble(t).split('\n').length;
   expect(lines, findsNWidgets(count));
+  final room = t.getRect(k('coach-bubble')).width - 26; // border and padding
   return [
     for (var i = 0; i < count; i++)
       () {
         final box = t.renderObject<RenderBox>(lines.at(i));
         expect(box.size.height, lessThan(30), reason: 'line $i wraps: "${bubble(t)}"');
-        return t.getRect(lines.at(i)).width / box.size.width;
+        final shown = t.getRect(lines.at(i)).width;
+        final scale = shown / box.size.width;
+        if (scale < 0.99) expect(shown, closeTo(room, 1), reason: 'line $i: only a too wide line shrinks');
+        return scale;
       }(),
   ];
 }
@@ -87,6 +91,7 @@ void expectBubbleClear(WidgetTester t) {
   expect(box.top, greaterThanOrEqualTo(36));
   expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
   expect(words.bottom <= head.top + 0.5 || words.left >= head.right, isTrue, reason: 'words $words, head $head');
+  expect(box.left, greaterThanOrEqualTo(stage.right - 14.5), reason: 'beside the buddy: $box, $stage');
 }
 
 void main() {
@@ -101,9 +106,9 @@ void main() {
       ], big: big);
       await toHistory(t);
       expect(bubble(t).split('\n'), hasLength(1));
-      final scale = lineScales(t).single;
-      // At 1.6 this long line is wider than the screen: only it shrinks.
-      big ? expect(scale, greaterThan(0.7)) : expect(scale, closeTo(1, 0.01));
+      // This long line is wider than the room beside the buddy: it shrinks
+      // to that room (lineScales checks it), and does not wrap.
+      expect(lineScales(t).single, lessThan(1));
       expectBubbleClear(t);
       expect(t.takeException(), isNull);
     });
@@ -115,8 +120,9 @@ void main() {
       ], big: big);
       await toHistory(t);
       final scales = lineScales(t);
-      expect(scales.first, closeTo(1, 0.01), reason: 'the short line (newest) keeps its size');
-      expect(scales.last, lessThan(1), reason: 'the line wider than the screen shrinks alone');
+      // At 1.6 the short line is too wide beside the buddy, too.
+      if (!big) expect(scales.first, closeTo(1, 0.01), reason: 'the short line (newest) keeps its size');
+      expect(scales.last, lessThan(scales.first), reason: 'a wider line shrinks alone');
       expectBubbleClear(t);
       expect(t.takeException(), isNull);
     });

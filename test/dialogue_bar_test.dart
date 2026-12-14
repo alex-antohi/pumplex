@@ -358,13 +358,15 @@ void main() {
     expect(t.getRect(_k('a')).center.dy, t.getRect(_k('b')).center.dy);
   });
 
-  test('the layout gives a shorter bar\'s height to the world; the exercise part keeps its room (D276)', () {
+  test('the scene window stays; a shorter bar\'s height goes to the exercise part (D276, D473)', () {
     for (final view in const [Size(360, 539), Size(360, 660), Size(360, 679), Size(412, 814)]) {
       final two = workoutFrame(view, 0, dialogueBarHeight), one = workoutFrame(view, 0, 63);
       expect(one.front, Rect.fromLTWH(0, view.height - 63, view.width, 63), reason: '$view');
-      expect(one.scene.bottom - two.scene.bottom, dialogueBarHeight - 63, reason: '$view');
-      expect(one.front.top - one.scene.bottom, two.front.top - two.scene.bottom, reason: '$view');
       expect(one.scale, two.scale, reason: '$view');
+      final saved = (one.front.top - one.scene.bottom) - (two.front.top - two.scene.bottom);
+      expect(saved + one.scene.bottom - two.scene.bottom, dialogueBarHeight - 63, reason: '$view');
+      // On a view with room for the window, the scene does not move at all.
+      if (view.height - 220 - dialogueBarHeight >= sceneWindowHeight) expect(one.scene, two.scene, reason: '$view');
     }
   });
 }

@@ -9,22 +9,25 @@ import 'package:flutter/widgets.dart';
 
 import '../game/area_art.dart';
 import 'area_scene.dart';
-import 'dialogue_bar.dart' show dialogueBarHeight, dialogueOneRowHeight;
+import 'dialogue_bar.dart' show dialogueOneRowHeight;
 
-/// The sign strip above the scene (D163): EXIT, the hint and FINISH.
+/// The sign strip (D163) at the top of the view: EXIT, the hint and FINISH,
+/// over the scene.
 const signStripHeight = 48.0;
 
-/// The thin band of sky above the scene when the sign strip does not fit:
-/// the signs then sit over the top of the scene.
-const thinSkyHeight = 8.0;
+/// The part of the scene that shows at pixel scale 2 (D473): from the top of
+/// the view down to the floor. The scene keeps its scale; its top is cut.
+/// The header, this and the day title row end near the middle of the screen.
+/// 250 dp ("about 230"): the highest mark of an area (the Frostbite summit
+/// flag, art row 25.5) stays whole. A bigger scale shows the same art rows,
+/// so the character stays whole.
+const sceneWindowHeight = 250.0;
 
 /// The stage front (D164) at the bottom of the view, over the bottom inset
 /// (D238): the dialogue bar sits on it, LOG SET at the right (D276). The bar
 /// reports its height (`BarSet.height`) as `front` to the functions below;
 /// this is the one-row height of the workout, their default (the shell's
-/// lifter and arena use it too). A shorter bar than the two rows gives the
-/// difference to the world: the scene goes down, the exercise part keeps its
-/// room.
+/// lifter and arena use it too).
 const stageFrontHeight = dialogueOneRowHeight;
 
 /// The least room the exercise part between the scene and the stage front keeps: the
@@ -45,54 +48,38 @@ int workoutScale(Size area, [double bottomInset = 0]) {
   return max(1, min(area.width / sceneSize.width, world / sceneSize.height).floor());
 }
 
-/// The least view height (bottom inset taken off) that has room for the
-/// sign strip, the scene at [scale], the stage front and the exercise part.
-double workoutStripMinHeight(int scale, [double front = stageFrontHeight]) => signStripHeight + sceneSize.height * scale + front + _exerciseMin;
-
-/// True when the sign strip fits in a workout view of [area]. False: the
-/// sky above the scene is only [thinSkyHeight] and the signs sit over the
-/// top of the scene. The stage front is always there.
-bool workoutHasStrip(Size area, [double bottomInset = 0, double front = stageFrontHeight]) =>
-    area.height - bottomInset >= workoutStripMinHeight(workoutScale(area, bottomInset), front);
-
 /// Where the parts of the workout go in a view of [area], top to bottom:
-/// [strip] is the 48 dp band of the signs (over the top of the scene when
-/// [signsOnScene]; more sky may show between them, D276), [scene] the scene
-/// at whole-number [scale], and [front]
+/// [strip] is the 48 dp band of the signs (over the scene when
+/// [signsOnScene]), [scene] the scene at whole-number [scale], its top cut off
+/// above the view so that [sceneWindowHeight] of it shows (D473), and [front]
 /// the stage front at the bottom, right above the bottom inset (D238). The
-/// exercise part takes the room between them, at least
-/// 220 dp: on a view too short even for the thin sky, the scene goes up
-/// and its top is cut off (as the world did before the strip, D75). It
-/// depends on the size only, so the scene (and the lifter the shell draws
-/// in it) never moves.
+/// exercise part takes the room between them, at least 220 dp: on a view too
+/// short for that, less of the scene shows (D75). It depends on the size only,
+/// so the scene (and the lifter the shell draws in it) never moves.
 ({Rect strip, Rect scene, int scale, Rect front, bool signsOnScene}) workoutFrame(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
   final scale = workoutScale(area, bottomInset);
-  final strip = workoutHasStrip(area, bottomInset, front);
   final w = sceneSize.width * scale, h = sceneSize.height * scale;
-  // The scene's place with a two-row bar, then down by what a shorter bar
-  // frees.
-  final tall = workoutHasStrip(area, bottomInset, dialogueBarHeight);
-  final bottom = min((tall ? signStripHeight : thinSkyHeight) + h, area.height - bottomInset - _exerciseMin - dialogueBarHeight) + dialogueBarHeight - front;
+  final window = sceneWindowHeight * max(1, scale / 2);
+  final bottom = min(window, area.height - bottomInset - _exerciseMin - front);
   final scene = Rect.fromLTWH(area.width / 2 - w / 2, bottom - h, w, h);
   return (
     strip: Rect.fromLTWH(0, 0, area.width, signStripHeight),
     scene: scene,
     scale: scale,
     front: Rect.fromLTWH(0, area.height - bottomInset - front, area.width, front),
-    signsOnScene: !strip,
+    signsOnScene: scene.top < signStripHeight,
   );
 }
 
-/// The world in a workout view of [area] (D75, D163): the whole width, from
-/// the top down to the bottom of the scene; the sign strip (or the thin sky)
-/// and the scene. The exercise part is under it, then the stage front at
+/// The world in a workout view of [area] (D75, D473): the whole width, from
+/// the top down to the bottom of the scene. The exercise part is under it, then the stage front at
 /// the bottom (D238). The workout is no
 /// card (only when minimised).
 Rect workoutWorld(Size area, [double bottomInset = 0, double front = stageFrontHeight]) =>
     Rect.fromLTRB(0, 0, area.width, workoutFrame(area, bottomInset, front).scene.bottom);
 
 /// The scene's rect and whole-number scale in a workout view of [area]
-/// ([workoutFrame]): the whole scene shows, so no mark is ever cut off (D75).
+/// ([workoutFrame]). Its top may be above the view: only sky is there (D473).
 (Rect, int) workoutLayout(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
   final f = workoutFrame(area, bottomInset, front);
   return (f.scene, f.scale);
