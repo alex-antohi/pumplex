@@ -1,6 +1,6 @@
 // Setup in 2 steps (D400-D405, D409): CHARACTER, then CLASS with the MODE
 // slider and LET'S GO!!!. LET'S GO!!! builds the first plan and the home
-// opens on plan day 1, so a new lifter logs the first set with 3 taps and the reps (D468).
+// opens on plan day 1, so a new lifter logs the first set with 3 taps (D405, D471).
 
 import 'dart:convert';
 import 'dart:io';
@@ -17,7 +17,6 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
 import 'package:gym_app/store.dart';
-import 'flows/support.dart' show setReps;
 
 final _langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
 
@@ -91,17 +90,13 @@ void main() {
   });
   tearDown(() => Sfx.on.value = true);
 
-  testWidgets('a new lifter logs the first set after NEXT: CLASS, LET\'S GO!!!, the reps, LOG SET (D400, D402, D405, D468)', (t) async {
+  testWidgets('a new lifter logs the first set after 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
     final (store, _) = await _open(t);
     await _tapText(t, 'NEXT: CLASS');
     await _tapText(t, "LET'S GO!!!");
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
     await _frames(t, 60);
     expect(store.started, isFalse); // nothing is saved before the first set
-    await t.tap(_key('dialogue-done'), warnIfMissed: false);
-    await _frames(t);
-    expect(store.started, isFalse, reason: 'no reps yet: LOG SET is off (D468)');
-    await setReps(t);
     await t.tap(_key('dialogue-done'));
     await _frames(t);
     expect(store.started, isTrue);

@@ -28,6 +28,7 @@
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -374,24 +375,37 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
     final before = _store.todayIds;
     await showChalkSheet(context, _store);
     _store.clearSwap();
-    // No plan: a pick before the first set makes DAY 1 of a plan, on the
-    // empty card (D455) and on LAST TIME (D470). So the swipe keeps it.
-    if (_store.plan == null && !_store.started && _store.todayIds.any((id) => !before.contains(id))) {
-      final picked = _store.pickedCard;
-      if (_store.saveTodayAsDay(null) != null && picked != null) _store.setPickedCard(picked);
-    }
+    _keepCards(before);
+  }
+
+  /// With no plan, a change of the cards [before] the first set makes DAY 1
+  /// of a plan: a pick on the empty card (D455), and a pick, SWAP, MOVE or
+  /// REMOVE on LAST TIME (D470). So the swipe keeps it.
+  void _keepCards(List<String> before) {
+    final store = _store;
+    if (store.plan != null || store.started || listEquals(store.todayIds, before)) return;
+    if (store.cardKey != LogStore.lastKey && !store.todayIds.any((id) => !before.contains(id))) return;
+    final picked = store.pickedCard;
+    // With its last exercise removed, DAY 1 is an empty day.
+    final made = store.todayIds.isEmpty ? store.addPlanDay() : store.saveTodayAsDay(null) != null;
+    if (made && picked != null && store.inToday(picked)) store.setPickedCard(picked);
   }
 
   /// The EDIT pencil next to the name (D191): the sheet with the variations, the order and SWAP.
   Future<void> _editCard(TodayEntry e) async {
     HapticFeedback.selectionClick();
+    final before = _store.todayIds;
     final act = await showExerciseEdit(context, _store, e, onPick: (id) => _pick(e, id));
-    if (!mounted || act == null) return;
+    if (!mounted) return;
+    // MOVE and a variation chip are done in the sheet.
+    _keepCards(before);
+    if (act == null) return;
     switch (act) {
       case ExerciseEditAct.earlier || ExerciseEditAct.later:
         break; // done in the sheet
       case ExerciseEditAct.remove:
         await _remove(e);
+        if (mounted) _keepCards(before);
       case ExerciseEditAct.swap:
         // A plan day's card keeps the sets (D387); a one-off asks first.
         final sets = _store.setsToday(e.id);

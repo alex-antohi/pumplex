@@ -161,7 +161,7 @@ class SetLadder extends StatelessWidget {
   String _label(int i) {
     final r = rows[i];
     final reps = r.log.reps == null ? '—' : '${r.log.reps}';
-    return t(r.done ? 'card.rowDone' : 'card.rowPlanned', {'n': i + 1, 'kg': rowKgText(r.log), 'reps': reps});
+    return t(r.done ? 'card.rowDone' : 'card.rowPlanned', {'n': i + 1, 'kg': rowKgText(r.log), 'reps': reps, 'unit': repsUnit(r.log.reps).toLowerCase()});
   }
 
   VoidCallback? _tap(int i) {
@@ -251,7 +251,7 @@ class SetLadder extends StatelessWidget {
                     Text(' ${t('log.kg')} × ', style: val),
                   ],
                   Text(reps, key: ValueKey('set-row-reps-$i'), maxLines: 1, softWrap: false, style: val),
-                  if (!weighted) Text(' ${t('log.reps')}', style: val),
+                  if (!weighted) Text(' ${repsUnit(r.log.reps)}', style: val),
                 ],
               ),
             ),

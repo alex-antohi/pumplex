@@ -89,7 +89,7 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan: today opens with the list and LOG SET; nothing is saved before the set; the reps, then 1 tap logs it (D468)', (t) async {
+  testWidgets('with a plan: today opens with the list and LOG SET; nothing is saved before the set; 1 tap logs it (D471)', (t) async {
     final store = await open(t, past: true);
     expect(_text(t, 'day-title'), 'DAY 2');
     expect(_k('day-today'), findsOneWidget);
@@ -109,11 +109,7 @@ void main() {
     await pump(t, again);
     expect(again.started, isFalse);
 
-    // Day 2 has no history: LOG SET is off until the reps are set.
-    await t.tap(_k('dialogue-done'), warnIfMissed: false);
-    await _frames(t);
-    expect(again.started, isFalse);
-    await setReps(t);
+    // Day 2 has no history: the reps are 8 (D471).
     await _tap(t, 'dialogue-done');
     expect(again.started, isTrue);
     expect(again.openSession!.totalSets, 1);

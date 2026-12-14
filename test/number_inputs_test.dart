@@ -110,13 +110,15 @@ void main() {
         .load();
   });
 
-  test('a weight step goes to the 2.5 kg grid first; below 0 and over the top are refused', () {
+  test('a weight step goes from the exact value (D472); below 0 and over the top are refused', () {
     expect(stepKg(40, 2.5), 42.5);
     expect(stepKg(40, -10), 30);
-    expect(stepKg(61.5, 2.5), 62.5);
-    expect(stepKg(61.5, -2.5), 60);
-    expect(stepKg(61.5, 10), 70);
+    expect(stepKg(22, 10), 32);
+    expect(stepKg(22, -2.5), 19.5);
+    expect(stepKg(61.5, 2.5), 64);
+    expect(stepKg(2.5, -2.5), 0);
     expect(stepKg(7.5, -10), isNull);
+    expect(stepKg(1, -2.5), isNull);
     expect(stepKg(0, -2.5), isNull);
     expect(stepKg(995, 10), isNull);
     expect(typedKg(22), 22);
@@ -373,7 +375,7 @@ void main() {
     }
     await g.up();
     await _settle(t);
-    expect(store.nextSetLog(id), const SetLog(kg: 0));
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
     expect(clicks, isEmpty);
     expect(t.getSemantics(_k('kg-up')).flagsCollection.isEnabled, isFalse);
     // The same height as a weighted row: the list does not jump.

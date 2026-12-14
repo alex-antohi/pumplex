@@ -941,7 +941,7 @@ class LogStore extends ChangeNotifier {
   }
 
   /// MOVE EARLIER / MOVE LATER: exercise [id] moves [delta] places in the
-  /// cards. The carousel stays on it.
+  /// cards. The open row stays on its exercise (D443, D444).
   void moveInToday(String id, int delta) {
     final list = _editable;
     final i = list.indexOf(id);
@@ -951,8 +951,9 @@ class LogStore extends ChangeNotifier {
     list
       ..removeAt(i)
       ..insert(j, id);
+    final open = openSet?.id;
     _saveToday(list);
-    setPickedCard(id);
+    if (open != null) setPickedCard(open);
     notifyListeners();
   }
 
@@ -1379,7 +1380,8 @@ class LogStore extends ChangeNotifier {
   final Map<String, SetLog> _next = {};
 
   /// The values the first set of [id] in this session will get: the
-  /// strip's, else the last session's last set (carried), else empty.
+  /// strip's, else the last session's last set (carried), else empty weight
+  /// and [startReps].
   SetLog nextSetLog(String id) => _next[id] ?? _defaultLog(id, setsToday(id));
 
   /// The newest finished session with sets of exercise [id]: its start
@@ -1418,8 +1420,17 @@ class LogStore extends ChangeNotifier {
 
   /// The values set [k] (0 = the first) of [id] starts with today: set k of
   /// the last day when it has values (weighted moves), else the set before,
-  /// carried.
+  /// carried. A move with a reps input never starts with no reps (D471).
   SetLog _defaultLog(String id, int k) {
+    final log = _carriedLog(id, k);
+    if (log.reps != null || !isWeighted(id)) return log;
+    return SetLog(kg: log.kg, reps: lastSetLog(id)?.reps ?? startReps);
+  }
+
+  /// The reps of an exercise with no logged reps (D471).
+  static const startReps = 8;
+
+  SetLog _carriedLog(String id, int k) {
     if (isWeighted(id)) {
       final last = lastDaySets(id);
       if (last != null && k < last.log.length && !last.log[k].isEmpty) return last.log[k].carried;

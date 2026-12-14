@@ -69,9 +69,9 @@ void main() {
     expect(store.isLoadedMove(db), isTrue);
     expect(store.isWeighted(firstWith('bands')), isTrue);
     expect(store.isWeighted(cardio), isFalse);
-    // No history: empty values.
+    // No history: no weight, and 8 reps (D471).
     logSet(store, db);
-    expect(store.setLogs(db), [const SetLog()]);
+    expect(store.setLogs(db), [const SetLog(reps: 8)]);
     store.setSetLog(db, 0, kg: 22, reps: 10);
     expect(store.setLogs(db).single, const SetLog(kg: 22, reps: 10, kgTyped: true, repsTyped: true));
     // A new set carries the values, marked carried.
@@ -95,7 +95,7 @@ void main() {
     expect(store.setLogs(db)[2], const SetLog(kg: 200, reps: 1, kgTyped: true, repsTyped: true));
     // A bodyweight move logs from 0 kg (D122); cardio has no log.
     logSet(store, body);
-    expect(store.setLogs(body).single, const SetLog(kg: 0));
+    expect(store.setLogs(body).single, const SetLog(kg: 0, reps: 8));
     logSet(store, cardio);
     expect(store.openSession!.exercises.firstWhere((e) => e.exerciseId == cardio).log, isEmpty);
     // The next workout starts from the last session's sets.
@@ -124,10 +124,10 @@ void main() {
     expect(find.text('SET 1'), findsNothing); // the set rows show the set (D235)
     expect(find.text('OPTIONAL'), findsNothing); // no text in the corner (D85)
     await _taps(t, 'kg-up');
-    expect(store.nextSetLog(db), const SetLog(kg: 2.5, kgTyped: true));
+    expect(store.nextSetLog(db), const SetLog(kg: 2.5, reps: 8, kgTyped: true));
     logSet(store, db);
     await _frames(t, 4);
-    expect(store.setLogs(db).single, const SetLog(kg: 2.5, kgTyped: true)); // the set took it
+    expect(store.setLogs(db).single, const SetLog(kg: 2.5, reps: 8, kgTyped: true)); // the set took it
     // The set rows show the set (D235; the trail of D107 moved there).
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '2.5');
     // After a set the strip sets the next one (D236): 2.5 kg a tap, typed.
@@ -261,9 +261,9 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
-    expect(store.nextSetLog(id), const SetLog(kg: 0));
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
     await _taps(t, 'kg-up'); // greyed: it does nothing
-    expect(store.nextSetLog(id), const SetLog(kg: 0));
+    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
     // Reps work as on a weighted move (they start at 8 with no history).
     await _taps(t, 'reps-up', 2);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 10, repsTyped: true));
