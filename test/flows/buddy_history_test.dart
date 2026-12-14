@@ -97,17 +97,15 @@ void main() {
     expect(said.where((s) => s.startsWith('Last time: ') || s.startsWith('Your best')), isEmpty, reason: '$said');
   });
 
-  testWidgets('the card has the LAST line and no HISTORY button (D452, D461)', (t) async {
+  testWidgets('the card has LAST under its numbers and no HISTORY button (D452, D464)', (t) async {
     final p = await squatter(t);
     await openSquats(p);
     await logSet(t);
     expect(find.textContaining('HISTORY'), findsNothing);
     expect(k('set-history'), findsNothing);
-    expect(t.widget<Text>(find.descendant(of: k('set-last'), matching: find.byType(Text))).data, 'LAST 60 × 8');
-    final before = bubble(t);
-    await t.tap(k('set-last'), warnIfMissed: false);
-    await frames(t);
-    expect(bubble(t), before, reason: 'the line takes no tap');
+    expect(t.widget<Text>(k('log-kg-last')).data, 'LAST 60');
+    expect(t.widget<Text>(k('log-reps-last')).data, 'LAST 8');
+    expect(k('set-last'), findsNothing);
   });
 
   for (final height in [780.0, 791.0]) {

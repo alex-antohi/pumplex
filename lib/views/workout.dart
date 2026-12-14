@@ -851,7 +851,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     final next = store.openSet;
     final more = sets > 0 && (sets >= rows.length || (next?.id == e.id && next!.at == rows.length - 1));
     final editing = open != null && open < sets ? open : null;
-    final line = HistoryLine(text: historyText(store, e.id, editing ?? sets));
     return SetLadder(
       key: const ValueKey('mod-area'),
       rows: rows,
@@ -859,8 +858,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       openKey: open == null ? null : _openKey,
       addedKey: _addedTo == e.id ? _addedKey : null,
       weighted: hasWeight(store, e.id),
-      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number, footer: line),
-      history: open == null ? null : line,
+      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number),
       onMore: more ? () => _oneMore(e) : null,
       onTapDone: preview
           ? null

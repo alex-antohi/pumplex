@@ -82,8 +82,12 @@ Finder _in(String key, [String id = _bench]) => find.descendant(of: _k('section-
 /// A row key is looked up in the bench section, any other key everywhere.
 Finder _f(String key) => key.startsWith('set-row') || key == 'set-more' ? _in(key) : _k(key);
 
-/// The text of the open row's LAST line.
-String _last(WidgetTester t) => t.widget<Text>(find.descendant(of: _k('set-last'), matching: find.byType(Text))).data!;
+/// The LAST under each number of the open row (D464): "weight / reps", or
+/// the reps alone.
+String _last(WidgetTester t) => [
+      for (final k in ['log-kg-last', 'log-reps-last'])
+        if (_k(k).evaluate().isNotEmpty) t.widget<Text>(_k(k)).data!,
+    ].join(' / ');
 
 /// Buddy taps until the bubble's line starts with [start] (D452).
 Future<void> _ask(WidgetTester t, String start) async {
@@ -201,16 +205,15 @@ void main() {
     expect(kg.style!.color, Pal.of(t.element(_in('set-row-kg-1'))).inkSoft, reason: 'a ghost row is grey');
   });
 
-  testWidgets('the LAST line (D277, D461): last time\'s values for this set; empty with none', (t) async {
+  testWidgets('LAST under each number (D464): last time\'s values for this set; a dash with none', (t) async {
     final store = await _open(t, past: true);
     String text() => _last(t);
-    expect(find.descendant(of: _k('log-strip'), matching: _k('set-last')), findsOneWidget);
-    expect(text(), 'LAST 60 × 8');
+    expect(text(), 'LAST 60 / LAST 8');
     await _press(t, 'dialogue-done');
-    expect(text(), 'LAST 62.5 × 6');
+    expect(text(), 'LAST 62.5 / LAST 6');
     // A done row open: its own set.
     await _press(t, 'set-row-0');
-    expect(text(), 'LAST 60 × 8');
+    expect(text(), 'LAST 60 / LAST 8');
     // Past last time's sets: its last one.
     await _press(t, 'dialogue-done'); // DONE closes the row (D445)
     for (var i = 0; i < 2; i++) {
@@ -218,12 +221,12 @@ void main() {
     }
     await _press(t, 'set-more');
     expect(store.setsToday(_bench), 3, reason: 'the open row is set 4');
-    expect(text(), 'LAST 62.5 × 5');
+    expect(text(), 'LAST 62.5 / LAST 5');
     await _open(t);
-    expect(text(), '');
+    expect(text(), 'LAST — / LAST —');
   });
 
-  testWidgets('the LAST line: reps only for a set with no weight; cardio keeps a line under its row', (t) async {
+  testWidgets('LAST under the reps alone for a set with no weight; cardio has none', (t) async {
     final body = exerciseCatalog.byId.values.firstWhere((e) => e.equipment == 'body only' && e.category == 'strength' && !e.id.toLowerCase().contains('weighted')).id;
     final cardio = exerciseCatalog.byId.values.firstWhere((e) => e.category == 'cardio').id;
     SharedPreferences.setMockInitialValues({
@@ -239,7 +242,7 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _settle(t);
     String text() => _last(t);
-    expect(text(), 'LAST 8 REPS');
+    expect(text(), 'LAST 8');
     // A tap on the cardio row opens it (D443).
     await t.ensureVisible(_in('set-row-0', cardio));
     await t.pump();

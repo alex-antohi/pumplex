@@ -50,19 +50,16 @@ SetLog? lastSetOf(LogStore store, String id, int k) {
 }
 
 /// The open set row of exercise [id]: [leading] (its number), the weight and
-/// reps inputs, and [footer] under them. It sets the coming set (the next
+/// reps inputs. It sets the coming set (the next
 /// DONE logs it, D236), or the done set [editing] (0 = the first) picked on
 /// the card's set rows (D235). Empty on cardio.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading, this.footer});
+  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading});
 
   final LogStore store;
   final String id;
   final int? editing;
   final Widget? leading;
-
-  /// The history line (D277), under the controls, inside the frame.
-  final Widget? footer;
 
   /// The done set the strip edits for [editing] when there are [sets] sets
   /// today; null: the coming set.
@@ -72,8 +69,8 @@ class LogStrip extends StatefulWidget {
   State<LogStrip> createState() => _LogStripState();
 }
 
-/// The height of the inputs of a weighted move, without the history line:
-/// the weight row and the reps row. With the title over it, the open row
+/// The height of the inputs of a weighted move: the weight row and the reps
+/// row. With the title over it, the open row
 /// stays on the screen.
 const stripRowHeight = 2 * inputHeight + 3 * inputGap;
 
@@ -209,26 +206,19 @@ class _LogStripState extends State<LogStrip> {
     return Container(
       key: const ValueKey('log-strip'),
       decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.pink, width: 3)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IntrinsicHeight(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _leadingHeight),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ?widget.leading,
-                  Expanded(
-                    child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
-                  ),
-                ],
+      child: IntrinsicHeight(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _leadingHeight),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?widget.leading,
+              Expanded(
+                child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
               ),
-            ),
+            ],
           ),
-          ?widget.footer,
-        ],
+        ),
       ),
     );
   }

@@ -5,8 +5,8 @@
 // trash (D446). A row fills only
 // on LOG SET; the planned rows (up to the target, or past it after ONE MORE
 // SET) are ghost rows with the planned values in grey. The open row has the
-// LAST line (D461); ONE MORE SET ends the rows when it helps (D447). HISTORY is on the Buddy tap
-// (D452).
+// LAST n under each number (D464); ONE MORE SET ends the rows when it helps
+// (D447). HISTORY is on the Buddy tap (D452).
 
 import 'dart:math';
 
@@ -17,7 +17,7 @@ import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'set_log.dart' show kgText, lastSetOf, stripRowHeight;
+import 'set_log.dart' show kgText, stripRowHeight;
 
 /// One row of the card: set [log] (done) or its planned values (a ghost).
 typedef SetRow = ({SetLog log, bool done});
@@ -33,47 +33,9 @@ List<SetRow> setRowsOf(LogStore store, String id) {
 /// The weight of a row: "—" with no weight or 0 kg (a bodyweight move).
 String rowKgText(SetLog l) => l.kg == null || l.kg == 0 ? '—' : kgText(l.kg);
 
-/// A row's height (D442), the gap between two rows, the history line, the ONE
-/// MORE SET row, and the open row's height (the inputs of D463,
-/// the history line and the 3 dp frame).
-const thinRowHeight = 44.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHeight = 44.0, openRowHeight = stripRowHeight + historyLineHeight + 6;
-
-/// "LAST 60 × 8": last time's values for set [k] of exercise [id]; empty
-/// with none.
-String historyText(LogStore store, String id, int k) {
-  final l = lastSetOf(store, id, k);
-  if (l == null) return '';
-  final kg = l.kg == null || l.kg == 0 ? null : kgText(l.kg);
-  final last = switch (l.reps) {
-    null => kg == null ? null : '$kg ${t('log.kg')}',
-    final reps => kg == null ? '$reps ${t('log.reps')}' : '$kg × $reps',
-  };
-  return last == null ? '' : t('card.last', {'last': last});
-}
-
-/// The line under the open set's controls (D277): last time's values, only to
-/// read (D452). With no [text] it keeps its place, so the card does not jump.
-class HistoryLine extends StatelessWidget {
-  const HistoryLine({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Container(
-      key: const ValueKey('set-last'),
-      height: historyLineHeight,
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: p.inkSoft.withValues(alpha: 0.6), width: 2))),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(text, maxLines: 1, style: mono(12, p.ink).copyWith(height: 1, fontWeight: FontWeight.bold)),
-      ),
-    );
-  }
-}
+/// A row's height (D442), the gap between two rows, the ONE MORE SET row, and
+/// the open row's height (the inputs of D463 and the 3 dp frame).
+const thinRowHeight = 44.0, setRowGap = 3.0, moreRowHeight = 44.0, openRowHeight = stripRowHeight + 6;
 
 /// One thin row: [filled] is lime (a done set), else a dashed grey outline
 /// (a planned one). HOME's closed days use the same look (ticket 07).
@@ -143,11 +105,10 @@ class _RowTouch extends StatelessWidget {
 /// left end). A tap on a done row opens it ([onTapDone]); a tap on the number
 /// of an open done row lets it go. A tap on a ghost row opens or copies it
 /// ([onTapGhost]); an open done row has the trash ([onTrash], D446).
-/// [history] is the history line of the open row (the [controls] place it
-/// themselves). ONE MORE SET ([onMore]) ends the rows. No scroll of its own:
+/// ONE MORE SET ([onMore]) ends the rows. No scroll of its own:
 /// the whole list scrolls (D441).
 class SetLadder extends StatelessWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.history, this.onMore, this.openKey, this.addedKey});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.onMore, this.openKey, this.addedKey});
 
   final List<SetRow> rows;
   final int? open;
@@ -161,7 +122,6 @@ class SetLadder extends StatelessWidget {
 
   /// The trash of an open logged set (D446).
   final ValueChanged<int>? onTrash;
-  final Widget? history;
   final VoidCallback? onMore;
 
   /// The open row, and the last row right after ONE MORE SET added it, for
@@ -307,9 +267,7 @@ class SetLadder extends StatelessWidget {
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
-      child: history == null
-          ? line
-          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [line, history!]),
+      child: line,
     );
   }
 }
