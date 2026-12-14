@@ -1048,25 +1048,34 @@ class _LootCardState extends State<_LootCard> {
             value: store.fitsMyGear(v) ? 'my gear' : null,
             child: Row(
               children: [
-                Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
-                // A made-up variant (not in the list): the forge hammer.
-                if (v.made) ...[
-                  const SizedBox(width: 6),
-                  Image.asset(
-                    chalkToolIcon('hammer'),
-                    key: const ValueKey('chalk-made-icon'),
-                    width: 14,
-                    height: 14,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.none,
+                // The name and its mark take all the room left of the pencil.
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
+                      // A made-up variant (not in the list): the forge hammer.
+                      if (v.made) ...[
+                        const SizedBox(width: 6),
+                        Image.asset(
+                          chalkToolIcon('hammer'),
+                          key: const ValueKey('chalk-made-icon'),
+                          width: 14,
+                          height: 14,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.none,
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
                 // A forged exercise is edited in FORGE, from here (D488).
-                if (forged != null) ...[
-                  const Spacer(),
+                if (forged != null)
                   Semantics(
+                    container: true,
                     button: true,
                     label: t('today.edit'),
+                    excludeSemantics: true,
+                    onTap: () => showForgeEdit(Navigator.of(context), store, forged),
                     child: Pressable(
                       key: ValueKey('chalk-forge-edit-${v.id}'),
                       behavior: HitTestBehavior.opaque,
@@ -1074,7 +1083,6 @@ class _LootCardState extends State<_LootCard> {
                       child: SizedBox(width: kChalkTap, height: kChalkTap, child: Center(child: PxIcon('edit', size: 20, color: p.ink))),
                     ),
                   ),
-                ],
               ],
             ),
           ),
@@ -1137,7 +1145,7 @@ class _LootCardState extends State<_LootCard> {
                       children: [
                         PxIcon('check', size: 18, color: p.ink),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(t(pick != null || store.plan != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                        Flexible(child: Text(t(pick != null || store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ),

@@ -11,6 +11,7 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
 
+import '../fixtures/fonts.dart' show loadFonts;
 import 'support.dart';
 
 const inclineBarbell = 'Barbell_Incline_Bench_Press_-_Medium_Grip';
@@ -178,12 +179,36 @@ void main() {
       expect(p.store.forged.single.id, move.id);
     });
 
+    testWidgets('a long forged name is one line beside the edit icon', (t) async {
+      await loadFonts();
+      final p = await phone(t, plan: threeDays());
+      final move = p.store.forge({'tool.dumbbell'}, 'shoulders', null, typed: 'overhead raise', toToday: false);
+      await p.open();
+      await tapKey(t, 'today-open-chalk');
+      final name = find.descendant(of: k('chalk-card-${move.id}'), matching: find.text(move.name.toUpperCase()));
+      await t.ensureVisible(name);
+      await frames(t);
+      // One line of the 20 sp title: its height is under two lines.
+      expect(t.getSize(name).height, lessThan(40), reason: move.name);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('an exercise of the list has no edit icon', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'today-open-chalk');
       expect(kPrefix('chalk-forge-edit-'), findsNothing);
     });
+  });
+
+  testWidgets('on a one-off card CHALK says IN TODAY, also with a plan', (t) async {
+    final p = await phone(t, plan: threeDays());
+    p.store.openCard(LogStore.freeKey);
+    await p.show();
+    await tapKey(t, 'today-open-chalk');
+    await tapOn(t, kPrefix('chalk-result-add-').first);
+    expect(find.text('IN TODAY'), findsOneWidget);
+    expect(find.text('IN THE DAY'), findsNothing);
   });
 
   group('no empty day (D483)', () {
