@@ -43,10 +43,11 @@ bool hasWeight(LogStore store, String id) {
   return [...store.setLogs(id), ...?store.lastDaySets(id)?.log].any((l) => (l.kg ?? 0) > 0);
 }
 
-/// Last time's set [k] (0 = the first) of the move of [id]: set k of its
-/// last day, or that day's last set when it had fewer (D237); null: none.
+/// Last time's set [k] (0 = the first) of [id]: set k of its last day, or
+/// that day's last set when it had fewer (D237); null: none. Of this variation
+/// only, as the values the inputs start with.
 SetLog? lastSetOf(LogStore store, String id, int k) {
-  final log = store.lastDaySets(id, sameMove: true)?.log.where((l) => !l.isEmpty).toList() ?? const [];
+  final log = store.lastDaySets(id)?.log.where((l) => !l.isEmpty).toList() ?? const [];
   return log.isEmpty ? null : log[k.clamp(0, log.length - 1)];
 }
 
