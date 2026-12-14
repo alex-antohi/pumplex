@@ -246,14 +246,15 @@ void main() {
     expect(_k('profile'), findsOneWidget);
   });
 
-  testWidgets('HISTORY (D239): tap 1 says last time, tap 2 the best, then round again; a move with no history says so; the card has no history box', (t) async {
+  testWidgets('a Buddy tap (D452): last time, then the best, then HISTORY; a move with no history gives its tips only; the card has no history box', (t) async {
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     var now = DateTime(2026, 11, 20, 10);
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => now);
-    final ids = store.chalkCards(const {}).take(2).map((g) => store.variantFor(g).id).toList();
+    final all = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+    final ids = all.take(2).toList();
     // Yesterday: three sets of the first move.
     startWorkout(store, [ids.first], {ids.first: 3});
     for (final (i, (kg, reps)) in [(80.0, 8), (80.0, 8), (77.5, 7)].indexed) {
@@ -261,29 +262,39 @@ void main() {
     }
     expect(finishWorkout(store), isTrue);
     now = DateTime(2026, 11, 21, 10);
-    startWorkout(store, ids);
+    startWorkout(store, ids, {all[2]: 1}); // a workout: the tap is about the exercise (D461)
     store.selectExercise(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      await t.tap(_k(k == 'history' ? 'set-history' : 'dialogue-$k'));
+      await t.tap(_k(k == 'buddy' ? 'workout-character' : 'dialogue-$k'));
       await _settle(t);
+    }
+
+    Future<void> ask(String start) async {
+      for (var i = 0; i < 10; i++) {
+        await tap('buddy');
+        if (line().startsWith(start)) return;
+      }
+      fail('no "$start" line, the bubble says "${line()}"');
     }
 
     expect(_k('last-best'), findsNothing);
     expect(find.descendant(of: _k('exercise-card'), matching: find.text('LAST TIME')), findsNothing);
-    await tap('history');
+    await ask('Last time');
     expect(line(), 'Last time: 80 kg × 8, 8; 77.5 kg × 7.');
-    await tap('history');
+    await tap('buddy');
     expect(line(), 'Your best: 80 kilos for 8 reps.');
-    await tap('history');
-    expect(line(), 'Last time: 80 kg × 8, 8; 77.5 kg × 7.');
-    // The count is kept per card: the second move has no history.
+    await tap('buddy');
+    expect(line(), '20 Nov: 80 kg × 8, 8; 77.5 kg × 7');
+    // The count is kept per card: the second move has no history, so tips only.
     await tap('next');
-    await tap('history');
-    expect(line(), 'No history for this exercise yet.');
-    expect(store.setsToday(ids.first), 0); // HISTORY logs nothing
+    for (var i = 0; i < 6; i++) {
+      await tap('buddy');
+      expect(line(), isNot(anyOf(startsWith('Last time'), startsWith('Your best'), startsWith('20 Nov'))));
+    }
+    expect(store.setsToday(ids.first), 0); // a tap logs nothing
     expect(t.takeException(), isNull);
   });
 

@@ -10,6 +10,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../dates.dart';
 import '../game/buddy.dart';
 import '../game/exercises.dart';
 import '../game/model.dart' show Session, SetLog;
@@ -45,13 +46,19 @@ Rect coachBubbleRect({required Rect world, required double top, required Rect li
     bubble.left > lifter.center.dx ? (x: 24.0, lean: -16.0) : (x: lifter.center.dx - bubble.left, lean: 0.0);
 
 /// The coach line for [event] on the card of exercise [e].
-BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tipStep = 0, int historyStep = 0, int? undone}) {
+BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool firstWorkout = false, int tapStep = 0, int? undone}) {
   final id = e.id;
   final sets = store.setsToday(id);
   final last = store.lastDaySets(id);
   final logs = store.setLogs(id);
   final today = store.todayIds;
-  final hist = event == BuddyEvent.history ? store.lastDaySets(id, sameMove: true) : null;
+  // A Buddy tap reads the past workouts (D452): of this variation, else of
+  // the exercise's other variations, as last time does.
+  final tap = event == BuddyEvent.tap;
+  final all = tap ? store.lastDaysSets(id, days: 1 << 30, sameMove: true) : null;
+  final own = all?.where((d) => d.other == null).toList();
+  final days = own == null || own.isEmpty ? all ?? const [] : own;
+  final hist = days.firstOrNull;
   return buddyLine(
     event,
     name: displayName(e.exercise),
@@ -64,14 +71,12 @@ BuddyLine? coachLineFor(LogStore store, TodayEntry e, BuddyEvent event, {bool fi
     target: buddyTarget(last?.sets),
     firstWorkout: firstWorkout,
     pattern: e.exercise.pattern ?? e.card.pattern,
-    tipStep: tipStep,
-    // HISTORY (D239): the data the card's LAST TIME / BEST box had (D159):
-    // last time with this move; the best of this variation, else of the
-    // variation last time was.
+    tapStep: tapStep,
+    // The best of this variation, else of the variation last time was.
     historyLast: hist?.log,
     historyLastSets: hist?.sets ?? 0,
-    best: event != BuddyEvent.history ? null : store.bestSet(id) ?? (hist?.other == null ? null : store.bestSet(hist!.other!)),
-    historyStep: historyStep,
+    best: !tap ? null : store.bestSet(id) ?? (hist?.other == null ? null : store.bestSet(hist!.other!)),
+    past: [for (final d in days.take(3)) (date: dayMonth(parseDateKey(d.date)), log: d.log, sets: d.sets)],
     undone: undone,
   );
 }
@@ -127,6 +132,7 @@ String coachText(BuddyLine line) => t(line.key, {
       for (final MapEntry(:key, :value) in line.args.entries)
         key: switch (value) {
           final BuddyLine l => coachText(l),
+          final List<BuddyLine> lines => lines.map(coachText).join('\n'),
           final double kg => kgText(kg),
           final List<SetLog> sets => _setsText(sets),
           final int n when key == 'count' => tn('sets', n).toLowerCase(),
@@ -166,12 +172,16 @@ String _setsText(List<SetLog> sets) {
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false});
 
   final String text;
   final double width;
   final ({double x, double lean}) tail;
   final int run;
+
+  /// The lines of a list (HISTORY, D452) stay one line each: they shrink to
+  /// the bubble. The bubble stays beside the buddy, who is drawn over it.
+  final bool oneEach;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +189,14 @@ class CoachBubble extends StatelessWidget {
     final ink = kNight, chalk = Pal.chalkWhite;
     // Big fonts get up to 1.3x; the bubble grows with the line, it does not cut.
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    final list = oneEach && text.contains('\n');
+    final words = Text(
+      text,
+      key: const ValueKey('coach-line'),
+      softWrap: !list,
+      textScaler: scaler,
+      style: mono(12.5, ink).copyWith(height: 1.25),
+    );
     final box = Container(
       key: const ValueKey('coach-bubble'),
       width: width,
@@ -190,12 +208,7 @@ class CoachBubble extends StatelessWidget {
         border: Border.all(color: ink, width: 3),
         boxShadow: [BoxShadow(color: ink, offset: const Offset(4, 4))],
       ),
-      child: Text(
-        text,
-        key: const ValueKey('coach-line'),
-        textScaler: scaler,
-        style: mono(12.5, ink).copyWith(height: 1.25),
-      ),
+      child: list ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: words) : words,
     );
     final bubble = Column(
       mainAxisSize: MainAxisSize.min,

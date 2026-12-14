@@ -31,7 +31,7 @@ void expectWholeRows(WidgetTester t) {
     final inside = r.top >= view.top - 0.5 && r.bottom <= view.bottom + 0.5;
     expect(out || inside, isTrue, reason: '$key $r is cut by the view $view');
   }
-  expect(t.getRect(k('set-history')).bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: 'the open row is all in view');
+  expect(t.getRect(k('set-last')).bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: 'the open row is all in view');
 }
 
 /// The words of question button [key] sit in its middle.

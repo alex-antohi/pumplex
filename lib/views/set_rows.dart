@@ -3,8 +3,8 @@
 // the controls in it. A tap on a ghost row copies its values, a hold on a
 // done row removes it (D278). A row fills only on DONE; the planned rows (up to the
 // target, or past it after ONE MORE SET) are ghost rows with the planned
-// values in grey. The open row has the history line (last time and the best,
-// D239); ONE MORE SET ends the ladder (D277).
+// values in grey. The open row has the LAST line (D461); ONE MORE SET ends
+// the ladder (D277). HISTORY is on the Buddy tap (D452).
 
 import 'dart:math';
 
@@ -42,54 +42,38 @@ const thinRowHeight = 26.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHe
 double ladderHeight(int rows, {required bool controls}) =>
     (controls ? openRowHeight : thinRowHeight + historyLineHeight) + (rows - 1) * (thinRowHeight + setRowGap) + setRowGap + moreRowHeight;
 
-/// "LAST 60 × 8 · HISTORY": last time's values for set [k] of exercise [id],
-/// or "HISTORY" with none.
+/// "LAST 60 × 8": last time's values for set [k] of exercise [id]; empty
+/// with none.
 String historyText(LogStore store, String id, int k) {
   final l = lastSetOf(store, id, k);
-  if (l == null) return t('dialogue.history');
+  if (l == null) return '';
   final kg = l.kg == null || l.kg == 0 ? null : kgText(l.kg);
   final last = switch (l.reps) {
     null => kg == null ? null : '$kg ${t('log.kg')}',
     final reps => kg == null ? '$reps ${t('log.reps')}' : '$kg × $reps',
   };
-  return last == null ? t('dialogue.history') : t('card.historyLast', {'last': last});
+  return last == null ? '' : t('card.last', {'last': last});
 }
 
-/// The line under the open set's controls (D277): a tap asks the buddy for
-/// the history (D239).
+/// The line under the open set's controls (D277): last time's values, only to
+/// read (D452). With no [text] it keeps its place, so the card does not jump.
 class HistoryLine extends StatelessWidget {
-  const HistoryLine({super.key, required this.text, required this.onTap});
+  const HistoryLine({super.key, required this.text});
 
   final String text;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    void tap() {
-      HapticFeedback.selectionClick();
-      onTap();
-    }
-
-    return Semantics(
-      button: true,
-      label: text,
-      excludeSemantics: true,
-      onTap: tap,
-      child: GestureDetector(
-        key: const ValueKey('set-history'),
-        behavior: HitTestBehavior.opaque,
-        onTap: tap,
-        child: Container(
-          height: historyLineHeight,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.inkSoft.withValues(alpha: 0.6), width: 2))),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text('$text ›', maxLines: 1, style: mono(12, p.ink).copyWith(height: 1, fontWeight: FontWeight.bold)),
-          ),
-        ),
+    return Container(
+      key: const ValueKey('set-last'),
+      height: historyLineHeight,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: p.inkSoft.withValues(alpha: 0.6), width: 2))),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, style: mono(12, p.ink).copyWith(height: 1, fontWeight: FontWeight.bold)),
       ),
     );
   }
