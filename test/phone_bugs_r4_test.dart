@@ -68,13 +68,22 @@ void main() {
       await p.open();
       await tapKey(tester, 'day-row-d1');
       expect(inSection(squat, 'set-row-3'), findsNothing);
-      for (final key in ['set-row-0', 'set-row-1', 'set-row-2', 'set-more']) {
+      Future<void> whole(String key) async {
         await tester.ensureVisible(inSection(squat, key));
         await frames(tester, 2);
         final view = tester.getRect(k('exercise-list')), r = tester.getRect(inSection(squat, key));
         expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: key);
         expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: key);
       }
+
+      for (final key in ['set-row-0', 'set-row-1', 'set-row-2']) {
+        await whole(key);
+      }
+      // ONE MORE SET comes with the logged sets (D447).
+      for (var i = 0; i < 3; i++) {
+        await logSet(tester);
+      }
+      await whole('set-more');
       expect(tester.takeException(), isNull);
     });
   });

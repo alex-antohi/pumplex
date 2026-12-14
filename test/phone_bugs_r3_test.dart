@@ -83,6 +83,12 @@ void main() {
         oppo(t);
         await p.open();
         await expectWholeRows(t);
+        // The open row on the last planned set: ONE MORE SET too (D447).
+        p.store.addSet(squat);
+        p.store.addSet(squat);
+        await frames(t);
+        expect(inSection(squat, 'set-more'), findsOneWidget);
+        await expectWholeRows(t);
         expect(t.takeException(), isNull);
       });
     }
@@ -98,7 +104,7 @@ void main() {
       final p = await phone(t, plan: fiveDays());
       oppo(t, height: 2700);
       await p.open();
-      expect(t.getRect(inSection(squat, 'set-more')).bottom, lessThanOrEqualTo(listView(t).bottom + 0.5), reason: 'all of the squat shows');
+      expect(t.getRect(section(squat)).bottom, lessThanOrEqualTo(listView(t).bottom + 0.5), reason: 'all of the squat shows');
       expect(k('day-row-new'), findsOneWidget);
       expect(k('day-row-d2'), findsOneWidget);
       await expectWholeRows(t);

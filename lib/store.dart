@@ -1316,7 +1316,7 @@ class LogStore extends ChangeNotifier {
     // A weighted move logs the set's weight and reps (D84), carried from
     // the set before (this session, else the last session with this exercise).
     // The first set takes what the strip set before it (D85).
-    // After an UNDO the set takes the undone set's values (D193).
+    // After the last set goes, the next one takes its values (D193).
     final first = _next.remove(id);
     final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? _defaultLog(id, setsToday(id))] : null;
     _edit((l) {
@@ -1328,17 +1328,17 @@ class LogStore extends ChangeNotifier {
   }
 
   /// One working set less, with its weight and reps (D84): set [at] (0 = the
-  /// first; a hold on its row, D278), else the newest (UNDO). After the
-  /// newest, the next set starts with its values (D193). An exercise with no
+  /// first; the trash, D446), else the last. After the last, the next set
+  /// starts with its values (D193). An exercise with no
   /// sets left keeps its card and its entry, with 0 sets.
   void removeSet(String id, [int? at]) {
     final n = setsToday(id);
     final k = at ?? n - 1;
     if (k < 0 || k >= n) return;
     if (k == n - 1) {
-      final undone = _logPadded(id, n).last;
-      if (isWeighted(id) && !undone.isEmpty) {
-        _next[id] = undone;
+      final gone = _logPadded(id, n).last;
+      if (isWeighted(id) && !gone.isEmpty) {
+        _next[id] = gone;
       } else {
         _next.remove(id);
       }
@@ -1357,26 +1357,6 @@ class LogStore extends ChangeNotifier {
     }, mark: false, order: order); // a set taken back is no new set (D377)
     // A NOT IN THE PLAN card goes with its last set.
     _pickNeighbour(id, before);
-  }
-
-  /// The exercise of the newest set of the open session (of any move), or
-  /// null with no set (D155).
-  String? get newestSetId {
-    final s = _open;
-    if (s == null) return null;
-    for (final id in s.setOrder.reversed) {
-      if (setsToday(id) > 0) return id;
-    }
-    // An order that lost track (should not happen): the last entry with sets.
-    return s.exercises.where((e) => e.sets > 0).lastOrNull?.exerciseId;
-  }
-
-  /// UNDO (D155): the newest set of the open session goes, of any move.
-  /// Returns its exercise id, or null when there was no set.
-  String? undoNewestSet() {
-    final id = newestSetId;
-    if (id != null) removeSet(id);
-    return id;
   }
 
   // -------------------------------------------------- weight and reps (D84)
@@ -1428,7 +1408,7 @@ class LogStore extends ChangeNotifier {
   }
 
   /// The coming set of exercise [id] when set by hand (D85, the first set)
-  /// or by an UNDO (D193, the set taken back). In memory only.
+  /// or by a delete (D193, the last set gone). In memory only.
   final Map<String, SetLog> _next = {};
 
   /// The values the first set of [id] in this session will get: the

@@ -246,14 +246,11 @@ String barFor(int xp) {
   return '${l.into}/${l.need} XP';
 }
 
-/// Holds done row [at] of exercise [id] (null: the open one) and confirms:
-/// that set goes (D278).
-Future<void> holdRemoveSet(WidgetTester t, int at, {String? id}) async {
-  final row = find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at'));
-  await t.ensureVisible(row);
-  await t.longPress(row);
-  await frames(t);
-  await tapKey(t, 'set-remove-confirm');
+/// Opens done row [at] of exercise [id] (null: the open one) and taps its
+/// trash: that set goes, with no question (D445, D446).
+Future<void> trashSet(WidgetTester t, int at, {String? id}) async {
+  await tapOn(t, find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at')));
+  await tapKey(t, 'set-trash');
 }
 
 /// Answers Android's file screens: SAVE BACKUP writes into [saved], LOAD

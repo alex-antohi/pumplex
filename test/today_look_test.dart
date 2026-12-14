@@ -82,7 +82,11 @@ void main() {
     await _frames(t, 4);
     expect(_text(t, 'day-progress'), '2/$n');
 
-    while (store.undoNewestSet() != null) {}
+    for (final id in store.todayIds) {
+      while (store.setsToday(id) > 0) {
+        store.removeSet(id);
+      }
+    }
     await _frames(t);
     expect(store.started, isFalse);
     draft();

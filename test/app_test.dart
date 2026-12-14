@@ -18,7 +18,7 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section;
+import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, trashSet;
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
@@ -551,10 +551,15 @@ void main() {
     // stage front's plates are full tap targets. There is no trash (D165).
     expect(find.byKey(const ValueKey('today-dot-1')), findsNothing);
     expect(t.widget<Text>(find.descendant(of: inOpen('card-counter'), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
-    for (final f in [inOpen('today-edit'), find.byKey(const ValueKey('undo-plate'))]) {
-      expect(t.getSize(f).shortestSide, greaterThanOrEqualTo(44), reason: '$f');
-    }
+    expect(t.getSize(inOpen('today-edit')).shortestSide, greaterThanOrEqualTo(44));
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
+    // The trash of an open logged set is a full target too (D446).
+    final first = store.todayIds.first;
+    logSet(store, first);
+    await _frames(t, 100); // the level-up card goes by itself
+    await _tapIn(t, first, 'set-row-0');
+    await _frames(t, 10);
+    expect(t.getSize(find.byKey(const ValueKey('set-trash'))).shortestSide, greaterThanOrEqualTo(44));
     // The minimised arena tile has no bubble: its square crop would cut it.
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 30);
@@ -1060,7 +1065,7 @@ void main() {
     expect(pushes.pushes, 1); // the home route
   });
 
-  testWidgets('workout: DONE adds a working set, UNDO takes one away (D229, D230)', (t) async {
+  testWidgets('workout: LOG SET adds a working set, the trash takes one away (D229, D446)', (t) async {
     final (store, _) = await _openApp(t);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the app opens on the workout
     expect(find.text('TRAIN'), findsNothing);
@@ -1092,7 +1097,7 @@ void main() {
     await _frames(t, 20);
     expect(store.setsToday(first), 6);
     expect(section(first), findsOneWidget); // no targets: it stays
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
+    await trashSet(t, 5, id: first); // the newest set
     await _frames(t, 70);
     expect(store.setsToday(first), 5);
     expect(find.textContaining('SETS · +'), findsNothing); // no set line on the card (D74)
@@ -1139,12 +1144,12 @@ void main() {
     }
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
-    // A scroll of the list changes no open row and moves no plate of the world.
-    final before = t.getRect(find.byKey(const ValueKey('undo-plate')));
+    // A scroll of the list changes no open row and moves nothing of the world.
+    final before = t.getRect(find.byType(AreaScene));
     await t.drag(inSection(ids[0], 'exercise-title-area'), const Offset(0, -200));
     await _frames(t, 10);
     expect(openExercise(t), ids[0]);
-    expect(t.getRect(find.byKey(const ValueKey('undo-plate'))), before);
+    expect(t.getRect(find.byType(AreaScene)), before);
     // No tag row (D82): no class label, no difficulty, class, BODY PART or
     // star tags; the class shows in the outfit and the lifter profile.
     expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
@@ -1684,9 +1689,10 @@ void main() {
     final sets = store.setsToday(id);
     final level = levelFor(store.totalXp).level;
     await t.pump();
-    // Three rows to log: the planned ones are full (D454).
+    // Three rows to log: the planned ones are full (D454). In the store: ONE
+    // MORE SET is not there before the last planned row (D447).
     for (var i = 0; i < 3; i++) {
-      await _tapIn(t, id, 'set-more');
+      store.addPlannedSet(id);
     }
     await _frames(t, 100); // the list is still, no burst
     expect(openExercise(t), id);

@@ -216,8 +216,8 @@ void main() {
   testWidgets('after a set the dials edit the coming set (D236), and DONE logs it with the total shown (spec rule 1)', (t) async {
     final (store, id) = await _open(t, lastKg: 10);
     // The last day had 1 set: a second row, so one stays open after set 1.
-    await t.ensureVisible(_k('set-more'));
-    await t.tap(_k('set-more'));
+    // (ONE MORE SET is not there before a logged set, D447.)
+    store.addPlannedSet(id);
     await _frames(t, 4);
     store.setNextSetLog(id, kg: 20, reps: 8);
     await t.tap(_k('dialogue-done'));

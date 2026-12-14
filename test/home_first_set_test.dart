@@ -1,6 +1,6 @@
 // HOME is one state (D374, D375, D380, D422, D426, D434): the open card is a
 // draft workout. The first LOG SET starts the workout; before it nothing is
-// saved; UNDO of the only set goes back to the draft.
+// saved; the trash on the only set goes back to the draft (D446, D457).
 
 import 'dart:convert';
 import 'dart:io';
@@ -16,6 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'flows/support.dart' show trashSet;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -201,12 +202,12 @@ void main() {
     expect(store.todayIds, isEmpty);
   });
 
-  testWidgets('UNDO of the only set leaves no workout, gives the XP back, and the rows come back', (t) async {
+  testWidgets('the trash on the only set leaves no workout, gives the XP back, and the rows come back', (t) async {
     final store = await open(t, past: true);
     final xp = store.totalXp;
     await _tap(t, 'dialogue-done');
     expect(store.totalXp, greaterThan(xp));
-    await _tap(t, 'undo-plate');
+    await trashSet(t, 0, id: store.todayIds.first);
     expect(store.started, isFalse);
     expect(store.totalXp, xp);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
@@ -215,11 +216,12 @@ void main() {
     expect(_k('complete-quest'), findsNothing);
   });
 
-  testWidgets('UNDO, then LOG SET again: the same critical roll (no re-roll)', (t) async {
+  testWidgets('the trash, then LOG SET again: the same critical roll (no re-roll)', (t) async {
     final store = await open(t, past: true);
     await _tap(t, 'dialogue-done');
     final id = store.openSession!.id;
-    await _tap(t, 'undo-plate');
+    await trashSet(t, 0, id: store.todayIds.first);
+    expect(store.started, isFalse);
     now = DateTime(2026, 11, 23, 10, 5);
     await _tap(t, 'dialogue-done');
     expect(store.openSession!.id, id);
