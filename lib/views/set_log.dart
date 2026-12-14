@@ -130,9 +130,11 @@ class _LogStripState extends State<LogStrip> {
             semantics: t(step > 0 ? 'log.repsUp' : 'log.repsDown'),
             size: 26,
             onStep: () {
-              // With no value yet, a press starts from last time, else 8.
-              final next = (now().reps ?? last?.reps ?? 8) + step;
-              if (next < 1 || next > 999) return false;
+              // With no value yet, a press starts from last time, else 8. An
+              // older count over the top comes down into the range.
+              final reps = now().reps ?? last?.reps ?? 8;
+              final next = step < 0 && reps > topReps ? topReps : reps + step;
+              if (next < 1 || next > topReps) return false;
               save(reps: next);
               return true;
             },
@@ -165,8 +167,7 @@ class _LogStripState extends State<LogStrip> {
                   typed: l.kgTyped,
                   onTap: () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
                     final v = parseKg(s);
-                    // Left as it was: an old weight off the grid stays.
-                    if (v != null) typed(kg: v == now().kg ? v : gridKg(v));
+                    if (v != null) typed(kg: typedKg(v));
                   }),
                 ),
               ),
@@ -193,7 +194,7 @@ class _LogStripState extends State<LogStrip> {
                 typed: l.repsTyped,
                 onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
                   final v = int.tryParse(s);
-                  if (v != null) typed(reps: v.clamp(0, 999));
+                  if (v != null) typed(reps: v.clamp(1, topReps));
                 }),
               ),
             ),

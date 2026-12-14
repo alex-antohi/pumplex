@@ -1,7 +1,8 @@
 // The open row's inputs, W1 and R1 (home list H5, D463): last time's value
 // prefilled and big with "LAST n" under it. Weight: −10 / −2.5 / +2.5 / +10,
 // reps: − / +, all with hold to repeat (faster after about 0.5 s). A tap on a
-// number opens the arcade keypad; weight stays on the 2.5 kg grid. They set
+// number opens the arcade keypad. The buttons stay on the 2.5 kg grid; the
+// keypad keeps the typed weight, to 0.5 kg; reps are 1 to 99 (D465). They set
 // the coming set, or the done set picked on its row. A drag on the open row
 // scrolls the list.
 import 'dart:convert';
@@ -116,9 +117,10 @@ void main() {
     expect(stepKg(7.5, -10), isNull);
     expect(stepKg(0, -2.5), isNull);
     expect(stepKg(995, 10), isNull);
-    expect(gridKg(61), 60);
-    expect(gridKg(61.5), 62.5);
-    expect(gridKg(5000), 997.5);
+    expect(typedKg(22), 22);
+    expect(typedKg(24), 24);
+    expect(typedKg(22.3), 22.5);
+    expect(typedKg(5000), 999);
   });
 
   testWidgets('last time\'s weight and reps are prefilled, with LAST under each', (t) async {
@@ -172,6 +174,19 @@ void main() {
     expect(store.setsToday(_bench), 0, reason: 'the inputs log nothing');
     await _tap(t, 'dialogue-done');
     expect(store.setLogs(_bench).single.reps, 9);
+  });
+
+  testWidgets('reps stop at 99; an older, higher count steps down into the range (D465)', (t) async {
+    final store = await _open(t);
+    store.setNextSetLog(_bench, reps: 98);
+    await _settle(t);
+    await _tap(t, 'reps-up');
+    await _tap(t, 'reps-up');
+    expect(store.nextSetLog(_bench).reps, 99);
+    store.setNextSetLog(_bench, reps: 120);
+    await _settle(t);
+    await _tap(t, 'reps-down');
+    expect(store.nextSetLog(_bench).reps, 99);
   });
 
   testWidgets('reps stop at 1; weight stops at 0', (t) async {
@@ -230,7 +245,7 @@ void main() {
     expect(store.pickedCard, _bench);
   });
 
-  testWidgets('a tap on a number opens the keypad; a typed weight goes to the 2.5 kg grid', (t) async {
+  testWidgets('a tap on a number opens the keypad; a typed weight stays as typed, reps go 1 to 99 (D465)', (t) async {
     final store = await _open(t);
     Future<void> type(String key, List<String> digits) async {
       await t.tap(_k(key));
@@ -243,10 +258,16 @@ void main() {
       await _settle(t);
     }
 
-    await type('log-kg-value', ['4', '1']);
-    expect(store.nextSetLog(_bench).kg, 40);
+    await type('log-kg-value', ['2', '2']);
+    expect(store.nextSetLog(_bench).kg, 22);
+    await type('log-kg-value', ['2', '4']);
+    expect(store.nextSetLog(_bench).kg, 24);
     await type('log-reps-value', ['1', '2']);
     expect(store.nextSetLog(_bench).reps, 12);
+    await type('log-reps-value', ['1', '5', '0']);
+    expect(store.nextSetLog(_bench).reps, 99);
+    await type('log-reps-value', ['0']);
+    expect(store.nextSetLog(_bench).reps, 1);
   });
 
   testWidgets('OK on the keypad with no change keeps an old weight off the grid', (t) async {
