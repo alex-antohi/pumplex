@@ -618,11 +618,9 @@ class _WorkoutViewState extends State<WorkoutView> {
       // buddy's head (off his body), its tail at him; under the dots when
       // they show.
       final line = e == null && started ? null : _line;
-      // Many result lines take the world's width.
-      final wide = saved != null && line != null && '\n'.allMatches(line).length > 2;
-      // HISTORY takes the width its lines need, to stay at the normal size.
+      // HISTORY: one line for each workout; a too wide one shrinks.
       final history = _history && _lineFor != null && line != null;
-      final bubble = coachBubbleRect(world: world, top: strip.bottom + (dots ? 14 : 6), lifter: widget.stage, wide: wide, need: history ? coachTextWidth(context, line) : 0);
+      final bubble = coachBubbleRect(world: world, top: strip.bottom + (dots ? 14 : 6), lifter: widget.stage);
       final dayEdit = _dayEdit();
       return Stack(
         children: [

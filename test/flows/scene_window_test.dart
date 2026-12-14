@@ -90,6 +90,19 @@ void main() {
     }
   }
 
+  for (final ro in [false, true]) {
+    testWidgets('the result lines stay in the window, beside the Buddy, ${ro ? 'RO at 1.6' : 'EN'}', (t) async {
+      if (ro) bigRomanian(t);
+      await open(t, 780);
+      await logSet(t);
+      await finishAndSave(t);
+      final box = t.getRect(k('coach-bubble')), buddy = t.getRect(k('workout-character'));
+      expectInside(window(t), box, 'the result bubble');
+      expect(box.left, greaterThanOrEqualTo(buddy.right - 14.5), reason: 'beside the buddy: $box, $buddy');
+      expect(t.takeException(), isNull);
+    });
+  }
+
   for (final id in areaArt.keys) {
     testWidgets('$id: the marks, the counter and the character are in the window', (t) async {
       await open(t, 780, areaId: id);

@@ -24,42 +24,18 @@ import 'set_log.dart' show kgText;
 /// The bubble's height at the normal text size, and its tail.
 const coachBubbleHeight = 58.0, coachTailHeight = 10.0;
 
-/// The least width of the bubble beside the buddy; with less room it
-/// spans the world over him.
-const coachSideMin = 170.0;
-
-/// Where the bubble goes in the world [world], its top at [top]: right of
-/// the [lifter] (the sprite leaves a margin in its rect, so it may overlap
-/// it by 14 dp), else across the world.
-/// With [wide] (many lines) it spans the world. [need]: the width its lines
-/// take at the normal size; it grows to the left for them, up to the world.
-Rect coachBubbleRect({required Rect world, required double top, required Rect lifter, bool wide = false, double need = 0}) {
-  const h = coachBubbleHeight + coachTailHeight;
-  final left = lifter.right - 14, right = world.right - 8;
-  if (!wide && right - left >= coachSideMin) {
-    return Rect.fromLTRB(max(world.left + 8, min(left, right - need)), top, right, top + h);
-  }
-  final w = min(max(340.0, need), world.width - 16);
-  return Rect.fromLTWH(world.center.dx - w / 2, top, w, h);
-}
+/// Where the bubble goes in the world [world], its top at [top]: always
+/// right of the [lifter] (the sprite leaves a margin in its rect, so it may
+/// overlap it by 14 dp). The scene window leaves no sky above his head
+/// (D473), and he is drawn over the world: a wider bubble would hide behind
+/// him.
+Rect coachBubbleRect({required Rect world, required double top, required Rect lifter}) =>
+    Rect.fromLTRB(lifter.right - 14, top, world.right - 8, top + coachBubbleHeight + coachTailHeight);
 
 /// Big fonts get up to 1.3x.
 TextScaler _bubbleScaler(BuildContext context) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
 TextStyle _bubbleStyle() => mono(12.5, kNight).copyWith(height: 1.25);
-
-/// The bubble's width for the longest line of [text] at the normal size: the
-/// words, the padding and the border.
-double coachTextWidth(BuildContext context, String text) {
-  final style = DefaultTextStyle.of(context).style.merge(_bubbleStyle());
-  var widest = 0.0;
-  for (final line in text.split('\n')) {
-    final painter = TextPainter(text: TextSpan(text: line, style: style), textDirection: TextDirection.ltr, textScaler: _bubbleScaler(context))..layout();
-    widest = max(widest, painter.width);
-    painter.dispose();
-  }
-  return widest.ceilToDouble() + 26;
-}
 
 /// The tail of [bubble]: its x on the bubble and how far its tip leans
 /// sideways, down at the [lifter]'s head.
