@@ -201,14 +201,14 @@ void main() {
     });
   });
 
-  group('UNDO of the only set (D380, D422)', () {
+  group('the trash on the only set (D457, D422)', () {
     testWidgets('no workout is left, the XP goes back and the draft stays', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'day-row-d2');
       await logSet(t);
       expect(p.store.started, isTrue);
-      await tapKey(t, 'undo-plate');
+      await trashSet(t, 0, id: row);
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
@@ -221,25 +221,25 @@ void main() {
       expect(p.store.started, isFalse);
     });
 
-    testWidgets('a hold-remove of the only set ends the workout too', (t) async {
+    testWidgets('the trash of the only set ends the workout on the first day too', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      await holdRemoveSet(t, 0);
+      await trashSet(t, 0);
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
       expect(k('complete-quest'), findsNothing);
     });
 
-    testWidgets('UNDO of the only set of a one-off card keeps the picked exercises', (t) async {
+    testWidgets('the trash of the only set of a one-off card keeps the picked exercises', (t) async {
       final p = await phone(t);
       p.store.openCard(LogStore.freeKey);
       p.store.addToToday(squat);
       p.store.addToToday(bench);
       await p.show();
       await logSet(t);
-      await tapKey(t, 'undo-plate');
+      await trashSet(t, 0);
       expect(p.store.started, isFalse);
       expect(p.store.todayIds, [squat, bench]);
       await p.open();
@@ -353,6 +353,8 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(inSection(squat, 'set-row-3'), findsNothing);
+      await logSet(t);
+      await logSet(t); // the open row is the last planned set (D447)
       await tapOn(t, inSection(squat, 'set-more'));
       expect(inSection(squat, 'set-row-3'), findsOneWidget);
       expect(openExercise(t), squat);
@@ -471,13 +473,13 @@ void main() {
       expect(open.bottom, lessThanOrEqualTo(view.bottom + 0.5));
     });
 
-    testWidgets('a drag on the open row does not scroll the list (D456)', (t) async {
+    testWidgets('a drag on the open row scrolls the list, like any other row (D463)', (t) async {
       final p = await phone(t, plan: long());
       await p.open();
       final open = t.getRect(k('open-set'));
       await t.dragFrom(Offset(open.left + 20, open.top + 10), const Offset(0, -300));
       await frames(t);
-      expect(offset(t), 0);
+      expect(offset(t), greaterThan(0));
     });
   });
 
@@ -488,7 +490,11 @@ void main() {
       final scene = t.getRect(find.byType(AreaScene));
       final lifter = t.getRect(find.byType(CharacterSprite));
       for (var i = 0; i < 3; i++) {
+        await logSet(t);
+      }
+      for (var i = 0; i < 3; i++) {
         await tapOn(t, inSection(squat, 'set-more'));
+        await logSet(t);
       }
       expect(t.getRect(find.byType(AreaScene)), scene);
       expect(t.getRect(find.byType(CharacterSprite)), lifter);
@@ -511,13 +517,11 @@ void main() {
     for (final word in ['SESSION', 'DELETE', 'NEXT MOVE', 'DIFFICULTY', 'Sweat Rookie']) {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
-    await t.ensureVisible(inSection(squat, 'set-row-0'));
-    await t.longPress(inSection(squat, 'set-row-0'));
-    await frames(t);
-    expect(find.text('REMOVE SET 1?'), findsOneWidget);
-    expect(find.text('REMOVE'), findsOneWidget);
+    await tapOn(t, inSection(squat, 'set-row-0'));
+    expect(find.bySemanticsLabel('REMOVE SET 1'), findsOneWidget);
     expect(find.textContaining('DELETE'), findsNothing);
-    await tapKey(t, 'set-remove-cancel');
+    expect(find.text('DONE'), findsOneWidget);
+    await logSet(t); // DONE
     expect(p.store.openSession!.totalSets, 1);
   });
 
@@ -537,7 +541,7 @@ void main() {
     await t.ensureVisible(k('complete-quest'));
     await frames(t);
     expect(screen.contains(t.getRect(k('complete-quest')).center), isTrue);
-    await tapKey(t, 'undo-plate');
+    await trashSet(t, 0);
     await t.ensureVisible(k('day-row-new'));
     await tapKey(t, 'day-row-new');
     expect(t.takeException(), isNull);

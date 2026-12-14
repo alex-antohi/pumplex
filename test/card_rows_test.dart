@@ -3,7 +3,8 @@
 // slider. The last time and the best come from the open row's HISTORY line, in
 // the coach bubble.
 // A row fills only on DONE; the planned rows are ghost rows; ONE MORE SET
-// adds one ghost row (D230); UNDO makes the row a ghost again. The exercises
+// adds one ghost row (D230); the trash on an open logged set makes a row a
+// ghost again (D446). The exercises
 // are sections of one list (D441); on a 360 x 780 dp phone each row shows
 // whole above the dialogue bar.
 import 'dart:convert';
@@ -20,7 +21,6 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
-import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
 
@@ -108,14 +108,6 @@ Future<void> _press(WidgetTester t, String key) async {
   await _settle(t);
 }
 
-/// A hold on [key], then time for the dialog.
-Future<void> _hold(WidgetTester t, String key) async {
-  await t.ensureVisible(_f(key));
-  await t.pump();
-  await t.longPress(_f(key));
-  await _settle(t);
-}
-
 /// The rows of exercise [id]: true for a filled (done) row, false for a ghost.
 List<bool> _rows(WidgetTester t, [String id = _bench]) {
   final out = <bool>[];
@@ -167,7 +159,7 @@ void main() {
     });
   });
 
-  testWidgets('2 DONE: 2 filled rows and the rest ghost; ONE MORE SET: one more ghost row; UNDO: the row is a ghost again', (t) async {
+  testWidgets('2 DONE: 2 filled rows and the rest ghost; ONE MORE SET: one more ghost row; the trash: the row is a ghost again', (t) async {
     final store = await _open(t);
     expect(_rows(t), [false, false, false], reason: 'no last day: 3 planned rows');
     await _press(t, 'dialogue-done');
@@ -181,7 +173,8 @@ void main() {
     final box = t.getRect(_k('exercise-list')), added = t.getRect(_in('set-row-3'));
     expect(added.top, greaterThanOrEqualTo(box.top));
     expect(added.bottom, lessThanOrEqualTo(box.bottom));
-    await _press(t, 'undo-plate');
+    await _press(t, 'set-row-1'); // the newest set
+    await _press(t, 'set-trash');
     expect(_rows(t), [true, false, false, false]);
     // The other exercise keeps its own rows.
     expect(_rows(t, _squat), [true, true, true], reason: 'the squat: 3 planned, 3 done');
@@ -219,6 +212,7 @@ void main() {
     await _press(t, 'set-row-0');
     expect(text(), 'LAST 60 × 8');
     // Past last time's sets: its last one.
+    await _press(t, 'dialogue-done'); // DONE closes the row (D445)
     for (var i = 0; i < 2; i++) {
       await _press(t, 'dialogue-done');
     }
@@ -304,20 +298,20 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await _press(t, 'dialogue-done');
     }
-    // The coming set 3 is the open row and takes the dials' value.
-    await notches(t, 'dial-fine', 1); // one notch: 2.5 kg (D237)
+    // The coming set 3 is the open row and takes the buttons' value (D463).
+    await _press(t, 'kg-up');
     expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5]);
     expect(store.nextSetLog(_bench).kg, 65);
     expect(find.descendant(of: _k('log-kg-value'), matching: find.text('65')), findsOneWidget);
     await _press(t, 'set-row-0');
-    await notches(t, 'dial-fine', 1);
+    await _press(t, 'kg-up');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
     await _press(t, 'set-row-0');
     await _press(t, 'dialogue-done');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5, 65], reason: 'DONE logged the coming set');
   });
 
-  testWidgets('a tap on a ghost row copies its values to the dials and the slider; nothing is logged (D278)', (t) async {
+  testWidgets('a tap on a ghost row copies its values to the inputs; nothing is logged (D278)', (t) async {
     final store = await _open(t, past: true);
     final xp = store.totalXp;
     expect(store.nextSetLog(_bench), const SetLog(kg: 60, reps: 8).carried);
@@ -340,51 +334,31 @@ void main() {
     expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(60, 8)]);
   });
 
-  testWidgets('a hold on a done row asks; KEEP keeps it, REMOVE takes that set and its XP (D278, D136)', (t) async {
+  testWidgets('the trash on an open done row takes that set and its XP at once (D446, D136)', (t) async {
     final store = await _open(t, past: true);
     await _press(t, 'dialogue-done');
     final oneXp = store.totalXp;
     await _press(t, 'dialogue-done');
-    final twoXp = store.totalXp;
-    await _hold(t, 'set-row-0');
-    expect(_k('set-remove-dialog'), findsOneWidget);
-    expect(find.descendant(of: _k('set-remove-confirm'), matching: find.byWidgetPredicate((w) => w is PxIcon && w.id == 'trash')), findsOneWidget);
-    await _press(t, 'set-remove-cancel');
-    expect((store.setsToday(_bench), store.totalXp), (2, twoXp));
-    await _hold(t, 'set-row-0');
-    await _press(t, 'set-remove-confirm');
+    await _press(t, 'set-row-0');
+    await _press(t, 'set-trash');
     expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(62.5, 6)], reason: 'the first set went, not the last');
     expect(store.totalXp, oneXp);
     expect(_rows(t), [true, false, false]);
     expect(_bubble(t), 'Set 1 taken back.');
   });
 
-  testWidgets('a hold on the number of an open done row asks too; a hold on a ghost row does nothing', (t) async {
+  testWidgets('a ghost row has no trash; the trash of the only set leaves ghost rows', (t) async {
     final store = await _open(t, past: true);
     await _press(t, 'dialogue-done');
-    await _hold(t, 'set-row-2');
-    expect(_k('set-remove-dialog'), findsNothing);
+    expect(_k('set-trash'), findsNothing);
+    await _press(t, 'set-row-2');
+    expect(_k('set-trash'), findsNothing);
     await _press(t, 'set-row-0');
-    await _hold(t, 'set-row-0');
-    await _press(t, 'set-remove-confirm');
+    expect(_k('set-trash'), findsOneWidget);
+    await _press(t, 'set-trash');
     expect(store.setsToday(_bench), 0);
     expect(_rows(t), [false, false, false]);
     expect(t.takeException(), isNull);
-  });
-
-  testWidgets('the remove confirm fits 320 x 640 dp at text scale 1.6 in Romanian', (t) async {
-    I18n.instance.setLanguage('ro');
-    addTearDown(() => I18n.instance.setLanguage('en'));
-    final store = await _open(t);
-    await _press(t, 'dialogue-done');
-    t.view.physicalSize = const Size(320 * 3, 640 * 3);
-    t.platformDispatcher.textScaleFactorTestValue = 1.6;
-    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-    await _settle(t);
-    await _hold(t, 'set-row-0');
-    expect(find.text('SCOȚI SERIA 1?'), findsOneWidget);
-    expect(t.takeException(), isNull);
-    expect(store.setsToday(_bench), 1);
   });
 
   testWidgets('ONE MORE SET on a long ladder: the open row stays in view', (t) async {
@@ -392,8 +366,15 @@ void main() {
     for (var i = 0; i < 8; i++) {
       store.addPlannedSet(_bench);
     }
+    // The open row on the last planned set: ONE MORE SET shows (D447).
+    for (var i = 0; i < 10; i++) {
+      store.addSet(_bench);
+    }
+    await t.pump(const Duration(seconds: 5));
+    await t.pump(const Duration(seconds: 5));
     await _settle(t);
     await _press(t, 'set-more');
+    expect(_rows(t).length, 12);
     final rows = t.getRect(_k('exercise-list')), strip = t.getRect(_k('log-strip'));
     expect(strip.top, greaterThanOrEqualTo(rows.top - 0.01));
     expect(strip.bottom, lessThanOrEqualTo(rows.bottom + 0.01));
@@ -410,7 +391,7 @@ void main() {
     expect(rect('set-row-2').top, greaterThanOrEqualTo(strip.bottom));
     expect(rect('set-row-0').height, thinRowHeight);
     expect(strip.height, openRowHeight);
-    // The open row is the second set: its number, at the left of the dials.
+    // The open row is the second set: its number, at the left of the inputs.
     expect(find.descendant(of: _k('log-strip'), matching: _k('set-row-1')), findsOneWidget);
     // A done row opens in place; the coming set folds to a ghost row.
     await _press(t, 'set-row-0');

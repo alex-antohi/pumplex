@@ -59,6 +59,13 @@ class BarSet {
           big: BarButton(key: 'dialogue-done', label: t('dialogue.done'), onTap: onDone, haptic: false),
         );
 
+  /// A logged set is open (D445): the same button reads DONE and closes it.
+  BarSet.editDone({required VoidCallback onDone})
+      : this(
+          oneRow: true,
+          big: BarButton(key: 'dialogue-done', label: t('dialogue.editDone'), onTap: onDone, haptic: false),
+        );
+
   final List<BarButton> small;
   final BarButton? big;
   final bool oneRow;

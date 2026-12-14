@@ -165,14 +165,14 @@ void main() {
     expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '62,5');
     expect(find.descendant(of: find.byKey(const ValueKey('pad-point')), matching: find.text(',')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('pad-7')));
-    await t.tap(find.byKey(const ValueKey('pad-0')));
+    await t.tap(find.byKey(const ValueKey('pad-2')));
     await t.tap(find.byKey(const ValueKey('pad-point')));
     await t.tap(find.byKey(const ValueKey('pad-5')));
     await t.pump();
-    expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '70,5');
+    expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '72,5');
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
-    expect(store.nextSetLog(id).kg, 70.5); // the strip sets the coming set (D236)
+    expect(store.nextSetLog(id).kg, 72.5); // the strip sets the coming set (D236)
     expect(parseKg('22.5'), 22.5);
     expect(parseKg('22,5'), 22.5);
   });

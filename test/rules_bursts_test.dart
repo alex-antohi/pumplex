@@ -120,9 +120,11 @@ void main() {
 
     await t.ensureVisible(_k('set-row-3'));
     await t.pump();
-    await t.longPress(_k('set-row-3'));
+    await t.tap(_k('set-row-3'));
     await _settle(t);
-    await t.tap(_k('set-remove-confirm'));
+    await t.ensureVisible(_k('set-trash'));
+    await t.pump();
+    await t.tap(_k('set-trash'));
     await _settle(t);
 
     expect(store.setsToday(_squat), 11);

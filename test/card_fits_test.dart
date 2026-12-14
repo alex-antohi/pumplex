@@ -49,7 +49,9 @@ Future<void> expectWhole(WidgetTester t, Finder f, String what) async {
   expectInView(t, f, what);
 }
 
-Future<void> expectCardWhole(WidgetTester t, int sets) async {
+/// The whole squat card: the title and the open row at once, then every row,
+/// then (its rows logged: D447) ONE MORE SET.
+Future<void> expectCardWhole(WidgetTester t, Phone p, int sets) async {
   expect(cardName(t), nameOf(squat));
   expectInView(t, inSection(squat, 'exercise-title'), 'the title');
   expectInView(t, k('open-set'), 'the open row');
@@ -61,8 +63,12 @@ Future<void> expectCardWhole(WidgetTester t, int sets) async {
   for (var i = 0; i < sets; i++) {
     await expectWhole(t, inSection(squat, 'set-row-$i'), 'set row $i');
   }
+  // With no workout on: the rows of HOME follow the section (D374).
+  if (!p.store.started) await expectWhole(t, k('day-row-new'), '+ NEW WORKOUT');
+  while (p.store.setsToday(squat) < sets) {
+    await logSet(t);
+  }
   await expectWhole(t, inSection(squat, 'set-more'), 'ONE MORE SET');
-  await expectWhole(t, k('day-row-new'), '+ NEW WORKOUT');
   expect(t.getRect(find.byType(AreaScene)), scene, reason: 'a scroll of the list never moves the scene');
 }
 
@@ -100,9 +106,9 @@ void main() {
       for (final sets in [1, 3, 5]) {
         testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, $sets sets: every row shows whole, the scene stays', (t) async {
           if (ro) bigRomanian(t);
-          await open(t, height: height, sets: sets);
+          final p = await open(t, height: height, sets: sets);
           expectSceneReadable(t);
-          await expectCardWhole(t, sets);
+          await expectCardWhole(t, p, sets);
           expect(t.takeException(), isNull);
         });
       }
@@ -110,11 +116,16 @@ void main() {
   }
 
   testWidgets('a tall phone: the whole squat section shows with no scroll', (t) async {
-    await open(t, height: 1000, sets: 3);
+    final p = await open(t, height: 1000, sets: 3);
+    // The open row on the last planned set: ONE MORE SET shows too (D447),
+    // the section at its longest.
+    p.store.addSet(squat);
+    p.store.addSet(squat);
+    await frames(t);
     final part = t.getRect(k('exercise-part')), scene = t.getRect(find.byType(AreaScene));
     expect(scene.bottom, closeTo(part.top, 0.5));
     expectInView(t, inSection(squat, 'set-more'), 'ONE MORE SET');
-    await expectCardWhole(t, 3);
+    await expectCardWhole(t, p, 3);
   });
 
   testWidgets('a logged set does not move the scene, past the plan too', (t) async {

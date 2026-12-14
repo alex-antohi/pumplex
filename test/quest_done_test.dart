@@ -188,7 +188,7 @@ void main() {
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
   });
 
-  testWidgets('with no set there is no FINISH and nothing is saved; UNDO of the only set goes back to that (Q35, D374, D380)', (t) async {
+  testWidgets('with no set there is no FINISH and nothing is saved; the only set removed goes back to that (Q35, D374, D380)', (t) async {
     phone(t);
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
@@ -199,7 +199,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t);
     expect(find.byKey(_button), findsOneWidget);
-    s.undoNewestSet();
+    s.removeSet(s.todayIds.first);
     await _frames(t);
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);

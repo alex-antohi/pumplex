@@ -1,6 +1,6 @@
 // A bigger, louder set tap (docs/tickets/set-logging, option A of
 // docs/set-logging-options.md): the hit zone, the press-down, the haptics
-// per kind of set and the −1 SET sign on an undo.
+// per kind of set and the −1 SET sign on a delete (D446).
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -63,6 +64,30 @@ List<String> _haptics(WidgetTester t) {
   return log;
 }
 
+/// LOG SET on the 4th planned set of [id], then a tap on its row: the logged
+/// set is open, with the trash (D445, D446).
+Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String>? haptics}) async {
+  store.addPlannedSet(id);
+  await _wait(t);
+  await t.tap(_done);
+  await _wait(t);
+  expect(store.setsToday(id), 4);
+  if (haptics != null) {
+    expect(haptics, isNotEmpty);
+    expect(haptics.first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
+    expect(haptics, isNot(contains('HapticFeedbackType.lightImpact')));
+  }
+  expect(_undoText, findsNothing);
+  final row = inSection(id, 'set-row-3');
+  await t.ensureVisible(row);
+  await t.pump();
+  await t.tap(row);
+  await _wait(t);
+  await t.ensureVisible(find.byKey(const ValueKey('set-trash')));
+  await t.pump();
+  haptics?.clear();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -104,26 +129,19 @@ void main() {
     expect(setHaptic(critical: false, first: false, capped: true), SetHaptic.selection);
   });
 
-  testWidgets('a set asks for a strong haptic; an undo for the light one (ticket 03)', (t) async {
-    await _open(t);
+  testWidgets('a set asks for a strong haptic; a delete for the light one (ticket 03, D446)', (t) async {
+    final (store, id) = await _open(t);
     final log = _haptics(t);
-    await t.tap(_done);
-    await _wait(t);
-    expect(log, isNotEmpty);
-    expect(log.first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
-    expect(log, isNot(contains('HapticFeedbackType.lightImpact')));
-    log.clear();
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
+    await _logAndOpen(t, store, id, haptics: log);
+    await t.tap(find.byKey(const ValueKey('set-trash')));
     await _wait(t);
     expect(log, ['HapticFeedbackType.lightImpact']);
   });
 
-  testWidgets('an undo shows −1 SET for a short time; a set does not (ticket 04)', (t) async {
+  testWidgets('a delete shows −1 SET for a short time; a set does not (ticket 04, D446)', (t) async {
     final (store, id) = await _open(t);
-    await t.tap(_done);
-    await _wait(t);
-    expect(_undoText, findsNothing);
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
+    await _logAndOpen(t, store, id);
+    await t.tap(find.byKey(const ValueKey('set-trash')));
     await t.pump(const Duration(milliseconds: 100));
     expect(store.setsToday(id), 3);
     expect(_undoText, findsOneWidget);

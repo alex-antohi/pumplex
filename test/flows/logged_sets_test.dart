@@ -1,0 +1,244 @@
+// Home as one list, H2: logged sets (docs/tickets/home-list, D445-D447, D457,
+// D459, D461). Real phone insets: a top one of 36 dp and a bottom one.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:gym_app/views/area_scene.dart';
+
+import 'support.dart';
+
+Future<Phone> open(WidgetTester t, {DateTime? at, Size size = const Size(360, 780)}) async {
+  final p = await phone(t, plan: threeDays(), at: at ?? plainXpTime([squat, bench]));
+  t.view.physicalSize = size * 3;
+  t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
+  t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
+  await p.open();
+  return p;
+}
+
+/// The done row [at] of exercise [id] (null: of the open one).
+Finder setRow(int at, [String? id]) => find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at'));
+
+/// Types [digits] on the keypad of the open row's reps.
+Future<void> typeReps(WidgetTester t, String digits) async {
+  await tapKey(t, 'log-reps-value');
+  for (final d in digits.split('')) {
+    await tapKey(t, 'pad-$d');
+  }
+  await tapKey(t, 'pad-ok');
+}
+
+String barLabel(WidgetTester t) => t.widget<Text>(find.descendant(of: k('dialogue-done'), matching: find.byType(Text)).first).data!;
+
+void main() {
+  flowSetUp();
+
+  group('a logged set opens again (D445, D459)', () {
+    testWidgets('a tap opens it with dials, changes save at once, the button reads DONE', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      final xp = p.store.totalXp;
+      await tapOn(t, setRow(0, squat));
+      expect(inOpen('log-strip'), findsOneWidget);
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-0')), findsOneWidget);
+      expect(barLabel(t), 'DONE');
+      await typeReps(t, '5');
+      expect(p.store.setLogs(squat).map((l) => l.reps), [5]);
+      expect(p.store.totalXp, xp, reason: 'an edit is no set');
+      await p.open();
+      expect(p.store.setLogs(squat).map((l) => l.reps), [5], reason: 'saved without DONE');
+    });
+
+    testWidgets('DONE logs nothing and goes back to the row open before', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await tapOn(t, inSection(bench, 'set-row-0'));
+      expect(openExercise(t), bench);
+      await tapOn(t, setRow(0, squat));
+      expect(openExercise(t), squat);
+      await logSet(t); // DONE
+      expect(p.store.openSession!.totalSets, 1, reason: 'DONE never logs over a set');
+      expect(openExercise(t), bench);
+      expect(barLabel(t), 'LOG SET');
+    });
+
+    testWidgets('with every planned set logged, DONE still closes the row', (t) async {
+      final p = await open(t);
+      for (var i = 0; i < 6; i++) {
+        await logSet(t);
+      }
+      expect(openExercise(t), isNull);
+      await tapOn(t, setRow(1, squat));
+      expect(barLabel(t), 'DONE');
+      await logSet(t);
+      expect(openExercise(t), isNull);
+      expect(p.store.openSession!.totalSets, 6);
+    });
+  });
+
+  group('the trash (D446, D461)', () {
+    testWidgets('only on an open logged set', (t) async {
+      await open(t);
+      expect(k('set-trash'), findsNothing);
+      await logSet(t);
+      expect(k('set-trash'), findsNothing, reason: 'the fresh set');
+      await tapOn(t, setRow(0, squat));
+      expect(k('set-trash'), findsOneWidget);
+      expect(t.getSize(k('set-trash')).height, greaterThanOrEqualTo(44));
+      expect(t.getSize(k('set-trash')).width, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets('deletes with no question, shows −1 SET and counts the XP fresh', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await logSet(t);
+      expect(p.store.totalXp, 70);
+      await tapOn(t, setRow(0, squat));
+      await typeReps(t, '5');
+      await logSet(t); // DONE
+      await tapOn(t, setRow(0, squat));
+      await t.tap(k('set-trash'));
+      await frames(t, 4);
+      expect(k('set-remove-dialog'), findsNothing);
+      expect(k('undo-text'), findsOneWidget);
+      expect(t.widget<Text>(k('undo-text')).data, '−1 SET');
+      expect(p.store.setsToday(squat), 1);
+      expect(p.store.totalXp, 60);
+      expect(shownXp(t), barFor(60));
+      expect(bubble(t), 'Set 1 taken back.');
+      await frames(t);
+      expect(barLabel(t), 'LOG SET');
+      expect(inOpen('set-row-1'), findsWidgets, reason: 'the open row is re-clamped (D457)');
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-1')), findsOneWidget);
+    });
+
+    testWidgets('the delete returns to the row open before', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await tapOn(t, inSection(bench, 'set-row-0'));
+      await tapOn(t, setRow(0, squat));
+      await tapKey(t, 'set-trash');
+      expect(openExercise(t), bench);
+      expect(p.store.setsToday(squat), 0);
+    });
+
+    testWidgets('a done row with no dials opens with the trash too', (t) async {
+      final p = await open(t);
+      p.store.addToToday('Running_Treadmill');
+      await p.show();
+      await tapOn(t, inSection('Running_Treadmill', 'set-row-0'));
+      await logSet(t);
+      await tapOn(t, setRow(0, 'Running_Treadmill'));
+      expect(barLabel(t), 'DONE');
+      await tapKey(t, 'set-trash');
+      expect(p.store.setsToday('Running_Treadmill'), 0);
+    });
+
+    testWidgets('the UNDO plate and the hold to remove are gone', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      expect(k('undo-plate'), findsNothing);
+      expect(find.text('UNDO'), findsNothing);
+      await t.longPress(setRow(0, squat));
+      await frames(t);
+      expect(k('set-remove-dialog'), findsNothing);
+      expect(p.store.setsToday(squat), 1);
+    });
+  });
+
+  group('delete of the only set (D457)', () {
+    testWidgets('a draft again: FINISH hides, the XP goes, the scene has no mark', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      expect(k('complete-quest'), findsOneWidget);
+      await tapOn(t, setRow(0, squat));
+      await tapKey(t, 'set-trash');
+      expect(p.store.started, isFalse);
+      expect(p.savedWorkoutOpen, isFalse);
+      expect(p.store.totalXp, 0);
+      expect(k('complete-quest'), findsNothing);
+      expect(barLabel(t), 'LOG SET');
+      expect(t.widget<AreaScene>(find.byType(AreaScene)).count, 0);
+    });
+
+    testWidgets('a NOT IN THE PLAN exercise leaves the list', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      p.store.addSet(curl);
+      p.store.removeSet(squat);
+      await p.show();
+      expect(section(curl), findsOneWidget);
+      await tapOn(t, inSection(curl, 'set-row-0'));
+      await tapKey(t, 'set-trash');
+      expect(section(curl), findsNothing);
+      expect(p.store.started, isFalse);
+    });
+  });
+
+  group('+ ONE MORE SET (D447, D444)', () {
+    testWidgets('not before a set, not before the last planned one', (t) async {
+      await open(t);
+      expect(k('set-more'), findsNothing);
+      await logSet(t);
+      expect(k('set-more'), findsNothing);
+      await logSet(t);
+      expect(inSection(squat, 'set-more'), findsOneWidget, reason: 'the open row is the last planned set');
+    });
+
+    testWidgets('it stays under the exercise after the lifter moves on', (t) async {
+      await open(t);
+      for (var i = 0; i < 3; i++) {
+        await logSet(t);
+      }
+      expect(openExercise(t), bench);
+      expect(inSection(squat, 'set-more'), findsOneWidget);
+      expect(inSection(bench, 'set-more'), findsNothing);
+    });
+
+    testWidgets('its tap adds a row, opens it and the list shows it', (t) async {
+      final p = await open(t);
+      for (var i = 0; i < 3; i++) {
+        await logSet(t);
+      }
+      await tapOn(t, inSection(squat, 'set-more'));
+      expect(openExercise(t), squat);
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-3')), findsOneWidget);
+      final view = t.getRect(k('exercise-list')), row = t.getRect(k('open-set'));
+      expect(row.top, greaterThanOrEqualTo(view.top - 0.5));
+      expect(row.bottom, lessThanOrEqualTo(view.bottom + 0.5));
+      expect(inSection(squat, 'set-more'), findsOneWidget, reason: 'the new row is the last planned one');
+      await logSet(t);
+      expect(p.store.setsToday(squat), 4);
+    });
+
+    testWidgets('on the last planned set the new row shows in the list too', (t) async {
+      await open(t);
+      await logSet(t);
+      await logSet(t);
+      await tapOn(t, inSection(squat, 'set-more'));
+      final view = t.getRect(k('exercise-list')), added = t.getRect(inSection(squat, 'set-row-3'));
+      expect(added.bottom, lessThanOrEqualTo(view.bottom + 0.5));
+      expect(k('set-more'), findsNothing);
+    });
+  });
+
+  for (final size in const [Size(360, 780), Size(360, 791)]) {
+    testWidgets('a logged set opens, DONE and the trash fit ${size.height.toInt()} dp in Romanian at 1.6', (t) async {
+      bigRomanian(t);
+      final p = await open(t, size: size);
+      await logSet(t);
+      await tapOn(t, setRow(0, squat));
+      expect(t.takeException(), isNull);
+      expect(barLabel(t), 'GATA');
+      final screen = Offset.zero & size;
+      for (final key in ['set-trash', 'dialogue-done']) {
+        final r = t.getRect(k(key));
+        expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight - const Offset(0.5, 0.5)), isTrue, reason: key);
+      }
+      await tapKey(t, 'set-trash');
+      expect(t.takeException(), isNull);
+      expect(p.store.started, isFalse);
+    });
+  }
+}

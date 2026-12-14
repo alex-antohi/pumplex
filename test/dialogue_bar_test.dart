@@ -1,8 +1,8 @@
 // The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08;
 // D229, D238; buddy hub ticket 06, D275, D276, D280): one row, LOG SET the
-// whole width (D441). LOG SET is the only way to log a set. UNDO is the plate
-// under the scene. ONE MORE SET is on the list (D277); TIP and HISTORY are a
-// tap on the Buddy (D279, D452).
+// whole width (D441). LOG SET is the only way to log a set; the trash on an
+// open logged set takes it back (D446). ONE MORE SET is on the list (D277,
+// D447); TIP and HISTORY are a tap on the Buddy (D279, D452).
 // A tap or a hold on the world object does nothing for sets.
 import 'dart:convert';
 import 'dart:io';
@@ -19,10 +19,10 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_life.dart' show LifterFx;
-import 'package:gym_app/views/area_scene.dart' show AreaScene;
 import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show trashSet;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -94,17 +94,6 @@ void main() {
     }
   });
 
-  testWidgets('UNDO is one plate under the scene, above the card (D280)', (t) async {
-    await _open(t);
-    expect(find.text('UNDO'), findsOneWidget);
-    final plate = t.getRect(_k('undo-plate'));
-    final scene = t.getRect(find.byType(AreaScene));
-    expect(plate.bottom, lessThanOrEqualTo(scene.bottom + 0.01));
-    expect(plate.bottom, lessThanOrEqualTo(t.getRect(_k('exercise-part')).top + 0.01));
-    expect(plate.shortestSide, greaterThanOrEqualTo(44));
-    expect(plate.overlaps(t.getRect(_k('workout-character'))), isFalse);
-  });
-
   testWidgets('DONE adds one set to the open exercise', (t) async {
     final (store, ids) = await _open(t);
     store.addPlannedSet(ids.first); // ONE MORE SET: its row is the open one
@@ -114,24 +103,26 @@ void main() {
     expect(store.setsToday(ids.first), 4);
   });
 
-  testWidgets('DONE fires the buddy\'s lift once; UNDO does not (D232)', (t) async {
-    await _open(t);
+  testWidgets('DONE fires the buddy\'s lift once; a delete does not (D232)', (t) async {
+    final (store, ids) = await _open(t);
     final before = LifterFx.lift.value;
+    store.addPlannedSet(ids.first);
+    await _settle(t);
     await t.tap(_k('dialogue-done'));
     await _settle(t);
     expect(LifterFx.lift.value, before + 1);
-    await t.tap(_k('undo-plate'));
-    await _settle(t);
+    await trashSet(t, 3, id: ids.first);
+    expect(store.setsToday(ids.first), 3);
     expect(LifterFx.lift.value, before + 1);
   });
 
-  testWidgets('UNDO takes one set back; at 0 sets it does nothing', (t) async {
+  testWidgets('the trash takes one set back; at 0 sets there is no trash (D446)', (t) async {
     final (store, ids) = await _open(t, sets: 1);
-    await t.tap(_k('undo-plate'));
-    await _settle(t);
+    await trashSet(t, 0, id: ids.first);
     expect(store.setsToday(ids.first), 0);
-    await t.tap(_k('undo-plate'), warnIfMissed: false);
-    await _settle(t);
+    expect(_k('set-trash'), findsNothing);
+    await _openRow(t, ids.first, 0); // a ghost row has none
+    expect(_k('set-trash'), findsNothing);
     expect(store.setsToday(ids.first), 0);
   });
 
@@ -183,15 +174,19 @@ void main() {
     expect(list.bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
   });
 
-  testWidgets('the coach bubble says the line for the open exercise, DONE, UNDO, ONE MORE SET, the next one and the last move (D231, D461)', (t) async {
+  testWidgets('the coach bubble says the line for the open exercise, DONE, a delete, ONE MORE SET, the next one and the last move (D231, D461)', (t) async {
     final (store, ids) = await _open(t, sets: 1);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      final key = switch (k) { 'more' => _in(ids.first, 'set-more'), 'undo' => _k('undo-plate'), _ => _k('dialogue-$k') };
-      await t.ensureVisible(key);
-      await t.pump();
-      await t.tap(key);
-      await _settle(t);
+      if (k == 'trash') {
+        await trashSet(t, 1, id: ids.first); // the newest set
+      } else {
+        final key = k == 'more' ? _in(ids.first, 'set-more') : _k('dialogue-$k');
+        await t.ensureVisible(key);
+        await t.pump();
+        await t.tap(key);
+        await _settle(t);
+      }
       // A level-up card closes by itself; a tap would only close it.
       if (_k('intro-card').evaluate().isNotEmpty) await t.pump(const Duration(seconds: 3));
       await _settle(t);
@@ -204,14 +199,17 @@ void main() {
     expect(line(), 'Good set. My turn.');
     await t.pump(const Duration(seconds: 30)); // the line stays until the next one
     expect(line(), 'Good set. My turn.');
-    await tap('undo');
+    await tap('trash');
     expect(store.setsToday(ids.first), 1);
     expect(line(), 'Set 2 taken back.');
+    // ONE MORE SET shows with the open row on the last planned set (D447).
+    expect(_in(ids.first, 'set-more'), findsNothing);
+    await tap('done');
     await tap('more');
     expect(line(), 'One more set added.');
     // The last planned sets (4 with the one more): the open row goes on to the
     // next exercise by itself, and the buddy names it when the hit ends.
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 2; i++) {
       await tap('done');
     }
     expect(store.setsToday(ids.first), 4);

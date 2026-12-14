@@ -1,6 +1,6 @@
 // The workout buttons in the world (D163, D164, D165): the sign strip with
-// the day's sign (D449), the stage front with the one-row bar, the UNDO plate
-// under the scene, FINISH at the end of the list (D451), no trash on the
+// the day's sign (D449), the stage front with the one-row bar, the trash on an
+// open logged set (D446), FINISH at the end of the list (D451), no trash on the
 // list; the layout maths and its fallback.
 
 import 'dart:convert';
@@ -23,6 +23,7 @@ import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show trashSet;
 
 Profile _profile(String areaId) => Profile(
       character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -299,16 +300,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('UNDO: off at 0 sets (no tap), takes the set back at 1; no count plate (D229)', (t) async {
+  testWidgets('the trash: not there at 0 sets, takes the set back at 1; no count plate (D229, D446)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
-    final undo = find.byKey(const ValueKey('undo-plate'));
-    expect(undo, findsOneWidget);
-    expect(t.widget<Opacity>(find.descendant(of: undo, matching: find.byType(Opacity))).opacity, 0.35);
+    final trash = find.byKey(const ValueKey('set-trash'));
+    expect(trash, findsNothing);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
-    await t.tap(undo, warnIfMissed: false);
-    await _frames(t, 4);
-    expect(store.setsToday(id), 0);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 40);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
@@ -317,11 +314,11 @@ void main() {
       await _frames(t, 4);
     }
     expect(store.setsToday(id), 1);
-    expect(t.widget<Opacity>(find.descendant(of: undo, matching: find.byType(Opacity))).opacity, 1);
+    expect(trash, findsNothing, reason: 'only on an open logged set');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
-    await t.tap(undo);
-    await _frames(t, 4);
+    await trashSet(t, 0, id: id);
     expect(store.setsToday(id), 0);
+    expect(trash, findsNothing);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -359,7 +356,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('UNDO of the last set keeps the card; the next set gets the undone values (D193)', (t) async {
+  testWidgets('the trash on the last set keeps the card; the next set gets the gone values (D193)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
     store.setNextSetLog(id, kg: 40, reps: 8);
@@ -370,8 +367,7 @@ void main() {
       await _frames(t, 4);
     }
     store.setSetLog(id, 0, kg: 45, reps: 6);
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
-    await _frames(t, 10);
+    await trashSet(t, 0, id: id);
     expect(store.setsToday(id), 0);
     expect(store.todayIds.first, id); // the card stays
     expect(find.descendant(of: section(id), matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);

@@ -82,8 +82,8 @@ class WorkoutView extends StatefulWidget {
   /// Exercise id -> one set more / one set less.
   final ValueChanged<String> onAdd;
 
-  /// A set of a move goes: set [at] (0 = the first), else the newest.
-  final void Function(String id, [int? at]) onRemove;
+  /// Set [at] (0 = the first) of a move goes.
+  final void Function(String id, int at) onRemove;
 
   @override
   State<WorkoutView> createState() => _WorkoutViewState();
@@ -121,9 +121,9 @@ class _WorkoutViewState extends State<WorkoutView> {
   String? _held;
 
   /// The list and the rows it keeps in view (D444): the open row, else
-  /// FINISH; and ONE MORE SET right after its tap ([_addedTo]).
+  /// FINISH; and the new row right after ONE MORE SET ([_addedTo]).
   final _scroll = ScrollController();
-  final _openKey = GlobalKey(), _moreKey = GlobalKey(), _finishKey = GlobalKey();
+  final _openKey = GlobalKey(), _addedKey = GlobalKey(), _finishKey = GlobalKey();
   String? _addedTo;
 
   /// The open row and the rows at the last follow, and the day.
@@ -135,7 +135,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   Color? _burstColor;
   int _hitRun = 0;
 
-  /// Goes up on every undo: the −1 SET sign in the world.
+  /// Goes up on every delete: the −1 SET sign in the world.
   int _undoRun = 0;
 
   /// The coach bubble (D231): the newest line, the card it is for, the
@@ -241,46 +241,32 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// Takes back the newest set of the workout (UNDO, D155): the open row may
-  /// be on the next exercise already. That exercise is open again.
-  void _undo() {
-    final e = _entry(_store.newestSetId);
-    if (e != null) _takeBack(e);
-  }
-
-  /// A hold on done row [at] of card [e] (D278): asks, then that set goes.
-  Future<void> _askRemove(TodayEntry e, int at) async {
-    final ok = await confirmRemove(
-      context,
-      title: t('set.removeTitle', {'n': at + 1}),
-      detail: t('set.removeDetail'),
-      yes: t('today.removeYes'),
-      yesIcon: 'trash',
-      keep: t('today.removeKeep'),
-      keyPrefix: 'set-remove',
-    );
-    if (ok && mounted) _takeBack(e, at);
-  }
-
-  /// Set [at] of card [e] goes (null: the newest, UNDO), with its XP.
-  void _takeBack(TodayEntry e, [int? at]) {
-    final sets = _store.setsToday(e.id);
-    if (sets == 0 || (at != null && at >= sets)) return; // nothing to take back
-    HapticFeedback.lightImpact(); // a set is medium or heavy: undo feels different
+  /// The trash on open logged set [at] of card [e] (D446): the set goes with
+  /// no question, and the XP is counted again from the sets left (D428). The
+  /// row open before is open again (D459).
+  void _delete(TodayEntry e, int at) {
+    if (at >= _store.setsToday(e.id)) return; // nothing to take back
+    HapticFeedback.lightImpact(); // a set is medium or heavy: a delete feels different
     Sfx.play('set_back');
     _held = null;
-    widget.onRemove(e.id, at);
-    if (at == null) _store.setPickedCard(e.id);
     _edit = null;
-    _tell(e, BuddyEvent.undo, undone: at == null ? null : at + 1);
+    widget.onRemove(e.id, at);
+    _tell(e, BuddyEvent.undo, undone: at + 1);
+    _lineFor = _openEntry?.id ?? e.id; // the line stays over another open card
     setState(() {
-      _burst = null; // undo has no burst, only the −1 SET sign
+      _burst = null; // no burst, only the −1 SET sign
       _undoRun++;
     });
   }
 
+  /// DONE (D445): the logged set closes; the row open before is open again.
+  void _done() {
+    HapticFeedback.selectionClick();
+    setState(() => _edit = null);
+  }
+
   /// The set the weight strip edits, picked on the card's rows (D235):
-  /// for exercise [id] at [sets] sets. A new set or an UNDO drops it.
+  /// for exercise [id] at [sets] sets. A new set or a delete drops it.
   ({String id, int sets, int at})? _edit;
 
   /// The done set picked for [id] at [sets] sets; null: the coming set (D236).
@@ -574,7 +560,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     }
 
     if (_addedTo != null) {
-      show(_moreKey);
+      show(_addedKey);
       _addedTo = null;
     }
     show(_openKey.currentContext != null ? _openKey : _finishKey);
@@ -626,7 +612,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     // The first-workout tip (app-flow §4.2), until the first set.
     final tip = firstTime && sets == 0;
     // The coach bubble (D231): a card with a move says its set plan (kept up
-    // to date) until DONE, UNDO, NEXT or ONE MORE SET says another line.
+    // to date) until a set, a delete or ONE MORE SET says another line.
     // Before the first set a Buddy tap, + NEW WORKOUT and a card with no
     // move show a line about the open day instead; after SAVE the result
     // lines stay until a Buddy tap or a set (D430).
@@ -662,7 +648,9 @@ class _WorkoutViewState extends State<WorkoutView> {
                   onJustToday: _justToday,
                   onBack: () => setState(_resetHub),
                 )
-              : BarSet.workout(onDone: open == null ? null : _hit);
+              : _editId != null
+                  ? BarSet.editDone(onDone: _done)
+                  : BarSet.workout(onDone: open == null ? null : _hit);
       final frame = workoutFrame(box.biggest, inset, bar.height);
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
       final below = scene.bottom; // where the world ends
@@ -719,21 +707,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               ink: inkColors[store.profile?.ink],
             ),
           ),
-          // UNDO (D280): one plate at the scene's lower right, on the floor,
-          // off the lifter (he stands at the left); off with no set.
-          if (e != null)
-            Positioned(
-              right: 8,
-              bottom: box.maxHeight - below + 2,
-              child: _Plate(
-                key: const ValueKey('undo-plate'),
-                icon: 'undo',
-                text: t('nav.undo'),
-                label: t('nav.undo'),
-                haptic: false, // _undo has its own
-                onTap: started ? _undo : null,
-              ),
-            ),
           // More sets than mark spots (the arcade has its own counter).
           // It stays off the signs: under the strip, or off the signs when
           // they sit over the scene, and off the coach bubble.
@@ -872,91 +845,31 @@ class _WorkoutViewState extends State<WorkoutView> {
   Widget _ladder(TodayEntry e, int sets, {required int? open, required bool preview}) {
     final store = _store;
     final logs = store.isWeighted(e.id);
+    final rows = setRowsOf(store, e.id);
+    // ONE MORE SET (D447): with a logged set, the open set on the last planned
+    // row or every planned row logged.
+    final next = store.openSet;
+    final more = sets > 0 && (sets >= rows.length || (next?.id == e.id && next!.at == rows.length - 1));
     final editing = open != null && open < sets ? open : null;
     final line = HistoryLine(text: historyText(store, e.id, editing ?? sets));
     return SetLadder(
       key: const ValueKey('mod-area'),
-      rows: setRowsOf(store, e.id),
+      rows: rows,
       open: open,
       openKey: open == null ? null : _openKey,
-      moreKey: _addedTo == e.id ? _moreKey : null,
+      addedKey: _addedTo == e.id ? _addedKey : null,
       weighted: hasWeight(store, e.id),
       controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-${e.id}'), store: store, id: e.id, editing: editing, leading: number, footer: line),
       history: open == null ? null : line,
-      onMore: () => _oneMore(e),
-      onTapDone: !logs || preview
+      onMore: more ? () => _oneMore(e) : null,
+      onTapDone: preview
           ? null
           : (i) => setState(() {
                 _release();
                 _edit = _editingOf(e.id, sets) == i ? null : (id: e.id, sets: sets, at: i);
               }),
       onTapGhost: (i) => _tapRow(e.id, i),
-      onHoldDone: preview ? null : (i) => _askRemove(e, i),
-    );
-  }
-}
-
-/// The UNDO plate under the scene (D164, D280): night fill, a 2 dp chalk border, a
-/// hard 2 dp shadow, the [icon] and an optional [text] in Anton 13. The
-/// plate is 32 dp high in a 44 dp high tap area, at least 44 dp wide. With
-/// no [onTap] it is off: 35 % opacity and no tap. [label] is for screen
-/// readers.
-class _Plate extends StatelessWidget {
-  const _Plate({
-    super.key,
-    required this.icon,
-    this.text,
-    required this.label,
-    this.onTap,
-    this.haptic = true,
-  });
-
-  final String icon, label;
-  final String? text;
-  final VoidCallback? onTap;
-  final bool haptic;
-
-  @override
-  Widget build(BuildContext context) {
-    final on = onTap != null;
-    final face = Container(
-      height: 32,
-      constraints: const BoxConstraints(minWidth: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 9),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: kNight,
-        border: Border.all(color: kChalk, width: 2),
-        boxShadow: const [BoxShadow(color: Color(0x8C000000), offset: Offset(2, 2))],
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PxIcon(icon, size: 18, color: kChalk),
-            if (text != null) ...[
-              const SizedBox(width: 6),
-              Text(text!, maxLines: 1, style: display(13, kChalk).copyWith(letterSpacing: 1)),
-            ],
-          ],
-        ),
-      ),
-    );
-    return Semantics(
-      button: true,
-      enabled: on,
-      label: label,
-      excludeSemantics: true,
-      child: Opacity(
-        opacity: on ? 1 : 0.35,
-        child: Pressable(
-          shift: 2,
-          haptic: haptic,
-          onTap: onTap,
-          child: SizedBox(height: 44, child: Center(widthFactor: 1, child: face)),
-        ),
-      ),
+      onTrash: (i) => _delete(e, i),
     );
   }
 }
