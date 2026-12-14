@@ -130,7 +130,11 @@ class CarouselDots extends StatelessWidget {
     required this.current,
     required this.colorOf,
     this.onTap,
+    this.height = 48,
   });
+
+  /// The height of a sideways dot's tap box.
+  final double height;
 
   final Axis axis;
 
@@ -151,9 +155,9 @@ class CarouselDots extends StatelessWidget {
     Widget dot(int i, String id) {
       final on = id == current;
       final box = across
-          // The box itself is 48 dp high: that is the tap area (the dot stays small).
+          // The box itself is [height] dp high: that is the tap area (the dot stays small).
           ? SizedBox(
-              height: 48,
+              height: height,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 child: Center(

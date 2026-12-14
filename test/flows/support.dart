@@ -192,9 +192,15 @@ Future<void> finishAndDiscard(WidgetTester t) async {
   await tapKey(t, 'finish-discard');
 }
 
-/// The line in the Buddy's bubble ('' with no bubble).
-String bubble(WidgetTester t) =>
-    k('coach-line').evaluate().isEmpty ? '' : t.widget<Text>(k('coach-line')).data!;
+/// The line in the Buddy's bubble ('' with no bubble). A list (HISTORY) has
+/// one text for each line.
+String bubble(WidgetTester t) {
+  if (k('coach-line').evaluate().isEmpty) return '';
+  final line = t.widget(k('coach-line'));
+  if (line is Text) return line.data!;
+  final each = find.descendant(of: k('coach-line'), matching: find.byType(Text));
+  return t.widgetList<Text>(each).map((x) => x.data).join('\n');
+}
 
 /// The name over the open card before the first set.
 String dayTitle(WidgetTester t) => t.widget<Text>(k('day-title')).data!;

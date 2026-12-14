@@ -54,7 +54,7 @@ void main() {
     final (store, prefs) = await load(old);
     expect(store.history, isEmpty);
     expect(store.started, isFalse);
-    expect(store.pickedMoves, isEmpty);
+    expect(store.todayIds, isEmpty);
     expect(store.totalXp, 0);
     expect(_all(prefs), {'profile_v1': jsonEncode(_profile.toJson()), ...old});
   });
@@ -105,7 +105,7 @@ void main() {
     await store.importBackup(file);
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
-    expect(store.pickedMoves, isEmpty);
+    expect(store.todayIds, isEmpty);
     expect(store.pickedCard, isNull);
     expect(store.totalXp, 0);
   });

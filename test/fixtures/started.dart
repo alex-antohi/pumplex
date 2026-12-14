@@ -10,7 +10,7 @@ import 'package:gym_app/store.dart';
 /// and the new ones join at the end. With no set, nothing is STARTED.
 void startWorkout(LogStore store, [List<String> moves = const [], Map<String, int> sets = const {}]) {
   final ids = [...moves, for (final id in sets.keys) if (!moves.contains(id)) id];
-  if (!store.started) store.openCard(LogStore.freeKey);
+  if (!store.started && store.cardKey != LogStore.freeKey) store.openCard(LogStore.freeKey);
   for (final id in ids) {
     store.addToToday(id);
   }

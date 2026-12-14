@@ -37,10 +37,9 @@ Future<void> closeSheet(WidgetTester t) => phoneBack(t);
 /// The DAY sheet: the pencil on the day line (D390).
 Future<void> openDaySheet(WidgetTester t) => tapKey(t, 'day-edit');
 
-/// + NEW WORKOUT.
+/// The + NEW WORKOUT page (D455).
 Future<void> newWorkout(WidgetTester t) async {
-  await t.ensureVisible(k('day-row-new'));
-  await tapKey(t, 'day-row-new');
+  await tapKey(t, 'day-dot-new');
 }
 
 Plan sevenDays() => Plan([
@@ -159,7 +158,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
-      await tapKey(t, 'dialogue-plan-day');
+      await tapKey(t, 'day-new');
       expect(k('plan-sheet'), findsNothing);
     });
   });
@@ -232,12 +231,12 @@ void main() {
     });
   });
 
-  group('+ NEW WORKOUT (D388, D391)', () {
-    testWidgets('PLAN DAY adds an empty day, opens it and opens CHALK', (t) async {
+  group('+ NEW WORKOUT (D455, D391)', () {
+    testWidgets('+ NEW WORKOUT adds an empty day, opens it and opens CHALK', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
-      await tapKey(t, 'dialogue-plan-day');
+      await tapKey(t, 'day-new');
       expect(p.store.plan!.days.length, 4);
       expect(k('chalk-sheet'), findsOneWidget);
       final id = await addFromChalk(t);
@@ -245,43 +244,15 @@ void main() {
       expect(p.store.plan!.days.last.exercises, [id]);
     });
 
-    testWidgets('JUST TODAY opens an empty one-off card and CHALK, and never changes the plan', (t) async {
-      final p = await phone(t, plan: threeDays());
+    testWidgets('edits on a LAST TIME card change only that one-off workout (D391, D450)', (t) async {
+      final p = await phone(t);
+      pastWorkout(p, {squat: 1, curl: 1});
       await p.open();
-      final plan = p.store.plan!.toJson();
-      await newWorkout(t);
-      await tapKey(t, 'dialogue-just-today');
-      expect(k('chalk-sheet'), findsOneWidget);
-      final id = await addFromChalk(t);
-      await closeSheet(t);
-      expect(p.store.todayIds, [id]);
-      await logSet(t);
-      await finishAndSave(t);
-      expect(p.store.plan!.toJson(), plan);
-    });
-
-    testWidgets('one-off picks before the first set stay after an app close (D429)', (t) async {
-      final p = await phone(t, plan: threeDays());
-      p.store.openCard(LogStore.freeKey);
-      p.store.addToToday(curl);
-      await p.open();
-      expect(k('day-row-free'), findsOneWidget);
-      await tapKey(t, 'day-row-free');
-      expect(cardName(t), nameOf(curl));
-      expect(p.savedWorkoutOpen, isFalse);
-    });
-
-    testWidgets('edits on a LAST TIME card change only that one-off workout (D391, D429)', (t) async {
-      final p = await phone(t, plan: threeDays());
-      pastWorkout(p, {squat: 1, curl: 1}, day: 'd1');
-      await p.open();
-      final plan = p.store.plan!.toJson();
-      await t.ensureVisible(k('day-row-last'));
-      await tapKey(t, 'day-row-last');
       await removeExercise(t);
       await logSet(t);
       await finishAndSave(t);
-      expect(p.store.plan!.toJson(), plan);
+      expect(p.store.plan, isNull);
+      expect(p.store.history.first.exercises.single.exerciseId, curl);
     });
   });
 
@@ -316,12 +287,12 @@ void main() {
   });
 
   group('7 plan days (D390, D426)', () {
-    testWidgets('PLAN DAY is off and the bubble says PLAN IS FULL', (t) async {
+    testWidgets('+ NEW WORKOUT is off and the bubble says PLAN IS FULL', (t) async {
       final p = await phone(t, plan: sevenDays());
       await p.open();
       await newWorkout(t);
       expect(bubble(t), contains('PLAN IS FULL'));
-      await tapKey(t, 'dialogue-plan-day');
+      await tapKey(t, 'day-new');
       expect(p.store.plan!.days.length, 7);
       expect(k('chalk-sheet'), findsNothing);
     });

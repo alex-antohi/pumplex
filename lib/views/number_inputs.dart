@@ -11,8 +11,9 @@ import 'package:flutter/services.dart';
 
 import '../pumplex.dart';
 
-/// The weight grid of the buttons and the keypad (D84), and the top weight.
-const gridStepKg = 2.5, topKg = 999.0;
+/// The weight grid of the buttons (D84), the top weight, and the most reps
+/// (D465).
+const gridStepKg = 2.5, topKg = 999.0, topReps = 99;
 
 /// The weight one press of [step] kg gives from [kg], or null when it is
 /// refused (below 0 or over the top). A value off the 2.5 kg grid (an old
@@ -26,8 +27,8 @@ double? stepKg(double kg, double step) {
   return next;
 }
 
-/// A typed weight on the grid: the nearest 2.5 kg.
-double gridKg(double kg) => (min(max(kg, 0), topKg - topKg % gridStepKg) / gridStepKg).round() * gridStepKg;
+/// A typed weight as it is kept: to 0.5 kg, 0 to the top (D465).
+double typedKg(double kg) => (kg.clamp(0, topKg) * 2).round() / 2;
 
 /// The height of a row (a number and its buttons), the gap, and the width of
 /// a weight button. A reps button is as wide as two, so the numbers line up.
@@ -50,7 +51,8 @@ class NumberValue extends StatelessWidget {
   final Key numberKey, lastKey;
   final String value, unit, last;
   final bool typed;
-  final VoidCallback onTap;
+  /// Null: the number is off.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -58,6 +60,7 @@ class NumberValue extends StatelessWidget {
     final ink = typed ? p.ink : p.inkSoft;
     return Semantics(
       button: true,
+      enabled: onTap != null,
       child: Pressable(
         shift: 2,
         haptic: false,
@@ -113,8 +116,9 @@ class StepButton extends StatefulWidget {
   final String? semantics;
   final double size;
 
-  /// One step; false: refused (at an end), no click.
-  final bool Function() onStep;
+  /// One step; false: refused (at an end), no click. Null: the button is
+  /// off.
+  final bool Function()? onStep;
   final VoidCallback? onEnd;
 
   @override
@@ -137,7 +141,7 @@ class _StepButtonState extends State<StepButton> {
   bool _down = false;
 
   void _step() {
-    if (!widget.onStep()) return;
+    if (!(widget.onStep?.call() ?? false)) return;
     _save = widget.onEnd ?? _save;
     HapticFeedback.selectionClick();
   }
@@ -178,19 +182,23 @@ class _StepButtonState extends State<StepButton> {
       _stop();
     }
 
+    final on = widget.onStep != null;
     return Semantics(
       button: true,
+      enabled: on,
       label: widget.semantics ?? widget.label,
       excludeSemantics: true,
-      onTap: once,
+      onTap: on ? once : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _press(),
-        onTapUp: (_) {
-          if (!_repeated) _step();
-          _stop();
-        },
-        onTapCancel: _stop,
+        onTapDown: on ? (_) => _press() : null,
+        onTapUp: on
+            ? (_) {
+                if (!_repeated) _step();
+                _stop();
+              }
+            : null,
+        onTapCancel: on ? _stop : null,
         child: Container(
           height: inputHeight,
           alignment: Alignment.center,

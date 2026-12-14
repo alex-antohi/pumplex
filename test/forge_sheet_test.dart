@@ -167,7 +167,7 @@ void main() {
     expect(find.byKey(const ValueKey('forge-to-today')), findsNothing);
     expect(find.textContaining('ADDED TO'), findsNothing);
     expect(find.byKey(const ValueKey('forge-another')), findsNothing); // D154: no button
-    expect(store.pickedMoves, [f.id]); // FORGE from HOME picks the move (D152)
+    expect(store.todayIds, [f.id]); // FORGE from HOME picks the move (D152)
     // A tap on the reveal still leaves it: the FORGE page closes.
     await t.tapAt(t.getTopLeft(find.byKey(const ValueKey('forge-reveal'))) + const Offset(10, 10));
     await _frames(t, 20);

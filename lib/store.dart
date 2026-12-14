@@ -40,11 +40,6 @@ class LogStore extends ChangeNotifier {
   /// "this key exists" (D150). Its cards and set order are in it.
   static const openSessionKey = 'open_session_v1';
 
-  /// The moves picked on HOME before the first set (D152):
-  /// `{"exercises": [ids]}`, no date. No session is open for them. Phone
-  /// state: not in the backup (D429).
-  static const pickedMovesKey = 'picked_moves_v1';
-
   static const favoritesKey = 'favorites_v1';
 
   /// "My gear" (D89): the lifter's adds to and removes from the class gear
@@ -65,14 +60,11 @@ class LogStore extends ChangeNotifier {
   /// Every change goes through [_put].
   Session? _card;
 
-  /// The ladder row the draft was built from; null: the opening order (D375).
+  /// The day page the draft was built from; null: the opening one.
   String? _rowKey;
 
   /// The open session (STARTED: the card has a set, D374), or null.
   Session? get _open => (_card?.totalSets ?? 0) > 0 ? _card : null;
-
-  /// The moves picked on HOME (D152).
-  final List<String> _pickedMoves = [];
 
   final Set<String> _favorites = {};
   MyGear _gear = MyGear.none;
@@ -104,7 +96,6 @@ class LogStore extends ChangeNotifier {
     _card = null;
     _rowKey = null;
     _planned.clear();
-    _pickedMoves.clear();
     for (final j in _json(sessionsKey, const []) as List) {
       final s = Session.fromRecord(Map<String, dynamic>.from(j as Map)).withExerciseIds(exerciseCatalog.resolveId);
       _sessions[s.id] = s;
@@ -127,14 +118,6 @@ class LogStore extends ChangeNotifier {
     if (_card != null && (_card!.totalSets == 0 || _sessions.containsKey(_card!.id))) {
       _card = null;
       _prefs.remove(openSessionKey);
-    }
-    try {
-      final j = _json(pickedMovesKey, const {});
-      if (j is Map && j['exercises'] is List) {
-        _pickedMoves.addAll({for (final id in j['exercises'] as List) if (id is String) exerciseCatalog.resolveId(id)});
-      }
-    } on FormatException {
-      // A broken value: nothing picked.
     }
     _favorites
       ..clear()
@@ -199,8 +182,7 @@ class LogStore extends ChangeNotifier {
 
   void _saveSessions() => _prefs.setString(sessionsKey, jsonEncode(_recordsJson(_sessions.values)));
 
-  /// The open session is saved from its first set (D374). A draft is not:
-  /// only the picks of a one-off card stay on the phone (D429).
+  /// The open session is saved from its first set (D374). A draft is not.
   void _saveCard() {
     final s = _card;
     if (s != null && s.totalSets > 0) {
@@ -208,16 +190,7 @@ class LogStore extends ChangeNotifier {
       return;
     }
     _prefs.remove(openSessionKey);
-    if (s?.from?.kind == 'picked') {
-      _pickedMoves
-        ..clear()
-        ..addAll(s!.moves);
-      _savePicked();
-    }
   }
-  void _savePicked() => _pickedMoves.isEmpty
-      ? _prefs.remove(pickedMovesKey)
-      : _prefs.setString(pickedMovesKey, jsonEncode({'exercises': _pickedMoves}));
   // -------------------------------------------------------------- profile
 
   /// Null until the initial setup is done.
@@ -511,7 +484,6 @@ class LogStore extends ChangeNotifier {
       ]);
       _savePlan();
     }
-    if (_pickedMoves.remove(id)) _savePicked();
     if (_favorites.remove(id)) _prefs.setString(favoritesKey, jsonEncode(_favorites.toList()));
     if (allSets(id) > 0) {
       for (final e in _sessions.entries.toList()) {
@@ -527,7 +499,9 @@ class LogStore extends ChangeNotifier {
     _forged.removeWhere((f) => f.id == id);
     _saveForged();
     if (pickedCard == id) _prefs.remove(pickedCardKey);
-    _dropDraft(); // LAST TIME and the plan day are read again
+    // LAST TIME and the plan day are read again. The empty card keeps its picks:
+    // they are not saved anywhere else (D455).
+    if (cardKey != freeKey) _dropDraft();
     notifyListeners();
   }
 
@@ -570,7 +544,6 @@ class LogStore extends ChangeNotifier {
     if (_made.isEmpty) return false;
     final live = {
       ...?_card?.moves,
-      ...pickedMoves,
       for (final d in _plan?.days ?? const <PlanDay>[]) ...?d.exercises,
     };
     final before = _made.length;
@@ -596,48 +569,50 @@ class LogStore extends ChangeNotifier {
 
   // ------------------------------------------------- the open card (D422)
 
-  /// The keys of the two rows that are no plan day: LAST TIME, and the
-  /// one-off card of the picked moves.
-  static const lastKey = 'last', freeKey = 'free';
+  /// The day pages that are no plan day: LAST TIME, the empty card (no plan,
+  /// no history) and + NEW WORKOUT.
+  static const lastKey = 'last', freeKey = 'free', newKey = 'new';
 
   /// The card shown: the open session, else the draft (made on first use).
   Session get _shown => _card ??= _draftFor(_rowKey);
 
-  /// The row of the card shown: a plan day id, [lastKey] or [freeKey].
+  /// The page of the card shown: a plan day id, [lastKey], [freeKey] or
+  /// [newKey].
   String get cardKey {
+    if (_rowKey == newKey && !started) return newKey;
     final from = _shown.from;
     return from?.planDayId ?? (from?.kind == 'last' ? lastKey : freeKey);
   }
 
-  /// The opening order (D375): today's plan day, else LAST TIME (no plan),
-  /// else the one-off card (empty with no picks).
+  /// The day pages before the first set, left to right (D448): the plan days
+  /// from today's, or LAST TIME with no plan (D450), then + NEW WORKOUT. With
+  /// no plan and no history only the empty card.
+  List<String> get dayPages => _plan != null
+      ? [for (final d in questOptions) d.id, newKey]
+      : lastDayQuest != null
+          ? const [lastKey, newKey]
+          : const [freeKey];
+
+  /// The page HOME opens on: today's plan day, else LAST TIME (no plan),
+  /// else the empty card.
   String get _openingKey => nextPlanDay?.id ?? (_plan == null && lastDayQuest != null ? lastKey : freeKey);
 
-  /// A draft of row [key] (null: the opening order). A row that is gone
+  /// A draft of page [key] (null: the opening one). A page that is gone
   /// gives the opening one.
   Session _draftFor(String? key) {
     final k = key ?? _openingKey;
     final day = _plan?.dayById(k);
-    final last = k == lastKey ? lastDayQuest : null;
-    if (day == null && last == null && k != freeKey) return _draftFor(null);
+    final last = k == lastKey && _plan == null ? lastDayQuest : null; // D450
+    if (day == null && last == null && k != freeKey && k != newKey) return _draftFor(null);
     final (from, moves) = day != null
         ? (SessionFrom.plan(day.id), questTemplate(day))
         : last != null
             ? (SessionFrom.last(last.id), [for (final m in last.moves) m.id])
-            : (const SessionFrom.picked(), pickedMoves);
+            : (const SessionFrom.picked(), const <String>[]);
     return Session(id: '', date: _today, from: from, moves: moves);
   }
 
-  /// JUST TODAY of + NEW WORKOUT (D388): an empty one-off card; the earlier
-  /// picks go. Nothing happens in a workout.
-  void newOneOff() {
-    if (started) return;
-    _pickedMoves.clear();
-    _savePicked();
-    openCard(freeKey);
-  }
-
-  /// PLAN DAY of + NEW WORKOUT (D388): a new empty plan day at the end (a plan
+  /// + NEW WORKOUT (D455): a new empty plan day at the end (a plan
   /// is made when there is none), opened. False when the plan is full or a
   /// workout is open.
   bool addPlanDay() {
@@ -694,7 +669,7 @@ class LogStore extends ChangeNotifier {
     if (_plan != null) openCard(_plan!.days.first.id);
   }
 
-  /// A tap on row [key]: its draft takes the place of the one shown (D422).
+  /// Page [key]: its draft takes the place of the one shown (D422).
   /// Nothing happens in a workout.
   void openCard(String key) {
     if (started) return;
@@ -722,7 +697,15 @@ class LogStore extends ChangeNotifier {
     final was = started;
     _card = !was && next.totalSets > 0 ? _stamp(next) : next;
     if (!was && started) _rowKey = null;
-    if (was && !started) _rowKey = cardKey;
+    if (was && !started) {
+      _rowKey = cardKey;
+      // Its plan day was removed in the workout: today's page opens.
+      final day = _card!.from?.planDayId;
+      if (day != null && _plan?.dayById(day) == null) {
+        _card = null;
+        _rowKey = null;
+      }
+    }
     if (persist) _saveCard();
   }
 
@@ -781,13 +764,6 @@ class LogStore extends ChangeNotifier {
   /// can be added again.
   bool isAdded(String id) => _editable.contains(id);
 
-  /// The moves of the one-off card before its first set (D152, D429), in
-  /// order: they stay after an app close.
-  List<String> get pickedMoves => [
-        for (final id in _pickedMoves)
-          if (exerciseCatalog.byId.containsKey(id)) id,
-      ];
-
   /// A new id for a session started at [at]: the time, or `#2`, `#3` when
   /// a session already has it.
   String _newSessionId(String at) {
@@ -823,15 +799,12 @@ class LogStore extends ChangeNotifier {
     final done = s.copyWith(endedAt: endedAt ?? _now, open: false, exercises: [for (final e in s.exercises) if (e.sets > 0) e]);
     _sessions[done.id] = done;
     _saveSessions();
-    _pickedMoves.clear();
-    _savePicked();
     _closeCard();
     return true;
   }
 
   /// DISCARD of FINISH (D376): the open session goes with its sets, so their XP
-  /// goes too (and the level follows, it is never saved). The picked moves
-  /// stay.
+  /// goes too (and the level follows, it is never saved).
   void cancelWorkout() {
     if (_open != null) _closeCard();
   }
@@ -1213,21 +1186,15 @@ class LogStore extends ChangeNotifier {
   /// plan is made when there is none). An open workout is now started from
   /// it, else the new day's card opens. Null when the plan is full or the
   /// card is empty.
-  PlanDay? saveTodayAsDay(String kind, {String? name}) {
+  PlanDay? saveTodayAsDay(String? kind, {String? name}) {
     if (planFull || todayIds.isEmpty) return null;
     final d = PlanDay(id: freshPlanDayId(), kind: kind, name: name, exercises: todayIds);
-    final picks = cardKey == freeKey;
     _plan = Plan([...?_plan?.days, d]);
     _savePlan();
     if (_open != null) {
       _put(_open!.copyWith(from: SessionFrom.plan(d.id)));
       notifyListeners();
     } else {
-      // The picks are the day now.
-      if (picks) {
-        _pickedMoves.clear();
-        _savePicked();
-      }
       openCard(d.id);
     }
     return d;
@@ -1662,7 +1629,7 @@ class LogStore extends ChangeNotifier {
   /// belong to the data that goes.
   static const _restoredKeys = [
     profileKey, bodyKey, sessionsKey, openSessionKey, favoritesKey, myGearKey, forgedKey, madeKey, planKey,
-    pickedVariantsKey, pickedMovesKey, pickedCardKey,
+    pickedVariantsKey, pickedCardKey,
   ];
 
   /// Puts checked [values] in place of the data. Every write starts before

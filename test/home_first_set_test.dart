@@ -13,7 +13,6 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'flows/support.dart' show trashSet;
@@ -40,10 +39,6 @@ Future<void> _tap(WidgetTester t, String key) async {
 }
 
 String _text(WidgetTester t, String key) => t.widget<Text>(_k(key)).data!;
-
-/// The texts under [key].
-List<String> _texts(WidgetTester t, String key) =>
-    [for (final w in t.widgetList<Text>(find.descendant(of: _k(key), matching: find.byType(Text)))) w.data ?? ''];
 
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -136,7 +131,7 @@ void main() {
     expect(_text(t, 'day-title'), 'NO PLAN');
     expect(_k('today-open-chalk'), findsOneWidget);
     expect(_k('today-build-plan'), findsOneWidget);
-    expect(_k('day-row-new'), findsNothing);
+    expect(_k('day-dot-new'), findsNothing);
     expect(store.started, isFalse);
   });
 
@@ -147,62 +142,38 @@ void main() {
     await pump(t, LogStore(prefs, clock: () => now));
     expect(_k('complete-quest'), findsOneWidget);
     expect(_text(t, 'day-title'), 'DAY 3');
-    expect(_k('day-row-d1'), findsNothing);
+    expect(_k('day-dot-d1'), findsNothing);
   });
 
-  testWidgets('the other days are rows, LAST TIME stays with a plan; a tap swaps the card; rows fold after the first set', (t) async {
+  testWidgets('the other days are pages with dots, no LAST TIME with a plan; no dots after the first set (D448, D450)', (t) async {
     final store = await open(t, past: true);
-    for (final k in ['day-row-d3', 'day-row-d1', 'day-row-last', 'day-row-new']) {
+    for (final k in ['day-dot-d2', 'day-dot-d3', 'day-dot-d1', 'day-dot-new']) {
       expect(_k(k), findsOneWidget, reason: k);
     }
-    expect(_k('day-row-d2'), findsNothing);
-    await _tap(t, 'day-row-d3');
+    expect(_k('day-dot-last'), findsNothing);
+    await _tap(t, 'day-dot-d3');
     expect(_text(t, 'day-title'), 'DAY 3');
     expect(_k('day-today'), findsNothing);
-    expect(_k('day-row-d2'), findsOneWidget);
     expect(store.todayIds, store.questTemplate(store.plan!.dayById('d3')!));
     expect(store.started, isFalse);
 
     await _tap(t, 'dialogue-done');
     expect(store.openSession!.from?.planDayId, 'd3');
-    for (final k in ['day-row-d1', 'day-row-d2', 'day-row-last', 'day-row-new']) {
+    for (final k in ['day-dot-d1', 'day-dot-d2', 'day-dot-d3', 'day-dot-new']) {
       expect(_k(k), findsNothing, reason: k);
     }
   });
 
-  for (final (lang, scale) in [('en', 1.0), ('ro', 1.6)]) {
-    testWidgets('at 360 x 780 ($lang, text $scale), LAST TIME and + NEW WORKOUT both show in full', (t) async {
-      I18n.instance.useJson(langFiles, lang: lang);
-      addTearDown(() => I18n.instance.useJson(langFiles, lang: 'en'));
-      t.platformDispatcher.textScaleFactorTestValue = scale;
-      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-      final store = await newStore(t, past: true);
-      store.setPlan(Plan([store.plan!.days.first]));
-      await pump(t, store);
-      expect(t.takeException(), isNull);
-      final part = t.getRect(_k('exercise-list'));
-      // The rows end the list: each shows whole when scrolled to.
-      for (final k in ['day-row-last', 'day-row-new']) {
-        await t.ensureVisible(_k(k));
-        await t.pump();
-        expect(t.getRect(_k(k)).top, greaterThanOrEqualTo(part.top - 0.01), reason: k);
-        expect(t.getRect(_k(k)).bottom, lessThanOrEqualTo(part.bottom + 0.01), reason: k);
-      }
-      expect(t.takeException(), isNull);
-    });
-  }
-
-  testWidgets('an empty plan day shows as an EMPTY row and opens with ADD EXERCISE', (t) async {
+  testWidgets('an empty plan day is a page that opens with ADD EXERCISE', (t) async {
     final store = await newStore(t);
     store.setPlan(Plan([...store.plan!.days, const PlanDay(id: 'd4', kind: 'full', exercises: [])]));
     await pump(t, store);
-    expect(_texts(t, 'day-row-d4'), [planDayLabel(store.plan!.dayById('d4')!, store.plan).toUpperCase(), 'EMPTY']);
-    await _tap(t, 'day-row-d4');
+    await _tap(t, 'day-dot-d4');
     expect(_k('today-open-chalk'), findsOneWidget);
     expect(store.todayIds, isEmpty);
   });
 
-  testWidgets('the trash on the only set leaves no workout, gives the XP back, and the rows come back', (t) async {
+  testWidgets('the trash on the only set leaves no workout, gives the XP back, and the dots come back', (t) async {
     final store = await open(t, past: true);
     final xp = store.totalXp;
     await _tap(t, 'dialogue-done');
@@ -212,7 +183,7 @@ void main() {
     expect(store.totalXp, xp);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     expect(_text(t, 'day-title'), 'DAY 2');
-    expect(_k('day-row-d3'), findsOneWidget);
+    expect(_k('day-dot-d3'), findsOneWidget);
     expect(_k('complete-quest'), findsNothing);
   });
 
@@ -227,24 +198,6 @@ void main() {
     expect(store.openSession!.id, id);
   });
 
-  testWidgets('+ NEW WORKOUT: JUST TODAY opens CHALK on a one-off card; its picks stay after a restart', (t) async {
-    final store = await open(t);
-    await _tap(t, 'day-row-new');
-    await _tap(t, 'dialogue-just-today');
-    expect(_k('chalk-sheet'), findsOneWidget);
-    final id = exerciseCatalog.all.first.id;
-    store.addToToday(id); // what CHALK "+" does
-    await _frames(t);
-    await _tap(t, 'chalk-back-today');
-    expect(_text(t, 'day-title'), 'FREE WORKOUT');
-    expect(store.todayIds, [id]);
-    expect(store.started, isFalse);
-    expect(LogStore(prefs, clock: () => now).pickedMoves, [id]);
-    await _tap(t, 'dialogue-done');
-    expect(store.openSession!.from?.kind, 'picked');
-    expect(store.plan!.days.length, 3);
-  });
-
   testWidgets('the Buddy says the set plan; a tap gives facts about the day, HISTORY one of them', (t) async {
     final store = await open(t, past: true);
     expect(_text(t, 'coach-line'), startsWith('Set 1.'));
@@ -254,7 +207,7 @@ void main() {
     await _tap(t, 'workout-character');
     expect(_text(t, 'coach-line'), 'No DAY 2 workouts yet.');
     expect(store.started, isFalse);
-    await _tap(t, 'day-row-d1');
+    await _tap(t, 'day-dot-d1');
     expect(_text(t, 'coach-line'), startsWith('Set 1.'));
   });
 }

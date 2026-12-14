@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/started.dart';
+import 'flows/support.dart' as flows show bubble;
 import 'flows/support.dart' show trashSet;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -184,8 +185,7 @@ void main() {
   });
 
   /// The text of the coach bubble.
-  String bubble(WidgetTester t) =>
-      t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('coach-bubble')), matching: find.byType(Text))).data!;
+  String bubble(WidgetTester t) => flows.bubble(t);
 
   Future<void> tapBuddy(WidgetTester t) async {
     await t.tap(find.byKey(const ValueKey('workout-character')));
@@ -233,13 +233,13 @@ void main() {
     expect(
         find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-row-')),
         findsNothing);
-    // Before the first set the other days are under the card; they go with it
-    // (D375), and the card takes their room.
-    expect(find.byKey(const ValueKey('day-row-last')), findsOneWidget);
+    // Before the first set the dots show the other days; they go with it
+    // (D448).
+    expect(find.byKey(const ValueKey('day-dot-new')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 1);
-    expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
+    expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);

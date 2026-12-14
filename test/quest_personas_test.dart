@@ -254,7 +254,7 @@ void main() {
       final sim = await Sim.create('paladin', 'pain');
       expect(sim.s.started, isFalse);
       expect(sim.s.todayIds, isEmpty);
-      expect(sim.s.pickedMoves, isEmpty);
+      expect(sim.s.todayIds, isEmpty);
     });
 
     test('midnight: a workout started at 23:59 stays open the next day; FINISH files it under its start day (D150)', () async {

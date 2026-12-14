@@ -157,11 +157,9 @@ BuddyLine _plan(int n, SetLog next, bool loaded) {
   return (key: 'buddy.setPlan', args: {'n': n, 'kg': kg, 'reps': reps});
 }
 
-/// The open day of HOME's ladder (D272): today's plan day; another day (a
-/// plan day or LAST TIME, with a plan); LAST TIME with no plan; the picked
-/// moves with a plan ([oneOff]) or without one ([picked]); NO PLAN with
-/// nothing picked.
-enum HubDay { today, other, last, oneOff, picked, noPlan }
+/// The open day page of HOME (D448): today's plan day; another plan day;
+/// LAST TIME with no plan; NO PLAN with no history.
+enum HubDay { today, other, last, noPlan }
 
 /// The heaviest set of [log], then the one with the most reps; null with no
 /// set that has values.
@@ -177,14 +175,12 @@ SetLog? topSet(List<SetLog> log) {
 
 /// The fact lines of HOME about the open day [name] (D271, D279): the first
 /// is shown; a tap on the Buddy gives the next one, round and round.
-/// [today]: today's day name; [row]: the open row's name when it is not
-/// [name] (LAST TIME), for the "instead" line. [daysAgo]: since the day was
+/// [today]: today's day name, for the "instead" line. [daysAgo]: since the day was
 /// last done (null: never); [lastSets]: the sets of that workout. [tops]:
 /// the top set last time of each move that has one.
 List<BuddyLine> hubFacts(
   HubDay day, {
   String name = '',
-  String? row,
   String today = '',
   int moves = 0,
   int? daysAgo,
@@ -201,15 +197,12 @@ List<BuddyLine> hubFacts(
   BuddyLine when(String last, String never) => ago == null
       ? (key: never, args: {'day': name, 'moves': moves})
       : (key: last, args: {'day': name, 'moves': moves, 'ago': ago});
-  final BuddyLine instead = (key: 'buddy.hub.other', args: {'today': today, 'day': row ?? name});
-  final BuddyLine picked = (key: 'buddy.hub.picked', args: {'moves': moves});
+  final BuddyLine instead = (key: 'buddy.hub.other', args: {'today': today, 'day': name});
   return [
     ...switch (day) {
       HubDay.today => [when('buddy.hub.todayLast', 'buddy.hub.todayNew')],
       HubDay.other => [instead, when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
-      HubDay.last => [when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
-      HubDay.oneOff => [instead, picked],
-      _ => [picked],
+      _ => [when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
     },
     if (lastSets > 0) (key: 'buddy.hub.lastSets', args: {'day': name, 'count': lastSets}),
     for (final (name: move, :set) in tops)

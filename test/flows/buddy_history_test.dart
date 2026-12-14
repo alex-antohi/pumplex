@@ -37,7 +37,7 @@ Future<Phone> squatter(WidgetTester t) async {
 /// Opens the app on day 1, the squat day.
 Future<void> openSquats(Phone p) async {
   await p.open();
-  await tapKey(p.t, 'day-row-d1');
+  await tapKey(p.t, 'day-dot-d1');
 }
 
 Future<List<String>> taps(WidgetTester t, int n) async {
@@ -97,17 +97,15 @@ void main() {
     expect(said.where((s) => s.startsWith('Last time: ') || s.startsWith('Your best')), isEmpty, reason: '$said');
   });
 
-  testWidgets('the card has the LAST line and no HISTORY button (D452, D461)', (t) async {
+  testWidgets('the card has LAST under its numbers and no HISTORY button (D452, D464)', (t) async {
     final p = await squatter(t);
     await openSquats(p);
     await logSet(t);
     expect(find.textContaining('HISTORY'), findsNothing);
     expect(k('set-history'), findsNothing);
-    expect(t.widget<Text>(find.descendant(of: k('set-last'), matching: find.byType(Text))).data, 'LAST 60 × 8');
-    final before = bubble(t);
-    await t.tap(k('set-last'), warnIfMissed: false);
-    await frames(t);
-    expect(bubble(t), before, reason: 'the line takes no tap');
+    expect(t.widget<Text>(k('log-kg-last')).data, 'LAST 60');
+    expect(t.widget<Text>(k('log-reps-last')).data, 'LAST 8');
+    expect(k('set-last'), findsNothing);
   });
 
   for (final height in [780.0, 791.0]) {
@@ -126,18 +124,20 @@ void main() {
         expect(box.right, lessThanOrEqualTo(360));
         expect(box.top, greaterThanOrEqualTo(36));
         expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
-        // Beside the buddy, who is drawn over the world: no word under him.
-        expect(box.left, greaterThanOrEqualTo(t.getRect(k('workout-character')).right - 14.5));
         final words = t.getRect(k('coach-line'));
         expect(words.right, lessThanOrEqualTo(box.right - 2), reason: 'no word is cut');
-        // One line of text for each workout: none wraps.
-        final text = t.renderObject<RenderBox>(k('coach-line'));
-        final one = TextPainter(
-          text: TextSpan(text: 'x', style: t.widget<Text>(k('coach-line')).style),
-          textDirection: TextDirection.ltr,
-          textScaler: TextScaler.linear(big ? 1.3 : 1),
-        )..layout();
-        expect(text.size.height, lessThan(one.height * 3.5), reason: 'a line wraps in "${bubble(t)}"');
+        // No word behind the buddy, who is drawn over the world.
+        final buddy = t.getRect(k('workout-character'));
+        expect(words.bottom <= buddy.top + 40 || words.left >= buddy.right - 14.5, isTrue, reason: 'words $words, buddy $buddy');
+        // One line of text for each workout, at the normal size or, when the
+        // line is too wide, shrunk: none wraps (BUGS-phone 1, 2).
+        final each = find.descendant(of: k('coach-line'), matching: find.byType(Text));
+        expect(each, findsNWidgets(3));
+        for (var i = 0; i < 3; i++) {
+          final line = t.renderObject<RenderBox>(each.at(i));
+          expect(line.size.height, lessThan(30), reason: 'a line wraps in "${bubble(t)}"');
+          expect(t.getRect(each.at(i)).width, closeTo(line.size.width, 0.5), reason: 'the normal size');
+        }
         expect(t.takeException(), isNull);
       });
     }

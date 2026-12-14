@@ -249,7 +249,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a bodyweight squat: the open row has only the reps (D277); a set saves 0 kg and the reps', (t) async {
+  testWidgets('a bodyweight squat: the weight is greyed (D466); a set saves 0 kg and the reps', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -262,9 +262,8 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
     expect(store.nextSetLog(id), const SetLog(kg: 0));
-    for (final k in ['kg-down-big', 'kg-up', 'log-kg-value']) {
-      expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
-    }
+    await _taps(t, 'kg-up'); // greyed: it does nothing
+    expect(store.nextSetLog(id), const SetLog(kg: 0));
     // Reps work as on a weighted move (they start at 8 with no history).
     await _taps(t, 'reps-up', 2);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 10, repsTyped: true));

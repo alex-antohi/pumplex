@@ -6,7 +6,8 @@
 // - W1 weight and R1 reps (D463, number_inputs.dart): the number with LAST
 //   under it, step buttons with hold to repeat; a tap on a number opens the
 //   arcade keypad (digits only, D101).
-// - A bodyweight move has only the reps ([hasWeight]).
+// - A bodyweight move ([hasWeight] false) shows the weight greyed and off
+//   (D466): the row is as high as any other.
 // Log only: weight and reps never change XP.
 
 import 'dart:async';
@@ -50,19 +51,16 @@ SetLog? lastSetOf(LogStore store, String id, int k) {
 }
 
 /// The open set row of exercise [id]: [leading] (its number), the weight and
-/// reps inputs, and [footer] under them. It sets the coming set (the next
+/// reps inputs. It sets the coming set (the next
 /// DONE logs it, D236), or the done set [editing] (0 = the first) picked on
 /// the card's set rows (D235). Empty on cardio.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading, this.footer});
+  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading});
 
   final LogStore store;
   final String id;
   final int? editing;
   final Widget? leading;
-
-  /// The history line (D277), under the controls, inside the frame.
-  final Widget? footer;
 
   /// The done set the strip edits for [editing] when there are [sets] sets
   /// today; null: the coming set.
@@ -72,14 +70,10 @@ class LogStrip extends StatefulWidget {
   State<LogStrip> createState() => _LogStripState();
 }
 
-/// The height of the inputs of a weighted move, without the history line:
-/// the weight row and the reps row. With the title over it, the open row
-/// stays on the screen.
+/// The height of the inputs: the weight row and the reps row. With the title
+/// over it, the open row stays on the screen. Over 88 dp: the set number and
+/// the trash (D446) have 44 dp each.
 const stripRowHeight = 2 * inputHeight + 3 * inputGap;
-
-/// The least height of the row: the set number over the trash (D446), 44 dp
-/// each, also with the reps alone.
-const _leadingHeight = 2 * 44.0;
 
 class _LogStripState extends State<LogStrip> {
   @override
@@ -109,6 +103,8 @@ class _LogStripState extends State<LogStrip> {
 
     final l = now();
     final last = lastSetOf(store, id, at);
+    // A bodyweight move: the weight shows, greyed and off (D466).
+    final weight = hasWeight(store, id);
 
     Widget kgButton(String key, double step) => SizedBox(
           width: stepWidth,
@@ -117,11 +113,13 @@ class _LogStripState extends State<LogStrip> {
             label: '${step > 0 ? '+' : '−'}${kgText(step.abs())}',
             semantics: '${step > 0 ? '+' : '−'}${kgText(step.abs())} ${t('log.kg')}',
             size: 16,
-            onStep: () {
-              final next = stepKg(now().kg ?? 0, step);
-              if (next != null) save(kg: next);
-              return next != null;
-            },
+            onStep: !weight
+                ? null
+                : () {
+                    final next = stepKg(now().kg ?? 0, step);
+                    if (next != null) save(kg: next);
+                    return next != null;
+                  },
             onEnd: end,
           ),
         );
@@ -133,9 +131,11 @@ class _LogStripState extends State<LogStrip> {
             semantics: t(step > 0 ? 'log.repsUp' : 'log.repsDown'),
             size: 26,
             onStep: () {
-              // With no value yet, a press starts from last time, else 8.
-              final next = (now().reps ?? last?.reps ?? 8) + step;
-              if (next < 1 || next > 999) return false;
+              // With no value yet, a press starts from last time, else 8. An
+              // older count over the top comes down into the range.
+              final reps = now().reps ?? last?.reps ?? 8;
+              final next = step < 0 && reps > topReps ? topReps : reps + step;
+              if (next < 1 || next > topReps) return false;
               save(reps: next);
               return true;
             },
@@ -143,15 +143,15 @@ class _LogStripState extends State<LogStrip> {
           ),
         );
 
-    final weight = hasWeight(store, id);
     const gap = SizedBox(width: inputGap);
     // Each number between its buttons: less on the left, more on the right.
     final inputs = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (weight) ...[
-          Row(
+        Opacity(
+          opacity: weight ? 1 : 0.35,
+          child: Row(
             children: [
               kgButton('kg-down-big', -10),
               gap,
@@ -162,15 +162,16 @@ class _LogStripState extends State<LogStrip> {
                   key: const ValueKey('log-kg-value'),
                   numberKey: const ValueKey('log-kg-number'),
                   lastKey: const ValueKey('log-kg-last'),
-                  value: kgText(l.kg),
+                  value: weight ? kgText(l.kg) : '—',
                   unit: t('log.kg'),
-                  last: t('log.last', {'kg': kgText(last?.kg)}),
+                  last: t('log.last', {'kg': weight ? kgText(last?.kg) : '—'}),
                   typed: l.kgTyped,
-                  onTap: () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
-                    final v = parseKg(s);
-                    // Left as it was: an old weight off the grid stays.
-                    if (v != null) typed(kg: v == now().kg ? v : gridKg(v));
-                  }),
+                  onTap: !weight
+                      ? null
+                      : () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
+                          final v = parseKg(s);
+                          if (v != null) typed(kg: typedKg(v));
+                        }),
                 ),
               ),
               gap,
@@ -179,8 +180,8 @@ class _LogStripState extends State<LogStrip> {
               kgButton('kg-up-big', 10),
             ],
           ),
-          const SizedBox(height: inputGap),
-        ],
+        ),
+        const SizedBox(height: inputGap),
         Row(
           children: [
             repsButton('reps-down', -1),
@@ -196,7 +197,7 @@ class _LogStripState extends State<LogStrip> {
                 typed: l.repsTyped,
                 onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
                   final v = int.tryParse(s);
-                  if (v != null) typed(reps: v.clamp(0, 999));
+                  if (v != null) typed(reps: v.clamp(1, topReps));
                 }),
               ),
             ),
@@ -209,26 +210,16 @@ class _LogStripState extends State<LogStrip> {
     return Container(
       key: const ValueKey('log-strip'),
       decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.pink, width: 3)),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          IntrinsicHeight(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _leadingHeight),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ?widget.leading,
-                  Expanded(
-                    child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
-                  ),
-                ],
-              ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ?widget.leading,
+            Expanded(
+              child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
             ),
-          ),
-          ?widget.footer,
-        ],
+          ],
+        ),
       ),
     );
   }

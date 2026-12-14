@@ -26,13 +26,13 @@
 ## Built
 
 - W1 and R1 are in `lib/views/number_inputs.dart` (`NumberValue`, `StepButton`, `stepKg`, `gridKg`); `set_log.dart` puts them in the open row.
-- Layout: each number is between its buttons (row 1: −10, −2.5, weight, +2.5, +10; row 2: −, reps, +). The prototype has the number over the buttons. That is about 60 dp taller, and the exercise title then leaves the screen. Owner to confirm.
+- Layout: each number is between its buttons (row 1: −10, −2.5, weight, +2.5, +10; row 2: −, reps, +). The prototype has the number over the buttons. That is about 60 dp taller, and the exercise title then leaves the screen. The owner keeps this layout (D465).
 - A tap is one step, on release. A hold repeats after 500 ms, from 170 ms down to 45 ms. A drag cancels the press and scrolls the list.
-- Weight: the buttons move on the 2.5 kg grid (an old 22 kg goes to 22.5 or 20). Range 0 to 999 kg. A typed weight goes to the nearest 2.5 kg, so 22 or 24 kg cannot be typed (D463). OK with no change keeps an old off-grid weight.
-- Reps: 1 to 999 (the slider stopped at 30).
-- LAST under a number is the same source as the LAST line of the row (`lastSetOf`).
+- Weight: the buttons move on the 2.5 kg grid (an old 22 kg goes to 22.5 or 20). Range 0 to 999 kg. The keypad keeps the typed weight, to 0.5 kg (D465).
+- Reps: 1 to 99, buttons and keypad (D465). The slider stopped at 30.
+- LAST under a number is last time's set (`lastSetOf`). It is the only LAST on the open row: the row line is gone (D464, phone bug 3).
 - A done set picked on its row: each step is in memory, and the workout is saved when the finger lifts.
 - The open row takes no drag (D456 ends). The day swipe over it comes with H3 and is not tested yet.
 - Removed: `weight_dials.dart`, `reps_slider.dart`, `game/notch.dart`, `dialsActive`, their tests and the `log.dial*` texts. New texts: `log.repsUp`, `log.repsDown` (screen reader).
-- Merged with H2: the set number and the trash are at the left of the inputs. The row is at least 88 dp high, also with the reps alone.
-- No new D-number. Not checked on a phone: widget tests and test screenshots only.
+- Merged with H2: the set number and the trash are at the left of the inputs. A bodyweight move shows the weight greyed and off, so every row has one height (D466).
+- D464, D465, D466. Not checked on a phone: widget tests and test screenshots only.
