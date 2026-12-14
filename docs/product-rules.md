@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards) and D494.
 
 ## Principles
 
@@ -45,7 +45,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The pages are the plan days in plan order (DAY 1, DAY 2 ...), then + NEW WORKOUT. Unnamed days take their name from their place. (D485)
 - The day squares show the pages: one for each plan day, then a "+" square for + NEW WORKOUT (hidden at 7 days). The shown page is filled. Today's square has a lime outline. A tap goes to that page. They are under 44 dp. (D475, D486)
 - From the first set until SAVE or DISCARD, the swipe is locked. (D448)
-- The scene has one fixed height. It never shrinks. Its shown height is cut from the top to about 230 dp. (D440, D473)
+- The scene has one fixed height. It never shrinks. Its shown height is cut from the top to 250 dp at scale 2. (D440, D473, D494)
 - The scene shows at a whole-number scale. The full character and the floor stay in view. (D75, D473)
 - The scene marks and the Buddy follow the exercise of the open row. (D461)
 - Set marks: after the last mark spot, the marks start again in a new colour for each lap. The set count shows near them. (D74)
@@ -186,6 +186,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Every 5th set keeps the area stamp, with the XP under it. (D95)
 - A critical set shows CRITICAL! with the heavy haptic. There is no snackbar. (D94)
 - The Buddy talks in the Coach bubble. The lines are short and about the lift only. (D228, D231)
+- The bubble is always right of the Buddy, never over them. A too wide HISTORY line shrinks. (D494)
 - There is no joke, no banter, no greeting and no filler praise. (D231, D271)
 - On Home before the first set, the Buddy says facts only: the next day, the exercise count, last time. (D271)
 - A Buddy tap cycles tips, then facts (last time, best), then HISTORY: the last 3 workouts of the lift, one line each. (D452)
