@@ -297,6 +297,22 @@ void main() {
     h.dispose();
   });
 
+  testWidgets('an open done set of a bodyweight move: its number and its trash are full targets (D446)', (t) async {
+    final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
+    await _open(t, first: id);
+    await _tap(t, 'dialogue-done');
+    await t.pump(const Duration(seconds: 5));
+    await _settle(t);
+    await t.ensureVisible(inSection(id, 'set-row-0'));
+    await t.pump();
+    await t.tap(inSection(id, 'set-row-0'));
+    await _settle(t);
+    for (final target in [inSection(id, 'set-row-0'), _k('set-trash')]) {
+      expect(t.getSize(target).height, greaterThanOrEqualTo(44), reason: '$target');
+    }
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a bodyweight move has the reps only', (t) async {
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     final store = await _open(t, first: id);

@@ -77,6 +77,10 @@ class LogStrip extends StatefulWidget {
 /// stays on the screen.
 const stripRowHeight = 2 * inputHeight + 3 * inputGap;
 
+/// The least height of the row: the set number over the trash (D446), 44 dp
+/// each, also with the reps alone.
+const _leadingHeight = 2 * 44.0;
+
 class _LogStripState extends State<LogStrip> {
   @override
   Widget build(BuildContext context) {
@@ -143,6 +147,7 @@ class _LogStripState extends State<LogStrip> {
     const gap = SizedBox(width: inputGap);
     // Each number between its buttons: less on the left, more on the right.
     final inputs = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (weight) ...[
@@ -209,14 +214,17 @@ class _LogStripState extends State<LogStrip> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ?widget.leading,
-                Expanded(
-                  child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
-                ),
-              ],
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _leadingHeight),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ?widget.leading,
+                  Expanded(
+                    child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
+                  ),
+                ],
+              ),
             ),
           ),
           ?widget.footer,

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/started.dart';
+import 'flows/support.dart' show trashSet;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -218,8 +219,11 @@ void main() {
     final (store, _) = await withLastDay(id);
     addCard(store, id);
     store.selectExercise(id);
-    store.addPlannedSet(id); // 3 rows: a row stays open after 2 sets
-    // Room for all 3: the list has no need to move (D444).
+    // 4 rows: after 2 sets the open row is not the last one, so no ONE MORE
+    // SET row joins the card (D447).
+    store.addPlannedSet(id);
+    store.addPlannedSet(id);
+    // Room for all 4: the list has no need to move (D444).
     await openApp(t, store, height: 2640);
     // No history box on the card (D239).
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
@@ -237,21 +241,21 @@ void main() {
     expect(store.setsToday(id), 1);
     expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
-    expect(find.byKey(const ValueKey('undo-plate')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 2);
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
-    // UNDO in the dialogue bar takes the newest set back (D230).
-    await t.tap(find.byKey(const ValueKey('undo-plate')));
-    await _frames(t, 20);
+    // The trash on an open logged set takes it back (D446).
+    await trashSet(t, 1, id: id);
     expect(store.setsToday(id), 1);
     // A Buddy tap says the last session's sets (D452).
     await ask(t, 'Last time');
     expect(bubble(t), 'Last time: 102 kg × 4; 72 kg × 12.');
     // EDIT: a 44 dp button; the sheet has the buttons.
     expect(t.getSize(find.byKey(const ValueKey('today-edit'))).height, greaterThanOrEqualTo(44));
+    await t.ensureVisible(find.byKey(const ValueKey('today-edit'))); // the list scrolled to the row
+    await t.pump();
     await t.tap(find.byKey(const ValueKey('today-edit')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('edit-swap')), findsOneWidget);
