@@ -1,4 +1,5 @@
-// The FINISH sign of the sign strip above the workout scene (D163, D376). Each area has its own look, painted in code: no image assets, hard
+// The day's sign of the sign strip above the workout scene (D163, D449): the
+// day name and its progress. Each area has its own look, painted in code: no image assets, hard
 // edges, no blur except the arcade glow. The decor (ropes, icicles) is not
 // tappable and reaches at most 4 dp below the strip. An unknown area id gets
 // the arcade look. The mock-up is docs/moodboard/world-buttons/index.html.
@@ -10,8 +11,8 @@ import 'package:flutter/material.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 
-/// The size of the FINISH sign.
-const finishSignSize = Size(120, 44);
+/// The size of the day's sign.
+const daySignSize = Size(120, 44);
 
 /// The looks. Every other area id gets [arcade].
 enum _Look { arcade, riptide, gainsgard, rustbelt, frostbite }
@@ -41,7 +42,7 @@ const _rivet = Color(0xFFD9A46A), _rivetRing = Color(0xFF2A1408), _rustInk = Col
 // Frostbite: ice slabs.
 const _ice1 = Color(0xFFBFEEFF), _ice3 = Color(0xFFA9E6FF), _ice4 = Color(0xFF7FD4FF);
 
-/// The text colour of the FINISH sign of [areaId] (not loud) and the fill it
+/// The text colour of the day's sign of [areaId] (not loud) and the fill it
 /// sits on (for the 4.5:1 contrast check).
 ({Color fg, Color bg}) signInk(String areaId) => switch (_lookOf(areaId)) {
       _Look.arcade => (fg: _lime, bg: kNight),
@@ -51,117 +52,60 @@ const _ice1 = Color(0xFFBFEEFF), _ice3 = Color(0xFFA9E6FF), _ice4 = Color(0xFF7F
       _Look.frostbite => (fg: kNight, bg: _ice4),
     };
 
-/// The FINISH sign: one button with two lines, the [day] line ("PUSH DAY
-/// 2/5") and FINISH with the bell. [loud] (every card has a set): lime with
-/// dark text, and the bell swings (no motion with reduced motion).
-class FinishSign extends StatefulWidget {
-  const FinishSign({super.key, required this.areaId, required this.day, required this.loud, required this.onTap});
+/// The day's sign (D449): one button with two lines, the [name] of the day and
+/// its [progress] ("2/5"). [loud] (every exercise has a set): lime with dark
+/// text. With no [onTap] it takes no tap.
+class DaySign extends StatelessWidget {
+  const DaySign({super.key, required this.areaId, required this.name, this.progress, required this.loud, this.onTap});
 
-  final String areaId, day;
+  final String areaId, name;
+  final String? progress;
   final bool loud;
-  final VoidCallback onTap;
-
-  @override
-  State<FinishSign> createState() => _FinishSignState();
-}
-
-class _FinishSignState extends State<FinishSign> with SingleTickerProviderStateMixin {
-  late final AnimationController _swing = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-
-  void _sync() {
-    final run = widget.loud && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
-    if (run && !_swing.isAnimating) {
-      _swing.repeat(reverse: true);
-    } else if (!run && _swing.isAnimating) {
-      _swing.stop();
-      _swing.value = 0.5; // hangs straight
-    } else if (!run) {
-      _swing.value = 0.5;
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(FinishSign old) {
-    super.didUpdateWidget(old);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    _swing.dispose();
-    super.dispose();
-  }
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final look = _lookOf(widget.areaId);
-    final s = _FinishSpec.of(look);
-    final loud = widget.loud;
-    final ink = loud ? kNight : signInk(widget.areaId).fg;
+    final look = _lookOf(areaId);
+    final s = _SignSpec.of(look);
+    final ink = loud ? kNight : signInk(areaId).fg;
     final glow = look == _Look.arcade && !loud ? [Shadow(color: _lime.withValues(alpha: 0.7), blurRadius: 6)] : null;
-    final bell = AnimatedBuilder(
-      animation: _swing,
-      builder: (context, child) => Transform.rotate(
-        angle: (Curves.easeInOut.transform(_swing.value) * 28 - 14) * pi / 180,
-        alignment: Alignment.topCenter,
-        child: child,
-      ),
-      child: PxIcon('bell', size: 14, color: ink),
-    );
+    Widget line(double height, double size, Key key, String text) => SizedBox(
+          height: height,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(text, key: key, maxLines: 1, style: display(size, ink).copyWith(shadows: glow)),
+            ),
+          ),
+        );
     final face = CustomPaint(
-      painter: _FinishPainter(look, loud, s),
+      painter: _SignPainter(look, loud, s),
       child: Padding(
         padding: EdgeInsets.fromLTRB(s.padX, s.padTop, s.padX, s.padBottom),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              key: const ValueKey('today-day-bar'),
-              height: s.dayH,
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(widget.day, key: const ValueKey('today-day-bar-text'), maxLines: 1, style: display(13, ink).copyWith(shadows: glow)),
-                ),
-              ),
-            ),
-            const SizedBox(height: _FinishSpec.divider),
-            SizedBox(
-              height: s.finH,
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      bell,
-                      const SizedBox(width: 5),
-                      Text(t('questDone.button'), maxLines: 1, style: display(14, ink).copyWith(letterSpacing: 1, shadows: glow)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            line(s.dayH, 13, const ValueKey('day-title'), name),
+            const SizedBox(height: _SignSpec.divider),
+            line(s.finH, 14, const ValueKey('day-progress'), progress ?? ''),
           ],
         ),
       ),
     );
     return Semantics(
-      button: true,
-      label: '${t('questDone.button')}, ${widget.day}',
+      container: true,
+      button: onTap != null,
+      label: [name, ?progress, if (onTap != null) t('day.edit')].join(', '),
       excludeSemantics: true,
+      onTap: onTap,
       child: Pressable(
         shift: 2,
-        onTap: widget.onTap,
+        haptic: false, // the DAY sheet's open has its own
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
         child: SizedBox.fromSize(
-          size: finishSignSize,
+          size: daySignSize,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -184,40 +128,40 @@ class _FinishSignState extends State<FinishSign> with SingleTickerProviderStateM
   }
 }
 
-/// The measures of a FINISH sign look: where its face starts in the 44 dp
+/// The measures of a sign look: where its face starts in the 44 dp
 /// box ([top]), the text padding, the two line heights and the tilt.
-class _FinishSpec {
-  const _FinishSpec({required this.top, required this.padTop, required this.padBottom, this.padX = 6, this.dayH = 15, this.finH = 17, this.angle = 0});
+class _SignSpec {
+  const _SignSpec({required this.top, required this.padTop, required this.padBottom, this.padX = 6, this.dayH = 15, this.finH = 17, this.angle = 0});
 
   final double top, padTop, padBottom, padX, dayH, finH, angle;
 
-  /// The line between the day line and the FINISH line.
+  /// The line between the two rows.
   static const divider = 2.0;
 
   /// The face's height.
   double get height => padTop + dayH + divider + finH + padBottom;
 
-  static _FinishSpec of(_Look look) => switch (look) {
+  static _SignSpec of(_Look look) => switch (look) {
         // 2 dp border, a dotted inner border, the glow.
-        _Look.arcade => const _FinishSpec(top: 1, padTop: 4, padBottom: 4, padX: 7),
+        _Look.arcade => const _SignSpec(top: 1, padTop: 4, padBottom: 4, padX: 7),
         // Lower, for the ropes; tilted.
-        _Look.riptide => const _FinishSpec(top: 6, padTop: 2, padBottom: 2, padX: 10, angle: -2.5 * pi / 180),
+        _Look.riptide => const _SignSpec(top: 6, padTop: 2, padBottom: 2, padX: 10, angle: -2.5 * pi / 180),
         // A rod on top, the swallowtail at the bottom.
-        _Look.gainsgard => const _FinishSpec(top: 0, padTop: 4, padBottom: 6, dayH: 14, finH: 16),
-        _Look.rustbelt => const _FinishSpec(top: 1, padTop: 3, padBottom: 3, padX: 10),
+        _Look.gainsgard => const _SignSpec(top: 0, padTop: 4, padBottom: 6, dayH: 14, finH: 16),
+        _Look.rustbelt => const _SignSpec(top: 1, padTop: 3, padBottom: 3, padX: 10),
         // A 4 dp snow cap; the icicles hang under the face.
-        _Look.frostbite => const _FinishSpec(top: 0, padTop: 4, padBottom: 2),
+        _Look.frostbite => const _SignSpec(top: 0, padTop: 4, padBottom: 2),
       };
 }
 
-/// Paints the face of a FINISH sign: fill, border, decor and the line
+/// Paints the face of a sign: fill, border, decor and the line
 /// between the two rows. [loud]: the rows turn lime.
-class _FinishPainter extends CustomPainter {
-  _FinishPainter(this.look, this.loud, this.spec);
+class _SignPainter extends CustomPainter {
+  _SignPainter(this.look, this.loud, this.spec);
 
   final _Look look;
   final bool loud;
-  final _FinishSpec spec;
+  final _SignSpec spec;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -225,7 +169,7 @@ class _FinishPainter extends CustomPainter {
     final w = size.width, h = size.height;
     final divY = spec.padTop + spec.dayH;
     Paint fill(Color c) => Paint()..color = c;
-    void line(Color c) => canvas.drawRect(Rect.fromLTWH(0, divY, w, _FinishSpec.divider), fill(c));
+    void line(Color c) => canvas.drawRect(Rect.fromLTWH(0, divY, w, _SignSpec.divider), fill(c));
     void border(Rect r, Color c, [double width = 2]) => canvas.drawRect(
         r.deflate(width / 2),
         Paint()
@@ -284,7 +228,7 @@ class _FinishPainter extends CustomPainter {
         line(_rustLine);
       case _Look.frostbite:
         canvas.drawRect(r.shift(const Offset(2, 2)), fill(kNight));
-        final finTop = divY + _FinishSpec.divider;
+        final finTop = divY + _SignSpec.divider;
         canvas.drawRect(Rect.fromLTRB(0, 0, w, divY), fill(loud ? _lime : _ice1));
         canvas.drawRect(Rect.fromLTRB(0, finTop, w, (finTop + h) / 2), fill(loud ? _lime : _ice3));
         canvas.drawRect(Rect.fromLTRB(0, (finTop + h) / 2, w, h), fill(loud ? _lime : _ice4));
@@ -296,7 +240,7 @@ class _FinishPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FinishPainter old) => old.look != look || old.loud != loud;
+  bool shouldRepaint(_SignPainter old) => old.look != look || old.loud != loud;
 }
 
 /// The arcade's dotted "bulb" border: 2 x 2 dp dots every 4 dp round [r].

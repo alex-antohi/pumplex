@@ -48,7 +48,7 @@ Future<(Phone, String)> forgedInPlan(WidgetTester t) async {
 
 /// EDIT of the forged card, then its FORGE page.
 Future<void> editForged(WidgetTester t) async {
-  await tapKey(t, 'today-edit');
+  await tapOn(t, inOpen('today-edit'));
   await tapKey(t, 'edit-name-forge');
 }
 
@@ -113,7 +113,7 @@ void main() {
   testWidgets('FORGE IT during a SWAP takes the swapped exercise\'s place (D384)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await tapKey(t, 'today-edit');
+    await tapOn(t, inOpen('today-edit'));
     await tapKey(t, 'edit-swap');
     await tapKey(t, 'chalk-forge-it');
     if (k('forge-it').evaluate().isNotEmpty) await t.ensureVisible(k('forge-it'));

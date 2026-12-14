@@ -95,8 +95,7 @@ void main() {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
-    await tapKey(t, 'dialogue-next'); // the bench card, no sets
-    await tapKey(t, 'today-edit');
+    await tapOn(t, inSection(bench, 'today-edit')); // bench, no sets
     await tapKey(t, 'edit-remove');
     await tapKey(t, 'today-remove-confirm');
     await finishAndDiscard(t);
@@ -147,7 +146,7 @@ void main() {
   });
 
   group('the result lines stay until the next Buddy tap or set (D430)', () {
-    testWidgets('they stay over NEXT and a day change, and go on a Buddy tap', (t) async {
+    testWidgets('they stay over a tap on a row and a day change, and go on a Buddy tap', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
@@ -155,7 +154,7 @@ void main() {
       final lines = bubble(t);
       await frames(t, 200); // no time limit
       expect(bubble(t), lines);
-      await tapKey(t, 'dialogue-next');
+      await tapOn(t, inSection(row, 'set-row-1'));
       expect(bubble(t), lines);
       await tapKey(t, 'day-row-d3');
       expect(bubble(t), lines);
@@ -265,7 +264,7 @@ void main() {
   testWidgets('no KEEP CHANGES or SAVE AS A PLAN DAY question after SAVE (D387)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await tapKey(t, 'today-edit');
+    await tapOn(t, inSection(squat, 'today-edit'));
     await tapKey(t, 'edit-later');
     await tapKey(t, 'edit-done');
     await logSet(t);
@@ -280,7 +279,7 @@ void main() {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
-    await tapKey(t, 'dialogue-next');
+    await tapOn(t, inSection(bench, 'set-row-0'));
     await logSet(t);
     p.now = p.now.add(const Duration(minutes: 30));
     await p.open();

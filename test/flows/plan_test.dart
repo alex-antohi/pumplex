@@ -14,7 +14,7 @@ import 'support.dart';
 List<String> dayIds(Phone p, String id) => p.store.plan!.dayById(id)!.exercises!;
 
 /// The pencil on the exercise card: the EDIT sheet.
-Future<void> openEdit(WidgetTester t) => tapKey(t, 'today-edit');
+Future<void> openEdit(WidgetTester t) => tapOn(t, inOpen('today-edit'));
 
 /// EDIT, REMOVE, and yes.
 Future<void> removeExercise(WidgetTester t) async {
@@ -93,7 +93,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      await tapKey(t, 'dialogue-next');
+      await tapOn(t, inSection(bench, 'set-row-0'));
       await removeExercise(t);
       expect(dayIds(p, 'd1'), [squat]);
       expect(p.store.openSession!.totalSets, 1);
@@ -149,8 +149,6 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      await tapKey(t, 'dialogue-next');
-      await tapKey(t, 'dialogue-next');
       await tapKey(t, 'today-open-chalk');
       final id = await addFromChalk(t);
       await closeSheet(t);
@@ -166,107 +164,20 @@ void main() {
     });
   });
 
-  group('NEXT on a NOT IN THE PLAN card (D436)', () {
-    /// Swipes back through the cards (they go round) until [id] shows. NEXT
-    /// is what these tests check, so it does not bring them there.
-    Future<void> goTo(WidgetTester t, String id) async {
-      for (var i = 0; i < 8; i++) {
-        final title = k('exercise-title').hitTestable();
-        if (title.evaluate().isNotEmpty && cardName(t) == nameOf(id)) return;
-        await t.fling(k('exercise-card'), const Offset(300, 0), 1000);
-        await frames(t);
-      }
-      fail('no swipe shows $id');
-    }
-
-    /// A workout on a plan day [squat, bench, row], with a set of each of
-    /// [off], which then leave the plan. The card shows [show], off the plan.
-    Future<Phone> offPlan(WidgetTester t, List<String> off, {required String show}) async {
-      final p = await phone(t,
-          plan: Plan([const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench, row])]));
+  group('a NOT IN THE PLAN exercise in the list (D423, D441)', () {
+    testWidgets('it stays a section with its sets, no EDIT and no counter, and after an app restart', (t) async {
+      final p = await phone(t, plan: threeDays());
       await p.open();
-      for (final id in off) {
-        await goTo(t, id);
-        await logSet(t);
-      }
-      for (final id in off) {
-        await goTo(t, id);
-        await removeExercise(t);
-      }
-      await goTo(t, show);
-      expect(find.text('NOT IN THE PLAN'), findsOneWidget);
-      return p;
-    }
-
-    /// What the card part shows: an exercise name, or the ADD EXERCISE card.
-    String shown(WidgetTester t) =>
-        k('today-open-chalk').hitTestable().evaluate().isNotEmpty ? 'ADD EXERCISE' : cardName(t);
-
-    testWidgets('from a removed first exercise: the one that was second', (t) async {
-      await offPlan(t, [squat], show: squat);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), nameOf(bench));
-    });
-
-    testWidgets('from a removed middle exercise: the one that was after it', (t) async {
-      await offPlan(t, [bench], show: bench);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), nameOf(row));
-    });
-
-    testWidgets('with two removed: the next one still in the plan', (t) async {
-      await offPlan(t, [squat, bench], show: squat);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), nameOf(row));
-    });
-
-    testWidgets('from a removed last exercise: what NEXT does on the last card', (t) async {
-      final control = await phone(t,
-          plan: Plan([const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench])]));
-      await control.open();
       await logSet(t);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), nameOf(bench), reason: 'on the last card');
-      await tapKey(t, 'dialogue-next');
-      final afterLast = shown(t);
-
-      await offPlan(t, [row], show: row);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), afterLast);
-    });
-
-    testWidgets('NEXT skips the other NOT IN THE PLAN cards and opens ADD EXERCISE (D439)', (t) async {
-      // bench and row are off: from bench no plan exercise comes after.
-      await offPlan(t, [bench, row], show: bench);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), 'ADD EXERCISE');
-      expect(find.text('NOT IN THE PLAN').hitTestable(), findsNothing);
-    });
-
-    testWidgets('from the last NOT IN THE PLAN card too: ADD EXERCISE (D439)', (t) async {
-      await offPlan(t, [bench, row], show: row);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), 'ADD EXERCISE');
-    });
-
-    testWidgets('a plan exercise after the card wins over another NOT IN THE PLAN card (D439)', (t) async {
-      await offPlan(t, [squat, row], show: squat);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), nameOf(bench));
-    });
-
-    testWidgets('with every plan exercise removed, NEXT opens ADD EXERCISE (D439)', (t) async {
-      await offPlan(t, [squat, bench, row], show: squat);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), 'ADD EXERCISE');
-    });
-
-    testWidgets('it holds after an app restart', (t) async {
-      final p = await offPlan(t, [bench], show: bench);
-      await p.open();
-      await goTo(t, bench);
-      await tapKey(t, 'dialogue-next');
-      expect(shown(t), nameOf(row));
+      await removeExercise(t);
+      for (final when in ['now', 'after a restart']) {
+        expect(find.descendant(of: section(squat), matching: find.text('NOT IN THE PLAN')), findsOneWidget, reason: when);
+        expect(inSection(squat, 'today-edit'), findsNothing, reason: when);
+        expect(inSection(squat, 'card-counter'), findsNothing, reason: when);
+        expect(inSection(squat, 'set-row-0'), findsOneWidget, reason: when);
+        expect(section(bench), findsOneWidget, reason: when);
+        await p.open();
+      }
     });
   });
 
@@ -294,12 +205,15 @@ void main() {
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
     });
 
-    testWidgets('the pencil hides on a plan day during a workout', (t) async {
+    testWidgets('the sign opens the DAY sheet on a plan day, also during a workout (D449)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      expect(k('day-edit'), findsOneWidget);
       await logSet(t);
-      expect(k('day-edit'), findsNothing);
+      await openDaySheet(t);
+      expect(k('day-sheet'), findsOneWidget);
+      await tapText(t, 'MOVE LATER');
+      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd1', 'd3']);
+      expect(p.store.openSession!.totalSets, 1);
     });
 
     testWidgets('a one-off card offers only SAVE AS PLAN DAY, also during a workout', (t) async {
@@ -378,7 +292,7 @@ void main() {
       await tapText(t, 'BUILD A PLAN');
       expect(p.store.plan, isNotNull);
       expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
-      expect(k('set-row-0'), findsOneWidget);
+      expect(inOpen('set-row-0'), findsOneWidget);
       expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
     });
 

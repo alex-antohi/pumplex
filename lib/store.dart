@@ -771,18 +771,6 @@ class LogStore extends ChangeNotifier {
   /// A card of the workout that its plan day no longer has (D423).
   bool isOffPlan(String id) => _cardDay != null && inToday(id) && !_editable.contains(id);
 
-  /// The plan exercise that comes after the off-plan card [id] (D436): the
-  /// one after those that were before it. [Session.moves] keeps the order the
-  /// workout started with. Null: none comes after it.
-  String? nextAfterOffPlan(String id) {
-    if (!isOffPlan(id)) return null;
-    final at = _shown.moves.indexOf(id);
-    if (at < 0) return null;
-    final before = _shown.moves.take(at).toSet();
-    final next = _editable.lastIndexWhere(before.contains) + 1;
-    return next < _editable.length ? _editable[next] : null;
-  }
-
   /// The cards EDIT can change (MOVE EARLIER / LATER count in these).
   List<String> get editableIds => _editable;
 
@@ -1510,11 +1498,24 @@ class LogStore extends ChangeNotifier {
   /// The rows the card of [id] plans: the target, or more after ONE MORE SET.
   int plannedSets(String id) => _planned[id] ?? targetSets(id);
 
-  /// ONE MORE SET: one planned row past the target, and past the coming
-  /// set's row (the card always shows that one).
+  /// ONE MORE SET: one planned row past the target, and past the sets done.
   void addPlannedSet(String id) {
-    _planned[id] = max(plannedSets(id), setsToday(id) + 1) + 1;
+    _planned[id] = max(plannedSets(id), setsToday(id)) + 1;
     notifyListeners();
+  }
+
+  /// The one open set of the list (D443): the first unlogged row (D453) of
+  /// the picked card, else of the next card below that has one, then from the
+  /// top (D454). Null: every planned row is logged.
+  ({String id, int at})? get openSet {
+    final ids = [for (final e in carousel) e.id];
+    final from = max(0, ids.indexOf(pickedCard ?? ''));
+    for (var i = 0; i < ids.length; i++) {
+      final id = ids[(from + i) % ids.length];
+      final done = setsToday(id);
+      if (done < plannedSets(id)) return (id: id, at: done);
+    }
+    return null;
   }
 
   /// The values a ghost row [k] (0 = set 1, at or past the sets done) of

@@ -83,7 +83,7 @@ void main() {
     await frames(t, 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     await frames(t, 40);
-    await tapKey(t, 'dialogue-next');
+    await tapOn(t, inSection(bench, 'set-row-0'));
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
@@ -150,10 +150,12 @@ void main() {
       p.store.addSet(squat);
     }
     await frames(t);
+    await tapOn(t, inSection(squat, 'set-more'));
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(p.store.totalXp, 150);
     await frames(t, 40);
+    await tapOn(t, inSection(squat, 'set-more'));
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), '+1 SET');
@@ -181,8 +183,9 @@ void main() {
     expect(p.store.totalXp, 150);
     await tapKey(t, 'undo-plate');
     expect(p.store.totalXp, 150);
+    await tapOn(t, inSection(squat, 'set-more'));
     await logSet(t);
-    await holdRemoveSet(t, 2);
+    await holdRemoveSet(t, 2, id: squat);
     expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150, reason: 'a fresh count of the 10 sets left');
   });
@@ -191,10 +194,11 @@ void main() {
     final at = DateTime(2026, 11, 21, 10);
     final p = await freeCard(t, [squat], at: at);
     for (var i = 0; i < 4; i++) {
+      if (i == 3) await tapOn(t, inSection(squat, 'set-more'));
       await logSet(t);
     }
     expect(p.store.totalXp, xpOf(at, List.filled(4, squat)));
-    await holdRemoveSet(t, 1);
+    await holdRemoveSet(t, 1, id: squat);
     expect(p.store.openSession!.totalSets, 3);
     expect(p.store.totalXp, xpOf(at, List.filled(3, squat)));
     expect(shownXp(t), barFor(p.store.totalXp));

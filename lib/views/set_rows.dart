@@ -1,10 +1,10 @@
-// The set ladder of the exercise card (D277): done rows thin and lime above,
-// ghost rows thin and dashed below, and the current set open in place with
-// the controls in it. A tap on a ghost row copies its values, a hold on a
-// done row removes it (D278). A row fills only on DONE; the planned rows (up to the
-// target, or past it after ONE MORE SET) are ghost rows with the planned
-// values in grey. The open row has the history line (last time and the best,
-// D239); ONE MORE SET ends the ladder (D277).
+// The set rows of one exercise of the list (D277, D441): done rows lime above,
+// ghost rows dashed below, 44 dp each (D442), and the one open row of the list
+// in place with the controls in it (D443). A tap on a ghost row opens or
+// copies it (D453), a hold on a done row removes it (D278). A row fills only
+// on LOG SET; the planned rows (up to the target, or past it after ONE MORE
+// SET) are ghost rows with the planned values in grey. The open row has the
+// history line (last time and the best, D239); ONE MORE SET ends the rows.
 
 import 'dart:math';
 
@@ -20,27 +20,21 @@ import 'set_log.dart' show kgText, lastSetOf, stripRowHeight;
 /// One row of the card: set [log] (done) or its planned values (a ghost).
 typedef SetRow = ({SetLog log, bool done});
 
-/// The rows of exercise [id]: the sets done today, then ghost rows up to
-/// the planned count, and at least the coming set's row (D230, D235, D236).
+/// The rows of exercise [id]: the sets done today, then ghost rows up to the
+/// planned count (D230, D235, D236).
 List<SetRow> setRowsOf(LogStore store, String id) {
   final done = store.setLogs(id);
-  // Always one row for the coming set (the mockup's): past the target too.
-  final n = max(store.plannedSets(id), done.length + 1);
+  final n = max(store.plannedSets(id), done.length);
   return [for (var k = 0; k < n; k++) k < done.length ? (log: done[k], done: true) : (log: store.plannedSetLog(id, k), done: false)];
 }
 
 /// The weight of a row: "—" with no weight or 0 kg (a bodyweight move).
 String rowKgText(SetLog l) => l.kg == null || l.kg == 0 ? '—' : kgText(l.kg);
 
-/// A thin row's height, the gap between two rows, the history line, the ONE
+/// A row's height (D442), the gap between two rows, the history line, the ONE
 /// MORE SET row, and the open row's height (the 88 dp controls of ticket 09,
 /// the history line and the 3 dp frame).
-const thinRowHeight = 26.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHeight = 32.0, openRowHeight = stripRowHeight + historyLineHeight + 6;
-
-/// The height of a card's ladder with every row shown: [rows] rows, the open
-/// one with its controls ([controls]) or the history line, and ONE MORE SET.
-double ladderHeight(int rows, {required bool controls}) =>
-    (controls ? openRowHeight : thinRowHeight + historyLineHeight) + (rows - 1) * (thinRowHeight + setRowGap) + setRowGap + moreRowHeight;
+const thinRowHeight = 44.0, setRowGap = 3.0, historyLineHeight = 28.0, moreRowHeight = 44.0, openRowHeight = stripRowHeight + historyLineHeight + 6;
 
 /// "LAST 60 × 8 · HISTORY": last time's values for set [k] of exercise [id],
 /// or "HISTORY" with none.
@@ -170,13 +164,16 @@ class _RowTouch extends StatelessWidget {
   }
 }
 
-/// The rows of a card, top to bottom. Row [open] is the set the lifter is on:
-/// with [controls] it is open in place (they get the row's number, their left
-/// end). A tap on a done row opens it ([onTapDone]); a tap on the number of
-/// an open done row lets it go. A tap on a ghost row copies it ([onTapGhost]);
-/// a hold on a done row asks to remove it ([onHoldDone]). [history] is the\n/// history line of the open row (the [controls] place it themselves). ONE MORE\n/// SET ([onMore]) ends the ladder. The ladder scrolls and keeps the open row in\n/// view.
-class SetLadder extends StatefulWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onHoldDone, this.history, this.onMore, this.wholeRows = false});
+/// The rows of one exercise, top to bottom. Row [open] is the set the lifter
+/// is on: with [controls] it is open in place (they get the row's number, their
+/// left end). A tap on a done row opens it ([onTapDone]); a tap on the number
+/// of an open done row lets it go. A tap on a ghost row opens or copies it
+/// ([onTapGhost]); a hold on a done row asks to remove it ([onHoldDone]).
+/// [history] is the history line of the open row (the [controls] place it
+/// themselves). ONE MORE SET ([onMore]) ends the rows. No scroll of its own:
+/// the whole list scrolls (D441).
+class SetLadder extends StatelessWidget {
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onHoldDone, this.history, this.onMore, this.openKey, this.moreKey});
 
   final List<SetRow> rows;
   final int? open;
@@ -190,149 +187,53 @@ class SetLadder extends StatefulWidget {
   final Widget? history;
   final VoidCallback? onMore;
 
-  /// The view ends between two rows, never inside one: with the day rows
-  /// under the card (R3-1). Else a row at the edge shows that the ladder
-  /// scrolls.
-  final bool wholeRows;
-
-  @override
-  State<SetLadder> createState() => _SetLadderState();
-}
-
-class _SetLadderState extends State<SetLadder> {
-  final _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  /// A row ONE MORE SET just added: shown once, then the open row again.
-  int? _added;
-
-  /// The rows and the open row at the last follow.
-  Object? _seen;
-
-  @override
-  void didUpdateWidget(SetLadder old) {
-    super.didUpdateWidget(old);
-    final rows = widget.rows;
-    // ONE MORE SET: a new ghost row, and no new set.
-    final done = rows.where((r) => r.done).length;
-    if (rows.length > old.rows.length && done == old.rows.where((r) => r.done).length) _added = rows.length - 1;
-  }
-
-  /// How much the open row is higher than a thin one.
-  double get _grow => widget.controls != null ? openRowHeight - thinRowHeight : (widget.history != null ? historyLineHeight : 0.0);
-
-  /// The part of the rows that shows in [room]: whole rows around the open
-  /// one, so no row is cut through. Under it first (a row just [added] and the
-  /// rows before it), then above. Null: every row shows, or not even the open
-  /// one does.
-  ({double top, double height})? _window(double room, int? added) {
-    final rows = widget.rows;
-    if (!widget.wholeRows || rows.isEmpty) return null;
-    final open = (widget.open ?? 0).clamp(0, rows.length - 1).toInt();
-    final tops = <double>[], bottoms = <double>[];
-    var y = 0.0;
-    for (var i = 0; i < rows.length + (widget.onMore != null ? 1 : 0); i++) {
-      if (i > 0) y += setRowGap;
-      tops.add(y);
-      y += i == open ? thinRowHeight + _grow : (i == rows.length ? moreRowHeight : thinRowHeight);
-      bottoms.add(y);
-    }
-    if (y <= room || bottoms[open] - tops[open] > room) return null;
-    var a = open, b = open;
-    void down(int to) {
-      while (b < to && bottoms[b + 1] - tops[a] <= room) {
-        b++;
-      }
-    }
-
-    down(added ?? min(open + 1, bottoms.length - 1));
-    while (a > 0 && bottoms[b] - tops[a - 1] <= room) {
-      a--;
-    }
-    down(bottoms.length - 1);
-    return (top: tops[a], height: bottoms[b] - tops[a]);
-  }
-
-  /// The open row and the row under it in view; a row just added too, as far
-  /// as the open row stays (its controls never leave the screen).
-  void _follow(double room) {
-    if (!_scroll.hasClients) return;
-    final window = _window(room, _added);
-    if (window != null) {
-      _added = null;
-      _scroll.jumpTo(window.top.clamp(0.0, _scroll.position.maxScrollExtent));
-      return;
-    }
-    final rows = widget.rows;
-    final view = _scroll.position.viewportDimension;
-    const step = thinRowHeight + setRowGap;
-    final open = (widget.open ?? 0).clamp(0, max(0, rows.length - 1)).toInt();
-    final grow = _grow;
-    double top(int i) => i * step + (i > open ? grow : 0);
-    final added = _added;
-    _added = null;
-    final under = open + 1 < rows.length ? step : 0.0;
-    final want = added != null ? top(added) + thinRowHeight : top(open) + thinRowHeight + grow + under;
-    final to = min(top(open), max(_scroll.offset, want - view));
-    if (to != _scroll.offset) _scroll.jumpTo(to.clamp(0.0, _scroll.position.maxScrollExtent));
-  }
+  /// The open row and the ONE MORE SET row, for the list to show them (D444).
+  final Key? openKey, moreKey;
 
   @override
   Widget build(BuildContext context) {
-    final rows = widget.rows;
-    return LayoutBuilder(
+    final rows = this.rows;
+    return Column(
       key: const ValueKey('set-rows'),
-      builder: (context, room) {
-        // Follow only when the rows or the open row change: a scroll by hand
-        // stays until then.
-        final seen = (widget.open, rows.length, rows.where((r) => r.done).length, room.maxHeight);
-        if (seen != _seen || _added != null) {
-          _seen = seen;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _follow(room.maxHeight);
-          });
-        }
-        final shown = _window(room.maxHeight, _added)?.height;
-        final list = SingleChildScrollView(
-          controller: _scroll,
-          physics: const ClampingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const SizedBox(height: setRowGap),
-                i == widget.open && widget.controls != null ? widget.controls!(_number(context, i)) : _thin(context, i),
-              ],
-              if (widget.onMore case final more?) ...[
-                const SizedBox(height: setRowGap),
-                _moreRow(context, more),
-              ],
-            ],
-          ),
-        );
-        return Align(alignment: Alignment.topCenter, child: SizedBox(height: shown ?? room.maxHeight, child: list));
-      },
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) const SizedBox(height: setRowGap),
+          if (i == open) _openRow(context, i) else _thin(context, i),
+        ],
+        if (onMore case final more?) ...[
+          if (rows.isNotEmpty) const SizedBox(height: setRowGap),
+          KeyedSubtree(key: moreKey, child: _moreRow(context, more)),
+        ],
+      ],
     );
   }
 
+  /// The open row. A drag on it moves neither the list nor the day (D456).
+  Widget _openRow(BuildContext context, int i) => KeyedSubtree(
+        key: const ValueKey('open-set'),
+        child: GestureDetector(
+          key: openKey,
+          excludeFromSemantics: true,
+          onVerticalDragStart: (_) {},
+          onHorizontalDragStart: (_) {},
+          child: controls?.call(_number(context, i)) ?? _thin(context, i),
+        ),
+      );
+
   String _label(int i) {
-    final r = widget.rows[i];
+    final r = rows[i];
     final reps = r.log.reps == null ? '—' : '${r.log.reps}';
     return t(r.done ? 'card.rowDone' : 'card.rowPlanned', {'n': i + 1, 'kg': rowKgText(r.log), 'reps': reps});
   }
 
   VoidCallback? _tap(int i) {
-    final f = widget.rows[i].done ? widget.onTapDone : widget.onTapGhost;
+    final f = rows[i].done ? onTapDone : onTapGhost;
     return f == null ? null : () => f(i);
   }
 
   VoidCallback? _hold(int i) {
-    final f = widget.rows[i].done ? widget.onHoldDone : null;
+    final f = rows[i].done ? onHoldDone : null;
     return f == null ? null : () => f(i);
   }
 
@@ -340,7 +241,7 @@ class _SetLadderState extends State<SetLadder> {
   /// the set go), pink on the coming one.
   Widget _number(BuildContext context, int i) {
     final p = Pal.of(context);
-    final done = widget.rows[i].done;
+    final done = rows[i].done;
     // The coming set is open: a tap on its number copies nothing.
     final tap = done ? _tap(i) : null;
     final box = Container(
@@ -372,7 +273,7 @@ class _SetLadderState extends State<SetLadder> {
 
   Widget _thin(BuildContext context, int i) {
     final p = Pal.of(context);
-    final r = widget.rows[i];
+    final r = rows[i];
     // A done set with carried values (not typed) is muted, as the dials show
     // it (D84); typed values and ghost rows as they are.
     final fg = r.done ? (r.log.kgTyped || r.log.repsTyped || r.log.isEmpty ? p.on : p.onSoft) : p.inkSoft;
@@ -396,12 +297,12 @@ class _SetLadderState extends State<SetLadder> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (widget.weighted) ...[
+                  if (weighted) ...[
                     Text(rowKgText(r.log), key: ValueKey('set-row-kg-$i'), maxLines: 1, softWrap: false, style: val),
                     Text(' ${t('log.kg')} × ', style: val),
                   ],
                   Text(reps, key: ValueKey('set-row-reps-$i'), maxLines: 1, softWrap: false, style: val),
-                  if (!widget.weighted) Text(' ${t('log.reps')}', style: val),
+                  if (!weighted) Text(' ${t('log.reps')}', style: val),
                 ],
               ),
             ),
@@ -411,13 +312,13 @@ class _SetLadderState extends State<SetLadder> {
       ),
     );
     // The current set with nothing to set (cardio): a pink frame.
-    if (i != widget.open) return row;
+    if (i != open) return row;
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
-      child: widget.history == null
+      child: history == null
           ? row
-          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, widget.history!]),
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [row, history!]),
     );
   }
 }

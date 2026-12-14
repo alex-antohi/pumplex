@@ -199,8 +199,26 @@ String bubble(WidgetTester t) =>
 /// The name over the open card before the first set.
 String dayTitle(WidgetTester t) => t.widget<Text>(k('day-title')).data!;
 
-/// The name of the exercise on the card.
-String cardName(WidgetTester t) => t.widget<Text>(k('exercise-title')).data!;
+/// The section of exercise [id] in the list (D441).
+Finder section(String id) => k('section-$id');
+
+/// [key] inside the section of exercise [id].
+Finder inSection(String id, String key) => find.descendant(of: section(id), matching: k(key));
+
+/// The section with the open row (D443).
+Finder get openSection => find.ancestor(of: k('open-set'), matching: kPrefix('section-'));
+
+/// [key] in the section with the open row.
+Finder inOpen(String key) => find.descendant(of: openSection, matching: k(key));
+
+/// The exercise whose row is open; null: no row is open.
+String? openExercise(WidgetTester t) {
+  final found = openSection.evaluate();
+  return found.isEmpty ? null : (found.first.widget.key! as ValueKey<String>).value.substring('section-'.length);
+}
+
+/// The name of the exercise whose row is open.
+String cardName(WidgetTester t) => t.widget<Text>(find.descendant(of: openSection, matching: k('exercise-title'))).data!;
 
 String nameOf(String id) => displayName(exerciseCatalog.byId[id]!).toUpperCase();
 
@@ -228,10 +246,12 @@ String barFor(int xp) {
   return '${l.into}/${l.need} XP';
 }
 
-/// Holds done row [at] of the card and confirms: that set goes (D278).
-Future<void> holdRemoveSet(WidgetTester t, int at) async {
-  await t.ensureVisible(k('set-row-$at'));
-  await t.longPress(k('set-row-$at'));
+/// Holds done row [at] of exercise [id] (null: the open one) and confirms:
+/// that set goes (D278).
+Future<void> holdRemoveSet(WidgetTester t, int at, {String? id}) async {
+  final row = find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at'));
+  await t.ensureVisible(row);
+  await t.longPress(row);
   await frames(t);
   await tapKey(t, 'set-remove-confirm');
 }

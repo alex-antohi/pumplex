@@ -75,7 +75,7 @@ void main() {
     expect(p.store.plan!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
     expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
     expect(k('day-today'), findsOneWidget);
-    expect(k('set-row-0'), findsOneWidget);
+    expect(inOpen('set-row-0'), findsOneWidget);
     expect(k('chalk-gear-rack'), findsNothing, reason: 'the GEAR rack does not open');
     expect(p.savedWorkoutOpen, isFalse);
   });
