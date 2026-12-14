@@ -4,7 +4,8 @@
 // go. The engine only reports what happened: the caller writes the new order.
 //
 // How to use it:
-//  * [LiftLayer] goes once above the list, the day title and the trash place.
+//  * [LiftLayer] goes once above the list, the day title and the trash place,
+//    inside the Scaffold.
 //  * [LiftHandle] goes on what is long pressed (a card title, the day name).
 //  * [LiftSlot] goes around each card of the list, with its spacing inside.
 //    Give it the card's key. Every card of the list must be built.
@@ -125,7 +126,7 @@ class LiftHandle extends StatelessWidget {
     final layer = _LiftScope.of(context);
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: layer == null ? null : (e) => layer._press(e, axis, index),
+      onPointerDown: layer == null ? null : (e) => layer._press(e, axis, index, context),
       child: child,
     );
   }
@@ -168,6 +169,7 @@ class LiftTrash extends StatefulWidget {
 
 const _cardScale = 1.03, _dayScale = 0.85, _rowScale = 0.6, _rowGap = 10.0;
 const _tilt = 3 * pi / 180;
+const _armSlop = 12.0;
 const _holdTime = Duration(milliseconds: 400);
 const _liftTime = Duration(milliseconds: 150);
 const _slideTime = Duration(milliseconds: 180);
@@ -181,6 +183,7 @@ Rect? _rectOf(BuildContext context) {
 class _Held {
   _Held({required this.axis, required this.list, required this.from, required this.finger, required this.grab, required this.rest, required this.size})
       : to = from,
+        start = finger,
         count = list.count;
 
   final Axis axis;
@@ -188,6 +191,11 @@ class _Held {
   final int from, count;
   int to;
   Offset finger;
+
+  /// Where the finger lifted the item, and the edges that may scroll: an edge
+  /// the finger was pressed in waits until the finger moves toward it.
+  final Offset start;
+  bool backArmed = false, onArmed = false;
 
   /// From the finger back to the top left of the held view.
   final Offset grab;
@@ -317,19 +325,19 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  void _press(PointerDownEvent event, Axis axis, int index) {
+  void _press(PointerDownEvent event, Axis axis, int index, BuildContext handle) {
     if (_held != null) return;
     _recognizer?.dispose();
     _recognizer = DelayedMultiDragGestureRecognizer(delay: _holdTime, debugOwner: this)
       ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
-      ..onStart = (at) => _lift(axis, index, event.pointer, at);
+      ..onStart = (at) => _lift(axis, index, handle, event.pointer, at);
     _recognizer!.addPointer(event);
   }
 
-  Drag? _lift(Axis axis, int index, int pointer, Offset at) {
+  Drag? _lift(Axis axis, int index, BuildContext handle, int pointer, Offset at) {
     final list = axis == Axis.vertical ? widget.cards : widget.days;
     if (_held != null || list == null || index >= list.count) return null;
-    final held = axis == Axis.vertical ? _liftCard(list, index, at) : _liftDay(list, index, at);
+    final held = axis == Axis.vertical ? _liftCard(list, index, handle, at) : _liftDay(list, index, at);
     if (held == null) return null;
     // A second finger already down must not tap or scroll behind the lift.
     for (final other in _down.where((p) => p != pointer).toList()) {
@@ -347,13 +355,19 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     return _LiftDrag(this, held);
   }
 
-  _Held? _liftCard(LiftList list, int from, Offset at) {
-    final slots = _slots.toList()..sort((a, b) => a.widget.index.compareTo(b.widget.index));
+  _Held? _liftCard(LiftList list, int from, BuildContext handle, Offset at) {
+    // Another page of the pager may hold slots too: only those that scroll
+    // with the pressed card count.
+    if (!handle.mounted) return null;
+    final own = Scrollable.maybeOf(handle, axis: Axis.vertical);
+    final slots = [
+      for (final s in _slots)
+        if (Scrollable.maybeOf(s.context, axis: Axis.vertical) == own) s,
+    ]..sort((a, b) => a.widget.index.compareTo(b.widget.index));
     final rects = [for (final s in slots) _rectOf(s.context)];
     final i = slots.indexWhere((s) => s.widget.index == from);
     if (i < 0 || rects.contains(null)) return null;
     final card = list.inset.deflateRect(rects[i]!);
-    final scrollable = Scrollable.maybeOf(slots[i].context, axis: Axis.vertical);
     final held = _Held(
       axis: Axis.vertical,
       list: list,
@@ -363,8 +377,8 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       rest: card.topLeft,
       size: card.size,
     )
-      ..scroll = scrollable?.position
-      ..scrollArea = scrollable?.context;
+      ..scroll = own?.position
+      ..scrollArea = own?.context;
     final gone = rects[i]!.height;
     held.tops = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.top + held.pixels - (k > i ? gone : 0)];
     held.heights = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.height];
@@ -380,7 +394,9 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       list: list,
       from: from,
       finger: at,
-      grab: Offset(area.width / 2, 70),
+      // Sideways the page keeps the grip, so nothing moves under a still
+      // finger; it comes up so that the finger holds it near its top.
+      grab: Offset(at.dx - area.left, 70),
       rest: area.topLeft,
       size: area.size,
     )
@@ -425,7 +441,8 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       final middles = [for (var i = 0; i < held.tops.length; i++) held.tops[i] + held.heights[i] / 2];
       to = liftTarget(middles, held.held.dy + held.size.height / 2 + held.pixels);
     } else {
-      to = rowTarget(held.finger.dx - held.area.left + held.rowOffset, pad: held.pad, step: held.step, count: held.count);
+      final middle = held.held.dx + held.size.width / 2 - held.area.left;
+      to = rowTarget(middle + held.rowOffset, pad: held.pad, step: held.step, count: held.count);
     }
     if (to == held.to) return;
     held.to = to;
@@ -434,12 +451,19 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   }
 
   double _pull(_Held held) {
-    if (held.vertical) {
-      final area = held.scrollArea == null ? null : _rectOf(held.scrollArea!);
-      return area == null ? 0 : edgePull(held.finger.dy, area.top, area.bottom, zone: 56);
-    }
     // The trash lies at the right edge: the row rests while the finger is on it.
-    return held.overTrash ? 0 : edgePull(held.finger.dx, held.area.left, held.area.right, zone: 50, pastStart: true);
+    if (!held.vertical && held.overTrash) return 0;
+    final scrollArea = held.scrollArea;
+    final area = !held.vertical ? held.area : (scrollArea == null || !scrollArea.mounted ? null : _rectOf(scrollArea));
+    if (area == null) return 0;
+    final at = held.vertical ? held.finger.dy : held.finger.dx;
+    final first = held.vertical ? held.start.dy : held.start.dx;
+    final low = held.vertical ? area.top : area.left, high = held.vertical ? area.bottom : area.right;
+    final zone = held.vertical ? 56.0 : 50.0;
+    held.backArmed |= at >= low + zone || at < first - _armSlop;
+    held.onArmed |= at <= high - zone || at > first + _armSlop;
+    final pull = edgePull(at, low, high, zone: zone, pastStart: !held.vertical);
+    return (pull < 0 ? held.backArmed : held.onArmed) ? pull : 0;
   }
 
   void _scrollAtEdge(Duration elapsed) {
@@ -512,7 +536,8 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
         // Back puts the held item down.
         canPop: _held == null,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _held != null) _cancel();
+          // Let go already: the drop stands.
+          if (!didPop && _held?.dropping == false) _cancel();
         },
         child: OverlayPortal(
           controller: _portal,
@@ -544,7 +569,13 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     );
   }
 
-  Widget _row(_Held held) => Positioned.fromRect(
+  Widget _row(_Held held) {
+    // Built once: a scroll or a new order only moves them.
+    final pages = [
+      for (var i = 0; i < held.count; i++)
+        FittedBox(child: SizedBox.fromSize(size: held.area.size, child: Builder(builder: (context) => held.list.view(context, i)))),
+    ];
+    return Positioned.fromRect(
         rect: held.area.shift(-_origin),
         child: ListenableBuilder(
           listenable: _order,
@@ -571,7 +602,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
                           child: DecoratedBox(
                             position: DecorationPosition.foreground,
                             decoration: BoxDecoration(border: Border.all(color: Pal.of(context).violet, width: 2)),
-                            child: FittedBox(child: SizedBox.fromSize(size: held.area.size, child: held.list.view(context, i))),
+                            child: pages[i],
                           ),
                         ),
                       ),
@@ -582,6 +613,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
           ),
         ),
       );
+  }
 
   Widget _floating(_Held held) {
     final p = Pal.of(context);

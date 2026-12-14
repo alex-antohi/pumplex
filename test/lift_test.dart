@@ -32,18 +32,20 @@ LiftList _list(String name, int count, Widget Function(BuildContext, int) view, 
       onCancelled: (i) => seen.add('$name cancelled $i'),
     );
 
-Future<void> open(WidgetTester t, {int cards = 4, int days = 3, bool Function(int)? canTrash, bool still = false}) async {
+Future<void> open(WidgetTester t, {int cards = 4, int days = 3, bool Function(int)? canTrash, bool still = false, bool neighbour = false, int day = 0, Size size = const Size(360, 780), FakeViewPadding? insets, String lang = 'en'}) async {
   seen.clear();
   taps = 0;
   t.view.devicePixelRatio = 1;
-  t.view.physicalSize = const Size(360, 780);
+  t.view.physicalSize = size;
+  if (insets != null) t.view.padding = insets;
   addTearDown(t.view.reset);
-  I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()}, lang: 'en');
+  I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()}, lang: lang);
+  addTearDown(() => I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()}, lang: 'en'));
   await t.pumpWidget(MaterialApp(
     theme: pumplexTheme(Brightness.dark),
     builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: still), child: child!),
     home: Scaffold(
-      body: LiftLayer(
+      body: SafeArea(child: LiftLayer(
         cards: _list(
           'card',
           cards,
@@ -54,14 +56,22 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, bool Function(in
         days: _list('day', days, (_, i) => Center(child: Text('page $i'))),
         child: Column(
           children: [
+            if (neighbour)
+              const SizedBox(
+                height: 0,
+                child: SingleChildScrollView(child: LiftSlot(index: 0, child: SizedBox(height: 500))),
+              ),
             const SizedBox(
               height: 100,
               child: Align(alignment: Alignment.topRight, child: LiftTrash()),
             ),
-            const LiftHandle(
-              axis: Axis.horizontal,
-              index: 0,
-              child: SizedBox(key: ValueKey('day-name'), height: 44, width: 200, child: Text('DAY 1')),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: LiftHandle(
+                axis: Axis.horizontal,
+                index: day,
+                child: const SizedBox(key: ValueKey('day-name'), height: 44, width: 200, child: Text('DAY 1')),
+              ),
             ),
             Expanded(
               child: LiftViewport(
@@ -101,7 +111,7 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, bool Function(in
             ),
           ],
         ),
-      ),
+      )),
     ),
   ));
 }
@@ -326,6 +336,80 @@ void main() {
     await release(t, thumb);
     expect(seen.last, 'day dropped 0>4');
   });
+
+  testWidgets('the day name at the left edge: a still finger moves no day and scrolls nothing', (t) async {
+    await open(t, days: 5, day: 2);
+    const at = Offset(20, 122); // on 'DAY 3', left of the page before it
+    final thumb = await t.startGesture(at);
+    await frames(t, 12);
+    await thumb.moveTo(at + const Offset(1, 1));
+    await frames(t, 20);
+    expect(seen, ['day lifted 2']);
+    await release(t, thumb);
+    expect(seen.last, 'day dropped 2>2');
+  });
+
+  testWidgets('a day follows the finger from where it was taken', (t) async {
+    await open(t);
+    final thumb = await t.startGesture(const Offset(30, 122));
+    await frames(t, 12);
+    // 150 dp to the right: the middle of the page is over the second place.
+    await dragTo(t, thumb, const Offset(180, 300), from: const Offset(30, 122));
+    expect(seen.last, 'day moved 1');
+    await release(t, thumb);
+  });
+
+  testWidgets('a card taken near the top of a scrolled list does not scroll it by itself', (t) async {
+    await open(t, cards: 9);
+    await t.drag(k('list'), const Offset(0, -slot));
+    await frames(t);
+    final before = scrolled(t);
+    final at = t.getCenter(k('title-1')); // at the top of the list
+    final thumb = await longPress(t, k('title-1'));
+    await dragTo(t, thumb, at + const Offset(2, 2), from: at);
+    await frames(t, 20);
+    expect(scrolled(t), before);
+    // Moved on toward the edge, it does scroll.
+    await dragTo(t, thumb, at + const Offset(0, -18), from: at);
+    await frames(t, 5);
+    expect(scrolled(t), lessThan(before));
+    await release(t, thumb);
+  });
+
+  testWidgets('a slot of another list does not count', (t) async {
+    await open(t, neighbour: true);
+    final thumb = await longPress(t, k('title-0'));
+    await dragTo(t, thumb, titleOf(0) + const Offset(0, 120), from: titleOf(0));
+    await release(t, thumb);
+    expect(seen.last, 'card dropped 0>1');
+  });
+
+  testWidgets('back while the view settles keeps the drop', (t) async {
+    await open(t);
+    final thumb = await longPress(t, k('title-0'));
+    await dragTo(t, thumb, titleOf(0) + const Offset(0, 120), from: titleOf(0));
+    await thumb.up();
+    await t.pump(const Duration(milliseconds: 30));
+    await phoneBack(t);
+    expect(seen.last, 'card dropped 0>1');
+  });
+
+  for (final size in const [Size(360, 780), Size(360, 791)]) {
+    testWidgets('${size.height} dp with insets, Romanian at 1.6: the trash takes the card', (t) async {
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(t, size: size, insets: const FakeViewPadding(top: 36, bottom: 24), lang: 'ro');
+      final from = t.getCenter(k('title-1'));
+      final thumb = await longPress(t, k('title-1'));
+      final trash = t.getRect(k('lift-trash'));
+      expect(trash.top, greaterThanOrEqualTo(36));
+      await dragTo(t, thumb, trash.center, from: from);
+      expect(k('lift-trash-hot'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await release(t, thumb);
+      expect(seen.last, 'card trash 1');
+    });
+  }
 
   testWidgets('a day dropped on the trash', (t) async {
     await open(t);
