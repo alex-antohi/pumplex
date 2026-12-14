@@ -16,6 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 
 const _squat = 'Barbell_Squat';
 final _at = DateTime(2026, 11, 21, 10);
@@ -51,6 +52,16 @@ Future<void> _wait(WidgetTester t, int ms) async {
 Future<void> _log(WidgetTester t) async {
   await t.tap(_k('dialogue-done'));
   await _wait(t, 200);
+}
+
+/// With no open row (every planned set of the workout is logged, D454) LOG
+/// SET is off: ONE MORE SET of [id] opens the next row.
+Future<void> _openRow(WidgetTester t, LogStore store, String id) async {
+  if (store.openSet?.id == id) return;
+  await t.ensureVisible(inSection(id, 'set-more'));
+  await t.pump();
+  await t.tap(inSection(id, 'set-more'));
+  await _settle(t);
 }
 
 String _burstText(WidgetTester t) => t.widget<Text>(_k('burst-text')).data!;
@@ -138,6 +149,7 @@ void main() {
     startWorkout(store, [_squat], {_squat: 10});
     store.selectExercise(_squat);
     await _app(t, store);
+    await _openRow(t, store, _squat);
     await _log(t);
     expect(store.setsToday(_squat), 11);
     expect(_burstText(t), '+1 SET');
@@ -188,9 +200,11 @@ void main() {
     for (final target in [3, 4, 6]) {
       final store = await _store();
       _oneSetBelow(store, target);
-      store.selectExercise(store.openSession!.exercises.last.exerciseId);
+      final last = store.openSession!.exercises.last.exerciseId;
+      store.selectExercise(last);
       await t.pumpWidget(const SizedBox());
       await _app(t, store);
+      await _openRow(t, store, last);
       await _log(t);
       expect(levelFor(store.totalXp).level, target);
       await _wait(t, 1400);
@@ -213,8 +227,10 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     final store = await _store();
     _oneSetBelow(store, 6); // title and mark colour: three lines
-    store.selectExercise(store.openSession!.exercises.last.exerciseId);
+    final last = store.openSession!.exercises.last.exerciseId;
+    store.selectExercise(last);
     await _app(t, store);
+    await _openRow(t, store, last);
     await _log(t);
     await _wait(t, 1800);
     final burst = _k('level-burst');

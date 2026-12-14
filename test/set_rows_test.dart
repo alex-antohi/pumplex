@@ -31,9 +31,10 @@ void main() {
         home: MediaQuery(
           data: MediaQueryData(size: Size(width, 780), textScaler: TextScaler.linear(scale)),
           child: Scaffold(
+            // The ladder does not scroll by itself: the list round it does (D441).
             body: Align(
               alignment: Alignment.topLeft,
-              child: SizedBox(width: width - 21, height: 120, child: const SetLadder(rows: rows)),
+              child: SizedBox(width: width - 21, height: 120, child: const SingleChildScrollView(child: SetLadder(rows: rows))),
             ),
           ),
         ),
@@ -41,6 +42,9 @@ void main() {
       await t.pump();
       for (var i = 0; i < rows.length; i++) {
         for (final k in ['set-row-kg-$i', 'set-row-reps-$i']) {
+          await t.ensureVisible(find.byKey(ValueKey('set-row-$i')));
+          await t.pump();
+          expect(t.getSize(find.byKey(ValueKey('set-row-$i'))).height, thinRowHeight, reason: 'the whole row (D442)');
           final text = t.renderObject<RenderParagraph>(find.byKey(ValueKey(k)));
           expect(text.didExceedMaxLines, isFalse, reason: k);
           expect(text.size.width, greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity) - 0.01), reason: '$k is cut');

@@ -1,5 +1,5 @@
 // Screen reader labels on the main controls: the level bar, the exercise
-// carousel, the set tap target and the setup cards. Labels only: no visual
+// list, the set tap target and the setup cards. Labels only: no visual
 // and no behaviour change.
 
 import 'dart:convert';
@@ -16,6 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show openSection;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -44,13 +45,13 @@ void main() {
   test('every language has the a11y keys', () {
     for (final l in I18n.languages) {
       final json = jsonDecode(langFiles[l]!) as Map<String, dynamic>;
-      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseCarousel', 'a11y.headOpen']) {
+      for (final k in ['a11y.levelBar', 'a11y.classCard', 'a11y.areaCard', 'a11y.exerciseList', 'a11y.headOpen']) {
         expect(json.containsKey(k), isTrue, reason: '$l has $k');
       }
     }
   });
 
-  testWidgets('workout: the level bar, the exercise carousel and the dialogue bar have labels', (t) async {
+  testWidgets('workout: the level bar, the exercise list and the dialogue bar have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
@@ -65,11 +66,13 @@ void main() {
       await _frames(t, 4);
     }
     expect(find.bySemanticsLabel(RegExp(r'^Level \d+, \d+ of \d+ XP\.')), findsOneWidget);
-    expect(find.bySemanticsLabel(tr('a11y.exerciseCarousel')), findsOneWidget);
+    expect(find.bySemanticsLabel(tr('a11y.exerciseList')), findsOneWidget);
     // The set button is DONE in the dialogue bar (D229); the world object is no button.
-    for (final k in ['dialogue.done', 'dialogue.tip', 'dialogue.next', 'card.oneMore', 'nav.undo']) {
+    for (final k in ['dialogue.done', 'dialogue.tip', 'nav.undo']) {
       expect(find.bySemanticsLabel(tr(k)), findsOneWidget, reason: k);
     }
+    // ONE MORE SET is one per section: the open one's has the label.
+    expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
     expect(t.takeException(), isNull);
     handle.dispose();
   });

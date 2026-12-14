@@ -17,6 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/reps_slider.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 import 'fixtures/v4.dart';
 
 const _profile = Profile(
@@ -128,11 +129,18 @@ void main() {
   testWidgets('a done row picked on the card: the slider fixes that set; a second tap goes back to the next set', (t) async {
     final store = await _open(t);
     await _press(t, 'dialogue-done');
-    await _press(t, 'set-row-0');
+    Future<void> pressRow() async {
+      await t.ensureVisible(inSection(_bench, 'set-row-0'));
+      await t.pump();
+      await t.tap(inSection(_bench, 'set-row-0'));
+      await _settle(t);
+    }
+
+    await pressRow();
     expect(t.widget<RepsSlider>(find.byType(RepsSlider)).value, 8);
     await _drag(t, -2);
     expect(store.setLogs(_bench).single.reps, 6);
-    await _press(t, 'set-row-0');
+    await pressRow();
     await _drag(t, 2);
     expect(store.setLogs(_bench).single.reps, 6, reason: 'set 1 is let go');
     expect(store.nextSetLog(_bench).reps, 8, reason: 'the next set: 6 + 2');

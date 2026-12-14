@@ -1,8 +1,8 @@
 // The dialogue bar at the bottom, under the card (lifting buddy tickets 01, 08;
-// D229, D238; buddy hub ticket 06, D275, D276, D280): one row, NEXT left
-// and a wide LOG SET right. LOG SET is the only way to log a set. UNDO is the
-// plate under the scene. HISTORY and ONE MORE SET are on the card's ladder
-// (D277); TIP is a tap on the Buddy (D279).
+// D229, D238; buddy hub ticket 06, D275, D276, D280): one row, LOG SET the
+// whole width (D441). LOG SET is the only way to log a set. UNDO is the plate
+// under the scene. ONE MORE SET is on the list (D277); TIP and HISTORY are a
+// tap on the Buddy (D279, D452).
 // A tap or a hold on the world object does nothing for sets.
 import 'dart:convert';
 import 'dart:io';
@@ -59,28 +59,37 @@ Future<void> _settle(WidgetTester t) async {
 
 Finder _k(String k) => find.byKey(ValueKey(k));
 
+/// [key] in the section of exercise [id] (D441).
+Finder _in(String id, String key) => find.descendant(of: _k('section-$id'), matching: _k(key));
+
+/// A tap on row [at] of exercise [id]: that exercise is open (D443).
+Future<void> _openRow(WidgetTester t, String id, int at) async {
+  await t.ensureVisible(_in(id, 'set-row-$at'));
+  await t.pump();
+  await t.tap(_in(id, 'set-row-$at'));
+  await _settle(t);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('the bar is one row under the card (D276): NEXT left, a wide LOG SET right; no UNDO, TIP, HISTORY or ONE MORE SET in it', (t) async {
+  testWidgets('the bar is one row under the list (D276): a LOG SET the whole width; no NEXT, UNDO, TIP, HISTORY or ONE MORE SET in it', (t) async {
     await _open(t);
     final front = t.getRect(_k('stage-front'));
     final card = t.getRect(_k('exercise-part'));
-    final log = t.getRect(_k('dialogue-done')), next = t.getRect(_k('dialogue-next'));
+    final log = t.getRect(_k('dialogue-done'));
     final view = t.getRect(find.byType(MaterialApp));
-    expect(front.top, greaterThanOrEqualTo(card.bottom - 0.01), reason: 'the bar is under the card');
+    expect(front.top, greaterThanOrEqualTo(card.bottom - 0.01), reason: 'the bar is under the list');
     expect(front.height, 63);
     expect(find.text('LOG SET'), findsOneWidget);
-    expect(log.center.dy, next.center.dy);
-    expect(next.right, lessThan(log.left));
-    expect(log.width / (log.width + next.width), closeTo(0.7, 0.02));
-    expect(next.height, greaterThanOrEqualTo(48));
+    expect(log.height, greaterThanOrEqualTo(48));
+    expect(log.left - view.left, lessThan(12));
     expect(view.right - log.right, lessThan(12));
     expect(view.bottom - log.bottom, lessThan(12));
-    for (final k in ['dialogue-tip', 'dialogue-history', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-next', 'dialogue-tip', 'dialogue-history', 'dialogue-more', 'dialogue-undo']) {
       expect(_k(k), findsNothing, reason: k);
     }
   });
@@ -96,8 +105,10 @@ void main() {
     expect(plate.overlaps(t.getRect(_k('workout-character'))), isFalse);
   });
 
-  testWidgets('DONE adds one set to the card shown', (t) async {
+  testWidgets('DONE adds one set to the open exercise', (t) async {
     final (store, ids) = await _open(t);
+    store.addPlannedSet(ids.first); // ONE MORE SET: its row is the open one
+    await _settle(t);
     await t.tap(_k('dialogue-done'));
     await _settle(t);
     expect(store.setsToday(ids.first), 4);
@@ -124,23 +135,6 @@ void main() {
     expect(store.setsToday(ids.first), 0);
   });
 
-  testWidgets('NEXT shows card 2; on the last card it is off', (t) async {
-    final (store, ids) = await _open(t);
-    await t.tap(_k('dialogue-next'));
-    await _settle(t);
-    await t.tap(_k('dialogue-done'));
-    await _settle(t);
-    expect((store.setsToday(ids.first), store.setsToday(ids[1])), (3, 1));
-    // Card 3, then ADD EXERCISE: the last card.
-    await t.tap(_k('dialogue-next'));
-    await _settle(t);
-    await t.tap(_k('dialogue-next'));
-    await _settle(t);
-    expect(_k('open-chalk'), findsWidgets);
-    final next = t.widget<Semantics>(find.descendant(of: _k('dialogue-next'), matching: find.byType(Semantics)).first);
-    expect(next.properties.enabled, isFalse);
-  });
-
   testWidgets('a tap and a hold on the world object add and take back nothing', (t) async {
     final (store, ids) = await _open(t);
     await t.tap(_k('world-object'), warnIfMissed: false);
@@ -156,14 +150,14 @@ void main() {
     final xp = store.totalXp;
     await t.tap(_k('workout-character'));
     await t.longPress(_k('workout-character'));
-    await t.ensureVisible(_k('set-more'));
+    await t.ensureVisible(_in(ids.first, 'set-more'));
     await t.pump();
-    await t.tap(_k('set-more'));
+    await t.tap(_in(ids.first, 'set-more'));
     await _settle(t);
     expect((store.setsToday(ids.first), store.totalXp), (3, xp));
   });
 
-  testWidgets('HOME with nothing to start: NEXT and LOG SET off; no hub buttons (D379)', (t) async {
+  testWidgets('HOME with nothing to start: LOG SET off; no NEXT, no hub buttons (D379)', (t) async {
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -172,30 +166,31 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await t.pump(const Duration(seconds: 1));
     expect(store.started, isFalse);
-    for (final k in ['dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-more', 'dialogue-undo']) {
+    for (final k in ['dialogue-next', 'dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-more', 'dialogue-undo']) {
       expect(_k(k), findsNothing, reason: k);
     }
-    for (final k in ['dialogue-done', 'dialogue-next']) {
-      final sem = t.widget<Semantics>(find.descendant(of: _k(k), matching: find.byType(Semantics)).first);
-      expect(sem.properties.enabled, isFalse, reason: k);
-    }
+    final sem = t.widget<Semantics>(find.descendant(of: _k('dialogue-done'), matching: find.byType(Semantics)).first);
+    expect(sem.properties.enabled, isFalse);
   });
 
-  testWidgets('360 x 780 dp: the bar and the card fit, no overflow', (t) async {
+  testWidgets('360 x 780 dp: the bar and the list fit, no overflow', (t) async {
     await _open(t);
     expect(t.takeException(), isNull);
-    expect(t.getRect(_k('dialogue-next')).bottom, lessThanOrEqualTo(780));
-    expect(t.getRect(_k('log-strip')).bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
+    expect(t.getRect(_k('dialogue-done')).bottom, lessThanOrEqualTo(780));
+    final list = t.getRect(_k('exercise-list')), strip = t.getRect(_k('log-strip'));
+    expect(strip.top, greaterThanOrEqualTo(list.top - 0.01), reason: 'the open row is in view');
+    expect(strip.bottom, lessThanOrEqualTo(list.bottom + 0.01), reason: 'the open row is in view');
+    expect(list.bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
   });
 
-  testWidgets('the coach bubble says the line for the card, DONE, UNDO, ONE MORE SET, NEXT and the last move (D231)', (t) async {
+  testWidgets('the coach bubble says the line for the open exercise, DONE, UNDO, ONE MORE SET, the next one and the last move (D231, D461)', (t) async {
     final (store, ids) = await _open(t, sets: 1);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     Future<void> tap(String k) async {
-      final key = switch (k) { 'more' => 'set-more', 'undo' => 'undo-plate', _ => 'dialogue-$k' };
-      await t.ensureVisible(_k(key));
+      final key = switch (k) { 'more' => _in(ids.first, 'set-more'), 'undo' => _k('undo-plate'), _ => _k('dialogue-$k') };
+      await t.ensureVisible(key);
       await t.pump();
-      await t.tap(_k(key));
+      await t.tap(key);
       await _settle(t);
       // A level-up card closes by itself; a tap would only close it.
       if (_k('intro-card').evaluate().isNotEmpty) await t.pump(const Duration(seconds: 3));
@@ -214,21 +209,33 @@ void main() {
     expect(line(), 'Set 2 taken back.');
     await tap('more');
     expect(line(), 'One more set added.');
-    await tap('next');
+    // The last planned sets (4 with the one more): the open row goes on to the
+    // next exercise by itself, and the buddy names it when the hit ends.
+    for (var i = 0; i < 3; i++) {
+      await tap('done');
+    }
+    expect(store.setsToday(ids.first), 4);
+    await t.pump(const Duration(seconds: 2));
+    await _settle(t);
     expect(line(), 'Next up: ${displayName(exerciseCatalog.byId[ids[1]]!)}.');
-    // NEXT again: the last card. At its target (3 sets, no history) DONE says the last move.
-    await tap('next');
+    // The last exercise. At its target (3 sets, no history) DONE says the last move.
+    for (var i = 0; i < 3; i++) {
+      logSet(store, ids[1]);
+    }
     logSet(store, ids[2]);
     logSet(store, ids[2]);
     await _settle(t);
+    await _openRow(t, ids[2], 2);
     await tap('done');
     expect(store.setsToday(ids[2]), 3);
     expect(line(), 'Last exercise. FINISH when you are done.');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a Buddy tap puts a cue of the card\'s pattern in the bubble; the next tap shows the next one; no profile (D234, D279)', (t) async {
+  testWidgets('a Buddy tap puts a cue of the open exercise\'s pattern in the bubble; the next tap shows the next one; no profile (D234, D279)', (t) async {
     final (store, ids) = await _open(t);
+    store.addPlannedSet(ids.first); // the first exercise keeps the open row
+    await _settle(t);
     String line() => t.widget<Text>(_k('coach-line')).data!;
     final keys = buddyTipKeys(exerciseCatalog.byId[ids.first]!.pattern);
     await t.tap(_k('workout-character'));
@@ -272,6 +279,7 @@ void main() {
       await _settle(t);
     }
 
+
     Future<void> ask(String start) async {
       for (var i = 0; i < 10; i++) {
         await tap('buddy');
@@ -281,15 +289,15 @@ void main() {
     }
 
     expect(_k('last-best'), findsNothing);
-    expect(find.descendant(of: _k('exercise-card'), matching: find.text('LAST TIME')), findsNothing);
+    expect(find.descendant(of: _k('exercise-list'), matching: find.text('LAST TIME')), findsNothing);
     await ask('Last time');
     expect(line(), 'Last time: 80 kg × 8, 8; 77.5 kg × 7.');
     await tap('buddy');
     expect(line(), 'Your best: 80 kilos for 8 reps.');
     await tap('buddy');
     expect(line(), '20 Nov: 80 kg × 8, 8; 77.5 kg × 7');
-    // The count is kept per card: the second move has no history, so tips only.
-    await tap('next');
+    // The count is kept per exercise: the second move has no history, so tips only.
+    await _openRow(t, ids[1], 0);
     for (var i = 0; i < 6; i++) {
       await tap('buddy');
       expect(line(), isNot(anyOf(startsWith('Last time'), startsWith('Your best'), startsWith('20 Nov'))));

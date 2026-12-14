@@ -1,5 +1,6 @@
 // Round 5 of the OPPO test (BUGS-phone.md): the gear-rack names never break
-// inside a word (R5-1), and hidden day rows show that they scroll (R5-2).
+// inside a word (R5-1), and the day rows under the edge are reached by the
+// list's scroll, with no scroll of their own (R5-2, D441).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,6 @@ void main() {
         }
         final p = await phone(tester, plan: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: [squat])]));
         await p.open();
-        await tapKey(tester, 'dialogue-next');
         await tapKey(tester, 'today-open-chalk');
         await tapKey(tester, 'chalk-gear-card');
         for (final w in chalkRackTools) {
@@ -47,8 +47,8 @@ void main() {
     }
   });
 
-  group('R5-2: hidden day rows show that they scroll, and take no room', () {
-    testWidgets('3 days and 3 sets: a scroll bar at the right, clear of the rows', (tester) async {
+  group('R5-2: day rows under the edge scroll with the list', () {
+    testWidgets('3 days and 3 sets: every row scrolls into view whole, clear of the right edge', (tester) async {
       final p = await phone(tester, plan: threeDays());
       // The OPPO: a camera hole in the top inset, and a bottom inset (R6-1).
       tester.view.padding = const FakeViewPadding(top: 108, bottom: 72);
@@ -56,25 +56,18 @@ void main() {
       pastWorkout(p, {squat: 3}, day: 'd1');
       await p.open();
       await tapKey(tester, 'day-row-d1');
-      final position = tester.state<ScrollableState>(_scroll).position;
-      expect(position.maxScrollExtent, greaterThan(0), reason: 'a row is hidden');
-      final bar = tester.widget<Scrollbar>(_bar);
-      expect((bar.thumbVisibility, bar.trackVisibility), (true, true));
-      // The thumb is shorter than its track, so it says there is more below.
-      final theme = ScrollbarTheme.of(tester.element(_bar));
-      expect(theme.minThumbLength, lessThan(position.viewportDimension / 2));
-      // The thumb is painted, at the right edge of the rows.
-      final paint = find.descendant(of: _bar, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is ScrollbarPainter));
-      final right = tester.getSize(paint).width;
-      expect(paint, paints
-        ..something((method, args) {
-          if (method != #drawRect && method != #drawRRect) return false;
-          final r = args[0] is RRect ? (args[0] as RRect).outerRect : args[0] as Rect;
-          return r.width == 6 && r.right >= right - 2 && r.height > 8;
-        }));
-      for (final key in ['day-row-d2', 'day-row-new']) {
-        expect(tester.getRect(k(key)).right, lessThanOrEqualTo(360 - 8), reason: key);
+      final list = find.descendant(of: k('exercise-list'), matching: find.byType(Scrollable)).first;
+      expect(tester.state<ScrollableState>(list).position.maxScrollExtent, greaterThan(0), reason: 'a row is under the edge');
+      expect(tester.state<ScrollableState>(_scroll).position.maxScrollExtent, 0, reason: 'no second scroll in the rows');
+      for (final key in ['day-row-d2', 'day-row-d3', 'day-row-last', 'day-row-new']) {
+        await tester.ensureVisible(k(key));
+        await frames(tester, 2);
+        final view = tester.getRect(k('exercise-list')), r = tester.getRect(k(key));
+        expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: key);
+        expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: key);
+        expect(r.right, lessThanOrEqualTo(360 - 8), reason: key);
       }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('all rows fit: no track', (tester) async {

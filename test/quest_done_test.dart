@@ -45,6 +45,13 @@ void main() {
 
   final now = DateTime(2026, 11, 21, 10);
 
+  /// FINISH is at the end of the list (D451): scroll to it, then tap.
+  Future<void> tapFinish(WidgetTester t) async {
+    await t.ensureVisible(find.byKey(_button));
+    await t.pump();
+    await t.tap(find.byKey(_button));
+  }
+
   Future<(LogStore, SharedPreferences)> fresh() async {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final prefs = await SharedPreferences.getInstance();
@@ -140,14 +147,14 @@ void main() {
     expect(find.byKey(_cancel), findsNothing);
     expect(find.text('FINISH'), findsOneWidget);
     expect(find.text('EXIT'), findsNothing);
-    // The ADD EXERCISE card (the last one) has both too.
+    // The end of the list has both ADD EXERCISE and FINISH (D451).
     final ids = s.todayIds;
-    s.selectExercise(ids.last); // no dots in a workout (D277)
+    final end = find.byKey(const ValueKey('list-end'));
+    expect(find.descendant(of: end, matching: find.byKey(const ValueKey('today-open-chalk'))), findsOneWidget);
+    expect(find.descendant(of: end, matching: find.byKey(_button)), findsOneWidget);
+    // The level-up card of the first set closes by itself.
+    await t.pump(const Duration(seconds: 5));
     await _frames(t);
-    await t.drag(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0));
-    await _frames(t);
-    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
-    expect(find.byKey(_button), findsOneWidget);
     for (final id in ids) {
       if (s.setsToday(id) == 0) logSet(s, id);
     }
@@ -155,13 +162,13 @@ void main() {
     expect(s.allTodayCardsHaveSets, isTrue);
     expect(t.getSize(find.byKey(_button)).height, greaterThanOrEqualTo(44));
     // KEEP GOING: the workout stays.
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     await confirm(t, 'keep');
     expect(s.started, isTrue);
     expect(find.byKey(_card), findsNothing);
     // SAVE: no card and no plan question (D387).
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     await confirm(t);
     await _frames(t);
@@ -198,7 +205,8 @@ void main() {
     expect(find.byKey(_cancel), findsNothing);
     expect(s.started, isFalse);
     expect(s.history, isEmpty);
-    expect(find.byKey(const ValueKey('exercise-card')), findsOneWidget);
+    expect(find.byKey(ValueKey('section-${s.todayIds.first}')), findsOneWidget);
+    expect(find.byKey(const ValueKey('open-set')), findsOneWidget);
   });
 
   testWidgets("DISCARD: the sets and their XP go, HOME opens on today's day, the day it was started from is a row", (t) async {
@@ -212,13 +220,13 @@ void main() {
     logSet(s, s.todayIds.first);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     expect(find.text('2 SETS'), findsOneWidget);
     await confirm(t, 'keep');
     expect(s.started, isTrue);
     expect(s.openSession!.totalSets, 2);
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     await confirm(t, 'discard');
     await _frames(t);
@@ -243,7 +251,7 @@ void main() {
     await _frames(t);
     expect(s.started, isTrue);
     expect(s.todayIds, ids);
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     await confirm(t, 'discard');
     await _frames(t);
@@ -251,7 +259,7 @@ void main() {
     expect(s.pickedMoves, ids);
     expect(find.text('FREE WORKOUT'), findsOneWidget);
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
+    expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
   });
 
   testWidgets('SAVE asks nothing about the plan, and a set off the plan day does not change it (D387, D423)', (t) async {
@@ -266,7 +274,7 @@ void main() {
     expect(s.isOffPlan(other), isTrue);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     await confirm(t);
     await _frames(t);
@@ -278,7 +286,7 @@ void main() {
   });
 
   Future<void> finish(WidgetTester t) async {
-    await t.tap(find.byKey(_button));
+    await tapFinish(t);
     await _frames(t, 4);
     await confirm(t);
     await _frames(t);

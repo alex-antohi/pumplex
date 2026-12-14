@@ -21,6 +21,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/weight_dials.dart';
 import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -117,7 +118,7 @@ void main() {
     expect(find.descendant(of: _k('log-kg-value'), matching: find.text('30')), findsOneWidget);
   });
 
-  testWidgets('a touch that starts on a dial is the dial\'s: a sideways drag across it turns it and never moves the card (D66)', (t) async {
+  testWidgets('a touch that starts on a dial is the dial\'s: a sideways drag across it turns it and never scrolls the list (D66, D456)', (t) async {
     final (store, id) = await _open(t);
     final other = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
     addCard(store, other);
@@ -130,19 +131,22 @@ void main() {
     final c = dialCentre(t, 'dial-fine');
     await t.flingFrom(c + const Offset(20, -14), const Offset(-40, 0), 1200);
     await _frames(t, 10);
-    expect(store.pickedCard, id, reason: 'the card did not move');
+    double offset() =>
+        t.state<ScrollableState>(find.descendant(of: _k('exercise-list'), matching: find.byType(Scrollable)).first).position.pixels;
+    expect(store.pickedCard, id, reason: 'the open exercise stays');
+    expect(offset(), 0);
     expect(_kg(store, id), lessThan(20));
     // Left to right over the big dial: clockwise, more.
     final kg = _kg(store, id);
     await t.dragFrom(dialCentre(t, 'dial-big') + const Offset(-20, -14), const Offset(40, 0));
     await _frames(t, 10);
     expect(store.pickedCard, id);
+    expect(offset(), 0);
     expect(_kg(store, id), greaterThan(kg));
-    // A swipe that starts on the card, off the dials, still moves the card.
-    final strip = t.getRect(_k('log-strip'));
-    await t.flingFrom(Offset(strip.center.dx, strip.top - 30), const Offset(-220, 0), 1200);
+    // A drag that starts on a title, off the dials, still scrolls the list.
+    await t.drag(inSection(id, 'exercise-title-area'), const Offset(0, -150));
     await _frames(t, 10);
-    expect(store.pickedCard, other);
+    expect(offset(), greaterThan(0));
   });
 
   testWidgets('1/12 of a turn is exactly one notch, both ways, a haptic each; a small wobble is none', (t) async {
@@ -211,6 +215,10 @@ void main() {
 
   testWidgets('after a set the dials edit the coming set (D236), and DONE logs it with the total shown (spec rule 1)', (t) async {
     final (store, id) = await _open(t, lastKg: 10);
+    // The last day had 1 set: a second row, so one stays open after set 1.
+    await t.ensureVisible(_k('set-more'));
+    await t.tap(_k('set-more'));
+    await _frames(t, 4);
     store.setNextSetLog(id, kg: 20, reps: 8);
     await t.tap(_k('dialogue-done'));
     await _frames(t, 20);
@@ -249,6 +257,10 @@ void main() {
     }
     await _frames(t, 4);
     expect(store.setsToday(id), 3);
+    // Every planned row is logged: ONE MORE SET opens a row again (D454).
+    await t.ensureVisible(_k('set-more'));
+    await t.tap(_k('set-more'));
+    await _frames(t, 4);
     expect(t.widget<Text>(_k('log-kg-last')).data, 'LAST 17.5');
     expect(t.takeException(), isNull);
   });

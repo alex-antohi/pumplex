@@ -1,4 +1,6 @@
-// UNDO (D155, Q45: on every card with sets, no timer, takes that card's last set), a plate under the scene (D280).
+// UNDO (D155: no timer, takes the newest set of the workout), a plate under the
+// scene (D280). On the one list (D441) there is no card in front: it is not
+// tied to the open exercise (ticket H2 takes the plate out, D446).
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
@@ -55,7 +58,15 @@ Future<void> _wait(WidgetTester t, int seconds) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
-Future<void> _hit(WidgetTester t) async {
+/// LOG SET on exercise [id]: with its planned rows all logged the open row is
+/// elsewhere (D454), so ONE MORE SET first.
+Future<void> _hit(WidgetTester t, LogStore store, String id) async {
+  if (store.openSet?.id != id) {
+    await t.ensureVisible(inSection(id, 'set-more'));
+    await t.pump();
+    await t.tap(inSection(id, 'set-more'));
+    await _wait(t, 0);
+  }
   await t.tap(find.byKey(const ValueKey('dialogue-done')));
   await _wait(t, 0);
 }
@@ -66,16 +77,16 @@ void main() {
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  /// Card [i] of Today, picked as a CHALK row does (no dots, D277).
+  /// Exercise [i] of Today, picked as a CHALK row does (no dots, D277).
   Future<void> toCard(WidgetTester t, LogStore store, int i) async {
     store.selectExercise(store.todayIds[i]);
     await _wait(t, 0);
   }
 
-  testWidgets('the chip stays (no timer, D155) on a card with sets; a tap undoes the last set of that card', (t) async {
+  testWidgets('the chip stays (no timer, D155) in a workout; a tap undoes the last set', (t) async {
     final (store, id) = await _open(t);
     expect(_chip, findsOneWidget);
-    await _hit(t);
+    await _hit(t, store, id);
     expect(store.setsToday(id), 4);
     await t.pump(const Duration(seconds: 30));
     await _wait(t, 0);
@@ -86,7 +97,7 @@ void main() {
     expect(_chip, findsOneWidget);
   });
 
-  testWidgets('the plate is live on every card with sets, off (35 %, no tap) on a card with 0 sets; each undoes its own card (Q45, D164)', (t) async {
+  testWidgets('the plate is live in a workout whatever exercise is open, and takes the newest set each time (D155)', (t) async {
     final (store, id) = await _open(t);
     final other = store.todayIds[1];
     final third = store.todayIds[2];
@@ -94,38 +105,43 @@ void main() {
     store.addSet(other);
     await _wait(t, 0);
     final xp0 = store.totalXp;
-    // First card (3 sets, not the newest) has the chip, and so has the second.
-    expect(_chip, findsOneWidget);
-    await toCard(t, store, 1);
-    expect(_chip, findsOneWidget);
-    expect(_chipOpacity(t), 1);
-    // The third card has 0 sets: the plate is there, dimmed, and a tap does nothing.
+    // The third exercise has 0 sets, and the plate is live on it too.
     await toCard(t, store, 2);
     expect(store.setsToday(third), 0);
     expect(_chip, findsOneWidget);
-    expect(_chipOpacity(t), 0.35);
+    expect(_chipOpacity(t), 1);
     expect(_count, findsNothing);
-    final xpOff = store.totalXp;
-    await t.tap(_chip, warnIfMissed: false);
+    await t.tap(_chip); // the newest set, the second exercise's
     await _wait(t, 0);
-    expect((store.setsToday(third), store.totalXp), (0, xpOff));
-    await toCard(t, store, 1);
-    await t.tap(_chip);
-    await _wait(t, 0);
-    expect((store.setsToday(other), store.setsToday(id)), (1, 3));
+    expect((store.setsToday(other), store.setsToday(id), store.setsToday(third)), (1, 3, 0));
     expect(store.totalXp, lessThan(xp0));
     final xp1 = store.totalXp;
     await toCard(t, store, 0);
-    await t.tap(_chip); // the first card's own last set, though the second has a newer one
+    await t.tap(_chip);
     await _wait(t, 0);
-    expect((store.setsToday(other), store.setsToday(id)), (1, 2));
+    expect((store.setsToday(other), store.setsToday(id)), (0, 3));
     expect(store.totalXp, lessThan(xp1));
+  });
+
+  testWidgets('before the first set the plate is off (35 %, no tap) (D164)', (t) async {
+    final (store, id) = await _open(t);
+    for (var i = 0; i < 3; i++) {
+      await t.tap(_chip);
+      await _wait(t, 0);
+    }
+    expect(store.started, isFalse);
+    expect(_chip, findsOneWidget);
+    expect(_chipOpacity(t), 0.35);
+    final xpOff = store.totalXp;
+    await t.tap(_chip, warnIfMissed: false);
+    await _wait(t, 0);
+    expect((store.setsToday(id), store.totalXp), (0, xpOff));
   });
 
   testWidgets('no set count plate any more (D229); the UNDO plate takes a set back', (t) async {
     final (store, id) = await _open(t);
-    await _hit(t);
-    await _hit(t);
+    await _hit(t, store, id);
+    await _hit(t, store, id);
     expect(store.setsToday(id), 5);
     expect(_count, findsNothing);
     expect(t.getSize(_chip).height, greaterThanOrEqualTo(44)); // a 44 dp target (D100)
@@ -139,7 +155,7 @@ void main() {
 
   testWidgets('a HOLD on the object undoes nothing (D229)', (t) async {
     final (store, id) = await _open(t);
-    await _hit(t);
+    await _hit(t, store, id);
     await t.longPress(_obj, warnIfMissed: false);
     await _wait(t, 0);
     expect(store.setsToday(id), 4);
@@ -148,25 +164,33 @@ void main() {
   });
 
   testWidgets('320 dp: the chip moves neither the title nor the set ladder', (t) async {
-    final (store, _) = await _open(t, width: 320);
+    final (store, id) = await _open(t, width: 320);
     t.takeException(); // an old 14 dp overflow at 320 dp (card) is there before the chip
     store.addSet(store.todayIds[1]);
     await _wait(t, 0);
     expect(_chip, findsOneWidget);
-    Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
+    // The open row is in this exercise's section; the list follows the open
+    // row, so read the places after it has.
+    final open = store.openSet!.id;
+    expect(open, isNot(id));
+    Rect rect(String k) => t.getRect(inSection(open, k));
     final counter = rect('card-counter'), rows = rect('set-rows');
-    await _hit(t);
+    Rect part() => t.getRect(find.byKey(const ValueKey('exercise-part')));
+    final list = part();
+    await _hit(t, store, open);
     expect(_chip, findsOneWidget);
-    expect((rect('card-counter'), rect('set-rows')), (counter, rows));
+    // The list may scroll to the next open row (D444): the title and the rows
+    // keep their size and their places to each other, the list its place.
+    expect((rect('card-counter').size, rect('set-rows').size, rect('set-rows').topLeft - rect('card-counter').topLeft, part()),
+        (counter.size, rows.size, rows.topLeft - counter.topLeft, list));
     final c = t.getRect(_chip);
-    expect(c.overlaps(counter), isFalse);
-    expect(c.overlaps(rows), isFalse);
+    expect(c.overlaps(list), isFalse, reason: 'the chip is off the list');
     expect(t.takeException(), isNull); // no new overflow
   });
 
   testWidgets('with animations off the chip still works', (t) async {
     final (store, id) = await _open(t, still: true);
-    await _hit(t);
+    await _hit(t, store, id);
     expect(_chip, findsOneWidget);
     await t.tap(_chip);
     await t.pump();

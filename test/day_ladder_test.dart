@@ -96,13 +96,21 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('on a 360 x 780 dp phone the open card shows its title and set rows over the day rows and LOG SET', (t) async {
+  testWidgets('on a 360 x 780 dp phone the open title and row show over LOG SET; the day rows end the list', (t) async {
     await open(t, past: true);
     final button = t.getRect(_k('dialogue-done'));
+    final view = t.getRect(_k('exercise-list'));
+    expect(view.bottom, lessThanOrEqualTo(button.top));
+    // With no scroll: the first title and its open row.
+    expect(t.getRect(_k('exercise-title').first).top, greaterThanOrEqualTo(view.top - 0.5));
+    expect(t.getRect(_k('open-set')).bottom, lessThanOrEqualTo(view.bottom + 0.5));
+    // The rows follow the last exercise and scroll into view whole.
+    expect(t.getRect(_k('day-row-d3')).top, greaterThanOrEqualTo(t.getRect(_k('set-rows').last).bottom));
+    await t.ensureVisible(_k('day-row-d3'));
+    await _frames(t, 2);
     final row = t.getRect(_k('day-row-d3'));
-    expect(t.getRect(_k('exercise-title')).bottom, lessThanOrEqualTo(row.top));
-    expect(t.getRect(_k('set-rows')).top, lessThan(row.top));
-    expect(row.bottom, lessThanOrEqualTo(button.top));
+    expect(row.top, greaterThanOrEqualTo(view.top - 0.5));
+    expect(row.bottom, lessThanOrEqualTo(view.bottom + 0.5));
   });
 
   testWidgets('a tap on a row opens that day; today folds and keeps its tag; LOG SET starts it', (t) async {
@@ -177,7 +185,10 @@ void main() {
     expect(button.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'on the bar, under the ladder');
     // The last row: it scrolls into view and opens.
     await _tap(t, 'day-row-last');
-    expect(t.getRect(_k('exercise-card')).bottom, lessThanOrEqualTo(part.bottom + 0.5));
+    // The list starts at its top again, its open row whole.
+    final openRow = t.getRect(_k('open-set'));
+    expect(openRow.top, greaterThanOrEqualTo(part.top - 0.5));
+    expect(openRow.bottom, lessThanOrEqualTo(part.bottom + 0.5));
     expect(t.takeException(), isNull);
   });
 }

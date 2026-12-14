@@ -1,6 +1,7 @@
-// D437: before the first set the scene gets shorter when the card needs the
-// room. The title, every set row and ONE MORE SET show with no scroll in the
-// card. The lifter stays whole, and the scene keeps its pixel steps.
+// The list under the fixed scene (D440, D441): the title and the open row of
+// an exercise show at once, every set row and ONE MORE SET scroll into view
+// whole, and the next exercise follows directly. The lifter stays whole, and
+// the scene keeps its pixel steps.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,18 +32,38 @@ Future<Phone> open(WidgetTester t, {required double height, required int sets}) 
   return p;
 }
 
-Rect ladderView(WidgetTester t) => t.getRect(find.descendant(of: k('set-rows'), matching: find.byType(SingleChildScrollView)).first);
+/// The part of the list that shows.
+Rect listView(WidgetTester t) => t.getRect(k('exercise-list'));
 
-void expectCardWhole(WidgetTester t, int sets) {
+/// [f] lies whole in the list, with no scroll.
+void expectInView(WidgetTester t, Finder f, String what) {
+  final r = t.getRect(f), view = listView(t);
+  expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: '$what is cut at the top: $r in $view');
+  expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$what is cut at the bottom: $r in $view');
+}
+
+/// [f] lies whole in the list after a scroll to it.
+Future<void> expectWhole(WidgetTester t, Finder f, String what) async {
+  await t.ensureVisible(f);
+  await frames(t, 2);
+  expectInView(t, f, what);
+}
+
+Future<void> expectCardWhole(WidgetTester t, int sets) async {
   expect(cardName(t), nameOf(squat));
-  final view = ladderView(t);
-  expect(k('set-row-${sets - 1}'), findsOneWidget);
-  expect(k('set-row-$sets'), findsNothing);
-  expect(t.getRect(k('set-more')).bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: 'ONE MORE SET shows');
-  final scroll = t.state<ScrollableState>(find.descendant(of: k('set-rows'), matching: find.byType(Scrollable)).first);
-  expect(scroll.position.maxScrollExtent, 0, reason: 'the card does not scroll');
-  expect(t.getRect(k('exercise-title')).top, greaterThanOrEqualTo(t.getRect(k('exercise-part')).top));
-  expect(k('day-row-new'), findsOneWidget);
+  expectInView(t, inSection(squat, 'exercise-title'), 'the title');
+  expectInView(t, k('open-set'), 'the open row');
+  expect(inSection(squat, 'set-row-${sets - 1}'), findsOneWidget);
+  expect(inSection(squat, 'set-row-$sets'), findsNothing);
+  // The next exercise is directly below.
+  expect(t.getRect(section(bench)).top, closeTo(t.getRect(section(squat)).bottom, 0.5));
+  final scene = t.getRect(find.byType(AreaScene));
+  for (var i = 0; i < sets; i++) {
+    await expectWhole(t, inSection(squat, 'set-row-$i'), 'set row $i');
+  }
+  await expectWhole(t, inSection(squat, 'set-more'), 'ONE MORE SET');
+  await expectWhole(t, k('day-row-new'), '+ NEW WORKOUT');
+  expect(t.getRect(find.byType(AreaScene)), scene, reason: 'a scroll of the list never moves the scene');
 }
 
 /// The scene: whole-number scale, moved by whole art pixels, and the lifter
@@ -77,32 +98,33 @@ void main() {
   for (final ro in [false, true]) {
     for (final height in [780.0, 791.0]) {
       for (final sets in [1, 3, 5]) {
-        testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, $sets sets: the whole card, no scroll', (t) async {
+        testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, $sets sets: every row shows whole, the scene stays', (t) async {
           if (ro) bigRomanian(t);
           await open(t, height: height, sets: sets);
-          expectCardWhole(t, sets);
           expectSceneReadable(t);
-          final part = t.getRect(k('exercise-part'));
-          debugPrint('HEIGHTS ${ro ? 'ro' : 'en'} $height $sets: card area ${part.height.round()}, scene above the card ${(part.top).round()}, lift ${402 + (ro ? 82 : 74) - part.top.round()}');
+          await expectCardWhole(t, sets);
           expect(t.takeException(), isNull);
         });
       }
     }
   }
 
-  testWidgets('a tall phone needs no shorter scene', (t) async {
+  testWidgets('a tall phone: the whole squat section shows with no scroll', (t) async {
     await open(t, height: 1000, sets: 3);
     final part = t.getRect(k('exercise-part')), scene = t.getRect(find.byType(AreaScene));
     expect(scene.bottom, closeTo(part.top, 0.5));
-    expectCardWhole(t, 3);
+    expectInView(t, inSection(squat, 'set-more'), 'ONE MORE SET');
+    await expectCardWhole(t, 3);
   });
 
   testWidgets('a logged set does not move the scene, past the plan too', (t) async {
-    await open(t, height: 791, sets: 1);
+    final p = await open(t, height: 791, sets: 1);
     final before = t.getRect(find.byType(AreaScene));
     for (var i = 0; i < 4; i++) {
+      if (i > 0) await tapOn(t, inSection(squat, 'set-more')); // past the plan (D447)
       await logSet(t);
       expect(t.getRect(find.byType(AreaScene)), before);
     }
+    expect(p.store.setsToday(squat), 4);
   });
 }

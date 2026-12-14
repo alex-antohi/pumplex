@@ -125,7 +125,7 @@ void main() {
         expect(box.left, greaterThanOrEqualTo(0));
         expect(box.right, lessThanOrEqualTo(360));
         expect(box.top, greaterThanOrEqualTo(36));
-        expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-card')).top));
+        expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
         // Beside the buddy, who is drawn over the world: no word under him.
         expect(box.left, greaterThanOrEqualTo(t.getRect(k('workout-character')).right - 14.5));
         final words = t.getRect(k('coach-line'));

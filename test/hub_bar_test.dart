@@ -1,6 +1,6 @@
-// HOME's bar and the buddy's facts (D279, D375, D379, D388): the bar is NEXT
-// and LOG SET before the first set too; + NEW WORKOUT asks plan day or just
-// today in the bar; a Buddy tap says facts about the open day.
+// HOME's bar and the buddy's facts (D279, D375, D379, D388, D441): the bar is
+// LOG SET before the first set too; + NEW WORKOUT asks plan day or just today
+// in the bar; a Buddy tap says facts about the open day.
 
 import 'dart:convert';
 import 'dart:io';
@@ -103,15 +103,13 @@ void main() {
     return store;
   }
 
-  testWidgets('HOME bar: NEXT and a wide LOG SET; no hub buttons; the world is not grey; no LAST TIME button in the bar', (t) async {
+  testWidgets('HOME bar: a wide LOG SET; no NEXT, no hub buttons; the world is not grey; no LAST TIME button in the bar', (t) async {
     await open(t, past: true);
-    final log = t.getRect(_k('dialogue-done')), next = t.getRect(_k('dialogue-next'));
-    expect(log.center.dy, next.center.dy);
-    expect(log.width, greaterThan(next.width * 1.5));
+    final log = t.getRect(_k('dialogue-done'));
+    expect(log.width, greaterThan(360 - 24), reason: 'the whole bar');
     expect(log.height, greaterThanOrEqualTo(48));
     expect(_on(t, 'dialogue-done'), isTrue);
-    expect(_on(t, 'dialogue-next'), isTrue);
-    for (final k in ['dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-undo', 'quest-accept', 'quest-edit-plan', 'day-row-free', 'scene-dim']) {
+    for (final k in ['dialogue-next', 'dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-undo', 'quest-accept', 'quest-edit-plan', 'day-row-free', 'scene-dim']) {
       expect(_k(k), findsNothing, reason: k);
     }
     expect(find.descendant(of: _k('stage-front'), matching: find.text('LAST TIME')), findsNothing);
@@ -244,8 +242,7 @@ void main() {
     await _frames(t);
     expect(_on(t, 'dialogue-done'), isTrue);
     expect(await _fact(t), 'Picked for today: 1 exercise.');
-    await _tap(t, 'dialogue-next'); // the ADD EXERCISE card
-    await _tap(t, 'today-build-plan');
+    await _tap(t, 'today-build-plan'); // at the end of the list
     expect(store.plan, isNotNull);
     expect(_on(t, 'dialogue-done'), isTrue);
   });

@@ -11,14 +11,17 @@ import 'flows/support.dart';
 
 Plan twoDays() => Plan(threeDays().days.take(2).toList());
 
-/// Every row of [keys] lies whole between the card and the bar.
-void expectRowsShown(WidgetTester t, List<String> keys) {
-  final part = t.getRect(k('exercise-part'));
-  final card = t.getRect(k('exercise-card'));
+/// Every row of [keys] comes after the end of the day's list and scrolls into
+/// view whole, over the bar (D441).
+Future<void> expectRowsShown(WidgetTester t, List<String> keys) async {
   for (final key in keys) {
+    expect(t.getRect(k(key)).top, greaterThanOrEqualTo(t.getRect(k('today-open-chalk')).bottom), reason: '$key under the list');
+    await t.ensureVisible(k(key));
+    await frames(t, 2);
+    final view = t.getRect(k('exercise-list'));
     final r = t.getRect(k(key));
-    expect(r.top, greaterThanOrEqualTo(card.bottom), reason: '$key under the card');
-    expect(r.bottom, lessThanOrEqualTo(part.bottom), reason: '$key over the bar');
+    expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: '$key is whole');
+    expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: '$key over the bar');
     expect(r.height, greaterThanOrEqualTo(34), reason: '$key is a tap target');
   }
 }
@@ -46,16 +49,16 @@ void main() {
     expect(closed, 1);
   });
 
-  group('the card and the rows fit 360 x 780 dp (bug 2)', () {
+  group('the exercises and the rows on 360 x 780 dp (bug 2)', () {
     testWidgets('two plan days and LAST TIME: the title has its room and every row shows', (t) async {
       final p = await phone(t, plan: twoDays());
       pastWorkout(p, {squat: 1}, day: 'd1');
       await p.open();
-      expect(t.getRect(k('exercise-title-area')).height, greaterThanOrEqualTo(30));
-      expectRowsShown(t, ['day-row-d1', 'day-row-last', 'day-row-new']);
+      expect(t.getRect(inOpen('exercise-title-area')).height, greaterThanOrEqualTo(30));
+      await expectRowsShown(t, ['day-row-d1', 'day-row-last', 'day-row-new']);
     });
 
-    testWidgets('an empty JUST TODAY card gives its free room to the rows', (t) async {
+    testWidgets('an empty JUST TODAY card: every row shows under it', (t) async {
       final p = await phone(t, plan: twoDays());
       pastWorkout(p, {squat: 1}, day: 'd1');
       await p.open();
@@ -63,15 +66,15 @@ void main() {
       await tapKey(t, 'dialogue-just-today');
       await phoneBack(t); // CHALK
       expect(k('today-open-chalk'), findsOneWidget);
-      expectRowsShown(t, ['day-row-d1', 'day-row-d2', 'day-row-last', 'day-row-new']);
+      await expectRowsShown(t, ['day-row-d1', 'day-row-d2', 'day-row-last', 'day-row-new']);
     });
 
-    testWidgets('three plan days: + NEW WORKOUT and LAST TIME show without a scroll', (t) async {
+    testWidgets('three plan days: + NEW WORKOUT and LAST TIME are reached by a scroll', (t) async {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {squat: 1}, day: 'd1');
       await p.open();
-      expect(t.getRect(k('exercise-title-area')).height, greaterThanOrEqualTo(30));
-      expectRowsShown(t, ['day-row-d3', 'day-row-last', 'day-row-new']);
+      expect(t.getRect(inOpen('exercise-title-area')).height, greaterThanOrEqualTo(30));
+      await expectRowsShown(t, ['day-row-d3', 'day-row-last', 'day-row-new']);
     });
   });
 }

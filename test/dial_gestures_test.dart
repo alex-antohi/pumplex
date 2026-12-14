@@ -1,6 +1,7 @@
 // Ticket 09 (D241): the weight dials own their touches. These tests pin the
-// gestures: a fling or a sloppy corner start on a dial never moves the card
-// carousel, a second finger cannot change the page while a dial is held,
+// gestures: a fling or a sloppy corner start on a dial never scrolls the
+// list or changes the open exercise (D456), a second finger cannot change
+// the open exercise while a dial is held,
 // one finger counts per dial, arcs across 9 o'clock and through the centre,
 // and refused notches at the bounds.
 import 'dart:convert';
@@ -18,6 +19,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -60,24 +62,29 @@ Future<(LogStore, String, String)> _open(WidgetTester t, {double kg = 20}) async
 
 double _kg(LogStore s, String id) => s.nextSetLog(id).kg ?? 0;
 
+/// How far the exercise list is scrolled.
+double _offset(WidgetTester t) =>
+    t.state<ScrollableState>(find.descendant(of: _k('exercise-list'), matching: find.byType(Scrollable)).first).position.pixels;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
-  testWidgets('a fling that starts on a dial leaves the card; a fling on the title changes it (control)', (t) async {
-    final (store, id, other) = await _open(t);
+  testWidgets('a fling that starts on a dial leaves the list; a drag on the title scrolls it (control)', (t) async {
+    final (store, id, _) = await _open(t);
     for (final key in ['dial-big', 'dial-fine']) {
-      for (final dx in [-220.0, 220.0]) {
-        await t.flingFrom(dialCentre(t, key) + const Offset(0, 10), Offset(dx, 0), 1500);
+      for (final move in const [Offset(-220, 0), Offset(220, 0), Offset(0, -220), Offset(0, 220)]) {
+        await t.flingFrom(dialCentre(t, key) + const Offset(0, 10), move, 1500);
         await _frames(t, 10);
-        expect(store.pickedCard, id, reason: '$key $dx');
+        expect(store.pickedCard, id, reason: '$key $move');
+        expect(_offset(t), 0, reason: '$key $move');
       }
     }
-    await t.flingFrom(t.getCenter(_k('exercise-title-area')), const Offset(-220, 0), 1500);
+    await t.drag(inSection(id, 'exercise-title-area'), const Offset(0, -150));
     await _frames(t, 10);
-    expect(store.pickedCard, other);
+    expect(_offset(t), greaterThan(0));
   });
 
   testWidgets('a sloppy start in a corner of the dial box turns the dial and does not move the page', (t) async {
@@ -88,19 +95,21 @@ void main() {
     await t.dragFrom(box.topLeft + const Offset(2, 2), Offset(box.width - 4, 0));
     await _frames(t, 10);
     expect(store.pickedCard, id);
+    expect(_offset(t), 0);
     expect(_kg(store, id), greaterThan(kg0), reason: 'the dial turned');
     // Bottom-right corner of the fine dial, a fling to the left.
     final fine = t.getRect(_k('dial-fine'));
     await t.flingFrom(fine.bottomRight - const Offset(2, 2), const Offset(-200, 0), 1500);
     await _frames(t, 10);
     expect(store.pickedCard, id);
+    expect(_offset(t), 0);
   });
 
-  testWidgets('finger 1 holds a dial while finger 2 flings the card: the page stays', (t) async {
+  testWidgets('finger 1 holds a dial while finger 2 flings a title: the open exercise stays', (t) async {
     final (store, id, _) = await _open(t);
     final hold = await t.startGesture(dialCentre(t, 'dial-big') + const Offset(0, -20), pointer: 1);
     await t.pump(const Duration(milliseconds: 50));
-    await t.flingFrom(t.getCenter(_k('exercise-title-area')), const Offset(-220, 0), 1500);
+    await t.flingFrom(t.getCenter(inSection(id, 'exercise-title-area')), const Offset(-220, 0), 1500);
     await _frames(t, 4);
     await hold.up();
     await _frames(t, 10);

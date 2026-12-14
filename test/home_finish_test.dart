@@ -147,7 +147,7 @@ void main() {
     }
   });
 
-  testWidgets('the result lines stay over NEXT, day rows and the profile, until a Buddy tap', (t) async {
+  testWidgets('the result lines stay over a row tap, day rows and the profile, until a Buddy tap', (t) async {
     final store = await newStore(t);
     await pump(t, store);
     await _tap(t, 'dialogue-done');
@@ -155,7 +155,12 @@ void main() {
     await _tap(t, 'finish-save');
     final lines = _bubble(t);
     expect(lines, contains('XP.'));
-    await _tap(t, 'dialogue-next');
+    // A tap on a row of the next exercise opens it (D443): the lines stay.
+    final second = find.descendant(of: _k('section-${store.todayIds[1]}'), matching: _k('set-row-0'));
+    await t.ensureVisible(second);
+    await t.tap(second);
+    await _frames(t);
+    expect(store.openSet?.id, store.todayIds[1]);
     expect(_bubble(t), lines);
     await _tap(t, 'day-row-d3');
     expect(_bubble(t), lines);
@@ -237,6 +242,7 @@ void main() {
     store.openCard('d1');
     final id = logSets(store, 40);
     store.setPickedCard(id);
+    store.addPlannedSet(id); // its row stays the open one (D452: the tap is about it)
     await pump(t, store);
     final said = <String>[];
     for (var i = 0; i < 6; i++) {

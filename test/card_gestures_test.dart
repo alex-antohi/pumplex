@@ -18,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gym_app/i18n.dart';
 import 'fixtures/dial.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -83,9 +84,9 @@ void main() {
         store.setNextSetLog(_squat, kg: 60, reps: 8);
         logSet(store, _squat);
         await _frames(t);
-        expect(find.byKey(const ValueKey('set-row-0')), findsOneWidget);
+        expect(inSection(_squat, 'set-row-0'), findsOneWidget);
         // The strip sets the coming set (D236): pick set 1 on its row to fix it.
-        await t.tap(find.byKey(const ValueKey('set-row-0')));
+        await t.tap(inSection(_squat, 'set-row-0'));
         await _frames(t, 2);
       }
       expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);

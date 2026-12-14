@@ -218,7 +218,9 @@ void main() {
     final (store, _) = await withLastDay(id);
     addCard(store, id);
     store.selectExercise(id);
-    await openApp(t, store);
+    store.addPlannedSet(id); // 3 rows: a row stays open after 2 sets
+    // Room for all 3: the list has no need to move (D444).
+    await openApp(t, store, height: 2640);
     // No history box on the card (D239).
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     expect(find.text('19 NOV'), findsNothing);

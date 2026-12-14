@@ -1,6 +1,7 @@
 // The workout buttons in the world (D163, D164, D165): the sign strip with
-// EXIT and FINISH, the stage front with the one-row bar, the UNDO plate under
-// the scene, no trash on the card; the layout maths and its fallback.
+// the day's sign (D449), the stage front with the one-row bar, the UNDO plate
+// under the scene, FINISH at the end of the list (D451), no trash on the
+// list; the layout maths and its fallback.
 
 import 'dart:convert';
 import 'dart:io';
@@ -35,6 +36,9 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
     await t.pump(const Duration(milliseconds: 50));
   }
 }
+
+/// The section of exercise [id] in the list (D441).
+Finder section(String id) => find.byKey(ValueKey('section-$id'));
 
 /// The scale rule from before the sign strip (D75), to check the scene keeps it.
 int _oldScale(Size view) {
@@ -187,20 +191,20 @@ void main() {
 
   for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite']) {
     for (final scale in [1.0, 1.6]) {
-      testWidgets('$id at 360 x 780, text scale $scale: FINISH in the strip, the coach bubble under it; the card, then the bar at the bottom (D238); no overflow', (t) async {
+      testWidgets('$id at 360 x 780, text scale $scale: the day sign in the strip, the coach bubble under it; the list, then the bar at the bottom (D238); FINISH ends the list; no overflow', (t) async {
         final store = await open(t, areaId: id, sets: 2, scale: scale);
         final view = t.getRect(find.byType(WorkoutView));
         final f = workoutFrame(view.size);
         expect(f.signsOnScene, isFalse);
         final strip = f.strip.shift(view.topLeft), front = f.front.shift(view.topLeft);
-        expect(find.byType(FinishSign), findsOneWidget);
+        expect(find.byType(DaySign), findsOneWidget);
         expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
-        final finish = rect(t, 'complete-quest'), bubble = rect(t, 'coach-bubble');
-        expect(finish.width, 120);
-        expect(finish.height, lessThanOrEqualTo(44));
-        expect(finish.right, view.right - 8);
-        expect(finish.top, greaterThanOrEqualTo(strip.top));
-        expect(finish.bottom, lessThanOrEqualTo(strip.bottom));
+        final sign = rect(t, 'day-edit'), bubble = rect(t, 'coach-bubble');
+        expect(sign.width, 120);
+        expect(sign.height, lessThanOrEqualTo(44));
+        expect(sign.right, view.right - 8);
+        expect(sign.top, greaterThanOrEqualTo(strip.top));
+        expect(sign.bottom, lessThanOrEqualTo(strip.bottom));
         // The coach bubble (D231): under the signs, inside the world, over the stage front.
         expect(bubble.top, greaterThan(strip.bottom));
         expect(bubble.left, greaterThanOrEqualTo(view.left + 8));
@@ -210,7 +214,7 @@ void main() {
         // The stage front and the dialogue bar on it (D229, D230), at the bottom (D238).
         expect(rect(t, 'stage-front'), front);
         expect(front.bottom, moreOrLessEquals(view.bottom));
-        for (final k in ['dialogue-done', 'dialogue-next']) {
+        for (final k in ['dialogue-done']) {
           final r = rect(t, k);
           expect(r.top, greaterThanOrEqualTo(front.top - 0.01), reason: k);
           expect(r.bottom, lessThanOrEqualTo(front.bottom + 0.01), reason: k);
@@ -219,37 +223,49 @@ void main() {
         }
         expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // D190
         // EDIT is a pencil at the right end of the title row (D191), inside the view.
-        final edit = rect(t, 'today-edit'), title = rect(t, 'exercise-title-area');
+        final first = section(store.todayIds.first);
+        Rect inFirst(String k) => t.getRect(find.descendant(of: first, matching: find.byKey(ValueKey(k))));
+        await t.ensureVisible(first);
+        await t.pump();
+        final edit = inFirst('today-edit'), title = inFirst('exercise-title-area');
         expect(edit.width, greaterThanOrEqualTo(44));
         expect(edit.height, greaterThanOrEqualTo(44));
         expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
         expect(edit.right, lessThanOrEqualTo(view.right));
         expect((edit.top - title.top).abs(), lessThan(1));
-        expect(edit.top, greaterThanOrEqualTo(sceneShown(view.size, store).shift(view.topLeft).bottom));
+        expect(edit.top, greaterThanOrEqualTo(sceneShown(view.size).shift(view.topLeft).bottom));
         // The card has the title and the pencil, and no other buttons.
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-        expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size, store).shift(view.topLeft).bottom));
+        expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size).shift(view.topLeft).bottom));
         expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(front.top));
         // Every card done: the sign turns loud; still no overflow.
         for (final x in store.todayIds) {
           if (store.setsToday(x) == 0) logSet(store, x);
         }
         await _frames(t);
-        expect(t.widget<Text>(find.byKey(const ValueKey('today-day-bar-text'))).data, endsWith('✓'));
+        expect(t.widget<Text>(find.byKey(const ValueKey('day-progress'))).data, endsWith('✓'));
+        // FINISH ends the list (D451): whole when scrolled to.
+        await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
+        await _frames(t, 4);
+        final finish = rect(t, 'complete-quest'), list = rect(t, 'exercise-list');
+        expect(finish.top, greaterThanOrEqualTo(list.top - 0.01));
+        expect(finish.bottom, lessThanOrEqualTo(list.bottom + 0.01));
+        expect(finish.left, greaterThanOrEqualTo(view.left));
+        expect(finish.right, lessThanOrEqualTo(view.right));
         expect(t.takeException(), isNull);
       });
     }
   }
 
-  testWidgets('short screen: the signs sit over the top of the scene; the card under it, the stage front at the bottom', (t) async {
-    final store = await open(t, sets: 1); // the signs show after a set
+  testWidgets('short screen: the signs sit over the top of the scene; the list under it, the stage front at the bottom', (t) async {
+    await open(t, sets: 1); // the signs show after a set
     t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
     await _frames(t);
     final view = t.getRect(find.byType(WorkoutView));
     final f = workoutFrame(view.size);
     expect(f.signsOnScene, isTrue, reason: 'view ${view.size}');
-    final scene = sceneShown(view.size, store).shift(view.topLeft);
-    expect(rect(t, 'complete-quest').bottom, lessThanOrEqualTo(view.top + signStripHeight));
+    final scene = sceneShown(view.size).shift(view.topLeft);
+    expect(rect(t, 'day-edit').bottom, lessThanOrEqualTo(view.top + signStripHeight));
     expect(rect(t, 'exercise-part').top, moreOrLessEquals(scene.bottom));
     expect(rect(t, 'stage-front').bottom, moreOrLessEquals(view.bottom));
     expect(t.takeException(), isNull);
@@ -258,6 +274,8 @@ void main() {
   testWidgets('FINISH opens its dialog; KEEP GOING keeps the workout', (t) async {
     final store = await open(t, sets: 1);
     expect(find.text('EXIT'), findsNothing);
+    await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
+    await t.pump();
     await t.tap(find.byKey(const ValueKey('complete-quest')));
     await _frames(t, 6);
     expect(find.byKey(const ValueKey('finish-dialog')), findsOneWidget);
@@ -272,7 +290,12 @@ void main() {
     final store = await open(t, sets: 1);
     expect(find.bySemanticsLabel('CANCEL'), findsNothing);
     final n = store.todayIds.length;
-    expect(find.bySemanticsLabel(RegExp('^FINISH, .*1/$n\$')), findsOneWidget);
+    // The sign: the day, its progress and what a tap does.
+    final day = t.widget<Text>(find.byKey(const ValueKey('day-title'))).data!;
+    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, 1/$n, ')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
+    await _frames(t, 4);
+    expect(find.bySemanticsLabel('FINISH'), findsOneWidget);
     handle.dispose();
   });
 
@@ -307,7 +330,7 @@ void main() {
     final store = await open(t);
     final ids = [...store.todayIds];
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await t.tap(find.descendant(of: section(ids.first), matching: find.byKey(const ValueKey('today-edit'))));
     await _frames(t, 10);
     final remove = find.byKey(const ValueKey('edit-remove'));
     await t.ensureVisible(remove);
@@ -323,11 +346,12 @@ void main() {
   testWidgets('EDIT pencil (D191): named EDIT, opens the sheet; the name itself opens nothing', (t) async {
     final store = await open(t);
     final handle = t.ensureSemantics();
-    expect(find.bySemanticsLabel('Edit this exercise'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('exercise-title')));
+    final first = section(store.todayIds.first);
+    expect(find.descendant(of: first, matching: find.bySemanticsLabel('Edit this exercise')), findsOneWidget);
+    await t.tap(find.descendant(of: first, matching: find.byKey(const ValueKey('exercise-title'))));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('edit-swap')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('today-edit')));
+    await t.tap(find.descendant(of: first, matching: find.byKey(const ValueKey('today-edit'))));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('edit-swap')), findsOneWidget);
     expect(store.todayIds.length, 3);
@@ -350,48 +374,37 @@ void main() {
     await _frames(t, 10);
     expect(store.setsToday(id), 0);
     expect(store.todayIds.first, id); // the card stays
-    expect(find.byKey(ValueKey('exercise-${exerciseCatalog.groupKeyOf(id)}')), findsOneWidget);
+    expect(find.descendant(of: section(id), matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);
     expect(store.nextSetLog(id).kg, 45);
     expect(store.nextSetLog(id).reps, 6);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('an exercise added from CHALK slides in from the right (D194)', (t) async {
+  testWidgets('an exercise added from CHALK joins the list end with its row open (D460)', (t) async {
     final store = await open(t);
-    final old = store.todayIds.first;
     final used = {for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)};
     final added = exerciseCatalog.all.firstWhere((e) => !used.contains(exerciseCatalog.groupKeyOf(e.id))).id;
-    // A stale direction: the last move was a step back (a swipe to the right).
-    final card = find.byKey(const ValueKey('exercise-card'));
-    await t.fling(card, const Offset(-300, 0), 1000);
-    await _frames(t, 20);
-    await t.fling(card, const Offset(300, 0), 1000);
-    await _frames(t, 20);
-    expect(store.pickedCard, old);
-    final oldKey = ValueKey('exercise-${exerciseCatalog.groupKeyOf(old)}'), newKey = ValueKey('exercise-${exerciseCatalog.groupKeyOf(added)}');
-    expect(find.byKey(oldKey), findsOneWidget);
     store.addToToday(added); // what the CHALK "+" calls
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 100));
-    // Mid-slide both cards are there: the new one comes from the right.
-    expect(find.byKey(oldKey), findsOneWidget);
-    expect(find.byKey(newKey), findsOneWidget);
-    expect(t.getRect(find.byKey(newKey)).left, greaterThan(t.getRect(find.byKey(oldKey)).left));
     await _frames(t, 30);
-    expect(find.byKey(oldKey), findsNothing);
-    expect(find.byKey(newKey), findsOneWidget);
+    final last = section(store.todayIds[2]), joined = section(added);
+    expect(joined, findsOneWidget);
+    expect(t.getRect(joined).top, greaterThanOrEqualTo(t.getRect(last).bottom - 1), reason: 'at the end');
+    expect(find.descendant(of: joined, matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);
     expect(store.pickedCard, added);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('no dots in a workout: the title says "n / m" and follows the swipe (D277)', (t) async {
+  testWidgets('no dots in a workout: each title says "n / m"; a row tap moves on (D277, D443)', (t) async {
     final store = await open(t);
     expect(store.todayIds.length, 3);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
-    expect(find.text('1 / 3'), findsOneWidget);
-    await t.fling(find.byKey(const ValueKey('exercise-card')), const Offset(-300, 0), 1000);
+    for (var i = 0; i < 3; i++) {
+      expect(find.descendant(of: section(store.todayIds[i]), matching: find.text('${i + 1} / 3')), findsOneWidget);
+    }
+    final row = find.descendant(of: section(store.todayIds[1]), matching: find.byKey(const ValueKey('set-row-0')));
+    await t.ensureVisible(row);
+    await t.tap(row);
     await _frames(t, 20);
-    expect(find.text('2 / 3'), findsOneWidget);
     expect(store.pickedCard, store.todayIds[1]);
     expect(t.takeException(), isNull);
   });

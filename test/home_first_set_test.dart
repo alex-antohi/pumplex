@@ -92,12 +92,15 @@ void main() {
     return store;
   }
 
-  testWidgets('with a plan: today opens with the ladder and LOG SET; nothing is saved before the set; 1 tap logs it', (t) async {
+  testWidgets('with a plan: today opens with the list and LOG SET; nothing is saved before the set; 1 tap logs it', (t) async {
     final store = await open(t, past: true);
     expect(_text(t, 'day-title'), 'DAY 2');
     expect(_k('day-today'), findsOneWidget);
-    expect(_k('set-rows'), findsOneWidget);
-    expect(_k('dialogue-next'), findsOneWidget);
+    final first = _k('section-${store.todayIds.first}');
+    expect(find.descendant(of: first, matching: _k('set-rows')), findsOneWidget);
+    expect(find.descendant(of: first, matching: _k('open-set')), findsOneWidget);
+    expect(_k('open-set'), findsOneWidget, reason: 'one open row in the list');
+    expect(_k('dialogue-next'), findsNothing);
     expect(_k('dialogue-start'), findsNothing);
     expect(_k('complete-quest'), findsNothing);
     expect(store.started, isFalse);
@@ -142,7 +145,7 @@ void main() {
     store.addSet(store.todayIds.first);
     await pump(t, LogStore(prefs, clock: () => now));
     expect(_k('complete-quest'), findsOneWidget);
-    expect(_texts(t, 'complete-quest').join(' '), contains('DAY 3'));
+    expect(_text(t, 'day-title'), 'DAY 3');
     expect(_k('day-row-d1'), findsNothing);
   });
 
@@ -176,10 +179,15 @@ void main() {
       store.setPlan(Plan([store.plan!.days.first]));
       await pump(t, store);
       expect(t.takeException(), isNull);
-      final part = t.getRect(_k('exercise-part'));
+      final part = t.getRect(_k('exercise-list'));
+      // The rows end the list: each shows whole when scrolled to.
       for (final k in ['day-row-last', 'day-row-new']) {
-        expect(t.getRect(_k(k)).bottom, lessThanOrEqualTo(part.bottom), reason: k);
+        await t.ensureVisible(_k(k));
+        await t.pump();
+        expect(t.getRect(_k(k)).top, greaterThanOrEqualTo(part.top - 0.01), reason: k);
+        expect(t.getRect(_k(k)).bottom, lessThanOrEqualTo(part.bottom + 0.01), reason: k);
       }
+      expect(t.takeException(), isNull);
     });
   }
 

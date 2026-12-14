@@ -1,11 +1,12 @@
-// HOME's draft cards in the day ladder (D272, D375): today (the plan pointer)
-// is open, the other plan days and LAST TIME are rows. No plan: LAST TIME is
-// open. LOG SET starts the open day.
+// HOME's draft days (D272, D375, D441): today (the plan pointer) is open as
+// one list of its exercises; the other plan days and LAST TIME are rows at its
+// end. No plan: LAST TIME is open. LOG SET starts the open day.
 
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -44,6 +45,12 @@ void main() {
     I18n.instance.useJson(langFiles);
   });
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
+  // The sign shrinks a long name to fit: measure with the real font, the test
+  // font is much wider than Anton.
+  setUpAll(() async {
+    final bytes = File('assets/fonts/Anton-Regular.ttf').readAsBytesSync();
+    await (FontLoader('Anton')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
+  });
 
   var now = DateTime(2026, 11, 21, 10);
 
@@ -82,13 +89,14 @@ void main() {
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('dialogue-done'))).height, greaterThanOrEqualTo(44));
     final tops = [
-      for (final k in ['exercise-card', 'day-row-d2', 'day-row-d3', 'day-row-last']) t.getTopLeft(find.byKey(ValueKey(k))).dy,
+      for (final k in ['section-${store.todayIds.first}', 'today-open-chalk', 'day-row-d2', 'day-row-d3', 'day-row-last'])
+        t.getTopLeft(find.byKey(ValueKey(k))).dy,
     ];
     expect(tops, [...tops]..sort());
     // + NEW WORKOUT is the way to a one-off workout.
     expect(find.byKey(const ValueKey('day-row-free')), findsNothing);
     expect(find.byKey(const ValueKey('day-row-new')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
+    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing); // there is a plan
     expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
     expect(find.textContaining('COPY'), findsNothing);
@@ -122,18 +130,22 @@ void main() {
     final ids = store.questTemplate(store.questOptions.first);
     expect(ids, isNotEmpty);
     expect(store.todayIds, ids);
+    var above = double.negativeInfinity;
     for (var i = 0; i < ids.length; i++) {
-      expect(find.text('${i + 1} / ${ids.length}'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('dialogue-next')));
-      await _frames(t, 10);
+      final section = find.byKey(ValueKey('section-${ids[i]}'));
+      expect(find.descendant(of: section, matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
+      expect(t.getTopLeft(section).dy, greaterThan(above), reason: 'in the day\'s order');
+      above = t.getTopLeft(section).dy;
     }
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // ADD EXERCISE is last
+    final chalk = find.byKey(const ValueKey('today-open-chalk'));
+    expect(chalk, findsOneWidget);
+    expect(t.getTopLeft(chalk).dy, greaterThan(above), reason: 'ADD EXERCISE is last');
     expect(find.textContaining(RegExp(r'\+\d+ MORE'), skipOffstage: false), findsNothing);
     expect(store.started, isFalse);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('LOG SET fills Today and stays on card 1', (t) async {
+  testWidgets('LOG SET fills Today and stays on exercise 1', (t) async {
     final store = await open(t);
     final ids = store.questTemplate(store.plan!.days.first);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
@@ -141,7 +153,9 @@ void main() {
     expect(store.todayIds, ids);
     expect(store.questToday?.id, 'd1');
     expect(find.byKey(const ValueKey('quest-card')), findsNothing);
-    expect(find.byKey(const ValueKey('exercise-title')), findsOneWidget);
+    final first = find.byKey(ValueKey('section-${ids.first}'));
+    expect(find.descendant(of: first, matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);
+    expect(find.descendant(of: first, matching: find.byKey(const ValueKey('exercise-title'))), findsOneWidget);
     expect(store.pickedCard, ids.first);
     expect(find.text('1 / ${ids.length}'), findsOneWidget); // no dots in a workout (D277)
     expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
@@ -166,7 +180,9 @@ void main() {
     final store = await open(t, plan: false, past: true);
     expect(_title(t), 'LAST TIME');
     expect(find.byKey(const ValueKey('day-row-last')), findsNothing);
-    expect(find.text('BUILD A PLAN'), findsNothing); // only on the ADD EXERCISE card
+    // Only in the end block, with ADD EXERCISE.
+    expect(find.text('BUILD A PLAN'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('list-end')), matching: find.text('BUILD A PLAN')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(store.todayIds, hasLength(1));
@@ -174,7 +190,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('360 dp, text scale 1.6, Romanian: the draft card fits', (t) async {
+  testWidgets('360 dp, text scale 1.6, Romanian: the draft list fits', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
@@ -184,8 +200,23 @@ void main() {
     expect(find.descendant(of: find.byKey(const ValueKey('day-today')), matching: find.text('AZI')), findsOneWidget);
     final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
     final button = t.getRect(find.byKey(const ValueKey('dialogue-done')));
-    expect(t.getRect(find.byKey(const ValueKey('exercise-card'))).bottom, lessThanOrEqualTo(part.bottom + 0.5));
-    expect(button.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'LOG SET is on the bar, under the card');
+    final list = find.byKey(const ValueKey('exercise-list'));
+    expect(t.getRect(list).bottom, lessThanOrEqualTo(part.bottom + 0.5));
+    expect(button.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'LOG SET is on the bar, under the list');
+    // Each row of the first exercise shows whole when scrolled to.
+    final first = find.byKey(ValueKey('section-${store.todayIds.first}'));
+    for (var i = 0; i < store.plannedSets(store.todayIds.first); i++) {
+      var row = find.descendant(of: first, matching: find.byKey(ValueKey('set-row-$i')));
+      // The open row (the first one) is the whole box with the dials.
+      if (i == 0) row = find.byKey(const ValueKey('open-set'));
+      await t.ensureVisible(row);
+      await t.pump();
+      final r = t.getRect(row), view = t.getRect(list);
+      expect(r.top, greaterThanOrEqualTo(view.top - 0.5), reason: 'row $i');
+      expect(r.bottom, lessThanOrEqualTo(view.bottom + 0.5), reason: 'row $i');
+      expect(r.left, greaterThanOrEqualTo(view.left - 0.5), reason: 'row $i');
+      expect(r.right, lessThanOrEqualTo(view.right + 0.5), reason: 'row $i');
+    }
     expect(button.height, greaterThanOrEqualTo(44));
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);

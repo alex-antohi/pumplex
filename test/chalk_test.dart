@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show inSection, openExercise, section;
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/forge.dart';
@@ -52,19 +53,6 @@ const _profile = Profile(
 Future<void> _frames(WidgetTester t, [int n = 20]) async {
   for (var i = 0; i < n; i++) {
     await t.pump(const Duration(milliseconds: 50));
-  }
-}
-
-/// Swipes the carousel back (it wraps) until the card [key] shows: the
-/// quest cards (D-quest) come first on an empty Today.
-Future<void> _swipeTo(WidgetTester t, String key, {bool back = false}) async {
-  if (await openFreeDay(t)) return; // HOME: a row, not a swipe (D272)
-  for (var i = 0; i < 12 && find.byKey(ValueKey(key)).evaluate().isEmpty; i++) {
-    await t.fling(find.byKey(const ValueKey('exercise-card')), Offset(back ? 300 : -300, 0), 1000);
-    await t.pump(const Duration(milliseconds: 50));
-    for (var k = 0; k < 10; k++) {
-      await t.pump(const Duration(milliseconds: 50));
-    }
   }
 }
 
@@ -826,7 +814,7 @@ void main() {
     expect(store.todayIds, isEmpty);
     expect(store.carousel, isEmpty); // the preview went too (D82)
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget); // the empty one-off card (D375)
-    await _swipeTo(t, 'today-open-chalk', back: true);
+    await openFreeDay(t); // HOME: the day row (D272)
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -976,8 +964,12 @@ void main() {
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'FREE WORKOUT');
     expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
-    expect(find.byKey(const ValueKey('today-open-chalk')), findsNothing);
-    expect(t.widget<Text>(find.byKey(const ValueKey('exercise-title'))).data, contains('KETTLEBELL PULLDOWN'));
+    // Not the empty card: the move is a section of the list, with its row
+    // open (D460).
+    expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
+    expect(section(id), findsOneWidget);
+    expect(openExercise(t), id);
+    expect(t.widget<Text>(inSection(id, 'exercise-title')).data, contains('KETTLEBELL PULLDOWN'));
     expect(t.takeException(), isNull);
   });
 
@@ -1204,7 +1196,7 @@ void main() {
     expect(exerciseCatalog.byId[move.id], isNull);
     expect(find.byKey(const ValueKey('forge-card')), findsNothing);
     expect(find.byKey(const ValueKey('edit-name')), findsNothing); // the EDIT sheet closed too
-    await _swipeTo(t, 'today-open-chalk', back: true);
+    await openFreeDay(t); // HOME: the day row (D272)
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(t.takeException(), isNull);
   });

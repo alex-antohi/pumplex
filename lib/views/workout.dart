@@ -1160,15 +1160,18 @@ class _EndBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    Widget button(String key, String label, Color color, VoidCallback onTap) => BrutalButton(
-          key: ValueKey(key),
-          small: true,
-          color: color,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+    Widget button(String key, String label, Color color, VoidCallback onTap) => SizedBox(
+          height: 44, // a full tap target (D100)
+          child: BrutalButton(
+            key: ValueKey(key),
+            small: true,
+            color: color,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1))),
+          ),
         );
     final build = onBuildPlan, finish = onFinish;
     return Padding(
