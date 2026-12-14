@@ -18,3 +18,10 @@ blender/engine/live/out/
 blender/engine/live/ref_seed/
 blender/engine/live/_*
 blender/engine/plan/diag_thin/*.txt
+# Rebuildable outputs (about 550 MB): meshes, caches, run logs
+*.npz
+!pixel_m/m04/old_parts.npz
+*.pkl
+blender/engine/plan/runs/*.log
+blender/engine/plan/runs/arm_cache.json
+pixel_m/out/work/
