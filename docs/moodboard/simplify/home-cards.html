@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. HOME with cards: short scene, day title row with squares, one card per exercise,
+     long-press to reorder / delete, day swipe that follows the finger. Look and helpers copied from home-list.html.
+     Mockup, not code. Stub data, nothing is saved. Plain HTML/CSS/JS, no libraries. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HOME with cards - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF;--dim:#c9b8e8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1000px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:var(--dim)}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y;flex:none}
+.phone img{-webkit-user-drag:none;user-drag:none;pointer-events:none}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:70px;height:12px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) var(--xp,30%),transparent var(--xp,30%))}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+/* scene: a 230 px window, bottom aligned, so the sky is cropped and the character and floor stay */
+.world{position:relative;flex:none;overflow:hidden;background:linear-gradient(#0d0425,#1A0B3B 60%,#2a1148);border-bottom:4px solid var(--chalk);height:230px}
+.stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 90px 70px,#fff,transparent),radial-gradient(2px 2px at 150px 20px,#ffd,transparent),radial-gradient(2px 2px at 230px 60px,#fff,transparent),radial-gradient(2px 2px at 300px 25px,#fff,transparent),radial-gradient(2px 2px at 330px 95px,#ffd,transparent),radial-gradient(2px 2px at 60px 120px,#fff,transparent)}
+.ground{position:absolute;left:0;right:0;bottom:0;height:34px;background:#2d1a52;border-top:4px solid #5a4385}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:140px;cursor:pointer;left:6px;bottom:4px}
+.lifter{position:absolute;left:236px;bottom:30px;width:96px;height:140px}
+.lifter .bar{position:absolute;left:0;top:0;width:96px;height:6px;background:#bbb;border:2px solid var(--night)}
+.lifter .pl{position:absolute;top:-12px;width:10px;height:32px;background:var(--pink);border:2px solid var(--night)}
+.lifter .pl.a{left:0}.lifter .pl.b{right:0}
+.lifter .head{position:absolute;left:36px;top:30px;width:24px;height:24px;background:#e8b48a;border:2px solid var(--night)}
+.lifter .body{position:absolute;left:30px;top:56px;width:36px;height:42px;background:var(--lime);border:2px solid var(--night)}
+.lifter .arm{position:absolute;top:10px;width:8px;height:48px;background:#e8b48a;border:2px solid var(--night)}
+.lifter .arm.a{left:24px}.lifter .arm.b{left:64px}
+.lifter .leg{position:absolute;top:98px;width:14px;height:40px;background:var(--violet);border:2px solid var(--night)}
+.lifter .leg.a{left:30px}.lifter .leg.b{left:52px}
+.lifter.lift{animation:lift .5s}
+@keyframes lift{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+.bubble{position:absolute;left:156px;right:10px;top:10px;background:var(--chalk);color:var(--night);font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night);z-index:2}
+.dragging .bubble{display:none}
+.minus{position:absolute;right:12px;bottom:8px;font-family:Anton;font-size:22px;background:var(--pink);color:var(--night);border:3px solid var(--night);padding:2px 12px;z-index:5;transform:rotate(-4deg)}
+.burst{position:absolute;left:0;right:0;top:80px;text-align:center;font-family:Anton;font-size:28px;color:var(--lime);text-shadow:2px 2px 0 var(--night);animation:up 1.6s forwards;pointer-events:none;z-index:4}
+.burst.lvlb{color:var(--orange);font-size:36px}
+@keyframes up{0%{transform:scale(.6)}15%{transform:scale(1.1)}100%{transform:translateY(-36px);opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+/* trash, only while something is lifted */
+#trash{position:absolute;top:62px;right:8px;width:76px;height:76px;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--night);border:3px dashed var(--pink);font-family:Anton;font-size:12px;color:var(--pink);transition:transform .12s,background .12s}
+#trash svg{width:34px;height:34px}
+#trash.show{display:flex}
+#trash.hot{background:var(--pink);color:var(--night);transform:scale(1.12);border-style:solid;border-color:var(--chalk)}
+/* day title row */
+.trow{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--bg);border-bottom:2px solid #3a2560;position:relative;z-index:3;touch-action:pan-y}
+#nleft{flex:1;min-width:0;overflow:hidden;height:44px;position:relative}
+#ntrack{display:flex;height:100%;will-change:transform}
+.dn{flex:0 0 100%;min-width:0;display:flex;align-items:center;gap:8px;height:44px;cursor:pointer}
+.dn b{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dn small{font-size:12px;font-weight:700;color:var(--dim);flex:none}
+#sqs{position:relative;height:22px;flex:none}
+.sq{position:absolute;top:0;width:22px;height:22px;border:2px solid var(--chalk);transition:left .18s;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:18px;line-height:1;color:var(--chalk)}
+.sq::before{content:"";position:absolute;inset:-9px -3px}
+.sq.on{background:var(--chalk);color:var(--night)}
+.sq.today{outline:3px solid var(--lime);outline-offset:1px}
+.sq.plus{border-style:dashed}
+.sq.plus.on{border-style:solid}
+.sq.ghost{background:transparent;border-style:dashed;border-color:var(--violet);opacity:.7}
+/* pager */
+#pager{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:pan-y}
+#track{display:flex;height:100%;width:100%;will-change:transform}
+.anim{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.pane{flex:0 0 100%;width:100%;height:100%;position:relative}
+.list{height:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;position:relative}
+.list::-webkit-scrollbar{width:6px}.list::-webkit-scrollbar-thumb{background:#5a4385}
+.lin{padding:10px 8px 14px;position:relative}
+/* cards */
+.card{border:3px solid #6a4fb0;background:var(--panel);box-shadow:4px 4px 0 #000;margin-bottom:12px;padding:2px 8px 8px}
+.card.gone{height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden;visibility:hidden;box-shadow:none}
+.ph{margin-bottom:12px;border:3px dashed #5a4385;background:#1f0d3655}
+#lift{position:absolute;inset:0;z-index:8;pointer-events:none}
+#lift .card{position:absolute;margin:0;transition:transform .15s,box-shadow .15s;border-color:var(--pink);background:var(--panel2)}
+#lift .card.tilt{transform:rotate(3deg) scale(1.03);box-shadow:10px 14px 0 #000a}
+#lift .chip{position:absolute;width:150px;padding:6px 10px 6px;border:3px solid var(--pink);background:var(--panel2);box-shadow:4px 4px 0 #000;transition:transform .15s,box-shadow .15s}
+#lift .chip.tilt{transform:rotate(3deg) scale(1.05);box-shadow:10px 14px 0 #000a}
+.chip b{display:block;font-family:Anton;font-weight:400;font-size:20px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange)}
+.chip span{display:block;font-size:12px;font-weight:700;color:var(--dim)}
+.chip i,.dots{font-style:normal;font-family:Anton;font-size:18px;color:var(--dim);line-height:14px;letter-spacing:2px;display:block}
+.etitle{display:flex;align-items:center;gap:6px;height:42px;cursor:grab}
+.etitle h2{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cnt{font-size:12px;font-weight:700;color:var(--dim);flex:none}
+.ico{width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid #5a4385;flex:none}
+.ico svg{width:18px;height:18px}
+.srow{display:flex;align-items:center;height:44px;margin-bottom:4px;padding-right:10px;font-size:14px;font-weight:700;border:2px solid transparent;cursor:pointer}
+.srow .n{width:34px;text-align:center;font-family:Anton;font-size:17px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#a590c8;border:2px dashed #5a4385}
+.orow{margin-bottom:4px;border:3px solid var(--pink);background:var(--night);padding:6px 8px 8px}
+.orow .hd{display:flex;align-items:center;height:34px;font-family:Anton;font-size:16px;color:var(--pink)}
+.orow .hd small{font-family:Mono;font-size:10px;color:var(--dim);margin-left:8px;flex:1}
+.orow .ico{border-color:var(--pink)}
+.dials{display:flex;gap:12px;justify-content:space-between}
+.st{display:flex;align-items:center}
+.st .b{width:38px;height:48px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:2px 2px 0 #000;font-family:Anton;font-size:24px;color:var(--chalk);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.st .b:active{transform:translate(2px,2px);box-shadow:none}
+.st .v{height:48px;min-width:62px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Anton;font-size:26px;line-height:1;color:var(--chalk);border-top:3px solid var(--chalk);border-bottom:3px solid var(--chalk);background:var(--panel)}
+.st .v small{font-family:Mono;font-size:9px;color:var(--dim);margin-top:2px}
+.more{height:44px;border:2px dashed var(--violet);color:var(--violet);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ends{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.btn{height:56px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:18px;color:var(--chalk);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;cursor:pointer;flex:1;padding:0 6px}
+.btn.big{flex:1.8;background:var(--lime);color:var(--night);font-size:28px}
+.btn.pink{background:var(--pink);color:var(--night)}
+.btn.off{opacity:.35;pointer-events:none}
+.btn.sm{height:48px;font-size:16px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.dash{border-style:dashed;border-color:var(--lime);color:var(--lime);box-shadow:none;height:48px;font-size:16px}
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:8px 10px 10px;display:flex;gap:8px}
+.empty{margin:14px 2px;border:3px dashed var(--violet);padding:16px;text-align:center;font-size:12px;color:var(--dim)}
+.empty .btn{margin-top:10px;flex:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sky);z-index:9;display:flex;flex-direction:column;padding-bottom:10px;max-height:80%;overflow:auto}
+.sheet .sh{display:flex;align-items:center;gap:8px;padding:10px 12px;font-family:Anton;font-size:22px;color:var(--sky)}
+.sheet .sh .sp{flex:1}
+.sheet .body{padding:0 12px 4px;font-size:12px}
+.item{display:flex;align-items:center;gap:8px;padding:10px 8px;border:2px solid #5a4385;margin-bottom:6px;cursor:pointer;background:var(--panel2)}
+.item b{flex:1;font-family:Anton;font-weight:400;font-size:17px}
+.chips{display:flex;gap:6px;margin:4px 0 10px}
+.chips .chipb{flex:1;text-align:center;padding:10px 4px;border:2px solid #5a4385;background:var(--panel2);font-family:Anton;font-size:14px;cursor:pointer}
+.chips .chipb.on{border-color:var(--lime);color:var(--lime)}
+.field{border:3px solid var(--chalk);padding:8px;font-size:14px;margin:4px 0 10px;background:var(--night)}
+.lab{font-size:10px;color:var(--dim);margin-top:6px}
+.note{font-size:12px;color:var(--dim);margin:2px 0 10px;line-height:1.4}
+.danger{color:var(--pink)}
+.modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:10}
+.modal .box{background:var(--panel);border:3px solid var(--chalk);padding:14px;width:300px;font-size:13px}
+.modal .box b{font-family:Anton;font-weight:400;font-size:22px;color:var(--lime);display:block;margin-bottom:4px}
+.modal .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.modal .btn{flex:none;height:48px}
+.side{width:440px;font-size:12px;line-height:1.5;color:var(--dim)}
+.side h3{font-family:Anton;font-weight:400;font-size:18px;color:var(--lime);margin:12px 0 4px}
+.side button{display:inline-block;margin:2px 2px;background:var(--panel2);color:var(--chalk);border:2px solid #5a4385;padding:5px 8px;font:11px Mono,monospace;cursor:pointer}
+.side button.on{border-color:var(--pink)}
+.side ol{padding-left:20px}.side li{margin-bottom:3px}
+.side li b{color:var(--chalk)}
+.reset{display:inline-block;margin:18px 0 8px;font-size:11px;color:var(--dim);text-decoration:underline;cursor:pointer}
+@media(max-width:700px){
+  body{padding:0}
+  h1,.lead{display:none}
+  .row{gap:0}
+  .phone{width:100%;height:100vh;height:100dvh;border:0;box-shadow:none}
+  .side{width:auto;padding:12px}
+  .reset{margin:6px 12px 24px}
+}
+</style>
+</head>
+<body>
+<h1>HOME WITH CARDS - PROTOTYPE</h1>
+<p class="lead">Short scene, a day title row with squares, one card per exercise. Swipe the list sideways (it follows the finger) or tap a square to change the day before the first set.
+Hold a card title or the day name for 0.4 s to lift it, then drag. Nothing is saved.</p>
+<div class="row">
+  <div class="phone" id="phone">
+    <div class="top"><div class="logo">PUMPLEX</div><div class="lvl" id="xp"></div></div>
+    <div class="world" id="world">
+      <div class="stars"></div>
+      <img class="layer" src="../../../assets/areas/gainsgard/background.png" onerror="this.remove()">
+      <div class="ground"></div>
+      <div class="lifter" id="lifter"><div class="bar"></div><div class="pl a"></div><div class="pl b"></div><div class="arm a"></div><div class="arm b"></div><div class="head"></div><div class="body"></div><div class="leg a"></div><div class="leg b"></div></div>
+      <img class="buddy" data-a="buddy" src="../lifting-buddy/idle_0_rest.png" onerror="this.style.display='none'">
+      <div id="wdyn"></div>
+    </div>
+    <div class="trow"><div id="nleft"><div id="ntrack"></div></div><div id="sqs"></div></div>
+    <div id="pager"><div id="track"></div></div>
+    <div class="bar" id="bar"></div>
+    <div id="trash"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" id="trashsvg"></svg>DELETE</div>
+    <div id="lift"></div>
+    <div id="ov"></div>
+  </div>
+  <div class="side">
+    <h3>START CASE</h3>
+    <div id="starts"></div>
+    <h3>WHAT THIS SHOWS (14 Dec 2026)</h3>
+    <ol>
+      <li><b>Scene:</b> 230 px window, sky cropped; no sign, no dots.</li>
+      <li><b>Title row (44 px):</b> day name and sets "2/5" (tap: DAY sheet stub); squares on the right, filled = this page, lime outline = today, last "+" = NEW WORKOUT (gone at 7 days). Names slide, squares stay.</li>
+      <li><b>Cards:</b> one per exercise: title, n/m, pencil, set rows, + ONE MORE SET inside.</li>
+      <li><b>Hold a card title 0.4 s:</b> it lifts (tilt, big shadow, title + first set + ".."). Drag; cards make room; the list scrolls at its edges. Drop to reorder.</li>
+      <li><b>Trash (top right, while lifted):</b> drop a card there. A delete takes the logged sets and their XP too. No logged sets and not the only exercise: no question. Otherwise one question (sets, day, or both). The only exercise: the day goes too, and the view moves to NEW WORKOUT. If no sets are left, the swipe unlocks.</li>
+      <li><b>Hold the day name 0.4 s:</b> lift the day; drag along the squares to move it; drop on the trash to delete it (always asks). Only before the first set. LAST TIME and NEW WORKOUT cannot be lifted.</li>
+      <li><b>EDIT sheet:</b> SWAP and variation only. <b>DAY sheet:</b> no MOVE, no REMOVE.</li>
+      <li><b>Swipe:</b> follows the finger; release snaps to the page more than half in view, or the next page after a fast flick. No wrap; the ends bounce. Locked after the first LOG SET.</li>
+      <li><b>NEW WORKOUT:</b> opens a stub CHALK. First pick makes the day. Close = nothing made.</li>
+      <li><b>Vibration:</b> 10 ms on lift and drop, where the browser supports it.</li>
+    </ol>
+    <a class="reset" id="reset">reset</a>
+  </div>
+</div>
+
+<script>
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const rect=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const svg=(b)=>`<svg viewBox="0 0 12 12" shape-rendering="crispEdges">${b}</svg>`;
+const trashBody=c=>rect(1,2,10,1,c)+rect(4,1,4,1,c)+rect(2,4,1,7,c)+rect(9,4,1,7,c)+rect(2,10,8,1,c)+rect(4,5,1,4,c)+rect(7,5,1,4,c);
+function pxPencil(){let b='';for(let i=0;i<7;i++){b+=rect(1+i,9-i,2,1,'#F4F1FF');}b+=rect(8,1,2,2,'#FFA033')+rect(1,9,1,2,'#C6FF3D')+rect(1,10,2,1,'#C6FF3D');return svg(b)}
+const pxTrash=(c='#FF5FB0')=>svg(trashBody(c));
+$('trashsvg').innerHTML=trashBody('currentColor');
+const vib=()=>{try{if(navigator.vibrate)navigator.vibrate(10)}catch(e){}};
+const STEP=28, MAXDAYS=7;
+
+// ---------- data ----------
+const KG={'Bench press':60,'Overhead press':40,'Dips':10,'Deadlift':100,'Row':60,'Curl':25,'Squat':80,'Lunge':30,'Calf raise':60,'Cable row':45,'Incline DB press':22,'Lateral raise':8};
+const TIPS={'Bench press':['Pull the shoulder blades together.','Press the bar back over the shoulders.'],'Overhead press':['Squeeze the glutes.','Push the head through at the top.'],'Dips':['Lean a little forward.','Go down until the upper arm is flat.'],'Deadlift':['Keep the bar on the legs.','Push the floor away.'],'Row':['Pull to the belly button.','Keep the back flat.'],'Curl':['Keep the elbows still.','Lower it slowly.'],'Squat':['Knees follow the toes.','Brace before you go down.'],'Lunge':['Take a long step.','Keep the front shin upright.'],'Calf raise':['Pause at the top.','Go all the way down.']};
+const CHALK=['Cable row','Lunge','Curl','Squat','Incline DB press','Lateral raise','Calf raise'];
+const VARS=['BARBELL','DUMBBELL','MACHINE'];
+const mk=(n,sets,reps=8)=>({n,v:'BARBELL',rows:Array.from({length:sets},()=>({kg:KG[n]??20,reps,done:false,touched:false}))});
+function buildPages(){
+  const P=[];
+  if(S.mode==='plan'){
+    P.push({k:'plan',id:1,n:'DAY 1',tag:'PUSH',ex:[['Bench press',3],['Overhead press',3],['Dips',3],['Incline DB press',3]].map(([n,s])=>mk(n,s))});
+    P.push({k:'plan',id:2,n:'DAY 2',tag:'PULL',ex:[['Deadlift',3],['Row',3],['Curl',3]].map(([n,s])=>mk(n,s))});
+    P.push({k:'plan',id:3,n:'DAY 3',tag:'LEGS',ex:[['Squat',3],['Lunge',3],['Calf raise',4]].map(([n,s])=>mk(n,s))});
+  }else{
+    P.push({k:'last',id:'last',n:'LAST TIME',tag:'',ex:[['Squat',3],['Bench press',3],['Row',3]].map(([n,s])=>mk(n,s))});
+  }
+  P.push({k:'new',id:'new',n:'NEW WORKOUT'});
+  return P;
+}
+
+// ---------- state ----------
+let S={mode:'plan'};
+function reset(){
+  const pages=buildPages();
+  Object.assign(S,{pages,p:0,pos:0,xp:40,lvl:4,sess:0,sheet:null,modal:null,burst:null,minus:false,editE:0,lift:false,drag:null,dayNo:4,nid:10,todayId:pages[0].id,chalk:'new',bubble:'',bi:-1});
+  pages.forEach(p=>{if(p.ex)p.open=firstUnlogged(p)});
+  hint();
+}
+const day=()=>S.pages[S.p];
+const logged=d=>d.ex?d.ex.reduce((a,e)=>a+e.rows.filter(r=>r.done).length,0):0;
+const total=d=>d.ex?d.ex.reduce((a,e)=>a+e.rows.length,0):0;
+const locked=()=>S.pages.some(d=>d.ex&&logged(d)>0);
+const nm=p=>p.k==='new'?'NEW':(p.tag||p.n);
+const planCount=()=>S.pages.filter(p=>p.k==='plan').length;
+function todayIdx(){let i=S.pages.findIndex(p=>p.id===S.todayId&&p.k!=='new');if(i<0)i=S.pages.findIndex(p=>p.k!=='new');return i}
+function firstUnlogged(d,from=0){if(!d||!d.ex)return null;for(let e=from;e<d.ex.length;e++){const r=d.ex[e].rows.findIndex(x=>!x.done);if(r>=0)return{e,r}}return null}
+function nextUnlogged(d,e,r){
+  const rows=d.ex[e].rows;
+  for(let i=r+1;i<rows.length;i++)if(!rows[i].done)return{e,r:i};
+  return firstUnlogged(d,e+1);
+}
+function openRow(){const d=day();if(!d.ex||!d.open)return null;const ex=d.ex[d.open.e];return ex?ex.rows[d.open.r]||null:null}
+function hint(){
+  const d=day();
+  if(d.k==='new'){S.bubble='Start a new workout.';return}
+  if(d.open){const ex=d.ex[d.open.e];S.bubble=`${ex.n}: ${KG[ex.n]||0} kg × 8 last time.`}
+  else S.bubble='All sets are logged. FINISH, or add a set.';
+  S.bi=-1;
+}
+function ensureNew(){if(!S.pages.some(p=>p.k==='new')&&planCount()<MAXDAYS)S.pages.push({k:'new',id:'new',n:'NEW WORKOUT'})}
+
+// ---------- render ----------
+function renderXp(){$('xp').innerHTML=`LVL ${S.lvl}<i style="--xp:${S.xp}%"></i><small>${S.xp}/100 XP</small>`}
+function renderWorld(){
+  $('wdyn').innerHTML=`<div class="bubble">${S.bubble}</div>
+    ${S.burst?`<div class="burst ${S.burst.k||''}">${S.burst.t}</div>`:''}
+    ${S.minus?'<div class="minus">−1 SET</div>':''}`;
+  const L=$('lifter');if(S.lift){L.classList.remove('lift');void L.offsetWidth;L.classList.add('lift');S.lift=false}
+}
+function renderNames(){
+  $('ntrack').innerHTML=S.pages.map((p,i)=>`<div class="dn" data-i="${i}" data-a="${p.k==='new'?'noop':'daySheet'}"><b>${nm(p)}</b>${p.k==='new'?'':`<small>${logged(p)}/${total(p)}</small>`}</div>`).join('');
+}
+function renderSquares(){
+  const t=todayIdx();
+  $('sqs').style.width=S.pages.length*STEP-6+'px';
+  $('sqs').innerHTML=S.pages.map((p,i)=>`<div class="sq ${p.k==='new'?'plus':''} ${i===S.p?'on':''} ${i===t?'today':''}" data-id="${p.id}" data-a="sq" data-i="${i}" style="left:${i*STEP}px">${p.k==='new'?'+':''}</div>`).join('');
+}
+function showMore(ex,d,i){
+  const done=ex.rows.filter(r=>r.done).length;
+  if(!done)return false;
+  const o=d.open&&d.open.e===i?d.open.r:-1;
+  return o===ex.rows.length-1||done===ex.rows.length;
+}
+function titleHTML(ex,i){
+  const done=ex.rows.filter(r=>r.done).length;
+  return `<div class="etitle"><h2>${ex.n}</h2><span class="cnt">${done}/${ex.rows.length}</span><div class="ico" data-a="edit" data-e="${i}" title="EDIT">${pxPencil()}</div></div>`;
+}
+function cardHTML(d,ex,i){
+  let h=`<div class="card" data-e="${i}">${titleHTML(ex,i)}`;
+  ex.rows.forEach((r,j)=>{
+    const isOpen=d.open&&d.open.e===i&&d.open.r===j;
+    if(isOpen){
+      h+=`<div class="orow open"><div class="hd">SET ${j+1}<small>${r.done?'SAVES AT ONCE':'LAST '+(KG[ex.n]||0)+' × 8'}</small>${r.done?`<div class="ico" data-a="delset" title="DELETE SET">${pxTrash()}</div>`:''}</div>
+        <div class="dials">
+          <div class="st"><div class="b" data-a="step" data-f="kg" data-d="-2.5">−</div><div class="v">${r.kg}<small>KG</small></div><div class="b" data-a="step" data-f="kg" data-d="2.5">+</div></div>
+          <div class="st"><div class="b" data-a="step" data-f="reps" data-d="-1">−</div><div class="v">${r.reps}<small>REPS</small></div><div class="b" data-a="step" data-f="reps" data-d="1">+</div></div>
+        </div></div>`;
+    }else h+=`<div class="srow ${r.done?'done':'ghost'}" data-a="open" data-e="${i}" data-r="${j}"><span class="n">${j+1}</span>${r.kg} kg × ${r.reps}</div>`;
+  });
+  if(showMore(ex,d,i))h+=`<div class="more" data-a="more" data-e="${i}">+ ONE MORE SET</div>`;
+  return h+'</div>';
+}
+function collapsedHTML(ex,i){
+  const r=ex.rows[0];
+  return `${titleHTML(ex,i)}<div class="srow ${r.done?'done':'ghost'}"><span class="n">1</span>${r.kg} kg × ${r.reps}</div><span class="dots">..</span>`;
+}
+function paneHTML(d){
+  if(d.k==='new')return `<div class="lin"><div class="empty">NEW WORKOUT<br><br>Pick the first exercise. That makes a new day.<div class="btn dash" data-a="newChalk">+ NEW WORKOUT</div></div></div>`;
+  let h='<div class="lin">';
+  d.ex.forEach((ex,i)=>{h+=cardHTML(d,ex,i)});
+  h+=`<div class="ends"><div class="btn dash" data-a="addEx">+ ADD EXERCISE</div>${locked()?'<div class="btn pink" data-a="finish">FINISH</div>':''}</div></div>`;
+  return h;
+}
+function renderPanes(){
+  const tr=$('track'),st={};
+  [...tr.children].forEach(c=>{st[c.dataset.id]=c.firstChild.scrollTop});
+  tr.innerHTML=S.pages.map(d=>`<div class="pane" data-id="${d.id}"><div class="list">${paneHTML(d)}</div></div>`).join('');
+  [...tr.children].forEach(c=>{c.firstChild.scrollTop=st[c.dataset.id]||0});
+}
+function renderBar(){
+  const d=day();let h;
+  if(d.k==='new')h=`<div class="btn big" data-a="newChalk" style="font-size:22px">+ NEW WORKOUT</div>`;
+  else{const r=openRow();
+    if(r&&r.done)h=`<div class="btn big" data-a="done">DONE</div>`;
+    else h=`<div class="btn big ${r?'':'off'}" data-a="log">LOG SET</div>`}
+  $('bar').innerHTML=h;
+}
+function renderOv(){
+  let h='';const d=day();
+  if(S.sheet==='day'){
+    h=`<div class="sheet"><div class="sh">DAY<span class="sp"></span></div><div class="body">
+      <div class="lab">NAME</div><div class="field">${d.n}${d.tag?' '+d.tag:''}</div>
+      <div class="note">Stub. Hold the day name on the title row to move or delete the day.</div>
+      <div class="item" data-a="close"><b>BACK</b></div></div></div>`;
+  }else if(S.sheet==='edit'){
+    const ex=d.ex[S.editE];
+    h=`<div class="sheet"><div class="sh">${ex.n}<span class="sp"></span></div><div class="body">
+      <div class="lab">VARIATION</div>
+      <div class="chips">${VARS.map(v=>`<div class="chipb ${ex.v===v?'on':''}" data-a="vari" data-v="${v}">${v}</div>`).join('')}</div>
+      <div class="item" data-a="swap"><b>SWAP</b><span>mock</span></div>
+      <div class="item" data-a="close"><b>BACK</b></div></div></div>`;
+  }else if(S.sheet==='chalk'){
+    h=`<div class="sheet"><div class="sh">CHALK<span class="sp"></span></div><div class="body">
+      <div class="lab">PICK AN EXERCISE (stub list)</div>
+      ${CHALK.map(n=>`<div class="item" data-a="pick" data-n="${n}"><b>${n}</b></div>`).join('')}
+      <div class="item" data-a="close"><b>CLOSE</b></div></div></div>`;
+  }
+  const m=S.modal;
+  if(m){
+    if(m.k==='finish')h+=`<div class="modal"><div class="box"><b>FINISH THE WORKOUT?</b>${logged(d)} sets logged.<div class="acts">
+      <div class="btn big" data-a="save">SAVE</div><div class="btn" data-a="discard">DISCARD</div><div class="btn" data-a="close">KEEP GOING</div></div></div></div>`;
+    else if(m.k==='delEx'){
+      const n=m.ex.rows.filter(r=>r.done).length,only=d.ex.length===1,dn=nm(d);
+      const q=n&&only?`ITS ${n} SET${n>1?'S':''} AND ${dn} GO TOO.`:n?`ITS ${n} SET${n>1?'S':''} GO TOO.`:`THIS DELETES ${dn} TOO.`;
+      h+=`<div class="modal"><div class="box"><b>DELETE ${m.ex.n.toUpperCase()}? ${q}</b><div class="acts">
+      <div class="btn pink" data-a="delExYes">DELETE</div><div class="btn" data-a="close">KEEP</div></div></div></div>`;
+    }else if(m.k==='delDay'){
+      const p=S.pages.find(x=>x.id===m.id);
+      h+=`<div class="modal"><div class="box"><b>DELETE ${nm(p)}?</b>The day and its ${p.ex.length} exercises go.<div class="acts">
+      <div class="btn pink" data-a="delDayYes">DELETE</div><div class="btn" data-a="close">KEEP</div></div></div></div>`;
+    }
+  }
+  $('ov').innerHTML=h;
+}
+function render(scroll){
+  renderXp();renderWorld();renderNames();renderSquares();renderPanes();renderBar();renderOv();
+  setPos(S.pos,false);
+  if(scroll==='open')scrollOpen();else if(scroll==='end'){const L=curList();L.scrollTo({top:L.scrollHeight,behavior:'smooth'})}
+}
+const paneEl=i=>$('track').children[i];
+const curList=()=>paneEl(S.p).firstChild;
+function scrollOpen(){
+  const el=paneEl(S.p).querySelector('.orow');if(!el)return;
+  const L=curList(),lr=L.getBoundingClientRect(),er=el.getBoundingClientRect(),m=6;
+  if(er.bottom>lr.bottom-m)L.scrollTo({top:L.scrollTop+(er.bottom-lr.bottom+m),behavior:'smooth'});
+  else if(er.top<lr.top+m)L.scrollTo({top:L.scrollTop-(lr.top+m-er.top),behavior:'smooth'});
+}
+function flash(b){S.burst=b;renderWorld();clearTimeout(flash.t);flash.t=setTimeout(()=>{S.burst=null;renderWorld()},1600)}
+function shake(msg){['world','pager'].forEach(i=>{const e=$(i);e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')});
+  S.bubble=msg||'Finish or discard the workout to change the day.';renderWorld()}
+
+// ---------- pager position (pos is a float in pages) ----------
+let animT=0;
+function setPos(pos,anim){
+  const W=$('pager').clientWidth,Lw=$('nleft').clientWidth,a=$('track'),b=$('ntrack');
+  a.classList.toggle('anim',!!anim);b.classList.toggle('anim',!!anim);
+  a.style.transform=`translateX(${-pos*W}px)`;b.style.transform=`translateX(${-pos*Lw}px)`;
+  const r=Math.round(pos);[...$('sqs').children].forEach((el,i)=>el.classList.toggle('on',i===r));
+  clearTimeout(animT);if(anim)animT=setTimeout(()=>{a.classList.remove('anim');b.classList.remove('anim')},320);
+}
+function goTo(t,anim=true){
+  t=Math.max(0,Math.min(S.pages.length-1,t));
+  const changed=t!==S.p;
+  S.p=t;S.pos=t;setPos(t,anim);
+  if(changed){hint();renderWorld();renderBar();renderSquares()}
+  else renderSquares();
+}
+function goPage(t){
+  if(t<0||t>=S.pages.length||t===S.p)return;
+  if(locked()){shake();return}
+  goTo(t);
+}
+const clampPos=p=>{const n=S.pages.length-1;return p<0?p*.35:p>n?n+(p-n)*.35:p};
+
+// ---------- actions ----------
+const A={
+ noop(){},
+ buddy(){
+  const d=day();if(!d.ex||!d.open)return;const ex=d.ex[d.open.e],kg=KG[ex.n]||0;
+  const t=TIPS[ex.n]||['Breathe out on the effort.','Control the way down.'];
+  const hist=[`12 Dec: ${kg} kg × 8, 8, 6`,`9 Dec: ${kg} kg × 8, 7, 6`,`5 Dec: ${kg-2.5} kg × 8, 8, 8`];
+  const seq=[t[0],t[1],`Last time: ${kg} kg × 8, 8, 6. Best: ${kg+5} kg × 5.`,'HISTORY<br>'+hist.join('<br>')];
+  S.bi=(S.bi+1)%4;S.bubble=seq[S.bi];renderWorld();
+ },
+ sq(el){goPage(+el.dataset.i)},
+ open(el){day().open={e:+el.dataset.e,r:+el.dataset.r};S.bi=-1;render('open')},
+ step(el){
+  const r=openRow();if(!r)return;const f=el.dataset.f;
+  r[f]=Math.max(f==='kg'?0:1,+(r[f]+ +el.dataset.d).toFixed(1));r.touched=true;render();
+ },
+ log(){
+  const d=day(),r=openRow();if(!r||r.done)return;
+  const ex=d.ex[d.open.e];r.done=true;
+  ex.rows.forEach(x=>{if(!x.done&&!x.touched){x.kg=r.kg;x.reps=r.reps}});
+  S.xp+=10;S.sess+=10;let b={t:'+10 XP'};
+  if(S.xp>=100){S.xp-=100;S.lvl++;b={t:'LEVEL '+S.lvl,k:'lvlb'}}
+  const n=ex.rows.filter(x=>x.done).length;
+  d.open=nextUnlogged(d,d.open.e,d.open.r);S.lift=true;S.bi=-1;
+  S.bubble=`Set ${n} logged: ${r.kg} kg × ${r.reps}.`;
+  render('open');flash(b);
+ },
+ done(){
+  const d=day();d.open=nextUnlogged(d,d.open.e,d.open.r);S.bi=-1;
+  S.bubble=d.open?`${d.ex[d.open.e].n}: set ${d.open.r+1} is next.`:'All sets are logged. FINISH, or add a set.';
+  render('open');
+ },
+ delset(){
+  const d=day(),{e,r}=d.open,ex=d.ex[e];
+  ex.rows.splice(r,1);
+  if(!ex.rows.length)ex.rows.push({kg:KG[ex.n]??20,reps:8,done:false,touched:false});
+  S.xp-=10;S.sess-=10;if(S.xp<0){if(S.lvl>1){S.lvl--;S.xp+=100}else S.xp=0}
+  d.open=r>0?nextUnlogged(d,e,r-1):firstUnlogged(d,e);
+  S.bubble='Set deleted.';S.minus=true;render('open');
+  clearTimeout(A.mt);A.mt=setTimeout(()=>{S.minus=false;renderWorld()},1000);
+ },
+ more(el){
+  const d=day(),i=+el.dataset.e,ex=d.ex[i],last=ex.rows[ex.rows.length-1];
+  ex.rows.push({kg:last.kg,reps:last.reps,done:false,touched:false});
+  d.open={e:i,r:ex.rows.length-1};S.bi=-1;render('open');
+ },
+ addEx(){S.chalk='add';S.sheet='chalk';renderOv()},
+ newChalk(){S.chalk='new';S.sheet='chalk';renderOv()},
+ pick(el){
+  const n=el.dataset.n;S.sheet=null;
+  if(S.chalk==='add'){
+    const d=day();d.ex.push(mk(n,3));if(!d.open)d.open=firstUnlogged(d);
+    S.bubble=n+' added.';render('end');return;
+  }
+  // first pick makes the new day
+  const nd={k:'plan',id:++S.nid,n:'DAY '+(S.dayNo++),tag:'',ex:[mk(n,3)]};
+  nd.open=firstUnlogged(nd);
+  const at=S.pages.findIndex(p=>p.k==='new');
+  S.pages.splice(at,0,nd);
+  if(planCount()>=MAXDAYS)S.pages=S.pages.filter(p=>p.k!=='new');
+  S.p=at;S.pos=Math.max(0,at-1);hint();S.bubble=n+' added to a new day.';
+  render();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>goTo(at,true)));
+ },
+ edit(el){S.editE=+el.dataset.e;S.sheet='edit';renderOv()},
+ vari(el){day().ex[S.editE].v=el.dataset.v;renderOv()},
+ swap(){S.sheet=null;S.bubble='SWAP opens the exercise list (mock).';render()},
+ daySheet(){S.sheet='day';renderOv()},
+ close(){S.sheet=null;S.modal=null;render()},
+ finish(){S.modal={k:'finish'};renderOv()},
+ save(){
+  const d=day(),sets=logged(d),exs=d.ex.filter(e=>e.rows.some(r=>r.done)).length,xp=S.sess;
+  S.pages.forEach(x=>x.ex&&x.ex.forEach(e=>e.rows.forEach(r=>{r.done=false;r.touched=false})));
+  S.pages.forEach(x=>{if(x.ex)x.open=firstUnlogged(x)});
+  const plans=S.pages.map((x,i)=>x.k==='plan'?i:-1).filter(i=>i>=0);
+  const nxt=plans.find(i=>i>S.p)??plans[0]??S.p;
+  S.todayId=S.pages[nxt].id;S.sess=0;S.modal=null;
+  S.bubble=`SAVED<br>${sets} sets<br>${exs} exercises<br>+${xp} XP<br>Next: ${nm(S.pages[nxt])}`;S.bi=-1;
+  render();goTo(nxt,true);S.bubble=S.bubble;renderWorld();
+ },
+ discard(){
+  const d=day();S.xp-=S.sess;while(S.xp<0&&S.lvl>1){S.lvl--;S.xp+=100}if(S.xp<0)S.xp=0;S.sess=0;
+  S.pages.forEach(x=>x.ex&&x.ex.forEach(e=>e.rows.forEach(r=>{r.done=false;r.touched=false})));
+  S.pages.forEach(x=>{if(x.ex)x.open=firstUnlogged(x)});
+  S.modal=null;S.bubble='Workout discarded. Its sets and XP are gone.';S.bi=-1;render();
+ },
+ delExYes(){const ex=S.modal.ex;S.modal=null;deleteEx(ex)},
+ delDayYes(){
+  const id=S.modal.id;S.modal=null;
+  const i=S.pages.findIndex(p=>p.id===id);if(i>=0)S.p=i;
+  removeDayAndGoNew();
+ },
+};
+function deleteEx(ex){
+  const d=day(),i=d.ex.indexOf(ex);if(i<0){render();return}
+  const n=ex.rows.filter(r=>r.done).length;
+  if(n){S.xp-=10*n;S.sess-=10*n;while(S.xp<0){if(S.lvl>1){S.lvl--;S.xp+=100}else S.xp=0}}
+  d.ex.splice(i,1);
+  if(d.open){if(d.open.e===i)d.open=firstUnlogged(d);else if(d.open.e>i)d.open.e--}
+  vib();
+  if(!d.ex.length){removeDayAndGoNew();return}
+  S.bubble=ex.n+' deleted.';render();
+}
+function removeDayAndGoNew(){
+  const old=S.p;S.pages.splice(old,1);ensureNew();
+  const ni=S.pages.findIndex(p=>p.k==='new');
+  const to=ni>=0?ni:S.pages.length-1;
+  S.p=to;S.pos=Math.min(old,to);hint();render();
+  if(S.pos!==to)requestAnimationFrame(()=>requestAnimationFrame(()=>goTo(to,true)));
+  else{S.pos=to}
+}
+
+// ---------- gestures ----------
+let G=null,lastSwipe=0;
+$('phone').addEventListener('click',ev=>{
+  if(S.drag||performance.now()-lastSwipe<300)return;
+  const el=ev.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(f)f(el);
+});
+$('phone').addEventListener('contextmenu',e=>e.preventDefault());
+$('phone').addEventListener('dragstart',e=>e.preventDefault());
+// stop the browser from scrolling the list once something is lifted
+window.addEventListener('touchmove',e=>{if(S.drag&&e.cancelable)e.preventDefault()},{passive:false});
+
+$('phone').addEventListener('pointerdown',e=>{
+  if(S.drag||S.sheet||S.modal||(e.pointerType==='mouse'&&e.button!==0))return;
+  if(!e.target.closest('#pager,#nleft'))return;
+  G={x:e.clientX,y:e.clientY,mode:null,bx:0,pos:S.p,samples:[[e.clientX,performance.now()]],lp:null};
+  const t=e.target,lt=t.closest('.etitle'),dn=t.closest('.dn');
+  if(lt&&!t.closest('.ico')){const card=lt.closest('.card');if(card&&card.parentNode===curList().firstChild){const g=G;G.lp=setTimeout(()=>startLift('ex',card,g),400)}}
+  else if(dn&&+dn.dataset.i===S.p&&day().k!=='new'){const g=G;G.lp=setTimeout(()=>startLift('day',null,g),400)}
+});
+window.addEventListener('pointermove',e=>{
+  if(!G)return;
+  if(S.drag){S.drag.cx=e.clientX;S.drag.cy=e.clientY;dragUpdate();return}
+  const dx=e.clientX-G.x,dy=e.clientY-G.y;
+  if(G.mode===null&&Math.hypot(dx,dy)>8){
+    clearTimeout(G.lp);G.lp=null;
+    if(Math.abs(dx)>Math.abs(dy)){
+      if(locked()){G.mode='x';shake();lastSwipe=performance.now()}
+      else{G.mode='h';G.bx=e.clientX}
+    }else G.mode='v';
+  }
+  if(G.mode==='h'){
+    const W=$('pager').clientWidth;
+    G.pos=S.p-(e.clientX-G.bx)/W;
+    S.pos=clampPos(G.pos);setPos(S.pos,false);
+    const n=performance.now();G.samples.push([e.clientX,n]);if(G.samples.length>12)G.samples.shift();
+    lastSwipe=n;
+  }
+});
+function pend(cancel){
+  if(!G)return;
+  const g=G;G=null;clearTimeout(g.lp);
+  if(S.drag){endDrag(cancel);return}
+  if(g.mode==='h'){
+    lastSwipe=performance.now();
+    const s=g.samples,last=s[s.length-1];let ref=s[0];
+    for(const q of s){if(last[1]-q[1]<=100){ref=q;break}}
+    const vx=(last[0]-ref[0])/Math.max(1,last[1]-ref[1]);
+    let tgt=(!cancel&&Math.abs(vx)>.45)?S.p+(vx<0?1:-1):Math.round(g.pos);
+    tgt=Math.max(0,Math.min(S.pages.length-1,tgt));
+    goTo(tgt,true);
+  }
+}
+window.addEventListener('pointerup',()=>pend(false));
+window.addEventListener('pointercancel',()=>pend(true));
+
+// ---------- lift and drag ----------
+function inTrash(x,y){const r=$('trash').getBoundingClientRect(),s=10;return x>r.left-s&&x<r.right+s&&y>r.top-s&&y<r.bottom+s}
+function flipAll(els,fn){
+  const before=els.map(e=>e.getBoundingClientRect().top);fn();
+  els.forEach((e,i)=>{const dy=before[i]-e.getBoundingClientRect().top;if(dy){e.style.transition='none';e.style.transform=`translateY(${dy}px)`}});
+  void document.body.offsetWidth;
+  els.forEach(e=>{e.style.transition='transform .18s';e.style.transform=''});
+}
+function startLift(kind,card,g){
+  if(!G||G!==g||S.drag)return;
+  g.lp=null;
+  const pr=$('phone').getBoundingClientRect();
+  if(kind==='day'){
+    if(locked()){g.mode='x';shake('Days are locked after the first set.');return}
+    const d=day();if(d.k!=='plan')return;
+    const chip=document.createElement('div');chip.className='chip';
+    chip.innerHTML=`<b>${nm(d)}</b><span>${d.ex[0].n}</span><i>..</i>`;
+    $('lift').appendChild(chip);
+    S.drag={kind:'day',id:d.id,order:S.pages.filter(p=>p.k==='plan').map(p=>p.id),chip,cx:g.x,cy:g.y,over:false,moved:false};
+    const sq=$('sqs').querySelector(`[data-id="${d.id}"]`);if(sq)sq.classList.add('ghost');
+    requestAnimationFrame(()=>chip.classList.add('tilt'));
+  }else{
+    const d=day(),idx=+card.dataset.e,ex=d.ex[idx];if(!ex)return;
+    const list=curList(),lin=list.firstChild,cr=card.getBoundingClientRect();
+    const cards=[...lin.querySelectorAll('.card')];
+    const clone=document.createElement('div');clone.className='card';clone.innerHTML=collapsedHTML(ex,idx);
+    clone.style.cssText=`width:${cr.width}px;left:${cr.left-pr.left}px;top:${cr.top-pr.top}px`;
+    $('lift').appendChild(clone);
+    const hh=clone.offsetHeight;
+    const ph=document.createElement('div');ph.className='ph';ph.style.height=hh+'px';
+    flipAll(cards.filter(c=>c!==card),()=>{lin.insertBefore(ph,card);card.classList.add('gone')});
+    S.drag={kind:'ex',ex,idx,newIdx:idx,card,clone,ph,lin,list,hh,gx:g.x-cr.left,gy:Math.min(g.y-cr.top,28),cx:g.x,cy:g.y,over:false};
+    requestAnimationFrame(()=>clone.classList.add('tilt'));
+    requestAnimationFrame(autoScroll);
+  }
+  $('phone').classList.add('dragging');$('trash').classList.add('show');
+  vib();dragUpdate();
+}
+function setOver(o){const D=S.drag;if(D.over!==o){D.over=o;$('trash').classList.toggle('hot',o)}}
+function dragUpdate(){
+  const D=S.drag;if(!D)return;
+  const pr=$('phone').getBoundingClientRect();
+  setOver(inTrash(D.cx,D.cy));
+  if(D.kind==='day'){
+    D.chip.style.left=(D.cx-75-pr.left)+'px';D.chip.style.top=(D.cy-28-pr.top)+'px';
+    if(!D.over){
+      const sr=$('sqs').getBoundingClientRect();
+      const k=Math.max(0,Math.min(D.order.length-1,Math.floor((D.cx-sr.left)/STEP)));
+      const cur=D.order.indexOf(D.id);
+      if(k!==cur){D.order.splice(cur,1);D.order.splice(k,0,D.id);D.moved=true;
+        D.order.forEach((id,i)=>{const el=$('sqs').querySelector(`[data-id="${id}"]`);if(el)el.style.left=i*STEP+'px'});vib()}
+    }
+  }else{
+    D.clone.style.left=(D.cx-D.gx-pr.left)+'px';D.clone.style.top=(D.cy-D.gy-pr.top)+'px';
+    if(!D.over)reorder();
+  }
+}
+function reorder(){
+  const D=S.drag,lr=D.list.getBoundingClientRect();
+  const centerY=(D.cy-D.gy+D.hh/2)-lr.top+D.list.scrollTop;
+  const others=[...D.lin.querySelectorAll('.card:not(.gone)')];
+  const phTop=D.ph.offsetTop,phH=D.ph.offsetHeight+12;
+  let t=0;
+  others.forEach(c=>{const top=c.offsetTop-(c.offsetTop>phTop?phH:0);if(top+c.offsetHeight/2<centerY)t++});
+  const order=[...D.lin.children].filter(c=>c===D.ph||(c.classList.contains('card')&&!c.classList.contains('gone')));
+  if(t!==order.indexOf(D.ph)){
+    flipAll(others,()=>{D.lin.insertBefore(D.ph,others[t]||D.lin.querySelector('.ends'))});
+    D.newIdx=t;vib();
+  }
+}
+function autoScroll(){
+  const D=S.drag;if(!D||D.kind!=='ex')return;
+  const lr=D.list.getBoundingClientRect(),z=56;let v=0;
+  if(D.cy>lr.top&&D.cy<lr.top+z)v=-14*(1-(D.cy-lr.top)/z);
+  else if(D.cy>lr.bottom-z){const dist=lr.bottom-D.cy;v=14*Math.min(1,(z-dist)/z)}
+  if(v){const b=D.list.scrollTop;D.list.scrollTop=b+v;if(D.list.scrollTop!==b&&!D.over)reorder()}
+  requestAnimationFrame(autoScroll);
+}
+function endDrag(cancel){
+  const D=S.drag;S.drag=null;
+  $('phone').classList.remove('dragging');$('trash').classList.remove('show','hot');
+  lastSwipe=performance.now();
+  if(D.kind==='day'){
+    D.chip.remove();
+    if(!cancel&&D.over){S.modal={k:'delDay',id:D.id};vib();render();return}
+    if(!cancel&&D.moved){
+      const byId=Object.fromEntries(S.pages.map(p=>[p.id,p]));
+      const rest=S.pages.filter(p=>p.k!=='plan');
+      S.pages=D.order.map(id=>byId[id]).concat(rest);
+      S.p=S.pages.findIndex(p=>p.id===D.id);S.pos=S.p;vib();
+    }
+    render();return;
+  }
+  if(cancel){D.clone.remove();render();return}
+  if(D.over){
+    D.clone.remove();
+    const n=D.ex.rows.filter(r=>r.done).length;
+    if(n===0&&day().ex.length>1)deleteEx(D.ex);
+    else{S.modal={k:'delEx',ex:D.ex};vib();render()}
+    return;
+  }
+  const pr=$('phone').getBoundingClientRect(),r=D.ph.getBoundingClientRect();
+  D.clone.classList.remove('tilt');
+  D.clone.style.transition='top .15s,left .15s,transform .15s,box-shadow .15s';
+  D.clone.style.top=(r.top-pr.top)+'px';D.clone.style.left=(r.left-pr.left)+'px';
+  setTimeout(()=>{
+    const d=day(),open=d.open?d.ex[d.open.e]:null;
+    d.ex.splice(D.idx,1);d.ex.splice(D.newIdx,0,D.ex);
+    if(open)d.open={e:d.ex.indexOf(open),r:d.open.r};
+    D.clone.remove();vib();render();
+  },170);
+}
+
+// ---------- side panel ----------
+const CASES={plan:'Plan (3 days)',hist:'No plan, with history (LAST TIME)'};
+function sideRender(){
+  $('starts').innerHTML='';
+  Object.entries(CASES).forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S.mode===k?'on':'';b.onclick=()=>{S.mode=k;reset();render();sideRender()};$('starts').appendChild(b)});
+}
+$('reset').onclick=()=>{reset();render();sideRender()};
+window.addEventListener('resize',()=>setPos(S.pos,false));
+reset();render();sideRender();
+</script>
+</body>
+</html>
