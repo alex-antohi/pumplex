@@ -104,3 +104,57 @@
 - DAY 1: Barbell Bench Press was removed and added again. It is now last.
 - DAY 3: Crunch was removed and is not back. Plank is the only exercise.
 - A DAY 4 was made, renamed and removed. No new saved workout.
+
+## Round 3 (H3, D465, D466, round-1 fixes)
+
+- Build: `home-list` at `f6e3a53`, arm64 release, installed with `adb install -r`.
+- Phone: the same OPPO, 14 Dec 2026. English font 1.0 and Romanian font 1.6.
+- The phone is left in English at font 1.0, with no open workout.
+- Round-2 bugs 1 and 2 were not tested again (a fix is in progress).
+
+### Bugs (most severe first)
+
+| # | Step | Expected (D) | Seen | Screenshot |
+|---|---|---|---|---|
+| 1 | No plan. On LAST TIME, + ADD EXERCISE, pick Bench press, DONE (the sign shows 0/2). Swipe to + NEW WORKOUT and back. | The pick stays (D448, D450: the swipe only changes the page). | The pick is gone. The sign shows 0/1. No message. | `r3-last-time-pick-before-swipe.png`, `r3-last-time-pick-gone-after-swipe.png` |
+| 2 | RO 1.0. During a workout, tap the Buddy until "Data trecută". | "60 kg × 8" stays on one line. | "8." goes to the next line. Cosmetic. HISTORY itself is fine. | `r3-ro-last-time-line-wraps.png` |
+
+### Notes, not bugs for this round
+
+- LOG SET logs "22 KG × —" (a set with no reps). D468 says no; it is not in this build.
+- FINISH is still "GATA!" in Romanian. D467 is not in this build.
+- A typed number that is not logged stays with the exercise. Plank still showed 99 reps after all plan days were removed
+  and Plank was added again. The owner decides.
+- After the first set on LAST TIME, the sign changes to "LEG DAY".
+- CHALK: after the FOCUS panel closes, there is an empty area above the filters. Probably older than this branch.
+
+### Passed
+
+- H3: the swipe goes from today's day to + NEW WORKOUT and round, in both directions. Dots show the page. A tap on each
+  dot opens its page (also a tap low on the dot).
+- The first set locks the swipe and removes the dots. SAVE, DISCARD and the trash of the only set unlock it.
+- After SAVE: the next day is TODAY, the list is at the top, and the Buddy recap fits (`r3-after-save.png`).
+- + NEW WORKOUT makes a plan day and opens CHALK, with a plan and with no plan (it made DAY 1).
+- JUST TODAY, the day rows and the LAST TIME row are gone.
+- No plan: the pages are LAST TIME and + NEW WORKOUT, with BUILD A PLAN. A tap on the LAST TIME sign gives
+  SAVE AS PLAN DAY.
+- Round-1 bug 1 and 2: HISTORY is one line for each workout at normal size. The wide bubble hides no words. At RO 1.6
+  only the line that is wider than the screen shrinks.
+- Round-1 bug 4: the Buddy line changes with the language.
+- Round-1 bug 6: the FINISH shadow shows whole (EN and RO 1.6).
+- D466: a bodyweight move shows a greyed weight. A tap does nothing. Reps work.
+- D465: a typed 22 stays 22 kg. A typed 0 gives 1 rep and a typed 100 gives 99.
+
+### Not tested
+
+- How the list slides after SAVE. The OPPO blocks screen recording, so only the end state was checked.
+- No plan and no history (the empty card, where + ADD EXERCISE makes DAY 1). It needs the character deleted.
+- LAST TIME page at RO 1.6. 7 days and PLAN IS FULL. 360 x 780 dp. Landscape.
+
+### Test data changes
+
+- All old plan days were removed. The new plan: DAY 1 (Barbell Squat, Barbell Bench Press), DAY 2 (Barbell Squat),
+  DAY 3 (Crunch, Plank).
+- Two new saved workouts, one set each.
+- A `screenrecord` process from my test stays on the phone (PID 14154). `adb` may not stop it. A restart of the phone
+  removes it.
