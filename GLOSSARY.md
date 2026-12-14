@@ -33,7 +33,7 @@ The row of buttons at the bottom of the screen through which the lifter answers 
 _Avoid_: Toolbar, action bar, menu
 
 **Exercise card**:
-One **Exercise** in the **Home** list: its name with the edit pencil, and its set rows.
+One **Exercise** in the **Home** list, as a card with a border: the title row (name, counter, edit pencil), the set rows and + ONE MORE SET. It can be lifted.
 _Avoid_: Card panel, exercise panel
 
 **Open set**:
@@ -41,8 +41,16 @@ The one set row in the **Home** list that shows its weight and reps dials. LOG S
 _Avoid_: Active card, current set, picked card
 
 **Day page**:
-One page of the **Home** list that a sideways swipe shows before the first set: a **Plan day**, LAST TIME when there is no plan, or + NEW WORKOUT, which makes a new **Plan day**.
+One page of the **Home** list that a sideways swipe shows before the first set, in plan order: a **Plan day**, LAST TIME when there is no plan, or + NEW WORKOUT, which makes a new **Plan day**. The page follows the finger. There is no wrap.
 _Avoid_: Day row, day tab, ladder
+
+**Day title row**:
+The row under the scene with the day name, its progress and the day squares. A tap on the name opens the DAY sheet.
+_Avoid_: Sign, day sign, header
+
+**Lift**:
+A long press that picks up an **Exercise card** or a **Day page**. The lifter moves it to a new place or drops it on the trash.
+_Avoid_: Drag handle, reorder mode
 
 **Log a set**:
 To record one finished set on the **Exercise card**; its button is LOG SET. "Done" and FINISH mean only the end of the whole workout.

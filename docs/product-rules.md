@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards).
 
 ## Principles
 
@@ -25,7 +25,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - There is no chaos mode and no CEL SHADER mode. (D39, D40)
 - The app is portrait only. (D438)
 - Every change of view is an animated transition. No black or blank flash. (D23)
-- The app respects reduced motion. (D207)
+- The app respects reduced motion. The lift and the slide of cards and days show no tilt and move at once. (D207, D486)
 - A control that the lifter taps in the gym has a tap area of 44 dp or more. (D100)
 - In the light theme, a bright accent colour used as text becomes a darker shade. (D119)
 - Large system fonts must not break a layout. A number shows the decimal sign of the language. (D120)
@@ -37,25 +37,25 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - Home is the one workout scene. The Buddy stands in a scene. The day's exercises are one list under it. The dialogue bar is at the bottom. (D374, D238, D441)
 - There is no start button. The first LOG SET starts the workout. (D374)
 - Before the first set, the open card is a draft. Nothing is saved. (D374, D422)
-- Home opens on the open workout. Else it opens on a plan day. (D375, D448)
+- Home opens on the open workout. Else it opens on today's page, the next plan day in the rotation. (D375, D485)
 - With no plan and with past workouts, the first page is LAST TIME. It looks like a plan day. (D450)
 - With a plan, there is no LAST TIME page. (D450)
 - With no plan and no history, Home shows an empty card with + ADD EXERCISE and BUILD A PLAN. (D450, D389)
-- A sideways swipe changes the day page before the first set. (D448)
-- The pages are the plan days in order, then + NEW WORKOUT. Dots under the sign show them. (D448)
+- A sideways swipe changes the day page before the first set. The page follows the finger and snaps. There is no wrap: a pull past the first day or + NEW WORKOUT bounces back. (D482)
+- The pages are the plan days in plan order (DAY 1, DAY 2 ...), then + NEW WORKOUT. Unnamed days take their name from their place. (D485)
+- The day squares show the pages: one for each plan day, then a "+" square for + NEW WORKOUT (hidden at 7 days). The shown page is filled. Today's square has a lime outline. A tap goes to that page. They are under 44 dp. (D475, D486)
 - From the first set until SAVE or DISCARD, the swipe is locked. (D448)
-- The scene has one fixed height. It never shrinks. (D440)
-- The scene shows at the biggest whole-number scale that fits. No mark is cut off. (D75)
+- The scene has one fixed height. It never shrinks. Its shown height is cut from the top to about 230 dp. (D440, D473)
+- The scene shows at a whole-number scale. The full character and the floor stay in view. (D75, D473)
 - The scene marks and the Buddy follow the exercise of the open row. (D461)
 - Set marks: after the last mark spot, the marks start again in a new colour for each lap. The set count shows near them. (D74)
-- The sign above the scene shows the day name and its progress. A tap on it opens the DAY sheet. (D449, D163)
-- Each area has its own sign look, painted in code. (D163)
+- The day title row is 44 dp, under the scene. It shows the day name and its progress. A tap on the name opens the DAY sheet. There is no sign in the scene. (D474)
 - The profile opens only from the level bar. (D279, D394)
 
 ## The exercise list
 
 - All exercises of the day are one free-scrolling list under the scene. There is no snap and no NEXT button. (D441)
-- Each exercise shows its title, its set rows, then the next exercise. (D441)
+- Each exercise is one bordered card with a shadow: the title row, its set rows and + ONE MORE SET. Then comes the next card. (D441, D476)
 - The exercise title shows the edit pencil and a counter like 2 / 5. (D191, D461)
 - A set row is 44 dp high. (D442)
 - A done row is lime. A planned row is a dashed ghost row with the planned values in grey. (D277, D235)
@@ -69,7 +69,12 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - While a logged set is open, the bottom button reads DONE. DONE closes the row and goes back to the row that was open before. (D445, D459)
 - LOG SET never logs over a set. (D445)
 - LOG SET on a row out of view logs it. Then the list moves. (D459, D444)
-- The trash deletes a logged set with no question. It shows only on an open logged set. (D446)
+- The trash on an open logged set deletes that set with no question. It shows only on an open logged set. (D446)
+- A long press (about 400 ms) on a card's title lifts the card. A vertical drag moves it. The drop writes the new order to the plan day. It works during a workout. (D477)
+- While a card or a day is lifted, a trash target shows at the top right over the scene. Only the finger point decides a drop on it. A drop elsewhere deletes nothing. (D478, D486)
+- The trash removes the exercise from the plan day and from today's workout, with its logged sets and their XP. XP is counted again. (D479)
+- The trash asks at most one question: REMOVE <NAME>?, with the number of sets and the day that go too, when there are any. Buttons: REMOVE and KEEP. With no set and more exercises left, it asks nothing. (D479, D414)
+- The only exercise of a plan day goes with its day. With no logged set left, the workout is a draft again. (D479, D457)
 - A delete shows the grey −1 SET sign. XP is counted again. (D446, D428)
 - There is no UNDO button and no hold-to-remove. (D446, D461)
 - The delete of the only set of a workout makes the workout a draft again. (D457, D380)
@@ -78,6 +83,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - A pick from CHALK becomes a new exercise at the end of the list. Its first row opens. (D460)
 - On a plan day, that pick goes into the plan day. (D460, D423)
 - A plan-day list holds the plan day's exercises. An exercise with sets stays until FINISH, marked NOT IN THE PLAN if the plan lost it. (D423)
+- A NOT IN THE PLAN card cannot be lifted to reorder. The trash removes it with its sets, always with a question. It is not "the only exercise" of the day. On the LAST TIME page, the trash is off for its only card. (D486)
 - After an app restart, only the exercise of the open row stays open. Its first unlogged row opens. (D458)
 - The card shows no tool chip, no body chip, no HARD tag and no star. (D189, D192, D190)
 - A tap on the exercise name opens nothing. (D191)
@@ -106,11 +112,12 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - The plan day does not change when the user changes the class or the mode in the profile. (D162, D402)
 - A plan day has a default name DAY 1, DAY 2 and so on. The user can type a name with the app keyboard. An empty name goes back to the default. (D173)
 - A plan day has no type label and no move count. (D175, D180)
-- The DAY sheet has the name, MOVE EARLIER, MOVE LATER and REMOVE DAY. REMOVE DAY asks first. (D390)
+- The DAY sheet has the name. (D481)
+- A long press on the day name lifts the day page, before the first set only. The other days shrink in a row. The drop sets the new order. A drop on the trash always asks REMOVE THIS DAY?. LAST TIME and + NEW WORKOUT cannot be lifted. (D480)
 - On a one-off card, the DAY sheet has only SAVE AS PLAN DAY. (D390)
 - With 7 plan days, PLAN DAY and SAVE AS PLAN DAY are off. The bubble says PLAN IS FULL. (D390)
-- An empty plan day stays as a page. It counts for the 7-day limit. (D426)
-- + NEW WORKOUT makes a new plan day and opens CHALK. (D455, D388)
+- A plan day always has at least one exercise. An empty day from an old save, a backup or MELT still shows. The day trash removes it. (D483, D486)
+- + NEW WORKOUT opens CHALK. It makes the plan day only on the first pick. Closing CHALK with no pick makes nothing. (D483, D455)
 - A one-off workout exists only as the LAST TIME page with no plan. It never changes the plan unless the user taps SAVE AS PLAN DAY. (D455, D391)
 - With no plan, a change of the LAST TIME cards makes DAY 1. The day holds the changed cards. (D470)
 - With no plan, + ADD EXERCISE on the empty card makes DAY 1. (D455)
@@ -156,9 +163,9 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - A forged exercise is edited in the EDIT sheet. A tap on its name opens FORGE in edit mode. SAVE saves. MELT asks first. (D153, D384)
 - MELT deletes the forged exercise's sets and their XP. It also removes it from plan days. The question shows the number of plan days that use it. (D392, D83)
 - EDIT is the only menu for one exercise. A pencil on any exercise opens it. (D384, D191)
-- EDIT holds: the variant chips, SWAP, MOVE EARLIER, MOVE LATER and REMOVE. (D112, D384)
-- REMOVE asks first and shows the number of sets. A removed plan exercise with sets leaves the plan day. The sets stay in the workout. (D387, D136)
-- Every delete control asks first, with the shared dialog. The delete of a logged set and the keyboard DEL do not. (D136, D446)
+- EDIT holds the variant chips and SWAP. To move or remove an exercise, lift its card. (D481, D477, D479)
+- A removed plan exercise leaves the plan day and today's workout with its sets. (D479)
+- Every delete control asks first, with the shared dialog. The delete of a logged set, the keyboard DEL and the trash of an exercise with no set and more exercises left do not. (D136, D446, D479)
 - The favorite star is gone. The app picks the variant: last pick, then last used today, then the rack default. Saved favorites stay in the data. (D190)
 - The Buddy does one generic lift. The two curl cards keep their curl. (D233, D227)
 
@@ -284,6 +291,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`).
 - New UI text has no joke, tagline or flavour line. (D134, D231, D283)
 - The 5 `levelup.*` lines stay. The owner decides other remark sets. (D412)
 - The glossary words are Home, Session, Plan, Plan day, Forge and Profile. Use them as `GLOSSARY.md` says. (D383, D393, D399)
+- Each card title and the day name carry hidden screen reader actions: Move up / Move down (Move earlier / Move later for days) and Delete. They use the same changes and questions as the drag. (D484)
 
 ## Art and work style
 
