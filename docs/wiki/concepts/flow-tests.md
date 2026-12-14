@@ -3,9 +3,9 @@ title: Flow tests
 aliases: [Spec tests]
 type: concept
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 tags: [testing, flutter]
-sources: [simplify-lessons]
+sources: [simplify-lessons, home-list-lessons]
 ---
 
 # Flow tests
@@ -24,8 +24,12 @@ does not match the decisions.
 - Use real phone insets in layout tests: a top inset of about 36 dp and a bottom inset. A scroll bar
   test passed with no insets, but the bar painted nothing on the phone.
 - Check 360 x 780 dp and 360 x 791 dp, and Romanian at text scale 1.6.
+- Each phone bug gets a failing test first, in test/flows/phone_rN_test.dart (one file per phone round).
+- Run each flow file alone again before a merge into main, even if a session ran them in one command.
 
 ## Related
 
 - [[phone-check]]
 - [[simplify-lessons]]
+- [[home-list-lessons]]
+- [[parallel-build-sessions]]
