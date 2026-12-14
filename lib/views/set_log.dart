@@ -5,7 +5,7 @@
 //
 // - W1 weight and R1 reps (D463, number_inputs.dart): the number with LAST
 //   under it, step buttons with hold to repeat; a tap on a number opens the
-//   arcade keypad (digits only, D101).
+//   arcade keypad (digits only, D101). Weight is sky, reps orange (D469).
 // - A bodyweight move ([hasWeight] false) shows the weight greyed and off
 //   (D466): the row is as high as any other.
 // Log only: weight and reps never change XP.
@@ -113,6 +113,7 @@ class _LogStripState extends State<LogStrip> {
             label: '${step > 0 ? '+' : '−'}${kgText(step.abs())}',
             semantics: '${step > 0 ? '+' : '−'}${kgText(step.abs())} ${t('log.kg')}',
             size: 16,
+            fill: p.sky,
             onStep: !weight
                 ? null
                 : () {
@@ -130,6 +131,7 @@ class _LogStripState extends State<LogStrip> {
             label: step > 0 ? '+' : '−',
             semantics: t(step > 0 ? 'log.repsUp' : 'log.repsDown'),
             size: 26,
+            fill: p.orange,
             onStep: () {
               // With no value yet, a press starts from last time, else 8. An
               // older count over the top comes down into the range.
@@ -166,6 +168,7 @@ class _LogStripState extends State<LogStrip> {
                   unit: t('log.kg'),
                   last: t('log.last', {'kg': weight ? kgText(last?.kg) : '—'}),
                   typed: l.kgTyped,
+                  fill: p.sky,
                   onTap: !weight
                       ? null
                       : () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
@@ -195,6 +198,7 @@ class _LogStripState extends State<LogStrip> {
                 unit: t('log.reps'),
                 last: t('log.last', {'kg': last?.reps == null ? '—' : '${last!.reps}'}),
                 typed: l.repsTyped,
+                fill: p.orange,
                 onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
                   final v = int.tryParse(s);
                   if (v != null) typed(reps: v.clamp(1, topReps));

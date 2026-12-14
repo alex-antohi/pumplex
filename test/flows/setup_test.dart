@@ -26,8 +26,10 @@ Future<Phone> setUpNewPlayer(WidgetTester t) async {
 void main() {
   flowSetUp();
 
-  testWidgets('a new player logs the first set in 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D405)', (t) async {
+  testWidgets('a new player logs the first set after NEXT: CLASS, LET\'S GO!!!, the reps, LOG SET (D405, D468)', (t) async {
     final p = await setUpNewPlayer(t);
+    await tapKey(t, 'dialogue-done');
+    expect(p.store.started, isFalse, reason: 'no reps yet: LOG SET is off (D468)');
     await logSet(t);
     expect(p.store.started, isTrue);
     expect(p.store.openSession!.totalSets, 1);
@@ -85,6 +87,10 @@ void main() {
     await tapText(t, 'NEXT: CLASS');
     await t.tap(find.text("LET'S GO!!!"));
     await frames(t, 6);
+    expect(find.text("LET'S\nGO!!!"), findsOneWidget);
+    // Typed reps would outlast the 2.6 s burst (D403): the store gives them.
+    p.store.setNextSetLog(p.store.openSet!.id, reps: 8);
+    await frames(t, 2);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget);
     await logSet(t);
     expect(find.text("LET'S\nGO!!!"), findsNothing);

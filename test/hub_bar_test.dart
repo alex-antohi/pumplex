@@ -19,6 +19,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
 import 'fixtures/started.dart';
+import 'flows/support.dart' show setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -46,6 +47,7 @@ Future<void> _loadMono() async {
 }
 
 Future<void> _tap(WidgetTester t, String key) async {
+  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
@@ -108,6 +110,9 @@ void main() {
     final log = t.getRect(_k('dialogue-done'));
     expect(log.width, greaterThan(360 - 24), reason: 'the whole bar');
     expect(log.height, greaterThanOrEqualTo(48));
+    // Day 2 has no history: off until the reps are set (D468).
+    expect(_on(t, 'dialogue-done'), isFalse);
+    await setReps(t);
     expect(_on(t, 'dialogue-done'), isTrue);
     for (final k in ['dialogue-next', 'dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-undo', 'quest-accept', 'quest-edit-plan', 'day-new', 'scene-dim']) {
       expect(_k(k), findsNothing, reason: k);
@@ -191,9 +196,16 @@ void main() {
     expect(store.started, isFalse);
     store.addToToday(exerciseCatalog.all.first.id);
     await _frames(t);
+    // A picked move with no history has no reps yet (D468).
+    expect(_on(t, 'dialogue-done'), isFalse);
+    await setReps(t);
     expect(_on(t, 'dialogue-done'), isTrue);
     await _tap(t, 'today-build-plan'); // at the end of the list
     expect(store.plan, isNotNull);
+    // The open row is now a move of the new plan day: no reps yet (D468).
+    expect(t.widget<Text>(_k('log-reps-number')).data, '—');
+    expect(_on(t, 'dialogue-done'), isFalse);
+    await setReps(t);
     expect(_on(t, 'dialogue-done'), isTrue);
   });
 

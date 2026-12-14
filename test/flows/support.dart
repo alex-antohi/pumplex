@@ -177,8 +177,27 @@ Future<void> phoneBack(WidgetTester t) async {
   await frames(t);
 }
 
-/// LOG SET.
-Future<void> logSet(WidgetTester t) => tapKey(t, 'dialogue-done');
+/// A lifter with no history has no reps, and LOG SET is off until they are
+/// set (D468): type [reps] on the keypad when the open row shows '—'. With
+/// reps already there (history, the set before, cardio) nothing happens.
+Future<void> setReps(WidgetTester t, [int reps = 8]) async {
+  final number = k('log-reps-number');
+  if (number.evaluate().isEmpty || t.widget<Text>(number).data != '—') return;
+  // ensureVisible would move a list that already shows the number.
+  if (k('log-reps-value').hitTestable().evaluate().isEmpty) await t.ensureVisible(k('log-reps-value'));
+  await t.tap(k('log-reps-value'));
+  await frames(t);
+  for (final digit in '$reps'.split('')) {
+    await tapKey(t, 'pad-$digit');
+  }
+  await tapKey(t, 'pad-ok');
+}
+
+/// LOG SET, after the reps when the open row has none.
+Future<void> logSet(WidgetTester t) async {
+  await setReps(t);
+  await tapKey(t, 'dialogue-done');
+}
 
 /// FINISH and SAVE.
 Future<void> finishAndSave(WidgetTester t) async {
@@ -197,9 +216,10 @@ Future<void> finishAndDiscard(WidgetTester t) async {
 String bubble(WidgetTester t) {
   if (k('coach-line').evaluate().isEmpty) return '';
   final line = t.widget(k('coach-line'));
-  if (line is Text) return line.data!;
+  // The kilos and the reps hang together with non-breaking spaces.
+  if (line is Text) return line.data!.replaceAll('\u00a0', ' ');
   final each = find.descendant(of: k('coach-line'), matching: find.byType(Text));
-  return t.widgetList<Text>(each).map((x) => x.data).join('\n');
+  return t.widgetList<Text>(each).map((x) => x.data).join('\n').replaceAll('\u00a0', ' ');
 }
 
 /// The name over the open card before the first set.

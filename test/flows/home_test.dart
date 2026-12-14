@@ -45,7 +45,7 @@ void main() {
       expect(dayTitle(t), 'LAST TIME');
       expect(cardName(t), nameOf(bench));
       expect(find.textContaining('47.5'), findsWidgets);
-      await logSet(t);
+      await tapKey(t, 'dialogue-done');
       expect(p.store.started, isTrue, reason: '1 tap (D375)');
       expect(p.store.openSession!.exercises.single.log.first.kg, 47.5);
     });
@@ -69,9 +69,10 @@ void main() {
   group('the first LOG SET starts the workout (D374)', () {
     testWidgets('a returning player logs a set in 1 tap from app open', (t) async {
       final p = await phone(t, plan: threeDays());
+      pastWorkout(p, {squat: 2}, day: 'd3'); // history gives the reps (D468)
       await p.open();
       expect(find.text('START WORKOUT'), findsNothing);
-      await logSet(t);
+      await tapKey(t, 'dialogue-done');
       expect(p.store.started, isTrue);
       expect(p.store.openSession!.totalSets, 1);
       expect(k('complete-quest'), findsOneWidget);
@@ -263,6 +264,7 @@ void main() {
       final at = plainXpTime([squat]);
       final p = await phone(t, plan: threeDays(), at: at);
       await p.open();
+      await setReps(t);
       await t.tap(k('dialogue-done'));
       await frames(t, 4);
       expect(burst(t), startsWith('FIRST SET!'));
@@ -441,6 +443,7 @@ void main() {
     testWidgets('LOG SET on a row out of view logs it, then the list shows the next open row', (t) async {
       final p = await phone(t, plan: long());
       await p.open();
+      await setReps(t);
       await t.drag(k('exercise-list'), const Offset(0, -900));
       await frames(t);
       await logSet(t);

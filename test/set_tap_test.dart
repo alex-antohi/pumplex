@@ -17,7 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection;
+import 'flows/support.dart' show inSection, setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -69,6 +69,8 @@ List<String> _haptics(WidgetTester t) {
 Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String>? haptics}) async {
   store.addPlannedSet(id);
   await _wait(t);
+  await setReps(t);
+  haptics?.clear(); // the keypad's own clicks
   await t.tap(_done);
   await _wait(t);
   expect(store.setsToday(id), 4);

@@ -75,6 +75,7 @@ void main() {
 
   testWidgets('FIRST SET! comes once in a workout, not again for a second exercise', (t) async {
     await freeCard(t, [squat, bench]);
+    await setReps(t);
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), startsWith('FIRST SET!'));
@@ -84,6 +85,7 @@ void main() {
     expect(burst(t), isNot(contains('FIRST SET!')));
     await frames(t, 40);
     await tapOn(t, inSection(bench, 'set-row-0'));
+    await setReps(t);
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
@@ -146,6 +148,7 @@ void main() {
 
   testWidgets('the 11th set shows only +1 SET and pays nothing (D407)', (t) async {
     final p = await freeCard(t, [squat]);
+    p.store.setNextSetLog(squat, reps: 8);
     for (var i = 0; i < 9; i++) {
       p.store.addSet(squat);
     }
@@ -212,6 +215,9 @@ void main() {
     Future<Phone> oneSetBelow(WidgetTester t) async {
       final ids = [squat, bench, row, curl, deadlift];
       final p = await freeCard(t, ids);
+      for (final id in ids) {
+        p.store.setNextSetLog(id, reps: 8); // LOG SET needs reps (D468)
+      }
       for (final id in ids) {
         p.store.setPickedCard(id);
         for (var i = 0; i < 10; i++) {
@@ -295,6 +301,9 @@ void main() {
   testWidgets('the LEVEL burst fits 360 x 780 dp in Romanian at text scale 1.6', (t) async {
     bigRomanian(t);
     final p = await freeCard(t, [squat, bench]);
+    for (final id in [squat, bench]) {
+      p.store.setNextSetLog(id, reps: 8);
+    }
     for (var i = 0; i < 10; i++) {
       final l = levelFor(p.store.totalXp);
       if (l.need - l.into <= 10) break;

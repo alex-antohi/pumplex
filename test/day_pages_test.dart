@@ -185,7 +185,7 @@ void main() {
       expect(dayTitle(t), 'NEW WORKOUT');
       expect(find.text('BUILD A PLAN'), findsOneWidget);
       await swipeDay(t);
-      await logSet(t);
+      await tapKey(t, 'dialogue-done'); // one tap: history gives the reps
       expect(p.store.openSession!.from!.kind, 'last');
       expect(p.store.plan, isNull);
     });

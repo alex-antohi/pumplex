@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, kPrefix, openExercise, section;
+import 'flows/support.dart' show inSection, kPrefix, openExercise, section, setReps;
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -452,6 +452,7 @@ void main() {
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     // LOG SET: the workout with the picked moves and 1 set.
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.started, isTrue);
@@ -572,6 +573,7 @@ void main() {
     expect(store.pickedCard, now[1]);
     expect(openExercise(t), now[1]);
     // LOG SET adds the set to the open exercise.
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect((store.setsToday(x), store.setsToday(now[1])), (0, 1));
@@ -591,6 +593,7 @@ void main() {
     expect(find.descendant(of: section(g), matching: find.byKey(const ValueKey('suggested-line'))), findsOneWidget);
     expect(inSection(g, 'today-edit'), findsNothing); // not in Today: no EDIT (D164)
     expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // no star (D190)
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {

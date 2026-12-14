@@ -15,7 +15,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection;
+import 'flows/support.dart' show inSection, setReps;
 
 /// Keeps the ids it is asked to play.
 class _Recorder implements SoundOut {
@@ -133,6 +133,7 @@ void main() {
     final (store, id) = await _open(t);
     store.addPlannedSet(id);
     await _wait(t);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
     expect(rec.ids.first, anyOf('set_gainsgard', 'critical'));
@@ -146,6 +147,7 @@ void main() {
     final (store, id) = await _open(t, prefs: {Sfx.prefsKey: false});
     store.addPlannedSet(id);
     await _wait(t);
+    await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _wait(t);
     expect(store.setsToday(id), 4);

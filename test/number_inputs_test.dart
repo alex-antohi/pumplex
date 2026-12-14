@@ -23,7 +23,7 @@ import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show inSection;
+import 'flows/support.dart' show inSection, setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -76,6 +76,7 @@ Future<LogStore> _open(
 }
 
 Future<void> _tap(WidgetTester t, String key) async {
+  if (key == 'dialogue-done') await setReps(t);
   await t.tap(_k(key));
   await t.pump(const Duration(milliseconds: 100));
 }

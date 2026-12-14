@@ -27,6 +27,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'flows/support.dart' show setReps;
 
 final _dir = Platform.environment['SHOTS_DIR'];
 
@@ -238,6 +239,7 @@ Future<void> _app(WidgetTester t) async {
   addCard(fresh, _squat);
   fresh.selectExercise(_squat);
   await _pumpApp(t, fresh);
+  await setReps(t);
   await t.tap(_k('dialogue-done'));
   await t.pump(const Duration(milliseconds: 600));
   await shot(t, 'levelup');
@@ -391,6 +393,7 @@ Future<void> _quest(WidgetTester t) async {
   await _pumpApp(t, q);
   await _intro(t);
   await shot(t, 'today-draft');
+  await setReps(t);
   await _tap(t, _k('dialogue-done'), 40);
   await _frames(t, 60);
   await shot(t, 'today-first-set');

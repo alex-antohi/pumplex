@@ -371,10 +371,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
       _release();
       _edit = null;
     });
+    final before = _store.todayIds;
     await showChalkSheet(context, _store);
     _store.clearSwap();
-    // No plan and no history: the picks are DAY 1 of a plan (D455).
-    if (_store.plan == null && _store.cardKey == LogStore.freeKey && _store.lastDayQuest == null) {
+    // No plan: a pick before the first set makes DAY 1 of a plan, on the
+    // empty card (D455) and on LAST TIME (D470). So the swipe keeps it.
+    if (_store.plan == null && !_store.started && _store.todayIds.any((id) => !before.contains(id))) {
       final picked = _store.pickedCard;
       if (_store.saveTodayAsDay(null) != null && picked != null) _store.setPickedCard(picked);
     }
@@ -638,10 +640,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel {
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
       // The bar's button (D379): LOG SET, before and in a workout; its
-      // height goes into the layout.
+      // height goes into the layout. It is off while the open set has no
+      // reps (D468); a set with no inputs (cardio) needs none.
+      final ready = open != null && (!store.isWeighted(open.id) || (store.nextSetLog(open.id).reps ?? 0) >= 1);
       final bar = _editId != null
                   ? BarSet.editDone(onDone: _done)
-                  : BarSet.workout(onDone: open == null ? null : _hit);
+                  : BarSet.workout(onDone: ready ? _hit : null);
       final frame = workoutFrame(box.biggest, inset, bar.height);
       final (scene, scale, strip) = (frame.scene, frame.scale, frame.strip);
       final below = scene.bottom; // where the world ends

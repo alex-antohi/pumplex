@@ -64,7 +64,7 @@ void main() {
   });
 
   group('bug 5: the HISTORY line has a unit', () {
-    String say(List<SetLog> sets) => coachText((key: 'buddy.history.last', args: {'sets': sets}));
+    String say(List<SetLog> sets) => coachText((key: 'buddy.history.last', args: {'sets': sets})).replaceAll('\u00a0', ' ');
     test('kilos with reps, one per weight', () {
       expect(say(const [SetLog(kg: 60, reps: 8), SetLog(kg: 62.5, reps: 6), SetLog(kg: 62.5, reps: 5)]), 'Last time: 60 kg × 8; 62.5 kg × 6, 5.');
     });

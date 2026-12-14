@@ -1,7 +1,8 @@
 // The open row's number inputs (D463, home list H5): W1 for the weight, R1
 // for the reps. The number is big, with "LAST n" under it; a tap on it asks
 // for the keypad. The step buttons repeat while held. No drag of their own,
-// so a drag that starts on them scrolls the list.
+// so a drag that starts on them scrolls the list. Each input group has its
+// own fill, with night ink on it (D469).
 
 import 'dart:async';
 import 'dart:math';
@@ -45,19 +46,24 @@ class NumberValue extends StatelessWidget {
     required this.unit,
     required this.last,
     required this.typed,
+    required this.fill,
     required this.onTap,
   });
 
   final Key numberKey, lastKey;
   final String value, unit, last;
   final bool typed;
+
+  /// The colour of the input group.
+  final Color fill;
+
   /// Null: the number is off.
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final ink = typed ? p.ink : p.inkSoft;
+    final ink = typed ? p.on : p.onSoft;
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -69,7 +75,7 @@ class NumberValue extends StatelessWidget {
           height: inputHeight,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(border: Border.all(color: p.ink, width: 2)),
+          decoration: BoxDecoration(color: fill, border: Border.all(color: p.ink, width: 2)),
           // Each line shrinks on its own: a long LAST keeps the number big.
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -93,7 +99,7 @@ class NumberValue extends StatelessWidget {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(last, key: lastKey, maxLines: 1, style: mono(9, p.inkSoft).copyWith(height: 1.2)),
+                  child: Text(last, key: lastKey, maxLines: 1, style: mono(9, p.onSoft).copyWith(height: 1.2)),
                 ),
               ),
             ],
@@ -108,13 +114,16 @@ class NumberValue extends StatelessWidget {
 /// faster and faster. It takes no drag: a moved finger stops it and scrolls.
 /// [onEnd] comes when the finger lifts after a step (the owner saves then).
 class StepButton extends StatefulWidget {
-  const StepButton({super.key, required this.label, this.semantics, this.size = 18, required this.onStep, this.onEnd});
+  const StepButton({super.key, required this.label, this.semantics, this.size = 18, required this.fill, required this.onStep, this.onEnd});
 
   final String label;
 
   /// What a screen reader says; null: [label].
   final String? semantics;
   final double size;
+
+  /// The colour of the input group; a held button is lime.
+  final Color fill;
 
   /// One step; false: refused (at an end), no click. Null: the button is
   /// off.
@@ -204,13 +213,13 @@ class _StepButtonState extends State<StepButton> {
           alignment: Alignment.center,
           transform: Matrix4.translationValues(_down ? 2 : 0, _down ? 2 : 0, 0),
           decoration: BoxDecoration(
-            color: _down ? p.lime : p.panel,
+            color: _down ? p.lime : widget.fill,
             border: Border.all(color: p.ink, width: 2),
             boxShadow: _down ? null : [BoxShadow(color: p.ink, offset: const Offset(2, 2))],
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(widget.label, maxLines: 1, style: display(widget.size, _down ? p.on : p.ink)),
+            child: Text(widget.label, maxLines: 1, style: display(widget.size, p.on)),
           ),
         ),
       ),
