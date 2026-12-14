@@ -33,7 +33,7 @@ Future<void> expectWhole(WidgetTester t, Finder f, String what) async {
 /// The open row is all in view at once; every row of every exercise scrolls
 /// into view whole.
 Future<void> expectWholeRows(WidgetTester t) async {
-  expect(t.getRect(k('set-last')).bottom, lessThanOrEqualTo(listView(t).bottom + 0.5), reason: 'the open row is all in view');
+  expect(t.getRect(k('open-set')).bottom, lessThanOrEqualTo(listView(t).bottom + 0.5), reason: 'the open row is all in view');
   expect(t.getRect(k('open-set')).top, greaterThanOrEqualTo(listView(t).top - 0.5), reason: 'the open row is all in view');
   for (final id in [squat, bench]) {
     for (var i = 0; i < 6; i++) {

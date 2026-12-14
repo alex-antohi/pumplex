@@ -97,7 +97,6 @@
   "dialogue.done": "LOG SET",
   "dialogue.editDone": "DONE",
   "dialogue.tip": "TIP",
-  "card.last": "LAST {last}",
   "card.oneMore": "+ ONE MORE SET",
   "card.trash": "REMOVE SET {n}",
   "card.rowDone": "Set {n} done: {kg} kg, {reps} reps",

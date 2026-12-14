@@ -30,9 +30,9 @@
 - A tap is one step, on release. A hold repeats after 500 ms, from 170 ms down to 45 ms. A drag cancels the press and scrolls the list.
 - Weight: the buttons move on the 2.5 kg grid (an old 22 kg goes to 22.5 or 20). Range 0 to 999 kg. A typed weight goes to the nearest 2.5 kg, so 22 or 24 kg cannot be typed (D463). OK with no change keeps an old off-grid weight.
 - Reps: 1 to 999 (the slider stopped at 30).
-- LAST under a number is the same source as the LAST line of the row (`lastSetOf`).
+- LAST under a number is last time's set (`lastSetOf`). It is the only LAST on the open row: the row line is gone (D464, phone bug 3).
 - A done set picked on its row: each step is in memory, and the workout is saved when the finger lifts.
 - The open row takes no drag (D456 ends). The day swipe over it comes with H3 and is not tested yet.
 - Removed: `weight_dials.dart`, `reps_slider.dart`, `game/notch.dart`, `dialsActive`, their tests and the `log.dial*` texts. New texts: `log.repsUp`, `log.repsDown` (screen reader).
 - Merged with H2: the set number and the trash are at the left of the inputs. The row is at least 88 dp high, also with the reps alone.
-- No new D-number. Not checked on a phone: widget tests and test screenshots only.
+- D464. Not checked on a phone: widget tests and test screenshots only.

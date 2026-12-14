@@ -612,7 +612,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   // still in view.
   final ladder = t.getRect(find.byKey(const ValueKey('mod-area')));
   expect(ladder.height, greaterThanOrEqualTo(openRowHeight));
-  expect(t.getRect(find.byKey(const ValueKey('set-last'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
+  expect(t.getRect(find.byKey(const ValueKey('log-strip'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
   expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(ValueKey('section-$id'))).bottom + 0.01));
   final list = t.getRect(find.byKey(const ValueKey('exercise-list')));
   final open = t.getRect(find.byKey(const ValueKey('open-set')));

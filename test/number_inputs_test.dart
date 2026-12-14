@@ -136,6 +136,22 @@ void main() {
     expect(_text(t, 'log-reps-last'), 'LAST 6');
   });
 
+  testWidgets('one LAST on the open row: the LAST n under each number, no row line (D464)', (t) async {
+    await _open(t);
+    Finder lasts() => find.descendant(of: _k('log-strip'), matching: find.textContaining('LAST'));
+    expect(lasts(), findsNWidgets(2), reason: 'coming set');
+    expect(_k('set-last'), findsNothing);
+    await _tap(t, 'dialogue-done');
+    await t.pump(const Duration(seconds: 5));
+    await _settle(t);
+    await t.ensureVisible(inSection(_bench, 'set-row-0'));
+    await t.pump();
+    await t.tap(inSection(_bench, 'set-row-0'));
+    await _settle(t);
+    expect(lasts(), findsNWidgets(2), reason: 'a done set open');
+    expect(_k('set-last'), findsNothing);
+  });
+
   testWidgets('the buttons set the coming set, a click each; LOG SET logs it', (t) async {
     final store = await _open(t);
     final clicks = _clicks(t);
