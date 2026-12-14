@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. New HOME: fixed scene on top, ONE free-scrolling list of all exercises, one open row, one LOG SET button.
+     Look and helpers copied from new-screen-map.html. Mockup, not code. Stub data, nothing is saved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HOME as one list - prototype</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F6EEFF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--panel2:#2A1148;--night:#1A0B3B;--chalk:#F4F1FF;--dim:#c9b8e8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px}
+h1{font-family:Anton;font-weight:400;font-size:28px;letter-spacing:1px;color:var(--lime)}
+.lead{max-width:1000px;margin:6px 0 14px;font-size:13px;line-height:1.5;color:var(--dim)}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.phone{width:360px;height:780px;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;border:2px solid #3a2560;box-shadow:0 10px 30px #0008;user-select:none;-webkit-user-select:none;flex:none}
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:5px solid var(--chalk);flex:none}
+.logo{font-family:Anton;font-size:30px;background:linear-gradient(90deg,var(--pink),var(--chalk) 60%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lvl{font-family:Anton;font-size:20px;color:var(--pink);display:flex;gap:6px;align-items:center}
+.lvl i{display:inline-block;width:70px;height:12px;border:2px solid var(--chalk);background:linear-gradient(90deg,var(--lime) var(--xp,30%),transparent var(--xp,30%))}
+.lvl small{font-family:Mono;font-size:11px;color:var(--chalk)}
+.world{position:relative;flex:none;overflow:hidden;background:linear-gradient(#0d0425,#1A0B3B 60%,#2a1148);border-bottom:4px solid var(--chalk);height:300px}
+.stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 90px 70px,#fff,transparent),radial-gradient(2px 2px at 150px 20px,#ffd,transparent),radial-gradient(2px 2px at 230px 60px,#fff,transparent),radial-gradient(2px 2px at 300px 25px,#fff,transparent),radial-gradient(2px 2px at 330px 95px,#ffd,transparent),radial-gradient(2px 2px at 60px 120px,#fff,transparent);}
+.ground{position:absolute;left:0;right:0;bottom:0;height:34px;background:#2d1a52;border-top:4px solid #5a4385}
+.world .layer{position:absolute;left:5px;bottom:0;width:350px;image-rendering:pixelated}
+.buddy{position:absolute;image-rendering:pixelated;width:140px;cursor:pointer;left:6px;bottom:4px}
+/* CSS lifter */
+.lifter{position:absolute;left:236px;bottom:30px;width:96px;height:140px}
+.lifter .bar{position:absolute;left:0;top:0;width:96px;height:6px;background:#bbb;border:2px solid var(--night)}
+.lifter .pl{position:absolute;top:-12px;width:10px;height:32px;background:var(--pink);border:2px solid var(--night)}
+.lifter .pl.a{left:0}.lifter .pl.b{right:0}
+.lifter .head{position:absolute;left:36px;top:30px;width:24px;height:24px;background:#e8b48a;border:2px solid var(--night)}
+.lifter .body{position:absolute;left:30px;top:56px;width:36px;height:42px;background:var(--lime);border:2px solid var(--night)}
+.lifter .arm{position:absolute;top:10px;width:8px;height:48px;background:#e8b48a;border:2px solid var(--night)}
+.lifter .arm.a{left:24px}.lifter .arm.b{left:64px}
+.lifter .leg{position:absolute;top:98px;width:14px;height:40px;background:var(--violet);border:2px solid var(--night)}
+.lifter .leg.a{left:30px}.lifter .leg.b{left:52px}
+.lifter.lift{animation:lift .5s}
+@keyframes lift{0%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+.sign{position:absolute;top:8px;left:10px;font-family:Anton;font-size:16px;padding:2px 10px;color:var(--night);cursor:pointer;background:#c8ff3c;box-shadow:3px 3px 0 #000;border:3px solid var(--night);z-index:2}
+.sign span{padding:0 0 0 6px}
+.pg{position:absolute;top:48px;left:10px;display:flex;align-items:center;gap:6px;z-index:2}
+.pg b{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:18px;border:2px solid var(--chalk);background:var(--panel2);color:var(--chalk);cursor:pointer}
+.pg i{width:10px;height:10px;border:2px solid var(--chalk);cursor:pointer}
+.pg i.on{background:var(--chalk)}
+.bubble{position:absolute;left:156px;right:10px;top:10px;background:var(--chalk);color:var(--night);font-size:12px;font-weight:700;line-height:1.35;padding:7px 9px;border:3px solid var(--night);box-shadow:3px 3px 0 var(--night);z-index:2}
+.minus{position:absolute;right:12px;bottom:8px;font-family:Anton;font-size:22px;background:var(--pink);color:var(--night);border:3px solid var(--night);padding:2px 12px;z-index:5;transform:rotate(-4deg)}
+.burst{position:absolute;left:0;right:0;top:130px;text-align:center;font-family:Anton;font-size:28px;color:var(--lime);text-shadow:2px 2px 0 var(--night);animation:up 1.6s forwards;pointer-events:none;z-index:4}
+.burst.lvlb{color:var(--orange);font-size:36px}
+@keyframes up{0%{transform:scale(.6)}15%{transform:scale(1.1)}100%{transform:translateY(-36px);opacity:0}}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;position:relative}
+.list::-webkit-scrollbar{width:6px}.list::-webkit-scrollbar-thumb{background:#5a4385}
+.in-l{animation:inl .25s}.in-r{animation:inr .25s}
+@keyframes inl{from{transform:translateX(60px);opacity:0}}
+@keyframes inr{from{transform:translateX(-60px);opacity:0}}
+.lin{padding:6px 8px 14px}
+.etitle{display:flex;align-items:center;gap:6px;height:40px;margin-top:6px}
+.etitle h2{font-family:Anton;font-weight:400;font-size:21px;color:var(--chalk);text-shadow:2px 2px 0 var(--orange);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico{width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid #5a4385;flex:none}
+.ico svg{width:18px;height:18px}
+.srow{display:flex;align-items:center;height:44px;margin-bottom:4px;padding-right:10px;font-size:14px;font-weight:700;border:2px solid transparent;cursor:pointer}
+.srow .n{width:34px;text-align:center;font-family:Anton;font-size:17px}
+.srow.done{background:var(--lime);color:var(--night)}
+.srow.ghost{color:#a590c8;border:2px dashed #5a4385}
+.orow{margin-bottom:4px;border:3px solid var(--pink);background:var(--panel);padding:6px 8px 8px}
+.orow .hd{display:flex;align-items:center;height:34px;font-family:Anton;font-size:16px;color:var(--pink)}
+.orow .hd small{font-family:Mono;font-size:10px;color:var(--dim);margin-left:8px;flex:1}
+.orow .ico{border-color:var(--pink)}
+.dials{display:flex;gap:12px;justify-content:space-between}
+.st{display:flex;align-items:center}
+.st .b{width:38px;height:48px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:2px 2px 0 #000;font-family:Anton;font-size:24px;color:var(--chalk);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.st .b:active{transform:translate(2px,2px);box-shadow:none}
+.st .v{height:48px;min-width:62px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Anton;font-size:26px;line-height:1;color:var(--chalk);border-top:3px solid var(--chalk);border-bottom:3px solid var(--chalk);background:var(--night)}
+.st .v small{font-family:Mono;font-size:9px;color:var(--dim);margin-top:2px}
+.more{height:44px;margin-bottom:4px;border:2px dashed var(--violet);color:var(--violet);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ends{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.btn{height:56px;background:var(--panel2);border:3px solid var(--chalk);box-shadow:3px 3px 0 #000;font-family:Anton;font-size:18px;color:var(--chalk);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;cursor:pointer;flex:1;padding:0 6px}
+.btn.big{flex:1.8;background:var(--lime);color:var(--night);font-size:28px}
+.btn.pink{background:var(--pink);color:var(--night)}
+.btn.off{opacity:.35;pointer-events:none}
+.btn.sm{height:48px;font-size:16px}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.dash{border-style:dashed;border-color:var(--lime);color:var(--lime);box-shadow:none;height:48px;font-size:16px}
+.bar{flex:none;background:var(--night);border-top:3px solid var(--orange);padding:8px 10px 10px;display:flex;gap:8px}
+.empty{margin:14px 2px;border:3px dashed var(--violet);padding:16px;text-align:center;font-size:12px;color:var(--dim)}
+.empty .btn{margin-top:10px;flex:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--sky);z-index:6;display:flex;flex-direction:column;padding-bottom:10px}
+.sheet .sh{display:flex;align-items:center;gap:8px;padding:10px 12px;font-family:Anton;font-size:22px;color:var(--sky)}
+.sheet .sh .sp{flex:1}
+.sheet .body{padding:0 12px 4px;font-size:12px}
+.item{display:flex;align-items:center;gap:8px;padding:10px 8px;border:2px solid #5a4385;margin-bottom:6px;cursor:pointer;background:var(--panel2)}
+.item b{flex:1;font-family:Anton;font-weight:400;font-size:17px}
+.item.off{opacity:.35;pointer-events:none}
+.field{border:3px solid var(--chalk);padding:8px;font-size:14px;margin:4px 0 10px;background:var(--night)}
+.lab{font-size:10px;color:var(--dim);margin-top:6px}
+.danger{color:var(--pink)}
+.modal{position:absolute;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+.modal .box{background:var(--panel);border:3px solid var(--chalk);padding:14px;width:300px;font-size:13px}
+.modal .box b{font-family:Anton;font-weight:400;font-size:22px;color:var(--lime);display:block;margin-bottom:4px}
+.modal .acts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.modal .btn{flex:none;height:48px}
+.side{width:440px;font-size:12px;line-height:1.5;color:var(--dim)}
+.side h3{font-family:Anton;font-weight:400;font-size:18px;color:var(--lime);margin:12px 0 4px}
+.side button{display:inline-block;margin:2px 2px;background:var(--panel2);color:var(--chalk);border:2px solid #5a4385;padding:5px 8px;font:11px Mono,monospace;cursor:pointer}
+.side button.on{border-color:var(--pink)}
+.side ol{padding-left:20px}.side li{margin-bottom:3px}
+.side li b{color:var(--chalk)}
+</style>
+</head>
+<body>
+<h1>HOME AS ONE LIST - PROTOTYPE</h1>
+<p class="lead">Fixed scene on top, one free-scrolling list of the whole day, one open row, one LOG SET button. Swipe the list left or right (or use the arrows)
+to change the day before the first set. Tap the sign for the DAY sheet, the Buddy for tips, a row to open it. Nothing is saved.</p>
+<div class="row">
+  <div class="phone" id="phone">
+    <div class="top"><div class="logo">PUMPLEX</div><div class="lvl" id="xp"></div></div>
+    <div class="world" id="world">
+      <div class="stars"></div>
+      <img class="layer" src="../../../assets/areas/gainsgard/background.png" onerror="this.remove()">
+      <div class="ground"></div>
+      <div class="lifter" id="lifter"><div class="bar"></div><div class="pl a"></div><div class="pl b"></div><div class="arm a"></div><div class="arm b"></div><div class="head"></div><div class="body"></div><div class="leg a"></div><div class="leg b"></div></div>
+      <img class="buddy" data-a="buddy" src="../lifting-buddy/idle_0_rest.png" onerror="this.style.display='none'">
+      <div id="wdyn"></div>
+    </div>
+    <div class="list" id="list"><div class="lin" id="lin"></div></div>
+    <div class="bar" id="bar"></div>
+    <div id="ov"></div>
+  </div>
+  <div class="side">
+    <h3>START CASE</h3>
+    <div id="starts"></div>
+    <h3>OPTIONS</h3>
+    <div id="opts"></div>
+    <h3>DECISIONS</h3>
+    <ol>
+      <li><b>Scene:</b> fixed 300 px at the top, never shrinks.</li>
+      <li><b>Sign:</b> day name and progress; a tap opens the DAY sheet; no FINISH on it.</li>
+      <li><b>List:</b> one free-scrolling list of all exercises, no snap; title, set rows (44 px), next exercise.</li>
+      <li><b>One open row:</b> two dials (kg, reps); LOG SET logs it and opens the next unlogged set, then the next exercise.</li>
+      <li><b>Logged row:</b> a tap reopens it with a trash icon; edits save at once; the button reads DONE.</li>
+      <li><b>Trash:</b> deletes with no question, "-1 SET" for 1 s, XP -10; only on logged rows; no UNDO anywhere.</li>
+      <li><b>+ ONE MORE SET:</b> only with 1+ logged set and (open row is the last set or all sets are logged); stays after you move on.</li>
+      <li><b>Scroll:</b> moves only if the new open row hides behind the bar, by the least distance, smooth.</li>
+      <li><b>End of list:</b> + ADD EXERCISE always; FINISH only after the first logged set (SAVE / DISCARD / KEEP GOING).</li>
+      <li><b>Day swipe:</b> left/right before the first set: plan days, then + NEW WORKOUT; locked (shake) after it.</li>
+      <li><b>Buddy tap:</b> 2 tips, facts, HISTORY, then again, for the open lift.</li>
+      <li><b>XP bar:</b> at the top, +10 XP per set.</li>
+      <li><b>Start cases:</b> plan, no plan with history (LAST TIME), no plan no history (BUILD A PLAN).</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const rect=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+const svg=(b)=>`<svg viewBox="0 0 12 12" shape-rendering="crispEdges">${b}</svg>`;
+function pxPencil(){let b='';for(let i=0;i<7;i++){b+=rect(1+i,9-i,2,1,'#F4F1FF');}b+=rect(8,1,2,2,'#FFA033')+rect(1,9,1,2,'#C6FF3D')+rect(1,10,2,1,'#C6FF3D');return svg(b)}
+function pxTrash(c='#FF5FB0'){return svg(rect(1,2,10,1,c)+rect(4,1,4,1,c)+rect(2,4,1,7,c)+rect(9,4,1,7,c)+rect(2,10,8,1,c)+rect(4,5,1,4,c)+rect(7,5,1,4,c))}
+
+// ---------- data ----------
+const KG={'Bench press':60,'Overhead press':40,'Dips':10,'Deadlift':100,'Row':60,'Curl':25,'Squat':80,'Lunge':30,'Calf raise':60,'Cable row':45,'Incline DB press':22,'Lateral raise':8,'Triceps pushdown':30,'Cable fly':15,'Push-up':0};
+const TIPS={'Bench press':['Pull the shoulder blades together.','Press the bar back over the shoulders.'],'Overhead press':['Squeeze the glutes.','Push the head through at the top.'],'Dips':['Lean a little forward.','Go down until the upper arm is flat.'],'Deadlift':['Keep the bar on the legs.','Push the floor away.'],'Row':['Pull to the belly button.','Keep the back flat.'],'Curl':['Keep the elbows still.','Lower it slowly.'],'Squat':['Knees follow the toes.','Brace before you go down.'],'Lunge':['Take a long step.','Keep the front shin upright.'],'Calf raise':['Pause at the top.','Go all the way down.']};
+const mk=(n,sets,reps=8)=>({n,rows:Array.from({length:sets},()=>({kg:KG[n]??20,reps,done:false,touched:false}))});
+function buildPages(){
+  const P=[];
+  if(S.mode==='plan'){
+    const d1=[['Bench press',3],['Overhead press',3],['Dips',3]];
+    if(S.long)d1.push(['Incline DB press',3],['Lateral raise',3],['Triceps pushdown',3],['Cable fly',3],['Push-up',3]);
+    P.push({k:'plan',n:'DAY 1',tag:'PUSH',ex:d1.map(([n,s])=>mk(n,s))});
+    P.push({k:'plan',n:'DAY 2',tag:'PULL',ex:[['Deadlift',3],['Row',3],['Curl',3]].map(([n,s])=>mk(n,s))});
+    P.push({k:'plan',n:'DAY 3',tag:'LEGS',ex:[['Squat',3],['Lunge',3],['Calf raise',4]].map(([n,s])=>mk(n,s))});
+    P.push({k:'new'});
+  }else if(S.mode==='hist'){
+    P.push({k:'last',n:'LAST TIME',ex:[['Squat',3],['Bench press',3],['Row',3]].map(([n,s])=>mk(n,s))});
+    P.push({k:'new'});
+  }else P.push({k:'today',n:'TODAY',ex:[],none:true});
+  return P;
+}
+
+// ---------- state ----------
+let S={mode:'plan',long:false};
+function reset(){
+  Object.assign(S,{pages:buildPages(),p:0,xp:40,lvl:4,sess:0,open:null,bubble:'',bi:-1,sheet:null,modal:null,burst:null,minus:false,editE:0,lift:false,anim:''});
+  S.open=firstUnlogged(day());hint();
+}
+const day=()=>S.pages[S.p];
+const isNew=()=>day().k==='new';
+const logged=d=>d.ex?d.ex.reduce((a,e)=>a+e.rows.filter(r=>r.done).length,0):0;
+const total=d=>d.ex?d.ex.reduce((a,e)=>a+e.rows.length,0):0;
+const locked=()=>!!(S.pages.some(d=>d.ex&&logged(d)>0));
+function firstUnlogged(d,from=0){if(!d||!d.ex)return null;for(let e=from;e<d.ex.length;e++){const r=d.ex[e].rows.findIndex(x=>!x.done);if(r>=0)return{e,r}}return null}
+function nextUnlogged(d,e,r){
+  const rows=d.ex[e].rows;
+  for(let i=r+1;i<rows.length;i++)if(!rows[i].done)return{e,r:i};
+  return firstUnlogged(d,e+1);
+}
+function openRow(){const d=day();if(!S.open||!d.ex)return null;const ex=d.ex[S.open.e];return ex?ex.rows[S.open.r]||null:null}
+function hint(){
+  const d=day();
+  if(d.k==='new'){S.bubble='Start a new workout.';return}
+  if(!d.ex.length){S.bubble=d.none?'No plan yet. Build one, or add an exercise.':'No exercises yet.';return}
+  if(S.open){const ex=d.ex[S.open.e];S.bubble=`${ex.n}: ${KG[ex.n]||0} kg × 8 last time.`}
+  else S.bubble='All sets are logged. FINISH, or add a set.';
+  S.bi=-1;
+}
+
+// ---------- render ----------
+function renderXp(){$('xp').innerHTML=`LVL ${S.lvl}<i style="--xp:${S.xp}%"></i><small>${S.xp}/100 XP</small>`}
+function renderWorld(){
+  const d=day();let sign;
+  if(d.k==='new')sign='<span>NEW WORKOUT</span>';
+  else sign=`${d.n} <span>${logged(d)}/${total(d)} ✓</span>`;
+  const n=S.pages.length;
+  const pg=n>1?`<div class="pg"><b data-a="prev">‹</b>${S.pages.map((_,i)=>`<i class="${i===S.p?'on':''}" data-a="goto" data-i="${i}"></i>`).join('')}<b data-a="next">›</b></div>`:'';
+  $('wdyn').innerHTML=`<div class="sign" data-a="${d.k==='new'?'noop':'daySheet'}">${sign}</div>${pg}
+    <div class="bubble">${S.bubble}</div>
+    ${S.burst?`<div class="burst ${S.burst.k||''}">${S.burst.t}</div>`:''}
+    ${S.minus?'<div class="minus">−1 SET</div>':''}`;
+  const L=$('lifter');if(S.lift){L.classList.remove('lift');void L.offsetWidth;L.classList.add('lift');S.lift=false}
+}
+function showMore(ex,i){
+  const done=ex.rows.filter(r=>r.done).length;
+  if(!done)return false;
+  const o=S.open&&S.open.e===i?S.open.r:-1;
+  return o===ex.rows.length-1||done===ex.rows.length;
+}
+function renderList(){
+  const d=day();let h='';
+  if(d.k==='new'){
+    h=`<div class="empty">NEW WORKOUT<br><br>PLAN DAY keeps it in your plan.<br>JUST TODAY keeps it out of your plan.</div>`;
+  }else if(!d.ex.length){
+    h=`<div class="empty">${d.none?'NO PLAN<br>Build a plan, or add exercises for today.':'NO EXERCISES YET'}
+      ${d.none?'<div class="btn pink" data-a="build">BUILD A PLAN</div>':''}<div class="btn" data-a="addEx">+ ADD EXERCISE</div></div>`;
+  }else{
+    d.ex.forEach((ex,i)=>{
+      h+=`<div class="etitle"><h2>${ex.n}</h2><div class="ico" data-a="edit" data-e="${i}" title="EDIT">${pxPencil()}</div></div>`;
+      ex.rows.forEach((r,j)=>{
+        const isOpen=S.open&&S.open.e===i&&S.open.r===j;
+        if(isOpen){
+          h+=`<div class="orow open"><div class="hd">SET ${j+1}<small>${r.done?'SAVES AT ONCE':'LAST '+(KG[ex.n]||0)+' × 8'}</small>${r.done?`<div class="ico" data-a="trash" title="DELETE SET">${pxTrash()}</div>`:''}</div>
+            <div class="dials">
+              <div class="st"><div class="b" data-a="step" data-f="kg" data-d="-2.5">−</div><div class="v">${r.kg}<small>KG</small></div><div class="b" data-a="step" data-f="kg" data-d="2.5">+</div></div>
+              <div class="st"><div class="b" data-a="step" data-f="reps" data-d="-1">−</div><div class="v">${r.reps}<small>REPS</small></div><div class="b" data-a="step" data-f="reps" data-d="1">+</div></div>
+            </div></div>`;
+        }else if(r.done)h+=`<div class="srow done" data-a="open" data-e="${i}" data-r="${j}"><span class="n">${j+1}</span>${r.kg} kg × ${r.reps}</div>`;
+        else h+=`<div class="srow ghost" data-a="open" data-e="${i}" data-r="${j}"><span class="n">${j+1}</span>${r.kg} kg × ${r.reps}</div>`;
+      });
+      if(showMore(ex,i))h+=`<div class="more" data-a="more" data-e="${i}">+ ONE MORE SET</div>`;
+    });
+    h+=`<div class="ends"><div class="btn dash" data-a="addEx">+ ADD EXERCISE</div>${locked()?'<div class="btn pink" data-a="finish">FINISH</div>':''}</div>`;
+  }
+  const L=$('list'),top=L.scrollTop;
+  $('lin').className='lin '+(S.anim||'');S.anim='';
+  $('lin').innerHTML=h;L.scrollTop=top;
+}
+function renderBar(){
+  const d=day();let h;
+  if(d.k==='new')h=`<div class="btn sm" data-a="planDay">PLAN DAY</div><div class="btn sm" data-a="justToday">JUST TODAY</div><div class="btn sm" data-a="chooserBack">BACK</div>`;
+  else{const r=openRow();
+    if(r&&r.done)h=`<div class="btn big" data-a="done">DONE</div>`;
+    else h=`<div class="btn big ${r?'':'off'}" data-a="log">LOG SET</div>`}
+  $('bar').innerHTML=h;
+}
+function renderOv(){
+  let h='';
+  const d=day();
+  if(S.sheet==='day'){
+    const lk=locked();
+    h=`<div class="sheet"><div class="sh">DAY<span class="sp"></span></div><div class="body">
+      <div class="lab">NAME</div><div class="field">${d.n}${d.tag?' '+d.tag:''}</div>
+      <div class="item ${lk?'off':''}" data-a="dayEarlier"><b>MOVE EARLIER</b></div>
+      <div class="item ${lk?'off':''}" data-a="dayLater"><b>MOVE LATER</b></div>
+      <div class="item ${lk?'off':''}" data-a="removeDay"><b class="danger">REMOVE DAY</b></div>
+      <div class="item" data-a="close"><b>BACK</b></div></div></div>`;
+  }else if(S.sheet==='edit'){
+    const ex=d.ex[S.editE];
+    h=`<div class="sheet"><div class="sh">${ex.n}<span class="sp"></span></div><div class="body">
+      <div class="item" data-a="swap"><b>SWAP</b><span>mock</span></div>
+      <div class="item" data-a="exEarlier"><b>MOVE EARLIER</b></div>
+      <div class="item" data-a="exLater"><b>MOVE LATER</b></div>
+      <div class="item" data-a="exRemove"><b class="danger">REMOVE</b></div>
+      <div class="item" data-a="close"><b>BACK</b></div></div></div>`;
+  }
+  if(S.modal==='finish'){
+    h+=`<div class="modal"><div class="box"><b>FINISH THE WORKOUT?</b>${logged(d)} sets logged.<div class="acts">
+      <div class="btn big" data-a="save">SAVE</div><div class="btn" data-a="discard">DISCARD</div><div class="btn" data-a="close">KEEP GOING</div></div></div></div>`;
+  }
+  $('ov').innerHTML=h;
+}
+function render(scroll){
+  renderXp();renderWorld();renderList();renderBar();renderOv();
+  if(scroll==='open')scrollOpen();else if(scroll==='end'){const L=$('list');L.scrollTo({top:L.scrollHeight,behavior:'smooth'})}
+}
+function scrollOpen(){
+  const el=document.querySelector('#lin .orow');if(!el)return;
+  const L=$('list'),lr=L.getBoundingClientRect(),er=el.getBoundingClientRect(),m=6;
+  if(er.bottom>lr.bottom-m)L.scrollTo({top:L.scrollTop+(er.bottom-lr.bottom+m),behavior:'smooth'});
+  else if(er.top<lr.top+m)L.scrollTo({top:L.scrollTop-(lr.top+m-er.top),behavior:'smooth'});
+}
+function flash(b){S.burst=b;renderWorld();clearTimeout(flash.t);flash.t=setTimeout(()=>{S.burst=null;renderWorld()},1600)}
+function shake(){['world','list'].forEach(i=>{const e=$(i);e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')});
+  S.bubble='Finish or discard the workout to change the day.';renderWorld()}
+
+// ---------- paging ----------
+function goPage(np,dir){
+  if(np<0||np>=S.pages.length||np===S.p)return;
+  if(locked()){shake();return}
+  S.p=np;S.open=firstUnlogged(day());S.sheet=null;hint();S.anim=dir>0?'in-l':'in-r';
+  $('list').scrollTop=0;render();
+}
+
+// ---------- actions ----------
+const A={
+ noop(){},
+ buddy(){
+  const d=day();if(!S.open||!d.ex)return;const ex=d.ex[S.open.e],kg=KG[ex.n]||0;
+  const t=TIPS[ex.n]||['Breathe out on the effort.','Control the way down.'];
+  const hist=[`12 Dec: ${kg} kg × 8, 8, 6`,`9 Dec: ${kg} kg × 8, 7, 6`,`5 Dec: ${kg-2.5} kg × 8, 8, 8`];
+  const seq=[t[0],t[1],`Last time: ${kg} kg × 8, 8, 6. Best: ${kg+5} kg × 5.`,'HISTORY<br>'+hist.join('<br>')];
+  S.bi=(S.bi+1)%4;S.bubble=seq[S.bi];renderWorld();
+ },
+ prev(){goPage(S.p-1,-1)},next(){goPage(S.p+1,1)},
+ goto(el){const i=+el.dataset.i;goPage(i,i>S.p?1:-1)},
+ open(el){S.open={e:+el.dataset.e,r:+el.dataset.r};S.bi=-1;render('open')},
+ step(el){
+  const r=openRow();if(!r)return;const f=el.dataset.f;
+  r[f]=Math.max(f==='kg'?0:1,+(r[f]+ +el.dataset.d).toFixed(1));r.touched=true;render();
+ },
+ log(){
+  const d=day(),r=openRow();if(!r||r.done)return;
+  const ex=d.ex[S.open.e];r.done=true;
+  ex.rows.forEach(x=>{if(!x.done&&!x.touched){x.kg=r.kg;x.reps=r.reps}});
+  S.xp+=10;S.sess+=10;let b={t:'+10 XP'};
+  if(S.xp>=100){S.xp-=100;S.lvl++;b={t:'LEVEL '+S.lvl,k:'lvlb'}}
+  const n=ex.rows.filter(x=>x.done).length;
+  S.open=nextUnlogged(d,S.open.e,S.open.r);S.lift=true;S.bi=-1;
+  S.bubble=`Set ${n} logged: ${r.kg} kg × ${r.reps}.`;
+  render('open');flash(b);
+ },
+ done(){
+  const d=day();S.open=nextUnlogged(d,S.open.e,S.open.r);S.bi=-1;
+  S.bubble=S.open?`${d.ex[S.open.e].n}: set ${S.open.r+1} is next.`:'All sets are logged. FINISH, or add a set.';
+  render('open');
+ },
+ trash(){
+  const d=day(),{e,r}=S.open,ex=d.ex[e];
+  ex.rows.splice(r,1);
+  if(!ex.rows.length)ex.rows.push({kg:KG[ex.n]??20,reps:8,done:false,touched:false});
+  S.xp-=10;S.sess-=10;if(S.xp<0){if(S.lvl>1){S.lvl--;S.xp+=100}else S.xp=0}
+  S.open=r>0?nextUnlogged(d,e,r-1):firstUnlogged(d,e);
+  S.bubble='Set deleted.';S.minus=true;render('open');
+  clearTimeout(A.mt);A.mt=setTimeout(()=>{S.minus=false;renderWorld()},1000);
+ },
+ more(el){
+  const d=day(),i=+el.dataset.e,ex=d.ex[i],last=ex.rows[ex.rows.length-1];
+  ex.rows.push({kg:last.kg,reps:last.reps,done:false,touched:false});
+  S.open={e:i,r:ex.rows.length-1};S.bi=-1;render('open');
+ },
+ addEx(){
+  const d=day();d.ex.push(mk('Cable row',3));
+  if(d.none){d.none=false;d.n='JUST TODAY';S.pages.push({k:'new'})}
+  if(!S.open)S.open=firstUnlogged(d);
+  S.bubble='Cable row added.';render('end');
+ },
+ build(){S.mode='plan';startMode();S.bubble='Plan built. Day 1 is today.';render()},
+ edit(el){S.editE=+el.dataset.e;S.sheet='edit';render()},
+ swap(){S.sheet=null;S.bubble='SWAP opens the exercise list (mock).';render()},
+ exEarlier(){moveEx(-1)},exLater(){moveEx(1)},
+ exRemove(){
+  const d=day(),i=S.editE;d.ex.splice(i,1);S.sheet=null;
+  if(S.open){if(S.open.e===i)S.open=firstUnlogged(d);else if(S.open.e>i)S.open.e--}
+  render();
+ },
+ daySheet(){S.sheet='day';render()},
+ close(){S.sheet=null;S.modal=null;render()},
+ dayEarlier(){moveDay(-1)},dayLater(){moveDay(1)},
+ removeDay(){
+  if(S.pages.filter(x=>x.ex).length<=1){S.sheet=null;S.bubble='The last day stays.';render();return}
+  S.pages.splice(S.p,1);S.p=Math.min(S.p,S.pages.length-1);S.open=firstUnlogged(day());S.sheet=null;hint();render();
+ },
+ planDay(){newDay('plan')},justToday(){newDay('today')},
+ chooserBack(){goPage(S.p-1,-1)},
+ finish(){S.modal='finish';render()},
+ save(){
+  const d=day(),sets=logged(d),exs=d.ex.filter(e=>e.rows.some(r=>r.done)).length,xp=S.sess;
+  S.pages.forEach(x=>x.ex&&x.ex.forEach(e=>{e.rows=e.rows.filter(r=>r.done||true);e.rows.forEach(r=>{r.done=false;r.touched=false})}));
+  const days=S.pages.map((x,i)=>x.ex&&x.ex.length?i:-1).filter(i=>i>=0);
+  const nxt=days.find(i=>i>S.p)??days[0]??S.p;
+  S.p=nxt;S.sess=0;S.modal=null;S.open=firstUnlogged(day());
+  S.bubble=`SAVED<br>${sets} sets<br>${exs} exercises<br>+${xp} XP<br>Next: ${day().n||''}`;S.bi=-1;
+  S.anim='in-l';$('list').scrollTop=0;render();
+ },
+ discard(){
+  const d=day();S.xp-=S.sess;while(S.xp<0&&S.lvl>1){S.lvl--;S.xp+=100}if(S.xp<0)S.xp=0;S.sess=0;
+  d.ex.forEach(e=>e.rows.forEach(r=>{r.done=false;r.touched=false}));
+  S.modal=null;S.open=firstUnlogged(d);S.bubble='Workout discarded. Its sets and XP are gone.';S.bi=-1;render();
+ },
+};
+function moveEx(dir){
+  const d=day(),i=S.editE,j=i+dir;if(j<0||j>=d.ex.length){S.sheet=null;render();return}
+  [d.ex[i],d.ex[j]]=[d.ex[j],d.ex[i]];
+  if(S.open){if(S.open.e===i)S.open.e=j;else if(S.open.e===j)S.open.e=i}
+  S.sheet=null;render();
+}
+function moveDay(dir){
+  const j=S.p+dir;if(j<0||j>=S.pages.length||!S.pages[j].ex){S.sheet=null;render();return}
+  [S.pages[S.p],S.pages[j]]=[S.pages[j],S.pages[S.p]];S.p=j;S.sheet=null;render();
+}
+function newDay(kind){
+  const plans=S.pages.filter(x=>x.k==='plan').length;
+  const nd=kind==='plan'?{k:'plan',n:'DAY '+(plans+1),tag:'',ex:[]}:{k:'today',n:'JUST TODAY',ex:[]};
+  S.pages.splice(S.pages.length-1,0,nd);S.p=S.pages.length-2;S.open=null;S.bubble='Add an exercise.';S.anim='in-l';render();
+}
+function startMode(){reset()}
+
+// ---------- events ----------
+let lastSwipe=0;
+$('phone').addEventListener('click',ev=>{
+  if(performance.now()-lastSwipe<300)return;
+  const el=ev.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(f)f(el);
+});
+let sx=null,sy=null;
+$('list').addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});
+window.addEventListener('pointerup',e=>{
+  if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){lastSwipe=performance.now();goPage(S.p+(dx<0?1:-1),dx<0?1:-1)}
+});
+window.addEventListener('pointercancel',()=>{sx=null});
+
+// ---------- side panel ----------
+const CASES={plan:'Plan (3 days)',hist:'No plan, with history',none:'No plan, no history'};
+function sideRender(){
+  $('starts').innerHTML='';
+  Object.entries(CASES).forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S.mode===k?'on':'';b.onclick=()=>{S.mode=k;reset();render();sideRender()};$('starts').appendChild(b)});
+  $('opts').innerHTML='';
+  const b=document.createElement('button');b.textContent='Long day (DAY 1 has 8 exercises): '+(S.long?'ON':'OFF');b.className=S.long?'on':'';
+  b.onclick=()=>{S.long=!S.long;reset();render();sideRender()};$('opts').appendChild(b);
+}
+reset();render();sideRender();
+</script>
+</body>
+</html>
