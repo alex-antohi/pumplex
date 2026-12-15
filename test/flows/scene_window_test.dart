@@ -103,6 +103,31 @@ void main() {
     });
   }
 
+  // B2 (emulator re-test 2): the bubble never hides the arcade counter.
+  for (final ro in [false, true]) {
+    for (final height in [780.0, 791.0]) {
+      testWidgets('arcade: the bubble leaves the PUNCH-O-TRON counter whole, ${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}', (t) async {
+        if (ro) bigRomanian(t);
+        await open(t, height, areaId: 'arcade');
+        void check(String when) {
+          final scene = t.getRect(find.byType(AreaScene));
+          final led = areaArt['arcade']!.ledRect!;
+          final counter = Rect.fromLTWH(scene.left + led.left * 2, scene.top + led.top * 2, led.width * 2, led.height * 2);
+          final box = t.getRect(find.byType(CoachBubble));
+          expect(box.overlaps(counter), isFalse, reason: '$when: the bubble $box covers the counter $counter');
+          expectInside(window(t), box, '$when: the bubble');
+        }
+
+        check('the first line');
+        await logSet(t);
+        check('after a set');
+        await finishAndSave(t);
+        check('the result lines');
+        expect(t.takeException(), isNull);
+      });
+    }
+  }
+
   for (final id in areaArt.keys) {
     testWidgets('$id: the marks, the counter and the character are in the window', (t) async {
       await open(t, 780, areaId: id);

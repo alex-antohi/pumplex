@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/workout.dart' show WorkoutView;
 
 import 'support.dart';
 
@@ -52,6 +53,16 @@ void main() {
       final where = '${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}';
 
       group(where, () {
+        // B6: the trash covers no part of the header while a card is held.
+        testWidgets('the trash place covers neither the level bar nor the XP text nor the profile arrow', (t) async {
+          await open(t, height: height, ro: ro);
+          final thumb = await longPress(t, titleOf(squat));
+          final trash = t.getRect(k('lift-trash-place')), header = t.getRect(k('top-level'));
+          expect(trash.overlaps(header), isFalse, reason: 'trash $trash, level bar $header');
+          expect(trash.top, greaterThanOrEqualTo(t.getRect(find.byType(WorkoutView)).top), reason: 'in the scene, not the header');
+          await release(t, thumb);
+        });
+
         testWidgets('a lifted card moves; the drop writes the plan day; the set stays open (D477)', (t) async {
           final p = await open(t, height: height, ro: ro);
           await liftOver(t, squat, bench);
