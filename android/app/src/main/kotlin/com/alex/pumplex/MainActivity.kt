@@ -18,6 +18,17 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pumplex/files")
             .setMethodCallHandler { call, result ->
+                // A link or the version never waits for a file screen.
+                when (call.method) {
+                    "openLink" -> {
+                        result.success(openLink(call.argument<String>("url") ?: ""))
+                        return@setMethodCallHandler
+                    }
+                    "appVersion" -> {
+                        result.success(packageManager.getPackageInfo(packageName, 0).versionName ?: "")
+                        return@setMethodCallHandler
+                    }
+                }
                 if (pending != null) {
                     result.error("busy", "Another file screen is already open", null)
                     return@setMethodCallHandler
@@ -44,6 +55,19 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** ACTION_VIEW for https, ACTION_SENDTO for mailto. False if no app can open it. */
+    private fun openLink(url: String): Boolean {
+        val uri = android.net.Uri.parse(url)
+        if (uri.scheme != "mailto" && uri.scheme != "https") return false
+        val action = if (uri.scheme == "mailto") Intent.ACTION_SENDTO else Intent.ACTION_VIEW
+        return try {
+            startActivity(Intent(action, uri))
+            true
+        } catch (e: android.content.ActivityNotFoundException) {
+            false
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
