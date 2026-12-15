@@ -10,6 +10,7 @@ import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/sprite.dart';
 
 import '../open_chalk_helper.dart';
+import 'other_days_test.dart' show loadRealFonts;
 import 'support.dart';
 
 void main() {
@@ -54,7 +55,7 @@ void main() {
       final p = await phone(t);
       await p.open();
       expect(k('today-empty-card'), findsOneWidget);
-      expect(find.text('+ ADD EXERCISE'), findsOneWidget);
+      expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
       expect(k('complete-quest'), findsNothing);
       expect(p.savedWorkoutOpen, isFalse);
     });
@@ -135,7 +136,7 @@ void main() {
       await p.open();
       await tapKey(t, 'day-sq-d4');
       expect(k('today-empty-card'), findsOneWidget);
-      expect(find.text('+ ADD EXERCISE'), findsOneWidget);
+      expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
     });
 
     testWidgets('the next plan day can be an empty one: it opens with ADD EXERCISE', (t) async {
@@ -376,7 +377,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await t.ensureVisible(k('today-open-chalk'));
-      expect(find.text('+ ADD EXERCISE'), findsOneWidget);
+      expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
       expect(k('complete-quest'), findsNothing);
       await logSet(t);
       await t.ensureVisible(k('complete-quest'));
@@ -395,6 +396,7 @@ void main() {
     });
 
     testWidgets('the sign names the day with its progress; a tap opens the DAY sheet', (t) async {
+      await loadRealFonts(); // the test font is much wider than Anton; the TODAY button stays on today (D503)
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(dayTitle(t), dayName(p, 'd1'));

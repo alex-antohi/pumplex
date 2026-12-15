@@ -68,6 +68,7 @@ class DayTitleRow extends StatelessWidget {
     required this.onName,
     required this.onSquare,
     this.onToday,
+    this.showToday = false,
     this.position,
     this.liftIndex,
     this.onMoveEarlier,
@@ -79,9 +80,11 @@ class DayTitleRow extends StatelessWidget {
   final VoidCallback? onName;
   final ValueChanged<String> onSquare;
 
-  /// The TODAY button (D497): a tap goes to today's page. Null: no button
-  /// (today's page, a workout).
+  /// The TODAY button (D497, D503): [showToday] has it on the row (a plan,
+  /// not in a workout); a tap goes to today's page ([onToday]). Null on
+  /// today's page: the button stays, greyed, and takes no tap.
   final VoidCallback? onToday;
+  final bool showToday;
 
   /// Where the day pages are (D475): the name slides with its page while the
   /// finger moves them; the squares stay. Null: the open day's name only.
@@ -136,6 +139,61 @@ class DayTitleRow extends StatelessWidget {
         ],
       );
 
+  static final _still = ValueNotifier<double>(0);
+
+  /// Where the fill is, in squares: the pages' place [pos] turned into the
+  /// squares' places. At rest, or with no [position]: the open page's square.
+  double? _fillAt(List<String> squares, double pos) {
+    final pages = pagesOf(store);
+    final at = pages.indexOf(store.cardKey);
+    double? square(int page) {
+      if (page < 0 || page >= pages.length) return null;
+      final i = squares.indexOf(pages[page]);
+      return i < 0 ? null : i.toDouble();
+    }
+
+    if (position == null || at < 0 || (pos - at).abs() < 0.001) {
+      final i = squares.indexOf(store.cardKey);
+      return i < 0 ? null : i.toDouble();
+    }
+    final lo = pos.floor(), hi = pos.ceil();
+    final a = square(lo), b = square(hi);
+    if (a == null || b == null) return a ?? b;
+    return a + (b - a) * (pos - lo);
+  }
+
+  Widget _fill(Pal p, List<String> squares, double pos) {
+    final at = _fillAt(squares, pos);
+    if (at == null) return const SizedBox.shrink();
+    final plus = squares.indexOf(LogStore.newKey);
+    final left = at * _DaySquare.slot + (_DaySquare.slot - _DaySquare.size) / 2;
+    return Stack(
+      children: [
+        Positioned(
+          key: const ValueKey('square-fill'),
+          left: left,
+          top: (height - _DaySquare.size) / 2,
+          width: _DaySquare.size,
+          height: _DaySquare.size,
+          child: Container(
+            color: p.ink,
+            // The "+" shows in the background colour where the fill is on it.
+            child: plus < 0
+                ? null
+                : ClipRect(
+                    child: CustomPaint(
+                      painter: _PlusPainter(
+                        p.bg,
+                        center: Offset((plus + 0.5) * _DaySquare.slot - left, _DaySquare.size / 2),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _handle(Widget name) => liftIndex == null ? name : LiftHandle(axis: Axis.horizontal, index: liftIndex!, child: name);
 
   @override
@@ -145,7 +203,7 @@ class DayTitleRow extends StatelessWidget {
     // The TODAY button takes room: the progress goes only when the name and
     // the progress do not both fit the width the name has (measured).
     final progress = openDayProgress(store);
-    final tight = onToday != null;
+    final tight = showToday;
     final open = _block(p, name, progress, tight: tight, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
     final note = position;
     final title = note == null
@@ -180,6 +238,7 @@ class DayTitleRow extends StatelessWidget {
             },
           );
     final next = store.nextPlanDay?.id;
+    final squares = daySquares(store);
     // The row is 44 dp high: its texts keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
@@ -212,14 +271,15 @@ class DayTitleRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            if (onToday case final go?)
+            if (showToday)
               Semantics(
                 key: const ValueKey('today-button'),
                 container: true,
                 button: true,
+                enabled: onToday != null,
                 label: t('day.goToday'),
                 excludeSemantics: true,
-                onTap: go,
+                onTap: onToday,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 6),
                   // Never taller than the row, at any text size.
@@ -227,19 +287,43 @@ class DayTitleRow extends StatelessWidget {
                     height: height - 8,
                     child: MediaQuery.withClampedTextScaling(
                       maxScaleFactor: 1,
-                      child: FittedBox(fit: BoxFit.scaleDown, child: BrutalButton(small: true, onTap: go, child: Text(t('day.today')))),
+                      // Greyed on today's page (D503): BrutalButton's own off look.
+                      child: FittedBox(fit: BoxFit.scaleDown, child: BrutalButton(small: true, onTap: onToday, child: Text(t('day.today')))),
                     ),
                   ),
                 ),
               ),
-            for (final id in daySquares(store))
-              _DaySquare(
-                key: ValueKey('day-sq-$id'),
-                label: dayPageName(store, id),
-                plus: id == LogStore.newKey,
-                on: id == store.cardKey,
-                today: id == next,
-                onTap: store.started ? null : () => onSquare(id),
+            if (squares.isNotEmpty)
+              SizedBox(
+                width: squares.length * _DaySquare.slot,
+                height: height,
+                child: Stack(
+                  children: [
+                    Row(
+                      children: [
+                        for (final id in squares)
+                          _DaySquare(
+                            key: ValueKey('day-sq-$id'),
+                            label: dayPageName(store, id),
+                            plus: id == LogStore.newKey,
+                            on: id == store.cardKey,
+                            today: id == next,
+                            onTap: store.started ? null : () => onSquare(id),
+                          ),
+                      ],
+                    ),
+                    // The fill (D502): one, between the squares by the page's
+                    // place, so it follows the finger.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: ValueListenableBuilder<double>(
+                          valueListenable: position ?? _still,
+                          builder: (context, pos, _) => _fill(p, squares, pos),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -268,9 +352,10 @@ class _DaySquare extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: on ? p.ink : null, border: Border.all(color: p.ink, width: 2)),
+      // The fill is the row's one moving square (D502), drawn over this one.
+      decoration: BoxDecoration(border: Border.all(color: p.ink, width: 2)),
       // Drawn, not a letter: it stays in the middle at every text size.
-      child: plus ? CustomPaint(size: const Size.square(10), painter: _PlusPainter(on ? p.bg : p.ink)) : null,
+      child: plus ? CustomPaint(size: const Size.square(10), painter: _PlusPainter(p.ink)) : null,
     );
     return Semantics(
       container: true,
@@ -302,18 +387,22 @@ class _DaySquare extends StatelessWidget {
 }
 
 class _PlusPainter extends CustomPainter {
-  _PlusPainter(this.color);
+  _PlusPainter(this.color, {this.center});
 
   final Color color;
+
+  /// Where the "+" is; null: the middle.
+  final Offset? center;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color;
-    final c = size.center(Offset.zero);
-    canvas.drawRect(Rect.fromCenter(center: c, width: size.width, height: 2), paint);
-    canvas.drawRect(Rect.fromCenter(center: c, width: 2, height: size.height), paint);
+    final c = center ?? size.center(Offset.zero);
+    final arm = center == null ? size.width : 10.0;
+    canvas.drawRect(Rect.fromCenter(center: c, width: arm, height: 2), paint);
+    canvas.drawRect(Rect.fromCenter(center: c, width: 2, height: arm), paint);
   }
 
   @override
-  bool shouldRepaint(_PlusPainter old) => old.color != color;
+  bool shouldRepaint(_PlusPainter old) => old.color != color || old.center != center;
 }
