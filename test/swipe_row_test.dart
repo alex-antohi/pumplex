@@ -66,7 +66,7 @@ Future<void> _show(
   );
   await t.pumpWidget(MediaQuery(
     data: MediaQueryData(size: const Size(_width, 780), disableAnimations: still),
-    child: MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: around?.call(row) ?? Align(alignment: Alignment.topLeft, child: row))),
+    child: MaterialApp(theme: pumplexTheme(), home: Scaffold(body: around?.call(row) ?? Align(alignment: Alignment.topLeft, child: row))),
   ));
 }
 
