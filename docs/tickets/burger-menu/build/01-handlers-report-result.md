@@ -11,6 +11,6 @@
 - [ ] No change to the confirms (load-backup question, DELETE EVERYTHING? KEEP / DELETE), the wipe rule or the backup file.
 - [ ] Flow tests cover done and cancelled for each handler (prior art: the backup and delete-character tests).
 - [ ] Only the touched test files and `flutter analyze lib test` pass.
-- [ ] No phone check: nothing on screen changes (option A, owner 15 Dec 2026).
+- [ ] No device check: nothing on screen changes (tests only).
 
 Brief notes: reuse the current handlers and confirms. No look-alikes. No new text.

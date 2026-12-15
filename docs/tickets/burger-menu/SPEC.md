@@ -4,7 +4,7 @@ labels: [spec, ready-for-agent]
 parent: MAP.md
 status: owner OK 15 Dec 2026; build tickets in build/
 created: 2026-12-15
-decisions: D539–D543, D580–D597 (D591–D596 = Fable review answers; D597 = owner)
+decisions: D539–D543, D580–D598 (D591–D596 = Fable review answers; D597, D598 = owner)
 ---
 
 # Burger menu: spec
@@ -105,14 +105,14 @@ Mockups: `docs/moodboard/burger-menu/menu-list.html` (the list) and `docs/moodbo
 - The Dart side sits beside `openTextFile`. Tests fake it in the flow support.
 - The policy URL and the contact email are build-time constants in one place.
 
-**Open inputs (Mno gives them before slice (b) ends).**
+**Open inputs (Mno gives them before build ticket 03 ends).**
 - The privacy-policy URL (a public page).
 - The contact email address.
 
-**Build order and slices (cross-map order, D595).**
+**Build order and tickets (cross-map order, D595, D598).**
 - The burger build starts after day-rail and swipe-log merge into main.
-- (a) The link and version seam on the channel. (b) The Menu widget with all rows and tests, with no entry point yet. (c) The burger in the top bar, the profile removal and the level title removal, in one ticket.
-- (c) does not wait for progression ticket 05 (owner, D597).
+- (01) The handlers report done or cancelled. (02) The link and version seam on the channel. (03) The burger on Home, the level title removal, the Menu with LANGUAGE, SOUND, CONTACT, PRIVACY POLICY and the version line, and BODY loses EN / RO and SOUND. (04) The backup and delete rows, and `DataButtons` is deleted. Each Menu ticket has the real burger as its entry point (D598).
+- 03 does not wait for progression ticket 05 (owner, D597).
 - The tutorial build (last) adds the TIPS group.
 
 ## Testing Decisions
@@ -123,7 +123,7 @@ Mockups: `docs/moodboard/burger-menu/menu-list.html` (the list) and `docs/moodbo
 - The link rows are tested through a fake link opener (success and no-app cases), not a real browser.
 - Existing tests that find EN / RO, SOUND or the backup buttons in the profile move to the Menu flow.
 - While working, run only the touched test files and `flutter analyze lib test` (repo CLAUDE.md).
-- **Every build ticket is checked on the phone or emulator** with `tools/phone/check.ps1` (screenshots of Home with the burger, the open Menu, big fonts). `check.ps1` opens the head editor, not the Menu: each ticket adds adb tap steps for the burger and the rows. "Menu still open after the browser" is checked on the phone only. Check both flows where they apply: a new character (setup, then the Menu) and an existing character. Only `com.alex.pumplex`.
+- **Every build ticket that changes the screen (03 and 04) ends with a device check** (phone or emulator) with `tools/phone/check.ps1` plus adb taps on the real burger. Read the screenshots: the sheet is inside the screen, nothing is clipped or overlaps. Check in EN and RO, and both flows where a screen exists in both: a new character (setup, then the Menu) and an existing character. "Menu still open after the browser" is checked on the device only. Only `com.alex.pumplex`. Tickets 01 and 02 have no UI: tests only. Only one session uses a device at a time: the session that merges the ticket runs the check (D598).
 
 ## Out of Scope
 
@@ -138,5 +138,5 @@ Mockups: `docs/moodboard/burger-menu/menu-list.html` (the list) and `docs/moodbo
 ## Further Notes
 
 - D611 and D612 live on `wayfinder/tutorial` (538dfae1), not yet on this branch.
-- Decisions in this spec: D539–D543, D580–D596. D591–D596 came from one Fable review (15 Dec 2026). D597 = owner answer on the title gap. Next free in the block: D598 (block D580–D599).
+- Decisions in this spec: D539–D543, D580–D596. D591–D596 came from one Fable review (15 Dec 2026). D597 = owner answer on the title gap. D598 = four build tickets with device checks. Next free in the block: D599 (block D580–D599).
 - Next steps: the owner's OK, then `/to-tickets`, one session per ticket.

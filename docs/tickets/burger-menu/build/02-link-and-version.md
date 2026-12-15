@@ -12,6 +12,6 @@
 - [ ] The policy URL and the contact email are build-time constants in one place. Placeholders until Mno gives the real values (open input).
 - [ ] The flow test support has a fake opener (success and no-app) and a fake version.
 - [ ] Only the touched test files and `flutter analyze lib test` pass.
-- [ ] No phone check here: ticket 05 checks the links on the phone (option A).
+- [ ] No phone check here: ticket 03 checks the links on the device.
 
 Brief notes: no new text, no UI in this ticket.

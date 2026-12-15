@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet) and D590 (Tips group in the Menu) and D591–D596 (Menu spec review) and D597 (burger before the level button).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet) and D590 (Tips group in the Menu) and D591–D596 (Menu spec review) and D597 (burger before the level button) and D598 (burger build tickets).
 
 ## Principles
 
