@@ -121,7 +121,9 @@ void main() {
       expect(outlined(t), ['d2']);
       await tapKey(t, 'day-sq-d3');
       expect(dayTitle(t), dayName(p, 'd3'));
-      expect(cardName(t), nameOf(deadlift));
+      // Another day opens no row (D501): its card is there, closed.
+      expect(find.text(nameOf(deadlift)), findsWidgets);
+      expect(openExercise(t), isNull);
       expect(filled(t), 'd3');
       expect(outlined(t), ['d2'], reason: 'today stays where the rotation is');
       await tapKey(t, 'day-sq-new');
