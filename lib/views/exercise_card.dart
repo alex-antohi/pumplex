@@ -184,7 +184,8 @@ Widget cardCounter(TodayEntry entry, List<String> ids, Pal p) => Container(
     );
 
 /// The card as it floats while lifted (D477): its title, its first set row and
-/// "..". The lift engine draws the border and the shadow around it, and the
+/// "..", which shrink away in the lift until only the title strip is left
+/// (D498) and grow back on the drop. The lift engine draws the border and the shadow around it, and the
 /// spacing of the list is not part of it.
 class LiftedCardView extends StatelessWidget {
   const LiftedCardView({super.key, required this.store, required this.entry, required this.ids});
@@ -198,20 +199,34 @@ class LiftedCardView extends StatelessWidget {
     final p = Pal.of(context);
     final id = entry.id;
     final rows = setRowsOf(store, id);
+    final t = LiftProgress.of(context) ?? 0;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 0, 5, 6),
+        key: const ValueKey('lifted-strip'),
+        padding: EdgeInsets.fromLTRB(5, 0, 5, 6 * (1 - t)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
               height: ExerciseCard.titleHeight,
-              child: Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: cardName(entry, p))), cardCounter(entry, ids, p)]),
+              child: Align(alignment: Alignment.centerLeft, child: cardName(entry, p)),
             ),
-            SetLadder(rows: rows.take(1).toList(), weighted: hasWeight(store, id)),
-            Text('..', key: const ValueKey('lift-more'), textAlign: TextAlign.center, style: display(16, p.chalk)),
+            if (t < 1)
+              ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: 1 - t,
+                  child: Opacity(
+                    opacity: 1 - t,
+                    child: Column(children: [
+                      SetLadder(rows: rows.take(1).toList(), weighted: hasWeight(store, id)),
+                      Text('..', key: const ValueKey('lift-more'), textAlign: TextAlign.center, style: display(16, p.chalk)),
+                    ]),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
