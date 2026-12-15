@@ -782,11 +782,10 @@ class _WorkoutViewState extends State<WorkoutView> {
     setState(_resetHub);
   }
 
-  /// Plan day [key] as one page, for the lift (D480): the name and its
-  /// progress, the cards and the end block. It takes no tap.
+  /// Plan day [key] as one page, for the lift (D480): the name, the
+  /// cards and the end block; the lift shrinks it to the name (D499). It takes no tap.
   Widget _dayPage(String key) {
     final p = Pal.of(context);
-    final n = _store.cardsOf(key).length;
     return DecoratedBox(
       decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
       child: Padding(
@@ -799,7 +798,7 @@ class _WorkoutViewState extends State<WorkoutView> {
               child: Container(
                 height: DayTitleRow.height,
                 padding: const EdgeInsets.only(left: 10, right: 4),
-                child: DayTitleRow.nameBlock(p, dayPageName(_store, key).toUpperCase(), n == 0 ? null : '0/$n', live: false, progressColor: p.ink),
+                child: DayTitleRow.nameBlock(p, dayPageName(_store, key).toUpperCase(), null, live: false, progressColor: p.ink),
               ),
             ),
             Expanded(
