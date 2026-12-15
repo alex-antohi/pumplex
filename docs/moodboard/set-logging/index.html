@@ -26,7 +26,7 @@ button { font-family: inherit; font-weight: 700; color: var(--ink); cursor: poin
 .sw { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0 10px; border: 3px solid var(--edge); background: var(--chalk); box-shadow: 4px 4px 0 var(--edge); }
 .sw button { height: 52px; border: 0; border-right: 3px solid var(--edge); border-bottom: 3px solid var(--edge); background: var(--chalk); font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1px; line-height: 1.05; }
 .sw button:nth-child(4n) { border-right: 0; }
-.sw button:nth-child(n+5) { border-bottom: 0; }
+.sw button:nth-child(n+9) { border-bottom: 0; }
 .sw button small { display: block; font-family: 'Space Mono'; font-size: 9px; letter-spacing: .3px; opacity: .7; }
 .sw button.on { background: var(--lime); }
 .note { background: rgba(255,255,255,.06); border-left: 4px solid var(--lime); padding: 8px 10px; font-size: 11.5px; line-height: 1.4; font-weight: 400; }
@@ -110,7 +110,28 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
 .done-btn.press { transform: translateY(5px); box-shadow: 0 0 0 #6f9a00, 4px 0 0 4px var(--edge); }
 .done-btn .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #e8ffb0; z-index: 0; }
 .done-btn.off { opacity: .4; }
-.v-f .bar, .v-g .bar { display: none; }
+.v-f .bar, .v-g .bar, .v-h .bar { display: none; }
+.pad { display: none; flex: none; height: 170px; position: relative; background: var(--night); border-top: 3px solid var(--violet); touch-action: none; overflow: hidden; cursor: crosshair; }
+.v-h .pad { display: block; }
+.pad .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); opacity: 0; transition: opacity .12s; pointer-events: none; }
+.pad.drawing .dim { opacity: 1; }
+.pad .lbl { position: absolute; left: 0; right: 0; top: 14px; text-align: center; color: var(--chalk); pointer-events: none; }
+.pad .lbl b { display: block; font-family: 'Anton'; font-weight: 400; font-size: 24px; letter-spacing: 1px; color: var(--lime); }
+.pad .lbl i { font-style: normal; font-size: 10px; letter-spacing: .6px; opacity: .65; }
+.pad .target { position: absolute; left: 50%; top: 58%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border: 3px dashed rgba(182,255,0,.35); border-radius: 50%; pointer-events: none; }
+.pad .grow { position: absolute; left: 50%; top: 58%; width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; background: var(--lime); transform: scale(0); pointer-events: none; display: flex; align-items: center; justify-content: center; font-family: 'Anton'; font-weight: 400; font-size: 30px; color: var(--ink); }
+.pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pad.ok { animation: padok .35s; }
+@keyframes padok { 0% { background: var(--lime); } 100% { background: var(--night); } }
+.v-h.nobtn .pad { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: transparent; border-top: 0; pointer-events: none; z-index: 7; }
+.v-h.nobtn .pad .lbl, .v-h.nobtn .pad .target { display: none; }
+.v-h.nobtn .pad.drawing .dim { opacity: .45; }
+.v-h.nobtn .pad.ok { animation: padok2 .35s; }
+@keyframes padok2 { 0% { background: rgba(182,255,0,.55); } 100% { background: transparent; } }
+.v-h.nobtn .list { touch-action: none; }
+.zonehint { display: none; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--night); color: var(--chalk); font-size: 9px; letter-spacing: .6px; text-align: center; line-height: 22px; z-index: 6; pointer-events: none; }
+.v-h.nobtn .zonehint { display: block; }
+.pad .msg { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 10px; color: var(--pink); letter-spacing: .5px; pointer-events: none; }
 .done-btn.inrow { height: 52px; margin: 6px 0 2px; font-size: 22px; box-shadow: 0 4px 0 #6f9a00, 3px 4px 0 3px var(--ink); }
 .done-btn.inrow .vals { font-size: 19px; }
 .done-btn.inrow.press { transform: translateY(4px); box-shadow: 0 0 0 #6f9a00, 3px 0 0 3px var(--ink); }
@@ -137,6 +158,7 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <button data-v="e">E · HANDS-FREE<small>depth 3: twist, key</small></button>
       <button data-v="f">F · IN ROW<small>no bottom bar</small></button>
       <button data-v="g">G · FOLLOWS<small>no bottom bar</small></button>
+      <button data-v="h">H · PAD<small>hold or draw ✓</small></button>
     </div>
     <label class="sim" style="margin:0 0 8px"><input type="checkbox" id="reachCb"> show the easy thumb zone (lower 38%)</label>
     <div class="note" id="note"></div>
@@ -155,6 +177,7 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <tr><td>E volume key</td><td class="r">No</td><td class="o">Pocket press</td><td class="g">Safe</td><td class="o">Android only</td></tr>
       <tr><td>F in row</td><td class="g">Yes</td><td class="g">Low</td><td class="o">Reach: high row</td><td class="o">Medium</td></tr>
       <tr><td>G follows</td><td class="g">Yes</td><td class="g">Low</td><td class="g">Safe</td><td class="o">Medium</td></tr>
+      <tr><td>H pad</td><td class="o">By text</td><td class="g">None</td><td class="g">Safe</td><td class="o">Medium</td></tr>
     </table>
     <div class="sub">Recommendation: A + B if the bar stays. If the bar feels too far from the numbers: G with the label of A. It sits under the open row and still never leaves the screen.</div>
   </div>
@@ -172,6 +195,11 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <div class="dayrow"><span class="t">DAY 2</span><span class="p" id="prog">0/4</span></div>
       <div class="list" id="list"></div>
       <div class="bar"><button class="done-btn" id="btn"><div class="fill"></div><span id="btnlab">LOG SET</span></button></div>
+      <div class="pad" id="pad"><div class="dim"></div>
+        <div class="lbl"><b id="padval">60 KG × 8</b><i>HOLD, OR DRAW A ✓</i></div>
+        <div class="target"></div><div class="grow" id="grow"></div>
+        <canvas id="ink"></canvas><div class="msg" id="padmsg"></div></div>
+      <div class="zonehint">HOLD OR DRAW ✓ ON THE LOWER SCREEN TO LOG</div>
       <div class="reach"><span>EASY THUMB ZONE ↓</span></div>
     </div>
     <div class="vol" id="volUp" title="Volume up"></div>
@@ -201,7 +229,15 @@ const NOTES = {
   f: `<span class="tag o">NO BAR</span><b>The button is part of the open row.</b> A full-width LOG strip sits under the reps, inside the row. The bottom bar goes, and the list gets about 80 dp more room.
     <ul><li>Good: numbers and button are one block. You cannot miss which set it logs.</li><li>Problem: the first set of the day is high on the screen, out of easy thumb reach. Turn on the thumb zone above to see it.</li><li>Fix: after each set, the list scrolls the open row into the lower half. That needs empty space above, so the scene would scroll away.</li><li>Changes D238, D276.</li></ul>`,
   g: `<span class="tag g">NO BAR</span><b>The button follows the open row.</b> The big button sits directly under the open row and moves down with it as sets go by. When the open row is below the screen edge, the button sticks to the bottom, like the bar today.
-    <ul><li>Good: close to the numbers, and never out of reach.</li><li>Good: on a short day it sits in the middle; on a long day it acts like today's bar.</li><li>Cost: the button moves between sets, so the thumb must find it again. The label of A helps.</li><li>Changes D238, D276. Scroll down in the list to see it stick.</li></ul>`
+    <ul><li>Good: close to the numbers, and never out of reach.</li><li>Good: on a short day it sits in the middle; on a long day it acts like today's bar.</li><li>Cost: the button moves between sets, so the thumb must find it again. The label of A helps.</li><li>Changes D238, D276. Scroll down in the list to see it stick.</li></ul>`,
+  h: `<span class="tag g">THUMB ZONE</span><b>A log pad replaces the bar</b> (owner idea). Two ways to log, both anywhere on the pad:
+    <ul>
+      <li><b>Hold:</b> a lime circle grows in the centre. When it fills the ring, the set logs. Let go early, and nothing happens.</li>
+      <li><b>Draw a ✓:</b> the pad goes a little darker, and a line follows the finger. A short stroke down-right, then a longer one up-right, logs the set. Any other shape does nothing.</li>
+    </ul>
+    <b>Hold time:</b> 5 s is safe but slow: 20 sets = 100 s of holding, and shaky hands after a hard set must stay still. About 1 s still stops false taps. Try both with the slider.
+    <b>No log button</b> (check box below): the pad goes, and the lower 38% of the screen takes the hold and the ✓. The dials there keep their taps. On a real phone a drag there can no longer scroll the list, and a new user sees no button, only the hint line.
+    <ul><li>Why a pad, not the list: in the list a drag scrolls and a tap hits the dials, so a hold or a ✓ there clashes with both.</li><li>A ✓ drawn by a left thumb may lean the other way; the real check should accept a mirrored ✓.</li><li>Changes D229, D238, D276.</li></ul>`
 };
 
 const st = { v: 'now', kg: 60, reps: 8, sets: [], planned: 4, open: 0 };
@@ -210,7 +246,7 @@ const fmt = k => (Math.round(k * 10) / 10).toString();
 
 function render() {
   const p = $('phone');
-  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '');
+  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '') + (st.noBtn ? ' nobtn' : '');
   const L = $('list');
   let h = `<div class="card"><div class="h"><span class="t">BENCH PRESS</span><span class="c">${st.sets.length} / ${Math.max(st.planned, st.sets.length)}</span></div>`;
   const n = Math.max(st.planned, st.sets.length + 1);
@@ -249,6 +285,7 @@ function render() {
   st.sets.forEach(s => s.fresh = false);
   $('prog').textContent = `${Math.min(st.sets.length, st.planned)}/${st.planned}`;
   $('btnlab').innerHTML = btnLabel();
+  $('padval').textContent = `${fmt(st.kg)} KG × ${st.reps}`;
   document.querySelectorAll('.done-btn').forEach(b => b.classList.toggle('off', st.reps < 1));
   $('undo').classList.toggle('show', st.sets.length > 0);
   wireRow();
@@ -306,7 +343,68 @@ const up = tap => {
 };
 document.addEventListener('pointerup', e => up(!!e.target.closest('.done-btn')));
 document.addEventListener('pointercancel', () => up(false));
-$('reachCb').onchange = e => $('phone').classList.toggle('showreach', e.target.checked);
+// H: the log pad. Hold grows a circle; a drag draws a line and is checked as a ✓.
+let holdMs = 5000;
+(() => {
+  const pad = $('pad'), grow = $('grow'), cv = $('ink'), msg = $('padmsg');
+  let pts = [], down = false, drawing = false, t0 = 0, praf = 0;
+  const ctx = cv.getContext('2d');
+  const fit = () => { cv.width = pad.clientWidth; cv.height = pad.clientHeight; };
+  const clear = () => ctx.clearRect(0, 0, cv.width, cv.height);
+  const pos = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  function isTick(p) {
+    if (p.length < 5) return false;
+    let m = 0; p.forEach((q, i) => { if (q.y > p[m].y) m = i; });
+    if (m === 0 || m === p.length - 1) return false;
+    const a = p[0], b = p[m], c = p[p.length - 1];
+    const drop = b.y - a.y, rise = b.y - c.y;
+    return drop > 10 && rise > 28 && rise > drop * 1.2 && b.x - a.x > -10 && c.x - b.x > 15;
+  }
+  function stopHold() { cancelAnimationFrame(praf); grow.style.transform = 'scale(0)'; grow.textContent = ''; }
+  const phone = $('phone');
+  const noBtn = () => phone.classList.contains('nobtn');
+  phone.addEventListener('pointerdown', e => {
+    if (st.v !== 'h') return;
+    if (noBtn()) {
+      // No button: the lower 38% of the screen is the zone; the dials and buttons keep their taps.
+      const r = pad.getBoundingClientRect();
+      if (e.clientY < r.top || e.target.closest('button')) return;
+    } else if (!e.target.closest('#pad')) return;
+    fit(); clear(); msg.textContent = '';
+    try { phone.setPointerCapture(e.pointerId); } catch {}
+    down = true; drawing = false; pts = [pos(e)]; t0 = performance.now();
+    const step = t => {
+      const k = Math.min(1, (t - t0) / holdMs);
+      grow.style.transform = `scale(${k})`;
+      grow.textContent = k > .5 ? Math.ceil((1 - k) * holdMs / 1000) || '✓' : '';
+      if (k < 1) praf = requestAnimationFrame(step);
+      else { down = false; stopHold(); pad.classList.remove('ok'); void pad.offsetWidth; pad.classList.add('ok'); logSet('hold'); }
+    };
+    praf = requestAnimationFrame(step);
+  });
+  phone.addEventListener('pointermove', e => {
+    if (!down) return;
+    const p = pos(e); pts.push(p);
+    if (!drawing && Math.hypot(p.x - pts[0].x, p.y - pts[0].y) > 12) { drawing = true; stopHold(); pad.classList.add('drawing'); }
+    if (drawing) {
+      ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#B6FF00';
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.forEach(q => ctx.lineTo(q.x, q.y)); ctx.stroke();
+    }
+  });
+  const end = () => {
+    if (!down) return; down = false;
+    pad.classList.remove('drawing');
+    if (drawing) {
+      if (isTick(pts)) { pad.classList.remove('ok'); void pad.offsetWidth; pad.classList.add('ok'); logSet('tick'); }
+      else msg.textContent = 'NOT A ✓: NO SET';
+      setTimeout(clear, 250);
+    } else { stopHold(); msg.textContent = 'LET GO EARLY: NO SET'; }
+  };
+  phone.addEventListener('pointerup', end);
+  phone.addEventListener('pointercancel', end);
+})();
+
+$('reachCb').onchange =e => $('phone').classList.toggle('showreach', e.target.checked);
 
 $('undo').onclick = () => { if (st.sets.length) { const s = st.sets.pop(); st.kg = s.kg; st.reps = s.reps; $('evlog').textContent = 'UNDO: the set is back open.'; render(); } };
 
@@ -353,6 +451,12 @@ function setVariant(v) {
       }
       twistOn = cb.checked;
     };
+  } else if (v === 'h') {
+    sim.innerHTML = `<label>HOLD TIME <input type="range" id="holdR" min="500" max="5000" step="250" value="${holdMs}"> <b id="holdV">${holdMs / 1000} s</b></label>
+      <label><input type="checkbox" id="noBtnCb" ${st.noBtn ? 'checked' : ''}> no log button: hold or ✓ on the lower 38% of the screen</label><button id="reset">RESET SETS</button>`;
+    $('holdR').oninput = e => { holdMs = +e.target.value; $('holdV').textContent = holdMs / 1000 + ' s'; };
+    $('noBtnCb').onchange = e => { st.noBtn = e.target.checked; render(); };
+    $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   } else {
     $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   }
