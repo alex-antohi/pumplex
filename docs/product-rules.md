@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards) and D494.
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494 and D495.
 
 ## Principles
 
@@ -189,7 +189,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Every 5th set keeps the area stamp, with the XP under it. (D95)
 - A critical set shows CRITICAL! with the heavy haptic. There is no snackbar. (D94)
 - The Buddy talks in the Coach bubble. The lines are short and about the lift only. (D228, D231)
-- The bubble is always right of the Buddy, never over them. A too wide HISTORY line shrinks. (D494)
+- The bubble is always right of the Buddy, never over them. A too wide HISTORY line wraps onto more lines at full size, with the system font scale; it never shrinks. A tall HISTORY bubble runs over the list. A bubble taller than about 2 lines has its tail on the left edge, level with the Buddy's chin. (D494, D495)
 - There is no joke, no banter, no greeting and no filler praise. (D231, D271)
 - On Home before the first set, the Buddy says facts only: the next day, the exercise count, last time. (D271)
 - A Buddy tap cycles tips, then facts (last time, best), then HISTORY: the last 3 workouts of the lift, one line each. (D452)

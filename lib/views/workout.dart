@@ -53,6 +53,7 @@ import 'dialogue_bar.dart';
 import 'exercise_card.dart';
 import 'remove_exercise.dart';
 import 'set_rows.dart';
+import 'sprite.dart' show headRect, spriteGeometry;
 import 'workout_layout.dart';
 
 class WorkoutView extends StatefulWidget {
@@ -445,6 +446,13 @@ class _WorkoutViewState extends State<WorkoutView> {
     };
   }
 
+  /// The y of the Buddy's chin from the top of [bubble] (D495).
+  double _headY(Rect bubble) {
+    final stage = widget.stage;
+    final height = _store.profile?.character.height ?? 100;
+    return headRect(spriteGeometry(stage.size, height, pedestal: false).sprite).shift(stage.topLeft).bottom - bubble.top;
+  }
+
   /// [bubble], scaled down to fit [room] when it is taller (null: as it is).
   static Widget _fitBubble(Size room, Widget bubble) => ConstrainedBox(
         constraints: BoxConstraints(maxWidth: room.width, maxHeight: max(0, room.height)),
@@ -581,7 +589,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       // The coach bubble (D231) hangs over the scene, next to the buddy's
       // head (off his body), its tail at him.
       final line = e == null && started ? null : _line;
-      // HISTORY: one line for each workout; a too wide one shrinks.
+      // HISTORY: one entry for each workout; a wide one wraps (D495).
       final history = _history && _lineFor != null && line != null;
       final bubble = coachBubbleRect(world: world, top: coachBubbleTop, lifter: widget.stage);
       final dayEdit = _dayEdit();
@@ -656,12 +664,16 @@ class _WorkoutViewState extends State<WorkoutView> {
               left: bubble.left,
               top: bubble.top,
               child: IgnorePointer(
-                child: _fitBubble(
-                  // The bubble grows with the line. Only a line taller than
-                  // the scene (many new bests) shrinks, to stay over the card.
-                  Size(bubble.width, below - bubble.top),
-                  CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: history),
-                ),
+                child: history
+                    // HISTORY wraps at the full size, as tall as it needs
+                    // (D495): below the scene it runs over the list.
+                    ? CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: true, headY: _headY(bubble))
+                    : _fitBubble(
+                        // The bubble grows with the line. Only a line taller than
+                        // the scene (many new bests) shrinks, to stay over the card.
+                        Size(bubble.width, below - bubble.top),
+                        CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, headY: _headY(bubble)),
+                      ),
               ),
             ),
         ],

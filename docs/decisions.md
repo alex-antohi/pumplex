@@ -384,6 +384,7 @@ Ask the owner before you design against a decision. Add each new decision here, 
 | D492 | **CHALK opens each exercise on the gear's default variant.** D190's "last pick, then last used today" ends. | 14 Dec 2026 | Owner |
 | D493 | **No set without a card.** CHALK's preview can no longer log a set: the lifter adds the exercise first. Old data is fixed once at the update: an old NOT IN THE PLAN exercise with sets in an open workout or a restored backup is added to the end of its plan day. No backup version bump. | 14 Dec 2026 | Owner, Fable advisor review |
 | D494 | **Scene window 250 dp, bubble beside the Buddy.** The window shows 250 dp of the scene at scale 2, not 230: the highest Frostbite flag stays whole. The Coach bubble is always right of the Buddy, never over them. Result lines wrap; a too wide HISTORY line shrinks. Changes the 230 dp of D473. | 14 Dec 2026 | Owner |
+| D495 | **HISTORY lines wrap at full size.** A HISTORY line (the last 3 workouts of a lift, after a Buddy tap) that is too wide wraps onto more lines. It never shrinks, and it follows the system font scale (no 1.3 cap). A tall HISTORY bubble runs over the top of the list below the scene. Any bubble taller than about 2 lines has its tail on its left edge, level with the Buddy's chin, not under it at the floor. Changes the shrink rule of D494. | 15 Dec 2026 | Owner |
 
 ## 2. Where the current boards conflict
 
