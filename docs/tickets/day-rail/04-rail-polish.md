@@ -12,6 +12,7 @@
 - [ ] Names (D536): a day with no name shows DAY n by its place, and in the rail the numbers follow the spot. A long name goes on two lines, then gets smaller; never cut. Rail days are not greyed (D496 does not apply); today's day keeps its lime outline.
 - [ ] Motion: the rail slides up and the cards fade in 150 ms; on the drop the held day slides into the spot (about 150 ms), then the rail slides down and the cards come back (150 ms). Reduced motion (D207): no slide, no fade, no tilt; everything appears at once.
 - [ ] Haptics: light on the lift, on each spot move and on the drop.
+- [ ] The held day stays inside the screen: at the lift it is centred under the finger, but never past the left or right edge (seen on the emulator after ticket 02: a few dp past the left edge).
 - [ ] Delete the old row mode: the 80 % row, `rowHold`, the sideways edge scroll for days and their tests. Keep `liftTarget`, `edgePull` for cards and every card test.
 - [ ] Flow tests for the names, the outline and reduced motion.
 
