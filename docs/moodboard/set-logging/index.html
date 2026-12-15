@@ -264,11 +264,11 @@ function render() {
         <div class="slide" id="slide">
           <div class="num"><span class="lab">${k + 1}</span>
             <button class="st w" data-kg="-10">−10</button><button class="st w" data-kg="-2.5">−2.5</button>
-            <div class="val"><b>${fmt(st.kg)}</b><i>LAST 60</i></div>
+            <div class="val"><b id="kgv">${fmt(st.kg)}</b><i>LAST 60</i></div>
             <button class="st w" data-kg="2.5">+2.5</button><button class="st w" data-kg="10">+10</button></div>
           <div class="num"><span class="lab"></span>
             <button class="st r" data-r="-1">−</button>
-            <div class="val"><b>${st.reps}</b><i>LAST 8</i></div>
+            <div class="val"><b id="rv">${st.reps}</b><i>LAST 8</i></div>
             <button class="st r" data-r="1">+</button>
             <button class="check" id="check" aria-label="Log this set">✓</button></div>
           <div class="swipehint">SWIPE RIGHT TO LOG →</div>
@@ -307,8 +307,30 @@ function logSet(by) {
 }
 
 function wireRow() {
-  document.querySelectorAll('[data-kg]').forEach(b => b.onclick = e => { e.stopPropagation(); st.kg = Math.max(0, Math.min(999, st.kg + +b.dataset.kg)); render(); });
-  document.querySelectorAll('[data-r]').forEach(b => b.onclick = e => { e.stopPropagation(); st.reps = Math.max(0, Math.min(99, st.reps + +b.dataset.r)); render(); });
+  // − / + : a tap steps once; a hold repeats, faster after about 0.5 s (D463).
+  // During a hold only the numbers change, so the button under the finger stays.
+  const live = () => {
+    $('kgv').textContent = fmt(st.kg); $('rv').textContent = st.reps;
+    $('btnlab').innerHTML = btnLabel(); $('padval').textContent = `${fmt(st.kg)} KG × ${st.reps}`;
+    document.querySelectorAll('.done-btn span').forEach(s => { if (s.id !== 'btnlab') s.innerHTML = btnLabel(); });
+  };
+  document.querySelectorAll('[data-kg], [data-r]').forEach(b => {
+    const step = () => {
+      if (b.dataset.kg) st.kg = Math.max(0, Math.min(999, st.kg + +b.dataset.kg));
+      else st.reps = Math.max(0, Math.min(99, st.reps + +b.dataset.r));
+      live();
+    };
+    let rt = 0, t0 = 0, on = false;
+    const tick = () => { step(); rt = setTimeout(tick, performance.now() - t0 > 1200 ? 50 : 120); };
+    b.onpointerdown = e => {
+      e.stopPropagation(); on = true; t0 = performance.now();
+      try { b.setPointerCapture(e.pointerId); } catch {}
+      step(); rt = setTimeout(tick, 450);
+    };
+    const stop = () => { if (!on) return; on = false; clearTimeout(rt); render(); };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop;
+    b.onclick = e => e.stopPropagation();
+  });
   const c = $('check'); if (c) c.onclick = e => { e.stopPropagation(); logSet('tap'); };
   // C: swipe
   const s = $('slide'), o = $('open');
