@@ -45,7 +45,7 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, List<double>? he
   I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()}, lang: lang);
   addTearDown(() => I18n.instance.useJson({for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()}, lang: 'en'));
   await t.pumpWidget(MaterialApp(
-    theme: pumplexTheme(Brightness.dark),
+    theme: pumplexTheme(),
     builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: still), child: child!),
     home: Scaffold(
       body: SafeArea(child: LiftLayer(

@@ -29,7 +29,7 @@ Future<(int, int, Uint8List)> _png(String path) async {
 }
 
 Widget _lifter(ValueNotifier<String?> move) => MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: MediaQuery(
         data: const MediaQueryData(size: Size(400, 800)),
         child: Center(child: SizedBox(width: 300, height: 400, child: CharacterSprite(character: _char, classId: 'paladin', move: move))),

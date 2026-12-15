@@ -134,7 +134,7 @@ void main() {
       for (final key in reps) {
         expect(fill(t, key), pal.orange, reason: key);
       }
-      for (final key in ['log-kg-number', 'log-reps-number', 'log-kg-last', 'log-reps-last']) {
+      for (final key in ['log-kg-number', 'log-reps-number']) {
         expect(t.widget<Text>(k(key)).style!.color!.withValues(alpha: 1), pal.on, reason: key);
       }
     });

@@ -32,23 +32,21 @@ double typedKg(double kg) => (kg.clamp(0, topKg) * 2).round() / 2;
 /// a weight button. A reps button is as wide as two, so the numbers line up.
 const inputHeight = 50.0, inputGap = 4.0, stepWidth = 48.0;
 
-/// A number as a button: [value] big with [unit], [last] under it. A tap:
+/// A number as a button: [value] big with [unit] (no LAST line, D527). A tap:
 /// [onTap] (the keypad). [typed] false: the value is carried, so muted.
 class NumberValue extends StatelessWidget {
   const NumberValue({
     super.key,
     required this.numberKey,
-    required this.lastKey,
     required this.value,
     required this.unit,
-    required this.last,
     required this.typed,
     required this.fill,
     required this.onTap,
   });
 
-  final Key numberKey, lastKey;
-  final String value, unit, last;
+  final Key numberKey;
+  final String value, unit;
   final bool typed;
 
   /// The colour of the input group.
@@ -73,33 +71,18 @@ class NumberValue extends StatelessWidget {
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(color: fill, border: Border.all(color: p.ink, width: 2)),
-          // Each line shrinks on its own: a long LAST keeps the number big.
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                flex: 2,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(value, key: numberKey, style: display(26, ink).copyWith(height: 1.05)),
-                      const SizedBox(width: 2),
-                      Text(unit, style: mono(9, ink).copyWith(height: 1)),
-                    ],
-                  ),
-                ),
-              ),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(last, key: lastKey, maxLines: 1, style: mono(9, p.onSoft).copyWith(height: 1.2)),
-                ),
-              ),
-            ],
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(value, key: numberKey, style: display(26, ink).copyWith(height: 1.05)),
+                const SizedBox(width: 2),
+                Text(unit, style: mono(9, ink).copyWith(height: 1)),
+              ],
+            ),
           ),
         ),
       ),

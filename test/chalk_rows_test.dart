@@ -266,7 +266,7 @@ void main() {
     final store = await _open(t, chalk: false);
     var picked = <String>{};
     await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: Scaffold(
         body: StatefulBuilder(
           builder: (context, set) => ListView(children: [

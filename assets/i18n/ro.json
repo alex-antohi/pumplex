@@ -994,7 +994,6 @@
   "log.repsUnit.one": "REPETARE",
   "log.repsUnit.few": "REPETĂRI",
   "log.repsUnit.other": "REPETĂRI",
-  "log.last": "ULTIMA {kg}",
   "log.repsUp": "O repetare în plus",
   "log.repsDown": "O repetare în minus",
   "chalk.wholeBody": "TOT CORPUL:",

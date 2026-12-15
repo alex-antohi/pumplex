@@ -27,7 +27,7 @@ void main() {
   for (final (width, scale) in [(360.0, 1.0), (360.0, 1.3), (320.0, 1.3)]) {
     testWidgets('$width dp, text scale $scale: 117.5, 997.5 and 100 show whole', (t) async {
       await t.pumpWidget(MaterialApp(
-        theme: pumplexTheme(Brightness.dark),
+        theme: pumplexTheme(),
         home: MediaQuery(
           data: MediaQueryData(size: Size(width, 780), textScaler: TextScaler.linear(scale)),
           child: Scaffold(

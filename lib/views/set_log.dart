@@ -164,10 +164,8 @@ class _LogStripState extends State<LogStrip> {
                 child: NumberValue(
                   key: const ValueKey('log-kg-value'),
                   numberKey: const ValueKey('log-kg-number'),
-                  lastKey: const ValueKey('log-kg-last'),
                   value: weight ? kgText(l.kg) : '—',
                   unit: t('log.kg'),
-                  last: t('log.last', {'kg': weight ? kgText(last?.kg) : '—'}),
                   typed: l.kgTyped,
                   fill: p.sky,
                   onTap: !weight
@@ -194,10 +192,8 @@ class _LogStripState extends State<LogStrip> {
               child: NumberValue(
                 key: const ValueKey('log-reps-value'),
                 numberKey: const ValueKey('log-reps-number'),
-                lastKey: const ValueKey('log-reps-last'),
                 value: l.reps == null ? '—' : '${l.reps}',
                 unit: repsUnit(l.reps),
-                last: t('log.last', {'kg': last?.reps == null ? '—' : '${last!.reps}'}),
                 typed: l.repsTyped,
                 fill: p.orange,
                 onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {

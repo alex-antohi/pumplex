@@ -344,6 +344,11 @@ class Files {
         saved = (call.arguments as Map)['content'] as String;
         return true;
       }
+      if (call.method == 'openLink') {
+        links.add((call.arguments as Map)['url'] as String);
+        return canOpenLinks;
+      }
+      if (call.method == 'appVersion') return version;
       return open;
     });
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
@@ -351,6 +356,13 @@ class Files {
 
   String? saved;
   String? open;
+
+  /// Links the app asked to open; [canOpenLinks] false = no app for them.
+  final links = <String>[];
+  bool canOpenLinks = true;
+
+  /// What the build reports as its version name.
+  String version = '1.0.2';
 }
 
 /// The profile: a tap on the level bar (D394).

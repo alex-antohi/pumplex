@@ -232,7 +232,7 @@ void main() {
     final dumbbell = g.variants.firstWhere((v) => v.id == 'Seated_Triceps_Press');
     Future<List<String>> chips(CatalogExercise v) async {
       await t.pumpWidget(MaterialApp(
-        theme: pumplexTheme(Brightness.light),
+        theme: pumplexTheme(),
         home: Scaffold(body: ModChips(g: g, v: v, axes: g.axesFor(v), width: 400, onPick: (_) {})),
       ));
       return [

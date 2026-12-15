@@ -16,7 +16,7 @@ import 'package:gym_app/views/sprite.dart';
 const _char = Character(sex: 'female', height: 50, muscle: 50, fat: 50);
 
 Widget _lifter(ValueListenable<String?>? move, {bool reduce = false}) => MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: MediaQuery(
         data: MediaQueryData(size: const Size(400, 800), disableAnimations: reduce),
         child: Center(child: SizedBox(width: 300, height: 400, child: CharacterSprite(character: _char, classId: 'paladin', move: move))),

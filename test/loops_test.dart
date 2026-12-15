@@ -22,7 +22,7 @@ import 'package:gym_app/views/area_loops.dart';
 import 'package:gym_app/views/area_scene.dart';
 
 Widget _scene(String area, {bool live = false, bool still = false, bool loops = false}) => MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: MediaQuery(
         data: MediaQueryData(size: const Size(400, 800), disableAnimations: still),
         child: AreaScene(art: areaArt[area]!, scale: 2, live: live, loops: loops),

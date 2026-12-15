@@ -721,7 +721,6 @@ class _WorkoutViewState extends State<WorkoutView> {
             ExerciseCard(
               store: _store,
               entry: x,
-              ids: ids,
               open: x.id == openEntry?.id ? _openAt(openEntry) : null,
               openKey: _heldKey,
               addedKey: null,
@@ -956,7 +955,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// rail, D536).
   Widget _peek(String key, {bool grey = true}) {
     final entries = _store.cardsOf(key);
-    final ids = [for (final x in entries) x.id];
     // The page opens with its first row open unless it is greyed (D501), so
     // it slides in as it will stand (D525).
     final opens = !_dim(key) && entries.isNotEmpty;
@@ -969,7 +967,6 @@ class _WorkoutViewState extends State<WorkoutView> {
             ExerciseCard(
               store: _store,
               entry: x,
-              ids: ids,
               open: opens && x.id == entries.first.id ? 0 : null,
               openKey: GlobalKey(),
               addedKey: null,
@@ -1207,10 +1204,4 @@ class _CountLayout extends SingleChildLayoutDelegate {
   @override
   bool shouldRelayout(_CountLayout old) => true;
 }
-
-/// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
-/// alpha in the dark theme, a stronger [light] alpha in the light theme,
-/// where the pale background hides a thin ink.
-Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>
-    p.ink.withValues(alpha: Theme.of(context).brightness == Brightness.light ? light : dark);
 

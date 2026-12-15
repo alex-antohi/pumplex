@@ -546,10 +546,10 @@ void main() {
     expect(bubble, findsOneWidget);
     expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
     expect(find.text('SCRATCH THE WALL'), findsNothing);
-    // No dots in a workout: the title says "n / m" (D277). There is no pencil
+    // No dots and no "n / m" in a workout (D277, D527). There is no pencil
     // and no trash (D165).
     expect(find.byKey(const ValueKey('today-sq-1')), findsNothing);
-    expect(t.widget<Text>(find.descendant(of: inOpen('card-counter'), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
+    expect(inOpen('card-counter'), findsNothing);
     expect(inOpen('today-edit'), findsNothing);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
     // The trash of an open logged set is a full target too (D446).
@@ -920,7 +920,7 @@ void main() {
     final pushes = _PushCounter();
     final (store, prefs) = await _store();
     await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.light),
+      theme: pumplexTheme(),
       navigatorObservers: [pushes],
       home: GameShell(store: store),
     ));
@@ -1133,7 +1133,7 @@ void main() {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing); // D277: no dots
-    expect(find.byKey(const ValueKey('card-counter')), findsNWidgets(3)); // one per exercise (D441)
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing); // no "n / m" (D527)
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -1142,11 +1142,8 @@ void main() {
     final (store, _) = await _openApp(t);
     final ids = store.todayIds; // 3 exercises (D82: only Today shows)
     final list = [for (final id in ids) exerciseCatalog.groupKeyOf(id)];
-    for (var i = 0; i < ids.length; i++) {
-      // No dots (D277) and no SUGGESTED label (D81). The x / y counter is in
-      // the title row (D235).
-      expect(find.descendant(of: section(ids[i]), matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
-    }
+    // No dots (D277), no SUGGESTED label (D81) and no x / y counter (D527).
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing);
     expect(find.byKey(const ValueKey('today-sq-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // A scroll of the list changes no open row and moves nothing of the world.
@@ -2085,8 +2082,8 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
-  for (final (b, lang) in [for (final b in Brightness.values) for (final l in I18n.languages) (b, l)]) {
-    testWidgets('every scene renders on a phone ($b, $lang)', (t) async {
+  for (final lang in I18n.languages) {
+    testWidgets('every scene renders on a phone ($lang)', (t) async {
       _phone(t);
       I18n.instance.useJson(langFiles, lang: lang);
       final (store, _) = await _store(setUp: true);
@@ -2094,7 +2091,7 @@ void main() {
       store.finishWorkout(); // a past session of today
       logSet(store, _squat); // and a running one
       store.addToToday('Pushups'); // two cards: the squat can be removed (D486)
-      await t.pumpWidget(MaterialApp(theme: pumplexTheme(b), home: GameShell(store: store)));
+      await t.pumpWidget(MaterialApp(theme: pumplexTheme(), home: GameShell(store: store)));
       await _frames(t);
       Future<void> tapAndSettle(Finder f) async {
         await t.tap(f);

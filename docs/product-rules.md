@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498-D505 (home polish) D518-D525 (lift feel) D528-D538 (day rail), D620 and D622-D624 (day rail aim).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish), D518-D525 (lift feel), D526 (one dark theme), D527 (no LAST line, no counter), D528-D538 (day rail), D620 and D622-D624 (day rail aim).
 
 ## Principles
 
@@ -27,7 +27,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Every change of view is an animated transition. No black or blank flash. (D23)
 - The app respects reduced motion. The lift and the slide of cards and days show no tilt and move at once. (D207, D486)
 - A control that the lifter taps in the gym has a tap area of 44 dp or more. (D100)
-- In the light theme, a bright accent colour used as text becomes a darker shade. (D119)
+- The app has one theme: dark. The phone's light or dark setting does not change it. (D526)
 - Large system fonts must not break a layout. A number shows the decimal sign of the language. (D120)
 - The look is the PUMPLEX look: pixel art, whole-number scale only. (D24, D75)
 - Areas always look the same. No time of day, season or weather. (D206)
@@ -63,7 +63,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 - All exercises of the day are one free-scrolling list under the scene. There is no snap and no NEXT button. (D441)
 - Each exercise is one bordered card with a shadow: the title row, its set rows and + ONE MORE SET. Then comes the next card. (D441, D476)
-- The exercise title shows the full name of the variant and a counter like 2 / 5. It has no pencil. A long press lifts the card; that is all the title does. (D488, D490, D461)
+- The exercise title shows the full name of the variant. It has no counter (D527) and no pencil. A long press lifts the card; that is all the title does. (D488, D490, D461)
 - A set row is 44 dp high. (D442)
 - An exercise with no last day plans 1 set row. With a last day it plans that day's set count. (D505, D111)
 - After a swipe away from today and back, today's open set is already open while the page slides in. (D525)
@@ -105,8 +105,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 ## The open set and the inputs
 
 - LOG SET is the button of the set. The tap on the world logs no set. (D229, D275)
-- Weight input: the last weight, big, with LAST n under it. Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
-- Reps input: the last reps, big, with LAST n under it. Two buttons: − and +. (D463)
+- Weight input: the last weight, big, with no LAST line under it (D527). Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
+- Reps input: the last reps, big, with no LAST line under it (D527). Two buttons: − and +. (D463)
 - A held button repeats, and goes faster after about 0.5 s. (D463)
 - A tap on a number opens the keypad. (D463, D84)
 - Weight buttons step from the exact value. A step below 0 or over 999 kg does nothing. (D472, D465)
