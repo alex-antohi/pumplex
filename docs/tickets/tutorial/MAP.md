@@ -39,6 +39,13 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
   - Walk-throughs only for the first workout: the first set (swipe right), DONE and edit or delete a set,
     FINISH. CHALK and the plan get one tip the first time they open.
   - Tip text: plain, short, no joke or flavour lines; en and ro; keys `tutorial.*` and `tip.*`.
+- Draw and decide against the app as it will be, not as it is (owner via orchestrator, 15 Dec 2026):
+  the swipe-log row with no LOG SET bar (D506–D508, `mockup/set-logging`), the day rail on Home
+  (`git show lift-feel:docs/tickets/day-rail/SPEC.md`), and the burger on Home (D539, `wayfinder/burger-menu`).
+- Order: the Tutorial is built last, after day-rail, swipe-log, burger and progression.
+- "Write the tutorial spec" also waits for tickets on other maps that move the controls the tips point at:
+  "Burger place and how the menu opens" (`wayfinder/burger-menu`, `docs/tickets/burger-menu/05-burger-place-and-open.md`),
+  "Level button and level menu" and "Unlock moment and AREA tab" (`wayfinder/progression`, `docs/tickets/progression/05-…`, `06-…`).
 - Grilling tickets: use the grilling and domain-modeling skills. Words: `GLOSSARY.md`.
 - Prototype tickets: a mockup page in `docs/moodboard/tutorial/`.
 - Reuse the app's existing screens and controls; never build look-alikes (`CLAUDE.md`).
