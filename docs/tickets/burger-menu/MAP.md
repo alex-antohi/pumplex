@@ -36,7 +36,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 
 ## Not yet specified
 
-- Nothing left. All 5 tickets are closed. Next: `SPEC.md` (D539–D543, D580–D589), then the owner's OK and `/to-tickets`.
+- Nothing left. All 5 tickets are closed. [SPEC.md](SPEC.md) is written (D539–D543, D580–D596; D590 places the TIPS group, D591–D596 from the Fable review). Next: the owner's OK, then `/to-tickets`.
 
 ## Out of scope
 
