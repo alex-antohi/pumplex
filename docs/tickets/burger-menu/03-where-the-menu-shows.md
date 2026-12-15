@@ -3,7 +3,7 @@ title: Where and when the menu shows
 labels: [wayfinder:grilling]
 parent: MAP.md
 status: open
-assignee:
+assignee: claude (session local_4375b506 child, ticket 03), 2026-12-15
 blocked_by: []
 ---
 
