@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) and D551–D554 (Reward ladder).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) D551–D554 (Reward ladder) and D555–D559 (Highest level).
 
 ## Principles
 
@@ -220,6 +220,11 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The first set of a workout gives +50 XP. (D408, D160)
 - A critical set has an 8% chance. It gives 3 times the XP. (D94, D408)
 - XP is not stored. XP and the level come from the saved sets with the rules of the day. (D416)
+- One number is stored: the Highest level, a field `highestLevel` in the profile. (D555)
+- Each count of the level raises the Highest level to the level when the level is higher. Nothing else lowers it; only LOAD BACKUP and DELETE CHARACTER replace it. (D556, D428)
+- Areas, mark colours and items open by the Highest level, not the level now. A picked area or colour stays picked when the level falls. (D556)
+- An unlock card shows only when the Highest level goes up past a ladder level. A level reached again shows none. (D559)
+- A saved profile with no Highest level gets the level counted now. What it opens opens quietly, with no unlock card. (D558)
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
@@ -290,6 +295,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A bad file or a file of version 8 or older shows NOT A PUMPLEX BACKUP. Nothing changes. (D421)
 - The LOAD question stays. (D421)
 - After LOAD BACKUP, the app shows only what the backup has. (D157, D421)
+- The Highest level is in the backup, inside the profile. The version stays 9. LOAD on a file with no Highest level counts the level from its sets; with one, it takes the bigger of the two. The old phone's number never stays. (D555, D557)
 - No old save loads. There is no upgrade scene. (D417)
 - A saved workout holds only: id, day, start and end time, where it came from, and for each exercise its id, its sets, and the kg and reps of each set. (D418, D427)
 - A forged exercise is in the backup. (D118)

@@ -113,7 +113,7 @@ A level on the **Reward ladder** kept for a cosmetic item (ITEM 1 to ITEM 4 for 
 _Avoid_: Loot, drop, gear (gear is a later, separate idea)
 
 **Highest level**:
-The highest level the lifter has ever reached. What it opens stays open, even when the level drops after removed sets.
+The highest level the lifter has ever reached. What it opens stays open, even when the level drops after removed sets. Stored as `highestLevel` in the **Profile** (so it is in the backup); it never goes down, and only LOAD BACKUP or DELETE CHARACTER replace it (D555–D557).
 _Avoid_: Max level, peak, record level
 
 **Level menu**:

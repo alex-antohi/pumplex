@@ -2,8 +2,8 @@
 title: Keeping unlocks
 labels: [wayfinder:grilling]
 parent: MAP.md
-status: open
-assignee:
+status: closed
+assignee: claude (session of Mno)
 blocked_by: [01-decision-constraints.md]
 ---
 
@@ -21,3 +21,14 @@ How does the **Highest level** behave? When is it written (each level up, or eac
 - D157: LOAD must not keep the old phone's Highest level.
 - D428: take-back never lowers the Highest level.
 - D110: colours stay open.
+
+## Resolution
+
+Done on 15 Dec 2026 with the owner. Decisions D555–D559.
+
+- **Where (D555):** a new field `highestLevel` in the profile. The profile is in the backup, so no new save key (D424 holds). XP stays not stored (D416 changes only by this one number).
+- **When (D556):** each count of the level (app start, after a set, after LOAD) sets Highest = the bigger of Highest and the level. UNDO, REMOVE, DISCARD, MELT and rule changes never lower it (D428). Areas, mark colours (D110) and items open by the Highest level. A picked area or colour stays picked when the level falls.
+- **Backup (D557):** the version stays 9; the field is optional. A file with no field: Highest = the level counted from its sets. A file with the field: the bigger of the field and the counted level. The old phone's number never stays (D157, D421).
+- **DELETE CHARACTER:** wipes the Highest level with the profile (D555).
+- **First start of the new build (D558):** a profile with no field gets the level counted now. Its opens come quietly, with no unlock card. The OPPO test character opens every area up to its level.
+- **Level reached again (D559):** an unlock card shows only when the Highest level passes a ladder level. No card for a level the player had before.

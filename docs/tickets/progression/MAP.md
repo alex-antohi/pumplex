@@ -35,6 +35,7 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 - [Decision constraints](01-decision-constraints.md): 16 decisions change (D38, D49, D96, D110, D115, D279, D394 door, D398, D400, D410, D411, D416, D419, D424, D421, D157), the rest stay; class picks area in 9 places in `lib/`; see constraints.md.
 - [Pace table](02-pace-table.md): level 10 at week 2–5, level 20 at week 4–16, level 50 at week 22–94 (3 sets per move; mode and 2–4 workouts a week).
 - [Reward ladder](03-reward-ladder.md): one fixed ladder (D554); areas Gainsgard 8, Rustbelt 13, Arcade 18, Frostbite 28 (D551); titles and colours stay; ITEM 1–4 slots at 23, 33, 37, 45, shown only with art (D553); D38 replaced by D552 (gear later).
+- [Keeping unlocks](04-keeping-unlocks.md): Highest level is a profile field `highestLevel`, only goes up, opens the whole ladder (D555, D556); backup stays version 9, a file without it counts its sets (D557); old characters open quietly (D558); no unlock card for a level reached again (D559).
 
 ## Not yet specified
 
