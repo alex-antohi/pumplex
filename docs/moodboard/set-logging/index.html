@@ -23,10 +23,10 @@ button { font-family: inherit; font-weight: 700; color: var(--ink); cursor: poin
 .sub { font-size: 11px; font-weight: 400; opacity: .75; margin-top: 4px; line-height: 1.4; }
 
 /* switch */
-.sw { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 10px; border: 3px solid var(--edge); background: var(--chalk); box-shadow: 4px 4px 0 var(--edge); }
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0 10px; border: 3px solid var(--edge); background: var(--chalk); box-shadow: 4px 4px 0 var(--edge); }
 .sw button { height: 52px; border: 0; border-right: 3px solid var(--edge); border-bottom: 3px solid var(--edge); background: var(--chalk); font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1px; line-height: 1.05; }
-.sw button:nth-child(3n) { border-right: 0; }
-.sw button:nth-child(n+4) { border-bottom: 0; }
+.sw button:nth-child(4n) { border-right: 0; }
+.sw button:nth-child(n+5) { border-bottom: 0; }
 .sw button small { display: block; font-family: 'Space Mono'; font-size: 9px; letter-spacing: .3px; opacity: .7; }
 .sw button.on { background: var(--lime); }
 .note { background: rgba(255,255,255,.06); border-left: 4px solid var(--lime); padding: 8px 10px; font-size: 11.5px; line-height: 1.4; font-weight: 400; }
@@ -110,8 +110,15 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
 .done-btn.press { transform: translateY(5px); box-shadow: 0 0 0 #6f9a00, 4px 0 0 4px var(--edge); }
 .done-btn .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #e8ffb0; z-index: 0; }
 .done-btn.off { opacity: .4; }
-.tether { display: none; position: absolute; left: 0; right: 0; height: 0; }
-.v-a .open .tail, .v-b .open .tail, .v-c .open .tail, .v-d .open .tail, .v-e .open .tail { display: none; }
+.v-f .bar, .v-g .bar { display: none; }
+.done-btn.inrow { height: 52px; margin: 6px 0 2px; font-size: 22px; box-shadow: 0 4px 0 #6f9a00, 3px 4px 0 3px var(--ink); }
+.done-btn.inrow .vals { font-size: 19px; }
+.done-btn.inrow.press { transform: translateY(4px); box-shadow: 0 0 0 #6f9a00, 3px 0 0 3px var(--ink); }
+.gwrap { position: sticky; bottom: 0; z-index: 5; margin: 6px -6px 0; padding: 6px 6px 4px; background: var(--night); border-top: 3px solid var(--violet); }
+.gwrap .done-btn { margin-bottom: 4px; }
+.reach { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; border-top: 2px dashed rgba(255,46,147,.6); pointer-events: none; display: none; z-index: 6; }
+.reach span { position: absolute; right: 6px; top: 2px; font-size: 8.5px; color: var(--pink); letter-spacing: .4px; }
+.showreach .reach { display: block; }
 .twistbadge { position: absolute; left: 10px; top: 10px; background: var(--lime); border: 3px solid var(--ink); font-family: 'Anton'; font-weight: 400; font-size: 11px; letter-spacing: 1px; padding: 3px 6px 2px; display: none; }
 .v-e .twistbadge { display: block; }
 </style>
@@ -128,7 +135,10 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <button data-v="c">C · SWIPE<small>depth 2: on the row</small></button>
       <button data-v="d">D · HOLD<small>depth 1: button</small></button>
       <button data-v="e">E · HANDS-FREE<small>depth 3: twist, key</small></button>
+      <button data-v="f">F · IN ROW<small>no bottom bar</small></button>
+      <button data-v="g">G · FOLLOWS<small>no bottom bar</small></button>
     </div>
+    <label class="sim" style="margin:0 0 8px"><input type="checkbox" id="reachCb"> show the easy thumb zone (lower 38%)</label>
     <div class="note" id="note"></div>
     <div class="sim" id="sim"></div>
     <div class="log" id="evlog"></div>
@@ -143,8 +153,10 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <tr><td>D hold</td><td class="o">By text</td><td class="g">None</td><td class="g">Safe</td><td class="g">Small</td></tr>
       <tr><td>E twist</td><td class="r">No</td><td class="r">Medium</td><td class="r">Drop risk</td><td class="o">Medium</td></tr>
       <tr><td>E volume key</td><td class="r">No</td><td class="o">Pocket press</td><td class="g">Safe</td><td class="o">Android only</td></tr>
+      <tr><td>F in row</td><td class="g">Yes</td><td class="g">Low</td><td class="o">Reach: high row</td><td class="o">Medium</td></tr>
+      <tr><td>G follows</td><td class="g">Yes</td><td class="g">Low</td><td class="g">Safe</td><td class="o">Medium</td></tr>
     </table>
-    <div class="sub">Recommendation: A + B. The button shows what it logs, and the open row gets its own ✓. Keep the big button in the thumb zone (D238).</div>
+    <div class="sub">Recommendation: A + B if the bar stays. If the bar feels too far from the numbers: G with the label of A. It sits under the open row and still never leaves the screen.</div>
   </div>
 
   <div class="phonewrap">
@@ -159,7 +171,8 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       </div>
       <div class="dayrow"><span class="t">DAY 2</span><span class="p" id="prog">0/4</span></div>
       <div class="list" id="list"></div>
-      <div class="bar"><button class="done-btn" id="btn"><div class="fill" id="fill"></div><span id="btnlab">LOG SET</span></button></div>
+      <div class="bar"><button class="done-btn" id="btn"><div class="fill"></div><span id="btnlab">LOG SET</span></button></div>
+      <div class="reach"><span>EASY THUMB ZONE ↓</span></div>
     </div>
     <div class="vol" id="volUp" title="Volume up"></div>
     <div class="vol dn" id="volDn" title="Volume down"></div>
@@ -184,7 +197,11 @@ const NOTES = {
       <li><b>Volume key:</b> a physical button you can feel, no look needed. Click the side keys of the phone frame, or press V. Android only; iOS does not allow it.</li>
       <li><b>Double tap the card:</b> no aim needed.</li>
     </ul>
-    Every hands-free log gives a strong haptic and shows UNDO. Changes D229.`
+    Every hands-free log gives a strong haptic and shows UNDO. Changes D229.`,
+  f: `<span class="tag o">NO BAR</span><b>The button is part of the open row.</b> A full-width LOG strip sits under the reps, inside the row. The bottom bar goes, and the list gets about 80 dp more room.
+    <ul><li>Good: numbers and button are one block. You cannot miss which set it logs.</li><li>Problem: the first set of the day is high on the screen, out of easy thumb reach. Turn on the thumb zone above to see it.</li><li>Fix: after each set, the list scrolls the open row into the lower half. That needs empty space above, so the scene would scroll away.</li><li>Changes D238, D276.</li></ul>`,
+  g: `<span class="tag g">NO BAR</span><b>The button follows the open row.</b> The big button sits directly under the open row and moves down with it as sets go by. When the open row is below the screen edge, the button sticks to the bottom, like the bar today.
+    <ul><li>Good: close to the numbers, and never out of reach.</li><li>Good: on a short day it sits in the middle; on a long day it acts like today's bar.</li><li>Cost: the button moves between sets, so the thumb must find it again. The label of A helps.</li><li>Changes D238, D276. Scroll down in the list to see it stick.</li></ul>`
 };
 
 const st = { v: 'now', kg: 60, reps: 8, sets: [], planned: 4, open: 0 };
@@ -193,7 +210,7 @@ const fmt = k => (Math.round(k * 10) / 10).toString();
 
 function render() {
   const p = $('phone');
-  p.className = 'phone v-' + st.v;
+  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '');
   const L = $('list');
   let h = `<div class="card"><div class="h"><span class="t">BENCH PRESS</span><span class="c">${st.sets.length} / ${Math.max(st.planned, st.sets.length)}</span></div>`;
   const n = Math.max(st.planned, st.sets.length + 1);
@@ -215,18 +232,24 @@ function render() {
             <button class="st r" data-r="1">+</button>
             <button class="check" id="check" aria-label="Log this set">✓</button></div>
           <div class="swipehint">SWIPE RIGHT TO LOG →</div>
+          ${st.v === 'f' ? `<button class="done-btn inrow"><div class="fill"></div><span>${btnLabel()}</span></button>` : ''}
         </div></div>`;
+      if (st.v === 'g') h += `<div class="gwrap"><button class="done-btn"><div class="fill"></div><span>${btnLabel()}</span></button></div>`;
     } else {
       h += `<div class="row ghost"><span class="n">${k + 1}</span>60 KG × 8</div>`;
     }
   }
   h += `<div class="more">+ ONE MORE SET</div></div>`;
+  for (const [name, n2] of [['BARBELL ROW', 3], ['DIPS', 3], ['FACE PULL', 3]]) {
+    h += `<div class="card" style="margin-top:10px"><div class="h"><span class="t">${name}</span><span class="c">0 / ${n2}</span></div>`;
+    for (let k = 0; k < n2; k++) h += `<div class="row ghost"><span class="n">${k + 1}</span>${name === 'DIPS' ? '— ' : '40 KG '}× 10</div>`;
+    h += `</div>`;
+  }
   L.innerHTML = h;
   st.sets.forEach(s => s.fresh = false);
   $('prog').textContent = `${Math.min(st.sets.length, st.planned)}/${st.planned}`;
-  const lab = st.v === 'now' ? 'LOG SET' : `LOG <span class="vals">${fmt(st.kg)} KG × ${st.reps}</span>`;
-  $('btnlab').innerHTML = st.v === 'e' ? 'LOG SET' : lab;
-  $('btn').classList.toggle('off', st.reps < 1);
+  $('btnlab').innerHTML = btnLabel();
+  document.querySelectorAll('.done-btn').forEach(b => b.classList.toggle('off', st.reps < 1));
   $('undo').classList.toggle('show', st.sets.length > 0);
   wireRow();
 }
@@ -259,22 +282,31 @@ function wireRow() {
   };
 }
 
-// The big button: a tap, or a hold for D.
-const btn = $('btn'); let holdT = null, holdStart = 0, raf = 0;
-btn.addEventListener('pointerdown', () => {
-  btn.classList.add('press');
+function btnLabel() {
+  return st.v === 'now' || st.v === 'e' ? 'LOG SET' : `LOG <span class="vals">${fmt(st.kg)} KG × ${st.reps}</span>`;
+}
+
+// Every big button (bar, F in the row, G under the row): a tap, or a hold for D.
+let cur = null, holdStart = 0, raf = 0;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.done-btn'); if (!b) return;
+  cur = b; b.classList.add('press');
   if (st.v !== 'd') return;
   holdStart = performance.now();
-  const f = $('fill');
-  const step = t => { const k = Math.min(1, (t - holdStart) / 400); f.style.width = (k * 100) + '%'; if (k < 1) raf = requestAnimationFrame(step); else { f.style.width = 0; btn.classList.remove('press'); holdStart = 0; logSet('hold'); } };
+  const f = b.querySelector('.fill');
+  const step = t => { const k = Math.min(1, (t - holdStart) / 400); f.style.width = (k * 100) + '%'; if (k < 1) raf = requestAnimationFrame(step); else { f.style.width = 0; b.classList.remove('press'); holdStart = 0; cur = null; logSet('hold'); } };
   raf = requestAnimationFrame(step);
 });
-const up = () => {
-  btn.classList.remove('press');
-  if (st.v === 'd') { cancelAnimationFrame(raf); $('fill').style.width = 0; if (holdStart) $('evlog').textContent = 'Let go early: no set.'; holdStart = 0; }
+const up = tap => {
+  if (!cur) return;
+  const b = cur; cur = null;
+  b.classList.remove('press');
+  if (st.v === 'd') { cancelAnimationFrame(raf); b.querySelector('.fill').style.width = 0; if (holdStart) $('evlog').textContent = 'Let go early: no set.'; holdStart = 0; return; }
+  if (tap) logSet('tap');
 };
-btn.addEventListener('pointerup', () => { const was = st.v !== 'd'; up(); if (was) logSet('tap'); });
-btn.addEventListener('pointerleave', up);
+document.addEventListener('pointerup', e => up(!!e.target.closest('.done-btn')));
+document.addEventListener('pointercancel', () => up(false));
+$('reachCb').onchange = e => $('phone').classList.toggle('showreach', e.target.checked);
 
 $('undo').onclick = () => { if (st.sets.length) { const s = st.sets.pop(); st.kg = s.kg; st.reps = s.reps; $('evlog').textContent = 'UNDO: the set is back open.'; render(); } };
 
