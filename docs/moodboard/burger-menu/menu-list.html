@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Burger menu: the Menu list (ticket 04, D580–D584)</title>
+<style>
+@font-face { font-family: Anton; src: url(../../../assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: SpaceMono; src: url(../../../assets/fonts/SpaceMono-Bold.ttf); }
+:root { --ink:#1A0B3B; --panel:#FFF0FA; --sky:#3FD2FF; --lime:#C6FF3D; --pink:#FF2E93; --bg:#E3F8FF; --muted:#7A6A99; }
+body { margin:0; padding:24px; background:#2b2140; font-family:SpaceMono, monospace; color:#fff; }
+h1 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:0 0 4px; }
+p.note { max-width:760px; color:#d9cdf2; font-size:13px; line-height:1.5; margin:0 0 20px; }
+.row { display:flex; gap:32px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:12px; color:#d9cdf2; margin:8px 0 0; max-width:360px; }
+.phone { width:360px; height:780px; background:var(--bg); position:relative; overflow:hidden; border:4px solid #000; border-radius:18px; color:var(--ink); }
+.head { background:#d8d4e4; padding:8px 12px 6px; border-bottom:6px solid #4b2a8a; }
+.logo { font-family:Anton; font-size:30px; color:#2f7d3a; -webkit-text-stroke:1px var(--ink); line-height:1; }
+.title { position:absolute; top:16px; right:52px; font-size:10px; }
+.burger { position:absolute; top:8px; right:8px; width:36px; height:36px; border:3px solid var(--ink); background:var(--panel); display:flex; flex-direction:column; justify-content:center; gap:4px; padding:0 7px; box-sizing:border-box; }
+.burger i { display:block; height:3px; background:var(--ink); }
+.lvl { display:flex; align-items:center; gap:6px; margin-top:6px; font-size:10px; }
+.lvl b { font-family:Anton; font-weight:400; color:#a3204f; font-size:15px; }
+.bar { flex:1; height:9px; border:2px solid var(--ink); background:#0b0420; }
+.bar span { display:block; width:50%; height:100%; background:#5a8a10; }
+.scene { height:140px; background:linear-gradient(#1b0d3a,#2a1148); position:relative; }
+.scene .lifter { position:absolute; left:140px; bottom:0; width:60px; height:100px; background:#b8763a; border:3px solid #000; }
+.rail { display:flex; gap:6px; padding:8px 12px; background:var(--bg); border-bottom:3px solid var(--ink); }
+.day { font-family:Anton; font-size:13px; padding:4px 8px; border:3px solid var(--ink); background:#fff; }
+.day.on { background:var(--lime); }
+.card { margin:10px 12px; border:5px solid var(--ink); background:#fff; box-shadow:6px 6px 0 var(--ink); padding:10px; }
+.card h3 { font-family:Anton; font-weight:400; font-size:22px; margin:0 0 6px; }
+.set { display:flex; justify-content:space-between; font-size:12px; padding:8px 6px; border-top:2px solid #ddd; }
+.set.open { border:3px solid var(--pink); background:var(--panel); padding:10px 6px; }
+.set.open small { color:var(--muted); }
+.more { font-family:Anton; font-size:14px; margin-top:8px; }
+.dim { position:absolute; inset:0; background:rgba(10,4,30,.55); }
+.sheet { position:absolute; left:0; right:0; bottom:0; background:var(--panel); border-top:5px solid var(--ink); padding:8px 16px 14px; }
+.grab { width:48px; height:5px; background:var(--ink); margin:0 auto 6px; }
+.mrow { min-height:48px; display:flex; align-items:center; justify-content:space-between; font-family:Anton; font-size:19px; letter-spacing:.5px; }
+.div { height:3px; background:var(--ink); margin:4px 0; opacity:.85; }
+.pick { display:flex; border:3px solid var(--ink); font-size:14px; }
+.pick span { padding:3px 10px; }
+.pick .sel { background:var(--lime); }
+.chip { font-size:14px; border:3px solid var(--ink); padding:3px 10px; background:var(--lime); }
+.danger { color:var(--pink); }
+.ver { font-size:11px; color:var(--muted); text-align:center; margin-top:8px; }
+.fallback { font-size:11px; background:#fff; border:2px dashed var(--ink); padding:6px; margin:2px 0 4px; }
+.tag { position:absolute; font-size:10px; background:#ffd84d; color:#000; padding:2px 5px; border:2px solid #000; }
+</style>
+</head>
+<body>
+<h1>The Menu list</h1>
+<p class="note">Burger menu map, ticket 04 (D580–D584). Home as it will be: the swipe-log open row with no LOG SET bar, the day rail, and the burger on Home (D541). The burger place and the bottom sheet are only a stand-in: ticket 05 decides where the burger sits and how the Menu opens. The rows, order, groups and texts are decided.</p>
+<div class="row">
+
+<div>
+<div class="phone">
+  <div class="head">
+    <div class="logo">PUMPLEX</div>
+    <div class="title">REP GOBLIN</div>
+    <div class="burger" aria-label="MENU"><i></i><i></i><i></i></div>
+    <div class="lvl"><b>LVL 8</b><div class="bar"><span></span></div>120/240 XP &rsaquo;</div>
+  </div>
+  <div class="scene"><div class="lifter"></div></div>
+  <div class="rail"><span class="day on">PUSH</span><span class="day">PULL</span><span class="day">LEGS</span><span class="day">+</span></div>
+  <div class="card">
+    <h3>BENCH PRESS</h3>
+    <div class="set"><span>SET 1</span><span>60 kg × 8 ✓</span></div>
+    <div class="set open"><span>SET 2</span><span>60 kg × 8 <small>· swipe right</small></span></div>
+    <div class="more">+ ONE MORE SET</div>
+  </div>
+  <div class="card">
+    <h3>DIP</h3>
+    <div class="set"><span>SET 1</span><span>× 10</span></div>
+  </div>
+</div>
+<p class="cap">Home, Menu closed. Burger top right (stand-in for ticket 05).</p>
+</div>
+
+<div>
+<div class="phone">
+  <div class="head">
+    <div class="logo">PUMPLEX</div>
+    <div class="title">REP GOBLIN</div>
+    <div class="burger"><i></i><i></i><i></i></div>
+    <div class="lvl"><b>LVL 8</b><div class="bar"><span></span></div>120/240 XP &rsaquo;</div>
+  </div>
+  <div class="scene"><div class="lifter"></div></div>
+  <div class="rail"><span class="day on">PUSH</span><span class="day">PULL</span><span class="day">LEGS</span><span class="day">+</span></div>
+  <div class="card"><h3>BENCH PRESS</h3><div class="set"><span>SET 1</span><span>60 kg × 8 ✓</span></div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="mrow">LANGUAGE <span class="pick"><span class="sel">EN</span><span>RO</span></span></div>
+    <div class="mrow">SOUND ON</div>
+    <div class="div"></div>
+    <div class="mrow">SAVE BACKUP <span>&rsaquo;</span></div>
+    <div class="mrow">LOAD BACKUP <span>&rsaquo;</span></div>
+    <div class="div"></div>
+    <div class="mrow">CONTACT <span>&rsaquo;</span></div>
+    <div class="mrow">PRIVACY POLICY <span>&rsaquo;</span></div>
+    <div class="div"></div>
+    <div class="mrow danger">DELETE CHARACTER <span>&rsaquo;</span></div>
+    <div class="ver">PUMPLEX 1.0.3</div>
+  </div>
+</div>
+<p class="cap">Menu open, English. Four groups, dividers, no titles, text-only rows. LANGUAGE and SOUND switch in place; the Menu stays open (D584).</p>
+</div>
+
+<div>
+<div class="phone">
+  <div class="head">
+    <div class="logo">PUMPLEX</div>
+    <div class="title">REP GOBLIN</div>
+    <div class="burger"><i></i><i></i><i></i></div>
+    <div class="lvl"><b>LVL 8</b><div class="bar"><span></span></div>120/240 XP &rsaquo;</div>
+  </div>
+  <div class="scene"><div class="lifter"></div></div>
+  <div class="dim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="mrow">LIMBA <span class="pick"><span>EN</span><span class="sel">RO</span></span></div>
+    <div class="mrow">SUNET PORNIT</div>
+    <div class="div"></div>
+    <div class="mrow">SALVEAZĂ BACKUP <span>&rsaquo;</span></div>
+    <div class="mrow">ÎNCARCĂ BACKUP <span>&rsaquo;</span></div>
+    <div class="div"></div>
+    <div class="mrow">CONTACT <span>&rsaquo;</span></div>
+    <div class="fallback">email-address-set-at-build@example.com</div>
+    <div class="mrow">CONFIDENȚIALITATE <span>&rsaquo;</span></div>
+    <div class="div"></div>
+    <div class="mrow danger">ȘTERGE PERSONAJUL <span>&rsaquo;</span></div>
+    <div class="ver">PUMPLEX 1.0.3</div>
+  </div>
+</div>
+<p class="cap">Menu open, Romanian, after a CONTACT tap on a phone with no email app: one line shows the address to copy (D584). The version line is not translated.</p>
+</div>
+
+</div>
+</body>
+</html>

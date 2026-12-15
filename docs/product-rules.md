@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet) and D590 (Tips group in the Menu) and D591–D596 (Menu spec review) and D597 (burger before the level button) and D598 (burger build tickets).
 
 ## Principles
 
@@ -222,7 +222,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
-- The title is not in the top bar. Progression ticket 05 decides where it shows. Until then the title shows nowhere; the level and XP stay on the level bar. (D586, D597)
+- The title is not in the top bar. Progression ticket 05 decides where it shows. Until then the title shows nowhere; the level and XP stay on the level bar. (D586, D96, D597)
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
@@ -239,7 +239,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - LET'S GO builds the plan with the gear of the class, the whole body focus, and the day size and split of the mode. (D402)
 - Home then opens on plan day 1. Only the first setup builds a plan. (D402)
 - The LET'S GO!!! burst lasts 2.6 s. Taps go through it. It shows only LET'S GO!!!. (D403, D65)
-- LOAD BACKUP is not in setup. A new phone does setup, then loads the backup in the profile. (D404)
+- LOAD BACKUP is not in setup. A new phone does setup, then loads the backup in the Menu. (D404, D540)
 - The class card is a carousel. A swipe changes the class, both ways, round and round. Dots show the class. (D46)
 - The class card shows the lifter in the outfit of the class, the name and the gear. (D76, D74)
 - The class screen preview shows the body the user made. (D25)
@@ -251,6 +251,26 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A class is gear: none, basic home gym, lots of free weights, lots of machines. (D8)
 - Class, mode and area can change later in the profile. (D13)
 
+## Menu
+
+- The burger sits at the top left of the top bar, before the PUMPLEX logo. With a centre camera hole, the burger and the logo sit left of the hole. (D585, D115)
+- The burger is a bare `PxIcon('menu')` in ink, about 24 dp, with a 44 dp tap area and the press. Its a11y label is `menu.open`. (D587)
+- A tap on the burger opens the Menu as a bottom sheet (`showBrutalSheet`, as the DAY sheet). It has no title row. A tap outside, back or a swipe down closes it. (D588, D542)
+- The top bar part right of the camera hole is free for the level button. On other phones, the level row is free. (D589)
+- The burger icon shows on Home only, before and during a workout. It does not show in setup, the profile, CHALK, the DAY sheet, the head editor or a past workout. (D541, D540)
+- A sheet on Home covers the burger. The burger takes taps during the Buddy's lift and during a burst. (D541)
+- One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D542)
+- DELETE CHARACTER and LOAD BACKUP work during an open workout. The same confirms guard them. (D543)
+- After DELETE CHARACTER the Menu is closed and setup opens. After LOAD BACKUP the Menu is closed and Home shows the loaded data. (D542, D139)
+- The Menu rows, top to bottom, in five groups with a divider and no group titles: LANGUAGE (EN | RO), SOUND; TIPS ON / TIPS OFF, REPLAY TUTORIAL; SAVE BACKUP, LOAD BACKUP; CONTACT, PRIVACY POLICY; DELETE CHARACTER alone. The last line is PUMPLEX and the version, not a button. No HELP row: REPLAY TUTORIAL is the help. (D580, D582, D590, D611)
+- TIPS switches in place and keeps the Menu open. REPLAY TUTORIAL closes the Menu. (D590, D612)
+- SAVE BACKUP and a failed LOAD BACKUP show their result line under the row, in the Menu. (D591)
+- A cancelled confirm keeps the Menu open. A done LOAD BACKUP or DELETE CHARACTER closes the Menu first. (D592)
+- The open Menu changes its texts at once after LANGUAGE or SOUND. (D593)
+- LANGUAGE and SOUND switch in place. The backup rows and DELETE CHARACTER keep their file picker and confirms. PRIVACY POLICY opens the policy page in the browser. CONTACT opens the email app. (D581)
+- Rows have text only, no icons. DELETE CHARACTER keeps its danger look. New text keys: `menu.language`, `menu.contact`, `menu.privacy`, `menu.open` (a11y). The version line is not translated. (D583)
+- LANGUAGE, SOUND, SAVE BACKUP and a cancelled confirm keep the Menu open. Back from the browser or the email app, the Menu is still open. With no browser or email app, one line shows the address. Big fonts wrap the rows and the list scrolls. (D584)
+
 ## Profile
 
 - The profile opens full height with BACK at the top. The workout does not shrink to a tile. (D394)
@@ -259,8 +279,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The WORKOUTS tab shows PAST WORKOUTS, newest first. A row opens one workout, read only. (D395, D414)
 - Equal sets in a row share one line in a past workout. (D103)
 - With no workouts the list shows NOTHING HERE YET. (D398)
-- SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER sit at the bottom of the WORKOUTS tab. (D396)
-- DELETE CHARACTER asks DELETE EVERYTHING?. It wipes all data like a new install. Only the language and sound stay. (D139, D188, D396)
+- SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are in the Menu, not in the profile. (D396, D539)
+- DELETE CHARACTER asks DELETE EVERYTHING?. It wipes all data like a new install. Only the language and sound stay. (D139, D188, D539)
 - The user never types a weight or a height in the character creator. They are slider values. (D10, D45)
 - HEIGHT is 1.50 m to 2.00 m in 1 cm steps. WEIGHT is 50 kg to 200 kg in 1 kg steps. MUSCLE goes in 5 steps and shows no value. (D224)
 - The weight has no effect in the game. It changes only the look and the body history. (D401)
