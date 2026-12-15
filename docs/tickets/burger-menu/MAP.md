@@ -36,6 +36,8 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 
 ## Not yet specified
 
-- Help / tutorial: what HELP opens (D510 said "tutorial later"). No HELP row now (D580): its own effort later, with the tutorial map.
+- Nothing left. All 5 tickets are closed. Next: `SPEC.md` (D539–D543, D580–D589), then the owner's OK and `/to-tickets`.
 
 ## Out of scope
+
+- Help / tutorial: no HELP row (D580). What help opens belongs to the tutorial map (D600–D619), not this effort.
