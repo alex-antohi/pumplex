@@ -1,10 +1,10 @@
 # Swipe to log: spec
 
 **Labels:** ready-for-agent
-**Status:** written 15 Dec 2026 from the owner's decisions. Next: one Fable advisor review, then to-tickets.
+**Status:** written 15 Dec 2026 from the owner's decisions. Fable advisor review done; owner answered its seven questions (D513–D517). Next: to-tickets, after the edge-gesture phone spike in ticket 01.
 **Branch:** `mockup/set-logging` (holds the decisions and the mockup; main merged in at d683eb88).
 **Prototype:** `docs/moodboard/set-logging/index.html`, option C (owner pick, 15 Dec 2026).
-**Decisions:** D506–D512 in `docs/decisions.md`. Rules in force: `docs/product-rules.md`.
+**Decisions:** D506–D517 in `docs/decisions.md`. Rules in force: `docs/product-rules.md`.
 **Not built yet.**
 
 ## Problem Statement
@@ -53,8 +53,8 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
    logged set feels the same (D229, D188, D94).
 9. As a lifter, I want the Buddy to do his lift after my swipe, as after LOG SET, so that his turn
    stays the rest (D232).
-10. As a lifter, I want a swipe on an open set with no reps to log nothing and spring back, so that I
-    never log an empty set (D468).
+10. As a lifter, I want a swipe on an open set with no reps to move only a little, show no lime, spring
+    back and give a short reject haptic, so that I never log an empty set and I feel why (D468, D514).
 11. As a lifter, I want a set with no reps input (cardio) to log with a swipe, so that it is not held
     back (D468).
 12. As a lifter, I want a swipe to the left on the open (unlogged) set to do nothing, so that I
@@ -73,9 +73,18 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
     so that a log never changes the day page (D448, D482).
 19. As a lifter, I want a sideways swipe that starts outside the open set to change the day page
     before the first set, as before, so that the day swipe still works (D448).
-20. As a lifter, I want the list to keep the open set in view, so that I can always swipe it (D444).
+20. As a lifter, I want the list to keep the whole open set in view, above the bottom inset with a
+    margin, so that I can always swipe it (D444, D515).
 21. As a lifter, I want the LEVEL card burst to never cover the open set, so that I can log while it
     shows (D411).
+21a. As a lifter, I want a swipe to act only when I lift my finger past half the row width, so that a
+    fast flick never logs, closes or deletes a set (D513).
+21b. As a lifter, I want a light tick when the row crosses half, so that I feel the point of no return
+    before I let go (D513).
+21c. As a lifter, I want a + or − button that started to repeat under my finger to keep the finger
+    until I lift it, so that a hold that drifts sideways never logs a set.
+21d. As a lifter, I want a swipe from the left screen edge to never leave the app, so that a log does
+    not trigger the system back gesture (see ticket 01 spike).
 
 ### Edit a logged set
 
@@ -119,8 +128,8 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
 40. As a lifter, I want the list to run to the bottom edge, so that more set rows fit.
 41. As a lifter, I want the scene to keep its fixed height, so that only the list gets the new room
     (D440, D473).
-42. As a lifter, I want the last row of the list to scroll above the bottom inset, so that the
-    system bar never covers a set.
+42. As a lifter, I want the list's own background under the system bar, and the last row able to
+    scroll above the inset, so that the system bar never covers a set (D515).
 43. As a lifter, I want FINISH and + ADD EXERCISE to stay at the end of the list, as before (D451,
     D504).
 
@@ -134,14 +143,18 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
     taught again.
 47. As a lifter with reduced motion on, I want no nudge, so that nothing moves by itself (D207).
 48. As a lifter, I want no hint text on the row, so that the row stays clean (D510).
-49. As a lifter, I want the nudge to never log a set or block a tap, so that it is only a hint.
+49. As a lifter, I want the nudge to move only the row's look, so that a tap during it hits the
+    button under my finger and never logs a set (D517).
+49a. As a lifter, I want a touch to stop the nudge, so that it never fights my finger (D517).
+49b. As a lifter, I want no nudge when a row opens again after DONE or a delete, so that only a new
+    set nudges (D517).
 
 ### Access
 
 50. As a lifter who uses a screen reader, I want a "Log set" action on the open set, so that I can
-    log without a swipe.
+    log without a swipe (D516).
 51. As a lifter who uses a screen reader, I want "Done" and "Delete set" actions on a logged set, so
-    that I can edit and delete without a swipe.
+    that I can edit and delete without a swipe (D516).
 52. As a Romanian lifter, I want DELETE and DONE in Romanian under the row, so that the words match
     my language.
 53. As a lifter with large system fonts (1.6), I want the swipe labels to fit the row, so that
@@ -159,35 +172,54 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
 - **Interface sketch** (from the mockup, trimmed):
   ```
   SwipeRow(
-    onRight: VoidCallback?,  rightColor, rightLabel,   // null: no right swipe
-    onLeft:  VoidCallback?,  leftColor,  leftLabel,    // null: no left swipe
-    nudge: bool,             // one slide right and back, then off
+    key: (exercise id, set index),          // state never passes to the next row
+    canRight: bool Function()?,             // null: no right swipe; false: resist (D514)
+    onRight: VoidCallback?, rightColor, rightLabel,
+    onLeft:  VoidCallback?, leftColor,  leftLabel,   // null: no left swipe
+    nudge: bool,                            // paint only, once, a touch stops it (D517)
     child: Widget)
-  threshold = 0.5 * row width; a vertical drag is not claimed (the list scrolls)
+  commit = on release with offset >= 0.5 * row width; velocity never commits (D513)
+  a light haptic tick when the offset crosses 0.5 * width (D513)
+  a vertical drag is not claimed (the list scrolls)
   ```
+- **No `Dismissible`.** It commits on a fling. The swipe row is its own horizontal drag recognizer.
+- **The hold latch.** If a step button repeated during this pointer, the swipe row ignores the drag
+  until the pointer is up. The `StepButton.held` flag alone is not enough: a cancelled tap clears it
+  while the finger is still down.
+- **The nudge is paint only.** A transform that does not move hit tests, started after the row opens,
+  stopped by any pointer down on the row. It runs for a row that opens for a new set only, not for a
+  row that opens again after DONE or a delete.
+- **Edge gestures.** The app runs full screen (immersive sticky), and back on the workout leaves the
+  app. Ticket 01 tests on both phones whether a right swipe from the left edge or a swipe near the
+  bottom edge triggers a system gesture. If it does, the swipe only starts 24 dp or more from the
+  left edge (owner decides after the spike).
 - **Gesture order.** The swipe row claims a horizontal drag before the day page view does, so a swipe
   that starts on a row never changes the day. The day swipe keeps every other start point. Buttons
   inside the row keep their taps and holds: a held step button already locks the day swipe (D482);
   the swipe row uses the same lock.
 - **The log path does not change.** The right swipe on the open set calls the same handler that LOG
   SET calls today (the set, the XP, the burst, the haptic, the sound, the Buddy event, the pick of
-  the next open row). The reps check (D468) moves from the button's on/off state into that path: with
-  no reps the swipe springs back.
+  the next open row). The reps check (D468) moves from the bar's on/off state into a `canRight`
+  check for the open set; with no reps the row resists (D514).
 - **DONE and delete reuse the existing handlers.** The right swipe on an edited set calls the DONE
   handler. The left swipe calls the existing set delete (no question, −1 SET, sound, light haptic, XP
   counted again, draft again on the last set).
 - **The trash on a set goes**, with its key and its text. The lift trash for cards and days stays.
 - **The bottom bar goes on Home.** The workout screen no longer builds the dialogue bar or the stage
-  front. The layout frame takes a front height of 0, so the list runs to the bottom inset. The bar's
-  workout and DONE button sets go. Home is the only screen that uses the dialogue bar, so the bar
-  widget and its tests go too.
+  front. The front height is 0 in every caller of the layout frame: the workout screen and the app
+  shell (which passes the stage front height today), so the scene and the shell's lifter agree. The
+  stage front height constant no longer comes from the bar file. The bar's workout and DONE button
+  sets go. Home is the only screen that uses the dialogue bar, so the bar widget and its tests go
+  too. The list's background runs under the bottom inset (D515); the list keeps the open set fully
+  above the inset with a margin when it follows the open row (D444).
 - **The nudge needs no new data.** "Sets logged in the app" is the sum of the sets of all saved
   sessions and the open one, which the store can already count. The nudge shows when that sum is
   below 3, once per newly opened row, and never with reduced motion.
 - **Words.** New text keys for DONE ✓ and DELETE under the row, in English and Romanian (DONE is GATA,
   D467). No hint text, no joke or flavour line (owner, 29 Nov 2026).
-- **Screen reader.** The open set gets a "Log set" semantics action. A logged set gets "Done" (when
-  open) and "Delete set" actions. They call the same handlers as the swipes.
+- **Screen reader (D516).** Each swipe row is a container semantics node with custom actions: "Log
+  set" on the open set, "Done" (when open) and "Delete set" on a logged set. They call the same
+  handlers as the swipes. The open set's buttons stay their own nodes inside it.
 - **Glossary.** "Log a set" changes from "its button is LOG SET" to "a swipe to the right on the
   **Open set**". The **Dialogue bar** entry notes that Home has none. "Delete a set" (swipe left) is
   added.
@@ -197,13 +229,18 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
 - **One seam: the flow tests** in `test/flows`, which drive the whole app by widget key and visible
   text (owner, 15 Dec 2026). Test what the lifter sees and gets (rows, counters, XP, bursts, the bar's
   absence), not how the drag is coded.
-- **The shared helpers change in one place.** `logSet()` becomes a swipe to the right on the open
-  set. New helpers: a swipe to the right on an edited set (DONE), a swipe to the left on a logged set
+- **The shared helpers change in one place.** `logSet()` becomes: scroll the open set into view,
+  drag it right about 60% of its width, then settle. New helpers: a swipe to the right on an edited set (DONE), a swipe to the left on a logged set
   (delete), and a short swipe that must spring back. Tests that tap the LOG SET key directly (about
   32 files) move to the helpers.
 - **New flow file for this spec**, one test per user story group: log, spring back, no reps, left on
   the open set, day swipe vs row swipe, edit DONE, tap another row, delete closed, delete open, no
   trash, no bar, nudge rules (first 3 sets, old user, reduced motion), screen reader actions.
+- **The nudge in tests.** Most tests start with fewer than 3 sets, so the nudge would run. The test
+  helpers settle it first, or the fixtures count as an old user. A test that needs the nudge says so.
+- **Tests that logged a row out of view** through the bar change: a swipe needs the row in view.
+- **The swipe row's own widget tests** (ticket 01): release commit, no velocity commit, the tick at
+  half, the hold latch, the paint-only nudge, the per-set key. This is the one extra seam, kept small.
 - **Rewrite** the logged-sets flow file: DONE and the trash become swipes; its "fits in Romanian at
   1.6" test keeps the 360 × 780 and 360 × 791 dp checks.
 - **Prior art:** the logged-sets, day-swipe, lift-exercise and owner-rules flow files; the
@@ -212,6 +249,19 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
   time. Use real phone insets in layout tests.
 - **Phone check** after the merge: the swipe on a real touch screen, at both phone sizes, in both
   flows that reach the list.
+
+## Ticket order (from the Fable review)
+
+Each ticket keeps the whole test suite green.
+
+1. **Swipe row** alone, with its widget tests (D513, D514, D517, the hold latch). Plus a phone spike
+   on both phones: does a swipe from the left edge or near the bottom edge trigger a system gesture?
+2. **Swipe to log**, next to the old bar. `logSet()` and the files that tap LOG SET move in the same
+   ticket.
+3. **DONE and delete swipes.** The trash on a set goes; the files that tap the trash move.
+4. **The bar goes:** the layout in both callers, the bar file, the constants, D515.
+5. **The nudge** (D512, D517).
+6. **Screen-reader actions** (D516), or folded into tickets 2 and 3.
 
 ## Out of Scope
 
@@ -223,11 +273,9 @@ The lifter logs a set where the numbers are: a swipe to the right on the open se
 
 ## Further Notes
 
-- A delete has no question and no UNDO (D446, D511). A swipe that goes too far deletes a set for
-  good. The half-width threshold is the only guard. If phone tests show false deletes, a short
-  "−1 SET · tap to bring back" sign is a possible later decision.
-- The screen reader actions are not in the owner's decisions; they are needed so that logging stays
-  possible without a swipe. Confirm in the Fable review.
-- The repo's CLAUDE.md says "remove = `PxIcon('trash')`". After D511 that no longer holds for sets.
-  The owner decides if CLAUDE.md changes.
+- A delete has no question and no UNDO (D446, D511). The guards are the half-width threshold, the
+  release-only commit and the tick at half (D513). A "−1 SET · tap to bring back" sign is not now:
+  the owner decides after phone tests show whether false deletes happen.
+- A tap-to-log setting for switch access and one-handed use is designed with the tutorial (D516).
+- The repo's CLAUDE.md now says that sets are deleted by a swipe to the left (D511).
 - The mockup also holds options A, B, D–I. They are not part of this spec.

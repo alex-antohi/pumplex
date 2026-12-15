@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish) and D506–D512 (set logging).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish) and D506–D517 (set logging).
 
 ## Principles
 
@@ -34,7 +34,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## Home
 
-- Home is the one workout scene. The Buddy stands in a scene. The day's exercises are one list under it. There is no bottom bar: the list runs to the bottom edge. (D374, D441, D508)
+- Home is the one workout scene. The Buddy stands in a scene. The day's exercises are one list under it. There is no bottom bar: the list runs to the bottom edge and under the system bar. The last row scrolls above the inset; the open set stays fully above it. (D374, D441, D508, D515)
 - There is no start button. The first logged set starts the workout. (D374, D506)
 - Before the first set, the open card is a draft. Nothing is saved. (D374, D422)
 - Home opens on the open workout. Else it opens on today's page, the next plan day in the rotation. (D375, D485)
@@ -103,7 +103,10 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## The open set and the inputs
 
-- A swipe to the right that starts on the open row logs the set. The row shows no hint text; a tutorial and reminders teach the swipes (D510). Until the user has logged 3 sets in the app, each newly opened row nudges right once and back; not with reduced motion (D512). The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
+- A swipe to the right that starts on the open row logs the set. The row shows no hint text; a tutorial and reminders teach the swipes (D510). Until the user has logged 3 sets in the app, each newly opened row nudges right once and back; not with reduced motion, and not when a row opens again after DONE or a delete. The nudge moves only the look, and a touch stops it (D512, D517).
+- Every swipe on a set row acts only when the finger lifts past half the row width; a fast flick never acts. A light tick marks the crossing of half. (D513)
+- With no reps, the open row moves only a little, shows no lime, springs back and gives a short reject haptic. (D514)
+- A screen reader gets Log set on the open set, and Done and Delete set on a logged set. (D516) The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
 - Weight input: the last weight, big, with LAST n under it. Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
 - Reps input: the last reps, big, with LAST n under it. Two buttons: − and +. (D463)
 - A held button repeats, and goes faster after about 0.5 s. (D463)

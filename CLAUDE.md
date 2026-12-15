@@ -42,7 +42,8 @@
 - Reuse the app's existing screens and controls. Never build look-alikes.
   Pick an exercise = CHALK (`showChalkSheet`), edit a forged exercise = FORGE
   (from the pencil on its CHALK card; D488), remove = `PxIcon('trash')`,
-  edit icon = `PxIcon('edit')`.
+  edit icon = `PxIcon('edit')`. Exception: a logged set is deleted only by a
+  swipe to the left, never a trash (D511).
   If reuse needs a refactor (for example a pick callback), do the refactor.
   Name the widget to reuse in every agent brief that adds a screen or control.
 - No joke, tagline or flavour remark lines in new UI (owner, 29 Nov 2026).
