@@ -17,6 +17,7 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 - Terms: `GLOSSARY.md` (Area, Reward ladder, Highest level, Level menu, Title, Mark colour, Profile). Grilling tickets also use the grilling and domain-modeling skills.
 - Rules in force: `docs/product-rules.md`. XP and level curve numbers: `docs/rules.md`. Area data: `lib/game/content.dart` (`areas`, `defaultAreaFor`).
 - D-numbers: this map owns the block D551–D579 (orchestrator, 15 Dec 2026). Take new numbers only from it. Old note: next free D-number on 15 Dec 2026 was D528. Check `docs/decisions.md` first: other maps take numbers too. Update `docs/product-rules.md` in the same commit.
+- Build order (orchestrator, 15 Dec 2026): no progression code is built until day-rail and swipe-log are merged. Ticket 05 waits for burger-menu ticket 05 (burger place).
 - Fixed by the owner at charting (15 Dec 2026):
   - The class and the area have no link. Every new character starts in Riptide Shore. Setup never picks an area.
   - The other areas open by level.

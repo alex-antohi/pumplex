@@ -4,10 +4,12 @@ labels: [wayfinder:prototype]
 parent: MAP.md
 status: open
 assignee:
-blocked_by: [03-reward-ladder.md]
+blocked_by: [03-reward-ladder.md, wayfinder/burger-menu ticket 05 (burger place)]
 ---
 
 # Level button and level menu
+
+> Blocked (orchestrator, 15 Dec 2026): wait until burger-menu ticket 05 (burger place) closes. Both use the Home header. The burger session sends its decision here.
 
 ## Question
 
