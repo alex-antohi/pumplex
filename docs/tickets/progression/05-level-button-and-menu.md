@@ -4,12 +4,18 @@ labels: [wayfinder:prototype]
 parent: MAP.md
 status: open
 assignee:
-blocked_by: [03-reward-ladder.md, wayfinder/burger-menu ticket 05 (burger place)]
+blocked_by: [03-reward-ladder.md]
 ---
 
 # Level button and level menu
 
-> Blocked (orchestrator, 15 Dec 2026): wait until burger-menu ticket 05 (burger place) closes. Both use the Home header. The burger session sends its decision here.
+> Unblocked 15 Dec 2026: burger-menu ticket 05 closed (commit 3b757ddb on `wayfinder/burger-menu`). Its decisions this ticket must keep:
+> - D585: the burger sits top left, before the PUMPLEX logo. With a centre camera hole, burger + logo use the part left of the hole (changes D115).
+> - D586: the level title (GYM ROOKIE etc.) leaves the top bar. THIS ticket decides its new place: the level button or the Level menu (changes D96).
+> - D587: the burger is a bare `PxIcon('menu')`, no box: the level button stays the one bold button in the bar.
+> - D588: the Menu opens as a `showBrutalSheet` bottom sheet with no title.
+> - D589: free space for the level button: the whole part right of the camera hole (about 156 x 44 dp on a 360 dp phone). With no centre hole: the level row under the logo row, and the logo row right of the logo.
+> - Mockup of the real Home with the free box: `docs/moodboard/burger-menu/burger-place.html` on `wayfinder/burger-menu` (read it with `git show`).
 
 ## Question
 
