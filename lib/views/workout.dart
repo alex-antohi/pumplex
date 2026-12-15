@@ -121,7 +121,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// has its own keys: the one that slides out keeps its rows a moment.
   var _openKey = GlobalKey(), _addedKey = GlobalKey(), _finishKey = GlobalKey();
 
-  /// The key of the open row in the held card's view (D506), and its most height.
+  /// The key of the open row in the held card's view (D518), and its most height.
   final _heldKey = GlobalKey();
   static const _heldCut = 160.0;
   String? _addedTo;
@@ -717,7 +717,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final ids = [for (final x in entries) x.id];
     return LiftList(
       count: entries.length,
-      // The card as the list shows it, with its open row (D506); it takes no tap.
+      // The card as the list shows it, with its open row (D518); it takes no tap.
       view: (context, i) {
         final openEntry = _openEntry;
         final x = entries[i];
@@ -815,7 +815,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// Plan day [key] as one page, for the lift (D480): the name, the
-  /// cards and the end block; the lift cuts its lower half away (D508). It takes no tap.
+  /// cards and the end block; the lift cuts its lower half away (D520). It takes no tap.
   Widget _dayPage(String key) {
     final p = Pal.of(context);
     return DecoratedBox(
@@ -914,7 +914,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final entries = _store.cardsOf(key);
     final ids = [for (final x in entries) x.id];
     // The page opens with its first row open unless it is greyed (D501), so
-    // it slides in as it will stand (D513).
+    // it slides in as it will stand (D525).
     final opens = !_dim(key) && entries.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,4 +1,4 @@
-// Today's open set stays open (D513): when the pages slide back to today's,
+// Today's open set stays open (D525): when the pages slide back to today's,
 // the incoming page already shows its open row, and it does not open again
 // when the swipe settles.
 
@@ -17,7 +17,7 @@ Plan fiveDays() => Plan([
 void main() {
   flowSetUp();
 
-  testWidgets('swiping back to today: the incoming page shows its open row, and it stays still when settled (D513)', (t) async {
+  testWidgets('swiping back to today: the incoming page shows its open row, and it stays still when settled (D525)', (t) async {
     final p = await phone(t, plan: fiveDays());
     pastWorkout(p, {row: 1}, day: 'd2');
     await p.open();

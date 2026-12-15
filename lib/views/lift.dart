@@ -38,7 +38,7 @@ int liftTarget(List<double> middles, double at) => middles.where((m) => m < at).
 
 /// The place of the empty space in a row of [count] pages, [step] apart, whose
 /// first page has its centre at [first], while the held page has its centre at
-/// [centre] and the space lies at place [to] (D511). The space moves on only
+/// [centre] and the space lies at place [to] (D523). The space moves on only
 /// when the centre is 0.75 step past the space's own place, and back the same
 /// way, so a page held still, or moved back a little, changes nothing.
 int rowHold(double centre, {required int to, required double first, required double step, required int count}) {
@@ -91,7 +91,7 @@ class LiftList {
   final EdgeInsets inset;
 
   /// The most the held view shows of its full height: the rest is cut, and
-  /// the last [_fadeLength] of what shows fade out (D506, D508). Null: whole.
+  /// the last [_fadeLength] of what shows fade out (D518, D520). Null: whole.
   final double Function(double full)? cutAt;
 
   /// False: no trash for that item (D486). Null: every item.
@@ -189,11 +189,11 @@ const _armSlop = 12.0;
 const _holdTime = Duration(milliseconds: 400);
 const _liftTime = Duration(milliseconds: 150);
 
-/// How much of the bottom of a cut held view fades out (D506).
+/// How much of the bottom of a cut held view fades out (D518).
 const _fadeLength = 56.0;
 const _slideTime = Duration(milliseconds: 180);
 
-/// A held day scrolls the row only at the very edge, and slowly (D511).
+/// A held day scrolls the row only at the very edge, and slowly (D523).
 const _dayEdgeZone = 24.0, _dayEdgeSpeed = 300.0;
 
 Rect? _rectOf(BuildContext context) {
@@ -234,7 +234,7 @@ class _Held {
   List<double> tops = const [], heights = const [];
 
   /// The full height of the held card's slot, which it keeps during the hold
-  /// (D507), and the screen top it had at the lift.
+  /// (D519), and the screen top it had at the lift.
   double gap = 0, slotTop = 0;
   ScrollPosition? scroll;
   BuildContext? scrollArea;
@@ -422,7 +422,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       from: from,
       finger: at,
       // The page keeps the grip: it lifts in place, nothing moves under a still
-      // finger (D509).
+      // finger (D521).
       grab: at - area.topLeft,
       rest: area.topLeft,
       size: area.size,
@@ -463,7 +463,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     final int to;
     if (held.vertical) {
       // The held card's top, as a slot top in the content: its slot's top at
-      // the lift, moved with the finger (D507).
+      // the lift, moved with the finger (D519).
       final middles = [for (var i = 0; i < held.tops.length; i++) held.tops[i] + held.heights[i] / 2];
       to = liftTarget(middles, held.slotTop + held.finger.dy - held.start.dy + held.pixels);
     } else {
@@ -614,7 +614,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // The held day's own place stays empty (D511).
+                    // The held day's own place stays empty (D523).
                     for (var i = 0; i < held.count; i++)
                       if (i != held.from)
                       AnimatedPositioned(
@@ -680,8 +680,8 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     );
   }
 
-  /// The held view with its lower part cut away as [t] goes to 1 (D506,
-  /// D508): the view is as high as [LiftList.cutAt] allows.
+  /// The held view with its lower part cut away as [t] goes to 1 (D518,
+  /// D520): the view is as high as [LiftList.cutAt] allows.
   Widget _cut(_Held held, double t, Widget view) {
     final full = held.size.height;
     final cut = min(full, held.list.cutAt?.call(full) ?? full);
@@ -695,7 +695,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
         children: [
           ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: view)),
           // The lower part of a cut view fades into the list's colour as [t]
-          // goes to 1; the view stays opaque, nothing shows through (D510).
+          // goes to 1; the view stays opaque, nothing shows through (D522).
           if (cut < full)
             Positioned(
               left: 0,
@@ -791,7 +791,7 @@ class _LiftSlotState extends State<LiftSlot> {
             fit: StackFit.passthrough,
             children: [
               Offstage(offstage: mine, child: child),
-              // The slot keeps its full height: nothing moves (D507).
+              // The slot keeps its full height: nothing moves (D519).
               if (mine) SizedBox(height: held.gap),
             ],
           ),

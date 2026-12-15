@@ -25,7 +25,7 @@ void main() {
     expect(liftTarget(const [], 100), 0);
   });
 
-  group('row: the space moves at 0.75 step from its own place (D511)', () {
+  group('row: the space moves at 0.75 step from its own place (D523)', () {
     // Pages 100 apart, the first one's centre at 50: with the space at place
     // 0 the line on is at 125, and with it at place 1 the line back is at 75.
     int hold(double c, int to, {int count = 4}) => rowHold(c, to: to, first: 50, step: 100, count: count);

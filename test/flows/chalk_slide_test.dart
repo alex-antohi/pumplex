@@ -1,4 +1,4 @@
-// CHALK slides up from the bottom (D512); with reduced motion it opens at once.
+// CHALK slides up from the bottom (D524); with reduced motion it opens at once.
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -7,7 +7,7 @@ import 'support.dart';
 void main() {
   flowSetUp();
 
-  testWidgets('a tap on TAP FOR NEW EXERCISE slides CHALK up from the bottom (D512)', (t) async {
+  testWidgets('a tap on TAP FOR NEW EXERCISE slides CHALK up from the bottom (D524)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await t.ensureVisible(k('today-open-chalk'));
@@ -26,7 +26,7 @@ void main() {
     expect(end, lessThan(later));
   });
 
-  testWidgets('with reduced motion CHALK is in place at once (D512)', (t) async {
+  testWidgets('with reduced motion CHALK is in place at once (D524)', (t) async {
     final p = await phone(t, plan: threeDays());
     t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);

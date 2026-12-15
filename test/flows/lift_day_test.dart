@@ -59,7 +59,7 @@ Future<bool> dayAction(WidgetTester t, String label) async {
 }
 
 // A held day makes room for the next page when its centre has moved 0.75 step
-// from its own place (D511): a drag of 0.77 step (80 % of 360 dp, 10 dp apart).
+// from its own place (D523): a drag of 0.77 step (80 % of 360 dp, 10 dp apart).
 const _toNext = Offset(0.77 * (0.8 * 360 + 10), 0);
 const _rightEdge = Offset(352, 330);
 
@@ -90,7 +90,7 @@ void main() {
           expect(t.getCenter(k('day-sq-d1')).dx, lessThan(t.getCenter(k('day-sq-d3')).dx));
         });
 
-        testWidgets('a held day keeps its look: about half the page is left, with its first card, and the drop grows it back (D508)', (t) async {
+        testWidgets('a held day keeps its look: about half the page is left, with its first card, and the drop grows it back (D520)', (t) async {
           await open(t, height: height, ro: ro);
           final page = t.getSize(find.byType(LiftViewport)).height;
           final thumb = await longPress(t, k('day-edit'));
@@ -98,7 +98,7 @@ void main() {
           expect(cut.height, closeTo(page / 2, 1), reason: 'page $page, cut $cut');
           expect(find.descendant(of: k('lifted-cut'), matching: find.byType(DayTitleRow)), findsNothing);
           expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsWidgets, reason: 'the first card of the day');
-          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D510)');
+          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D522)');
           expect(find.descendant(of: k('lift-float'), matching: k('lifted-fade')), findsOneWidget);
           await release(t, thumb);
           expect(k('lifted-cut'), findsNothing);

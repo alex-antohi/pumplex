@@ -82,7 +82,7 @@ void main() {
           expect(p.store.todayIds, [bench, squat], reason: 'the plan day is saved');
         });
 
-        testWidgets('a held card keeps its look: its open dials show, cut to 160 dp with a fade, and the drop brings it back (D506)', (t) async {
+        testWidgets('a held card keeps its look: its open dials show, cut to 160 dp with a fade, and the drop brings it back (D518)', (t) async {
           await open(t, height: height, ro: ro);
           final full = t.getRect(section(squat)).height;
           expect(full, greaterThan(160), reason: 'the open card is taller than the cut');
@@ -91,14 +91,14 @@ void main() {
           expect(cut.height, lessThanOrEqualTo(160), reason: 'cut: $cut');
           expect(find.descendant(of: k('lifted-cut'), matching: k('open-set')), findsOneWidget, reason: 'the dials of the open set');
           expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsOneWidget);
-          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D510)');
+          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D522)');
           expect(find.descendant(of: k('lift-float'), matching: k('lifted-fade')), findsOneWidget);
           await release(t, thumb);
           expect(k('lifted-cut'), findsNothing);
           expect(find.byKey(const ValueKey('exercise-card')), findsNWidgets(2));
         });
 
-        testWidgets('nothing moves when a card is lifted: the card below stays put (D507)', (t) async {
+        testWidgets('nothing moves when a card is lifted: the card below stays put (D519)', (t) async {
           await open(t, height: height, ro: ro);
           final bench0 = t.getRect(section(bench));
           final thumb = await longPress(t, titleOf(squat));
@@ -108,7 +108,7 @@ void main() {
           expect(t.getRect(section(bench)), bench0);
         });
 
-        testWidgets('a drop past the middle of the next card swaps, short of it keeps the order (D507)', (t) async {
+        testWidgets('a drop past the middle of the next card swaps, short of it keeps the order (D519)', (t) async {
           final p = await open(t, height: height, ro: ro);
           // The slot of the next card: its card and the spacing around it.
           final half = (t.getRect(section(bench)).height + ExerciseCard.spacing.vertical) / 2;

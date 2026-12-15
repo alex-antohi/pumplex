@@ -13,7 +13,7 @@ import 'package:gym_app/views/lift.dart';
 
 import 'flows/support.dart';
 
-/// Card i is 120 + 8 dp of spacing high; held, its slot keeps all of it (D507).
+/// Card i is 120 + 8 dp of spacing high; held, its slot keeps all of it (D519).
 const slot = 128.0;
 
 /// What the engine told the caller.
@@ -124,17 +124,17 @@ double scrolled(WidgetTester t) => t.state<ScrollableState>(find.byType(Scrollab
 /// The list starts at y = 144: card i's title is at 144 + 128 i + 20.
 Offset titleOf(int i) => Offset(100, 144 + slot * i + 20);
 
-// The row of pages while a day is held (D509): 80 % of the 360 dp width, 10 dp apart.
+// The row of pages while a day is held (D521): 80 % of the 360 dp width, 10 dp apart.
 const _pageStep = 0.8 * 360 + 10;
 // A held day makes room for the next page when its centre has moved 0.75 step
-// from its own place (D511). The day name sits at x = 100, so 0.77 step keeps
+// from its own place (D523). The day name sits at x = 100, so 0.77 step keeps
 // the finger out of the edge zone (24 dp); 0.7 step is short of the line.
 const _toNext = _pageStep * 0.77, _short = _pageStep * 0.7;
 const _rightEdge = Offset(358, 500);
 const _rowPad = (360 - 0.8 * 360) / 2;
 
 void main() {
-  testWidgets('a long press lifts the card: its view floats, tilted, and nothing moves (D507)', (t) async {
+  testWidgets('a long press lifts the card: its view floats, tilted, and nothing moves (D519)', (t) async {
     await open(t);
     final thumb = await longPress(t, k('title-0'));
     expect(seen, ['card lifted 0']);
@@ -149,7 +149,7 @@ void main() {
     expect(cardAt(t, 1).dy, 144 + slot);
   });
 
-  testWidgets('after the lift no card moves, also after the slide time (D507)', (t) async {
+  testWidgets('after the lift no card moves, also after the slide time (D519)', (t) async {
     await open(t);
     final before = [for (var i = 0; i < 4; i++) cardAt(t, i)];
     final thumb = await longPress(t, k('title-1'));
@@ -161,7 +161,7 @@ void main() {
     expect([for (var i = 0; i < 4; i++) cardAt(t, i)], before);
   });
 
-  testWidgets('a card passes the next one when its top passes that card\'s middle (D507)', (t) async {
+  testWidgets('a card passes the next one when its top passes that card\'s middle (D519)', (t) async {
     // Card 1 is 64 dp from its place when its top reaches the middle of card 2.
     for (final (dy, to) in [(55.0, 1), (60.0, 1), (70.0, 2), (80.0, 2)]) {
       await open(t);
@@ -179,7 +179,7 @@ void main() {
     }
   });
 
-  testWidgets('cards of very different heights: half of the card that is passed counts (D507)', (t) async {
+  testWidgets('cards of very different heights: half of the card that is passed counts (D519)', (t) async {
     // Slots: 338 (card 0, an open card), 128, 128, 128.
     const tall = 330.0;
     Future<String> hold(int card, double dy) async {
@@ -366,9 +366,9 @@ void main() {
     final thumb = await longPress(t, k('day-name'));
     expect(seen, ['day lifted 0']);
     expect(k('lift-row'), findsOneWidget);
-    expect(find.text('page 0'), findsOneWidget, reason: 'the held page only: its place is empty (D511)');
+    expect(find.text('page 0'), findsOneWidget, reason: 'the held page only: its place is empty (D523)');
     expect(k('lift-page-0'), findsNothing);
-    // Pages are 80 % of 360 wide (D509), 10 apart, the held one in the middle.
+    // Pages are 80 % of 360 wide (D521), 10 apart, the held one in the middle.
     expect(t.getTopLeft(k('lift-page-1')).dx, _rowPad + _pageStep);
     expect(t.getTopLeft(k('lift-page-2')).dx, _rowPad + 2 * _pageStep);
     await release(t, thumb);
