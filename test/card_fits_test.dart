@@ -25,7 +25,7 @@ Future<Phone> open(WidgetTester t, {required double height, required int sets}) 
   // 1 set: the squat had one set last time. 5: ONE MORE SET twice.
   if (sets == 1) pastWorkout(p, {squat: 1}, day: 'd5');
   await p.open();
-  for (var i = 3; i < sets; i++) {
+  for (var i = 1; i < sets; i++) { // a new exercise plans one row (D505)
     p.store.addPlannedSet(squat);
   }
   await frames(t);

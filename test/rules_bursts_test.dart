@@ -176,6 +176,7 @@ void main() {
     final store = await _store();
     startWorkout(store, [_squat]);
     store.addToToday(_squat);
+    store.addPlannedSet(_squat); // a second planned row keeps LOG SET live (D505)
     await _app(t, store);
 
     await _log(t); // 60 XP or more: level 2 or 3

@@ -79,6 +79,7 @@ void main() {
       for (final key in ['set-row-0', 'set-row-1', 'set-row-2']) {
         await whole(key);
       }
+      await tapOn(tester, inSection(squat, 'set-row-0')); // not today: a tap opens the row (D501)
       // ONE MORE SET comes with the logged sets (D447).
       for (var i = 0; i < 3; i++) {
         await logSet(tester);

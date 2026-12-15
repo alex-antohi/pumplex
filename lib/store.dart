@@ -927,7 +927,9 @@ class LogStore extends ChangeNotifier {
     }
     _addToToday([id]);
     _pruneMade();
-    setPickedCard(id);
+    // Before the first set the open set stays on the first card (D500): the
+    // new card takes the pick only in a workout, or as the only card.
+    if (started || todayIds.length == 1) setPickedCard(id);
     notifyListeners();
   }
 
@@ -1394,8 +1396,8 @@ class LogStore extends ChangeNotifier {
 
   // ------------------------------------------------ the card's set rows (D235)
 
-  /// The planned sets of a move with no last day (the mockup's three rows).
-  static const defaultTargetSets = 3;
+  /// The planned sets of a move with no last day: one row (D505).
+  static const defaultTargetSets = 1;
 
   /// The target of exercise [id]: the set count of its last day (D111),
   /// else [defaultTargetSets].

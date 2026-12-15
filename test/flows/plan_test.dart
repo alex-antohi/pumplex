@@ -93,6 +93,8 @@ void main() {
     testWidgets('REMOVE of an exercise with sets asks, and takes its sets (D479, D489)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
+      p.store.addPlannedSet(squat); // a new exercise plans one row (D505)
+      await frames(t);
       await logSet(t);
       await logSet(t);
       expect(await titleAction(t, squat, 'REMOVE'), isTrue);

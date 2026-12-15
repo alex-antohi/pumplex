@@ -42,6 +42,11 @@ Future<(LogStore, List<String>)> _open(WidgetTester t, {int sets = 3}) async {
   final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
   final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
   startWorkout(store, ids);
+  for (final id in ids) {
+    while (store.plannedSets(id) < 3) {
+    store.addPlannedSet(id);
+  } // a new exercise plans one row (D505): these plan 3
+  }
   for (var i = 0; i < sets; i++) {
     logSet(store, ids.first); // the level-ups (and their intro cards) happen here
   }

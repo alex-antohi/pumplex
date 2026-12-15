@@ -575,6 +575,9 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   expect(store.history.length, days);
   addCard(store, id);
   store.addToToday(id);
+  while (store.plannedSets(id) < 2) {
+    store.addPlannedSet(id);
+  } // a new exercise plans one row (D505)
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   final part = find.byKey(const ValueKey('exercise-part'));

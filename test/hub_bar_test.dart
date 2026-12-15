@@ -19,7 +19,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
 import 'fixtures/started.dart';
-import 'flows/support.dart' show setReps;
+import 'flows/support.dart' show inSection, setReps, tapOn;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -163,6 +163,8 @@ void main() {
     final store = await open(t, past: true);
     await _tap(t, 'day-sq-d3');
     expect(_line(t), startsWith('Set 1.'));
+    // A greyed page has no open row until a tap on a row (D501).
+    await tapOn(t, inSection(store.plan!.dayById('d3')!.exercises!.first, 'set-row-0'));
     await _tap(t, 'dialogue-done');
     expect(store.questToday!.id, 'd3');
     expect(_k('dialogue-done'), findsOneWidget);

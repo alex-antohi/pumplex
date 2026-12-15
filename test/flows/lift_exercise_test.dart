@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/exercise_card.dart' show ExerciseCard;
 import 'package:gym_app/views/workout.dart' show WorkoutView;
 
 import 'support.dart';
@@ -19,6 +20,13 @@ Future<Phone> open(WidgetTester t, {double height = 780, bool ro = false, Plan? 
   t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
   t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
   await p.open();
+  // A new exercise plans one row (D505): plan three, as these tests count on.
+  for (final id in p.store.todayIds) {
+    while (p.store.plannedSets(id) < 3) {
+      p.store.addPlannedSet(id);
+    }
+  }
+  await frames(t);
   return p;
 }
 
@@ -72,6 +80,21 @@ void main() {
           expect(find.byKey(const ValueKey('exercise-card')), findsNWidgets(2));
           await p.open();
           expect(p.store.todayIds, [bench, squat], reason: 'the plan day is saved');
+        });
+
+        testWidgets('a held card shrinks to its title strip, and the drop brings the full card back (D498)', (t) async {
+          await open(t, height: height, ro: ro);
+          final full = t.getRect(find.byKey(const ValueKey('exercise-card')).first).height;
+          final thumb = await longPress(t, titleOf(squat));
+          final strip = t.getRect(k('lifted-strip'));
+          expect(t.getSize(k('lifted-strip')).height, lessThan(ExerciseCard.titleHeight + 8), reason: 'only the name is left: $strip');
+          expect(t.getSize(k('lifted-strip')).height, lessThan(full / 2));
+          expect(find.descendant(of: k('lifted-strip'), matching: k('lift-more')), findsNothing);
+          expect(find.descendant(of: k('lifted-strip'), matching: k('card-counter')), findsNothing);
+          expect(find.descendant(of: k('lifted-strip'), matching: k('exercise-title')), findsOneWidget);
+          await release(t, thumb);
+          expect(k('lifted-strip'), findsNothing);
+          expect(find.byKey(const ValueKey('exercise-card')), findsNWidgets(2));
         });
 
         testWidgets('during a workout it works and the open set stays on its exercise', (t) async {

@@ -1171,6 +1171,7 @@ void main() {
     // The level and XP bar sits in the PUMPLEX bar.
     expect(find.byKey(const ValueKey('top-level')), findsOneWidget);
     await _tapIn(t, ids[1], 'set-row-0'); // the second one is open (D443)
+    store.addPlannedSet(ids[1]); // its only planned row would move the open row on when logged (D505)
     await _frames(t, 10);
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
@@ -1204,6 +1205,8 @@ void main() {
     store.addToToday(picked.id);
     await _frames(t, 10);
     expect(store.todayIds, containsAll([was, picked.id]));
+    await _tapIn(t, picked.id, 'set-row-0'); // before the first set the new card is not open: a tap opens it (D500)
+    await _frames(t, 8);
     expect(openExercise(t), picked.id);
     expect(find.descendant(of: openSection, matching: find.text(picked.name.toUpperCase())), findsOneWidget); // the picked exercise is the title (D75)
     // The world adds the set to the exercise picked.

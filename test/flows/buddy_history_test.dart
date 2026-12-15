@@ -68,6 +68,7 @@ void main() {
   testWidgets('in a workout: tips, last time, the best, HISTORY, then round again (D452)', (t) async {
     final p = await squatter(t);
     await openSquats(p);
+    await tapOn(t, inSection(squat, 'set-row-0'));
     await logSet(t);
     final said = await taps(t, 7);
     final tips = said.take(3).toList();
@@ -100,6 +101,7 @@ void main() {
   testWidgets('the card has LAST under its numbers and no HISTORY button (D452, D464)', (t) async {
     final p = await squatter(t);
     await openSquats(p);
+    await tapOn(t, inSection(squat, 'set-row-0'));
     await logSet(t);
     expect(find.textContaining('HISTORY'), findsNothing);
     expect(k('set-history'), findsNothing);
@@ -116,6 +118,7 @@ void main() {
         t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
         if (big) bigRomanian(t);
         await openSquats(p);
+        await tapOn(t, inSection(squat, 'set-row-0'));
         await logSet(t);
         await taps(t, 6);
         expect(bubble(t).split('\n'), hasLength(3));

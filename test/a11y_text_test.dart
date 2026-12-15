@@ -129,6 +129,7 @@ void main() {
     store.setNextSetLog(id, kg: 60, reps: 8);
     logSet(store, id);
     logSet(store, id); // carried, not typed
+    store.addPlannedSet(id); // a ghost row after the two done ones (D505: one planned row at first)
     for (final theme in [Brightness.dark, Brightness.light]) {
       await t.pumpWidget(MaterialApp(
         theme: pumplexTheme(theme),

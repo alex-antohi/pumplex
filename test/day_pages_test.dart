@@ -52,6 +52,7 @@ void main() {
       expect(dots(t), ['d1', 'd2', 'd3', 'new']);
       await swipeDay(t);
       expect(dayTitle(t), dayName(p, 'd3'));
+      await tapOn(t, inSection(deadlift, 'set-row-0')); // not today: a tap opens the row (D501)
       expect(cardName(t), nameOf(deadlift));
       await swipeDay(t);
       expect(dayTitle(t), 'NEW WORKOUT');
@@ -85,7 +86,7 @@ void main() {
       await p.open();
       await swipeDay(t, on: inSection(squat, 'exercise-title'));
       expect(dayTitle(t), dayName(p, 'd2'));
-      await swipeDay(t, back: true, on: inSection(row, 'set-row-1'));
+      await swipeDay(t, back: true, on: inSection(row, 'set-row-0'));
       expect(dayTitle(t), dayName(p, 'd1'));
       await t.ensureVisible(k('today-open-chalk'));
       await frames(t, 2);
@@ -93,6 +94,7 @@ void main() {
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(find.byType(ChalkSheet), findsNothing);
       // H5: the open row takes no drag of its own any more.
+      await tapOn(t, inSection(row, 'set-row-0')); // not today: a tap opens a row, then the buttons show (D501)
       final kg = p.store.nextSetLog(squat).kg;
       await swipeDay(t, back: true, on: k('kg-up'));
       expect(dayTitle(t), dayName(p, 'd1'));
@@ -206,7 +208,7 @@ void main() {
       expect(dots(t), isEmpty);
       await swipeDay(t);
       expect(k('today-empty-card'), findsOneWidget);
-      expect(find.text('+ ADD EXERCISE'), findsOneWidget);
+      expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
       expect(find.text('BUILD A PLAN'), findsOneWidget);
       expect(k('day-new'), findsNothing);
     });
@@ -220,7 +222,7 @@ void main() {
       await phoneBack(t);
       expect(p.store.plan!.days.single.exercises, [squat, bench]);
       expect(dayTitle(t), 'DAY 1');
-      expect(openExercise(t), bench, reason: 'the newest pick is open, as on a plan day (D460)');
+      expect(openExercise(t), squat, reason: 'the open set stays on the first card before the first set (D500)');
       await p.open();
       expect(p.store.todayIds, [squat, bench]);
     });
