@@ -2,7 +2,7 @@
 
 Spec: [SPEC.md](SPEC.md) (D473–D493). Integration branch `home-cards`. Prototype `docs/moodboard/simplify/home-cards.html`.
 
-Order: 01 alone; then 02, 03, 04 in parallel; then 05, 06, 07, 08 one at a time.
+Order: 01 alone; then 02, 03, 04 in parallel; then 05, 06, 07, 08, 09 one at a time.
 
 | Ticket | Blocked by |
 |---|---|
@@ -14,3 +14,4 @@ Order: 01 alone; then 02, 03, 04 in parallel; then 05, 06, 07, 08 one at a time.
 | [06 Day swipe](06-day-swipe.md) | 05 |
 | [07 Lift and remove an exercise](07-lift-exercise.md) | 03, 06 |
 | [08 Lift and remove a day](08-lift-day.md) | 07 |
+| [09 Other days greyed, TODAY button](09-other-days-today.md) | 08 |
