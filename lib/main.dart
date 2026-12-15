@@ -719,7 +719,7 @@ class _TopBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(_left, 2, 2, 6),
       child: SizedBox(
         height: 44,
-        width: w - 16,
+        width: w - _left - 2, // the bar's width inside its padding
         child: Row(
           children: [
             SizedBox(
@@ -728,8 +728,12 @@ class _TopBar extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   if (onMenu != null) _burger(context),
-                  Flexible(
-                    child: const FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
+                  // 4 dp at the right: the logo's shadow stays clear of the hole.
+                  const Flexible(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
+                    ),
                   ),
                 ],
               ),
@@ -771,16 +775,14 @@ class _TopBar extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(_left, MediaQuery.paddingOf(context).top + 2, 2, 10),
       child: Row(
         children: [
+          // The burger sits left of the logo and the level row, so the bar
+          // keeps its height (D585).
+          if (onMenu != null) _burger(context),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    if (onMenu != null) _burger(context),
-                    const MegaText('PUMPLEX', size: 30), // no ™ (D75)
-                  ],
-                ),
+                const MegaText('PUMPLEX', size: 30), // no ™ (D75)
                 const SizedBox(height: 5),
                 // Always one line (shrinks instead of wrapping), cross-fades
                 // when the scene changes.
