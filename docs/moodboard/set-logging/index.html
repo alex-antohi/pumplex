@@ -102,6 +102,18 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
 .slide { position: relative; background: var(--panel2); will-change: transform; }
 .swipehint { display: none; font-size: 9px; text-align: center; opacity: .6; margin-top: 3px; font-weight: 400; letter-spacing: .4px; }
 .v-c .swipehint { display: block; }
+/* C (D506): no bottom bar, no UNDO plate (D446). Hint line and one nudge until 3 sets are logged. */
+.v-c .bar, .v-c .undo { display: none !important; }
+.open.nudge .slide { animation: nudge 1.2s .5s 1 ease-in-out; }
+@keyframes nudge { 0% { transform: translateX(0); } 35%, 55% { transform: translateX(56px); } 100% { transform: translateX(0); } }
+.v-c .swipehint { font-size: 10px; opacity: .8; font-weight: 700; color: var(--ink); }
+.open.edit { border-color: var(--violet); }
+.open.edit .swipebg { background: var(--sky); }
+.st.trash { background: var(--panel2); margin-left: 4px; min-width: 44px; font-size: 18px; }
+.drow { position: relative; margin-top: 3px; overflow: hidden; touch-action: pan-y; }
+.drow .row { margin-top: 0; will-change: transform; }
+.delbg { position: absolute; inset: 0; background: var(--pink); color: #fff; display: flex; align-items: center; justify-content: flex-end; padding-right: 14px; font-family: 'Anton'; font-weight: 400; font-size: 18px; letter-spacing: 1px; }
+.burst.minus { color: #c9c3d8; }
 .more { height: 44px; margin-top: 3px; border: 2px dashed rgba(26,11,59,.4); display: flex; align-items: center; justify-content: center; font-family: 'Anton'; font-weight: 400; font-size: 16px; }
 .bar { flex: none; background: var(--night); padding: 7px 8px 7px; border-top: 3px solid var(--violet); }
 .done-btn { position: relative; width: 100%; height: 64px; border: 3px solid var(--ink); background: var(--lime); box-shadow: 0 5px 0 #6f9a00, 4px 5px 0 4px var(--edge); font-family: 'Anton'; font-weight: 400; font-size: 27px; letter-spacing: 2px; line-height: 1; margin-bottom: 3px; overflow: hidden; }
@@ -250,8 +262,14 @@ const NOTES = {
     <ul><li>Good: you see what you log, before you log it.</li><li>Good: no new control, no decision change.</li><li>Cost: a long weight ("102.5 KG × 12") needs a smaller font.</li></ul>`,
   b: `<span class="tag g">DEPTH 2</span><b>A ✓ on the open row</b>, after the reps. It logs the set right where the numbers are. The big button stays (with the label of A) for the thumb.
     <ul><li>Good: the control sits next to the values it logs.</li><li>Good: known pattern (Strong, Hevy).</li><li>Cost: two ways to do one thing. Changes D229 ("only the big button").</li><li>The reps − button gets 10 dp less width.</li></ul>`,
-  c: `<span class="tag g">DEPTH 2</span><b>Swipe the open row right to log.</b> Lime shows under the row as you drag. Past half the width, it logs. Let go earlier, and it springs back.
-    <ul><li>Good: fast, and hard to do by mistake.</li><li>Cost: hidden; people must learn it (the hint line helps).</li><li>Clash: a sideways swipe on the list changes the day (D448). The row must win the swipe, so the day swipe works only outside the open row.</li></ul>`,
+  c: `<span class="tag g">CHOSEN · D506</span><b>Swipe the open row right to log.</b> Lime shows under the row as you drag. Past half the width, it logs. Let go earlier, and it springs back.
+    <ul>
+      <li><b>No bottom bar</b>: the list runs to the bottom edge (owner, 15 Dec 2026).</li>
+      <li><b>Learning it:</b> the open row shows SWIPE RIGHT TO LOG → and nudges right once, until 3 sets are logged. RESET SETS replays it. A tutorial comes later.</li>
+      <li><b>Edit:</b> tap a logged set to open it. Changes save at once. Swipe it right when done (blue DONE ✓ under it), or tap another row. The trash deletes it (D446).</li>
+      <li><b>Delete:</b> swipe a logged set left past half the width: pink DELETE shows under it, and the set goes with a grey −1 SET. No question, no UNDO (D446).</li>
+      <li>The day swipe (D448) is locked once a set is logged, so a left swipe on a logged set never meets it.</li>
+    </ul>`,
   d: `<span class="tag g">DEPTH 1</span><b>Hold to log.</b> Press and hold the button for 0.4 s. The fill runs, then the set logs. Let go early, and nothing happens.
     <ul><li>Good: no accidental sets.</li><li>Cost: every set is 0.4 s slower, and it feels less punchy.</li><li>Only worth it if false taps are a real problem. Today UNDO covers them.</li></ul>`,
   e: `<span class="tag r">DEPTH 3</span><b>Hands-free.</b> Three paths, each one opt-in, off by default:
@@ -277,7 +295,7 @@ const NOTES = {
     <ul><li>Why a pad, not the list: in the list a drag scrolls and a tap hits the dials, so a hold or a ✓ there clashes with both.</li><li>A ✓ drawn by a left thumb may lean the other way; the real check should accept a mirrored ✓.</li><li>Changes D229, D238, D276.</li></ul>`
 };
 
-const st = { band: true, v: 'now', kg: 60, reps: 8, sets: [], planned: 4, open: 0 };
+const st = { logged: 0, edit: null, draft: null, nudgedFor: -1, band: true, v: 'now', kg: 60, reps: 8, sets: [], planned: 4, open: 0 };
 const $ = id => document.getElementById(id);
 const fmt = k => (Math.round(k * 10) / 10).toString();
 
@@ -290,9 +308,34 @@ function render() {
   for (let k = 0; k < n; k++) {
     if (k < st.sets.length) {
       const s = st.sets[k];
-      h += `<div class="row done ${s.fresh ? 'flash' : ''}"><span class="n">${k + 1}</span>${fmt(s.kg)} KG × ${s.reps}</div>`;
+      if (st.v === 'c' && st.edit === k) {
+        h += `<div class="open linked edit" id="open">
+        <div class="swipebg">DONE ✓</div>
+        <div class="slide" id="slide">
+          <div class="num"><span class="lab">${k + 1}</span>
+            <button class="st w" data-kg="-10">−10</button><button class="st w" data-kg="-2.5">−2.5</button>
+            <div class="val"><b id="kgv">${fmt(st.kg)}</b><i>EDIT</i></div>
+            <button class="st w" data-kg="2.5">+2.5</button><button class="st w" data-kg="10">+10</button></div>
+          <div class="num"><span class="lab"></span>
+            <button class="st r" data-r="-1">−</button>
+            <div class="val"><b id="rv">${st.reps}</b><i>EDIT</i></div>
+            <button class="st r" data-r="1">+</button>
+            <button class="st trash" id="trash" aria-label="Delete this set">🗑</button></div>
+          <div class="swipehint">SWIPE RIGHT WHEN DONE →</div>
+        </div></div>`;
+      } else if (st.v === 'c') {
+        h += `<div class="drow" data-i="${k}"><div class="delbg">✕ DELETE</div><div class="row done ${s.fresh ? 'flash' : ''}"><span class="n">${k + 1}</span>${fmt(s.kg)} KG × ${s.reps}</div></div>`;
+      } else {
+        h += `<div class="row done ${s.fresh ? 'flash' : ''}"><span class="n">${k + 1}</span>${fmt(s.kg)} KG × ${s.reps}</div>`;
+      }
     } else if (k === st.sets.length) {
-      h += `<div class="open ${st.v !== 'now' ? 'linked' : ''}" id="open">
+      if (st.v === 'c' && st.edit !== null) {
+        h += `<div class="row ghost"><span class="n">${k + 1}</span>${fmt(st.draft.kg)} KG × ${st.draft.reps}</div>`;
+        continue;
+      }
+      const nudge = st.v === 'c' && st.logged < 3 && st.nudgedFor !== st.sets.length;
+      if (nudge) st.nudgedFor = st.sets.length;
+      h += `<div class="open ${st.v !== 'now' ? 'linked' : ''} ${nudge ? 'nudge' : ''}" id="open">
         <div class="swipebg">LOG ✓</div>
         <div class="slide" id="slide">
           <div class="num"><span class="lab">${k + 1}</span>
@@ -304,7 +347,7 @@ function render() {
             <div class="val"><b id="rv">${st.reps}</b><i>LAST 8</i></div>
             <button class="st r" data-r="1">+</button>
             <button class="check" id="check" aria-label="Log this set">✓</button></div>
-          <div class="swipehint">SWIPE RIGHT TO LOG →</div>
+          ${st.v !== 'c' || st.logged < 3 ? '<div class="swipehint">SWIPE RIGHT TO LOG →</div>' : ''}
           ${st.v === 'f' ? `<button class="done-btn inrow"><div class="fill"></div><span>${btnLabel()}</span></button>` : ''}
         </div></div>`;
       if (st.v === 'i' && st.docked) h += `<div class="gwrap"><div class="slider">${sliderInner()}</div></div>`;
@@ -329,11 +372,13 @@ function render() {
   document.querySelectorAll('.done-btn').forEach(b => b.classList.toggle('off', st.reps < 1));
   $('undo').classList.toggle('show', st.sets.length > 0);
   wireRow();
+  wireLogged();
 }
 
 function logSet(by) {
   if (st.reps < 1) return;
   st.sets.push({ kg: st.kg, reps: st.reps, fresh: true });
+  st.logged++;   // sets ever logged: the C hint and nudge stop at 3
   if (navigator.vibrate) navigator.vibrate(by === 'tap' ? 25 : [40, 40, 60]);
   const b = $('burst'); b.textContent = by === 'tap' ? '+40 XP' : '+40 XP · ' + by.toUpperCase();
   b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 700);
@@ -355,6 +400,7 @@ function wireRow() {
     const step = () => {
       if (b.dataset.kg) st.kg = Math.max(0, Math.min(999, st.kg + +b.dataset.kg));
       else st.reps = Math.max(0, Math.min(99, st.reps + +b.dataset.r));
+      if (st.edit !== null) Object.assign(st.sets[st.edit], { kg: st.kg, reps: st.reps });   // changes save at once (D445)
       live();
     };
     let rt = 0, t0 = 0, on = false;
@@ -377,9 +423,57 @@ function wireRow() {
   s.onpointermove = e => { if (x0 === null) return; dx = Math.max(0, e.clientX - x0); s.style.transform = `translateX(${dx}px)`; };
   s.onpointerup = s.onpointercancel = () => {
     if (x0 === null) return; x0 = null;
-    if (dx > o.offsetWidth * 0.5) { s.style.transition = 'transform .12s'; s.style.transform = `translateX(${o.offsetWidth}px)`; setTimeout(() => logSet('swipe'), 120); }
+    if (dx > o.offsetWidth * 0.5) { s.style.transition = 'transform .12s'; s.style.transform = `translateX(${o.offsetWidth}px)`; setTimeout(() => st.edit !== null ? closeEdit('swipe') : logSet('swipe'), 120); }
     else { s.style.transition = 'transform .18s'; s.style.transform = ''; }
   };
+}
+
+// C: edit and delete logged sets (D445, D446, owner 15 Dec 2026).
+function openEdit(i) {
+  if (st.edit === null) st.draft = { kg: st.kg, reps: st.reps };
+  st.edit = i; st.kg = st.sets[i].kg; st.reps = st.sets[i].reps;
+  $('evlog').textContent = `Set ${i + 1} open to edit. Swipe it right when done.`;
+  render();
+}
+function closeEdit(by) {
+  if (st.edit === null) return;
+  const i = st.edit; st.edit = null;
+  st.kg = st.draft.kg; st.reps = st.draft.reps;
+  if (by) $('evlog').textContent = `DONE (${by}): set ${i + 1} saved.`;
+  render();
+}
+function deleteSet(i, by) {
+  if (st.edit !== null) { st.kg = st.draft.kg; st.reps = st.draft.reps; st.edit = null; }
+  st.sets.splice(i, 1);
+  const b = $('burst'); b.textContent = '−1 SET'; b.classList.add('show', 'minus');
+  setTimeout(() => b.classList.remove('show', 'minus'), 800);
+  if (navigator.vibrate) navigator.vibrate(30);
+  $('evlog').textContent = `Set ${i + 1} deleted (${by}).`;
+  render();
+}
+function wireLogged() {
+  if (st.v !== 'c') return;
+  const tr = $('trash'); if (tr) tr.onclick = e => { e.stopPropagation(); deleteSet(st.edit, 'trash'); };
+  document.querySelectorAll('#list .drow').forEach(d => {
+    const r = d.querySelector('.row'), i = +d.dataset.i;
+    let x0 = null, y0 = 0, dx = 0, drag = false;
+    d.onpointerdown = e => { x0 = e.clientX; y0 = e.clientY; dx = 0; drag = false; r.style.transition = 'none'; };
+    d.onpointermove = e => {
+      if (x0 === null) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!drag && Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) { drag = true; try { d.setPointerCapture(e.pointerId); } catch {} }
+      if (drag) { dx = Math.min(0, mx); r.style.transform = `translateX(${dx}px)`; }
+    };
+    d.onpointerup = () => {
+      if (x0 === null) return; x0 = null;
+      if (!drag) { openEdit(i); return; }               // a tap opens the set (D445)
+      if (dx < -d.offsetWidth * 0.5) { r.style.transition = 'transform .12s'; r.style.transform = `translateX(${-d.offsetWidth}px)`; setTimeout(() => deleteSet(i, 'swipe left'), 120); }
+      else { r.style.transition = 'transform .18s'; r.style.transform = ''; }
+    };
+    d.onpointercancel = () => { x0 = null; r.style.transform = ''; };
+  });
+  // While a set is edited, a tap on another row closes it (D445).
+  document.querySelectorAll('#list .row.ghost').forEach(g => g.onclick = () => closeEdit('tap on another row'));
 }
 
 function sliderInner() {
@@ -571,6 +665,8 @@ function onMotion(e) {
 window.addEventListener('devicemotion', onMotion);
 
 function setVariant(v) {
+  if (st.edit !== null) { st.kg = st.draft.kg; st.reps = st.draft.reps; st.edit = null; }
+  st.nudgedFor = -1;
   st.v = v;
   document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('note').innerHTML = NOTES[v];
@@ -593,15 +689,15 @@ function setVariant(v) {
       <label><input type="checkbox" id="bandCb" ${st.band ? 'checked' : ''}> grey band around the slider</label><button id="reset">RESET SETS</button>`;
     $('roundCb').onchange = e => { st.round = e.target.checked; render(); };
     $('bandCb').onchange = e => { st.band = e.target.checked; render(); };
-    $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
+    $('reset').onclick = () => { st.sets = []; st.logged = 0; st.edit = null; st.nudgedFor = -1; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   } else if (v === 'h') {
     sim.innerHTML = `<label>HOLD TIME <input type="range" id="holdR" min="500" max="5000" step="250" value="${holdMs}"> <b id="holdV">${holdMs / 1000} s</b></label>
       <label><input type="checkbox" id="noBtnCb" ${st.noBtn ? 'checked' : ''}> no log button: hold or ✓ on the lower 38% of the screen</label><button id="reset">RESET SETS</button>`;
     $('holdR').oninput = e => { holdMs = +e.target.value; $('holdV').textContent = holdMs / 1000 + ' s'; };
     $('noBtnCb').onchange = e => { st.noBtn = e.target.checked; render(); };
-    $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
+    $('reset').onclick = () => { st.sets = []; st.logged = 0; st.edit = null; st.nudgedFor = -1; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   } else {
-    $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
+    $('reset').onclick = () => { st.sets = []; st.logged = 0; st.edit = null; st.nudgedFor = -1; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   }
   render();
 }
