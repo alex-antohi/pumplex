@@ -15,5 +15,4 @@ Write `docs/tickets/tutorial/SPEC.md` from the closed tickets and their decision
 It points at the swipe-log spec and does not repeat it.
 
 Also blocked by tickets on other maps (check they are closed on their branches): "Burger place and how the menu
-opens" (`wayfinder/burger-menu`), "Unlock moment and AREA tab"
-(`wayfinder/progression`). Settle anything left in "Not yet specified" first.
+opens" (`wayfinder/burger-menu`). The progression tickets are closed (D560–D570). Settle anything left in "Not yet specified" first.
