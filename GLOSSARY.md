@@ -32,6 +32,10 @@ _Avoid_: Chat, tooltip, speech box
 The row of buttons at the bottom of the screen through which the lifter answers the **Buddy**.
 _Avoid_: Toolbar, action bar, menu
 
+**Menu**:
+The list of app things (not the character) that opens from the burger icon: settings, backup and help. The **Profile** keeps the character.
+_Avoid_: Settings screen, options, drawer (for the whole), Dialogue bar
+
 **Exercise card**:
 One **Exercise** in the **Home** list, as a card with a border: the title row (name, counter), the set rows and + ONE MORE SET. It can be lifted.
 _Avoid_: Card panel, exercise panel

@@ -1,0 +1,37 @@
+---
+title: Burger menu
+labels: [wayfinder:map]
+status: open
+created: 2026-12-15
+---
+
+# Burger menu
+
+## Destination
+
+A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**: where the burger icon sits, how the menu opens, and what it holds. The owner gives an OK, then the spec goes to `/to-tickets`.
+
+## Notes
+
+- Branch: `wayfinder/burger-menu`, cut from `main` (afe09ce8). Worktree `../pumplex-burger-menu`.
+- Terms: `GLOSSARY.md` (**Menu**, Profile, Home, Dialogue bar). "Menu" never means the Dialogue bar. Grilling tickets also use the grilling and domain-modeling skills.
+- Aim: the Menu holds app things (settings, backup, help); the profile keeps only the character. A second way into the profile is risky: D279 and D394 say only the level bar opens it.
+- Items may move out of the profile. Each moved item changes a D-number (D396, D401, D404, D139): name it under "Owner calls" in the ticket.
+- Look: the app's own look (pixel font, panel colour, 5 px ink border, `PxIcon`). The icon `PxIcon('menu')` exists (`assets/icons/menu.png`). Rows are at least 48 dp.
+- Reuse the app's screens and controls: the sheet style of CHALK (`showChalkSheet`) and the DAY sheet, `PxIcon('trash')`, `PxIcon('edit')`. No look-alikes.
+- No joke, tagline or flavour lines in new UI text (owner, 29 Nov 2026). Say so in every brief that adds text.
+- Prototype tickets show 2 or 3 options side by side; the owner picks.
+- Rules in force: `docs/product-rules.md`. New decisions go in `docs/decisions.md` (next free D number) and in product-rules.md in the same commit.
+
+## Decisions so far
+
+<!-- one line per closed ticket -->
+
+## Not yet specified
+
+- The profile after the move: how the BODY and WORKOUTS tabs look when EN / RO, SOUND and the backup buttons leave.
+- Help / tutorial: what HELP opens (D510 said "tutorial later"). It may be only a menu row now and its own effort later.
+- New text keys (`menu.*`) in EN and RO, and the a11y labels.
+- Edge cases: the menu during a lift, during a burst, with large system fonts, and the phone back.
+
+## Out of scope
