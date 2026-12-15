@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE – Tutorial: the look of a tutorial step (ticket 03)</title>
+<!-- PROTOTYPE, throwaway. Three variants of a Tutorial step on the future Home, switchable with ?variant=A|B|C
+     and the bottom bar (arrow keys too). Home as it will be: dark theme (D526), burger + level button (D560, D585),
+     day squares (D532), swipe-log open row with no LOG SET bar (D506–D508). Rules: D544–D550, D600–D617. -->
+<style>
+@font-face { font-family: Anton; src: url(../../../assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: SpaceMono; src: url(../../../assets/fonts/SpaceMono-Bold.ttf); }
+:root { --bg:#12061F; --ink:#F6EEFF; --pink:#FF5FB0; --lime:#C6FF3D; --violet:#A77BFF; --sky:#3FD2FF; --panel:#1F0D36; --panel2:#2A1148; --night:#0B0420; --orange:#FF9A3D; }
+body { margin:0; padding:24px 24px 90px; background:#05020a; font-family:SpaceMono, monospace; color:#eee; }
+h1 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:0 0 4px; }
+h2 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:26px 0 4px; color:var(--lime); }
+p.note { max-width:1000px; color:#d9cdf2; font-size:13px; line-height:1.5; margin:0 0 12px; }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:12px; color:#d9cdf2; margin:8px 0 0; max-width:360px; line-height:1.45; }
+.cap b { color:var(--lime); }
+.phone { width:360px; height:780px; background:var(--bg); position:relative; overflow:hidden; border:4px solid #000; border-radius:22px; color:var(--ink); box-shadow:0 0 0 2px #333; }
+.ico { display:inline-block; background:currentColor; flex:none; -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat; }
+.head { height:52px; background:var(--panel); border-bottom:5px solid var(--ink); position:relative; }
+.hole { position:absolute; left:170px; top:12px; width:20px; height:20px; border-radius:50%; background:#000; box-shadow:0 0 0 2px #222; z-index:3; }
+.left { position:absolute; left:14px; top:2px; width:148px; height:44px; display:flex; align-items:center; gap:6px; }
+.right { position:absolute; left:196px; right:6px; top:2px; height:44px; display:flex; align-items:center; }
+.logo { font-family:Anton; font-size:27px; line-height:1; color:var(--pink); text-shadow:2px 2px 0 var(--violet); }
+.burger { width:44px; height:44px; margin-left:-10px; display:flex; align-items:center; justify-content:center; }
+.violetline { height:6px; background:var(--violet); }
+.lb { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; background:var(--panel2); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:3px 6px; height:40px; }
+.lb .col { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.lb .top { display:flex; align-items:baseline; gap:6px; }
+.lvl { font-family:Anton; color:var(--pink); font-size:16px; line-height:1; }
+.ttl { font-size:9px; white-space:nowrap; }
+.bar { height:8px; border:2px solid var(--ink); background:var(--night); }
+.bar span { display:block; height:100%; background:var(--lime); }
+.scene { height:222px; background:url(../home-cards/emu2/31-arcade-home.png) 0 -64px / 360px auto no-repeat; position:relative; border-bottom:4px solid var(--night); }
+.bubble { position:absolute; left:150px; top:22px; width:190px; background:#fff; color:#111; border:3px solid #111; padding:7px 8px; font-size:11px; line-height:1.35; box-sizing:border-box; z-index:2; }
+.bubble:after { content:''; position:absolute; left:-12px; top:16px; border:6px solid transparent; border-right:9px solid #111; }
+.bubble .skip { display:block; margin:6px -4px -4px auto; width:max-content; font-family:Anton; font-size:13px; letter-spacing:1px; padding:5px 8px 3px; border:2px solid #111; background:#eee; }
+.bubble.fact { color:#333; }
+.dayrow { display:flex; align-items:center; gap:6px; padding:10px 12px 6px; }
+.dayname { font-family:Anton; font-size:24px; text-shadow:2px 2px 0 var(--pink); flex:1; }
+.today { font-family:Anton; font-size:14px; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:2px 8px; box-shadow:3px 3px 0 var(--ink); }
+.sq { width:18px; height:18px; border:2px solid var(--ink); box-sizing:border-box; }
+.sq.on { outline:2px solid var(--lime); outline-offset:1px; } .sq.done { background:var(--ink); }
+.sq.plus { display:flex; align-items:center; justify-content:center; font-size:14px; }
+.card { margin:8px 12px; border:4px solid var(--violet); background:var(--panel); box-shadow:5px 5px 0 var(--night); padding:10px; }
+.card h3 { font-family:Anton; font-weight:400; font-size:22px; margin:0 0 8px; text-shadow:2px 2px 0 var(--pink); }
+.slot { position:relative; overflow:hidden; margin-top:4px; }
+.set { display:flex; gap:12px; align-items:center; font-size:12px; padding:9px 6px; border:2px dashed #554477; color:#cbbbe6; background:var(--panel); position:relative; z-index:1; }
+.set b { font-family:Anton; font-weight:400; font-size:16px; color:var(--ink); }
+.set.logged { border:2px solid var(--lime); background:#22301a; color:#e8ffc0; }
+.under { position:absolute; inset:0; display:flex; align-items:center; font-family:Anton; font-size:16px; letter-spacing:1px; padding:0 12px; }
+.under.log { background:var(--lime); color:var(--night); } .under.del { background:var(--pink); color:#fff; justify-content:flex-end; }
+.open { border:3px solid var(--pink); padding:8px; display:flex; gap:8px; align-items:center; background:var(--panel2); position:relative; z-index:1; }
+.open .n { font-family:Anton; font-size:26px; color:var(--pink); width:20px; }
+.box2 { flex:1; text-align:center; border:3px solid var(--ink); padding:6px 0; font-family:Anton; font-size:22px; }
+.box2 small { font-family:SpaceMono; font-size:9px; margin-left:3px; }
+.box2.w { background:#173a4a; } .box2.r { background:#5a3a12; }
+.add { margin:14px 12px; font-family:Anton; font-size:18px; text-align:center; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:10px; box-shadow:5px 5px 0 var(--ink); }
+.finish { margin:4px 12px; font-family:Anton; font-size:22px; letter-spacing:2px; text-align:center; background:var(--pink); color:var(--night); border:3px solid var(--night); padding:10px; box-shadow:5px 5px 0 var(--ink); }
+/* teaching tools */
+.ring { position:absolute; border:3px solid var(--lime); box-shadow:0 0 0 2px var(--night), 0 0 14px var(--lime); pointer-events:none; z-index:8; animation:pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.04); opacity:.55; } }
+.nudgeR { animation:nudgeR 3s ease-in-out infinite; } .nudgeL { animation:nudgeL 3s ease-in-out infinite; }
+@keyframes nudgeR { 0%,55%,100% { transform:translateX(0); } 70% { transform:translateX(64px); } 85% { transform:translateX(0); } }
+@keyframes nudgeL { 0%,55%,100% { transform:translateX(0); } 70% { transform:translateX(-64px); } 85% { transform:translateX(0); } }
+svg.dim { position:absolute; inset:0; width:100%; height:100%; z-index:7; pointer-events:none; animation:fadein .2s ease-out both; }
+@keyframes fadein { from { opacity:0; } to { opacity:1; } }
+.ghost { position:absolute; z-index:9; pointer-events:none; width:26px; height:26px; border-radius:50%; background:rgba(198,255,61,.85); box-shadow:0 0 0 3px var(--night); animation:ghost 3s ease-in-out infinite; }
+@keyframes ghost { 0%,50% { transform:translateX(0); opacity:0; } 55% { opacity:1; } 70% { transform:translateX(150px); opacity:1; } 80%,100% { transform:translateX(150px); opacity:0; } }
+.trail { position:absolute; z-index:9; height:4px; background:linear-gradient(90deg, transparent, var(--lime)); pointer-events:none; animation:trail 3s ease-in-out infinite; transform-origin:left; }
+@keyframes trail { 0%,52% { transform:scaleX(0); opacity:0; } 70% { transform:scaleX(1); opacity:.9; } 82%,100% { transform:scaleX(1); opacity:0; } }
+.skipcorner { position:absolute; right:10px; top:70px; z-index:9; font-family:Anton; font-size:13px; letter-spacing:1px; padding:5px 8px 3px; border:2px solid var(--ink); background:var(--panel2); }
+.rm .ring, .rm .nudgeR, .rm .nudgeL, .rm .ghost, .rm .trail, .rm svg.dim { animation:none !important; }
+.rm .ghost, .rm .trail { display:none; }
+/* switcher (not part of the design) */
+.switcher { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; background:#fff; color:#000; border-radius:999px; padding:6px 10px; box-shadow:0 6px 24px rgba(0,0,0,.6); font:13px system-ui, sans-serif; z-index:100; }
+.switcher button { border:0; background:#eee; border-radius:999px; width:32px; height:32px; font-size:16px; cursor:pointer; }
+.switcher label { display:flex; gap:4px; align-items:center; margin-left:6px; cursor:pointer; }
+table.t { border-collapse:collapse; font-size:12px; color:#d9cdf2; margin-top:6px; }
+table.t td, table.t th { border:1px solid #3a2a5a; padding:5px 8px; text-align:left; vertical-align:top; }
+table.t th { font-family:Anton; font-weight:400; letter-spacing:.5px; color:var(--lime); }
+</style>
+</head>
+<body>
+<h1>PROTOTYPE · The look of a tutorial step</h1>
+<p class="note">Tutorial map, ticket "The look of a tutorial step". Home as it will be: dark theme (D526), burger and level button
+(D560, D585), day squares (D532), the swipe-log open row with no LOG SET bar (D506–D508). Steps from D545: 1 first set,
+2 edit and remove, 3 FINISH. Tip text from ticket 02. Use the bar at the bottom (or ← →) to change the variant; tick
+REDUCED MOTION to see D550.</p>
+<p class="note" id="vdesc" style="color:var(--lime)"></p>
+
+<h2>Step 1 · the first set, right after the LET'S GO burst</h2>
+<div class="row" id="s1"></div>
+<h2>Step 2 · edit and remove, after FIRST SET! and the Buddy's lift</h2>
+<div class="row" id="s2"></div>
+<h2>Step 3 · FINISH, when no unlogged set is left</h2>
+<div class="row" id="s3"></div>
+
+<h2>Does the spotlight slow the start?</h2>
+<table class="t">
+<tr><th></th><th>A Ring + tip</th><th>B Spotlight</th><th>C Nudge only</th></tr>
+<tr><td>Taps from LET'S GO to the first set</td><td>0 (one swipe)</td><td>0 (one swipe; the dim takes no tap)</td><td>0 (one swipe)</td></tr>
+<tr><td>Wait added after the 2.6 s burst</td><td>none</td><td>0.2 s fade, the row is live at once</td><td>none</td></tr>
+<tr><td>Rest of the screen</td><td>live</td><td>dimmed, but taps go through (day swipe, CHALK still work)</td><td>live</td></tr>
+<tr><td>Says what to do</td><td>yes, Buddy line</td><td>yes, Buddy line (bubble stays lit)</td><td>no text; SKIP sits alone in a corner</td></tr>
+<tr><td>Risk (research)</td><td>tip can be missed in a busy screen</td><td>people tap the dim thinking it is live: here that is fine, taps go through</td><td>a swipe right to log is unusual; motion alone may not explain it</td></tr>
+</table>
+<p class="note" style="margin-top:8px">The spotlight adds no tap and no wait the player must sit through. Its only cost is 0.2 s of fade, and it shows once (D546).</p>
+
+<div class="switcher"><button id="prev" aria-label="previous">←</button><span id="vl"></span><button id="next" aria-label="next">→</button>
+<label><input type="checkbox" id="rm"> REDUCED MOTION</label></div>
+
+<script>
+const VARIANTS = { A:'Ring + Buddy tip (screen live)', B:'Spotlight + ring + Buddy tip', C:'Nudge only (no text)' };
+const DESC = {
+  A:'A: a pulsing lime ring (D212 look) on the open row, the Buddy says the step in the Coach bubble with SKIP inside. The D512 nudge plays on the row. Nothing is dimmed.',
+  B:'B: as A, plus a dim layer over everything except the open row and the Coach bubble (two lit holes). Taps on the dim go through. Steps 2 and 3 have no dim (D546), so they look like A.',
+  C:'C: no Buddy line. The row nudges and a lime touch dot drags across it to show the swipe. SKIP sits alone at the top right. Steps 2 and 3: the nudge or ring alone.',
+};
+const icon = (n, s = 14) => `<i class="ico" style="--m:url(../../../assets/icons/${n}.png);width:${s}px;height:${s}px"></i>`;
+const HEAD = `<div class="head"><div class="hole"></div><div class="left"><div class="burger">${icon('menu', 24)}</div><span class="logo">PUMPLEX</span></div>
+  <div class="right"><div class="lb"><div class="col"><div class="top"><span class="lvl">LVL 1</span><span class="ttl">NEWBIE</span></div><div class="bar"><span style="width:6%"></span></div></div>${icon('next', 12)}</div></div></div><div class="violetline"></div>`;
+const DAY = (d = 'DAY 1') => `<div class="dayrow"><span class="dayname">${d}</span><span class="today">TODAY</span><span class="sq on"></span><span class="sq"></span><span class="sq plus">+</span></div>`;
+const OPEN = (n, w, r, cls = '') => `<div class="slot"><div class="under log">LOG ✓</div><div class="open ${cls}" data-t="row"><span class="n">${n}</span><div class="box2 w">${w}<small>KG</small></div><div class="box2 r">${r}<small>REPS</small></div></div></div>`;
+const SET = (n, txt) => `<div class="slot"><div class="set"><b>${n}</b> ${txt}</div></div>`;
+const LOGGED = (n, txt, cls = '') => `<div class="slot"><div class="under del">REMOVE</div><div class="set logged ${cls}" data-t="logged"><b>${n}</b> ${txt}</div></div>`;
+
+function bubble(text, skip = true) { return `<div class="bubble" data-t="bubble">${text}${skip ? '<span class="skip">SKIP</span>' : ''}</div>`; }
+
+function phone(v, step) {
+  const tip = v !== 'C';
+  let scene, list;
+  if (step === 1) {
+    scene = tip ? bubble('Swipe the set right to log it.') : '';
+    list = `<div class="card"><h3>GOBLET SQUAT</h3>${OPEN(1, 16, 8, 'nudgeR')}${SET(2, '16 KG × 8')}${SET(3, '16 KG × 8')}</div><div class="card"><h3>PUSH-UP</h3>${SET(1, '8 REPS')}</div>`;
+  } else if (step === 2) {
+    scene = tip ? bubble('Tap a set to change it. Swipe it left to remove it.') : '';
+    list = `<div class="card"><h3>GOBLET SQUAT</h3>${LOGGED(1, '16 KG × 8', 'nudgeL')}${OPEN(2, 16, 8)}${SET(3, '16 KG × 8')}</div><div class="card"><h3>PUSH-UP</h3>${SET(1, '8 REPS')}</div>`;
+  } else {
+    scene = tip ? bubble('Tap FINISH to save the workout.') : '';
+    list = `<div class="card"><h3>GOBLET SQUAT</h3>${LOGGED(1, '16 KG × 8')}${LOGGED(2, '16 KG × 8')}${LOGGED(3, '16 KG × 8')}</div><div class="card"><h3>PUSH-UP</h3>${LOGGED(1, '8 REPS')}</div><div class="add">+ ADD EXERCISE</div><div class="finish" data-t="finish">FINISH</div>`;
+  }
+  const corner = (!tip) ? '<span class="skipcorner">SKIP</span>' : '';
+  return `<div><div class="phone" data-v="${v}" data-step="${step}">${HEAD}<div class="scene">${scene}</div>${DAY()}${list}${corner}</div>
+    <p class="cap">${caption(v, step)}</p></div>`;
+}
+function caption(v, s) {
+  const c = {
+    1:{A:'<b>Ring</b> on the open row + the D512 nudge. Bubble line with SKIP.',B:'<b>Spotlight:</b> only the row and the bubble are lit. Fades in 0.2 s. Taps go through the dim.',C:'<b>Nudge + touch dot</b> drag right across the row. No text.'},
+    2:{A:'The logged set nudges left once and shows REMOVE under it; ring on that set.',B:'No dim on step 2 (D546): same as A.',C:'Left nudge on the logged set only.'},
+    3:{A:'Ring on FINISH; the Buddy says the step. The step ends at SAVE, DISCARD or the 4-hour auto-save.',B:'No dim on step 3 (D546): same as A.',C:'Ring on FINISH only.'},
+  };
+  return c[s][v];
+}
+// place rings, dim holes and touch dots from the real element boxes
+function decorate(ph) {
+  const v = ph.dataset.v, step = +ph.dataset.step, P = ph.getBoundingClientRect();
+  const box = el => { const r = el.getBoundingClientRect(); return { x:r.left - P.left - 4, y:r.top - P.top - 4, w:r.width, h:r.height }; };
+  const target = ph.querySelector(step === 1 ? '[data-t=row]' : step === 2 ? '[data-t=logged]' : '[data-t=finish]');
+  const t = box(target.closest('.slot') || target);
+  const ring = (b, pad = 4) => { const d = document.createElement('div'); d.className = 'ring'; Object.assign(d.style, { left:(b.x - pad) + 'px', top:(b.y - pad) + 'px', width:(b.w + pad * 2 - 6) + 'px', height:(b.h + pad * 2 - 6) + 'px' }); ph.appendChild(d); };
+  if (!(v === 'C' && step !== 3)) ring(t);
+  if (v === 'B' && step === 1) {
+    const bb = box(ph.querySelector('[data-t=bubble]'));
+    const W = 360, H = 780, pad = 8;
+    const hole = b => `M${b.x - pad},${b.y - pad}h${b.w + pad * 2}v${b.h + pad * 2}h${-(b.w + pad * 2)}z`;
+    ph.insertAdjacentHTML('beforeend', `<svg class="dim" viewBox="0 0 ${W} ${H}"><path fill="rgba(5,2,12,.72)" fill-rule="evenodd" d="M0,0H${W}V${H}H0z ${hole(t)} ${hole(bb)}"/></svg>`);
+  }
+  if (v === 'C' && step === 1) {
+    ph.insertAdjacentHTML('beforeend', `<div class="trail" style="left:${t.x + 30}px;top:${t.y + t.h / 2 - 2}px;width:160px"></div><div class="ghost" style="left:${t.x + 20}px;top:${t.y + t.h / 2 - 13}px"></div>`);
+  }
+}
+let cur = new URLSearchParams(location.search).get('variant') || 'A';
+function render() {
+  if (!VARIANTS[cur]) cur = 'A';
+  document.getElementById('vl').textContent = `${cur} (${VARIANTS[cur]})`;
+  document.getElementById('vdesc').textContent = DESC[cur];
+  for (const s of [1, 2, 3]) document.getElementById('s' + s).innerHTML = phone(cur, s);
+  document.fonts.ready.then(() => setTimeout(() => document.querySelectorAll('.phone').forEach(decorate), 0));
+}
+function go(d) { const k = Object.keys(VARIANTS); cur = k[(k.indexOf(cur) + d + k.length) % k.length]; const u = new URL(location); u.searchParams.set('variant', cur); history.replaceState(null, '', u); render(); }
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+document.getElementById('rm').onchange = e => document.body.classList.toggle('rm', e.target.checked);
+addEventListener('keydown', e => { if (e.target.matches('input,textarea,[contenteditable]')) return; if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+render();
+</script>
+</body>
+</html>
