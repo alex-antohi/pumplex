@@ -48,4 +48,4 @@ Tip text drafts (owner reviews; ro words to check against D414 / D467):
 | `tutorial.skip` | SKIP | SARI PESTE |
 
 Changed by D610: there is no tap-to-log setting, so the lines always say swipe. (Old note: the step 1 and `tip.done` lines
-say tap, not swipe.
+said tap, not swipe.)
