@@ -61,3 +61,12 @@ Fix: in the arcade the bubble starts 6 dp under the counter (`bubbleTop` in `wor
 - The bounce at the ends as motion; reduced motion (D486); TalkBack actions.
 - The ellipsis of a very long HISTORY line (needs more than 13 sets); the other 4 areas; 360 x 791 dp; Impeller.
 - Day names longer than about 14 letters at 7 days in RO 1.6.
+
+## Re-check of the fixes (15 Dec 2026, build 86289bb1, emulator only)
+
+x64 release, Impeller off. EN 1.0 and RO 1.6 (font set back to 1.0 at the end). Shots: `emu2/fix-*.png`.
+
+- **B2 counter in Arcade: FIXED.** The counter ("00", "01") is readable with a 1 line bubble (`fix-b5-en-7days.png`), a 2 line tip (`fix-b6-en-lift-day.png` behind the lift; `fix-b2-en-buddy-2.png`), the 3 line result bubble (`fix-b2-en-result.png`), the HISTORY bubble with 8 lines and ellipsis cuts (`fix-b2-en-history-5.png`) and the 5 line RO 1.6 result bubble (`fix-b5-ro16-7days.png`). The bubble now starts at 431 px (36 dp lower). The tall bubble ends at 814 px, above the scene bottom (850), is not cut, and stays right of the Buddy. It covers the machine below the counter; the digits stay free. Long HISTORY lines are cut with an ellipsis per entry (D495).
+- **B5 progress: FIXED.** With the TODAY/AZI button the progress shows when there is room: EN 1.0 at 7 days (`fix-b5-en-7days.png`), at 3 days (`fix-b5-en-3days.png`), RO 1.6 at 7 days ("PICIOARE MARE 0/1", `fix-b5-ro16-7days.png`), at 5 and 3 days ("ZIUA 5, 0/1", "ZIUA 3, 0/1" in the accessibility tree; `fix-b5-ro16-5days.png`, `fix-b5-ro16-3days.png`). The names stay readable. The EN 5-day case is the same code path as the 7 and 3 day cases (not shot).
+- **B6 trash: FIXED.** The trash is now at the top right of the scene in view. In a lift of a card (`fix-b6-en-lift-card.png`) and of a day (`fix-b6-en-lift-day.png`) the XP text, the level bar and the profile arrow stay free. In Arcade the trash covers the counter during a lift: it sits over the PUNCH-O-TRON sign and the right part of the counter (the digits show as a cut "0"), the bubble is free. It goes away at the drop. Drop on the trash still asks (REMOVE THIS DAY?) and removes.
+- **New, not a bug:** a day lift in a workout does nothing (lift off after the first set), a card lift still works in a workout.
