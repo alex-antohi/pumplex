@@ -1,10 +1,10 @@
 # Day rail and unlimited plan days: spec
 
 **Labels:** ready-for-agent
-**Status:** written 15 Dec 2026 from the owner's grill answers. Next: Fable advisor review, then to-tickets.
+**Status:** written 15 Dec 2026 from the owner's grill answers. Fable advisor review done; the owner accepted all its answers (D533–D538). Next: the few-days mode in the mockup, then to-tickets.
 **Branch:** `lift-feel` (holds the card drag that the owner likes, the decisions and the mockup).
 **Prototype:** `docs/moodboard/day-strip/index.html`, demo A (owner pick, 15 Dec 2026).
-**Decisions:** D528–D532 in `docs/decisions.md`. Rules in force: `docs/product-rules.md`.
+**Decisions:** D528–D538 in `docs/decisions.md`. Rules in force: `docs/product-rules.md`.
 **Glossary:** **Day rail** (new), **Lift** (changed) in `GLOSSARY.md`.
 **Not built yet.**
 
@@ -58,10 +58,16 @@ at a time and keep the open day's square in view.
 16. As a lifter, I want the rail to stop when I hold the day over the spot, so that I can choose the place calmly.
 17. As a lifter, I want a short haptic each time the spot moves one place, so that I can count the places without looking.
 18. As a lifter, I want only plan days in the rail, so that LAST TIME and + NEW WORKOUT are never targets.
-19. As a lifter with 4 plan days or fewer, I want all my days to fit in the rail in wider places, so that I do not need to slide.
-20. As a lifter with 4 plan days or fewer, I want the spot to go to the place under my finger, so that the move is direct.
+19. As a lifter with 5 plan days or fewer, I want all my days to fit in the rail, so that I do not need to slide.
+20. As a lifter with 5 plan days or fewer, I want the spot to go to the place under my finger, and not to jump back and forth on the line between two places, so that the move is direct and calm.
 21. As a lifter with only one plan day, I want the day to still lift, so that I can drop it on the trash.
 22. As a lifter with many plan days, I want the rail to work the same way with any number of days, so that a long plan is still easy to order.
+22a. As a lifter, I want the first step of the rail to wait one full period, so that a drag straight down does not move the spot by mistake.
+22b. As a lifter, I want the held day's name to show below my finger, so that my finger does not hide it.
+22c. As a lifter, I want the day title row to stay with the name dimmed while I hold a day, so that the name does not show twice.
+22d. As a lifter, I want DAY n names in the rail to follow the spot, so that the numbers always match the new order.
+22e. As a lifter, I want long day names on two lines or smaller, never cut, so that similar names stay different.
+22f. As a lifter, I want the rail days not greyed and today's day with its lime outline, so that I can read all days and find today.
 
 ### Drop
 
@@ -92,6 +98,7 @@ at a time and keep the open day's square in view.
 38. As a lifter, I want the day squares to show 7 at a time, so that the day name in the title row is never crushed.
 39. As a lifter, I want the open day's square to stay in view, so that I always see where I am.
 40. As a lifter, I want the squares to slide when the open day changes, so that I see the move.
+40a. As a lifter with more than 7 squares, I want a half square at each cut edge, so that I know there are more days.
 41. As a lifter, I want a tap on a square to still open that day's page, so that the squares stay useful.
 42. As a lifter in a workout, I want the squares to stay and a tap on them to do nothing, as now, so that the workout day does not change.
 
@@ -109,26 +116,39 @@ at a time and keep the open day's square in view.
 - The row mode parts that go: the row of pages at 80 %, the 0.75-step swap with hysteresis, and the
   sideways edge scroll for days. The trash check, the long-press timing, the haptics and the
   reduced-motion switch stay shared.
+- Put the rail in its own module. The lift engine hands it only the finger point, the lift, the
+  drop and the cancel. The vertical (card) code paths must not change: the card drag tests prove it.
 - The held view of a day is a narrow cut day page: 64 dp wide, 140 dp high, a fade into the
-  background colour at the bottom (not see-through, D522). It is tilted by about 2 degrees and is
-  about 6 % bigger while held. It keeps this size from the lift to the drop. Its top centre stays at
-  the finger point where the finger holds it (on the name).
+  background colour at the bottom (not see-through, D522). It has the held card's look: the pink
+  3 dp border, a 3 degree tilt and a size of 1.03 (D534). It keeps this size from the lift to the
+  drop. The finger holds it at its top edge, horizontally centred, so the name shows below the
+  finger.
 - The rail geometry, from the mockup:
   - The free space is from the bottom of the scene to the top of LOG SET (about 438 dp on a
     360 x 780 dp phone). The rail takes the lower half (about 219 dp) and has a top border.
   - Each place is 64 dp wide with 6 dp gaps and 8 dp side padding: 5 places on a 360 dp screen.
     Each day fills the rail's height, less a 6 dp margin at the top and bottom.
-  - 5 or more plan days: the spot is in the middle place. Place `p` of the order shows at slot
-    `2 + (p - spot)`. Days that do not fit are outside the screen.
-  - 4 plan days or fewer: the places widen to fill the rail. There is no sliding. The spot is the
-    place under the finger.
-- The rail's mini day is a cut day page: the day name (Anton), the count, and each exercise as a
-  small card with its title. It is cut at the rail's height with a fade at the bottom.
+  - 6 or more plan days (sliding rail): the spot is in the middle place. Place `p` of the order
+    shows at slot `2 + (p - spot)`. Days that do not fit are outside the screen. Empty slots at the
+    ends (the spot at the first or last place) stay empty.
+  - 5 plan days or fewer (direct rail, D533): all days fit; below 5 the places widen to fill the
+    rail. There is no sliding. The spot is the place under the finger, with 8 dp of hysteresis: the
+    spot moves only when the finger is 8 dp past the line between two places.
+- The rail's mini day is a light, cut day page (not the full day page widget, so a lift with
+  30 days does not stutter): the day name (Anton), the count, and each exercise as a small card with
+  its title. It is cut at the rail's height with a fade at the bottom.
+- Names (D536): a day with no name shows DAY n by its place, and in the rail the numbers follow the
+  spot. A long name goes on two lines, then gets smaller; it is never cut. Rail days are not greyed
+  (D496 does not apply); today's day keeps its lime outline.
 - The rail zone starts 30 dp above the rail's top. The finger point (not the held view) decides if
   the finger is in the zone.
-- Spot movement with 5 or more days, while the finger is in the zone:
+- Spot movement with 6 or more days, while the finger is in the zone:
   - The slot under the finger decides: over the middle slot, no move. Over an inner side slot, the
     spot moves one place toward that side every 380 ms. Over an outer side slot, every 200 ms.
+  - The first step comes after one full period, not at once (D534). A change between inner and outer
+    starts the period again.
+  - The step timer stops on the drop, the cancel, a system back, the app going to the background and
+    the widget's dispose.
   - The spot stops at the first and the last place.
   - Each move gives a short haptic.
   - When the finger leaves the zone, the spot goes back to the day's own place.
@@ -145,8 +165,9 @@ at a time and keep the open day's square in view.
     (none, inner 380 ms, outer 200 ms), and the place under the finger for 4 days or fewer.
 - The day list callbacks stay: the drop calls the existing "move day to place" store change, and the
   trash calls the existing day removal with its question. The rail adds no new store change.
-- The page under the held day fades out while the rail is up. The day title row and the scene stay.
-  The trash shows at the top right over the scene, as now.
+- The cards of the page fade out while the rail is up. The day title row and the scene stay; the
+  day name in the title row is dimmed (D535). The trash shows at the top right over the scene, as
+  now.
 
 ### Unlimited plan days
 
@@ -156,17 +177,25 @@ at a time and keep the open day's square in view.
 - The backup check stops refusing a backup with more than 7 days. The other checks (unique day ids)
   stay. An older app version refuses such a backup; that is accepted (D531).
 - The "plan is full" state goes from the store. Every place that used it changes: + NEW WORKOUT and
-  its square always show; PLAN DAY and SAVE AS PLAN DAY always work; the PLAN IS FULL bubble goes,
-  with its strings in both languages.
+  its square always show; PLAN DAY and SAVE AS PLAN DAY always work (DAY sheet); the PLAN IS FULL
+  bubble goes, with its strings in both languages. Search for every use of the cap and the full
+  state with the code graph (`callers`, `affected`), not only the ones named here: the + square
+  logic, the "full" bubble helper and the day squares builder also use it.
+- An older app version cuts a plan with more than 7 days to 7 and saves that at the next change.
+  Accepted (D538).
 - New day ids stay unique for any number of days.
 
 ### Day squares
 
 - The day title row shows at most 7 squares at a time; the + square counts as one of the 7.
 - The squares sit in a clipped, sideways window. The window keeps the open day's square in view: it
-  moves only when the open square would leave the window, and then just enough to show it.
+  moves only when the open square would leave the window, and then just enough to show it. Keep the
+  window start as state and apply, on each page position change,
+  `start = clamp(start, fill - 6, fill)` (in squares; `fill` is the page position, a fraction while
+  the finger moves). This came from the Fable review.
 - The fill already slides from square to square with the page (D502). The window slide follows the
   same page position, so the fill and the window move together.
+- When not all squares fit, a half square shows at each cut edge (D537).
 - Today's lime outline, the tap targets, the screen-reader labels and the workout rule (a tap does
   nothing) stay.
 
@@ -176,14 +205,16 @@ at a time and keep the open day's square in view.
   the app with a long press and moves, then check the order of the days, the open day and the
   squares. Use the widget keys the tests already use for the held view (`lift-float`) and add keys
   for the rail, its days and the spot.
-- **Seam 1, pure rail math** (new functions next to the lift math): slot positions for 1, 2, 4, 5 and
-  12 days; the spot rule for each slot (none, inner, outer); the stop at both ends; the place under
-  the finger for 4 days or fewer. Prior art: the lift math tests for `liftTarget`, `rowHold` and
+- **Seam 1, pure rail math** (new functions next to the lift math): slot positions for 1, 2, 4, 5, 6
+  and 12 days; the spot rule for each slot (none, inner, outer); the stop at both ends; the place
+  under the finger for 5 days or fewer, with the 8 dp hysteresis; the squares window formula. Prior art: the lift math tests for `liftTarget`, `rowHold` and
   `edgePull`.
 - **Seam 2, the Home flow** (the highest seam, through the app): lift a day, check the rail and the
   held view; move into the rail and hold over a side day, check that the spot moves at 380 ms and
   200 ms steps; drop, check the new order, the open day and the squares; drop above the rail, check
-  that nothing changed; drop on the trash, check REMOVE THIS DAY?; 1 day and 4 days; reduced motion.
+  that nothing changed; drop on the trash, check REMOVE THIS DAY?; 1, 4, 5 and 6 days; reduced motion;
+  the first step waits one period; the title row stays with the name dimmed; no step timer is left
+  pending after a drop, a cancel or a back.
   Prior art: the day lift flow tests and the lift widget tests. Rewrite the row-mode tests (80 %
   row, 0.75 step, edge scroll) for the rail; delete the ones that test only the old row.
 - **Seam 3, the plan and the store**: a plan with 12 days keeps all 12; + NEW WORKOUT, PLAN DAY and
@@ -211,8 +242,13 @@ at a time and keep the open day's square in view.
 - Branch `lift-feel` is not merged into `main`. `main` has D526 (one dark theme) and D527 (no LAST
   line, no card counter) since 15 Dec 2026. Both branches add rows at the end of `docs/decisions.md`,
   so a merge has a small conflict there: keep all rows in number order.
-- On `lift-feel` the held day lifts in place with the 80 % row (D521, D523). The first ticket can
-  start from that code: the vertical mode and the trash stay, and the row mode is replaced.
+- On `lift-feel` the held day lifts in place with the 80 % row (D521, D523). The vertical mode and
+  the trash stay, and the row mode is replaced by the rail module.
+- Ticket order from the Fable review: (1) pure rail math and tests; (2) a tracer rail for 6 or more
+  days in its own module: lift, step, drop, cancel, trash; (3) the direct rail for 5 days or fewer and
+  1 day; (4) polish (drop slide, reduced motion, haptics, mini day look, names) and removal of the old
+  row code; (5) remove the cap; (6) the squares window; (7) a release build on the OPPO for the
+  owner to feel. Tickets 5 and 6 do not depend on 1 to 4.
 - The mockup's demo B (up and down list) is not chosen. It stays on the page as a record.
 - With very many days (for example 30), the fastest slide from one end to the other takes about 6 s.
   The owner accepted this (no cap).
