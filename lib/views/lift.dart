@@ -61,6 +61,60 @@ double edgePull(double at, double start, double end, {required double zone, bool
   return 0;
 }
 
+// ---------- the Day rail ----------
+
+/// Where the places of a Day rail sit across a width (D528, D533). From 6
+/// days on the rail slides: 5 slots of 64 dp. With 5 days or fewer all days
+/// fit and the places widen to fill the rail.
+class RailSlots {
+  const RailSlots(this.placeWidth, this.xs);
+  final double placeWidth;
+  final List<double> xs;
+}
+
+const double railPad = 8, railGap = 6, railPlace = 64;
+const int railSlotCount = 5;
+
+RailSlots railSlots(int count, double width) {
+  final n = count > railSlotCount || count < 1 ? railSlotCount : count;
+  final w = count > railSlotCount ? railPlace : (width - 2 * railPad - (n - 1) * railGap) / n;
+  return RailSlots(w, [for (var i = 0; i < n; i++) railPad + i * (w + railGap)]);
+}
+
+/// How often the spot steps while the finger is over [slot] of a sliding
+/// rail: never over the middle, 380 ms over an inner slot, 200 ms over an
+/// outer one (D528, D534). The first step comes after one full period.
+Duration? railPeriod(int slot) {
+  if (slot == 2) return null;
+  return Duration(milliseconds: (slot == 1 || slot == 3) ? 380 : 200);
+}
+
+/// The spot after one step with the finger over [slot]: one place toward the
+/// side of the slot, stopping at the first and the last place.
+int railStep(int slot, {required int spot, required int count}) {
+  return (spot + (slot - 2).sign).clamp(0, count - 1);
+}
+
+/// The spot of a direct rail (5 days or fewer): the place under the finger at
+/// [x], moving on only when the finger is 8 dp past the line between two
+/// places (D533).
+int railDirect(double x, {required int spot, required int count, required double width}) {
+  final s = railSlots(count, width);
+  double line(int i) => s.xs[i] + s.placeWidth + railGap / 2;
+  var at = spot.clamp(0, count - 1);
+  while (at < count - 1 && x >= line(at) + 8) {
+    at++;
+  }
+  while (at > 0 && x <= line(at - 1) - 8) {
+    at--;
+  }
+  return at;
+}
+
+/// The start of the day squares window (in squares) that keeps the page
+/// position [fill] in view among 7 squares (D532).
+double railWindow(double start, double fill) => start.clamp(fill - 6, fill).toDouble();
+
 // ---------- the interface ----------
 
 /// What can be lifted in one direction, and who hears of it. All indexes are
