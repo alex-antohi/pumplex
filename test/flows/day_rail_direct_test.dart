@@ -1,7 +1,7 @@
 // The direct Day rail with 3 plan days or fewer (day rail ticket 03; D529,
 // D622, D623): every day has a slot that fills the rail (3 slots, or 2, or 1
 // wider), the spot is the place under the finger with a dead zone of railHold
-// past the line between two slots, no step timer runs. With 1 day only the
+// past the line between two slots, the rail never scrolls. With 1 day only the
 // spot shows and the trash works. Expected values come from the rules
 // (D622, D623), not from the code.
 

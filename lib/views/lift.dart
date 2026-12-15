@@ -66,43 +66,43 @@ RailSlots railSlots(int count, double width) {
   return RailSlots(w, [for (var i = 0; i < n; i++) railPad + i * (w + railGap)]);
 }
 
-/// The first place in the window when day [from] is lifted: the held
+/// The first place in view when day [from] is lifted: the held
 /// day's spot is in its real slot: the first day in the first slot, the last
 /// day in the last slot, any other day in the middle slot (D624).
 int railStart(int from, int count) => (from - 1).clamp(0, max(0, count - railSlotCount));
 
-/// How far the finger must go past the line between two slots before the
+/// How far the finger must go past the line between two places before the
 /// spot moves (D622): a fifth of a slot, at least 12 dp.
 double railHold(double placeWidth) => max(12, placeWidth / 5);
 
 /// The spot under the finger at [x] (from the rail's left edge), with the
-/// window at [start]: the place of the slot under the finger, moving on only
-/// when the finger is [railHold] past the line between two slots (D622).
-int railAim(double x, {required int spot, required int start, required int count, required double width}) {
+/// rail scrolled by [offset] dp: the place under the finger, moving on only
+/// when the finger is [railHold] past the line between two places (D622).
+int railAim(double x, {required int spot, required int count, required double width, double offset = 0}) {
   final s = railSlots(count, width);
-  final n = s.xs.length;
   final hold = railHold(s.placeWidth);
-  double line(int i) => s.xs[i] + s.placeWidth + railGap / 2;
-  var at = (spot - start).clamp(0, n - 1);
-  while (at < n - 1 && x >= line(at) + hold) {
+  final step = s.placeWidth + railGap;
+  final at0 = x + offset;
+  double line(int i) => railPad + i * step + s.placeWidth + railGap / 2;
+  var at = spot.clamp(0, count - 1);
+  while (at < count - 1 && at0 >= line(at) + hold) {
     at++;
   }
-  while (at > 0 && x <= line(at - 1) - hold) {
+  while (at > 0 && at0 <= line(at - 1) - hold) {
     at--;
   }
-  return start + at;
+  return at;
 }
 
-/// The strip at each screen edge where a held finger pushes the window (D622).
-const double railEdge = 28;
+/// How far the rail can scroll: until its last place stands in the last slot.
+double railMaxOffset(int count, double width) {
+  final s = railSlots(count, width);
+  return max(0, count - railSlotCount) * (s.placeWidth + railGap);
+}
 
-/// The window steps one place this often while the finger stays in an edge
-/// strip; the first step comes after one full period (D622).
-const railStepPeriod = Duration(milliseconds: 450);
-
-/// The side the finger at [x] pushes the window to: -1 at the left edge, 1 at
-/// the right edge, 0 elsewhere.
-int railPush(double x, double width) => x < railEdge ? -1 : (x > width - railEdge ? 1 : 0);
+/// The edge scroll of the card list and of the Day rail (D650): the zone at
+/// each edge where the held finger scrolls, and the speed at its outer end.
+const double edgeZone = 56, edgeSpeed = 840;
 
 /// The start of the day squares window (in squares) that keeps the page
 /// position [fill] in view among [whole] squares (D532, 7 at most).
@@ -143,9 +143,9 @@ class LiftList {
   /// Day `index` (its place in the order at the lift) as one narrow place of
   /// the Day rail, standing at `place` of the order with the held day in the
   /// spot: it fills the size it is given (D528, D621). The held day shows as
-  /// this too. The rail shows 3 places; with more than 3 days it is a window
-  /// that steps on a push to the screen edge (D622, D623) (days only: a list of
-  /// days needs it).
+  /// this too. The rail shows 3 places; with more than 3 days it scrolls when
+  /// the finger nears a screen edge (D623, D650) (days only: a list of days
+  /// needs it).
   final Widget Function(BuildContext context, int index, int place)? railView;
 
   /// False: no trash for that item (D486). Null: every item.
@@ -412,12 +412,21 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// No step while the app is in the background; back, the spot goes on.
+  /// No scroll while the app is in the background; back, the rail goes on.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final rail = _held?.rail;
-    if (rail == null) return;
-    state == AppLifecycleState.resumed ? rail.resume() : rail.stop();
+    final held = _held, rail = held?.rail;
+    if (held == null || rail == null) return;
+    if (state != AppLifecycleState.resumed) {
+      rail.stop();
+      _scroller.stop();
+      return;
+    }
+    rail.resume();
+    if (!_scroller.isActive && !held.dropping && _pull(held) != 0) {
+      _lastTick = Duration.zero;
+      _scroller.start();
+    }
   }
 
   @override
@@ -581,14 +590,15 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     held.list.onMoved?.call(to);
   }
 
-  /// The edge scroll of the card list. The Day rail has none.
+  /// The edge scroll of the card list, or of the Day rail (D650).
   double _pull(_Held held) {
+    if (held.rail case final rail?) return rail.pull;
     if (!held.vertical) return 0;
     final scrollArea = held.scrollArea;
     final area = scrollArea == null || !scrollArea.mounted ? null : _rectOf(scrollArea);
     if (area == null) return 0;
     final at = held.finger.dy, first = held.start.dy;
-    const zone = 56.0;
+    const zone = edgeZone;
     held.backArmed |= at >= area.top + zone || at < first - _armSlop;
     held.onArmed |= at <= area.bottom - zone || at > first + _armSlop;
     final pull = edgePull(at, area.top, area.bottom, zone: zone);
@@ -601,8 +611,9 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     _lastTick = elapsed;
     final pull = held == null || held.dropping ? 0.0 : _pull(held);
     if (pull == 0) return _scroller.stop();
-    final at = held!.scroll!;
-    final next = (at.pixels + pull * 840 * seconds).clamp(at.minScrollExtent, at.maxScrollExtent);
+    if (held!.rail case final rail?) return rail.scrollBy(pull * edgeSpeed * seconds);
+    final at = held.scroll!;
+    final next = (at.pixels + pull * edgeSpeed * seconds).clamp(at.minScrollExtent, at.maxScrollExtent);
     if (next == at.pixels) return;
     at.jumpTo(next);
     if (!held.overTrash) _retarget(held);
