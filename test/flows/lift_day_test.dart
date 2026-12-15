@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/day_title.dart' show DayTitleRow;
-import 'package:gym_app/views/lift.dart' show LiftViewport;
+import 'package:gym_app/views/lift.dart' show railSlots;
 
 import 'support.dart';
 
@@ -28,7 +28,7 @@ Future<void> yes(WidgetTester t) => tapKey(t, 'day-remove-confirm');
 
 List<String> order(Phone p) => [for (final d in p.store.plan!.days) d.id];
 
-/// Lifts the open day by its name and moves the thumb [dx] to the right.
+/// Lifts the open day by its name, moves the thumb to [to] and lets go.
 Future<void> liftDay(WidgetTester t, Offset to) async {
   final from = t.getCenter(k('day-edit'));
   final thumb = await longPress(t, k('day-edit'));
@@ -58,10 +58,21 @@ Future<bool> dayAction(WidgetTester t, String label) async {
   return has;
 }
 
-// A held day makes room for the next page when its centre has moved 0.75 step
-// from its own place (D523): a drag of 0.77 step (80 % of 360 dp, 10 dp apart).
-const _toNext = Offset(0.77 * (0.8 * 360 + 10), 0);
-const _rightEdge = Offset(352, 330);
+/// The middle of place [place] of the direct rail of [count] days (D533), on
+/// the rail's middle line. Read it after the lift: the rail is on the screen.
+Offset placeAt(WidgetTester t, int count, int place) {
+  final rail = t.getRect(k('day-rail'));
+  final s = railSlots(count, rail.width);
+  return Offset(rail.left + s.xs[place] + s.placeWidth / 2, rail.center.dy);
+}
+
+/// Lifts the open day and lets go over place [place] of the rail of [count] days.
+Future<void> liftDayTo(WidgetTester t, int count, int place) async {
+  final from = t.getCenter(k('day-edit'));
+  final thumb = await longPress(t, k('day-edit'));
+  await dragTo(t, thumb, placeAt(t, count, place), from: from);
+  await release(t, thumb);
+}
 
 void main() {
   flowSetUp();
@@ -74,14 +85,14 @@ void main() {
       final remove = ro ? 'SCOATE' : 'REMOVE';
 
       group(where, () {
-        testWidgets('a lifted day shows the row; the drop sets the order; the squares follow (D480)', (t) async {
+        testWidgets('a lifted day shows the rail; the drop sets the order; the squares follow (D480)', (t) async {
           final p = await open(t, height: height, ro: ro);
           final from = t.getCenter(k('day-edit'));
           final thumb = await longPress(t, k('day-edit'));
           expect(k('lift-float'), findsOneWidget);
-          expect(k('lift-row'), findsOneWidget);
+          expect(k('day-rail'), findsOneWidget);
           expect(k('lift-trash'), findsOneWidget);
-          await dragTo(t, thumb, from + _toNext, from: from);
+          await dragTo(t, thumb, placeAt(t, 3, 1), from: from);
           await release(t, thumb);
           expect(k('lift-float'), findsNothing);
           expect(order(p), ['d2', 'd1', 'd3']);
@@ -90,16 +101,14 @@ void main() {
           expect(t.getCenter(k('day-sq-d1')).dx, lessThan(t.getCenter(k('day-sq-d3')).dx));
         });
 
-        testWidgets('a held day keeps its look: about half the page is left, with its first card, and the drop grows it back (D520)', (t) async {
-          await open(t, height: height, ro: ro);
-          final page = t.getSize(find.byType(LiftViewport)).height;
+        testWidgets('a held day is a narrow cut page with its first card, and the drop puts it down (D520, D534)', (t) async {
+          final p = await open(t, height: height, ro: ro);
           final thumb = await longPress(t, k('day-edit'));
-          final cut = t.getSize(k('lifted-cut'));
-          expect(cut.height, closeTo(page / 2, 1), reason: 'page $page, cut $cut');
+          // A narrow cut page: one place wide (D533), 140 dp high (D534).
+          expect(t.getSize(k('lifted-cut')), Size((360 - 16 - 12) / 3, 140));
           expect(find.descendant(of: k('lifted-cut'), matching: find.byType(DayTitleRow)), findsNothing);
-          expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsWidgets, reason: 'the first card of the day');
+          expect(find.descendant(of: k('lifted-cut'), matching: find.text(dayName(p, 'd1').toUpperCase())), findsOneWidget, reason: 'the day name shows in the cut page');
           expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D522)');
-          expect(find.descendant(of: k('lift-float'), matching: k('lifted-fade')), findsOneWidget);
           await release(t, thumb);
           expect(k('lifted-cut'), findsNothing);
           expect(k('lift-float'), findsNothing);
@@ -108,7 +117,7 @@ void main() {
         testWidgets('unnamed days take their name from their place (D485)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(dayTitle(t), dayName(p, 'd1'));
-          await liftDay(t, t.getCenter(k('day-edit')) + _toNext);
+          await liftDayTo(t, 3, 1);
           expect(p.store.plan!.dayById('d1')!.name, isNull);
           expect(dayName(p, 'd1'), isNot(equals(dayName(p, 'd2'))));
           expect(dayTitle(t), dayName(p, 'd1'));
@@ -153,13 +162,9 @@ void main() {
   }
 
   group('EN, 360 x 780', () {
-    testWidgets('the day goes to the end with a drag to the right edge', (t) async {
+    testWidgets('the day goes to the end with a drop on the last place', (t) async {
       final p = await open(t);
-      final from = t.getCenter(k('day-edit'));
-      final thumb = await longPress(t, k('day-edit'));
-      await dragTo(t, thumb, _rightEdge, from: from);
-      await frames(t, 100);
-      await release(t, thumb);
+      await liftDayTo(t, 3, 2);
       expect(order(p), ['d2', 'd3', 'd1']);
     });
 

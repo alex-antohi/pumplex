@@ -227,12 +227,5 @@ void main() {
       await frames(t);
     });
 
-    testWidgets('1 to 5 days still use the row of pages: no rail yet', (t) async {
-      await open(t, plan: threeDays());
-      final thumb = await longPress(t, k('day-edit'));
-      expect(k('lift-row'), findsOneWidget);
-      expect(k('day-rail'), findsNothing);
-      await release(t, thumb);
-    });
   });
 }
