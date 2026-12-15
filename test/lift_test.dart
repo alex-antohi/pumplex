@@ -126,9 +126,10 @@ Offset titleOf(int i) => Offset(100, 144 + slot * i + 20);
 
 // The row of pages while a day is held (D509): 80 % of the 360 dp width, 10 dp apart.
 const _pageStep = 0.8 * 360 + 10;
-// A held day makes room for the next page when its centre reaches the line
-// between the next page and the one after it (D511): 1.5 steps from its own
-// place, so the finger needs the edge scroll (24 dp zone, 300 dp/s) to get there.
+// A held day makes room for the next page when its centre has moved 0.75 step
+// from its own place (D511). The day name sits at x = 100, so 0.77 step keeps
+// the finger out of the edge zone (24 dp); 0.7 step is short of the line.
+const _toNext = _pageStep * 0.77, _short = _pageStep * 0.7;
 const _rightEdge = Offset(358, 500);
 const _rowPad = (360 - 0.8 * 360) / 2;
 
@@ -379,27 +380,28 @@ void main() {
     await open(t);
     final thumb = await longPress(t, k('day-name'));
     final from = t.getCenter(k('day-name'));
-    // Half a step and more: the space does not move (nothing jumps around).
-    await dragTo(t, thumb, Offset(from.dx + _pageStep * 0.7, from.dy + 200), from: from);
+    // Short of the line: the space does not move (nothing jumps around).
+    await dragTo(t, thumb, Offset(from.dx + _short, from.dy + 200), from: from);
     expect(seen, ['day lifted 0']);
     expect(t.getTopLeft(k('lift-page-1')).dx, _rowPad + _pageStep);
-    // At the edge the row scrolls, and the space moves on at the line.
-    await dragTo(t, thumb, _rightEdge, from: from + Offset(_pageStep * 0.7, 200));
-    expect(seen.last, 'day moved 1');
+    // Past the line: the space moves on, with no edge scroll.
+    await dragTo(t, thumb, Offset(from.dx + _toNext, from.dy + 200), from: from + const Offset(_short, 200));
+    expect(seen, ['day lifted 0', 'day moved 1']);
     expect(t.getTopLeft(k('lift-page-2')).dx - t.getTopLeft(k('lift-page-1')).dx, 2 * _pageStep, reason: 'the space lies between them');
     await release(t, thumb);
     expect(seen.last, 'day dropped 0>1');
   });
 
-  testWidgets('a day moved on and then back a little keeps its new place', (t) async {
+  testWidgets('a day moved on and then back a little keeps its new place; back past the other line it returns', (t) async {
     await open(t);
     final thumb = await longPress(t, k('day-name'));
     final from = t.getCenter(k('day-name'));
-    await dragTo(t, thumb, _rightEdge, from: from);
+    await dragTo(t, thumb, from + const Offset(_toNext, 200), from: from);
     expect(seen.last, 'day moved 1');
-    // Back to the middle of the screen: the held page is over its first place.
-    await dragTo(t, thumb, const Offset(200, 500), from: _rightEdge);
-    expect(seen.last, 'day moved 1', reason: 'still the same place');
+    await dragTo(t, thumb, from + const Offset(_short, 200), from: from + const Offset(_toNext, 200));
+    expect(seen.last, 'day moved 1', reason: 'back a little: the same place');
+    await dragTo(t, thumb, from + const Offset(_pageStep - _toNext, 200), from: from + const Offset(_short, 200));
+    expect(seen.last, 'day moved 0', reason: 'back past the line on the other side');
     await release(t, thumb);
   });
 
@@ -431,9 +433,9 @@ void main() {
     final thumb = await t.startGesture(const Offset(30, 122));
     await frames(t, 12);
     // The page follows the finger as it is taken: nothing moves under it.
-    await dragTo(t, thumb, const Offset(30 + _pageStep * 0.9, 300), from: const Offset(30, 122));
+    await dragTo(t, thumb, const Offset(30 + _short, 300), from: const Offset(30, 122));
     expect(seen, ['day lifted 0']);
-    await dragTo(t, thumb, _rightEdge, from: const Offset(30 + _pageStep * 0.9, 300));
+    await dragTo(t, thumb, const Offset(30 + _pageStep * 0.85, 300), from: const Offset(30 + _short, 300));
     expect(seen.last, 'day moved 1');
     await release(t, thumb);
   });

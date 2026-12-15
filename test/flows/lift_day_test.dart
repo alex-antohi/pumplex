@@ -58,10 +58,10 @@ Future<bool> dayAction(WidgetTester t, String label) async {
   return has;
 }
 
-// A held day makes room for the next page when its centre reaches the line
-// between the next page and the one after it (D511): the finger needs the
-// edge scroll (24 dp zone, 300 dp/s) to get there.
-const _rightEdge = Offset(358, 330);
+// A held day makes room for the next page when its centre has moved 0.75 step
+// from its own place (D511): a drag of 0.77 step (80 % of 360 dp, 10 dp apart).
+const _toNext = Offset(0.77 * (0.8 * 360 + 10), 0);
+const _rightEdge = Offset(352, 330);
 
 void main() {
   flowSetUp();
@@ -81,7 +81,7 @@ void main() {
           expect(k('lift-float'), findsOneWidget);
           expect(k('lift-row'), findsOneWidget);
           expect(k('lift-trash'), findsOneWidget);
-          await dragTo(t, thumb, _rightEdge, from: from);
+          await dragTo(t, thumb, from + _toNext, from: from);
           await release(t, thumb);
           expect(k('lift-float'), findsNothing);
           expect(order(p), ['d2', 'd1', 'd3']);
@@ -108,7 +108,7 @@ void main() {
         testWidgets('unnamed days take their name from their place (D485)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(dayTitle(t), dayName(p, 'd1'));
-          await liftDay(t, _rightEdge);
+          await liftDay(t, t.getCenter(k('day-edit')) + _toNext);
           expect(p.store.plan!.dayById('d1')!.name, isNull);
           expect(dayName(p, 'd1'), isNot(equals(dayName(p, 'd2'))));
           expect(dayTitle(t), dayName(p, 'd1'));

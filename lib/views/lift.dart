@@ -39,15 +39,14 @@ int liftTarget(List<double> middles, double at) => middles.where((m) => m < at).
 /// The place of the empty space in a row of [count] pages, [step] apart, whose
 /// first page has its centre at [first], while the held page has its centre at
 /// [centre] and the space lies at place [to] (D511). The space moves on only
-/// when the centre reaches the line between the page beside the space and the
-/// one after it (one and a half steps away), and back the same way, so a
-/// page held still, or moved back a little, changes nothing.
+/// when the centre is 0.75 step past the space's own place, and back the same
+/// way, so a page held still, or moved back a little, changes nothing.
 int rowHold(double centre, {required int to, required double first, required double step, required int count}) {
   var at = to.clamp(0, count - 1);
-  while (at < count - 1 && centre >= first + (at + 1) * step + step / 2) {
+  while (at < count - 1 && centre >= first + at * step + step * 0.75) {
     at++;
   }
-  while (at > 0 && centre <= first + (at - 1) * step - step / 2) {
+  while (at > 0 && centre <= first + at * step - step * 0.75) {
     at--;
   }
   return at;

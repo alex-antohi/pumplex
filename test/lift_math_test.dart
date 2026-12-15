@@ -25,10 +25,9 @@ void main() {
     expect(liftTarget(const [], 100), 0);
   });
 
-  group('row: the space moves at the line between two other pages (D511)', () {
-    // Pages 100 apart, the first one's centre at 50: the line between the
-    // pages beside the space (at place 1) and after it (place 2) is at 200
-    // while the space is at place 0, and the line back at 0 from place 1.
+  group('row: the space moves at 0.75 step from its own place (D511)', () {
+    // Pages 100 apart, the first one's centre at 50: with the space at place
+    // 0 the line on is at 125, and with it at place 1 the line back is at 75.
     int hold(double c, int to, {int count = 4}) => rowHold(c, to: to, first: 50, step: 100, count: count);
 
     test('held still, nothing changes', () {
@@ -37,20 +36,19 @@ void main() {
     });
 
     test('just under the line to the next page: no change; just over: one place on', () {
-      expect(hold(199, 0), 0);
-      expect(hold(201, 0), 1);
+      expect(hold(124, 0), 0);
+      expect(hold(126, 0), 1);
     });
 
     test('moving back a little keeps the place; back past the other line moves it', () {
-      expect(hold(201, 0), 1);
-      expect(hold(190, 1), 1);
-      expect(hold(150, 1), 1);
-      expect(hold(1, 1), 1);
-      expect(hold(-1, 1), 0);
+      expect(hold(126, 0), 1);
+      expect(hold(110, 1), 1);
+      expect(hold(76, 1), 1);
+      expect(hold(74, 1), 0);
     });
 
     test('a fast move takes several places; the first and the last hold', () {
-      expect(hold(351, 0), 2);
+      expect(hold(226, 0), 2);
       expect(hold(9999, 0), 3);
       expect(hold(-9999, 3), 0);
       expect(hold(-9999, 0), 0);
