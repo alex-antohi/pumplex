@@ -16,12 +16,12 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 - Branch: `wayfinder/progression`, cut from `main` (afe09ce8). Worktree `.claude/worktrees/progression`.
 - Terms: `GLOSSARY.md` (Area, Reward ladder, Highest level, Level menu, Title, Mark colour, Profile). Grilling tickets also use the grilling and domain-modeling skills.
 - Rules in force: `docs/product-rules.md`. XP and level curve numbers: `docs/rules.md`. Area data: `lib/game/content.dart` (`areas`, `defaultAreaFor`).
-- Next free D-number on 15 Dec 2026: D528. Check `docs/decisions.md` first: other maps take numbers too. Update `docs/product-rules.md` in the same commit.
+- D-numbers: this map owns the block D551–D579 (orchestrator, 15 Dec 2026). Take new numbers only from it. Old note: next free D-number on 15 Dec 2026 was D528. Check `docs/decisions.md` first: other maps take numbers too. Update `docs/product-rules.md` in the same commit.
 - Fixed by the owner at charting (15 Dec 2026):
   - The class and the area have no link. Every new character starts in Riptide Shore. Setup never picks an area.
   - The other areas open by level.
   - Unlocks stay open. The app stores one number, the **Highest level**, and puts it in the backup. XP itself stays not stored.
-  - The ladder holds areas, titles, mark colours and 4 item slots (ITEM 1–4, shown only when the 3D art exists; D541).
+  - The ladder holds areas, titles, mark colours and 4 item slots (ITEM 1–4, shown only when the 3D art exists; D553).
   - XP sources stay: 10 per set, +50 for the first set, critical ×3. Only the pace is checked.
   - The level and XP at the top right become a clear button. A tap opens the **Level menu**. The profile needs a new door.
 - Reuse the app's screens and controls. No look-alikes. Name the widget to reuse in every brief.
@@ -33,13 +33,13 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 <!-- one line per closed ticket -->
 - [Decision constraints](01-decision-constraints.md): 16 decisions change (D38, D49, D96, D110, D115, D279, D394 door, D398, D400, D410, D411, D416, D419, D424, D421, D157), the rest stay; class picks area in 9 places in `lib/`; see constraints.md.
 - [Pace table](02-pace-table.md): level 10 at week 2–5, level 20 at week 4–16, level 50 at week 22–94 (3 sets per move; mode and 2–4 workouts a week).
-- [Reward ladder](03-reward-ladder.md): one fixed ladder (D542); areas Gainsgard 8, Rustbelt 13, Arcade 18, Frostbite 28 (D539); titles and colours stay; ITEM 1–4 slots at 23, 33, 37, 45, shown only with art (D541); D38 replaced by D540 (gear later).
+- [Reward ladder](03-reward-ladder.md): one fixed ladder (D554); areas Gainsgard 8, Rustbelt 13, Arcade 18, Frostbite 28 (D551); titles and colours stay; ITEM 1–4 slots at 23, 33, 37, 45, shown only with art (D553); D38 replaced by D552 (gear later).
 
 ## Not yet specified
 
 - New XP sources (for example XP for a new best weight), only if the pace table shows a gap the current sources cannot fill.
 - The phone check plan for the build: a new character (Riptide only) and an old test character with a high level.
-- A visible pacing rule ("the next unlock is never more than N workouts away"): a later option, not decided (D542).
+- A visible pacing rule ("the next unlock is never more than N workouts away"): a later option, not decided (D554).
 - The coach bubble lines for an unlock, if the unlock moment ticket wants a line (no jokes).
 
 ## Out of scope

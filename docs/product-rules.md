@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) and D539–D542 (Reward ladder).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) and D551–D554 (Reward ladder).
 
 ## Principles
 
@@ -18,8 +18,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Rest never punishes. No HP loss. No lost XP for a missed day. (D4)
 - XP goes down only when the user removes, deletes or discards sets. (D4, D376)
 - There is no streak, no week target and no achievements. (D34, D35)
-- There is no gear and no item yet; they come later. Nothing is worn on the character yet. (D540)
-- Levels open titles, mark colours and areas on one fixed Reward ladder. (D539, D540)
+- There is no gear and no item yet; they come later. Nothing is worn on the character yet. (D552)
+- Levels open titles, mark colours and areas on one fixed Reward ladder. (D551, D552)
 - A workout has no calendar, no weekdays and no rest days. (D5, D123)
 - There is no session clock and no rest timer. (D7, D232)
 - There is no preloader and no scrolling banner. (D29, D43)
@@ -227,9 +227,9 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
-- Areas: Riptide Shore is open from level 1. Gainsgard opens at level 8, Rustbelt at 13, Arcade at 18, Frostbite at 28. (D539)
-- Item slots: ITEM 1 at level 23, ITEM 2 at 33, ITEM 3 at 37, ITEM 4 at 45. An item shows only when its art exists. (D541)
-- The ladder is the same for every player. No hidden or per-player tuning. (D542)
+- Areas: Riptide Shore is open from level 1. Gainsgard opens at level 8, Rustbelt at 13, Arcade at 18, Frostbite at 28. (D551)
+- Item slots: ITEM 1 at level 23, ITEM 2 at 33, ITEM 3 at 37, ITEM 4 at 45. An item shows only when its art exists. (D553)
+- The ladder is the same for every player. No hidden or per-player tuning. (D554)
 - The user picks the mark colour on the AREA tab. A locked colour shows a lock. (D110, D398)
 - With a colour picked, the later laps use lime and then the other lap colours. (D110)
 - There is no mastery. (D121)
@@ -279,7 +279,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Hair styles: buzz, crop, mohawk, spikes, afro, long, bun, pigtails. Facial hair: none, stubble, moustache, goatee, full beard, long beard. (D209)
 - The beard has its own colour. It never follows the hair. (D215)
 - Clothes are index-colour layers, one outfit for each class. (D221)
-- Cosmetics are rewards on the item slots of the ladder. Which items is not decided yet. (D541, D208)
+- Cosmetics are rewards on the item slots of the ladder. Which items is not decided yet. (D553, D208)
 
 ## Backup and save
 

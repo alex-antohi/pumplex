@@ -22,12 +22,12 @@ What does each level open? Riptide Shore is open from level 1. At which levels d
 
 ## Resolution
 
-Done on 15 Dec 2026 with the owner. Decisions D539–D542.
+Done on 15 Dec 2026 with the owner. Decisions D551–D554.
 
-- One fixed ladder, the same for every player, that the player can see. No hidden or per-player tuning (D542). Research: [research-adaptive-pacing.md](research-adaptive-pacing.md).
-- The areas open in list order, each on a level of its own (D539). Titles and mark colours do not move (D96, D110 and D410 stay).
-- D38 is replaced by D540: gear and items come later; nothing goes on the character yet.
-- D208 changes with D541: 4 cosmetic item slots, ITEM 1–4. The app shows an item only when its art exists.
+- One fixed ladder, the same for every player, that the player can see. No hidden or per-player tuning (D554). Research: [research-adaptive-pacing.md](research-adaptive-pacing.md).
+- The areas open in list order, each on a level of its own (D551). Titles and mark colours do not move (D96, D110 and D410 stay).
+- D38 is replaced by D552: gear and items come later; nothing goes on the character yet.
+- D208 changes with D553: 4 cosmetic item slots, ITEM 1–4. The app shows an item only when its art exists.
 
 | Level | Opens | Sweat, 3 a week | Range (Sofa 2/wk – Nightmare 4/wk) |
 |---|---|---|---|
