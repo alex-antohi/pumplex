@@ -36,6 +36,7 @@ import '../game/buddy.dart';
 import '../game/chalk.dart' show lifterMoveOf;
 import '../game/content.dart';
 import '../game/exercises.dart';
+import '../game/plan.dart' show PlanDay;
 import '../i18n.dart';
 import '../dates.dart';
 import '../labels.dart';
@@ -600,6 +601,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       final dayEdit = _dayEdit();
       return LiftLayer(
         cards: _liftCards(),
+        days: _liftDays(),
         child: Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale),
@@ -617,7 +619,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           _ExercisePanel(
             maxHeight: max(0.0, frame.front.top - below),
             bottom: box.maxHeight - frame.front.top,
-            title: DayTitleRow(store: store, onName: dayEdit, onSquare: _openPage, position: _pagePos),
+            title: _titleRow(dayEdit),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
           // Where the trash shows while a card is lifted (D478).
@@ -713,6 +715,90 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (from == to || from >= before.length || !listEquals(_store.todayIds, before)) return;
     _store.moveInTodayTo(before[from], to);
     _keepCards(before);
+  }
+
+  /// The place of the open day among the plan days, when it can be lifted
+  /// (D480): before the first set, on a plan day.
+  int? _dayPlace() {
+    final store = _store;
+    if (store.started) return null;
+    final at = store.plan?.days.indexWhere((d) => d.id == store.cardKey) ?? -1;
+    return at < 0 ? null : at;
+  }
+
+  Widget _titleRow(VoidCallback? dayEdit) {
+    final at = _dayPlace();
+    final last = (_store.plan?.days.length ?? 0) - 1;
+    final id = _store.cardKey;
+    return DayTitleRow(
+      store: _store,
+      onName: dayEdit,
+      onSquare: _openPage,
+      position: _pagePos,
+      liftIndex: at,
+      onMoveEarlier: at == null || at == 0 ? null : () => _store.moveDayTo(id, at - 1),
+      onMoveLater: at == null || at >= last ? null : () => _store.moveDayTo(id, at + 1),
+      onRemove: at == null ? null : () => _removeDay(id),
+    );
+  }
+
+  /// The days that can be lifted (D480): the plan days, before the first set.
+  /// LAST TIME and + NEW WORKOUT are not in it. The view is the whole page.
+  LiftList? _liftDays() {
+    final plan = _store.plan;
+    if (plan == null || _store.started) return null;
+    final ids = [for (final d in plan.days) d.id];
+    return LiftList(
+      count: ids.length,
+      view: (context, i) => _dayPage(ids[i]),
+      onDropped: (from, to) {
+        final now = [for (final d in _store.plan?.days ?? const <PlanDay>[]) d.id];
+        if (from != to && listEquals(now, ids)) _store.moveDayTo(ids[from], to);
+      },
+      onTrash: (i) {
+        if (i < ids.length) _removeDay(ids[i]);
+      },
+    );
+  }
+
+  /// REMOVE THIS DAY? asks every time (D480); the last plan day ends the plan.
+  Future<void> _removeDay(String id) async {
+    final ok = await confirmRemove(context,
+        title: t('plan.removeDay'), yes: t('today.removeYes'), keep: t('today.removeKeep'), keyPrefix: 'day-remove');
+    if (!ok || !mounted) return;
+    _store.removePlanDay(id);
+    setState(_resetHub);
+  }
+
+  /// Plan day [key] as one page, for the lift (D480): the name and its
+  /// progress, the cards and the end block. It takes no tap.
+  Widget _dayPage(String key) {
+    final p = Pal.of(context);
+    final n = _store.cardsOf(key).length;
+    return DecoratedBox(
+      decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Container(
+                height: DayTitleRow.height,
+                padding: const EdgeInsets.only(left: 10, right: 4),
+                child: DayTitleRow.nameBlock(p, dayPageName(_store, key).toUpperCase(), n == 0 ? null : '0/$n', live: false, progressColor: p.ink),
+              ),
+            ),
+            Expanded(
+              child: ClipRect(
+                child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: _peek(key)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// Move up / Move down for screen readers (D484).
@@ -942,14 +1028,17 @@ class _ExercisePanel extends StatelessWidget {
       // All the room between the scene and the stage front.
       child: SizedBox(
         height: maxHeight,
-        child: DecoratedBox(
-          key: const ValueKey('exercise-part'),
-          decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 3), // the border
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [title, Expanded(child: child)],
+        // The area a lifted day takes its size from (D480).
+        child: LiftViewport(
+          child: DecoratedBox(
+            key: const ValueKey('exercise-part'),
+            decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 3), // the border
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [title, Expanded(child: child)],
+              ),
             ),
           ),
         ),

@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../game/exercises.dart';
 import '../game/plan.dart' show dayKindOf;
@@ -11,6 +12,7 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'day_pager.dart' show pagesOf;
+import 'lift.dart';
 
 /// The name of day page [key].
 String dayPageName(LogStore store, String key) {
@@ -60,7 +62,17 @@ List<String> daySquares(LogStore store) {
 /// day squares on the right, a tap on one gives [onSquare] its page. From the
 /// first set the squares only show (D448).
 class DayTitleRow extends StatelessWidget {
-  const DayTitleRow({super.key, required this.store, required this.onName, required this.onSquare, this.position});
+  const DayTitleRow({
+    super.key,
+    required this.store,
+    required this.onName,
+    required this.onSquare,
+    this.position,
+    this.liftIndex,
+    this.onMoveEarlier,
+    this.onMoveLater,
+    this.onRemove,
+  });
 
   final LogStore store;
   final VoidCallback? onName;
@@ -69,6 +81,13 @@ class DayTitleRow extends StatelessWidget {
   /// Where the day pages are (D475): the name slides with its page while the
   /// finger moves them; the squares stay. Null: the open day's name only.
   final ValueListenable<double>? position;
+
+  /// The place of the open day among the plan days when it can be lifted
+  /// (D480): a long press on the name lifts it. Null: it cannot (LAST TIME,
+  /// + NEW WORKOUT, a workout that has begun). The same three changes are the
+  /// screen-reader actions of the name (D484); null: no such action.
+  final int? liftIndex;
+  final VoidCallback? onMoveEarlier, onMoveLater, onRemove;
 
   static const height = 44.0;
 
@@ -79,7 +98,7 @@ class DayTitleRow extends StatelessWidget {
   }
 
   /// A name with its progress; only the open page's one has keys.
-  static Widget _block(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
+  static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
         children: [
           Flexible(
             child: FittedBox(
@@ -93,12 +112,14 @@ class DayTitleRow extends StatelessWidget {
         ],
       );
 
+  Widget _handle(Widget name) => liftIndex == null ? name : LiftHandle(axis: Axis.horizontal, index: liftIndex!, child: name);
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final name = openDayName(store);
     final progress = openDayProgress(store);
-    final open = _block(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    final open = nameBlock(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
     final note = position;
     final title = note == null
         ? open
@@ -122,7 +143,7 @@ class DayTitleRow extends StatelessWidget {
                             bottom: 0,
                             child: i == at
                                 ? open
-                                : _block(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
+                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
                                     live: false, progressColor: p.ink),
                           ),
                     ],
@@ -149,10 +170,17 @@ class DayTitleRow extends StatelessWidget {
                 label: [name, ?progress, if (onName != null) t('day.edit')].join(', '),
                 excludeSemantics: true,
                 onTap: onName,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onName,
-                  child: SizedBox(height: height, child: title),
+                customSemanticsActions: {
+                  if (onMoveEarlier case final earlier?) CustomSemanticsAction(label: t('day.moveEarlier')): earlier,
+                  if (onMoveLater case final later?) CustomSemanticsAction(label: t('day.moveLater')): later,
+                  if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
+                },
+                child: _handle(
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onName,
+                    child: SizedBox(height: height, child: title),
+                  ),
                 ),
               ),
             ),

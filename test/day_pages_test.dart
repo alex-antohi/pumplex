@@ -151,9 +151,8 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      await tapKey(t, 'day-edit');
-      await tapText(t, 'REMOVE DAY');
-      await tapText(t, 'REMOVE');
+      p.store.removePlanDay('d1'); // the lift is off in a workout; the store rule stays
+      await frames(t);
       await trashSet(t, 0, id: squat);
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(dots(t), ['d2', 'd3', 'new']);

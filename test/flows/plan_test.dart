@@ -124,24 +124,21 @@ void main() {
   });
 
   group('the DAY sheet (D390)', () {
-    testWidgets('on a plan day: the name, MOVE EARLIER / LATER and REMOVE DAY', (t) async {
+    testWidgets('on a plan day: the name only; no MOVE EARLIER / LATER and no REMOVE DAY (D481)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDaySheet(t);
       expect(k('day-name'), findsOneWidget, reason: 'the day-name field');
-      expect(find.text('MOVE EARLIER'), findsOneWidget);
-      expect(find.text('MOVE LATER'), findsOneWidget);
-      expect(find.text('REMOVE DAY'), findsOneWidget);
+      expect(find.text('MOVE EARLIER'), findsNothing);
+      expect(find.text('MOVE LATER'), findsNothing);
+      expect(find.text('REMOVE DAY'), findsNothing);
       expect(find.text('SAVE AS PLAN DAY'), findsNothing);
-      await tapText(t, 'MOVE LATER');
-      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd1', 'd3']);
     });
 
-    testWidgets('REMOVE DAY asks first', (t) async {
+    testWidgets('a day dropped on the trash asks first (D480)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await openDaySheet(t);
-      await tapText(t, 'REMOVE DAY');
+      await longPressDrag(t, k('day-edit'), t.getCenter(k('lift-trash-place')));
       expect(p.store.plan!.days.length, 3, reason: 'not before the yes');
       await tapText(t, 'REMOVE');
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
@@ -153,8 +150,6 @@ void main() {
       await logSet(t);
       await openDaySheet(t);
       expect(k('day-sheet'), findsOneWidget);
-      await tapText(t, 'MOVE LATER');
-      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd1', 'd3']);
       expect(p.store.openSession!.totalSets, 1);
     });
 
@@ -224,8 +219,7 @@ void main() {
     testWidgets('removing every day brings BUILD A PLAN back; there is no replace question', (t) async {
       final p = await phone(t, plan: Plan([threeDays().days.first]));
       await p.open();
-      await openDaySheet(t);
-      await tapText(t, 'REMOVE DAY');
+      await longPressDrag(t, k('day-edit'), t.getCenter(k('lift-trash-place')));
       await tapText(t, 'REMOVE');
       expect(p.store.plan, isNull);
       expect(find.text('BUILD A PLAN'), findsOneWidget);

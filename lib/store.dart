@@ -639,12 +639,6 @@ class LogStore extends ChangeNotifier {
   /// The plan has its [maxPlanDays] days, empty ones too (D390, D426).
   bool get planFull => (_plan?.days.length ?? 0) >= maxPlanDays;
 
-  /// MOVE EARLIER / LATER of the DAY sheet: plan day [id] goes [by] places.
-  void moveDay(String id, int by) {
-    final i = _plan?.days.indexWhere((d) => d.id == id) ?? -1;
-    if (i >= 0) moveDayTo(id, i + by);
-  }
-
   /// Plan day [id] goes to place [index] (0 = the first; past an end: that
   /// end).
   void moveDayTo(String id, int index) {

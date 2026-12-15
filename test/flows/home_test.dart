@@ -408,16 +408,15 @@ void main() {
       expect(k('day-sheet'), findsOneWidget);
     });
 
-    testWidgets('REMOVE DAY in a workout keeps every exercise of the list', (t) async {
+    testWidgets('a plan day removed in a workout keeps every exercise of the list', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       p.store.addToToday(curl);
       await frames(t);
       await logSet(t);
       expect(p.store.started, isTrue);
-      await tapKey(t, 'day-edit');
-      await tapKey(t, 'day-remove');
-      await tapKey(t, 'day-remove-confirm');
+      p.store.removePlanDay('d1'); // the lift is off in a workout; the store rule stays
+      await frames(t);
       expect(p.store.plan!.dayById('d1'), isNull);
       expect(p.store.todayIds, [squat, bench, curl]);
       for (final id in [squat, bench, curl]) {

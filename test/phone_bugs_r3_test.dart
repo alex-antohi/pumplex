@@ -56,11 +56,10 @@ void main() {
   flowSetUp();
 
   group('R3-2: the words of the question buttons are centred', () {
-    testWidgets('REMOVE DAY', (t) async {
+    testWidgets('REMOVE THIS DAY? (the lift)', (t) async {
       final p = await phone(t, plan: fiveDays());
       await p.open();
-      await tapKey(t, 'day-edit');
-      await tapKey(t, 'day-remove');
+      await longPressDrag(t, k('day-edit'), t.getCenter(k('lift-trash-place')));
       expectCentred(t, 'day-remove-cancel');
       expectCentred(t, 'day-remove-confirm');
     });
