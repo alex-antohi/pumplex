@@ -1,7 +1,7 @@
 # Day rail and unlimited plan days: spec
 
 **Labels:** ready-for-agent
-**Status:** written 15 Dec 2026 from the owner's grill answers. Fable advisor review done; the owner accepted all its answers (D533–D538). Next: the few-days mode in the mockup, then to-tickets.
+**Status:** written 15 Dec 2026 from the owner's grill answers. Fable advisor review done; the owner accepted all its answers (D533–D538). The owner approved the few-days mockup. Tickets 01–07 are written (ready-for-agent).
 **Branch:** `lift-feel` (holds the card drag that the owner likes, the decisions and the mockup).
 **Prototype:** `docs/moodboard/day-strip/index.html`, demo A (owner pick, 15 Dec 2026).
 **Decisions:** D528–D538 in `docs/decisions.md`. Rules in force: `docs/product-rules.md`.
