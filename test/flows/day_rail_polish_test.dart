@@ -1,4 +1,4 @@
-// Day rail polish (day rail ticket 04; D534, D536, D621): the rail days and
+// Day rail polish (day rail ticket 04; D536, D621, D622, D623): the rail days and
 // the held day are cut copies of the real day page, DAY n names follow the
 // spot, long names are never cut, today keeps its lime outline, the held day
 // stays inside the screen, the drop slides the day into the spot before the
@@ -38,11 +38,11 @@ Future<Phone> open(WidgetTester t, {int n = 6, double height = 780, bool ro = fa
 
 List<String> order(Phone p) => [for (final d in p.store.plan!.days) d.id];
 
-/// The middle of slot [slot] (0..4) of a sliding rail, on its middle line.
+/// The middle of slot [slot] (0..2) of a sliding rail, on its middle line.
 Offset slotAt(WidgetTester t, int slot) {
   final rail = t.getRect(k('day-rail'));
-  final xs = railSlots(6, rail.width).xs;
-  return Offset(rail.left + xs[slot] + 32, rail.center.dy);
+  final s = railSlots(6, rail.width);
+  return Offset(rail.left + s.xs[slot] + s.placeWidth / 2, rail.center.dy);
 }
 
 Finder inRail(int i, Finder f) => find.descendant(of: k('rail-day-$i'), matching: f);
@@ -106,9 +106,9 @@ void main() {
       final thumb = await longPress(t, k('day-edit'));
       expect(inHeld(find.text('DAY 1')), findsOneWidget);
       expect(inRail(1, find.text('DAY 2')), findsOneWidget);
-      // Hold over the outer right day: one step after 200 ms.
-      await thumb.moveTo(slotAt(t, 4));
-      await t.pump(const Duration(milliseconds: 210));
+      // The finger over the second slot: the spot is place 2 at once (D622).
+      await thumb.moveTo(slotAt(t, 1));
+      await t.pump(const Duration(milliseconds: 50));
       await t.pump();
       expect(inHeld(find.text('DAY 2')), findsOneWidget, reason: 'the held day is now place 2');
       expect(inRail(1, find.text('DAY 1')), findsOneWidget, reason: 'd2 is now the first day');
@@ -152,19 +152,20 @@ void main() {
       addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       final thumb = await longPress(t, k('day-edit'));
       expect(buzz, ['HapticFeedbackType.lightImpact']);
-      await thumb.moveTo(slotAt(t, 4));
-      await t.pump(const Duration(milliseconds: 210));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(buzz, List.filled(3, 'HapticFeedbackType.lightImpact'), reason: 'two spot moves');
+      await thumb.moveTo(slotAt(t, 1));
+      await t.pump(const Duration(milliseconds: 50));
       await thumb.moveTo(slotAt(t, 2));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(buzz, List.filled(3, 'HapticFeedbackType.lightImpact'), reason: 'two spot moves');
+      await thumb.moveTo(slotAt(t, 2) + const Offset(4, 0));
       await release(t, thumb);
-      expect(buzz, List.filled(4, 'HapticFeedbackType.lightImpact'));
+      expect(buzz, List.filled(4, 'HapticFeedbackType.lightImpact'), reason: 'the drop');
     });
 
     testWidgets('the drop: the held day slides into the spot (150 ms), then the rail slides down (150 ms)', (t) async {
       final p = await open(t);
       final thumb = await longPress(t, k('day-edit'));
-      await thumb.moveTo(slotAt(t, 3));
+      await thumb.moveTo(slotAt(t, 1));
       await t.pump(const Duration(milliseconds: 10));
       final rail = t.getRect(k('day-rail'));
       final spot = t.getRect(k('rail-spot'));
@@ -180,7 +181,7 @@ void main() {
       await frames(t, 6);
       expect(k('day-rail'), findsNothing);
       expect(k('lift-float'), findsNothing);
-      expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'], reason: 'the spot was its own place');
+      expect(order(p), ['d2', 'd1', 'd3', 'd4', 'd5', 'd6'], reason: 'the spot was place 1');
     });
 
     testWidgets('reduced motion: the rail is there at once, no tilt, no slide on the drop (D207)', (t) async {
@@ -195,13 +196,13 @@ void main() {
       expect(t.widget<Transform>(k('lift-float')).transform.getRotation().entry(0, 1), closeTo(0, 1e-9), reason: 'no tilt');
       final c = corners(t);
       expect(c[0].dy, closeTo(c[1].dy, 1e-6), reason: 'the top edge is level');
-      await thumb.moveTo(slotAt(t, 3));
+      await thumb.moveTo(slotAt(t, 1));
       await t.pump();
       await thumb.up();
       await t.pump();
       expect(k('day-rail'), findsNothing);
       expect(k('lift-float'), findsNothing);
-      expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
+      expect(order(p), ['d2', 'd1', 'd3', 'd4', 'd5', 'd6']);
     });
   });
 }

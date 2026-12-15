@@ -58,7 +58,7 @@ Future<bool> dayAction(WidgetTester t, String label) async {
   return has;
 }
 
-/// The middle of place [place] of the direct rail of [count] days (D533), on
+/// The middle of place [place] of the rail of [count] days with 3 slots or fewer (D623), on
 /// the rail's middle line. Read it after the lift: the rail is on the screen.
 Offset placeAt(WidgetTester t, int count, int place) {
   final rail = t.getRect(k('day-rail'));
@@ -101,10 +101,10 @@ void main() {
           expect(t.getCenter(k('day-sq-d1')).dx, lessThan(t.getCenter(k('day-sq-d3')).dx));
         });
 
-        testWidgets('a held day is a narrow cut page with its first card, and the drop puts it down (D520, D534)', (t) async {
+        testWidgets('a held day is a narrow cut page with its first card, and the drop puts it down (D520, D534, D623)', (t) async {
           final p = await open(t, height: height, ro: ro);
           final thumb = await longPress(t, k('day-edit'));
-          // A narrow cut page: one place wide (D533), 140 dp high (D534).
+          // A narrow cut page: one slot wide (D623), 140 dp high (D534).
           expect(t.getSize(k('lifted-cut')), Size((360 - 16 - 12) / 3, 140));
           expect(find.descendant(of: k('lifted-cut'), matching: find.byType(DayTitleRow)), findsNothing);
           expect(find.descendant(of: k('lifted-cut'), matching: find.text(dayName(p, 'd1').toUpperCase())), findsOneWidget, reason: 'the day name shows in the cut page');
