@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Set logging: button, row and gesture prototypes</title>
+<style>
+@font-face { font-family: 'Anton'; src: url('../../../assets/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 700; src: url('../../../assets/fonts/SpaceMono-Bold.ttf'); }
+@font-face { font-family: 'Space Mono'; font-weight: 400; src: url('../../../assets/fonts/SpaceMono-Regular.ttf'); }
+:root {
+  --bg: #E3FBFF; --ink: #1A0B3B; --pink: #FF2E93; --lime: #B6FF00; --orange: #FF8A00;
+  --violet: #7B2CFF; --sky: #00C2FF; --panel: #FFFFFF; --panel2: #FFF0FA;
+  --night: #1A0B3B; --chalk: #F4F1FF; --gsky: #3A2A52; --gfloor: #8672A5; --accent: #FFA033; --edge: #0c0816;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #2b2440; color: #F6EEFF; font-family: 'Space Mono', monospace; font-weight: 700; padding: 14px 12px 28px; }
+h1 { font-family: 'Anton'; font-weight: 400; font-size: 24px; letter-spacing: 1px; }
+h2 { font-family: 'Anton'; font-weight: 400; font-size: 18px; letter-spacing: 1px; margin: 14px 0 6px; color: var(--lime); }
+button { font-family: inherit; font-weight: 700; color: var(--ink); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.wrap { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.side { width: 380px; max-width: 100%; }
+.sub { font-size: 11px; font-weight: 400; opacity: .75; margin-top: 4px; line-height: 1.4; }
+
+/* switch */
+.sw { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 10px; border: 3px solid var(--edge); background: var(--chalk); box-shadow: 4px 4px 0 var(--edge); }
+.sw button { height: 52px; border: 0; border-right: 3px solid var(--edge); border-bottom: 3px solid var(--edge); background: var(--chalk); font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1px; line-height: 1.05; }
+.sw button:nth-child(3n) { border-right: 0; }
+.sw button:nth-child(n+4) { border-bottom: 0; }
+.sw button small { display: block; font-family: 'Space Mono'; font-size: 9px; letter-spacing: .3px; opacity: .7; }
+.sw button.on { background: var(--lime); }
+.note { background: rgba(255,255,255,.06); border-left: 4px solid var(--lime); padding: 8px 10px; font-size: 11.5px; line-height: 1.4; font-weight: 400; }
+.note b { color: var(--accent); font-weight: 700; }
+.note ul { margin: 4px 0 0 16px; }
+.note li { margin: 2px 0; }
+.tag { display: inline-block; font-family: 'Anton'; font-weight: 400; letter-spacing: 1px; font-size: 11px; padding: 2px 6px 1px; margin-right: 4px; color: var(--ink); }
+.tag.g { background: var(--lime); } .tag.o { background: var(--accent); } .tag.r { background: var(--pink); color: #fff; }
+.sim { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sim button { height: 44px; padding: 0 10px; border: 3px solid var(--chalk); background: #2d1f55; color: var(--chalk); font-size: 11px; box-shadow: 3px 3px 0 var(--edge); }
+.sim button:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--edge); }
+.sim label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 400; }
+.log { font-size: 10.5px; font-weight: 400; opacity: .8; margin-top: 6px; min-height: 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 10.5px; font-weight: 400; margin-top: 4px; }
+th, td { border: 1px solid rgba(255,255,255,.18); padding: 4px 5px; text-align: left; vertical-align: top; }
+th { font-family: 'Anton'; font-weight: 400; letter-spacing: .8px; font-size: 11px; color: var(--accent); }
+td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--pink); }
+
+/* phone */
+.phone { width: 360px; height: 791px; flex: none; background: var(--bg); color: var(--ink); position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 0 0 6px var(--edge), 8px 8px 0 6px rgba(0,0,0,.35); user-select: none; -webkit-user-select: none; }
+.vol { position: absolute; right: -14px; width: 8px; height: 56px; background: #555; border: 2px solid var(--edge); cursor: pointer; }
+.phonewrap { position: relative; }
+.phonewrap .vol { top: 150px; right: -16px; }
+.phonewrap .vol.dn { top: 214px; }
+.phonewrap .vol.hint { background: var(--lime); }
+@media (max-width: 600px) {
+  body { padding: 0 0 28px; }
+  .wrap { gap: 14px; }
+  .side { width: 100%; padding: 12px 12px 0; }
+  .phone { width: 100%; box-shadow: none; }
+  .phonewrap .vol { display: none; }
+}
+.top { height: 54px; flex: none; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 3px solid var(--violet); }
+.logo { font-family: 'Anton'; font-weight: 400; font-size: 26px; color: var(--violet); text-shadow: 2px 2px 0 var(--pink); letter-spacing: .5px; }
+.lvl { font-family: 'Anton'; font-weight: 400; font-size: 14px; color: var(--pink); }
+.scene { height: 190px; flex: none; position: relative; background: var(--gsky); overflow: hidden; border-bottom: 3px solid var(--edge); }
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; background: var(--gfloor); border-top: 3px solid var(--edge); }
+.buddy { position: absolute; left: 30px; bottom: 14px; width: 150px; height: 135px; image-rendering: pixelated; }
+.undo { position: absolute; right: 10px; bottom: 12px; height: 40px; padding: 0 12px; background: var(--chalk); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1px; display: none; }
+.undo.show { display: block; }
+.burst { position: absolute; right: 16px; top: 18px; font-family: 'Anton'; font-weight: 400; font-size: 22px; color: var(--lime); text-shadow: 2px 2px 0 var(--edge); opacity: 0; transition: opacity .15s, transform .4s; }
+.burst.show { opacity: 1; transform: translateY(-6px); }
+.dayrow { height: 40px; flex: none; display: flex; align-items: center; padding: 0 10px; gap: 8px; }
+.dayrow .t { font-family: 'Anton'; font-weight: 400; font-size: 22px; text-shadow: 2px 2px 0 var(--orange); }
+.dayrow .p { font-family: 'Anton'; font-weight: 400; font-size: 13px; color: #4b7a00; }
+.list { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 10px 10px; scrollbar-width: none; }
+.list::-webkit-scrollbar { display: none; }
+.card { border: 3px solid var(--violet); background: #fff; box-shadow: 3px 3px 0 var(--ink); padding: 6px 6px 8px; }
+.card .h { display: flex; justify-content: space-between; align-items: center; height: 32px; }
+.card .h .t { font-family: 'Anton'; font-weight: 400; font-size: 22px; text-shadow: 2px 2px 0 var(--orange); }
+.card .h .c { font-family: 'Anton'; font-weight: 400; font-size: 13px; background: var(--night); color: var(--chalk); padding: 4px 7px 2px; }
+.row { height: 44px; margin-top: 3px; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-family: 'Anton'; font-weight: 400; font-size: 17px; letter-spacing: .5px; position: relative; }
+.row .n { width: 16px; font-size: 19px; }
+.row.done { background: var(--lime); }
+.row.ghost { border: 2px dashed rgba(26,11,59,.3); color: rgba(26,11,59,.35); }
+.row.flash { animation: fl .5s; }
+@keyframes fl { 0% { background: #fff; } 100% { background: var(--lime); } }
+.open { margin-top: 3px; border: 3px solid var(--ink); background: var(--panel2); padding: 6px 6px 6px; position: relative; overflow: hidden; touch-action: pan-y; }
+.open.linked { border-color: var(--ink); box-shadow: inset 6px 0 0 var(--lime); padding-left: 12px; }
+.open .num { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
+.open .lab { font-family: 'Anton'; font-weight: 400; font-size: 13px; width: 16px; }
+.st { height: 44px; min-width: 38px; border: 3px solid var(--ink); font-family: 'Anton'; font-weight: 400; font-size: 14px; box-shadow: 2px 2px 0 var(--ink); }
+.st.w { background: var(--sky); } .st.r { background: var(--orange); }
+.st:active { background: var(--lime); transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.val { flex: 1; height: 44px; border: 3px solid var(--ink); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.val b { font-family: 'Anton'; font-weight: 400; font-size: 24px; }
+.val i { font-style: normal; font-size: 8px; opacity: .6; letter-spacing: .4px; margin-top: 2px; }
+.check { height: 44px; width: 56px; flex: none; margin-left: 4px; border: 3px solid var(--ink); background: var(--lime); box-shadow: 3px 3px 0 var(--ink); font-family: 'Anton'; font-weight: 400; font-size: 26px; display: none; }
+.check:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+.v-b .check { display: block; }
+.swipebg { position: absolute; inset: 0; background: var(--lime); display: none; align-items: center; padding-left: 14px; font-family: 'Anton'; font-weight: 400; font-size: 20px; letter-spacing: 1px; }
+.v-c .swipebg { display: flex; }
+.slide { position: relative; background: var(--panel2); will-change: transform; }
+.swipehint { display: none; font-size: 9px; text-align: center; opacity: .6; margin-top: 3px; font-weight: 400; letter-spacing: .4px; }
+.v-c .swipehint { display: block; }
+.more { height: 44px; margin-top: 3px; border: 2px dashed rgba(26,11,59,.4); display: flex; align-items: center; justify-content: center; font-family: 'Anton'; font-weight: 400; font-size: 16px; }
+.bar { flex: none; background: var(--night); padding: 7px 8px 7px; border-top: 3px solid var(--violet); }
+.done-btn { position: relative; width: 100%; height: 64px; border: 3px solid var(--ink); background: var(--lime); box-shadow: 0 5px 0 #6f9a00, 4px 5px 0 4px var(--edge); font-family: 'Anton'; font-weight: 400; font-size: 27px; letter-spacing: 2px; line-height: 1; margin-bottom: 3px; overflow: hidden; }
+.done-btn span { position: relative; z-index: 1; }
+.done-btn .vals { font-size: 22px; letter-spacing: 1px; }
+.done-btn.press { transform: translateY(5px); box-shadow: 0 0 0 #6f9a00, 4px 0 0 4px var(--edge); }
+.done-btn .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #e8ffb0; z-index: 0; }
+.done-btn.off { opacity: .4; }
+.tether { display: none; position: absolute; left: 0; right: 0; height: 0; }
+.v-a .open .tail, .v-b .open .tail, .v-c .open .tail, .v-d .open .tail, .v-e .open .tail { display: none; }
+.twistbadge { position: absolute; left: 10px; top: 10px; background: var(--lime); border: 3px solid var(--ink); font-family: 'Anton'; font-weight: 400; font-size: 11px; letter-spacing: 1px; padding: 3px 6px 2px; display: none; }
+.v-e .twistbadge { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side">
+    <h1>SET LOGGING: 3 DEPTHS</h1>
+    <div class="sub">Bench press, 4 planned sets, last time 60 kg × 8. Pick an option, set the numbers, and log sets. UNDO is the plate in the scene (D280).</div>
+    <div class="sw" id="sw">
+      <button data-v="now">NOW<small>LOG SET in the bar</small></button>
+      <button data-v="a">A · LABEL<small>depth 1: button</small></button>
+      <button data-v="b">B · ROW ✓<small>depth 2: on the row</small></button>
+      <button data-v="c">C · SWIPE<small>depth 2: on the row</small></button>
+      <button data-v="d">D · HOLD<small>depth 1: button</small></button>
+      <button data-v="e">E · HANDS-FREE<small>depth 3: twist, key</small></button>
+    </div>
+    <div class="note" id="note"></div>
+    <div class="sim" id="sim"></div>
+    <div class="log" id="evlog"></div>
+
+    <h2>COMPARE</h2>
+    <table>
+      <tr><th>Option</th><th>Ties to row</th><th>Accidental log</th><th>Gym safety</th><th>Build</th></tr>
+      <tr><td>NOW</td><td class="r">No</td><td class="g">Low</td><td class="g">Safe</td><td>—</td></tr>
+      <tr><td>A label</td><td class="o">By text</td><td class="g">Low</td><td class="g">Safe</td><td class="g">Small</td></tr>
+      <tr><td>B row ✓</td><td class="g">Yes</td><td class="g">Low</td><td class="g">Safe</td><td class="g">Small</td></tr>
+      <tr><td>C swipe</td><td class="g">Yes</td><td class="g">Very low</td><td class="g">Safe</td><td class="o">Medium</td></tr>
+      <tr><td>D hold</td><td class="o">By text</td><td class="g">None</td><td class="g">Safe</td><td class="g">Small</td></tr>
+      <tr><td>E twist</td><td class="r">No</td><td class="r">Medium</td><td class="r">Drop risk</td><td class="o">Medium</td></tr>
+      <tr><td>E volume key</td><td class="r">No</td><td class="o">Pocket press</td><td class="g">Safe</td><td class="o">Android only</td></tr>
+    </table>
+    <div class="sub">Recommendation: A + B. The button shows what it logs, and the open row gets its own ✓. Keep the big button in the thumb zone (D238).</div>
+  </div>
+
+  <div class="phonewrap">
+    <div class="phone" id="phone">
+      <div class="top"><span class="logo">PUMPLEX</span><span class="lvl">LVL 6</span></div>
+      <div class="scene">
+        <div class="floor"></div>
+        <img class="buddy" src="../number-inputs/idle_0_rest.png" alt="">
+        <div class="twistbadge">TWIST ON</div>
+        <div class="burst" id="burst">+40 XP</div>
+        <button class="undo" id="undo">UNDO</button>
+      </div>
+      <div class="dayrow"><span class="t">DAY 2</span><span class="p" id="prog">0/4</span></div>
+      <div class="list" id="list"></div>
+      <div class="bar"><button class="done-btn" id="btn"><div class="fill" id="fill"></div><span id="btnlab">LOG SET</span></button></div>
+    </div>
+    <div class="vol" id="volUp" title="Volume up"></div>
+    <div class="vol dn" id="volDn" title="Volume down"></div>
+  </div>
+</div>
+
+<script>
+const NOTES = {
+  now: `<b>Now.</b> The dials are in the list, LOG SET is in the bar at the bottom. Nothing connects them.
+    <ul><li>Good: big, in the thumb zone (D238).</li><li>Problem: the button does not say which set it logs.</li></ul>`,
+  a: `<span class="tag g">DEPTH 1</span><b>The button shows the set.</b> "LOG 60 KG × 8" changes as you turn the numbers. The open row gets a lime edge, the same colour as the button. The press sinks the full shadow depth, and the row fills lime.
+    <ul><li>Good: you see what you log, before you log it.</li><li>Good: no new control, no decision change.</li><li>Cost: a long weight ("102.5 KG × 12") needs a smaller font.</li></ul>`,
+  b: `<span class="tag g">DEPTH 2</span><b>A ✓ on the open row</b>, after the reps. It logs the set right where the numbers are. The big button stays (with the label of A) for the thumb.
+    <ul><li>Good: the control sits next to the values it logs.</li><li>Good: known pattern (Strong, Hevy).</li><li>Cost: two ways to do one thing. Changes D229 ("only the big button").</li><li>The reps − button gets 10 dp less width.</li></ul>`,
+  c: `<span class="tag g">DEPTH 2</span><b>Swipe the open row right to log.</b> Lime shows under the row as you drag. Past half the width, it logs. Let go earlier, and it springs back.
+    <ul><li>Good: fast, and hard to do by mistake.</li><li>Cost: hidden; people must learn it (the hint line helps).</li><li>Clash: a sideways swipe on the list changes the day (D448). The row must win the swipe, so the day swipe works only outside the open row.</li></ul>`,
+  d: `<span class="tag g">DEPTH 1</span><b>Hold to log.</b> Press and hold the button for 0.4 s. The fill runs, then the set logs. Let go early, and nothing happens.
+    <ul><li>Good: no accidental sets.</li><li>Cost: every set is 0.4 s slower, and it feels less punchy.</li><li>Only worth it if false taps are a real problem. Today UNDO covers them.</li></ul>`,
+  e: `<span class="tag r">DEPTH 3</span><b>Hands-free.</b> Three paths, each one opt-in, off by default:
+    <ul>
+      <li><b>Double twist:</b> turn the wrist and back, twice within 0.6 s. A single flick gives too many false sets (racking, pocket, bench bump). <b>Risk: dropping the phone</b> near plates with sweaty hands. On an Android phone, turn on the check box and try it.</li>
+      <li><b>Volume key:</b> a physical button you can feel, no look needed. Click the side keys of the phone frame, or press V. Android only; iOS does not allow it.</li>
+      <li><b>Double tap the card:</b> no aim needed.</li>
+    </ul>
+    Every hands-free log gives a strong haptic and shows UNDO. Changes D229.`
+};
+
+const st = { v: 'now', kg: 60, reps: 8, sets: [], planned: 4, open: 0 };
+const $ = id => document.getElementById(id);
+const fmt = k => (Math.round(k * 10) / 10).toString();
+
+function render() {
+  const p = $('phone');
+  p.className = 'phone v-' + st.v;
+  const L = $('list');
+  let h = `<div class="card"><div class="h"><span class="t">BENCH PRESS</span><span class="c">${st.sets.length} / ${Math.max(st.planned, st.sets.length)}</span></div>`;
+  const n = Math.max(st.planned, st.sets.length + 1);
+  for (let k = 0; k < n; k++) {
+    if (k < st.sets.length) {
+      const s = st.sets[k];
+      h += `<div class="row done ${s.fresh ? 'flash' : ''}"><span class="n">${k + 1}</span>${fmt(s.kg)} KG × ${s.reps}</div>`;
+    } else if (k === st.sets.length) {
+      h += `<div class="open ${st.v !== 'now' ? 'linked' : ''}" id="open">
+        <div class="swipebg">LOG ✓</div>
+        <div class="slide" id="slide">
+          <div class="num"><span class="lab">${k + 1}</span>
+            <button class="st w" data-kg="-10">−10</button><button class="st w" data-kg="-2.5">−2.5</button>
+            <div class="val"><b>${fmt(st.kg)}</b><i>LAST 60</i></div>
+            <button class="st w" data-kg="2.5">+2.5</button><button class="st w" data-kg="10">+10</button></div>
+          <div class="num"><span class="lab"></span>
+            <button class="st r" data-r="-1">−</button>
+            <div class="val"><b>${st.reps}</b><i>LAST 8</i></div>
+            <button class="st r" data-r="1">+</button>
+            <button class="check" id="check" aria-label="Log this set">✓</button></div>
+          <div class="swipehint">SWIPE RIGHT TO LOG →</div>
+        </div></div>`;
+    } else {
+      h += `<div class="row ghost"><span class="n">${k + 1}</span>60 KG × 8</div>`;
+    }
+  }
+  h += `<div class="more">+ ONE MORE SET</div></div>`;
+  L.innerHTML = h;
+  st.sets.forEach(s => s.fresh = false);
+  $('prog').textContent = `${Math.min(st.sets.length, st.planned)}/${st.planned}`;
+  const lab = st.v === 'now' ? 'LOG SET' : `LOG <span class="vals">${fmt(st.kg)} KG × ${st.reps}</span>`;
+  $('btnlab').innerHTML = st.v === 'e' ? 'LOG SET' : lab;
+  $('btn').classList.toggle('off', st.reps < 1);
+  $('undo').classList.toggle('show', st.sets.length > 0);
+  wireRow();
+}
+
+function logSet(by) {
+  if (st.reps < 1) return;
+  st.sets.push({ kg: st.kg, reps: st.reps, fresh: true });
+  if (navigator.vibrate) navigator.vibrate(by === 'tap' ? 25 : [40, 40, 60]);
+  const b = $('burst'); b.textContent = by === 'tap' ? '+40 XP' : '+40 XP · ' + by.toUpperCase();
+  b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 700);
+  $('evlog').textContent = `Set ${st.sets.length} logged by ${by}: ${fmt(st.kg)} kg × ${st.reps}`;
+  render();
+  const o = $('open'); if (o) o.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function wireRow() {
+  document.querySelectorAll('[data-kg]').forEach(b => b.onclick = e => { e.stopPropagation(); st.kg = Math.max(0, Math.min(999, st.kg + +b.dataset.kg)); render(); });
+  document.querySelectorAll('[data-r]').forEach(b => b.onclick = e => { e.stopPropagation(); st.reps = Math.max(0, Math.min(99, st.reps + +b.dataset.r)); render(); });
+  const c = $('check'); if (c) c.onclick = e => { e.stopPropagation(); logSet('tap'); };
+  // C: swipe
+  const s = $('slide'), o = $('open');
+  if (!s || st.v !== 'c') return;
+  let x0 = null, dx = 0;
+  s.onpointerdown = e => { if (e.target.closest('button')) return; x0 = e.clientX; dx = 0; s.setPointerCapture(e.pointerId); s.style.transition = 'none'; };
+  s.onpointermove = e => { if (x0 === null) return; dx = Math.max(0, e.clientX - x0); s.style.transform = `translateX(${dx}px)`; };
+  s.onpointerup = s.onpointercancel = () => {
+    if (x0 === null) return; x0 = null;
+    if (dx > o.offsetWidth * 0.5) { s.style.transition = 'transform .12s'; s.style.transform = `translateX(${o.offsetWidth}px)`; setTimeout(() => logSet('swipe'), 120); }
+    else { s.style.transition = 'transform .18s'; s.style.transform = ''; }
+  };
+}
+
+// The big button: a tap, or a hold for D.
+const btn = $('btn'); let holdT = null, holdStart = 0, raf = 0;
+btn.addEventListener('pointerdown', () => {
+  btn.classList.add('press');
+  if (st.v !== 'd') return;
+  holdStart = performance.now();
+  const f = $('fill');
+  const step = t => { const k = Math.min(1, (t - holdStart) / 400); f.style.width = (k * 100) + '%'; if (k < 1) raf = requestAnimationFrame(step); else { f.style.width = 0; btn.classList.remove('press'); holdStart = 0; logSet('hold'); } };
+  raf = requestAnimationFrame(step);
+});
+const up = () => {
+  btn.classList.remove('press');
+  if (st.v === 'd') { cancelAnimationFrame(raf); $('fill').style.width = 0; if (holdStart) $('evlog').textContent = 'Let go early: no set.'; holdStart = 0; }
+};
+btn.addEventListener('pointerup', () => { const was = st.v !== 'd'; up(); if (was) logSet('tap'); });
+btn.addEventListener('pointerleave', up);
+
+$('undo').onclick = () => { if (st.sets.length) { const s = st.sets.pop(); st.kg = s.kg; st.reps = s.reps; $('evlog').textContent = 'UNDO: the set is back open.'; render(); } };
+
+// E: double tap on the card, volume keys, twist.
+let lastTap = 0;
+$('list').addEventListener('pointerup', e => {
+  if (st.v !== 'e' || e.target.closest('button')) return;
+  const t = performance.now(); if (t - lastTap < 300) { lastTap = 0; logSet('double tap'); } else lastTap = t;
+});
+const vol = () => { if (st.v === 'e') logSet('volume key'); else $('evlog').textContent = 'Volume key does nothing outside option E.'; };
+$('volUp').onclick = vol; $('volDn').onclick = vol;
+document.addEventListener('keydown', e => { if (e.key === 'v' || e.key === 'V') vol(); });
+
+let twistOn = false, peaks = [], lastSign = 0;
+function onMotion(e) {
+  if (!twistOn || st.v !== 'e') return;
+  const r = e.rotationRate; if (!r) return;
+  const g = r.gamma ?? 0; // wrist roll, deg/s
+  const t = performance.now();
+  if (Math.abs(g) > 300) {
+    const sign = Math.sign(g);
+    if (sign !== lastSign) { peaks.push(t); lastSign = sign; }
+  }
+  peaks = peaks.filter(p => t - p < 600);
+  if (peaks.length >= 4) { peaks = []; lastSign = 0; logSet('double twist'); }
+}
+window.addEventListener('devicemotion', onMotion);
+
+function setVariant(v) {
+  st.v = v;
+  document.querySelectorAll('#sw button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('note').innerHTML = NOTES[v];
+  $('volUp').classList.toggle('hint', v === 'e'); $('volDn').classList.toggle('hint', v === 'e');
+  const sim = $('sim');
+  sim.innerHTML = v === 'e' ? `<button id="sTwist">SIMULATE DOUBLE TWIST</button><button id="sVol">VOLUME KEY (V)</button>
+    <label><input type="checkbox" id="realTwist"> real twist on this phone</label>` : '<button id="reset">RESET SETS</button>';
+  if (v === 'e') {
+    $('sTwist').onclick = () => logSet('double twist');
+    $('sVol').onclick = vol;
+    const cb = $('realTwist'); cb.checked = twistOn;
+    cb.onchange = async () => {
+      if (cb.checked && typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+        try { if (await DeviceMotionEvent.requestPermission() !== 'granted') { cb.checked = false; } } catch { cb.checked = false; }
+      }
+      twistOn = cb.checked;
+    };
+  } else {
+    $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
+  }
+  render();
+}
+document.querySelectorAll('#sw button').forEach(b => b.onclick = () => setVariant(b.dataset.v));
+setVariant('a');
+</script>
+</body>
+</html>
