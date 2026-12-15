@@ -123,6 +123,8 @@ void main() {
   testWidgets('LOG SET fills Today and stays on exercise 1', (t) async {
     final store = await open(t);
     final ids = store.questTemplate(store.plan!.days.first);
+    store.addPlannedSet(ids.first); // one planned row would move the open row on (D505)
+    await _frames(t, 4);
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);

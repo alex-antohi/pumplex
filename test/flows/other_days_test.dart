@@ -51,6 +51,10 @@ double cardOpacity(WidgetTester t) {
   return t.widget<Opacity>(o.first).opacity;
 }
 
+/// The opacity of the TODAY button (1: on, 0.5: off).
+double buttonOpacity(WidgetTester t) =>
+    t.widget<Opacity>(find.descendant(of: k('today-button'), matching: find.byType(Opacity)).first).opacity;
+
 Future<void> swipeRight(WidgetTester t) async {
   await t.drag(k('day-swipe'), const Offset(260, 0));
   await frames(t);
@@ -66,11 +70,16 @@ void main() {
       final spoken = ro ? 'Mergi la azi' : 'Go to today';
 
       group(where, () {
-        testWidgets('today shows in full colour, with no TODAY button (D496, D497)', (t) async {
+        testWidgets('today shows in full colour, with the TODAY button greyed and dead (D496, D503)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(p.store.cardKey, 'd3');
           expect(cardOpacity(t), 1);
-          expect(k('today-button'), findsNothing);
+          expect(find.descendant(of: k('today-button'), matching: find.text(label)), findsOneWidget);
+          expect(buttonOpacity(t), 0.5);
+          await t.tap(k('today-button'), warnIfMissed: false);
+          await frames(t);
+          expect(p.store.cardKey, 'd3');
+          expect(t.takeException(), isNull);
         });
 
         testWidgets('the pages stay in plan order: a swipe right shows day 2, then day 1 (D485)', (t) async {
@@ -88,11 +97,12 @@ void main() {
           expect(cardOpacity(t), 0.6);
           expect(find.descendant(of: k('today-button'), matching: find.text(label)), findsOneWidget);
           expect(k('today-button').hitTestable(), findsOneWidget);
+          expect(buttonOpacity(t), 1);
           await tapKey(t, 'today-button');
           await frames(t);
           expect(p.store.cardKey, 'd3');
           expect(cardOpacity(t), 1);
-          expect(k('today-button'), findsNothing);
+          expect(buttonOpacity(t), 0.5, reason: 'the button stays, greyed (D503)');
         });
 
         // B5: the progress goes only when the row lacks room, not at a square count.
@@ -111,11 +121,31 @@ void main() {
           final p = await open(t, height: height, ro: ro);
           await swipeRight(t);
           expect(cardOpacity(t), 0.6);
+          await tapOn(t, k('set-row-0').first); // a tap opens the row (D501)
           await logSet(t);
           expect(p.store.started, isTrue);
           expect(p.store.cardKey, 'd2');
           expect(cardOpacity(t), 1);
           expect(k('today-button'), findsNothing, reason: 'no TODAY button in a workout');
+        });
+
+        testWidgets('another day opens no row until a tap; LOG SET is off; today keeps its open row (D501)', (t) async {
+          final p = await open(t, height: height, ro: ro);
+          expect(k('open-set'), findsOneWidget, reason: 'today: the first row is open');
+          await swipeRight(t);
+          expect(p.store.cardKey, 'd2');
+          expect(k('open-set'), findsNothing);
+          await tapKey(t, 'dialogue-done');
+          expect(p.store.started, isFalse, reason: 'LOG SET is off');
+          await tapOn(t, k('set-row-0').first);
+          expect(k('open-set'), findsOneWidget);
+          await swipeRight(t);
+          expect(p.store.cardKey, 'd1');
+          expect(k('open-set'), findsNothing, reason: 'another page: nothing open again');
+          await tapKey(t, 'today-button');
+          await frames(t);
+          expect(p.store.cardKey, 'd3');
+          expect(k('open-set'), findsOneWidget);
         });
 
         testWidgets('+ NEW WORKOUT is not greyed (D496)', (t) async {
@@ -155,4 +185,48 @@ void main() {
       });
     }
   }
+
+  // The fill (D502): its left edge against the squares' (a square's own box is
+  // 2 dp inside its 3 dp today outline or not; the fill is compared to the
+  // square's inner container).
+  Finder boxOf(String id) => find.descendant(of: k('day-sq-$id'), matching: find.byType(Container)).last;
+
+  testWidgets('the square fill follows the finger between two squares (D502)', (t) async {
+    await open(t);
+    double fillLeft() => t.getTopLeft(k('square-fill')).dx;
+    final d2 = t.getTopLeft(boxOf('d2')).dx, d3 = t.getTopLeft(boxOf('d3')).dx;
+    expect(fillLeft(), closeTo(d3, 0.6), reason: 'at rest: on the open page');
+    final g = await t.startGesture(t.getCenter(k('day-swipe')));
+    for (var i = 0; i < 9; i++) {
+      await g.moveBy(const Offset(20, 0));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    final frac = (fillLeft() - d2) / (d3 - d2);
+    expect(frac, inExclusiveRange(0.1, 0.9), reason: 'between d2 and d3 while the finger is down');
+    expect(frac, closeTo(0.5, 0.15), reason: 'half a page dragged: about half way');
+    await g.up();
+    await frames(t);
+    expect(fillLeft(), anyOf(closeTo(d2, 0.6), closeTo(d3, 0.6)), reason: 'settled on a square');
+  });
+
+  testWidgets('with reduced motion the fill still follows the finger; a square tap jumps (D486)', (t) async {
+    final p = await open(t);
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await t.pump();
+    final d2 = t.getTopLeft(boxOf('d2')).dx, d3 = t.getTopLeft(boxOf('d3')).dx;
+    final g = await t.startGesture(t.getCenter(k('day-swipe')));
+    for (var i = 0; i < 9; i++) {
+      await g.moveBy(const Offset(20, 0));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(t.getTopLeft(k('square-fill')).dx, inExclusiveRange(d2 + 1, d3 - 1));
+    await g.up();
+    await frames(t);
+    await tapKey(t, 'day-sq-d1');
+    await t.pump();
+    await t.pump();
+    expect(p.store.cardKey, 'd1');
+    expect(t.getTopLeft(k('square-fill')).dx, closeTo(t.getTopLeft(boxOf('d1')).dx, 0.6));
+  });
 }

@@ -526,7 +526,7 @@
   "chalk.inDay": "IN THE DAY",
   "chalk.forge": "NO SUCH EXERCISE. FORGE IT?",
   "chalk.pickHint": "PICK A WORD TO SEARCH",
-  "today.openChalk": "ADD EXERCISE",
+  "today.addCard": "TAP FOR NEW EXERCISE",
   "today.removeKeep": "KEEP",
   "today.removeName": "REMOVE {name}?",
   "today.itsSets.one": "ITS {n} SET GOES TOO.",

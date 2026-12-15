@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/day_title.dart' show DayTitleRow;
 
 import 'support.dart';
 
@@ -81,6 +82,17 @@ void main() {
           expect(p.store.cardKey, 'd1', reason: 'the open day stays open');
           expect(t.getCenter(k('day-sq-d2')).dx, lessThan(t.getCenter(k('day-sq-d1')).dx));
           expect(t.getCenter(k('day-sq-d1')).dx, lessThan(t.getCenter(k('day-sq-d3')).dx));
+        });
+
+        testWidgets('a held day shrinks to a strip with only its name, and the drop grows it back (D499)', (t) async {
+          await open(t, height: height, ro: ro);
+          final thumb = await longPress(t, k('day-edit'));
+          final strip = t.getRect(k('lifted-strip'));
+          expect(t.getSize(k('lifted-strip')).height, lessThan(80), reason: 'only the name: $strip');
+          expect(find.descendant(of: k('lifted-strip'), matching: find.byType(DayTitleRow)), findsNothing);
+          await release(t, thumb);
+          expect(k('lifted-strip'), findsNothing);
+          expect(k('lift-float'), findsNothing);
         });
 
         testWidgets('unnamed days take their name from their place (D485)', (t) async {

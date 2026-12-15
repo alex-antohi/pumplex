@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/views/coach_bubble.dart';
 
+import 'other_days_test.dart' show loadRealFonts;
 import 'support.dart';
 
 /// The app on a 360 x [height] dp phone with real insets.
@@ -76,6 +77,7 @@ void main() {
       for (final height in [780.0, 791.0]) {
         testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}: name and progress left of the squares, between scene and list', (t) async {
           if (ro) bigRomanian(t);
+          await loadRealFonts(); // the test font is much wider than Anton; TODAY shows on today too (D503)
           final p = await open(t, height: height);
           expect(dayTitle(t), dayName(p, 'd1'));
           expect(progress(t), '0/2');
@@ -119,7 +121,9 @@ void main() {
       expect(outlined(t), ['d2']);
       await tapKey(t, 'day-sq-d3');
       expect(dayTitle(t), dayName(p, 'd3'));
-      expect(cardName(t), nameOf(deadlift));
+      // Another day opens no row (D501): its card is there, closed.
+      expect(find.text(nameOf(deadlift)), findsWidgets);
+      expect(openExercise(t), isNull);
       expect(filled(t), 'd3');
       expect(outlined(t), ['d2'], reason: 'today stays where the rotation is');
       await tapKey(t, 'day-sq-new');

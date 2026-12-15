@@ -25,6 +25,9 @@ Future<Phone> freeCard(WidgetTester t, List<String> ids, {DateTime? at, Profile 
   p.store.openCard(LogStore.freeKey);
   for (final id in ids) {
     p.store.addToToday(id);
+    while (p.store.plannedSets(id) < 3) {
+      p.store.addPlannedSet(id); // a new exercise plans one row (D505)
+    }
   }
   p.store.setPickedCard(ids.first);
   await p.show();
@@ -65,6 +68,9 @@ void main() {
     final move = p.store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', null);
     p.store.openCard(LogStore.freeKey);
     p.store.addToToday(move.id);
+    while (p.store.plannedSets(move.id) < 3) {
+      p.store.addPlannedSet(move.id);
+    }
     p.store.setPickedCard(move.id);
     await p.show();
     await logSet(t);

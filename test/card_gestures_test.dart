@@ -68,7 +68,7 @@ void main() {
     for (final id in today) {
       addCard(store, id);
     }
-    store.addToToday(today.first);
+    store.setPickedCard(today.first); // addToToday no longer picks before the first set (D500)
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     return store;

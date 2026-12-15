@@ -59,6 +59,7 @@ class LiftList {
     required this.count,
     required this.view,
     this.inset = EdgeInsets.zero,
+    this.stripHeight,
     this.canTrash,
     this.onLifted,
     this.onMoved,
@@ -78,6 +79,10 @@ class LiftList {
   /// The spacing a [LiftSlot] holds around its card (cards only).
   final EdgeInsets inset;
 
+  /// Days: the held page shrinks to a strip this high, its top (D499). Cards
+  /// shrink themselves, with [LiftProgress] (D498).
+  final double? stripHeight;
+
   /// False: no trash for that item (D486). Null: every item.
   final bool Function(int index)? canTrash;
 
@@ -95,6 +100,15 @@ class LiftList {
 
   /// The lift ended with no drop (the back button, the system took the touch).
   final ValueChanged<int>? onCancelled;
+}
+
+/// How far the held view is lifted: 0 as it lies in the list, 1 lifted. A
+/// held view reads it to shrink to its strip and to grow back (D498, D499).
+/// Null outside a lift.
+class LiftProgress extends InheritedNotifier<Animation<double>> {
+  const LiftProgress({super.key, required Animation<double> super.notifier, required super.child});
+
+  static double? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<LiftProgress>()?.notifier?.value;
 }
 
 class LiftLayer extends StatefulWidget {
@@ -622,11 +636,29 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       child: KeyedSubtree(
         key: _viewKey,
         child: Builder(
-          builder: (context) => SizedBox(
-            width: held.size.width,
-            height: held.vertical ? null : held.size.height,
-            child: held.list.view(context, held.from),
-          ),
+          builder: (context) {
+            final view = SizedBox(
+              width: held.size.width,
+              height: held.vertical ? null : held.size.height,
+              child: held.list.view(context, held.from),
+            );
+            final strip = held.list.stripHeight;
+            if (held.vertical || strip == null) return LiftProgress(notifier: _rise, child: view);
+            // A day shrinks to its top strip (D499).
+            return LiftProgress(
+              notifier: _rise,
+              child: AnimatedBuilder(
+                animation: _rise,
+                child: view,
+                builder: (context, child) => SizedBox(
+                  key: const ValueKey('lifted-strip'),
+                  width: held.size.width,
+                  height: held.size.height + (strip - held.size.height) * _rise.value,
+                  child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: held.size.height, maxHeight: held.size.height, child: child)),
+                ),
+              ),
+            );
+          },
         ),
       ),
       builder: (context, view) {

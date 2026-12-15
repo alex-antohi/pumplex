@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../i18n.dart';
 import '../pumplex.dart';
@@ -83,17 +84,8 @@ class ExerciseCard extends StatelessWidget {
     // The rows have a fixed height: their numbers keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
-      child: Padding(
-        // Room for the shadow at the right and under, and between two cards.
-        padding: spacing,
-        child: Container(
-          key: const ValueKey('exercise-card'),
-          padding: const EdgeInsets.fromLTRB(5, 0, 5, 6),
-          decoration: BoxDecoration(
-            color: p.panel,
-            border: Border.all(color: p.violet, width: 3),
-            boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
-          ),
+      child: CardFrame(
+          containerKey: const ValueKey('exercise-card'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -128,7 +120,6 @@ class ExerciseCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -166,6 +157,77 @@ class ExerciseCard extends StatelessWidget {
   }
 }
 
+/// The frame of a card of the Home list (D476): the panel, the violet border,
+/// the shadow, and the room around for the shadow and between two cards. The
+/// exercise cards and the add card (D504) share it.
+class CardFrame extends StatelessWidget {
+  const CardFrame({super.key, this.containerKey, this.padding = const EdgeInsets.fromLTRB(5, 0, 5, 6), required this.child});
+
+  final Key? containerKey;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Padding(
+      padding: ExerciseCard.spacing,
+      child: Container(
+        key: containerKey,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: p.panel,
+          border: Border.all(color: p.violet, width: 3),
+          boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The add card (D504): a card of the list with one line, TAP FOR NEW
+/// EXERCISE; a tap gives [onTap] (CHALK). It is as tall as a card with a title
+/// and one set row.
+class AddExerciseCard extends StatelessWidget {
+  const AddExerciseCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  /// A title row and a set row.
+  static const height = ExerciseCard.titleHeight + 52;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final label = t('today.addCard');
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: CardFrame(
+        padding: const EdgeInsets.all(5),
+        child: Semantics(
+          container: true,
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: SizedBox(
+              height: height - 16,
+              child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(label, size: 22, maxLines: 1, shadowColor: p.orange))),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The title of a card.
 Widget cardName(TodayEntry entry, Pal p) =>
     ShadowTitle(displayName(entry.exercise).toUpperCase(), textKey: const ValueKey('exercise-title'), size: 22, maxLines: 1, shadowColor: p.orange);
@@ -184,7 +246,8 @@ Widget cardCounter(TodayEntry entry, List<String> ids, Pal p) => Container(
     );
 
 /// The card as it floats while lifted (D477): its title, its first set row and
-/// "..". The lift engine draws the border and the shadow around it, and the
+/// "..", which shrink away in the lift until only the title strip is left
+/// (D498) and grow back on the drop. The lift engine draws the border and the shadow around it, and the
 /// spacing of the list is not part of it.
 class LiftedCardView extends StatelessWidget {
   const LiftedCardView({super.key, required this.store, required this.entry, required this.ids});
@@ -198,20 +261,34 @@ class LiftedCardView extends StatelessWidget {
     final p = Pal.of(context);
     final id = entry.id;
     final rows = setRowsOf(store, id);
+    final t = LiftProgress.of(context) ?? 0;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(5, 0, 5, 6),
+        key: const ValueKey('lifted-strip'),
+        padding: EdgeInsets.fromLTRB(5, 0, 5, 6 * (1 - t)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
               height: ExerciseCard.titleHeight,
-              child: Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: cardName(entry, p))), cardCounter(entry, ids, p)]),
+              child: Align(alignment: Alignment.centerLeft, child: cardName(entry, p)),
             ),
-            SetLadder(rows: rows.take(1).toList(), weighted: hasWeight(store, id)),
-            Text('..', key: const ValueKey('lift-more'), textAlign: TextAlign.center, style: display(16, p.chalk)),
+            if (t < 1)
+              ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: 1 - t,
+                  child: Opacity(
+                    opacity: 1 - t,
+                    child: Column(children: [
+                      SetLadder(rows: rows.take(1).toList(), weighted: hasWeight(store, id)),
+                      Text('..', key: const ValueKey('lift-more'), textAlign: TextAlign.center, style: display(16, p.chalk)),
+                    ]),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
