@@ -540,6 +540,8 @@
   "profile.deleteDetail": "The character, sets, XP, plan, favorites and forged exercises go. This cannot be undone. Save a backup first.",
   "profile.deleteYes": "DELETE",
   "today.removeYes": "REMOVE",
+  "today.moveUp": "Move up",
+  "today.moveDown": "Move down",
   "today.edit": "Edit this exercise",
   "today.moveEarlier": "MOVE EARLIER",
   "today.moveLater": "MOVE LATER",

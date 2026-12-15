@@ -539,6 +539,8 @@
   "profile.deleteDetail": "Personajul, seturile, XP, planul, favoritele și exercițiile făurite dispar. Nu se poate anula. Salvează întâi un backup.",
   "profile.deleteYes": "ȘTERGE",
   "today.removeYes": "SCOATE",
+  "today.moveUp": "Mută mai sus",
+  "today.moveDown": "Mută mai jos",
   "today.edit": "Editează exercițiul",
   "today.moveEarlier": "MUTĂ MAI DEVREME",
   "today.moveLater": "MUTĂ MAI TÂRZIU",

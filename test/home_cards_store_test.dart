@@ -36,6 +36,7 @@ void main() {
 
     test('the open page gives its own cards, sets and all', () async {
       final store = await newStore();
+      store.addToToday(curl); // an exercise gets sets only on a card (D489)
       store.addSet(curl);
       expect(cards(store, 'd1'), [squat, bench, curl]);
     });

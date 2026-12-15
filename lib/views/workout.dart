@@ -51,6 +51,7 @@ import 'day_sheet.dart';
 import 'day_title.dart';
 import 'dialogue_bar.dart';
 import 'exercise_card.dart';
+import 'lift.dart';
 import 'remove_exercise.dart';
 import 'set_rows.dart';
 import 'sprite.dart' show headRect, spriteGeometry;
@@ -597,7 +598,9 @@ class _WorkoutViewState extends State<WorkoutView> {
       final history = _history && _lineFor != null && line != null;
       final bubble = coachBubbleRect(world: world, top: coachBubbleTop, lifter: widget.stage);
       final dayEdit = _dayEdit();
-      return Stack(
+      return LiftLayer(
+        cards: _liftCards(),
+        child: Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale),
           // The stage front (D164) with the dialogue bar on it (D229, D230), at
@@ -617,6 +620,8 @@ class _WorkoutViewState extends State<WorkoutView> {
             title: DayTitleRow(store: store, onName: dayEdit, onSquare: _openPage, position: _pagePos),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
+          // Where the trash shows while a card is lifted (D478).
+          Positioned(top: scene.top + 6, right: 6, child: const LiftTrash(key: ValueKey('lift-trash-place'))),
           // The scene. The object takes no tap: DONE logs a set (D229).
           Positioned.fromRect(
             rect: scene,
@@ -681,8 +686,40 @@ class _WorkoutViewState extends State<WorkoutView> {
               ),
             ),
         ],
-      );
+      ));
     });
+  }
+
+  /// The cards that can be lifted (D477): the open day's. The trash is off for
+  /// the only card of LAST TIME (D486).
+  LiftList _liftCards() {
+    final entries = _entries;
+    final ids = [for (final x in entries) x.id];
+    return LiftList(
+      count: entries.length,
+      view: (context, i) => LiftedCardView(store: _store, entry: entries[i], ids: ids),
+      inset: ExerciseCard.spacing,
+      canTrash: (_) => !(_store.cardKey == LogStore.lastKey && entries.length == 1),
+      onDropped: (from, to) => _moveCard(ids, from, to),
+      onTrash: (i) {
+        if (i < entries.length) _remove(entries[i]);
+      },
+    );
+  }
+
+  /// The drop of the card at place [from] on place [to] (D477). It is written
+  /// at once; on LAST TIME it makes DAY 1 (D470).
+  void _moveCard(List<String> before, int from, int to) {
+    if (from == to || from >= before.length || !listEquals(_store.todayIds, before)) return;
+    _store.moveInTodayTo(before[from], to);
+    _keepCards(before);
+  }
+
+  /// Move up / Move down for screen readers (D484).
+  void _step(TodayEntry x, int by) {
+    final ids = _store.todayIds;
+    final i = ids.indexOf(x.id);
+    if (i >= 0) _moveCard(ids, i, i + by);
   }
 
   /// A tap on a day square (D475): its page opens.
@@ -710,7 +747,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       position: _pagePos,
       peek: _peek,
       children: [
-        for (final x in _entries) _card(x, open: x.id == openEntry?.id ? openAt : null),
+        for (var i = 0; i < _entries.length; i++) _card(_entries[i], i, open: _entries[i].id == openEntry?.id ? openAt : null),
         DayEndBlock(
           key: ValueKey(_entries.isEmpty ? 'today-empty-card' : 'list-end'),
           onBuildPlan: build,
@@ -757,7 +794,16 @@ class _WorkoutViewState extends State<WorkoutView> {
     );
   }
 
-  Widget _card(TodayEntry x, {required int? open}) => ExerciseCard(
+  Widget _card(TodayEntry x, int at, {required int? open}) => LiftSlot(
+        key: ValueKey('slot-${x.id}'),
+        index: at,
+        child: _plainCard(x, at, open: open),
+      );
+
+  Widget _plainCard(TodayEntry x, int at, {required int? open}) => ExerciseCard(
+        liftIndex: at,
+        onMoveUp: at > 0 ? () => _step(x, -1) : null,
+        onMoveDown: at < _entries.length - 1 ? () => _step(x, 1) : null,
         store: _store,
         entry: x,
         open: open,
