@@ -428,7 +428,8 @@ void main() {
     final none = Plan.fromJson(jsonDecode(jsonEncode(Plan(const [PlanDay(id: 'd1'), PlanDay(id: 'd2')]).toJson())) as Map<String, dynamic>);
     expect(none.days.map((d) => d.kind), [null, null]);
     expect(planDayLabel(none.days.last, none), 'DAY 2');
-    expect(Plan([for (var i = 0; i < 9; i++) PlanDay(id: 'd$i', kind: 'full')]).days.length, maxPlanDays);
+    expect(Plan([for (var i = 0; i < 12; i++) PlanDay(id: 'd$i', kind: 'full')]).days.length, 12, reason: 'no cap (D531)');
+    expect(Plan([for (var i = 1; i <= 12; i++) PlanDay(id: 'd$i')]).newDayId(), 'd13');
     expect(p.newDayId(), 'd3');
     expect(planDayLabel(p.days.first), 'Chest');
     expect(planDayLabel(p.days.last, p), 'DAY ${p.days.length}');
@@ -547,11 +548,11 @@ void main() {
     expect(d.exercises, t.todayIds);
     expect(t.questToday?.id, d.id);
     expect(planDayLabel(d), 'MY PUSH');
-    for (var i = 1; i < maxPlanDays; i++) {
+    for (var i = 1; i < 12; i++) {
       expect(t.saveTodayAsDay('full'), isNotNull);
     }
-    expect(t.saveTodayAsDay('full'), isNull);
-    expect(t.plan!.days.length, maxPlanDays);
+    expect(t.plan!.days.length, 12, reason: 'no cap (D531)');
+    expect({for (final d in t.plan!.days) d.id}.length, 12, reason: 'ids stay unique');
   });
 
   test('sideQuest: never-trained core patterns first, size by mode', () async {

@@ -287,15 +287,15 @@ class DayPagerState extends State<DayPager> {
 
 /// The end of the list (D451): BUILD A PLAN (with [onBuildPlan]), + ADD
 /// EXERCISE, which opens CHALK, the way to the catalog ([onAdd]), or on the
-/// + NEW WORKOUT page its button ([onNew]; [newOff]: the plan is full), and
+/// + NEW WORKOUT page its button ([onNew]), and
 /// FINISH after the first set ([onFinish]; lime when every exercise has a
 /// set).
 class DayEndBlock extends StatelessWidget {
-  const DayEndBlock({super.key, this.onAdd, this.onNew, this.newOff = false, this.onBuildPlan, this.onFinish, this.finishKey, this.loud = false});
+  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onBuildPlan, this.onFinish, this.finishKey, this.loud = false});
 
   final VoidCallback? onAdd, onNew, onBuildPlan, onFinish;
   final Key? finishKey;
-  final bool newOff, loud;
+  final bool loud;
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +329,7 @@ class DayEndBlock extends StatelessWidget {
           ],
           // A card of the list (D504), at the cards' own place.
           if (add != null) KeyedSubtree(key: const ValueKey('today-open-chalk'), child: AddExerciseCard(onTap: add)),
-          if (onNew != null) Padding(padding: sides, child: button('day-new', '+ ${t('dialogue.new')}', p.lime, newOff ? null : onNew)),
+          if (onNew != null) Padding(padding: sides, child: button('day-new', '+ ${t('dialogue.new')}', p.lime, onNew)),
           if (finish != null) ...[
             const SizedBox(height: 10),
             // With the room of its shadow: the list shows FINISH whole.

@@ -59,9 +59,6 @@ int daySize(int difficulty) => daySizes[difficulty.clamp(0, daySizes.length - 1)
 /// A plan day has at most this many exercises.
 const maxDayMoves = 12;
 
-/// A plan has at most this many days.
-const maxPlanDays = 7;
-
 /// The moves (cards) that [buildDay] may pick: the list's real moves, not
 /// forged ones (`custom_`) and not made-up variants. Most common first.
 List<ExerciseGroup> _pool(ExerciseCatalog cat) {
@@ -389,9 +386,9 @@ class PlanDay {
   }
 }
 
-/// The training plan: a cycle of 1 to [maxPlanDays] days.
+/// The training plan: a cycle of days, with no limit (D531).
 class Plan {
-  Plan(List<PlanDay> days) : days = List.unmodifiable(days.take(maxPlanDays));
+  Plan(List<PlanDay> days) : days = List.unmodifiable(days);
 
   final List<PlanDay> days;
 

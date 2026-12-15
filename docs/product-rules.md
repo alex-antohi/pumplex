@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet) and D590 (Tips group in the Menu) and D591–D596 (Menu spec review) and D597 (burger before the level button) and D598 (burger build tickets).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish), D518-D525 (lift feel), D526 (one dark theme), D527 (no LAST line, no counter), D528-D538 (day rail), D539–D543 (Menu items, place and back), D580–D584 (Menu list), D585–D589 (burger place, Menu sheet), D590 (Tips group in the Menu), D591–D596 (Menu spec review), D597 (burger before the level button), D598 (burger build tickets), D620 and D622-D624 (day rail aim).
 
 ## Principles
 
@@ -45,7 +45,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The pages are the plan days in plan order (DAY 1, DAY 2 ...), then + NEW WORKOUT. Unnamed days take their name from their place. (D485)
 - A plan day that is not today's shows its cards at 60% opacity, on the open page, on peeks and in the lifted day row. The cards still take taps; the first set makes it the workout in full colour. LAST TIME and + NEW WORKOUT are not greyed. (D496)
 - A TODAY button (AZI in Romanian) sits at the right end of the day title row, with a plan and outside a workout. A tap slides to today's page. On today's page it is greyed and takes no tap. (D503, D497)
-- The day squares show the pages: one for each plan day, then a "+" square for + NEW WORKOUT (hidden at 7 days). The shown page is filled. Today's square has a lime outline. A tap goes to that page. They are under 44 dp. (D475, D486)
+- The day squares show the pages: one for each plan day, then a "+" square for + NEW WORKOUT. The shown page is filled. Today's square has a lime outline. A tap goes to that page. They are under 44 dp. (D475, D486) The row shows 7 squares at a time and keeps the open day's square in view; it slides when the open day changes. When not all squares fit, a half square shows at each cut edge. (D532, D537)
 - The fill of the squares slides from square to square with the page, while the finger moves. (D502)
 - With no plan, LAST TIME and + NEW WORKOUT have a square each. The empty card alone has none. (D475, D450)
 - In a workout the squares stay, and a tap on one does nothing. (D475, D448)
@@ -66,6 +66,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The exercise title shows the full name of the variant. It has no counter (D527) and no pencil. A long press lifts the card; that is all the title does. (D488, D490, D461)
 - A set row is 44 dp high. (D442)
 - An exercise with no last day plans 1 set row. With a last day it plans that day's set count. (D505, D111)
+- After a swipe away from today and back, today's open set is already open while the page slides in. (D525)
 - A done row is lime. A planned row is a dashed ghost row with the planned values in grey. (D277, D235)
 - Exactly one row is open. It shows the inputs. LOG SET logs it. (D443)
 - After LOG SET, the next unlogged set of that exercise opens. After its last planned set, the first unlogged row of the next exercise opens. (D443, D454)
@@ -81,7 +82,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - LOG SET never logs over a set. (D445)
 - LOG SET on a row out of view logs it. Then the list moves. (D459, D444)
 - The trash on an open logged set deletes that set with no question. It shows only on an open logged set. (D446)
-- A long press (about 400 ms) on a card's title lifts the card. A vertical drag moves it. The lifted card shrinks to a strip with only its name (about 150 ms) and grows back on the drop. The drop writes the new order to the plan day. It works during a workout. (D477, D498)
+- A long press (about 400 ms) on a card's title lifts the card. A vertical drag moves it. The lifted card keeps its look, with its open set; in about 150 ms its lower part fades out and is cut to at most 160 dp, and it grows back on the drop. The fade goes into the background colour; nothing shows through (D522). Its place in the list keeps its full height, so nothing moves on the lift. The card goes where its top is nearest: it passes another card when its top passes that card's middle. The drop writes the new order to the plan day. It works during a workout. (D477, D518, D519)
 - While a card or a day is lifted, a trash target shows at the top right over the scene. Only the finger point decides a drop on it. A drop elsewhere deletes nothing. (D478, D486)
 - The trash removes the exercise from the plan day and from today's workout, with its logged sets and their XP. XP is counted again. (D479)
 - The trash asks at most one question: REMOVE <NAME>?, with the number of sets and the day that go too, when there are any. Buttons: REMOVE and KEEP. With no set and more exercises left, it asks nothing. (D479, D414)
@@ -120,16 +121,16 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## Day pages and the plan
 
-- The plan is all the plan days. It has 1 to 7 days, in a cycle. A day has no weekday. (D123, D5)
+- The plan is all the plan days. It has 1 or more days, with no limit, in a cycle. A day has no weekday. A backup with any number of days loads. An older app version cuts such a plan to 7 days. (D123, D5, D531, D538)
 - The plan day on its card is the plan day. A change on it goes into the plan day at once. There is no "only today" choice. (D386, D387)
 - The plan day does not change when the user changes the class or the mode in the profile. (D162, D402)
 - A plan day has a default name DAY 1, DAY 2 and so on. The user can type a name with the app keyboard. An empty name goes back to the default. (D173)
 - A plan day has no type label and no move count. (D175, D180)
 - The DAY sheet has the name. (D481)
-- A long press on the day name lifts the day page, before the first set only. The held page shrinks to a strip with only the day name (about 150 ms) and grows back on the drop (D499). The other days shrink in a row. The drop sets the new order. A drop on the trash always asks REMOVE THIS DAY?. LAST TIME and + NEW WORKOUT cannot be lifted. (D480)
+- A long press on the day name lifts the day, before the first set only. It lifts as a narrow cut page (one rail slot wide, 140 dp high, a fade at the bottom), held at its top edge so the name shows below the finger, with the held card's pink border, 3 degree tilt and 1.03 size; it keeps that shape while held (D534). The day title row stays, with the name dimmed; only the cards fade out (D535). The Day rail slides up into the lower half of the space between the scene and LOG SET: 3 slots that fill the rail, the held day's empty spot and 2 days (1 or 2 wider slots with 1 or 2 days) (D623). The spot shows in the real slot of its day: the first day in the first slot, the last day in the last slot, any other day in the middle slot (D624). The spot is the place of the slot under the finger; it moves on only when the finger is a fifth of a slot (at least 12 dp) past the line between two slots, and no timer moves the days while the finger rests. With more than 3 days the rail steps one place each 450 ms only while the finger stays in the 28 dp strip at a screen edge (the first step after one full period). A finger in the rail's zone (from 30 dp above the rail) leaves it only at 90 dp above the rail. (D622) A drop in the rail puts the day in the spot; a drop above it changes nothing. The moved day stays open. (D528, D520) With 1 day, the lift is only for the trash. (D529) In the rail, DAY n names follow the spot, long names go on two lines then get smaller and are never cut, days are not greyed, and today keeps its lime outline. (D536) The rail days and the held day are cut copies of the real day page: its name and exercise cards, scaled so 180 dp of the page fill the place, cut on the right and at the bottom. The held day stays inside the screen and above LOG SET. On a drop in the rail the day slides into the spot, then the rail goes down; reduced motion: no slide, no fade, no tilt. (D621) A drop on the trash always asks REMOVE THIS DAY?. LAST TIME and + NEW WORKOUT cannot be lifted. (D480, D530) Today keeps its place: after a move, the day that stands in today's place is today. (D620)
 - On a one-off card, the DAY sheet has only SAVE AS PLAN DAY. (D390)
-- With 7 plan days, PLAN DAY and SAVE AS PLAN DAY are off. The bubble says PLAN IS FULL. (D390)
 - A plan day always has at least one exercise. An empty day from an old save, a backup or MELT still shows. The day trash removes it. (D483, D486)
+- TAP FOR NEW EXERCISE opens CHALK with a slide up from the bottom. (D524)
 - + NEW WORKOUT opens CHALK. It makes the plan day only on the first pick. Closing CHALK with no pick makes nothing. (D483, D455)
 - A one-off workout exists only as the LAST TIME page with no plan. It never changes the plan unless the user taps SAVE AS PLAN DAY. (D455, D391)
 - With no plan, a change of the LAST TIME cards makes DAY 1. The day holds the changed cards. (D470)

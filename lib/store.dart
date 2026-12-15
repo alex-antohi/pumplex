@@ -623,10 +623,10 @@ class LogStore extends ChangeNotifier {
   }
 
   /// + NEW WORKOUT with its first pick (D483): a new plan day at the end (a
-  /// plan is made when there is none) with exercise [id], opened. Null when the plan is full, a workout is open or
+  /// plan is made when there is none) with exercise [id], opened. Null when a workout is open or
   /// the list has no such exercise.
   PlanDay? addPlanDayWith(String id) =>
-      started || planFull || !exerciseCatalog.byId.containsKey(id) ? null : _appendDay(id);
+      started || !exerciseCatalog.byId.containsKey(id) ? null : _appendDay(id);
 
   PlanDay _appendDay(String id) {
     final d = PlanDay(id: freshPlanDayId(), exercises: [id]);
@@ -635,9 +635,6 @@ class LogStore extends ChangeNotifier {
     openCard(d.id);
     return d;
   }
-
-  /// The plan has its [maxPlanDays] days, empty ones too (D390, D426).
-  bool get planFull => (_plan?.days.length ?? 0) >= maxPlanDays;
 
   /// Plan day [id] goes to place [index] (0 = the first; past an end: that
   /// end).
@@ -1141,10 +1138,10 @@ class LogStore extends ChangeNotifier {
 
   /// SAVE AS PLAN DAY: a new plan day of [kind] with the workout's cards (a
   /// plan is made when there is none). An open workout is now started from
-  /// it, else the new day's card opens. Null when the plan is full or the
-  /// card is empty.
+  /// it, else the new day's card opens. Null when the card is
+  /// empty.
   PlanDay? saveTodayAsDay(String? kind, {String? name}) {
-    if (planFull || todayIds.isEmpty) return null;
+    if (todayIds.isEmpty) return null;
     final d = PlanDay(id: freshPlanDayId(), kind: kind, name: name, exercises: todayIds);
     _plan = Plan([...?_plan?.days, d]);
     _savePlan();

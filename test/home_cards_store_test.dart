@@ -185,14 +185,16 @@ void main() {
       expect(store.todayIds, [row]);
     });
 
-    test('none when the plan is full, a workout is open or the id is unknown', () async {
+    test('none when a workout is open or the id is unknown; any number of days', () async {
       final store = await newStore();
       expect(store.addPlanDayWith('no_such_exercise'), isNull);
       expect(store.plan!.days.length, 3);
-      for (var i = 3; i < 7; i++) {
-        store.addPlanDayWith(row);
+      for (var i = 3; i < 12; i++) {
+        expect(store.addPlanDayWith(row), isNotNull);
       }
-      expect(store.addPlanDayWith(curl), isNull, reason: '7 days');
+      expect(store.plan!.days.length, 12);
+      expect(store.addPlanDayWith(curl), isNotNull, reason: 'no cap (D531)');
+      expect({for (final d in store.plan!.days) d.id}.length, 13);
       store.openCard('d1');
       store.removePlanDay('d2');
       store.addSet(squat);

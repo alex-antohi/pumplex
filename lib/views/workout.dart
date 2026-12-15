@@ -92,9 +92,6 @@ class WorkoutView extends StatefulWidget {
 }
 
 class _WorkoutViewState extends State<WorkoutView> {
-  /// The DAY sheet of a one-off card is open and the plan is full: the bubble
-  /// says so (D390).
-  bool _sayFull = false;
 
   /// Before the first set: how many Buddy taps stepped through the facts
   /// about the open day (D279); 0: the bubble says the card's set line.
@@ -120,6 +117,10 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// FINISH; and the new row right after ONE MORE SET ([_addedTo]). Each day
   /// has its own keys: the one that slides out keeps its rows a moment.
   var _openKey = GlobalKey(), _addedKey = GlobalKey(), _finishKey = GlobalKey();
+
+  /// The key of the open row in the held card's view (D518), and its most height.
+  final _heldKey = GlobalKey();
+  static const _heldCut = 160.0;
   String? _addedTo;
 
   /// The workout ran at the last build: when it is over (FINISH, or by
@@ -373,8 +374,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   BuddyLine _hubLine(int step) {
     final store = _store;
     final adding = store.cardKey == LogStore.newKey;
-    if (_sayFull || (adding && store.planFull)) return (key: 'buddy.hub.planFull', args: const {});
-    if (adding) return (key: 'buddy.hub.newWorkout', args: const {});
+        if (adding) return (key: 'buddy.hub.newWorkout', args: const {});
     final key = store.cardKey;
     final d = store.plan?.dayById(key);
     final last = key == LogStore.lastKey ? store.lastDayQuest : null;
@@ -445,10 +445,8 @@ class _WorkoutViewState extends State<WorkoutView> {
       HapticFeedback.selectionClick();
       setState(() {
         _resetHub();
-        _sayFull = !onPlan && store.planFull;
       });
       await showDaySheet(context, store);
-      if (mounted) setState(() => _sayFull = false);
     };
   }
 
@@ -557,7 +555,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     // move show a line about the open day instead; after SAVE the result
     // lines stay until a Buddy tap or a set (D430).
     final saved = day == LogStore.newKey ? null : result;
-    final facts = _sayFull || (picking && (e == null || _factStep > 0));
+    final facts = (picking && (e == null || _factStep > 0));
     if (e != null && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
     if (saved != null || facts) {
       final text = saved != null
@@ -572,9 +570,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final idle = _dim(day) && _tappedDay != day;
     final open = idle ? null : store.openSet;
     final openEntry = _openEntry;
-    final openAt = openEntry == null || idle
-        ? null
-        : _editingOf(openEntry.id, store.setsToday(openEntry.id)) ?? (open?.id == openEntry.id ? open?.at : null);
+    final openAt = _openAt(openEntry);
     // The order and the rows of every exercise too: a move or REMOVE can take
     // the open row out of view (D444). And the day: LAST TIME can become DAY 1
     // after a move (D470), which starts the list at the top.
@@ -701,6 +697,13 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
+  /// The open row of [openEntry] (D443): null when its page is greyed and no
+  /// row was tapped (D501).
+  int? _openAt(TodayEntry? openEntry) =>
+      openEntry == null || (_dim(_store.cardKey) && _tappedDay != _store.cardKey)
+          ? null
+          : _editingOf(openEntry.id, _store.setsToday(openEntry.id)) ?? (_store.openSet?.id == openEntry.id ? _store.openSet?.at : null);
+
   /// The cards that can be lifted (D477): the open day's. The trash is off for
   /// the only card of LAST TIME (D486).
   LiftList _liftCards() {
@@ -708,7 +711,29 @@ class _WorkoutViewState extends State<WorkoutView> {
     final ids = [for (final x in entries) x.id];
     return LiftList(
       count: entries.length,
-      view: (context, i) => LiftedCardView(store: _store, entry: entries[i]),
+      // The card as the list shows it, with its open row (D518); it takes no tap.
+      view: (context, i) {
+        final openEntry = _openEntry;
+        final x = entries[i];
+        return IgnorePointer(
+          child: _greyed(
+            _store.cardKey,
+            ExerciseCard(
+              store: _store,
+              entry: x,
+              open: x.id == openEntry?.id ? _openAt(openEntry) : null,
+              openKey: _heldKey,
+              addedKey: null,
+              onRemove: null,
+              onMore: () {},
+              onTapDone: (_) {},
+              onTapGhost: (_) {},
+              onTrash: (_) {},
+            ),
+          ),
+        );
+      },
+      cutAt: (_) => _heldCut,
       inset: ExerciseCard.spacing,
       canTrash: (_) => !(_store.cardKey == LogStore.lastKey && entries.length == 1),
       onDropped: (from, to) => _moveCard(ids, from, to),
@@ -754,15 +779,14 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// The days that can be lifted (D480): the plan days, before the first set.
-  /// LAST TIME and + NEW WORKOUT are not in it. The view is the whole page.
+  /// LAST TIME and + NEW WORKOUT are not in it. They go into the Day rail.
   LiftList? _liftDays() {
     final plan = _store.plan;
     if (plan == null || _store.started) return null;
     final ids = [for (final d in plan.days) d.id];
     return LiftList(
       count: ids.length,
-      view: (context, i) => _dayPage(ids[i]),
-      stripHeight: 6 + DayTitleRow.height,
+      railView: (context, i, place) => _railDay(ids[i], place),
       onDropped: (from, to) {
         final now = [for (final d in _store.plan?.days ?? const <PlanDay>[]) d.id];
         if (from != to && listEquals(now, ids)) _store.moveDayTo(ids[from], to);
@@ -773,6 +797,87 @@ class _WorkoutViewState extends State<WorkoutView> {
     );
   }
 
+  /// How much of the page's width a rail day shows: the page is scaled so
+  /// this width fills the place, and cut on the right (D621). Never above
+  /// half size, so a wide place shows more of the page, not a bigger one.
+  static const _railShown = 180.0, _railMaxScale = 0.5;
+
+  /// Plan day [key] as one place of the Day rail and as the held day (D528,
+  /// D621): a cut copy of its real page, scaled down, with its name and its
+  /// exercise cards (not greyed, D536), cut at the bottom with a fade into the
+  /// background colour (D522). It stands at [place] of the order: a day with
+  /// no name shows DAY n by it (D536). Today's day has its lime outline. It
+  /// fills the place it is given and takes no tap.
+  Widget _railDay(String key, int place) {
+    final p = Pal.of(context);
+    final d = _store.plan?.dayById(key);
+    final name = ((d?.name?.trim().isNotEmpty ?? false) ? d!.name! : t('plan.dayN', {'n': place + 1})).toUpperCase();
+    final today = key == _store.nextPlanDay?.id;
+    final screen = MediaQuery.sizeOf(context).width;
+    return IgnorePointer(
+      child: LayoutBuilder(builder: (context, box) {
+        final scale = min(box.maxWidth / _railShown, _railMaxScale);
+        final shown = box.maxWidth / scale;
+        return DecoratedBox(
+          key: today ? const ValueKey('rail-today') : null,
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(border: Border.all(color: today ? p.accentText(p.lime) : p.ink, width: today ? 3 : 2)),
+          child: ClipRect(
+            child: Stack(
+              children: [
+                OverflowBox(
+                  alignment: Alignment.topLeft,
+                  minWidth: 0,
+                  maxWidth: double.infinity,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: Transform.scale(
+                    scale: scale,
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: max(screen, shown),
+                      height: box.maxHeight / scale,
+                      child: ColoredBox(
+                        color: p.bg,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 0, 6),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox(width: shown - 18, child: RailDayName(name)),
+                              ),
+                            ),
+                            Expanded(
+                              child: ClipRect(
+                                child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: _peek(key, grey: false)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // The lower part fades into the background colour, opaque (D522).
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 40,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.bg.withValues(alpha: 0), p.bg])),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
   /// REMOVE THIS DAY? asks every time (D480); the last plan day ends the plan.
   Future<void> _removeDay(String id) async {
     final ok = await confirmRemove(context,
@@ -780,36 +885,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (!ok || !mounted) return;
     _store.removePlanDay(id);
     setState(_resetHub);
-  }
-
-  /// Plan day [key] as one page, for the lift (D480): the name, the
-  /// cards and the end block; the lift shrinks it to the name (D499). It takes no tap.
-  Widget _dayPage(String key) {
-    final p = Pal.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: Container(
-                height: DayTitleRow.height,
-                padding: const EdgeInsets.only(left: 10, right: 4),
-                child: DayTitleRow.nameBlock(p, dayPageName(_store, key).toUpperCase(), null, live: false, progressColor: p.ink),
-              ),
-            ),
-            Expanded(
-              child: ClipRect(
-                child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: _peek(key)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   /// Move up / Move down for screen readers (D484).
@@ -867,7 +942,6 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: build,
           onAdd: adding ? null : () => _openChalk(context),
           onNew: adding ? _newWorkout : null,
-          newOff: store.planFull,
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
           onFinish: store.started ? widget.onCompleteQuest : null,
@@ -877,19 +951,23 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// The cards and the end of page [key], as it would open: to peek at while
-  /// the pages move. It takes no tap.
-  Widget _peek(String key) {
+  /// the pages move. It takes no tap. [grey] false: no card greyed (the Day
+  /// rail, D536).
+  Widget _peek(String key, {bool grey = true}) {
     final entries = _store.cardsOf(key);
+    // The page opens with its first row open unless it is greyed (D501), so
+    // it slides in as it will stand (D525).
+    final opens = !_dim(key) && entries.isNotEmpty;
+    Widget look(Widget card) => grey ? _greyed(key, card) : card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final x in entries)
-          _greyed(
-            key,
+          look(
             ExerciseCard(
               store: _store,
               entry: x,
-              open: null,
+              open: opens && x.id == entries.first.id ? 0 : null,
               openKey: GlobalKey(),
               addedKey: null,
               onRemove: null,
@@ -903,7 +981,6 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: _store.plan == null ? () {} : null,
           onAdd: key == LogStore.newKey ? null : () {},
           onNew: key == LogStore.newKey ? () {} : null,
-          newOff: _store.planFull,
         ),
       ],
     );

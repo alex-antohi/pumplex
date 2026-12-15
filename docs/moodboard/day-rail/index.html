@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day rail: the look of the rail days (ticket 04)</title>
+<style>
+  body { background: #14091f; color: #f3eaff; font: 15px/1.5 "Space Mono", monospace; margin: 24px; }
+  h1, h2 { font-family: Anton, Impact, sans-serif; letter-spacing: .5px; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; }
+  figure { margin: 0; width: 360px; }
+  figure img { width: 360px; border: 2px solid #6a4c93; display: block; }
+  figcaption { margin-top: 6px; }
+  b { color: #ff4fa8; }
+</style>
+</head>
+<body>
+<h1>Day rail: how the days look while a day is held</h1>
+<p>Real renders of the app (flutter test, 360 x 780 dp, dark). Day 3 is held over the rail.
+The rail days in A and B are the real day page widget (the one the old row of pages used): name, exercise cards, open row colours.
+In the build, the rail days are not greyed (D536) and keep the fade at the bottom (D522).</p>
+
+<h2>6 days (sliding rail)</h2>
+<div class="row">
+  <figure><img src="t04_before_6days.png"><figcaption><b>Before</b>: name and count only.</figcaption></figure>
+  <figure><img src="t04_A_whole_6days.png"><figcaption><b>A, whole page</b>: the full page width shrunk to the place (about 0.18). All cards show; text is too small to read.</figcaption></figure>
+  <figure><img src="t04_B_cut_6days.png"><figcaption><b>B, cut page</b>: the page at about 0.36, cut on the right. Name and exercise names readable; the right side of the cards is cut.</figcaption></figure>
+</div>
+
+<h2>4 days (direct rail, wider places)</h2>
+<div class="row">
+  <figure><img src="t04_before_4days.png"><figcaption><b>Before</b></figcaption></figure>
+  <figure><img src="t04_A_whole_4days.png"><figcaption><b>A, whole page</b></figcaption></figure>
+  <figure><img src="t04_B_cut_4days.png"><figcaption><b>B, cut page</b></figcaption></figure>
+</div>
+</body>
+</html>
