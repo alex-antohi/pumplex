@@ -253,7 +253,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## Tutorial
 
-- The Setup has no tip text. Slider thumbs nudge once when a step opens; the head keeps its rings. (D544)
+- The Setup has no tip text. Slider thumbs nudge once when a step opens; the head keeps its tags. (D544, D218)
 - The Tutorial has 3 steps in the first workout: the first set, then edit and remove, then FINISH. It uses the real sets. (D545)
 - Only the first-set step uses the spotlight. Other steps use a ring and the Coach bubble. (D546)
 - The spotlight lights only the open row and the Coach bubble. It fades in for 0.2 s, takes no tap, and taps go through it. SKIP is inside the bubble. (D618)
@@ -273,6 +273,13 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A Reminder is a bubble line and a ring, max 1 per app open, each trigger max 3 times, and a trigger stops once 20 sets are logged after it showed. (D614)
 - Seen flags live in the Save and the backup. DELETE CHARACTER clears them. TIPS OFF stops Tips and Reminders, not the Tutorial or the nudge. (D615)
 - In Romanian a set is "serie" / "seria"; the burst is PRIMA SERIE!. (D616)
+- The teaching ring is one shared widget with the look of the tutorial mockup. (D619)
+- SKIP is its own button on the edge of the Coach bubble, with a 48 dp target and its own screen-reader label. (D640)
+- The tutorial build decides which line the Coach bubble shows: a Tutorial step, then the new-area line, then a Reminder, then a Tip. (D641)
+- The teaching state is always saved: at the first start of the build and at every LOAD BACKUP. (D642)
+- Tests start with teaching off; a teaching test turns it on. (D643)
+- Rings and the spotlight show at rest, inside the list, and hide while it scrolls. (D644)
+- A Tip that could not show comes at the next time its trigger happens. (D645)
 
 ## Profile
 

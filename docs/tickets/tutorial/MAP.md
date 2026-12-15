@@ -20,7 +20,7 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 
 - This map lives on `wayfinder/tutorial` (worktree `.claude/worktrees/tutorial`), cut from `main` at `afe09ce8`.
   Edit only this folder, `GLOSSARY.md`, `docs/decisions.md`, `docs/product-rules.md` and `docs/moodboard/tutorial/`.
-- Decisions: this map owns the block D600–D619 for new decisions (orchestrator, 15 Dec 2026). D544–D550 stay.
+- Decisions: this map owns the block D600–D619 for new decisions (orchestrator, 15 Dec 2026), plus D640–D649 (orchestrator, for the spec). D544–D550 stay.
   Other blocks: progression D551–D579, burger-menu D580–D599, lift-feel / day-rail / swipe-log D620–D639.
   Update `docs/product-rules.md` in the same commit as each decision.
 - The swipe-log spec is input: `docs/tickets/swipe-log/SPEC.md` on branch `mockup/set-logging`
@@ -62,6 +62,7 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 - [Which things get a first-time Tip](04-tips-list.md): 8 Tips (CHALK, lifted card, plan days, Buddy tap, FORGE, first CRITICAL!, first level up, backup in the Menu), each with a ring on its real control; one at a time, 2 per app open, after the Tutorial; CHALK and FORGE tips in a bubble at the sheet top; old players get only the lifted-card, plan-days and backup Tips; level and backup Tips: check after progression 05 and burger 05. D600–D604.
 - [Reminders, skip, replay and the tap-to-log setting](05-reminders-skip-replay.md): no tap-to-log setting, the swipe only (changes D516); TIPS ON/OFF and REPLAY TUTORIAL in a new Menu group (open point for the burger map); replay = all 3 steps on the next open row; Reminders after 2 short swipes, 2 taps on the open row, or a 4-week break, bubble + ring, 1 per open, 3 times per trigger; seen flags in the Save and backup; ro word serie / seria, burst PRIMA SERIE!. D610–D616.
 - [The look of a tutorial step](03-tutorial-look.md): spotlight (variant B) on step 1 only: two lit holes (open row, Coach bubble), 0.2 s fade, taps go through, SKIP in the bubble; ring + bubble elsewhere. D618.
+- [Write the tutorial spec](06-write-the-spec.md): [SPEC.md](SPEC.md); one Teacher module (facts in, one Lesson out), a teach layer per screen, a new shared ring, SKIP beside the bubble; needs table for swipe-log, day-rail, burger, progression; Fable review D619, D640–D645; owner questions Q1–Q8 open (D646–D649).
 
 ## Not yet specified
 
