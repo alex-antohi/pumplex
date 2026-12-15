@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) and D535–D537 (Menu place and back).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) and D541–D543 (Menu place and back).
 
 ## Principles
 
@@ -209,7 +209,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - New coach lines use the keys `buddy.hub.*` and `buddy.result.*`, in en and ro. Claude drafts them. The owner reviews. (D283)
 - The Buddy's turn is the rest. After LOG SET he does one lift, then idles. The animation never blocks a tap. (D232)
 - The Buddy has idle motion: breathing, blinking, looking around. (D207)
-- Sound is on by default. The SOUND button is in the Menu. It saves on the phone. (D188, D401, D533)
+- Sound is on by default. The SOUND button is in the Menu. It saves on the phone. (D188, D401, D539)
 - A set plays its area's sound. Other sounds: stamp5, critical, first_set, levelup. There are no UI click sounds. (D188)
 
 ## XP and levels
@@ -239,7 +239,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - LET'S GO builds the plan with the gear of the class, the whole body focus, and the day size and split of the mode. (D402)
 - Home then opens on plan day 1. Only the first setup builds a plan. (D402)
 - The LET'S GO!!! burst lasts 2.6 s. Taps go through it. It shows only LET'S GO!!!. (D403, D65)
-- LOAD BACKUP is not in setup. A new phone does setup, then loads the backup in the Menu. (D404, D534)
+- LOAD BACKUP is not in setup. A new phone does setup, then loads the backup in the Menu. (D404, D540)
 - The class card is a carousel. A swipe changes the class, both ways, round and round. Dots show the class. (D46)
 - The class card shows the lifter in the outfit of the class, the name and the gear. (D76, D74)
 - The class screen preview shows the body the user made. (D25)
@@ -253,11 +253,11 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## Menu
 
-- The burger icon shows on Home only, before and during a workout. It does not show in setup, the profile, CHALK, the DAY sheet, the head editor or a past workout. (D535, D534)
-- A sheet on Home covers the burger. The burger takes taps during the Buddy's lift and during a burst. (D535)
-- One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D536)
-- DELETE CHARACTER and LOAD BACKUP work during an open workout. The same confirms guard them. (D537)
-- After DELETE CHARACTER the Menu is closed and setup opens. After LOAD BACKUP the Menu is closed and Home shows the loaded data. (D536, D139)
+- The burger icon shows on Home only, before and during a workout. It does not show in setup, the profile, CHALK, the DAY sheet, the head editor or a past workout. (D541, D540)
+- A sheet on Home covers the burger. The burger takes taps during the Buddy's lift and during a burst. (D541)
+- One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D542)
+- DELETE CHARACTER and LOAD BACKUP work during an open workout. The same confirms guard them. (D543)
+- After DELETE CHARACTER the Menu is closed and setup opens. After LOAD BACKUP the Menu is closed and Home shows the loaded data. (D542, D139)
 
 ## Profile
 
@@ -267,14 +267,14 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The WORKOUTS tab shows PAST WORKOUTS, newest first. A row opens one workout, read only. (D395, D414)
 - Equal sets in a row share one line in a past workout. (D103)
 - With no workouts the list shows NOTHING HERE YET. (D398)
-- SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are in the Menu, not in the profile. (D396, D533)
-- DELETE CHARACTER asks DELETE EVERYTHING?. It wipes all data like a new install. Only the language and sound stay. (D139, D188, D533)
+- SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are in the Menu, not in the profile. (D396, D539)
+- DELETE CHARACTER asks DELETE EVERYTHING?. It wipes all data like a new install. Only the language and sound stay. (D139, D188, D539)
 - The user never types a weight or a height in the character creator. They are slider values. (D10, D45)
 - HEIGHT is 1.50 m to 2.00 m in 1 cm steps. WEIGHT is 50 kg to 200 kg in 1 kg steps. MUSCLE goes in 5 steps and shows no value. (D224)
 - The weight has no effect in the game. It changes only the look and the body history. (D401)
 - The body card is one card in setup and in the profile. It shows the lifter at a whole-number scale. (D220)
 - The user can open the body sliders again at any time. The app keeps a history of body changes. (D12)
-- EN / RO and SOUND show only in the Menu. (D401, D68, D533)
+- EN / RO and SOUND show only in the Menu. (D401, D68, D539)
 - The head editor opens with a tap on the head. It has the tags BEARD, SKIN, HAIR. (D212, D218)
 - In the head editor, left / right swipes change beard, skin or hair style. Up / down changes the hair or beard colour. Swipes wrap round. (D212, D215)
 - The head editor has one BACK button. It keeps every change. There is no undo and no spotlight. (D213, D218)

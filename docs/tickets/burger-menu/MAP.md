@@ -28,13 +28,13 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 <!-- one line per closed ticket -->
 
 - [What other apps put in the menu](01-menu-items-research.md): Play needs only an in-app privacy policy link; common items are settings, contact, backup, about + version; loggers use a gear on the profile, a drawer is rare.
-- [Items that move from the profile](02-items-that-move.md): all five (EN / RO, SOUND, SAVE BACKUP, LOAD BACKUP, DELETE CHARACTER) move to the Menu, one place only, nothing replaces them in the profile; place only, confirms unchanged; new phone loads the backup from the Menu after setup (D533, D534; changes D396, D401, D404, D139).
-- [Where and when the Menu shows](03-where-the-menu-shows.md): burger on Home only (before and during a workout; not setup, profile, sheets); takes taps during a lift or burst; one phone back closes the Menu only; LOAD BACKUP and DELETE CHARACTER allowed in a workout with the same confirms (D535, D536, D537).
+- [Items that move from the profile](02-items-that-move.md): all five (EN / RO, SOUND, SAVE BACKUP, LOAD BACKUP, DELETE CHARACTER) move to the Menu, one place only, nothing replaces them in the profile; place only, confirms unchanged; new phone loads the backup from the Menu after setup (D539, D540; changes D396, D401, D404, D139).
+- [Where and when the Menu shows](03-where-the-menu-shows.md): burger on Home only (before and during a workout; not setup, profile, sheets); takes taps during a lift or burst; one phone back closes the Menu only; LOAD BACKUP and DELETE CHARACTER allowed in a workout with the same confirms (D541, D542, D543).
 
 ## Not yet specified
 
 - Help / tutorial: what HELP opens (D510 said "tutorial later"). It may be only a menu row now and its own effort later.
 - New text keys (`menu.*`) in EN and RO, and the a11y labels.
-- Edge cases: the menu with large system fonts (the lift, burst and phone back are decided in D535, D536).
+- Edge cases: the menu with large system fonts (the lift, burst and phone back are decided in D541, D542).
 
 ## Out of scope
