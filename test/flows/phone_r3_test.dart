@@ -50,7 +50,7 @@ void main() {
     final day = p.store.plan!.days.single;
     expect(day.exercises, [bench, id]);
     expect(dayTitle(t), dayName(p, day.id));
-    expect(openExercise(t), id, reason: 'the pick has its row open (D460)');
+    expect(openExercise(t), bench, reason: 'before the first set the first card keeps the open set (D500)');
     await _swipe(t);
     expect(dayTitle(t), 'NEW WORKOUT');
     await _swipe(t, back: true);
