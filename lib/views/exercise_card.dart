@@ -34,6 +34,8 @@ class ExerciseCard extends StatelessWidget {
     this.liftIndex,
     this.onMoveUp,
     this.onMoveDown,
+    this.onLog,
+    this.canLog,
   }) : super(key: ValueKey('section-${entry.id}'));
 
   final LogStore store;
@@ -63,6 +65,11 @@ class ExerciseCard extends StatelessWidget {
 
   /// Move up / Move down for screen readers (D484); null: there is no place.
   final VoidCallback? onMoveUp, onMoveDown;
+
+  /// The swipe that logs the open set (D506) and its reps check (D468).
+  /// Null: the open row does not swipe (a copy: held card, peek, Day rail).
+  final VoidCallback? onLog;
+  final bool Function()? canLog;
 
   static const titleHeight = 44.0;
 
@@ -145,6 +152,9 @@ class ExerciseCard extends StatelessWidget {
       onTapDone: onTapDone,
       onTapGhost: onTapGhost,
       onTrash: onTrash,
+      id: id,
+      onLog: onLog,
+      canLog: canLog,
     );
   }
 }

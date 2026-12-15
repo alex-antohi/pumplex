@@ -7,6 +7,7 @@
 // The nudge slides only the look right and back once (D512, D517).
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../pumplex.dart';
@@ -22,6 +23,8 @@ class SwipeRow extends StatefulWidget {
     this.onLeft,
     this.leftColor,
     this.leftLabel,
+    this.rightAction,
+    this.leftAction,
     this.nudge = false,
     required this.child,
   });
@@ -47,6 +50,10 @@ class SwipeRow extends StatefulWidget {
   final VoidCallback? onLeft;
   final Color? leftColor;
   final String? leftLabel;
+
+  /// The screen-reader actions of the swipes (D516): they do what a swipe to
+  /// that side does. Null: no action.
+  final String? rightAction, leftAction;
 
   /// Slide the look right and back once, when the row first shows.
   final bool nudge;
@@ -205,7 +212,11 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
     ]);
     row = ClipRect(child: row);
     if (!moves) return row;
-    return Listener(
+    // One node for the row, with its swipes as actions (D516). Its buttons
+    // stay their own nodes inside it.
+    final onRight = widget.onRight, onLeft = widget.onLeft;
+    final rightSay = widget.rightAction, leftSay = widget.leftAction;
+    row = Listener(
       onPointerDown: (_) {
         _down = true;
         _latched = false;
@@ -215,6 +226,8 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
       onPointerUp: (_) => _down = false,
       onPointerCancel: (_) => _down = false,
       child: RawGestureDetector(
+        // The swipes are the custom actions below, not scroll actions.
+        excludeFromSemantics: true,
         gestures: {
           HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
             () => HorizontalDragGestureRecognizer(debugOwner: this),
@@ -229,5 +242,14 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
         child: row,
       ),
     );
+    row = Semantics(
+      container: true,
+      customSemanticsActions: {
+        if (onRight != null && rightSay != null && _canRight) CustomSemanticsAction(label: rightSay): onRight,
+        if (onLeft != null && leftSay != null) CustomSemanticsAction(label: leftSay): onLeft,
+      },
+      child: row,
+    );
+    return row;
   }
 }

@@ -18,6 +18,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'set_log.dart' show kgText, stripRowHeight;
+import 'swipe_row.dart';
 
 /// One row of the card: set [log] (done) or its planned values (a ghost).
 typedef SetRow = ({SetLog log, bool done});
@@ -108,7 +109,7 @@ class _RowTouch extends StatelessWidget {
 /// ONE MORE SET ([onMore]) ends the rows. No scroll of its own:
 /// the whole list scrolls (D441).
 class SetLadder extends StatelessWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.onMore, this.openKey, this.addedKey});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.onMore, this.openKey, this.addedKey, this.id, this.onLog, this.canLog});
 
   final List<SetRow> rows;
   final int? open;
@@ -127,6 +128,16 @@ class SetLadder extends StatelessWidget {
   /// The open row, and the last row right after ONE MORE SET added it, for
   /// the list to show them (D444).
   final Key? openKey, addedKey;
+
+  /// The exercise of the rows: the key of the open row's swipe (a drag never
+  /// passes to the next set).
+  final String? id;
+
+  /// The swipe to the right on the open coming set (D506): it logs the set.
+  /// Null: the row does not swipe (a copy of the list, D621). [canLog] false:
+  /// the swipe resists (no reps, D468, D514).
+  final VoidCallback? onLog;
+  final bool Function()? canLog;
 
   @override
   Widget build(BuildContext context) {
@@ -152,11 +163,24 @@ class SetLadder extends StatelessWidget {
     );
   }
 
-  /// The open row. It takes no drag: the list scrolls under it (D463).
-  Widget _openRow(BuildContext context, int i) => KeyedSubtree(
-        key: const ValueKey('open-set'),
-        child: KeyedSubtree(key: openKey, child: controls?.call(_number(context, i)) ?? _thin(context, i)),
+  /// The open row. A vertical drag scrolls the list under it (D463); a
+  /// swipe to the right on the coming set logs it (D506), lime under it and
+  /// no word. A swipe to the left does nothing.
+  Widget _openRow(BuildContext context, int i) {
+    Widget row = controls?.call(_number(context, i)) ?? _thin(context, i);
+    final log = onLog;
+    if (log != null && !rows[i].done) {
+      row = SwipeRow(
+        key: SwipeRow.keyOf(id ?? '', i),
+        onRight: log,
+        canRight: canLog,
+        rightColor: Pal.of(context).lime,
+        rightAction: t('a11y.logSet'),
+        child: row,
       );
+    }
+    return KeyedSubtree(key: const ValueKey('open-set'), child: KeyedSubtree(key: openKey, child: row));
+  }
 
   String _label(int i) {
     final r = rows[i];

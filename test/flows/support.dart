@@ -20,6 +20,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/swipe_row.dart';
 
 /// Gym exercises of the catalog, one for each of the three plan days and two
 /// spare ones.
@@ -249,6 +250,41 @@ Future<void> setReps(WidgetTester t, [int reps = 8]) async {
 Future<void> logSet(WidgetTester t) async {
   await setReps(t);
   await tapKey(t, 'dialogue-done');
+}
+
+/// A point of the day pages off the open set, near the top of the list: a
+/// sideways swipe there changes the day before the first set (D448). A swipe
+/// that starts on the open set logs it instead (D506).
+Offset dayPoint(WidgetTester t) {
+  final pages = t.getRect(k('day-swipe'));
+  final open = k('open-set').hitTestable().evaluate().isEmpty ? null : t.getRect(k('open-set').hitTestable().first);
+  for (final y in [pages.top + 24, pages.bottom - 24, pages.center.dy]) {
+    final at = Offset(pages.center.dx, y);
+    if (open == null || !open.contains(at)) return at;
+  }
+  return pages.center;
+}
+
+/// The swipe row of the open set (D506).
+Finder get openSwipe => find.descendant(of: k('open-set'), matching: find.byType(SwipeRow));
+
+/// A swipe on the open set (D506): it starts on the set's number, at the left
+/// of the row, and moves [fraction] of the row width (below 0: to the left)
+/// in 12 steps of 16 ms. [lift] false: the finger stays down; let it go with
+/// [release] or `up()`.
+Future<TestGesture> swipeOpenSet(WidgetTester t, {double fraction = 0.6, bool lift = true}) async {
+  // ensureVisible would move a list that already shows the row.
+  if (openSwipe.hitTestable().evaluate().isEmpty) await t.ensureVisible(openSwipe);
+  await frames(t, 4);
+  final width = t.getSize(openSwipe).width;
+  final from = t.getCenter(find.descendant(of: openSwipe, matching: kPrefix('set-row-')).first);
+  final thumb = await t.startGesture(from);
+  for (var i = 0; i < 12; i++) {
+    await thumb.moveBy(Offset(width * fraction / 12, 0));
+    await t.pump(const Duration(milliseconds: 16));
+  }
+  if (lift) await release(t, thumb);
+  return thumb;
 }
 
 /// FINISH and SAVE.

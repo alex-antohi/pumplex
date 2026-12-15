@@ -56,7 +56,7 @@ double buttonOpacity(WidgetTester t) =>
     t.widget<Opacity>(find.descendant(of: k('today-button'), matching: find.byType(Opacity)).first).opacity;
 
 Future<void> swipeRight(WidgetTester t) async {
-  await t.drag(k('day-swipe'), const Offset(260, 0));
+  await t.dragFrom(dayPoint(t), const Offset(260, 0));
   await frames(t);
 }
 
@@ -151,11 +151,11 @@ void main() {
         testWidgets('+ NEW WORKOUT is not greyed (D496)', (t) async {
           final p = await open(t, height: height, ro: ro);
           for (var i = 0; i < 2; i++) {
-            await t.drag(k('day-swipe'), const Offset(-260, 0));
+            await t.dragFrom(dayPoint(t), const Offset(-260, 0));
             await frames(t);
           }
           expect(p.store.cardKey, 'd5');
-          await t.drag(k('day-swipe'), const Offset(-260, 0));
+          await t.dragFrom(dayPoint(t), const Offset(-260, 0));
           await frames(t);
           expect(p.store.cardKey, 'new');
           expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == 0.6), findsNothing);
@@ -164,7 +164,7 @@ void main() {
 
         testWidgets('the peek of another day is greyed while the pages move', (t) async {
           await open(t, height: height, ro: ro);
-          final g = await t.startGesture(t.getCenter(k('day-swipe')));
+          final g = await t.startGesture(dayPoint(t));
           for (var i = 0; i < 10; i++) {
             await g.moveBy(const Offset(14, 0));
             await t.pump(const Duration(milliseconds: 16));
@@ -196,7 +196,7 @@ void main() {
     double fillLeft() => t.getTopLeft(k('square-fill')).dx;
     final d2 = t.getTopLeft(boxOf('d2')).dx, d3 = t.getTopLeft(boxOf('d3')).dx;
     expect(fillLeft(), closeTo(d3, 0.6), reason: 'at rest: on the open page');
-    final g = await t.startGesture(t.getCenter(k('day-swipe')));
+    final g = await t.startGesture(dayPoint(t));
     for (var i = 0; i < 9; i++) {
       await g.moveBy(const Offset(20, 0));
       await t.pump(const Duration(milliseconds: 16));
@@ -215,7 +215,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await t.pump();
     final d2 = t.getTopLeft(boxOf('d2')).dx, d3 = t.getTopLeft(boxOf('d3')).dx;
-    final g = await t.startGesture(t.getCenter(k('day-swipe')));
+    final g = await t.startGesture(dayPoint(t));
     for (var i = 0; i < 9; i++) {
       await g.moveBy(const Offset(20, 0));
       await t.pump(const Duration(milliseconds: 16));

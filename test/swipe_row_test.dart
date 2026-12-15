@@ -6,6 +6,7 @@
 // (D517); it is off with reduced motion (D207). The state is keyed per set.
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,6 +45,8 @@ Future<void> _show(
   bool Function()? canRight,
   String? rightLabel,
   String? leftLabel = 'DELETE',
+  String? rightAction,
+  String? leftAction,
   bool nudge = false,
   bool still = false,
   Widget? child,
@@ -61,6 +64,8 @@ Future<void> _show(
     onLeft: onLeft,
     leftColor: Colors.pink,
     leftLabel: leftLabel,
+    rightAction: rightAction,
+    leftAction: leftAction,
     nudge: nudge,
     child: child ?? _face0(),
   );
@@ -321,5 +326,23 @@ void main() {
     await t.dragFrom(const Offset(180, 400), const Offset(-250, 0));
     await t.pumpAndSettle();
     expect(pages.page, 1);
+  });
+
+  testWidgets('screen reader: one node with an action for each side; none while the right side cannot act (D516)', (t) async {
+    final handle = t.ensureSemantics();
+    var right = 0, left = 0, can = false;
+    await _show(t, onRight: () => right++, onLeft: () => left++, canRight: () => can, rightAction: 'Log set', leftAction: 'Delete set');
+    int id(String label) => CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+    var node = t.getSemantics(find.byType(SwipeRow));
+    expect(node.getSemanticsData().customSemanticsActionIds, [id('Delete set')]);
+    expect(node.getSemanticsData().hasAction(SemanticsAction.scrollRight), isFalse, reason: 'the swipes are no scroll actions');
+    can = true;
+    await _show(t, onRight: () => right++, onLeft: () => left++, canRight: () => can, rightAction: 'Log set', leftAction: 'Delete set');
+    node = t.getSemantics(find.byType(SwipeRow));
+    expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Log set'), id('Delete set')]));
+    node.owner!.performAction(node.id, SemanticsAction.customAction, id('Log set'));
+    node.owner!.performAction(node.id, SemanticsAction.customAction, id('Delete set'));
+    expect((right, left), (1, 1));
+    handle.dispose();
   });
 }

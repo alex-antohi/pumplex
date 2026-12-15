@@ -584,10 +584,9 @@ class _WorkoutViewState extends State<WorkoutView> {
       // The bar's button (D379): LOG SET, before and in a workout; its
       // height goes into the layout. It is off while the open set has no
       // reps (D468); a set with no inputs (cardio) needs none.
-      final ready = open != null && (!store.isWeighted(open.id) || (store.nextSetLog(open.id).reps ?? 0) >= 1);
       final bar = _editId != null
                   ? BarSet.editDone(onDone: _done)
-                  : BarSet.workout(onDone: ready ? _hit : null);
+                  : BarSet.workout(onDone: open != null && _ready() ? _hit : null);
       final frame = workoutFrame(box.biggest, inset, bar.height);
       final (scene, scale) = (frame.scene, frame.scale);
       final below = scene.bottom; // where the world ends
@@ -695,6 +694,13 @@ class _WorkoutViewState extends State<WorkoutView> {
         ],
       ));
     });
+  }
+
+  /// The open set can be logged: it has 1 rep or more (D468); a set with no
+  /// inputs (cardio) needs none.
+  bool _ready() {
+    final open = _store.openSet;
+    return open != null && (!_store.isWeighted(open.id) || (_store.nextSetLog(open.id).reps ?? 0) >= 1);
   }
 
   /// The open row of [openEntry] (D443): null when its page is greyed and no
@@ -1011,6 +1017,9 @@ class _WorkoutViewState extends State<WorkoutView> {
         }),
         onTapGhost: (i) => _tapRow(x.id, i),
         onTrash: (i) => _delete(x, i),
+        // The swipe on the open set logs it, as LOG SET does (D506).
+        onLog: _hit,
+        canLog: _ready,
       );
 }
 

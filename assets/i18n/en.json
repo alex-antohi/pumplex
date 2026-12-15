@@ -18,6 +18,7 @@
   "a11y.areaCard": "Starting area card: {name}. Swipe sideways to change.",
   "a11y.exerciseList": "Exercise list",
   "a11y.nextFact": "Next fact",
+  "a11y.logSet": "Log set",
   "a11y.headOpen": "Head looks: skin, hair and facial hair. Opens the panel.",
   "level.up": "LEVEL {n}",
   "level.newTitle": "NEW TITLE: {title}",
