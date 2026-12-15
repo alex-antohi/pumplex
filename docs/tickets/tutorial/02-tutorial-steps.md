@@ -38,14 +38,14 @@ Tip text drafts (owner reviews; ro words to check against D414 / D467):
 
 | Key | en | ro |
 |---|---|---|
-| `tutorial.logSet` | Swipe the set right to log it. | Glisează setul spre dreapta ca să-l notezi. |
+| `tutorial.logSet` | Swipe the set right to log it. | Glisează seria spre dreapta ca s-o notezi. (D616) |
 | `tutorial.swipeFurther` | Swipe further, past the middle. | Glisează mai departe, peste mijloc. |
 | `tutorial.swipeNotTap` | Swipe, don't tap. | Glisează, nu atinge. |
-| `tutorial.openSet` | Tap a set to open it. | Atinge un set ca să-l deschizi. |
-| `tutorial.editRemove` | Tap a set to change it. Swipe it left to remove it. | Atinge un set ca să-l schimbi. Glisează-l spre stânga ca să-l scoți. |
+| `tutorial.openSet` | Tap a set to open it. | Atinge o serie ca s-o deschizi. (D616) |
+| `tutorial.editRemove` | Tap a set to change it. Swipe it left to remove it. | Atinge o serie ca s-o schimbi. Glisează-o spre stânga ca s-o scoți. (D616) |
 | `tutorial.finish` | Tap FINISH to save the workout. | Atinge TERMINĂ ca să salvezi antrenamentul. |
 | `tip.done` | Swipe right when you are done. | Glisează spre dreapta când ai terminat. |
 | `tutorial.skip` | SKIP | SARI PESTE |
 
-New for the tickets that follow: when the tap-to-log setting (ticket 05) is on, the step 1 and `tip.done` lines
+Changed by D610: there is no tap-to-log setting, so the lines always say swipe. (Old note: the step 1 and `tip.done` lines
 say tap, not swipe.
