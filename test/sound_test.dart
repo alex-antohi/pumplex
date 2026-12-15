@@ -161,7 +161,7 @@ void main() {
     expect(p.getBool(Sfx.prefsKey), isFalse);
   });
 
-  testWidgets('the SOUND button on the profile BODY card turns the sound off and on (D401)', (t) async {
+  testWidgets('the SOUND row in the Menu turns the sound off and on (D539)', (t) async {
     t.view.physicalSize = const Size(392 * 2.75, 2340);
     t.view.devicePixelRatio = 2.75;
     addTearDown(t.view.reset);
@@ -169,11 +169,11 @@ void main() {
     final p = await SharedPreferences.getInstance();
     await t.pumpWidget(GymApp(store: LogStore(p)));
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await t.tap(find.byKey(const ValueKey('menu-open')));
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
-    final button = find.byKey(const ValueKey('sound'));
+    final button = find.byKey(const ValueKey('menu-sound'));
     expect(button, findsOneWidget);
     expect(find.bySemanticsLabel('SOUND ON'), findsOneWidget);
     await t.tap(button);

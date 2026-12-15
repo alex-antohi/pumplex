@@ -209,7 +209,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - New coach lines use the keys `buddy.hub.*` and `buddy.result.*`, in en and ro. Claude drafts them. The owner reviews. (D283)
 - The Buddy's turn is the rest. After LOG SET he does one lift, then idles. The animation never blocks a tap. (D232)
 - The Buddy has idle motion: breathing, blinking, looking around. (D207)
-- Sound is on by default. The SOUND button is on the BODY tab. It saves on the phone. (D188, D401)
+- Sound is on by default. The SOUND row is in the Menu. It saves on the phone. (D188, D401, D539)
 - A set plays its area's sound. Other sounds: stamp5, critical, first_set, levelup. There are no UI click sounds. (D188)
 
 ## XP and levels
@@ -222,7 +222,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
-- The title shows right of the PUMPLEX logo. (D96)
+- The title is not in the top bar. Progression ticket 05 decides where it shows. Until then the title shows nowhere; the level and XP stay on the level bar. (D586, D597)
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
@@ -266,7 +266,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The weight has no effect in the game. It changes only the look and the body history. (D401)
 - The body card is one card in setup and in the profile. It shows the lifter at a whole-number scale. (D220)
 - The user can open the body sliders again at any time. The app keeps a history of body changes. (D12)
-- EN / RO and SOUND show only on the BODY tab. (D401, D68)
+- EN / RO and SOUND show only in the Menu, from the burger at the top left of Home. (D401, D68, D539, D585)
 - The head editor opens with a tap on the head. It has the tags BEARD, SKIN, HAIR. (D212, D218)
 - In the head editor, left / right swipes change beard, skin or hair style. Up / down changes the hair or beard colour. Swipes wrap round. (D212, D215)
 - The head editor has one BACK button. It keeps every change. There is no undo and no spotlight. (D213, D218)

@@ -886,23 +886,25 @@ void main() {
 
   // -------------------------------------------------------------- widgets
 
-  testWidgets('language switch (D68, D401): EN / RO on the profile body card, saved, every text changes', (t) async {
+  testWidgets('language switch (D68, D539): LANGUAGE in the Menu, saved, every text changes', (t) async {
     _phone(t);
     final (store, prefs) = await _store(setUp: true);
     I18n.instance.useJson(langFiles, prefs: prefs);
+    addTearDown(() => I18n.instance.useJson(langFiles));
     await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('menu-open')));
+    await _frames(t);
+    await t.tap(find.byKey(const ValueKey('menu-language')));
+    await _frames(t);
+    expect(find.text('LIMBA'), findsOneWidget);
+    expect(prefs.getString(I18n.prefsKey), 'ro');
+    await t.binding.handlePopRoute(); // closes the Menu only
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('lang-ro')));
-    await _frames(t);
     expect(find.text('CREEAZĂ-ȚI PERSONAJUL'), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const ValueKey('value-HEIGHT'))).data, contains(',')); // the Romanian decimal mark
-    expect(prefs.getString(I18n.prefsKey), 'ro');
-    await t.tap(find.byKey(const ValueKey('lang-en')));
-    await _frames(t);
-    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
-    expect(prefs.getString(I18n.prefsKey), 'en');
     expect(t.takeException(), isNull);
   });
 
