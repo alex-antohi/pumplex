@@ -1,0 +1,45 @@
+---
+title: Progression: XP, reward ladder and area unlocks
+labels: [wayfinder:map]
+status: open
+created: 2026-12-15
+---
+
+# Progression: XP, reward ladder and area unlocks
+
+## Destination
+
+A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard/progression/`. They cover the XP pace, the **Reward ladder** (what each level opens), the area unlocks, the kept unlocks, the level button and the **Level menu**. The owner gives an OK, then the spec goes to `/to-tickets`.
+
+## Notes
+
+- Branch: `wayfinder/progression`, cut from `main` (afe09ce8). Worktree `.claude/worktrees/progression`.
+- Terms: `GLOSSARY.md` (Area, Reward ladder, Highest level, Level menu, Title, Mark colour, Profile). Grilling tickets also use the grilling and domain-modeling skills.
+- Rules in force: `docs/product-rules.md`. XP and level curve numbers: `docs/rules.md`. Area data: `lib/game/content.dart` (`areas`, `defaultAreaFor`).
+- Next free D-number on 15 Dec 2026: D528. Check `docs/decisions.md` first: other maps take numbers too. Update `docs/product-rules.md` in the same commit.
+- Fixed by the owner at charting (15 Dec 2026):
+  - The class and the area have no link. Every new character starts in Riptide Shore. Setup never picks an area.
+  - The other areas open by level.
+  - Unlocks stay open. The app stores one number, the **Highest level**, and puts it in the backup. XP itself stays not stored.
+  - The ladder holds only what exists now: areas, titles, mark colours. 3D items come later (the Buddy 3D remodel).
+  - XP sources stay: 10 per set, +50 for the first set, critical ×3. Only the pace is checked.
+  - The level and XP at the top right become a clear button. A tap opens the **Level menu**. The profile needs a new door.
+- Reuse the app's screens and controls. No look-alikes. Name the widget to reuse in every brief.
+- No joke, tagline or flavour lines in new UI text (owner, 29 Nov 2026). Say so in every brief that adds text.
+- Mockups: HTML pages with shared components, real fonts and pixel art. Prototype tickets show 2 or 3 options side by side; the owner picks.
+
+## Decisions so far
+
+<!-- one line per closed ticket -->
+
+## Not yet specified
+
+- New XP sources (for example XP for a new best weight), only if the pace table shows a gap the current sources cannot fill.
+- The phone check plan for the build: a new character (Riptide only) and an old test character with a high level.
+- The coach bubble lines for an unlock, if the unlock moment ticket wants a line (no jokes).
+
+## Out of scope
+
+- The 3D Buddy assets and the levels where they open: a later effort, with the 3D remodel.
+- Level 50 "new game+" from the `docs/rules.md` draft.
+- Gameplay differences between areas (sounds, stamps and looks stay as they are).

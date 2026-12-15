@@ -100,6 +100,22 @@ _Avoid_: Rank, badge
 The colour of the marks the lifter's sets leave in the area scene, picked on the AREA tab.
 _Avoid_: Ink (in speech), mark tint
 
+**Area**:
+The scene the **Buddy** lifts in. It belongs to no class. Every lifter starts in Riptide Shore; the other areas open on the **Reward ladder**.
+_Avoid_: World, map, zone, home area (for the class)
+
+**Reward ladder**:
+The one list of what each level opens: **Areas**, **Titles** and **Mark colours**.
+_Avoid_: Unlock tree, loot table, battle pass
+
+**Highest level**:
+The highest level the lifter has ever reached. What it opens stays open, even when the level drops after removed sets.
+_Avoid_: Max level, peak, record level
+
+**Level menu**:
+The page that the level button opens: the level, the XP to the next level, what opens next and what is open.
+_Avoid_: Level screen, rewards screen, progress page
+
 **Profile**:
 The lifter's page, opened from the level bar, with the tabs BODY, CLASS, AREA and WORKOUTS.
 _Avoid_: Lifter profile, character screen, settings
