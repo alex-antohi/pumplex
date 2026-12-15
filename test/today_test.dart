@@ -434,7 +434,7 @@ void main() {
     expect(find.byKey(const ValueKey('filter-chalk')), findsNothing);
     expect(add, findsOneWidget);
     expect(t.getRect(add).top, greaterThan(t.getRect(section(b)).bottom));
-    expect(find.byKey(const ValueKey('card-counter')), findsNWidgets(2)); // one per exercise, none on the end
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing); // no "n / m" (D527)
     expect(find.byKey(const ValueKey('today-sq-0')), findsNothing); // no dots (D277)
     // A card (D504): the one line, the same width as an exercise card.
     expect(find.descendant(of: add, matching: find.text('TAP FOR NEW EXERCISE')), findsOneWidget);
@@ -476,8 +476,8 @@ void main() {
       addCard(s, y);
       s.addToToday(x);
     });
-    expect(find.descendant(of: section(x), matching: find.text('1 / 2')), findsOneWidget);
-    expect(find.descendant(of: section(y), matching: find.text('2 / 2')), findsOneWidget);
+    expect(section(x), findsOneWidget);
+    expect(section(y), findsOneWidget);
     await t.ensureVisible(inSection(y, 'set-row-0'));
     await t.pump();
     await t.tap(inSection(y, 'set-row-0')); // the second one is open (D443)

@@ -205,7 +205,7 @@ void main() {
             expect(box.border, isNotNull);
             expect(box.boxShadow, isNotEmpty);
             final r = t.getRect(card);
-            for (final key in ['exercise-title', 'card-counter', 'set-row-0', if (id == squat) 'set-more']) {
+            for (final key in ['exercise-title', 'set-row-0', if (id == squat) 'set-more']) {
               final inner = t.getRect(find.descendant(of: card, matching: k(key)));
               expect(inner.left, greaterThanOrEqualTo(r.left + 3), reason: '$id $key');
               expect(inner.right, lessThanOrEqualTo(r.right - 3), reason: '$id $key');

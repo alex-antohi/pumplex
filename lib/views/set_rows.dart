@@ -4,8 +4,8 @@
 // copies it (D453); a tap on a done row opens it to edit (D445), with the
 // trash (D446). A row fills only
 // on LOG SET; the planned rows (up to the target, or past it after ONE MORE
-// SET) are ghost rows with the planned values in grey. The open row has the
-// LAST n under each number (D464); ONE MORE SET ends the rows when it helps
+// SET) are ghost rows with the planned values in grey. The open row has no
+// LAST line (D527); ONE MORE SET ends the rows when it helps
 // (D447). HISTORY is on the Buddy tap (D452).
 
 import 'dart:math';

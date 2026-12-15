@@ -108,7 +108,7 @@ void main() {
     var above = double.negativeInfinity;
     for (var i = 0; i < ids.length; i++) {
       final section = find.byKey(ValueKey('section-${ids[i]}'));
-      expect(find.descendant(of: section, matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
+      expect(section, findsOneWidget);
       expect(t.getTopLeft(section).dy, greaterThan(above), reason: 'in the day\'s order');
       above = t.getTopLeft(section).dy;
     }
@@ -135,7 +135,7 @@ void main() {
     expect(find.descendant(of: first, matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);
     expect(find.descendant(of: first, matching: find.byKey(const ValueKey('exercise-title'))), findsOneWidget);
     expect(store.pickedCard, ids.first);
-    expect(find.text('1 / ${ids.length}'), findsOneWidget); // no dots in a workout (D277)
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing); // no dots and no counter (D277, D527)
     expect(find.byKey(const ValueKey('today-sq-0')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -222,7 +222,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
-    expect(find.text('1 / ${store.todayIds.length}'), findsOneWidget);
+    expect(find.byKey(const ValueKey('exercise-title')), findsWidgets); // no counter (D527)
     logSet(store, store.todayIds.first);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
@@ -242,7 +242,7 @@ void main() {
     await _frames(t, 20);
     logSet(store, store.todayIds.first);
     await _frames(t, 10);
-    expect(find.text('1 / ${store.todayIds.length}'), findsOneWidget);
+    expect(find.byKey(const ValueKey('exercise-title')), findsWidgets); // no counter (D527)
     expect(t.takeException(), isNull);
   });
 }

@@ -37,7 +37,5 @@ void main() {
     await p.open();
     String text(String key) => t.widget<Text>(k(key)).data!;
     expect(text('log-kg-number'), '—');
-    expect(text('log-kg-last'), 'LAST —');
-    expect(text('log-reps-last'), 'LAST —');
   });
 }

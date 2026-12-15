@@ -338,13 +338,11 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('no dots in a workout: each title says "n / m"; a row tap moves on (D277, D443)', (t) async {
+  testWidgets('no dots and no "n / m" in a workout; a row tap moves on (D277, D443, D527)', (t) async {
     final store = await open(t);
     expect(store.todayIds.length, 3);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
-    for (var i = 0; i < 3; i++) {
-      expect(find.descendant(of: section(store.todayIds[i]), matching: find.text('${i + 1} / 3')), findsOneWidget);
-    }
+    expect(find.byKey(const ValueKey('card-counter')), findsNothing);
     final row = find.descendant(of: section(store.todayIds[1]), matching: find.byKey(const ValueKey('set-row-0')));
     await t.ensureVisible(row);
     await t.tap(row);
