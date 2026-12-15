@@ -104,17 +104,15 @@ void main() {
     expect(find.text('BODY'), findsOneWidget);
   });
 
-  testWidgets('SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER sit under the list (D396)', (t) async {
+  testWidgets('no SAVE BACKUP, LOAD BACKUP or DELETE CHARACTER in the profile: they are in the Menu (D594)', (t) async {
     await onProfile(t);
     expect(find.textContaining('BACKUP'), findsNothing, reason: 'not on BODY');
     expect(find.text('DELETE CHARACTER'), findsNothing);
     await tapText(t, 'WORKOUTS');
-    final rowBottom = t.getRect(kPrefix('session-row-')).bottom;
+    expect(kPrefix('session-row-'), findsOneWidget);
     for (final key in ['backup-save', 'backup-load', 'delete-character']) {
-      await t.ensureVisible(k(key));
-      expect(k(key), findsOneWidget, reason: key);
+      expect(k(key), findsNothing, reason: key);
     }
-    expect(t.getRect(k('delete-character')).top, greaterThan(rowBottom - 1));
   });
 
   testWidgets('with no workouts the list shows only NOTHING HERE YET. (D398)', (t) async {
@@ -126,9 +124,10 @@ void main() {
     expect(find.textContaining('THE BOOK IS HUNGRY'), findsNothing);
   });
 
-  testWidgets('DELETE CHARACTER asks DELETE EVERYTHING? and KEEP keeps it (D396)', (t) async {
+  testWidgets('DELETE CHARACTER asks DELETE EVERYTHING? and KEEP keeps it (D396, from the Menu D594)', (t) async {
     final p = await onProfile(t);
-    await tapText(t, 'WORKOUTS');
+    await phoneBack(t);
+    await openBackupButtons(t);
     await tapKey(t, 'delete-character');
     expect(find.text('DELETE EVERYTHING?'), findsOneWidget);
     await tapKey(t, 'delete-character-cancel');

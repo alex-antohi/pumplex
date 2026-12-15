@@ -1663,9 +1663,7 @@ void main() {
     var original = File('test/fixtures/original_backup.json').readAsStringSync();
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async => original);
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await t.tap(find.byKey(const ValueKey('top-level')));
-    await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('menu-open')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
@@ -1675,7 +1673,6 @@ void main() {
     expect(store.setsToday(_squat), 1);
     // Version 2 with no logs: refused too (D421).
     original = jsonEncode({'app': 'pumplex', 'version': 2, 'sessions': []});
-    await _frames(t, 40); // the snack goes
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
@@ -2212,7 +2209,7 @@ void main() {
     expect(store.totalXp, 0);
   });
 
-  testWidgets('SAVE BACKUP and LOAD BACKUP sit under the past workouts', (t) async {
+  testWidgets('SAVE BACKUP and LOAD BACKUP in the Menu (D591, D594)', (t) async {
     final (store, _) = await _openApp(t);
     final saved = _fakeSaveDialog(true);
     String? open = scriptDays();
@@ -2224,15 +2221,15 @@ void main() {
       return open;
     });
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await t.tap(find.byKey(const ValueKey('top-level')));
-    await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
-    await _frames(t);
-    final list = t.getRect(find.byKey(const ValueKey('profile-sessions')));
+    Future<void> menu() async {
+      await t.tap(find.byKey(const ValueKey('menu-open')));
+      await _frames(t);
+    }
+
+    await menu();
     final save = t.getRect(find.byKey(const ValueKey('backup-save')));
     final load = t.getRect(find.byKey(const ValueKey('backup-load')));
-    expect(save.top, greaterThan(list.bottom));
-    expect(load.top, greaterThan(save.bottom));
+    expect(load.top, greaterThan(save.bottom - 1));
     expect(save.right, lessThanOrEqualTo(t.view.physicalSize.width / t.view.devicePixelRatio));
     expect(t.takeException(), isNull); // no overflow
     // SAVE: the backup file.
@@ -2255,17 +2252,17 @@ void main() {
     expect(store.history.length, 9);
     expect(store.profile, isNotNull);
     expect(find.text('BACKUP LOADED.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('menu-sheet')), findsNothing, reason: 'a done load closes the Menu');
     // A file that is not a backup.
+    await _frames(t, 100); // the snack goes
+    await menu();
     open = '{"some": "json"}';
-    await t.ensureVisible(find.byKey(const ValueKey('backup-load')));
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.byKey(const ValueKey('backup-replace-dialog')), findsNothing);
     expect(find.text('NOT A PUMPLEX BACKUP. NOTHING CHANGED.'), findsOneWidget);
     // No file picked.
-    await _frames(t, 100); // the snack of the last load goes: it covers the lower buttons
     open = null;
-    await t.ensureVisible(find.byKey(const ValueKey('backup-load')));
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 12);
     expect(find.text('NO FILE PICKED. NOTHING CHANGED.'), findsOneWidget);
@@ -2277,9 +2274,7 @@ void main() {
     final file = store.backupJson();
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), (call) async => file);
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await t.tap(find.byKey(const ValueKey('top-level')));
-    await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('menu-open')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('backup-load')));
     await _frames(t, 4);

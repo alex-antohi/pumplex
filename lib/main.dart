@@ -179,7 +179,10 @@ class GameShellState extends State<GameShell> {
   /// [LogStore.importBackup] replaces the data (D421). A failed load says its
   /// line to [say] (default: the Home snack, D591). Returns done when the data
   /// is replaced, cancelled for a failure, no file or a "no" (D592).
-  Future<HandlerResult> loadBackup({void Function(String line)? say}) async {
+  ///
+  /// [close] runs once the data is replaced, before Home shows it: the Menu
+  /// closes itself there (D592).
+  Future<HandlerResult> loadBackup({void Function(String line)? say, VoidCallback? close}) async {
     void out(String line) => (say ?? _snack)(line);
     String? raw;
     try {
@@ -206,6 +209,7 @@ class GameShellState extends State<GameShell> {
       return HandlerResult.cancelled;
     }
     if (!mounted) return HandlerResult.done;
+    close?.call();
     _snack(t('backup.loaded'));
     setState(() {
       _resetDraft();
@@ -218,8 +222,9 @@ class GameShellState extends State<GameShell> {
 
   /// DELETE CHARACTER (D139): asks first, then wipes everything and opens
   /// the setup, like a new install. Returns done after the wipe, cancelled
-  /// when the player keeps the data (D592).
-  Future<HandlerResult> deleteCharacter() async {
+  /// when the player keeps the data (D592). [close] runs after the wipe,
+  /// before setup opens: the Menu closes itself there.
+  Future<HandlerResult> deleteCharacter({VoidCallback? close}) async {
     final ok = await confirmRemove(context,
         title: t('profile.deleteTitle'),
         detail: t('profile.deleteDetail'),
@@ -229,6 +234,7 @@ class GameShellState extends State<GameShell> {
     if (!ok || !mounted) return HandlerResult.cancelled;
     await _store.deleteEverything();
     if (!mounted) return HandlerResult.done;
+    close?.call();
     setState(() {
       _resetDraft();
       _sessionId = null;
@@ -339,7 +345,6 @@ class GameShellState extends State<GameShell> {
         }),
         inset: inset,
         editor: (i) => _editor(inset, i),
-        data: DataButtons(onSave: saveBackup, onLoad: loadBackup, onDelete: deleteCharacter),
       );
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
@@ -615,7 +620,15 @@ class GameShellState extends State<GameShell> {
                 // The burger (D585) on Home only, before and during a workout
                 // (D541); not on the profile. The level title left the bar (D586).
                 onMenu: _scene == Scene.workout && !_lifter
-                    ? () => showMenuSheet(context, [settingsGroup(), linksGroup()])
+                    ? () => showMenuSheet(context, [
+                          settingsGroup(),
+                          backupGroup(
+                            save: (say, _) => saveBackup(say: say),
+                            load: (say, close) => loadBackup(say: say, close: close),
+                          ),
+                          linksGroup(),
+                          deleteGroup((_, close) => deleteCharacter(close: close)),
+                        ])
                     : null,
               ),
               Container(height: 6, color: p.violet),

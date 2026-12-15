@@ -24,6 +24,22 @@ List<Widget> linksGroup() => const [
       _LinkRow(id: 'menu-privacy', label: 'menu.privacy', link: privacyPolicyUrl, shown: privacyPolicyUrl),
     ];
 
+/// What a backup or delete row does. [say] puts its result line under the row
+/// (D591); [close] closes the Menu with its own context, before the app goes
+/// to Home or setup (D592).
+typedef MenuAction = Future<void> Function(void Function(String line) say, VoidCallback close);
+
+/// The backup group: SAVE BACKUP and LOAD BACKUP (D590).
+List<Widget> backupGroup({required MenuAction save, required MenuAction load}) => [
+      _ActionRow(key: const ValueKey('backup-save'), id: 'backup-save', label: 'backup.save', run: save),
+      _ActionRow(key: const ValueKey('backup-load'), id: 'backup-load', label: 'backup.load', run: load),
+    ];
+
+/// The last group: DELETE CHARACTER alone, in its danger colour (D590).
+List<Widget> deleteGroup(MenuAction delete) => [
+      _ActionRow(key: const ValueKey('delete-character'), id: 'delete-character', label: 'profile.deleteCharacter', run: delete, danger: true),
+    ];
+
 class MenuSheet extends StatelessWidget {
   const MenuSheet({super.key, required this.groups});
 
@@ -197,6 +213,60 @@ class _LinkRowState extends State<_LinkRow> {
               child: SelectableText(widget.shown, key: ValueKey('${widget.id}-address'), style: mono(12, p.ink)),
             )
           : null,
+    );
+  }
+}
+
+/// A row that runs a handler and keeps its last result line under it (D591).
+class _ActionRow extends StatefulWidget {
+  const _ActionRow({super.key, required this.id, required this.label, required this.run, this.danger = false});
+
+  final String id;
+  final String label;
+  final MenuAction run;
+  final bool danger;
+
+  @override
+  State<_ActionRow> createState() => _ActionRowState();
+}
+
+class _ActionRowState extends State<_ActionRow> {
+  String? _line;
+  bool _busy = false;
+
+  Future<void> _tap() async {
+    if (_busy) return;
+    _busy = true;
+    if (_line != null) setState(() => _line = null);
+    try {
+      await widget.run(
+        (line) {
+          if (mounted) setState(() => _line = line);
+        },
+        () {
+          // The sheet's own context: pops the Menu, not a page under it.
+          if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
+        },
+      );
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final line = _line;
+    return MenuRow(
+      label: t(widget.label),
+      color: widget.danger ? p.pink : null,
+      onTap: _tap,
+      below: line == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(line, key: ValueKey('${widget.id}-line'), style: mono(12, p.ink)),
+            ),
     );
   }
 }
