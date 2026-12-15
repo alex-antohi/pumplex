@@ -295,6 +295,9 @@ class DayTitleRow extends StatelessWidget {
               ),
             if (squares.isNotEmpty)
               _SquareStrip(
+                // The TODAY button takes room: fewer whole squares then (5, a window no wider than 7 squares), so
+                // the name keeps a readable width (D532).
+                whole: showToday ? _SquareStrip.tightWhole : _SquareStrip.maxWhole,
                 squares: squares,
                 position: position ?? _still,
                 fillAt: (pos) => _fillAt(squares, pos),
@@ -323,8 +326,9 @@ class DayTitleRow extends StatelessWidget {
 /// the open square would leave it, and just enough ([railWindow]). The fill
 /// sits in the same sliding row, so it and the window move together (D502).
 class _SquareStrip extends StatefulWidget {
-  const _SquareStrip({required this.squares, required this.position, required this.fillAt, required this.square, required this.fill});
+  const _SquareStrip({required this.whole, required this.squares, required this.position, required this.fillAt, required this.square, required this.fill});
 
+  final int whole;
   final List<String> squares;
   final ValueListenable<double> position;
   final double? Function(double pos) fillAt;
@@ -332,7 +336,7 @@ class _SquareStrip extends StatefulWidget {
   final Widget Function(double pos) fill;
 
   /// Squares that show whole at once, and the half of a square at each end.
-  static const whole = 7;
+  static const maxWhole = 7, tightWhole = 5;
   static const half = _DaySquare.slot / 2;
 
   @override
@@ -346,8 +350,8 @@ class _SquareStripState extends State<_SquareStrip> {
   Widget build(BuildContext context) {
     final n = widget.squares.length;
     const slot = _DaySquare.slot;
-    final windowed = n > _SquareStrip.whole;
-    final width = windowed ? _SquareStrip.whole * slot + 2 * _SquareStrip.half : n * slot;
+    final windowed = n > _SquareStrip.maxWhole;
+    final width = windowed ? widget.whole * slot + 2 * _SquareStrip.half : n * slot;
     return SizedBox(
       key: const ValueKey('square-window'),
       width: width,
@@ -358,11 +362,11 @@ class _SquareStripState extends State<_SquareStrip> {
           var start = 0.0;
           if (windowed) {
             final fill = widget.fillAt(pos) ?? _start;
-            _start = start = railWindow(_start, fill).clamp(0.0, (n - _SquareStrip.whole).toDouble());
+            _start = start = railWindow(_start, fill, whole: widget.whole).clamp(0.0, (n - widget.whole).toDouble());
           }
           // A half square sits left of the first whole one: the row shifts by it.
           final shift = windowed ? _SquareStrip.half - start * slot : 0.0;
-          final first = windowed ? start.floor() - 1 : 0, last = windowed ? start.ceil() + _SquareStrip.whole : n - 1;
+          final first = windowed ? start.floor() - 1 : 0, last = windowed ? start.ceil() + widget.whole : n - 1;
           return ClipRect(
             child: Stack(
               clipBehavior: Clip.none,

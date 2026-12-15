@@ -29,3 +29,8 @@
 - Tests: `test/flows/title_row_test.dart` (12 days: 7 whole, open square in view for first, middle and last day, name width, half squares, window moves only when needed, swipe, today outline and workout rule; EN 1.0 and RO 1.6 at 780 and 791).
 - No new decision. The window is 7 whole squares plus the two halves (8 slots, the width 8 squares had before).
 - The card drag and `lift.dart` were not touched.
+
+### Fix after review
+
+- The name is never crushed (D532): with more than 7 squares and the TODAY button showing, the window has 5 whole squares (168 dp, narrower than 7 squares); without the button it has 7. With 7 squares or fewer nothing changes. `railWindow(start, fill, {whole})` takes the window size (default 7); this is the one change in `lift.dart`.
+- Tests: 12 days at 360 x 780 and 791, EN and RO 1.6, on pages that are not today's (first, middle, last, NEW WORKOUT): nothing overflows, and the name room is never under what 7 squares and TODAY leave. `day_pages_test` "8 plan days" moved to the new behaviour.

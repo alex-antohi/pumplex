@@ -40,6 +40,12 @@ List<String> wholeSquares(WidgetTester t) {
   return [for (final id in squares(t)) if (win.inflate(0.01).contains(t.getRect(k('day-sq-$id')).topLeft) && t.getRect(k('day-sq-$id')).right <= win.right + 0.01) id];
 }
 
+/// How many squares show whole: 5 while the TODAY button takes room, else 7.
+int wholeCount(WidgetTester t) => k('today-button').evaluate().isEmpty ? 7 : 5;
+
+/// The least room the name keeps: what 7 squares and TODAY leave it.
+double minName(WidgetTester t) => 360 - 10 - 4 - 6 - 7 * 28 - t.getRect(k('today-button')).width - 6;
+
 /// The squares cut by the window's edge: a half square shows.
 List<String> cutSquares(WidgetTester t) {
   final win = t.getRect(k('square-window'));
@@ -178,10 +184,14 @@ void main() {
       expect(filled(t), 'd2');
     });
 
-    testWidgets('7 plan days: the + square stays (D531); 8 squares, 7 whole and a half at the cut edge', (t) async {
+    testWidgets('7 plan days: 8 squares, whole ones and a half at the cut edge; the + square is reached at the end (D531)', (t) async {
       await open(t, plan: daysOf(7));
-      expect(squares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'new']);
-      expect(cutSquares(t), ['new']);
+      final whole = wholeCount(t);
+      expect(wholeSquares(t), [for (var i = 1; i <= whole; i++) 'd$i']);
+      expect(cutSquares(t), ['d${whole + 1}']);
+      await tapSquare(t, 'new');
+      expect(filled(t), 'new');
+      expect(wholeSquares(t).last, 'new');
     });
 
     // 7 days and + would be 8 squares: the row overflows until ticket 06.
@@ -205,42 +215,43 @@ void main() {
     group('more squares than fit (D532, D537)', () {
       for (final ro in [false, true]) {
         for (final height in [780.0, 791.0]) {
-          testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, 12 days: 7 whole squares, the open one in view, the name keeps its width', (t) async {
+          testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, 12 days: whole squares, the open one in view, the name keeps its width', (t) async {
             if (ro) bigRomanian(t);
             await loadRealFonts();
-            await open(t, height: height, plan: daysOf(12));
-            final plain = t.getRect(k('day-title')).width;
+            await open(t, height: height, plan: daysOf(12), past: true); // d1 trained: today is d2
+            final whole = wholeCount(t);
+            expect(whole, lessThanOrEqualTo(7));
             expectRow(t, height);
-            expect(wholeSquares(t), hasLength(7));
+            expect(wholeSquares(t), hasLength(whole));
             expect(wholeSquares(t).first, 'd1');
-            expect(cutSquares(t), ['d8'], reason: 'half of the next square at the right edge');
-            expect(filled(t), 'd1');
-            // A middle day and the last one.
-            for (final id in ['d6', 'd9', 'd12', 'new', 'd7', 'd1']) {
+            expect(cutSquares(t), hasLength(1), reason: 'half of the next square at the right edge');
+            // The first, a middle and the last day, and NEW WORKOUT: pages that are not today's.
+            for (final id in ['d1', 'd6', 'd9', 'd12', 'new', 'd7', 'd1']) {
               await tapSquare(t, id);
               await frames(t);
               expect(wholeSquares(t), contains(id), reason: '$id in view');
-              expect(wholeSquares(t), hasLength(7), reason: id);
+              expect(wholeSquares(t), hasLength(whole), reason: id);
               expect(filled(t), id);
               expectRow(t, height);
-              expect(t.getRect(k('day-title')).left, greaterThanOrEqualTo(0));
+              // The name is never crushed (D532): its room stays as wide as the room 7 squares leave.
+              expect(t.getRect(k('day-edit')).width, greaterThanOrEqualTo(minName(t)), reason: '$id: ${t.getRect(k('day-edit'))}');
+              expect(t.takeException(), isNull, reason: id);
             }
-            expect(t.getRect(k('day-title')).width, plain, reason: 'the name keeps its width');
-            expect(t.takeException(), isNull);
           });
         }
       }
 
       testWidgets('the window moves only when the open square would leave it, and just enough', (t) async {
         await open(t, plan: daysOf(12));
-        expect(wholeSquares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']);
-        await tapSquare(t, 'd7');
+        final whole = wholeCount(t);
+        expect(wholeSquares(t), [for (var i = 1; i <= whole; i++) 'd$i']);
+        await tapSquare(t, 'd$whole');
         await frames(t);
         expect(wholeSquares(t).first, 'd1', reason: 'the open square is still in the window');
-        await tapSquare(t, 'd8');
+        await tapSquare(t, 'd${whole + 1}');
         await frames(t);
         expect(wholeSquares(t).first, 'd2');
-        expect(cutSquares(t), ['d1', 'd9']);
+        expect(cutSquares(t), ['d1', 'd${whole + 2}']);
         await tapSquare(t, 'd3');
         await frames(t);
         expect(wholeSquares(t).first, 'd2', reason: 'no move back while d3 is in view');
@@ -248,7 +259,7 @@ void main() {
         await tapSquare(t, 'd1');
         await frames(t);
         expect(wholeSquares(t).first, 'd1');
-        expect(cutSquares(t), ['d8']);
+        expect(cutSquares(t), ['d${whole + 1}']);
       });
 
       testWidgets('a swipe slides the fill and the window together', (t) async {

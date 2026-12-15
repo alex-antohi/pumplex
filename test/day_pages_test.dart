@@ -253,20 +253,15 @@ void main() {
     });
 
     testWidgets('8 plan days: the + square shows and the button works (D531)', (t) async {
-      // The squares overflow past 7 days until ticket 06.
-      final old = FlutterError.onError;
-      FlutterError.onError = (d) {
-        if (!d.toString().contains('overflowed')) old?.call(d);
-      };
-      addTearDown(() => FlutterError.onError = old);
       final p = await phone(t,
           plan: Plan([for (var i = 1; i <= 8; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat])]));
       await p.open();
-      expect(k('day-sq-new'), findsOneWidget, reason: 'a day can always be added');
       for (var i = 0; i < 8; i++) {
         await swipeDay(t);
       }
       expect(dayTitle(t), 'NEW WORKOUT', reason: 'past the last day');
+      // The squares show 7 at a time (D532): at the end the + square is in the window.
+      expect(k('day-sq-new'), findsOneWidget, reason: 'a day can always be added');
       expect(bubble(t), isNot('PLAN IS FULL.'));
       await tapKey(t, 'day-new');
       expect(find.byType(ChalkSheet), findsOneWidget);
