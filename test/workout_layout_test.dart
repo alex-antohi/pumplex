@@ -19,6 +19,7 @@ import 'package:gym_app/game/rules.dart' show spriteWidth;
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show MegaText, PickChip;
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/mod_chips.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
@@ -71,7 +72,7 @@ Future<LogStore> _openApp(WidgetTester t, {String areaId = 'gainsgard'}) async {
 void _seedToday(LogStore store) {
   final ids = _cards(store).take(40).map((g) => store.variantFor(g).id).toList();
   if (ids.isNotEmpty) startWorkout(store, ids);
-  store.selectExercise(ids.first);
+  store.addToToday(ids.first);
 }
 
 /// The workout view's box (the content area under the top bar).
@@ -83,7 +84,7 @@ Finder _in(String id, String key) =>
 
 /// Opens exercise [id] in the list and scrolls its section to the top.
 Future<void> _showExercise(WidgetTester t, LogStore store, String id) async {
-  store.selectExercise(id);
+  store.addToToday(id);
   await _frames(t, 10);
   await Scrollable.ensureVisible(t.element(find.byKey(ValueKey('section-$id'))));
   await _frames(t, 4);
@@ -226,7 +227,6 @@ void main() {
       final list = t.getRect(find.byKey(const ValueKey('exercise-list')));
       final rows = t.getRect(_in(ids[i], 'set-rows'));
       final title = t.getRect(_in(ids[i], 'exercise-title'));
-      final edit = t.getRect(_in(ids[i], 'today-edit'));
       // Between the scene and the stage front, which is at the bottom of the view (D238).
       expect(part.top, moreOrLessEquals(sceneShown(view.size, inset).bottom + view.top));
       expect(part.bottom, moreOrLessEquals(front.top));
@@ -236,11 +236,11 @@ void main() {
       expect(front.top - list.bottom, inInclusiveRange(0, 12));
       // No tag row (D82), no dead band: the section starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
-      expect(title.top - part.top, inInclusiveRange(0, 20));
-      // The pencil is on the title row, at its right end (D191); no star (D190); no trash (D165).
-      expect(edit.right, lessThanOrEqualTo(view.right));
-      expect(edit.left, greaterThanOrEqualTo(title.right - 0.01));
-      expect(edit.bottom, lessThanOrEqualTo(front.top));
+      // The list starts under the border and the 44 dp title row (D474).
+      expect(list.top - part.top, moreOrLessEquals(47));
+      expect(title.top - list.top, inInclusiveRange(0, 20));
+      // No pencil, no star (D190), no trash (D165).
+      expect(find.byKey(const ValueKey('today-edit')), findsNothing);
       expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
       expect(find.byKey(const ValueKey('today-remove')), findsNothing);
       expect(rows.right, lessThanOrEqualTo(view.right));
@@ -320,31 +320,6 @@ void main() {
     });
   }
 
-  testWidgets('edit sheet: every chip group starts on a new line; the action texts are centred', (t) async {
-    final store = await _openApp(t);
-    final id = store.carousel.firstWhere((e) => (exerciseCatalog.byKey[e.card.key] ?? e.card).axesFor(e.exercise).length >= 3).id;
-    store.selectExercise(id);
-    await _frames(t, 10);
-    await t.ensureVisible(_in(id, 'today-edit'));
-    await t.pump();
-    await t.tap(_in(id, 'today-edit'));
-    await _frames(t, 10);
-    final tops = [
-      for (final e in find.byWidgetPredicate((w) => w.key is ValueKey && (w.key as ValueKey).value.toString().startsWith('mod-row-')).evaluate())
-        t.getRect(find.byWidget(e.widget)).top,
-    ];
-    expect(tops.length, greaterThanOrEqualTo(3));
-    for (var i = 1; i < tops.length; i++) {
-      expect(tops[i], greaterThan(tops[i - 1] + 1), reason: 'group $i is on the line of the group before');
-    }
-    for (final k in ['edit-earlier', 'edit-later', 'edit-done', 'edit-remove']) {
-      final button = find.byKey(ValueKey(k));
-      final text = find.descendant(of: button, matching: find.byType(Text));
-      expect((t.getCenter(text).dx - t.getCenter(button).dx).abs(), lessThan(6), reason: k);
-    }
-    expect(t.takeException(), isNull);
-  });
-
   test('chip lines: oneGroupPerLine puts every group on its own line', () {
     final lines = packChipLines(const [
       ChipGroupSize(0, [50]),
@@ -420,7 +395,7 @@ void main() {
           expect(store.history, isNotEmpty);
         }
         addCard(store, id);
-        store.selectExercise(id);
+        store.addToToday(id);
         await t.pumpWidget(GymApp(store: store));
         await _frames(t);
         Rect rect(String k) => t.getRect(find.byKey(ValueKey(k)));
@@ -492,7 +467,7 @@ void main() {
     final id = store.variantFor(g).id;
     expect(_in(id, 'mod-area'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-info')), findsNothing);
-    expect(_in(id, 'today-edit'), findsOneWidget);
+    expect(_in(id, 'today-edit'), findsNothing);
     expect(store.pickedCard, id);
     expect(t.takeException(), isNull);
   });
@@ -509,7 +484,7 @@ void main() {
     for (final g in most.take(6)) {
       addCard(store, g.variants.first.id);
     }
-    store.selectExercise(most.first.variants.first.id);
+    store.addToToday(most.first.variants.first.id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     for (final x in store.carousel) {
@@ -599,7 +574,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
   expect(store.history.length, days);
   addCard(store, id);
-  store.selectExercise(id);
+  store.addToToday(id);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   final part = find.byKey(const ValueKey('exercise-part'));
@@ -624,7 +599,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   await setReps(t);
   await t.tap(find.byKey(const ValueKey('dialogue-done')));
   await _frames(t, 100);
-  expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
+  expect(find.byKey(const ValueKey('day-title-row')), findsOneWidget);
   expect(t.takeException(), isNull);
   expect(band(), before);
   return (t.getSize(find.byKey(const ValueKey('mod-area'))).height, before);

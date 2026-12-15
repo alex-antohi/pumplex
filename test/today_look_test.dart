@@ -62,7 +62,7 @@ void main() {
     void draft() {
       expect(_text(t, 'day-title'), 'DAY 1');
       expect(_text(t, 'day-progress'), '0/${store.todayIds.length}');
-      expect(find.byKey(const ValueKey('day-today')), findsOneWidget);
+      expect(find.ancestor(of: find.byKey(const ValueKey('square-on')), matching: find.byKey(const ValueKey('square-today'))), findsOneWidget);
       expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
       expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
       expect(find.text("WHAT'S TODAY?"), findsNothing);
@@ -76,7 +76,7 @@ void main() {
     expect(n, greaterThan(1));
     expect(_text(t, 'day-title'), 'DAY 1');
     expect(_text(t, 'day-progress'), '1/$n');
-    expect(find.byKey(const ValueKey('day-today')), findsNothing);
+    expect(find.ancestor(of: find.byKey(const ValueKey('square-on')), matching: find.byKey(const ValueKey('square-today'))), findsOneWidget);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
     expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
 
@@ -103,7 +103,7 @@ void main() {
     t.view.physicalSize = const Size(990, 2172); // 360 x 790 dp
     await _frames(t);
     expect(t.getRect(find.byKey(const ValueKey('day-title'))).left, greaterThanOrEqualTo(0));
-    expect(t.getRect(find.byKey(const ValueKey('day-today'))).right, lessThanOrEqualTo(360));
+    expect(t.getRect(find.byKey(const ValueKey('square-today'))).right, lessThanOrEqualTo(360));
     expect(t.takeException(), isNull);
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));

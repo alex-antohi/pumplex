@@ -92,7 +92,7 @@ void main() {
   testWidgets('with a plan: today opens with the list and LOG SET; nothing is saved before the set; 1 tap logs it (D471)', (t) async {
     final store = await open(t, past: true);
     expect(_text(t, 'day-title'), 'DAY 2');
-    expect(_k('day-today'), findsOneWidget);
+    expect(find.ancestor(of: _k('square-on'), matching: _k('square-today')), findsOneWidget);
     final first = _k('section-${store.todayIds.first}');
     expect(find.descendant(of: first, matching: _k('set-rows')), findsOneWidget);
     expect(find.descendant(of: first, matching: _k('open-set')), findsOneWidget);
@@ -134,7 +134,7 @@ void main() {
     expect(_text(t, 'day-title'), 'NO PLAN');
     expect(_k('today-open-chalk'), findsOneWidget);
     expect(_k('today-build-plan'), findsOneWidget);
-    expect(_k('day-dot-new'), findsNothing);
+    expect(_k('day-sq-new'), findsNothing);
     expect(store.started, isFalse);
   });
 
@@ -145,25 +145,28 @@ void main() {
     await pump(t, LogStore(prefs, clock: () => now));
     expect(_k('complete-quest'), findsOneWidget);
     expect(_text(t, 'day-title'), 'DAY 3');
-    expect(_k('day-dot-d1'), findsNothing);
+    await _tap(t, 'day-sq-d1');
+    expect(_text(t, 'day-title'), 'DAY 3', reason: 'the squares take no tap in a workout');
   });
 
-  testWidgets('the other days are pages with dots, no LAST TIME with a plan; no dots after the first set (D448, D450)', (t) async {
+  testWidgets('the other days are pages with dots, no LAST TIME with a plan; no square tap after the first set (D448, D450)', (t) async {
     final store = await open(t, past: true);
-    for (final k in ['day-dot-d2', 'day-dot-d3', 'day-dot-d1', 'day-dot-new']) {
+    for (final k in ['day-sq-d2', 'day-sq-d3', 'day-sq-d1', 'day-sq-new']) {
       expect(_k(k), findsOneWidget, reason: k);
     }
-    expect(_k('day-dot-last'), findsNothing);
-    await _tap(t, 'day-dot-d3');
+    expect(_k('day-sq-last'), findsNothing);
+    await _tap(t, 'day-sq-d3');
     expect(_text(t, 'day-title'), 'DAY 3');
-    expect(_k('day-today'), findsNothing);
+    expect(find.ancestor(of: _k('square-on'), matching: _k('square-today')), findsNothing);
     expect(store.todayIds, store.questTemplate(store.plan!.dayById('d3')!));
     expect(store.started, isFalse);
 
     await _tap(t, 'dialogue-done');
     expect(store.openSession!.from?.planDayId, 'd3');
-    for (final k in ['day-dot-d1', 'day-dot-d2', 'day-dot-d3', 'day-dot-new']) {
-      expect(_k(k), findsNothing, reason: k);
+    // The squares stay as the map, and take no tap.
+    for (final k in ['day-sq-d1', 'day-sq-d2', 'day-sq-new']) {
+      await _tap(t, k);
+      expect(_text(t, 'day-title'), 'DAY 3', reason: k);
     }
   });
 
@@ -171,7 +174,7 @@ void main() {
     final store = await newStore(t);
     store.setPlan(Plan([...store.plan!.days, const PlanDay(id: 'd4', kind: 'full', exercises: [])]));
     await pump(t, store);
-    await _tap(t, 'day-dot-d4');
+    await _tap(t, 'day-sq-d4');
     expect(_k('today-open-chalk'), findsOneWidget);
     expect(store.todayIds, isEmpty);
   });
@@ -186,7 +189,7 @@ void main() {
     expect(store.totalXp, xp);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     expect(_text(t, 'day-title'), 'DAY 2');
-    expect(_k('day-dot-d3'), findsOneWidget);
+    expect(_k('day-sq-d3'), findsOneWidget);
     expect(_k('complete-quest'), findsNothing);
   });
 
@@ -210,7 +213,7 @@ void main() {
     await _tap(t, 'workout-character');
     expect(_text(t, 'coach-line'), 'No DAY 2 workouts yet.');
     expect(store.started, isFalse);
-    await _tap(t, 'day-dot-d1');
+    await _tap(t, 'day-sq-d1');
     expect(_text(t, 'coach-line'), startsWith('Set 1.'));
   });
 }

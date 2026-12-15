@@ -125,7 +125,7 @@ void main() {
     expect(_line(t), startsWith('Set 1.'));
     expect(await _fact(t), 'Today: DAY 2. $n2 exercises.');
 
-    await _tap(t, 'day-dot-d1');
+    await _tap(t, 'day-sq-d1');
     expect(_line(t), startsWith('Set 1.'), reason: 'another row: the card speaks again');
     expect(await _fact(t), 'Today is DAY 2. DAY 1 instead: tap LOG SET.');
     expect(await _fact(t), 'DAY 1: $n1 exercises. Last DAY 1: 2 days ago.');
@@ -137,7 +137,7 @@ void main() {
     expect(_k('lifter-profile'), findsNothing);
 
     // Back on today: its first fact again.
-    await _tap(t, 'day-dot-d2');
+    await _tap(t, 'day-sq-d2');
     expect(await _fact(t), 'Today: DAY 2. $n2 exercises.');
   });
 
@@ -150,7 +150,7 @@ void main() {
     await open(t, past: true);
     await _fact(t);
     expect(await _fact(t), 'No DAY 2 workouts yet.');
-    await _tap(t, 'day-dot-d1');
+    await _tap(t, 'day-sq-d1');
     for (var i = 0; i < 4; i++) {
       await _fact(t);
     }
@@ -161,28 +161,28 @@ void main() {
 
   testWidgets('LOG SET starts the open day', (t) async {
     final store = await open(t, past: true);
-    await _tap(t, 'day-dot-d3');
+    await _tap(t, 'day-sq-d3');
     expect(_line(t), startsWith('Set 1.'));
     await _tap(t, 'dialogue-done');
     expect(store.questToday!.id, 'd3');
     expect(_k('dialogue-done'), findsOneWidget);
     expect(_k('complete-quest'), findsOneWidget);
-    expect(_k('day-dot-d1'), findsNothing);
+    await _tap(t, 'day-sq-d1');
+    expect(store.questToday!.id, 'd3', reason: 'the squares take no tap in a workout');
   });
 
-  testWidgets('+ NEW WORKOUT adds an empty day, opens it and opens CHALK (D455)', (t) async {
+  testWidgets('+ NEW WORKOUT opens CHALK and makes no empty day (D455, D483)', (t) async {
     final store = await open(t);
-    await _tap(t, 'day-dot-new');
+    await _tap(t, 'day-sq-new');
     expect(_line(t), 'A new plan day.');
     // A tap on the Buddy says the same.
     expect(await _fact(t), 'A new plan day.');
     await _tap(t, 'day-new');
     expect(_k('chalk-sheet'), findsOneWidget);
-    expect(store.plan!.days.length, 4);
-    expect(store.cardKey, store.plan!.days.last.id);
+    expect(store.plan!.days.length, 3);
     await _tap(t, 'chalk-back-today');
-    expect(store.plan!.days.last.exercises, isEmpty);
-    expect(_k('dialogue-done'), findsOneWidget);
+    expect(store.plan!.days.length, 3);
+    expect(_k('day-new'), findsOneWidget); // still on the + NEW WORKOUT page
   });
 
   testWidgets('no plan: the no-plan line; LOG SET off until a move is picked; BUILD A PLAN builds (D389)', (t) async {
@@ -216,12 +216,12 @@ void main() {
     }
 
     whole('the set plan');
-    await _tap(t, 'day-dot-d1');
+    await _tap(t, 'day-sq-d1');
     for (var i = 0; i < 5; i++) {
       await _tap(t, 'workout-character');
       whole('fact $i of day 1');
     }
-    await _tap(t, 'day-dot-new');
+    await _tap(t, 'day-sq-new');
     whole('the + NEW WORKOUT line');
     expect(t.getRect(_k('day-new')).bottom, lessThanOrEqualTo(780));
   });

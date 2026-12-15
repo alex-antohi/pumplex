@@ -35,14 +35,14 @@ void main() {
     });
   }
 
-  for (final (key, id) in [('edit-earlier', bench), ('edit-later', squat)]) {
-    testWidgets('$key on a closed exercise: the open row stays on its exercise', (t) async {
+  // A move is the lift of a card (ticket 07): the store's own call.
+  for (final (way, id, to) in [('earlier', bench, 1), ('later', squat, 2)]) {
+    testWidgets('a move $way of a closed exercise: the open row stays on its exercise', (t) async {
       final p = await phone(t, plan: _day());
       await p.open();
       expect(openExercise(t), pushups);
-      await tapOn(t, inSection(id, 'today-edit'));
-      await tapKey(t, key);
-      await phoneBack(t);
+      p.store.moveInTodayTo(id, to);
+      await frames(t);
       expect(p.store.todayIds, [pushups, bench, squat]);
       expect(openExercise(t), pushups);
       expect(p.store.pickedCard, pushups);

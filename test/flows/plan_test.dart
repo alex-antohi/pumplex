@@ -1,4 +1,4 @@
-// Exercises and the plan: EDIT, CHALK, the DAY sheet, + NEW WORKOUT, one-off
+// Exercises and the plan: REMOVE, CHALK, the DAY sheet, + NEW WORKOUT, one-off
 // cards, the 7-day limit (user stories 20, 23, 24, 27-38; D384, D386-D391,
 // D423, D426, D429, D432). Tickets 04 and 05 build most of it.
 
@@ -13,14 +13,11 @@ import 'support.dart';
 /// The exercises of plan day [id] now.
 List<String> dayIds(Phone p, String id) => p.store.plan!.dayById(id)!.exercises!;
 
-/// The pencil on the exercise card: the EDIT sheet.
-Future<void> openEdit(WidgetTester t) => tapOn(t, inOpen('today-edit'));
-
-/// EDIT, REMOVE, and yes.
+/// REMOVE of the open exercise (the screen-reader action of its title), and yes
+/// when the app asks (D479).
 Future<void> removeExercise(WidgetTester t) async {
-  await openEdit(t);
-  await tapKey(t, 'edit-remove');
-  await tapKey(t, 'today-remove-confirm');
+  expect(await titleAction(t, openExercise(t)!, 'REMOVE'), isTrue);
+  if (k('today-remove-confirm').evaluate().isNotEmpty) await tapKey(t, 'today-remove-confirm');
 }
 
 /// The first ADD TO TODAY / ADD TO DAY in the open CHALK sheet.
@@ -38,8 +35,13 @@ Future<void> closeSheet(WidgetTester t) => phoneBack(t);
 Future<void> openDaySheet(WidgetTester t) => tapKey(t, 'day-edit');
 
 /// The + NEW WORKOUT page (D455).
+/// A full plan has no "+" square (D475): swipe on past the last day (no wrap-around, D482).
 Future<void> newWorkout(WidgetTester t) async {
-  await tapKey(t, 'day-dot-new');
+  if (k('day-sq-new').evaluate().isNotEmpty) return tapKey(t, 'day-sq-new');
+  for (var i = 0; i < 8 && dayTitle(t) != 'NEW WORKOUT'; i++) {
+    await t.drag(k('day-swipe'), const Offset(-220, 0));
+    await frames(t);
+  }
 }
 
 Plan sevenDays() => Plan([
@@ -49,32 +51,22 @@ Plan sevenDays() => Plan([
 void main() {
   flowSetUp();
 
-  group('EDIT is the one menu of an exercise (D384)', () {
-    testWidgets('the pencil opens EDIT with SWAP, MOVE EARLIER / LATER and REMOVE', (t) async {
-      final p = await phone(t, plan: threeDays());
-      await p.open();
-      await openEdit(t);
-      for (final key in ['edit-swap', 'edit-earlier', 'edit-later', 'edit-remove']) {
-        expect(k(key), findsOneWidget, reason: key);
-      }
-    });
-
-    testWidgets('the exercise card has no trash icon and CHALK has no REMOVE', (t) async {
+  group('the exercises of a plan day (D384, D487, D488)', () {
+    testWidgets('the exercise card has no trash icon and no pencil, and CHALK has no REMOVE', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(k('today-trash'), findsNothing);
-      await openEdit(t);
-      await tapKey(t, 'edit-swap');
+      expect(k('today-edit'), findsNothing);
+      await tapKey(t, 'today-open-chalk');
       expect(kPrefix('chalk-result-remove-'), findsNothing);
       expect(find.text('REMOVE'), findsNothing);
     });
 
-    testWidgets('MOVE LATER changes the plan day at once, before the first set (D386, D387)', (t) async {
+    testWidgets('a move changes the plan day at once, before the first set (D386, D387)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await openEdit(t);
-      await tapKey(t, 'edit-later');
-      await closeSheet(t);
+      p.store.moveInTodayTo(squat, 1); // the lift of a card comes with ticket 07
+      await frames(t);
       expect(dayIds(p, 'd1'), [bench, squat]);
       await p.open();
       expect(p.store.todayIds, [bench, squat], reason: 'the plan day is saved');
@@ -98,50 +90,18 @@ void main() {
       expect(p.store.openSession!.totalSets, 1);
     });
 
-    testWidgets('REMOVE of an exercise with sets keeps its card, NOT IN THE PLAN, until FINISH (D423)', (t) async {
+    testWidgets('REMOVE of an exercise with sets asks, and takes its sets (D479, D489)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
       await logSet(t);
-      await openEdit(t);
-      await tapKey(t, 'edit-remove');
+      expect(await titleAction(t, squat, 'REMOVE'), isTrue);
       expect(find.textContaining('2 SETS'), findsWidgets, reason: 'the question counts the sets');
       await tapKey(t, 'today-remove-confirm');
       expect(dayIds(p, 'd1'), [bench]);
-      expect(p.store.setsToday(squat), 2, reason: 'the logged sets stay');
-      expect(find.text('NOT IN THE PLAN'), findsOneWidget);
-      expect(cardName(t), nameOf(squat));
-      await finishAndSave(t);
-      expect(p.store.history.single.totalSets, 2);
-      expect(dayIds(p, 'd1'), [bench]);
-    });
-
-    testWidgets('SWAP opens CHALK with the exercise\'s words and swaps the plan day (D384)', (t) async {
-      final p = await phone(t, plan: threeDays());
-      await p.open();
-      await openEdit(t);
-      await tapKey(t, 'edit-swap');
-      expect(k('chalk-sheet'), findsOneWidget);
-      expect(k('chalk-results-view'), findsOneWidget, reason: 'the results for its words');
-      final id = await addFromChalk(t);
-      await closeSheet(t);
-      expect(dayIds(p, 'd1'), [id, bench]);
-    });
-
-    testWidgets('SWAP of an exercise with sets keeps its card and sets; the new one joins the day', (t) async {
-      final p = await phone(t, plan: threeDays());
-      await p.open();
-      await logSet(t);
-      await openEdit(t);
-      await tapKey(t, 'edit-swap');
-      // No question is needed: no set is lost (D387, D423).
-      expect(k('chalk-sheet'), findsOneWidget);
-      final id = await addFromChalk(t);
-      await closeSheet(t);
-      expect(dayIds(p, 'd1'), [id, bench]);
-      expect(p.store.setsToday(squat), 1);
-      expect(p.store.todayIds, containsAll([id, bench, squat]));
-      expect(p.store.openSession!.totalSets, 1);
+      expect(p.store.setsToday(squat), 0);
+      expect(section(squat), findsNothing);
+      expect(find.text('NOT IN THE PLAN'), findsNothing);
     });
 
     testWidgets('ADD EXERCISE on a plan day card adds to the plan day, also in a workout', (t) async {
@@ -163,42 +123,22 @@ void main() {
     });
   });
 
-  group('a NOT IN THE PLAN exercise in the list (D423, D441)', () {
-    testWidgets('it stays a section with its sets, no EDIT and no counter, and after an app restart', (t) async {
-      final p = await phone(t, plan: threeDays());
-      await p.open();
-      await logSet(t);
-      await removeExercise(t);
-      for (final when in ['now', 'after a restart']) {
-        expect(find.descendant(of: section(squat), matching: find.text('NOT IN THE PLAN')), findsOneWidget, reason: when);
-        expect(inSection(squat, 'today-edit'), findsNothing, reason: when);
-        expect(inSection(squat, 'card-counter'), findsNothing, reason: when);
-        expect(inSection(squat, 'set-row-0'), findsOneWidget, reason: when);
-        expect(section(bench), findsOneWidget, reason: when);
-        await p.open();
-      }
-    });
-  });
-
   group('the DAY sheet (D390)', () {
-    testWidgets('on a plan day: the name, MOVE EARLIER / LATER and REMOVE DAY', (t) async {
+    testWidgets('on a plan day: the name only; no MOVE EARLIER / LATER and no REMOVE DAY (D481)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDaySheet(t);
       expect(k('day-name'), findsOneWidget, reason: 'the day-name field');
-      expect(find.text('MOVE EARLIER'), findsOneWidget);
-      expect(find.text('MOVE LATER'), findsOneWidget);
-      expect(find.text('REMOVE DAY'), findsOneWidget);
+      expect(find.text('MOVE EARLIER'), findsNothing);
+      expect(find.text('MOVE LATER'), findsNothing);
+      expect(find.text('REMOVE DAY'), findsNothing);
       expect(find.text('SAVE AS PLAN DAY'), findsNothing);
-      await tapText(t, 'MOVE LATER');
-      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd1', 'd3']);
     });
 
-    testWidgets('REMOVE DAY asks first', (t) async {
+    testWidgets('a day dropped on the trash asks first (D480)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await openDaySheet(t);
-      await tapText(t, 'REMOVE DAY');
+      await longPressDrag(t, k('day-edit'), t.getCenter(k('lift-trash-place')));
       expect(p.store.plan!.days.length, 3, reason: 'not before the yes');
       await tapText(t, 'REMOVE');
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
@@ -210,8 +150,6 @@ void main() {
       await logSet(t);
       await openDaySheet(t);
       expect(k('day-sheet'), findsOneWidget);
-      await tapText(t, 'MOVE LATER');
-      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd1', 'd3']);
       expect(p.store.openSession!.totalSets, 1);
     });
 
@@ -232,19 +170,20 @@ void main() {
   });
 
   group('+ NEW WORKOUT (D455, D391)', () {
-    testWidgets('+ NEW WORKOUT adds an empty day, opens it and opens CHALK', (t) async {
+    testWidgets('+ NEW WORKOUT opens CHALK; the first pick makes the plan day (D483)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
       await tapKey(t, 'day-new');
-      expect(p.store.plan!.days.length, 4);
+      expect(p.store.plan!.days.length, 3);
       expect(k('chalk-sheet'), findsOneWidget);
       final id = await addFromChalk(t);
+      expect(p.store.plan!.days.length, 4);
       await closeSheet(t);
       expect(p.store.plan!.days.last.exercises, [id]);
     });
 
-    testWidgets('an edit on a LAST TIME card makes DAY 1, and the workout is of that day (D470)', (t) async {
+    testWidgets('a REMOVE on a LAST TIME card makes DAY 1, and the workout is of that day (D470)', (t) async {
       final p = await phone(t);
       pastWorkout(p, {squat: 1, curl: 1});
       await p.open();
@@ -280,8 +219,7 @@ void main() {
     testWidgets('removing every day brings BUILD A PLAN back; there is no replace question', (t) async {
       final p = await phone(t, plan: Plan([threeDays().days.first]));
       await p.open();
-      await openDaySheet(t);
-      await tapText(t, 'REMOVE DAY');
+      await longPressDrag(t, k('day-edit'), t.getCenter(k('lift-trash-place')));
       await tapText(t, 'REMOVE');
       expect(p.store.plan, isNull);
       expect(find.text('BUILD A PLAN'), findsOneWidget);
@@ -322,14 +260,4 @@ void main() {
     });
   });
 
-  testWidgets('EDIT fits 360 x 780 dp in Romanian at text scale 1.6', (t) async {
-    bigRomanian(t);
-    final p = await phone(t, plan: threeDays());
-    await p.open();
-    await openEdit(t);
-    expect(t.takeException(), isNull);
-    await t.ensureVisible(k('edit-remove'));
-    await frames(t);
-    expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('edit-remove')).center), isTrue);
-  });
 }

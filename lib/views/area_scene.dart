@@ -48,7 +48,7 @@ Color markColor(int lap, Color? ink) {
   return rest[(lap - 2) % rest.length];
 }
 
-/// The grey of the burst text of a set with no XP (past the cap, D95).
+/// The grey of a burst text with no XP: the −1 SET sign (D95).
 const burstMutedInk = Color(0xFFB9B4C7);
 
 /// How long the burst text shows after a hit, in ms: the burst picture's
@@ -93,21 +93,17 @@ Rect hitZone(AreaArt a, {double pad = 12}) {
 }
 
 /// The feel of a set (docs/tickets/set-logging/03).
-enum SetHaptic { heavy, medium, selection }
+enum SetHaptic { heavy, medium }
 
 /// Heavy for a critical set (D94) and the first set of a session, medium for
-/// a normal set, a selection click for a set past the cap (0 XP).
-SetHaptic setHaptic({required bool critical, required bool first, required bool capped}) => capped
-    ? SetHaptic.selection
-    : critical || first
-        ? SetHaptic.heavy
-        : SetHaptic.medium;
+/// a normal set.
+SetHaptic setHaptic({required bool critical, required bool first}) =>
+    critical || first ? SetHaptic.heavy : SetHaptic.medium;
 
 /// Plays [h] on the phone.
 void playSetHaptic(SetHaptic h) => switch (h) {
       SetHaptic.heavy => HapticFeedback.heavyImpact(),
       SetHaptic.medium => HapticFeedback.mediumImpact(),
-      SetHaptic.selection => HapticFeedback.selectionClick(),
     };
 
 /// How long the −1 SET sign of an undo shows (docs/tickets/set-logging/04).
@@ -141,7 +137,6 @@ class AreaScene extends StatefulWidget {
     this.undoRun = 0,
     this.undoText,
     this.burstText,
-    this.burstMuted = false,
     this.burstColor,
     this.live = false,
     this.ink,
@@ -166,11 +161,8 @@ class AreaScene extends StatefulWidget {
   /// "−1 SET", shown grey where the burst shows, after an undo.
   final String? undoText;
 
-  /// "+1 SET", "CRUSHED!" or the 5th-mark stamp, written on the burst.
+  /// The XP, "CRUSHED!" or the 5th-mark stamp, written on the burst.
   final String? burstText;
-
-  /// A set with no XP (past the cap): the burst picture and text are grey.
-  final bool burstMuted;
 
   /// The colour of the burst text; null = white. A critical set and the
   /// first set of the day have their own colour (D94, D95).
@@ -374,7 +366,7 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
                   if (a.marksOverObject) ...marks,
                   if (fx != null) _img(fx.file, Offset.zero, sceneSize),
                   if (burst != null)
-                    _img(burst.file, a.burstPos, const Size(50, 50), tint: widget.burstMuted ? const Color(0xFF8A8A8A) : null),
+                    _img(burst.file, a.burstPos, const Size(50, 50)),
                   // The burst text (D95): light letters with a dark outline,
                   // so it reads on the burst picture and on a dark scene. It
                   // stays a little longer than the picture, rises in hard
@@ -392,7 +384,7 @@ class _AreaSceneState extends State<AreaScene> with TickerProviderStateMixin {
                             widget.burstText!,
                             key: const ValueKey('burst-text'),
                             textAlign: TextAlign.center,
-                            style: display(9 * s, widget.burstMuted ? burstMutedInk : widget.burstColor ?? Colors.white)
+                            style: display(9 * s, widget.burstColor ?? Colors.white)
                                 .copyWith(shadows: burstOutline(s)),
                           ),
                         ),

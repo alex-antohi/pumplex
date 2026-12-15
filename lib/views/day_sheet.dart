@@ -1,6 +1,6 @@
-// The DAY sheet (D390), from the pencil on the card's day line: on a plan day
-// its name, MOVE EARLIER / LATER and REMOVE DAY; on a one-off card only SAVE
-// AS PLAN DAY. And BUILD A PLAN of the empty card (D389).
+// The DAY sheet (D390, D481), from the day name: on a plan day its name; on a
+// one-off card only SAVE AS PLAN DAY. Move and remove are the lift (D480).
+// And BUILD A PLAN of the empty card (D389).
 
 import 'package:flutter/material.dart';
 
@@ -80,15 +80,6 @@ class DaySheet extends StatelessWidget {
     Navigator.pop(context);
   }
 
-  /// REMOVE DAY asks first.
-  Future<void> _remove(BuildContext context, String id) async {
-    final ok = await confirmRemove(context,
-        title: t('plan.removeDay'), yes: t('today.removeYes'), keep: t('today.removeKeep'), keyPrefix: 'day-remove');
-    if (!ok || !context.mounted) return;
-    Navigator.pop(context);
-    store.removePlanDay(id);
-  }
-
   /// A tap on the name: the app keyboard. OK saves; an empty name goes back
   /// to DAY n.
   Future<void> _rename(BuildContext context, String id, String start) async {
@@ -113,8 +104,6 @@ class DaySheet extends StatelessWidget {
           listenable: store,
           builder: (context, _) {
             final day = store.plan?.dayById(store.cardKey);
-            final days = store.plan?.days ?? const [];
-            final at = day == null ? -1 : days.indexWhere((d) => d.id == day.id);
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -146,20 +135,6 @@ class DaySheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    spacing: 10,
-                    children: [
-                      Expanded(
-                          child: _action('day-earlier', t('today.moveEarlier'),
-                              at > 0 ? () => store.moveDay(day.id, -1) : null, p.sky)),
-                      Expanded(
-                          child: _action('day-later', t('today.moveLater'),
-                              at < days.length - 1 ? () => store.moveDay(day.id, 1) : null, p.sky)),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _action('day-remove', t('day.remove'), () => _remove(context, day.id), p.pink),
                 ],
                 const SizedBox(height: 10),
                 _action('day-done', t('chalk.done'), () => Navigator.of(context).maybePop(), p.sky),

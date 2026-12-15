@@ -38,7 +38,7 @@ Future<(LogStore, String)> _open(WidgetTester t) async {
   for (var i = 0; i < 3; i++) {
     logSet(store, ids.first);
   }
-  store.selectExercise(ids.first);
+  store.addToToday(ids.first);
   await t.pumpWidget(GymApp(store: store));
   await t.pump(const Duration(seconds: 1));
   return (store, ids.first);
@@ -124,11 +124,10 @@ void main() {
     expect(store.setsToday(id), 3);
   });
 
-  test('setHaptic: heavy for a critical or the first set, medium for a normal one, selection past the cap (ticket 03)', () {
-    expect(setHaptic(critical: true, first: false, capped: false), SetHaptic.heavy);
-    expect(setHaptic(critical: false, first: true, capped: false), SetHaptic.heavy);
-    expect(setHaptic(critical: false, first: false, capped: false), SetHaptic.medium);
-    expect(setHaptic(critical: false, first: false, capped: true), SetHaptic.selection);
+  test('setHaptic: heavy for a critical or the first set, medium for a normal one (ticket 03)', () {
+    expect(setHaptic(critical: true, first: false), SetHaptic.heavy);
+    expect(setHaptic(critical: false, first: true), SetHaptic.heavy);
+    expect(setHaptic(critical: false, first: false), SetHaptic.medium);
   });
 
   testWidgets('a set asks for a strong haptic; a delete for the light one (ticket 03, D446)', (t) async {

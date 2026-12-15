@@ -118,9 +118,6 @@ const defs = [
      .noise({ dur: 0.04, vol: 0.7, hp: 0.4, curve: 5 })
      .arp([N(76), N(81), N(88)], { t: 0.08, step: 0.07, dur: 0.12, vol: 0.45, curve: 1.3 })
      .osc({ type: 'square', f0: N(88), t: 0.22, dur: 0.18, vol: 0.3, duty: 0.25, curve: 1.2, vib: 8 }); } },
-  { id: 'set_capped', ms: 160, when: 'Set past the 10-set cap, 0 XP (dull short thud)', build(k) {
-    k.osc({ type: 'sine', f0: 110, f1: 70, dur: 0.14, vol: 1, curve: 2.5 })
-     .noise({ dur: 0.03, vol: 0.25, hold: 10, curve: 4 }); } },
 ];
 
 function wav(f32) {

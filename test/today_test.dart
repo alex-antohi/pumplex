@@ -17,10 +17,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, kPrefix, openExercise, section, setReps;
+import 'flows/support.dart' show inSection, kPrefix, section, setReps, titleAction;
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
@@ -54,17 +55,6 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-/// REMOVE of exercise [id]: its section has no trash, REMOVE is only in the
-/// EDIT sheet (D165). The remove dialog opens next.
-Future<void> removeViaEdit(WidgetTester t, String id) async {
-  await t.ensureVisible(inSection(id, 'today-edit'));
-  await t.pump();
-  await t.tap(inSection(id, 'today-edit'));
-  await _frames(t, 10);
-  await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
-  await t.tap(find.byKey(const ValueKey('edit-remove')));
-}
-
 /// The first exercise of card [g] (what a fresh store shows on it).
 String _first(ExerciseGroup g) => g.variants.first.id;
 
@@ -89,12 +79,9 @@ void main() {
   test('the first set adds that exercise; a CHALK row only selects; one exercise once; kept on the phone', () async {
     final (store, prefs) = await newStore();
     expect(store.todayIds, isEmpty);
-    final a = _first(_cards(store)[3]), b = _first(_cards(store)[7]), c = _first(_cards(store)[9]);
+    final a = _first(_cards(store)[3]), b = _first(_cards(store)[7]);
     logSet(store, a);
     logSet(store, a);
-    expect(store.todayIds, [a]);
-    store.selectExercise(c); // a CHALK row: selected, not in Today (D81)
-    expect(store.pickedCard, c);
     expect(store.todayIds, [a]);
     addCard(store, b);
     addCard(store, a); // already there
@@ -113,7 +100,7 @@ void main() {
     expect(again.todayIds, isEmpty);
   });
 
-  test('two variations of one move are both in Today, each its own carousel card; sets, XP cap and critical stay per move', () async {
+  test('two variations of one move are both in Today, each its own carousel card; sets and critical stay per move, every set earns (D491)', () async {
     final (store, _) = await newStore();
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
     addCard(store, x);
@@ -131,11 +118,12 @@ void main() {
       logSet(store, y);
     }
     expect((store.setsToday(x), store.setsToday(y), store.groupSetsToday(g.key)), (7, 6, 13));
-    // The 10-set XP cap is per move (D52, D55): the two cards share it.
+    // No cap (D491): each set of each card pays.
     expect(store.xpToday(x) + store.xpToday(y), store.groupXpToday(g.key));
-    expect(store.xpToday(y), lessThan(store.xpToday(x)));
+    expect(store.xpToday(x), greaterThanOrEqualTo(7 * 10));
+    expect(store.xpToday(y), greaterThanOrEqualTo(6 * 10));
     logSet(store, y);
-    expect(store.lastSetCritical(y), isFalse); // set 14 of the move: over the cap
+    expect(store.lastSetCritical(y), isCritical(store.openSession!.id, g.key, 14)); // set 14 of the move
   });
 
   test('"+" on one variation marks only that one; the others stay out of Today', () async {
@@ -147,38 +135,6 @@ void main() {
     expect(same.length, greaterThan(1), reason: 'pull + fly gives several variations of one move');
     addCard(store, same[1].exercise.id);
     expect([for (final r in rows) store.inToday(r.exercise.id)], [for (final r in rows) r.exercise.id == same[1].exercise.id]);
-  });
-
-  test('a chip changes the variation of a Today card: it replaces the id, no duplicates; a done one stays', () async {
-    final (store, _) = await newStore();
-    final g = bench(), x = g.variants[0].id, y = g.variants[1].id, z = g.variants[2].id;
-    final other = others(store)[0];
-    addCard(store, x);
-    addCard(store, other);
-    store.changeVariant(x, y); // in its place
-    expect(store.todayIds, [y, other]);
-    expect(store.pickedCard, y);
-    expect(store.variantFor(g).id, y); // remembered on the move
-    addCard(store, z);
-    store.changeVariant(y, z); // z is there already: no duplicate, go there
-    expect(store.todayIds, [other, z]);
-    expect(store.pickedCard, z);
-    // With sets the old one stays (its sets are done); the new one comes after it.
-    logSet(store, z);
-    store.changeVariant(z, x);
-    expect(store.todayIds, [other, z, x]);
-    expect((store.setsToday(z), store.setsToday(x)), (1, 0));
-    // The first set adds the variation shown.
-    logSet(store, x);
-    expect(store.setsToday(x), 1);
-    // On the CHALK preview, the preview becomes the new variation.
-    // (A move with no exercise in Today: the Squat is `other` since D90 made it rank 2.)
-    final p = exerciseCatalog.byKey['move:deadlift']!;
-    expect(p.variants.any((e) => store.todayIds.contains(e.id)), isFalse);
-    store.selectExercise(p.variants[0].id);
-    store.changeVariant(p.variants[0].id, p.variants[1].id);
-    expect(store.previewId, p.variants[1].id);
-    expect(store.todayIds, [other, z, x]);
   });
 
   test('FORGE IT adds the forged move to the workout; from HOME it is picked (D152)', () async {
@@ -208,40 +164,6 @@ void main() {
     expect(store.carousel.first.card.variants.map((e) => e.id), mine.variants.map((e) => e.id));
   });
 
-  test('a CHALK row on an exercise not in Today (D82): a preview at the end until the carousel leaves it; its first set adds it; per variation', () async {
-    final (store, _) = await newStore();
-    final ids = [for (final g in _cards(store).take(10)) _first(g)];
-    addCard(store, ids[0]);
-    addCard(store, ids[1]);
-    store.selectExercise(ids[7]); // the CHALK row
-    expect(store.todayIds, [ids[0], ids[1]]);
-    expect(store.previewId, ids[7]);
-    expect(store.carousel.map((e) => e.id), [ids[0], ids[1], ids[7]]);
-    // Swiping away drops it.
-    store.setPickedCard(ids[1]);
-    expect(store.previewId, isNull);
-    expect(store.carousel.map((e) => e.id), [ids[0], ids[1]]);
-    // Another row, then a set: it joins Today, at the end.
-    store.selectExercise(ids[9]);
-    logSet(store, ids[9]);
-    expect(store.previewId, isNull);
-    expect(store.todayIds, [ids[0], ids[1], ids[9]]);
-    // A row on a Today exercise is no preview; another variation of its move is.
-    store.selectExercise(ids[0]);
-    expect(store.previewId, isNull);
-    // (The CHALK card opens on its rack default since the variation fixes,
-    // R1, so the bench card's first row may be in Today already.)
-    final g = bench();
-    final other = g.variants.firstWhere((v) => !store.inToday(v.id) && v.id != g.variants[0].id).id;
-    addCard(store, g.variants[0].id);
-    store.selectExercise(other);
-    expect(store.previewId, other);
-    expect(store.carousel.last.id, other);
-    // DONE on CHALK drops a preview.
-    store.backToToday();
-    expect(store.previewId, isNull);
-  });
-
   test('delete (D82): the exercise leaves Today; with sets, its sets and their XP go too; another variation keeps its sets', () async {
     final (store, prefs) = await newStore();
     final a = others(store)[0], b = others(store)[1];
@@ -251,8 +173,8 @@ void main() {
     addCard(store, x);
     addCard(store, y);
     // No sets: straight out; the carousel goes to the card in its place.
-    store.selectExercise(b);
-    store.removeFromToday(b);
+    store.addToToday(b);
+    store.removeExercise(b);
     expect(store.todayIds, [a, x, y]);
     expect(store.pickedCard, x);
     // With sets: only that variation's sets go, and their XP.
@@ -262,8 +184,8 @@ void main() {
     logSet(store, y);
     logSet(store, y);
     expect(store.totalXp, greaterThan(xp));
-    store.selectExercise(y);
-    store.removeFromToday(y);
+    store.addToToday(y);
+    store.removeExercise(y);
     expect(store.todayIds, [a, x]);
     expect((store.setsToday(y), store.setsToday(x), store.setsToday(a)), (0, 1, 1));
     expect(store.totalXp, xp);
@@ -272,8 +194,8 @@ void main() {
     expect(LogStore(prefs, clock: () => now).todayIds, [a, x]);
     // The last ones: the workout goes, no XP from today, no card picked. HOME
     // shows the draft of the picks again (D151).
-    store.removeFromToday(x);
-    store.removeFromToday(a);
+    store.removeExercise(x);
+    store.removeExercise(a);
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty); // the one-off card is not kept (D455)
     expect(store.openSession, isNull);
@@ -505,14 +427,14 @@ void main() {
       b = _first(_cards(s)[1]);
       addCard(s, a);
       addCard(s, b);
-      s.selectExercise(a);
+      s.addToToday(a);
     });
     final add = find.byKey(const ValueKey('today-open-chalk'));
     expect(find.byKey(const ValueKey('filter-chalk')), findsNothing);
     expect(add, findsOneWidget);
     expect(t.getRect(add).top, greaterThan(t.getRect(section(b)).bottom));
     expect(find.byKey(const ValueKey('card-counter')), findsNWidgets(2)); // one per exercise, none on the end
-    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing); // no dots (D277)
+    expect(find.byKey(const ValueKey('today-sq-0')), findsNothing); // no dots (D277)
     await t.ensureVisible(add);
     await t.pump();
     await t.tap(add);
@@ -529,7 +451,7 @@ void main() {
       for (final id in ids) {
         addCard(s, id);
       }
-      s.selectExercise(ids.first);
+      s.addToToday(ids.first);
     });
     expect(kPrefix('section-'), findsNWidgets(2));
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
@@ -541,12 +463,12 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('two variations of one move: two cards; a chip changes only the card shown', (t) async {
+  testWidgets('two variations of one move: two cards, each with its own sets (D490)', (t) async {
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
     final store = await openApp(t, (s) {
       addCard(s, x);
       addCard(s, y);
-      s.selectExercise(x);
+      s.addToToday(x);
     });
     expect(find.descendant(of: section(x), matching: find.text('1 / 2')), findsOneWidget);
     expect(find.descendant(of: section(y), matching: find.text('2 / 2')), findsOneWidget);
@@ -555,76 +477,27 @@ void main() {
     await t.tap(inSection(y, 'set-row-0')); // the second one is open (D443)
     await _frames(t, 10);
     expect(store.pickedCard, y);
-    // A chip on the second exercise: only it changes.
-    await t.ensureVisible(inSection(y, 'today-edit'));
-    await t.pump();
-    await t.tap(inSection(y, 'today-edit'));
-    await _frames(t, 10);
-    final angle = find.byKey(const ValueKey('mod-angle-Incline'));
-    await t.ensureVisible(angle);
-    await t.tap(angle);
-    await _frames(t, 10);
-    await t.tapAt(const Offset(10, 10));
-    await _frames(t, 10);
-    final now = store.todayIds;
-    expect(now.first, x);
-    expect(now.length, 2);
-    expect(exerciseCatalog.byId[now[1]]!.mods['angle'], 'Incline');
-    expect(store.pickedCard, now[1]);
-    expect(openExercise(t), now[1]);
     // LOG SET adds the set to the open exercise.
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
-    expect((store.setsToday(x), store.setsToday(now[1])), (0, 1));
+    expect(store.todayIds, [x, y]);
+    expect((store.setsToday(x), store.setsToday(y)), (0, 1));
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a selected exercise not in Today: a preview after Today (a line, no delete); the first set adds it', (t) async {
-    late String a, g;
-    final store = await openApp(t, (s) {
-      a = _first(_cards(s)[0]);
-      g = _first(_cards(s)[6]);
-      addCard(s, a);
-      s.selectExercise(g); // a CHALK row
-    });
-    expect(section(g), findsOneWidget);
-    expect(t.getRect(section(g)).top, greaterThan(t.getRect(section(a)).top), reason: 'after Today');
-    expect(find.descendant(of: section(g), matching: find.byKey(const ValueKey('suggested-line'))), findsOneWidget);
-    expect(inSection(g, 'today-edit'), findsNothing); // not in Today: no EDIT (D164)
-    expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // no star (D190)
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
-    await _frames(t, 70);
-    if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
-      await _frames(t, 4);
-    }
-    expect(store.todayIds, [a, g]);
-    expect(section(g), findsOneWidget);
-    expect(find.byKey(const ValueKey('suggested-line')), findsNothing);
-    expect(inSection(g, 'today-edit'), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-remove')), findsNothing); // no trash (D165)
-    expect(find.text('2 / 2'), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('delete (D82): no sets, straight out; with sets, a dialog first (KEEP keeps all, REMOVE takes the sets and XP)', (t) async {
+  testWidgets('remove (D479): no sets, straight out; with sets, a dialog first (KEEP keeps all, REMOVE takes the sets and XP)', (t) async {
     late String a, b;
     final store = await openApp(t, (s) {
       a = _first(_cards(s)[0]);
       b = _first(_cards(s)[1]);
       addCard(s, a);
       addCard(s, b);
-      s.selectExercise(b);
+      s.addToToday(b);
     });
-    // b has no sets: the dialog still asks, with the short text (D108).
-    await removeViaEdit(t, b);
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
-    expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
-    expect(find.textContaining('GO TOO'), findsNothing);
-    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
+    final handle = t.ensureSemantics();
+    // b has no sets and is not the only one: no question.
+    expect(await titleAction(t, b, 'REMOVE'), isTrue);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsNothing);
     expect(store.todayIds, [a]);
@@ -636,10 +509,10 @@ void main() {
     logSet(store, a);
     await _frames(t, 4);
     expect(store.setsToday(a), 2);
-    await removeViaEdit(t, a);
+    expect(await titleAction(t, a, 'REMOVE'), isTrue);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
-    expect(find.text('2 SETS GO TOO, WITH THEIR XP.'), findsOneWidget);
+    expect(find.text('ITS 2 SETS GO TOO.'), findsOneWidget);
     // KEEP is the secondary button: readable night ink on sky, in both themes.
     final keep = find.byKey(const ValueKey('today-remove-cancel'));
     final keepText = t.widget<Text>(find.descendant(of: keep, matching: find.byType(Text)));
@@ -651,7 +524,7 @@ void main() {
     await _frames(t, 10);
     expect(store.todayIds, [a]);
     expect(store.setsToday(a), 2);
-    await removeViaEdit(t, a);
+    expect(await titleAction(t, a, 'REMOVE'), isTrue);
     await _frames(t, 10);
     await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
     await _frames(t, 10);
@@ -664,6 +537,7 @@ void main() {
     expect(store.todayIds, isEmpty);
     expect(section(a), findsNothing);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+    handle.dispose();
     expect(t.takeException(), isNull);
   });
 }

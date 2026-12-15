@@ -24,42 +24,18 @@ import 'set_log.dart' show kgText;
 /// The bubble's height at the normal text size, and its tail.
 const coachBubbleHeight = 58.0, coachTailHeight = 10.0;
 
-/// The least width of the bubble beside the buddy; with less room it
-/// spans the world over him.
-const coachSideMin = 170.0;
-
-/// Where the bubble goes in the world [world], its top at [top]: right of
-/// the [lifter] (the sprite leaves a margin in its rect, so it may overlap
-/// it by 14 dp), else across the world.
-/// With [wide] (many lines) it spans the world. [need]: the width its lines
-/// take at the normal size; it grows to the left for them, up to the world.
-Rect coachBubbleRect({required Rect world, required double top, required Rect lifter, bool wide = false, double need = 0}) {
-  const h = coachBubbleHeight + coachTailHeight;
-  final left = lifter.right - 14, right = world.right - 8;
-  if (!wide && right - left >= coachSideMin) {
-    return Rect.fromLTRB(max(world.left + 8, min(left, right - need)), top, right, top + h);
-  }
-  final w = min(max(340.0, need), world.width - 16);
-  return Rect.fromLTWH(world.center.dx - w / 2, top, w, h);
-}
+/// Where the bubble goes in the world [world], its top at [top]: always
+/// right of the [lifter] (the sprite leaves a margin in its rect, so it may
+/// overlap it by 14 dp). The scene window leaves no sky above his head
+/// (D473), and he is drawn over the world: a wider bubble would hide behind
+/// him.
+Rect coachBubbleRect({required Rect world, required double top, required Rect lifter}) =>
+    Rect.fromLTRB(lifter.right - 14, top, world.right - 8, top + coachBubbleHeight + coachTailHeight);
 
 /// Big fonts get up to 1.3x.
 TextScaler _bubbleScaler(BuildContext context) => MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
 TextStyle _bubbleStyle() => mono(12.5, kNight).copyWith(height: 1.25);
-
-/// The bubble's width for the longest line of [text] at the normal size: the
-/// words, the padding and the border.
-double coachTextWidth(BuildContext context, String text) {
-  final style = DefaultTextStyle.of(context).style.merge(_bubbleStyle());
-  var widest = 0.0;
-  for (final line in text.split('\n')) {
-    final painter = TextPainter(text: TextSpan(text: line, style: style), textDirection: TextDirection.ltr, textScaler: _bubbleScaler(context))..layout();
-    widest = max(widest, painter.width);
-    painter.dispose();
-  }
-  return widest.ceilToDouble() + 26;
-}
 
 /// The tail of [bubble]: its x on the bubble and how far its tip leans
 /// sideways, down at the [lifter]'s head.
@@ -194,32 +170,69 @@ String _setsText(List<SetLog> sets) {
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false, this.headY, this.maxHeight});
 
   final String text;
   final double width;
   final ({double x, double lean}) tail;
   final int run;
 
-  /// The text is a list (HISTORY, D452): one line each, at the normal size;
-  /// only a line wider than the bubble shrinks.
+  /// The text is a list (HISTORY, D452, D495): one entry each. A wide entry
+  /// wraps at the full size; the text follows the system font scale.
   final bool oneEach;
+
+  /// Where the Buddy's chin is, as y from the top of the bubble. A bubble
+  /// taller than a line or two has its tail on the left edge, level with the
+  /// chin, not at the floor (D495).
+  final double? headY;
+
+  /// The most height the bubble may have, tail included. A HISTORY list that
+  /// needs more has its longest entries cut to fewer lines, each ending in
+  /// "…" (D495). The text keeps its size.
+  final double? maxHeight;
+
+
+  /// The lines each entry shows (all of them, or fewer to fit [maxHeight])
+  /// and the height of the bubble body.
+  ({List<int> lines, double body}) _fit(TextScaler scaler, TextStyle style) {
+    final lines = <int>[];
+    var rowHeight = 0.0;
+    for (final s in oneEach ? text.split('\n') : [text]) {
+      final p = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler)
+        ..layout(maxWidth: max(0.0, width - 26));
+      final n = max(1, p.computeLineMetrics().length);
+      lines.add(n);
+      rowHeight = p.height / n;
+      p.dispose();
+    }
+    final room = maxHeight;
+    if (oneEach && room != null && rowHeight > 0) {
+      // A line of text at least for each entry; the longest give lines up first.
+      final budget = max(lines.length, ((room - coachTailHeight - 18) / rowHeight).floor());
+      while (lines.fold(0, (a, b) => a + b) > budget) {
+        final longest = lines.indexOf(lines.reduce(max));
+        lines[longest]--;
+      }
+    }
+    return (lines: lines, body: max(coachBubbleHeight, lines.fold(0, (a, b) => a + b) * rowHeight + 18));
+  }
 
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.of(context).disableAnimations;
     final ink = kNight, chalk = Pal.chalkWhite;
     // The bubble grows with the line, it does not cut.
-    final scaler = _bubbleScaler(context);
+    final scaler = oneEach ? MediaQuery.textScalerOf(context) : _bubbleScaler(context);
     final style = _bubbleStyle();
-    Widget line(String s, {Key? key}) => Text(s, key: key, softWrap: !oneEach, textScaler: scaler, style: style);
+    final fit = _fit(scaler, style);
+    Widget line(String s, {Key? key, int? cap}) => Text(s, key: key, textScaler: scaler, style: style, maxLines: cap, overflow: cap == null ? null : TextOverflow.ellipsis);
     final words = !oneEach
         ? line(text, key: const ValueKey('coach-line'))
         : Column(
             key: const ValueKey('coach-line'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final s in text.split('\n')) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: line(s))],
+            children: [for (final (i, s) in text.split('\n').indexed) line(s, cap: fit.lines[i])],
           );
     final box = Container(
       key: const ValueKey('coach-bubble'),
@@ -234,19 +247,38 @@ class CoachBubble extends StatelessWidget {
       ),
       child: words,
     );
-    final bubble = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // The tail points down at the Buddy's head from the bottom of the bubble.
+    // A taller bubble would have its tip far below the head: its tail is on
+    // the left edge then, level with the head (D495).
+    final bodyHeight = fit.body;
+    final headY = this.headY;
+    final side = headY != null && bodyHeight > coachBubbleHeight + 16;
+    final bubble = Stack(
+      clipBehavior: Clip.none,
       children: [
-        box,
-        // The tail overlaps the border by 3 dp, so the line runs into it.
-        Transform.translate(
-          offset: const Offset(0, -3),
-          child: CustomPaint(
-            size: Size(width, coachTailHeight),
-            painter: _Tail(x: tail.x.clamp(18.0, max(18.0, width - 18)), lean: tail.lean, fill: chalk, ink: ink),
-          ),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            box,
+            if (!side)
+              // The tail overlaps the border by 3 dp, so the line runs into it.
+              Transform.translate(
+                offset: const Offset(0, -3),
+                child: CustomPaint(
+                  key: const ValueKey('coach-tail'),
+                  size: Size(width, coachTailHeight),
+                  painter: _Tail(x: tail.x.clamp(18.0, max(18.0, width - 18)), lean: tail.lean, fill: chalk, ink: ink),
+                ),
+              ),
+          ],
         ),
+        if (side)
+          Positioned(
+            left: -7,
+            top: headY.clamp(14.0, max(14.0, bodyHeight - 14)) - 9,
+            child: CustomPaint(key: const ValueKey('coach-tail-side'), size: const Size(10, 18), painter: _SideTail(fill: chalk, ink: ink)),
+          ),
       ],
     );
     return Semantics(
@@ -294,4 +326,32 @@ class _Tail extends CustomPainter {
 
   @override
   bool shouldRepaint(_Tail old) => old.x != x || old.lean != lean || old.fill != fill || old.ink != ink;
+}
+
+/// The tail on the left edge of a tall bubble: a chalk triangle pointing left,
+/// ink on its two slanted sides.
+class _SideTail extends CustomPainter {
+  _SideTail({required this.fill, required this.ink});
+
+  final Color fill, ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tip = Offset(0, size.height / 2);
+    final path = Path()
+      ..moveTo(size.width, 0)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = fill);
+    final line = Paint()
+      ..color = ink
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.square;
+    canvas.drawLine(Offset(size.width, 0), tip, line);
+    canvas.drawLine(Offset(size.width, size.height), tip, line);
+  }
+
+  @override
+  bool shouldRepaint(_SideTail old) => old.fill != fill || old.ink != ink;
 }

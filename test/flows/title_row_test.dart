@@ -1,0 +1,239 @@
+// The day title row and the exercise cards (home cards, D474-D476): the day's
+// name and progress and one square per day under the scene, and each exercise
+// on its own bordered card.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/views/coach_bubble.dart';
+
+import 'support.dart';
+
+/// The app on a 360 x [height] dp phone with real insets.
+Future<Phone> open(WidgetTester t, {double height = 780, Plan? plan, bool noPlan = false, bool past = false}) async {
+  final p = await phone(t, plan: noPlan ? null : (plan ?? threeDays()));
+  if (past) pastWorkout(p, {squat: 1, bench: 1}, day: noPlan ? null : 'd1');
+  t.view.physicalSize = Size(1080, height * 3);
+  t.view.padding = const FakeViewPadding(top: 108, bottom: 72); // 36 and 24 dp
+  t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
+  await p.open();
+  return p;
+}
+
+Plan daysOf(int n) => Plan([for (var i = 1; i <= n; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat, bench])]);
+
+/// The ids of the squares, left to right.
+List<String> squares(WidgetTester t) {
+  final found = kPrefix('day-sq-').evaluate().toList()
+    ..sort((a, b) {
+      double x(Element e) => (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dx;
+      return x(a).compareTo(x(b));
+    });
+  return [for (final e in found) (e.widget.key! as ValueKey<String>).value.substring('day-sq-'.length)];
+}
+
+Finder inSquare(String id, String key) => find.descendant(of: k('day-sq-$id'), matching: k(key));
+
+/// The one square that is filled; null: none.
+String? filled(WidgetTester t) {
+  final on = squares(t).where((id) => inSquare(id, 'square-on').evaluate().isNotEmpty).toList();
+  expect(on.length, lessThan(2), reason: 'one page shows at a time');
+  return on.firstOrNull;
+}
+
+/// The squares with today's outline.
+List<String> outlined(WidgetTester t) => [for (final id in squares(t)) if (inSquare(id, 'square-today').evaluate().isNotEmpty) id];
+
+String progress(WidgetTester t) => t.widget<Text>(k('day-progress')).data!;
+
+/// Title row, name and squares stand whole on the screen, clear of each other.
+void expectRow(WidgetTester t, double height) {
+  final row = t.getRect(k('day-title-row')), list = t.getRect(k('exercise-list'));
+  expect(row.height, 44);
+  expect(row.left, 0);
+  expect(row.width, 360);
+  expect(row.bottom, lessThanOrEqualTo(list.top + 0.01), reason: 'over the list');
+  expect(row.top, greaterThanOrEqualTo(t.getRect(k('exercise-part')).top - 0.01), reason: 'under the scene');
+  expect(row.bottom, lessThanOrEqualTo(height * 0.55), reason: 'near the middle');
+  final name = t.getRect(k('day-title'));
+  var left = 360.0;
+  for (final id in squares(t)) {
+    final sq = t.getRect(k('day-sq-$id'));
+    expect(row.contains(sq.topLeft) && sq.right <= 360.01 && sq.bottom <= row.bottom + 0.01, isTrue, reason: '$id: $sq in $row');
+    if (sq.left < left) left = sq.left;
+  }
+  expect(name.right, lessThanOrEqualTo(left + 0.01), reason: 'the name stays clear of the squares');
+  expect(name.left, greaterThanOrEqualTo(0));
+  expect(t.getRect(k('day-progress')).right, lessThanOrEqualTo(left + 0.01));
+}
+
+void main() {
+  flowSetUp();
+
+  group('the title row (D474)', () {
+    for (final ro in [false, true]) {
+      for (final height in [780.0, 791.0]) {
+        testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}: name and progress left of the squares, between scene and list', (t) async {
+          if (ro) bigRomanian(t);
+          final p = await open(t, height: height);
+          expect(dayTitle(t), dayName(p, 'd1'));
+          expect(progress(t), '0/2');
+          expectRow(t, height);
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('the progress counts the exercises with a set and ticks when all have one', (t) async {
+      await open(t);
+      await logSet(t);
+      expect(progress(t), '1/2');
+      await tapOn(t, inSection(bench, 'set-row-0'));
+      await logSet(t);
+      expect(progress(t), '2/2 ✓');
+    });
+
+    testWidgets('a tap on the name opens the DAY sheet', (t) async {
+      await open(t);
+      await tapKey(t, 'day-title');
+      expect(k('day-sheet'), findsOneWidget);
+    });
+
+    testWidgets('no sign, no dots, no TODAY tag: the scene is only the scene', (t) async {
+      await open(t);
+      expect(kPrefix('day-dot-'), findsNothing);
+      expect(k('day-today'), findsNothing);
+      final part = t.getRect(k('exercise-part'));
+      expect(t.getRect(k('day-title')).top, greaterThanOrEqualTo(part.top));
+      expect(t.getRect(find.byType(CoachBubble)).bottom, lessThanOrEqualTo(part.top));
+    });
+  });
+
+  group('the day squares (D475)', () {
+    testWidgets('one for each plan day in plan order, then +; the shown page filled, today outlined', (t) async {
+      final p = await open(t, past: true); // d1 is trained: today is d2
+      expect(squares(t), ['d1', 'd2', 'd3', 'new']);
+      expect(dayTitle(t), dayName(p, 'd2'));
+      expect(filled(t), 'd2');
+      expect(outlined(t), ['d2']);
+      await tapKey(t, 'day-sq-d3');
+      expect(dayTitle(t), dayName(p, 'd3'));
+      expect(cardName(t), nameOf(deadlift));
+      expect(filled(t), 'd3');
+      expect(outlined(t), ['d2'], reason: 'today stays where the rotation is');
+      await tapKey(t, 'day-sq-new');
+      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(filled(t), 'new');
+      expect(k('day-new'), findsOneWidget);
+      expect(p.savedWorkoutOpen, isFalse, reason: 'looking saves nothing');
+    });
+
+    testWidgets('a swipe moves the filled square', (t) async {
+      await open(t);
+      await t.drag(k('day-swipe'), const Offset(-220, 0));
+      await frames(t);
+      expect(filled(t), 'd2');
+    });
+
+    testWidgets('7 plan days: no + square', (t) async {
+      await open(t, plan: daysOf(maxPlanDays));
+      expect(squares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']);
+    });
+
+    for (final days in [maxPlanDays - 1, maxPlanDays]) {
+      for (final height in [780.0, 791.0]) {
+        testWidgets('RO at 1.6, 360 x ${height.round()}, $days plan days: the row fits', (t) async {
+          bigRomanian(t);
+          await open(t, height: height, plan: daysOf(days));
+          expect(squares(t), hasLength(7));
+          expectRow(t, height);
+          await tapKey(t, 'day-sq-d$days');
+          expectRow(t, height);
+          expect(filled(t), 'd$days');
+          if (days < maxPlanDays) {
+            await tapKey(t, 'day-sq-new');
+            expectRow(t, height);
+          }
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+
+    testWidgets('after the first set the squares stay and take no tap; after SAVE they do again', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      expect(squares(t), ['d1', 'd2', 'd3', 'new']);
+      await tapKey(t, 'day-sq-d3');
+      expect(dayTitle(t), dayName(p, 'd1'));
+      expect(filled(t), 'd1');
+      await finishAndSave(t);
+      await tapKey(t, 'day-sq-d3');
+      expect(dayTitle(t), dayName(p, 'd3'));
+    });
+
+    testWidgets('no plan and a past workout: LAST TIME and +', (t) async {
+      await open(t, noPlan: true, past: true);
+      expect(squares(t), ['last', 'new']);
+      expect(filled(t), 'last');
+      expect(outlined(t), isEmpty);
+    });
+
+    testWidgets('no plan and no history: no squares', (t) async {
+      await open(t, noPlan: true);
+      expect(squares(t), isEmpty);
+      expect(dayTitle(t), 'NO PLAN');
+    });
+  });
+
+  group('the exercise cards (D476)', () {
+    for (final ro in [false, true]) {
+      for (final height in [780.0, 791.0]) {
+        testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}: one bordered card with a shadow for each exercise', (t) async {
+          if (ro) bigRomanian(t);
+          await open(t, height: height);
+          await logSet(t);
+          await logSet(t); // ONE MORE SET shows on the last planned row
+          for (final id in [squat, bench]) {
+            final card = inSection(id, 'exercise-card');
+            expect(card, findsOneWidget, reason: id);
+            final box = t.widget<Container>(card).decoration! as BoxDecoration;
+            expect(box.border, isNotNull);
+            expect(box.boxShadow, isNotEmpty);
+            final r = t.getRect(card);
+            for (final key in ['exercise-title', 'card-counter', 'set-row-0', if (id == squat) 'set-more']) {
+              final inner = t.getRect(find.descendant(of: card, matching: k(key)));
+              expect(inner.left, greaterThanOrEqualTo(r.left + 3), reason: '$id $key');
+              expect(inner.right, lessThanOrEqualTo(r.right - 3), reason: '$id $key');
+              expect(inner.bottom, lessThanOrEqualTo(r.bottom - 3), reason: '$id $key');
+            }
+            expect(r.left, greaterThanOrEqualTo(6), reason: 'off the screen edge');
+            expect(r.right + box.boxShadow!.first.offset.dx, lessThanOrEqualTo(354), reason: 'the shadow shows');
+          }
+          expect(t.getRect(inSection(bench, 'exercise-card')).top - t.getRect(inSection(squat, 'exercise-card')).bottom,
+              greaterThanOrEqualTo(10), reason: 'the cards read apart');
+          expect(t.takeException(), isNull);
+        });
+      }
+    }
+  });
+
+  group('after DISCARD the open card shows with its title', () {
+    for (final height in [780.0, 791.0]) {
+      testWidgets('360 x ${height.round()}: from the bottom of the list', (t) async {
+        final p = await open(t, height: height, plan: Plan([const PlanDay(id: 'd1', kind: 'push', exercises: [squat, bench, row, curl])]));
+        pastWorkout(p, {squat: 3}, day: 'd1');
+        await p.open();
+        await logSet(t);
+        await t.ensureVisible(k('complete-quest'));
+        await frames(t);
+        await finishAndDiscard(t);
+        expect(openExercise(t), squat);
+        final list = t.getRect(k('exercise-list'));
+        final title = t.getRect(inSection(squat, 'exercise-title'));
+        expect(title.top, greaterThanOrEqualTo(list.top - 0.01), reason: '$title in $list');
+        expect(title.bottom, lessThanOrEqualTo(list.bottom));
+      });
+    }
+  });
+}

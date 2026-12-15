@@ -50,9 +50,9 @@ void main() {
       final move = p.store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', null, toToday: false);
       p.store.setPlan(Plan([PlanDay(id: 'd1', kind: 'full', exercises: [move.id])]));
       await p.open();
-      await tapKey(tester, 'today-edit');
-      await tapKey(tester, 'edit-name-forge');
-      final save = tester.getRect(find.text(t('forge.save'))), back = tester.getRect(find.text(t('nav.back')));
+      await tapKey(tester, 'today-open-chalk');
+      await tapKey(tester, 'chalk-forge-edit-${move.id}');
+      final save = tester.getRect(find.text(t('forge.save'))), back = tester.getRect(find.descendant(of: k('forge-back'), matching: find.text(t('nav.back'))));
       expect(save.height, greaterThanOrEqualTo(back.height * 0.85), reason: 'SAVE $save, BACK $back');
       expectWholeWords(tester, k('forge-melt'));
       expect(tester.takeException(), isNull);
@@ -66,7 +66,7 @@ void main() {
       ]));
       pastWorkout(p, {squat: 3}, day: 'd1');
       await p.open();
-      await tapKey(tester, 'day-dot-d1');
+      await tapKey(tester, 'day-sq-d1');
       expect(inSection(squat, 'set-row-3'), findsNothing);
       Future<void> whole(String key) async {
         await tester.ensureVisible(inSection(squat, key));

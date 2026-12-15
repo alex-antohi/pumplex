@@ -34,7 +34,7 @@ Future<(LogStore, String)> _open(WidgetTester t, {double width = 392, bool still
   for (var i = 0; i < 3; i++) {
     logSet(store, ids.first); // the level-ups (and their intro cards) happen here
   }
-  store.selectExercise(ids.first);
+  store.addToToday(ids.first);
   if (still) {
     t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);

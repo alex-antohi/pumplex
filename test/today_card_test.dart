@@ -1,7 +1,5 @@
 // The Today card (D108): the history said by the coach bubble (D159, D239), the "n SETS" count with no
-// target, the next-set default per set number, MOVE EARLIER / LATER, SWAP
-// EXERCISE keeping the place, and the delete confirm at 0 sets (REMOVE in the
-// EDIT sheet, D165).
+// target, the next-set default per set number and a move in the list.
 
 import 'dart:convert';
 import 'dart:io';
@@ -140,48 +138,26 @@ void main() {
     expect(store.setLogs(id)[2], const SetLog(kg: 80, reps: 12));
   });
 
-  test('moveInToday: one place, stops at the ends, saves the whole list, the open exercise stays', () async {
+  test('a move: one place, stops at the ends, saves the whole list, the open exercise stays', () async {
     final (store, prefs) = await newStore();
     final [a, b, c] = cardIds(store, 3);
     addCard(store, a);
     addCard(store, b);
     addCard(store, c);
-    store.moveInToday(b, -1);
+    store.moveInTodayTo(b, 0);
     expect(store.todayIds, [b, a, c]);
     expect(store.pickedCard, c);
-    store.moveInToday(b, -1); // already first
+    store.moveInTodayTo(b, -1); // already first
     expect(store.todayIds, [b, a, c]);
-    store.moveInToday(b, 1);
-    store.moveInToday(b, 1);
+    store.moveInTodayTo(b, 1);
+    store.moveInTodayTo(b, 2);
     expect(store.todayIds, [a, c, b]);
     // An exercise in Today only by its sets is saved into the list.
     final d = cardIds(store, 1, 5).single;
     logSet(store, d);
-    store.moveInToday(d, -1);
+    store.moveInTodayTo(d, 2);
     expect(store.todayIds, [a, c, d, b]);
     expect(jsonDecode(prefs.getString(LogStore.openSessionKey)!)['moves'], [a, c, d, b]);
-  });
-
-  test('SWAP: the next CHALK plus takes the place of the target; its sets go; the swap clears', () async {
-    final (store, _) = await newStore();
-    final [a, b, c, d, e] = cardIds(store, 5);
-    addCard(store, a);
-    addCard(store, b);
-    addCard(store, c);
-    logSet(store, b);
-    store.startSwap(b);
-    addCard(store, d);
-    expect(store.todayIds, [a, d, c]);
-    expect(store.setsToday(b), 0);
-    expect(store.pickedCard, d);
-    expect(store.swapTarget, isNull);
-    addCard(store, e); // a plain plus again: the end
-    expect(store.todayIds, [a, d, c, e]);
-    // The target clears with no pick.
-    store.startSwap(a);
-    store.clearSwap();
-    addCard(store, b);
-    expect(store.todayIds, [a, d, c, e, b]);
   });
 
   /// The text of the coach bubble.
@@ -214,11 +190,11 @@ void main() {
     }
   }
 
-  testWidgets('the card: no history box, a Buddy tap says the last session, "n SETS" with no target, no chips, EDIT sheet', (t) async {
+  testWidgets('the card: no history box, a Buddy tap says the last session, "n SETS" with no target, no chips', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
     addCard(store, id);
-    store.selectExercise(id);
+    store.addToToday(id);
     // 4 rows: after 2 sets the open row is not the last one, so no ONE MORE
     // SET row joins the card (D447).
     store.addPlannedSet(id);
@@ -235,12 +211,14 @@ void main() {
         findsNothing);
     // Before the first set the dots show the other days; they go with it
     // (D448).
-    expect(find.byKey(const ValueKey('day-dot-new')), findsOneWidget);
+    expect(find.byKey(const ValueKey('day-sq-new')), findsOneWidget);
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
     await _frames(t, 70);
     expect(store.setsToday(id), 1);
-    expect(find.byKey(const ValueKey('day-dot-new')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('day-sq-new')));
+    await _frames(t);
+    expect(find.byKey(const ValueKey('day-new')), findsNothing, reason: 'the squares take no tap in a workout');
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
@@ -254,15 +232,6 @@ void main() {
     // A Buddy tap says the last session's sets (D452).
     await ask(t, 'Last time');
     expect(bubble(t), 'Last time: 102 kg × 4; 72 kg × 12.');
-    // EDIT: a 44 dp button; the sheet has the buttons.
-    expect(t.getSize(find.byKey(const ValueKey('today-edit'))).height, greaterThanOrEqualTo(44));
-    await t.ensureVisible(find.byKey(const ValueKey('today-edit'))); // the list scrolled to the row
-    await t.pump();
-    await t.tap(find.byKey(const ValueKey('today-edit')));
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('edit-swap')), findsOneWidget);
-    expect(find.byKey(const ValueKey('edit-earlier')), findsOneWidget);
-    expect(find.byKey(const ValueKey('edit-remove')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -291,7 +260,7 @@ void main() {
       store.finishWorkout();
       now = DateTime(2026, 11, 21, 10);
       addCard(store, id);
-      store.selectExercise(id);
+      store.addToToday(id);
       await openPhone(t, store, scale);
       expect(find.byKey(const ValueKey('last-best')), findsNothing);
       await setReps(t);
@@ -326,7 +295,7 @@ void main() {
     // A new workout: the newest session first; the open one does not count.
     now = DateTime(2026, 11, 19, 20);
     startWorkout(store, [id], {id: 1});
-    store.selectExercise(id);
+    store.addToToday(id);
     await openApp(t, store, height: 2640);
     await ask(t, 'Last time');
     expect(bubble(t), 'Last time: 60 kg × 3.');
@@ -349,7 +318,7 @@ void main() {
     }
     now = DateTime(2026, 11, 21, 10);
     addCard(store, id);
-    store.selectExercise(id);
+    store.addToToday(id);
     await openPhone(t, store, 1.6);
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
     await setReps(t);
@@ -369,7 +338,7 @@ void main() {
       final (store, _) = await newStore();
       final hard = exerciseCatalog.all.firstWhere((e) => e.category != 'cardio' && store.isHard(e));
       addCard(store, hard.id);
-      store.selectExercise(hard.id);
+      store.addToToday(hard.id);
       await openApp(t, store);
       expect(find.byKey(const ValueKey('exercise-title')), findsOneWidget);
       for (final k in ['card-info', 'card-info-tool', 'card-info-body', 'hard-badge']) {
@@ -379,29 +348,4 @@ void main() {
     });
   }
 
-  testWidgets('delete asks also at 0 sets; REMOVE is only in the EDIT sheet (D165)', (t) async {
-    final (store, _) = await newStore();
-    final id = firstWith('dumbbell');
-    addCard(store, id);
-    store.selectExercise(id);
-    await openApp(t, store);
-    expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-    Future<void> remove() async {
-      await t.tap(find.byKey(const ValueKey('today-edit')));
-      await _frames(t, 10);
-      await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
-      await t.tap(find.byKey(const ValueKey('edit-remove')));
-      await _frames(t, 10);
-    }
-
-    await remove();
-    expect(find.text('REMOVE FROM TODAY?'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('today-remove-cancel')));
-    await _frames(t, 10);
-    expect(store.todayIds, [id]);
-    await remove();
-    await t.tap(find.byKey(const ValueKey('today-remove-confirm')));
-    await _frames(t, 10);
-    expect(store.todayIds, isEmpty);
-  });
 }

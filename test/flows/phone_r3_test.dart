@@ -93,47 +93,21 @@ void main() {
   });
 
   // D470: every change of the LAST TIME cards makes DAY 1, not only a pick.
-  Future<void> openEdit(WidgetTester t) => tapOn(t, inOpen('today-edit'));
-  Future<void> remove(WidgetTester t) async {
-    await openEdit(t);
-    await tapKey(t, 'edit-remove');
-    await tapKey(t, 'today-remove-confirm');
+  // A move is the lift of a card: ticket 07.
+  Future<void> remove(WidgetTester t, String id) async {
+    expect(await titleAction(t, id, 'REMOVE'), isTrue);
   }
 
-  Future<String> swap(WidgetTester t) async {
-    await openEdit(t);
-    await tapKey(t, 'edit-swap');
-    final add = kPrefix('chalk-result-add-').first;
-    final id = (t.widget(add).key! as ValueKey<String>).value.substring('chalk-result-add-'.length);
-    await tapOn(t, add);
-    await phoneBack(t);
-    return id;
-  }
-
-  final edits = <String, Future<List<String>> Function(WidgetTester)>{
-    'MOVE LATER': (t) async {
-      await openEdit(t);
-      await tapKey(t, 'edit-later');
-      await phoneBack(t);
-      return [curl, squat];
-    },
-    'REMOVE': (t) async {
-      await remove(t);
-      return [curl];
-    },
-    'SWAP': (t) async => [await swap(t), curl],
-    'REMOVE of every exercise': (t) async {
-      await remove(t);
-      await remove(t);
-      return [];
-    },
+  final edits = <String, (Future<void> Function(WidgetTester), List<String>)>{
+    'REMOVE': ((t) => remove(t, squat), [curl]),
   };
   for (final e in edits.entries) {
     testWidgets('with no plan, ${e.key} on LAST TIME makes DAY 1 and stays after a swipe', (t) async {
       final p = await phone(t);
       pastWorkout(p, {squat: 1, curl: 1});
       await p.open();
-      final after = await e.value(t);
+      final (edit, after) = e.value;
+      await edit(t);
       expect(p.store.plan!.days.single.exercises, after);
       expect(dayTitle(t), dayName(p, p.store.plan!.days.single.id));
       await _swipe(t);
@@ -144,13 +118,14 @@ void main() {
     });
   }
 
-  testWidgets('the EDIT sheet closed with no change on LAST TIME makes no plan', (t) async {
+  testWidgets('with no plan, REMOVE of both exercises leaves no empty day (D470, D483)', (t) async {
     final p = await phone(t);
     pastWorkout(p, {squat: 1, curl: 1});
     await p.open();
-    await openEdit(t);
-    await phoneBack(t);
-    expect(p.store.plan, isNull);
-    expect(dayTitle(t), 'LAST TIME');
+    await remove(t, squat); // DAY 1 with the curl
+    await remove(t, curl); // the only one: the question says the day goes (D479)
+    await tapKey(t, 'today-remove-confirm');
+    expect(p.store.plan?.days ?? const [], isEmpty);
+    expect(p.savedWorkoutOpen, isFalse);
   });
 }

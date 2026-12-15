@@ -24,7 +24,7 @@ Changed on 13 December 2026, built (D406 to D411): one XP rate for every set.
 | Source | XP | Idea from |
 |---|---|---|
 | Working set | 10, the same in every mode (D406) | Habitica XP per task |
-| Set 11 and later of one exercise in one workout (`xpSetsPerExercise` = 10) | 0; the burst shows only "+1 SET" (D407) | No farming (Habitica diminishing returns). |
+| Every logged set earns XP | There is no cap for one exercise in one workout (D491) | |
 | First set of each workout (`xpFirstSetOfSession` = 50) | + 50 | Session bonus (D160). |
 | Removed, undone or discarded sets | Their XP goes: the total is a fresh count of the sets that are left (D428) | |
 | Critical set | 8% chance, × 3 XP. The burst shows "CRITICAL!" and the XP (D94, D95). | Habitica crits |

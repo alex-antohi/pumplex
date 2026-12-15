@@ -18,7 +18,7 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, trashSet, setReps;
+import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, titleAction, trashSet, setReps;
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
@@ -97,7 +97,7 @@ Future<(LogStore, SharedPreferences)> _openApp(WidgetTester t, {int today = 3}) 
   final (store, prefs) = await _store(setUp: true);
   final first = _cards(store).take(today).map((g) => store.variantFor(g).id).toList();
   if (first.isNotEmpty) startWorkout(store, first);
-  if (first.isNotEmpty) store.selectExercise(first.first);
+  if (first.isNotEmpty) store.addToToday(first.first);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   return (store, prefs);
@@ -280,12 +280,9 @@ void main() {
 
   // ------------------------------------------------------------ fixed data
 
-  test('rules table: set XP (no targets, D52), cap, critical, level curve', () {
-    int set(int n, {bool crit = false}) => xpForSet(setNumber: n, critical: crit);
-    expect(set(1), 10);
-    expect(set(xpSetsPerExercise), 10);
-    expect(set(xpSetsPerExercise + 1), 0); // no farming
-    expect(set(1, crit: true), 30);
+  test('rules table: set XP (no targets, D52; no cap, D491), critical, level curve', () {
+    expect(xpForSet(), 10);
+    expect(xpForSet(critical: true), 30);
     // Repeatable criticals, about 8% of sets.
     expect(isCritical('2026-11-21', 'paladin.squat', 1), isCritical('2026-11-21', 'paladin.squat', 1));
     final crits = [for (var i = 1; i <= 10000; i++) isCritical('2026-11-21', 'x', i)].where((c) => c).length;
@@ -549,11 +546,11 @@ void main() {
     expect(bubble, findsOneWidget);
     expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
     expect(find.text('SCRATCH THE WALL'), findsNothing);
-    // No dots in a workout: the title says "n / m" (D277). The pencil and the
-    // stage front's plates are full tap targets. There is no trash (D165).
-    expect(find.byKey(const ValueKey('today-dot-1')), findsNothing);
+    // No dots in a workout: the title says "n / m" (D277). There is no pencil
+    // and no trash (D165).
+    expect(find.byKey(const ValueKey('today-sq-1')), findsNothing);
     expect(t.widget<Text>(find.descendant(of: inOpen('card-counter'), matching: find.byType(Text))).data, '1 / ${store.todayIds.length}');
-    expect(t.getSize(inOpen('today-edit')).shortestSide, greaterThanOrEqualTo(44));
+    expect(inOpen('today-edit'), findsNothing);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
     // The trash of an open logged set is a full target too (D446).
     final first = store.todayIds.first;
@@ -793,12 +790,12 @@ void main() {
   test('XP: sets (cap, criticals) and the first set of each session (D160); no streak', () async {
     final (store, _) = await _store(setUp: true);
     for (var i = 0; i < 12; i++) {
-      logSet(store, _squat); // sets 11 and 12 give 0
+      logSet(store, _squat); // sets 11 and 12 pay too (D491)
     }
     int expected(Session s) => [
           for (final e in s.exercises)
             for (var n = 1; n <= e.sets; n++)
-              xpForSet(setNumber: n, critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
+              xpForSet(critical: isCritical(s.id, exerciseCatalog.groupKeyOf(e.exerciseId), n)), // one entry per move here
         ].fold(0, (a, b) => a + b);
     final sat = store.openSession!;
     expect(store.xpOfSession(sat), expected(sat) + xpFirstSetOfSession);
@@ -1150,7 +1147,7 @@ void main() {
       // the title row (D235).
       expect(find.descendant(of: section(ids[i]), matching: find.text('${i + 1} / ${ids.length}')), findsOneWidget);
     }
-    expect(find.byKey(const ValueKey('today-dot-0')), findsNothing);
+    expect(find.byKey(const ValueKey('today-sq-0')), findsNothing);
     expect(find.text('SUGGESTED'), findsNothing);
     // A scroll of the list changes no open row and moves nothing of the world.
     final before = t.getRect(find.byType(AreaScene));
@@ -1201,21 +1198,12 @@ void main() {
     expect(openExercise(t), was);
     expect(find.descendant(of: section(was), matching: find.text(store.variantFor(bench).name.toUpperCase())), findsOneWidget); // the title (D75)
     expect(find.byKey(const ValueKey('exercise-variant')), findsNothing); // no subtitle (D74)
-    // The chips left the card (LAST TIME took their place): the EDIT sheet has them.
+    // Another variation of the move is its own card beside it (D490).
     expect(find.byKey(const ValueKey('mod-angle-Incline')), findsNothing);
-    await _tapIn(t, was, 'today-edit');
+    final picked = bench.variants.firstWhere((v) => v.id != was && v.mods['angle'] == 'Incline');
+    store.addToToday(picked.id);
     await _frames(t, 10);
-    // Rows for equipment and angle; no Smith machine for a Paladin (greyed).
-    expect(find.text('GEAR'), findsOneWidget);
-    expect(find.text('ANGLE'), findsOneWidget);
-    final angle = find.byKey(const ValueKey('mod-angle-Incline'));
-    await t.ensureVisible(angle);
-    await t.tap(angle);
-    await _frames(t, 6);
-    final picked = store.variantFor(bench);
-    expect(picked.mods['angle'], 'Incline');
-    await t.tapAt(const Offset(10, 10)); // the barrier closes the sheet
-    await _frames(t, 10);
+    expect(store.todayIds, containsAll([was, picked.id]));
     expect(openExercise(t), picked.id);
     expect(find.descendant(of: openSection, matching: find.text(picked.name.toUpperCase())), findsOneWidget); // the picked exercise is the title (D75)
     // The world adds the set to the exercise picked.
@@ -2102,6 +2090,7 @@ void main() {
       logSet(store, _squat);
       store.finishWorkout(); // a past session of today
       logSet(store, _squat); // and a running one
+      store.addToToday('Pushups'); // two cards: the squat can be removed (D486)
       await t.pumpWidget(MaterialApp(theme: pumplexTheme(b), home: GameShell(store: store)));
       await _frames(t);
       Future<void> tapAndSettle(Finder f) async {
@@ -2127,10 +2116,10 @@ void main() {
       expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
       // The remove dialog (D82), with its longest texts: KEEP closes it.
       await tapAndSettle(find.byKey(const ValueKey('profile-back')));
-      // REMOVE is only in the EDIT sheet (D165).
-      await tapAndSettle(find.byKey(const ValueKey('today-edit')));
-      await t.ensureVisible(find.byKey(const ValueKey('edit-remove')));
-      await tapAndSettle(find.byKey(const ValueKey('edit-remove')));
+      final semantics = t.ensureSemantics();
+      expect(await titleAction(t, _squat, I18n.instance.t('today.removeYes')), isTrue);
+      await _frames(t);
+      semantics.dispose();
       await tapAndSettle(find.byKey(const ValueKey('today-remove-cancel')));
       expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'arcade'));
       expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the workout is home (D49)

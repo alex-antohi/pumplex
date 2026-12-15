@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,7 +45,7 @@ Future<Phone> squats(WidgetTester t, List<List<(double, int)>> days, {bool big =
   }
   p.now = DateTime(2026, 12, 20, 10);
   await p.open();
-  await tapKey(t, 'day-dot-d1');
+  await tapKey(t, 'day-sq-d1');
   await logSet(t);
   await frames(t, 40);
   return p;
@@ -60,18 +61,27 @@ Future<void> toHistory(WidgetTester t) async {
   fail('no HISTORY: ${bubble(t)}');
 }
 
-/// How much each HISTORY line is shrunk (1: the normal size), and checks that
-/// it is one line of text.
-List<double> lineScales(WidgetTester t) {
+/// Checks that each HISTORY line is shown at the full size (D495): nothing
+/// scales it, the text height follows the font scale, a wide line wraps onto
+/// more lines inside the bubble. Returns the line count of each entry.
+List<int> wrapLines(WidgetTester t, {required double fontScale}) {
   final lines = find.descendant(of: k('coach-line'), matching: find.byType(Text));
   final count = bubble(t).split('\n').length;
   expect(lines, findsNWidgets(count));
+  expect(find.descendant(of: k('coach-bubble'), matching: find.byType(FittedBox)), findsNothing);
+  final room = t.getRect(k('coach-bubble')).width - 26; // border and padding
+  // One line of Space Mono 12.5 with height 1.25 is 15.6 dp at 1.0.
+  final one = 12.5 * 1.25 * fontScale;
   return [
     for (var i = 0; i < count; i++)
       () {
         final box = t.renderObject<RenderBox>(lines.at(i));
-        expect(box.size.height, lessThan(30), reason: 'line $i wraps: "${bubble(t)}"');
-        return t.getRect(lines.at(i)).width / box.size.width;
+        final shown = t.getRect(lines.at(i));
+        expect(shown.width, closeTo(box.size.width, 0.1), reason: 'line $i is scaled down: "${bubble(t)}"');
+        expect(shown.width, lessThanOrEqualTo(room + 0.5), reason: 'line $i is wider than the bubble');
+        final rows = (box.size.height / one).round();
+        expect(box.size.height, closeTo(rows * one, rows * 0.5 + 1), reason: 'line $i: text is not at full size');
+        return rows;
       }(),
   ];
 }
@@ -81,12 +91,13 @@ List<double> lineScales(WidgetTester t) {
 void expectBubbleClear(WidgetTester t) {
   final box = t.getRect(k('coach-bubble')), words = t.getRect(k('coach-line')), stage = t.getRect(find.byType(CharacterSprite));
   final height = t.widget<CharacterSprite>(find.byType(CharacterSprite)).character.height;
-  final head = headRect(spriteGeometry(stage.size, height).sprite).shift(stage.topLeft);
+  final head = headRect(spriteGeometry(stage.size, height, pedestal: false).sprite).shift(stage.topLeft);
   expect(box.left, greaterThanOrEqualTo(0));
   expect(box.right, lessThanOrEqualTo(360));
   expect(box.top, greaterThanOrEqualTo(36));
   expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
   expect(words.bottom <= head.top + 0.5 || words.left >= head.right, isTrue, reason: 'words $words, head $head');
+  expect(box.left, greaterThanOrEqualTo(stage.right - 14.5), reason: 'beside the buddy: $box, $stage');
 }
 
 void main() {
@@ -95,30 +106,54 @@ void main() {
 
   for (final big in [false, true]) {
     final name = big ? 'ro 1.6' : 'en 1.0';
-    testWidgets('HISTORY with one past workout is one line (D452), $name', (t) async {
+    final scale = big ? 1.6 : 1.0;
+    testWidgets('HISTORY with one past workout wraps at full size (D452, D495), $name', (t) async {
       await squats(t, [
         [(60, 8), (70, 6), (80, 4)],
       ], big: big);
       await toHistory(t);
       expect(bubble(t).split('\n'), hasLength(1));
-      final scale = lineScales(t).single;
-      // At 1.6 this long line is wider than the screen: only it shrinks.
-      big ? expect(scale, greaterThan(0.7)) : expect(scale, closeTo(1, 0.01));
+      // This line is wider than the room beside the buddy: it wraps.
+      expect(wrapLines(t, fontScale: scale).single, greaterThan(1));
       expectBubbleClear(t);
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('HISTORY lines keep the bubble text size; only a too wide one shrinks, $name', (t) async {
+    testWidgets('HISTORY lines wrap at full size, a line of 9 sets too (D495), $name', (t) async {
       await squats(t, [
-        [(60, 8), (70, 6), (80, 4), (90, 3), (100, 2)],
+        [(60, 8), (70, 6), (80, 4), (90, 3), (100, 2), (100, 2), (90, 3), (80, 4), (70, 6)],
         [(60, 8), (60, 8)], // two sets: the squat stays open after one
       ], big: big);
       await toHistory(t);
-      final scales = lineScales(t);
-      expect(scales.first, closeTo(1, 0.01), reason: 'the short line (newest) keeps its size');
-      expect(scales.last, lessThan(1), reason: 'the line wider than the screen shrinks alone');
+      final rows = wrapLines(t, fontScale: scale);
+      expect(rows.first, lessThan(rows.last), reason: 'the 9 sets need more lines than the 2 sets');
+      expect(rows.last, greaterThan(2), reason: 'the 9 sets wrap onto 3 lines or more');
+      // At 1.6 the whole list is taller than the scene: the longest entry is
+      // cut to fewer lines, ending in an ellipsis; at 1.0 nothing is cut (D495).
+      final cut = find.descendant(of: k('coach-line'), matching: find.byType(Text)).evaluate().where((e) => (e.renderObject as RenderParagraph).didExceedMaxLines);
+      expect(cut.isNotEmpty, big, reason: 'cut lines: ${cut.length}');
       expectBubbleClear(t);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('the tail of a tall HISTORY bubble points at the Buddy head (D495), $name', (t) async {
+      await squats(t, [
+        [(60, 8), (70, 6), (80, 4), (90, 3), (100, 2), (100, 2), (90, 3), (80, 4), (70, 6)],
+        [(60, 8), (60, 8)],
+      ], big: big);
+      await toHistory(t);
+      final box = t.getRect(k('coach-bubble'));
+      final stage = t.getRect(find.byType(CharacterSprite));
+      final height = t.widget<CharacterSprite>(find.byType(CharacterSprite)).character.height;
+      final head = headRect(spriteGeometry(stage.size, height, pedestal: false).sprite).shift(stage.topLeft);
+      // The tail points at the head: its tip is level with the head. A tail
+      // under the bubble has its tip at its bottom; a tall bubble has it on
+      // the left edge, its tip at its middle.
+      final under = find.byKey(const ValueKey('coach-tail'));
+      final side = find.byKey(const ValueKey('coach-tail-side'));
+      final tipY = under.evaluate().isNotEmpty ? t.getRect(under).bottom : t.getRect(side).center.dy;
+      expect(tipY, allOf(greaterThanOrEqualTo(head.top - 4), lessThanOrEqualTo(head.bottom + 4)), reason: 'tip $tipY, head $head');
+  expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
     });
   }
 

@@ -7,13 +7,14 @@
 // that stops on one card (D176). FORGE IT ends the list. There is no FILTERS
 // and no visual map.
 //
-// CHALK opens fresh each time (D143). Only a swap (the swap icon of the EDIT
-// sheet) opens it with words: then the results view
-// shows, the LOADOUT bar (the picked words, each with x to drop it) and the
-// results as loot cards, one per move. A card has the move's name, every
-// variation of the move as a chip and one button: ADD TO TODAY adds the
-// selected variation (IN TODAY when it is there, D82: per exercise). The
-// list ends with FORGE IT. With no word left, the rows show again.
+// CHALK opens fresh each time (D143): nothing picked, each card on the gear's
+// default variant (D492). With words picked the results view shows, the
+// LOADOUT bar (the picked words, each with x to drop it) and the results as
+// loot cards, one per move. A card has the move's name, every variation of
+// the move as a chip and one button: ADD TO TODAY adds the selected variation
+// (IN THE DAY when it is there, D490: per variation). The list ends with
+// FORGE IT. With no word left, the rows show again. A forged exercise has an
+// edit icon on its card: FORGE in edit mode (D488).
 // DONE sits at the bottom, in thumb reach. An add keeps the list (D144).
 // CHALK searches ALL exercises: the class is a hint, never a filter (D89).
 // The lit gear (class gear and my gear) comes first in the rack and the
@@ -27,8 +28,8 @@ import '../game/exercises.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'exercise_edit.dart' show ModChips;
 import 'forge.dart';
+import 'mod_chips.dart';
 import 'sprite.dart' show CharacterSprite;
 
 /// Chalk white, for the words on the dark floor (an alias of [Pal.chalk];
@@ -44,27 +45,11 @@ String chalkRowLabel(String row) => tOr('chalk.row.$row', row);
 /// Opens CHALK. With [pick] it adds to a plan day, not to Today: the "+"
 /// and FORGE IT call [ChalkPick.add], DONE only closes.
 ///
-/// CHALK opens fresh (D143): the picked words are set here, at each open, so
-/// it holds whatever closed the last one (DONE, back, swipe, a tap outside).
-/// [words] are the one exception, the swap icon of the EDIT sheet (D143):
-/// the words of the exercise that is swapped ([chalkWordsOfExercise]). A
-/// swap that waits on Today ([LogStore.swapTarget]) gives them too.
-Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick, Set<String>? words}) {
-  final swap = pick == null ? store.swapTarget : null;
-  store.setChalk(words ?? (swap != null ? chalkWordsOfExercise(swap) : const {}));
+/// CHALK opens fresh (D143): the picked words are cleared here, at each open,
+/// so it holds whatever closed the last one (DONE, back, swipe, a tap outside).
+Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick}) {
+  store.setChalk(const {});
   return showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)));
-}
-
-/// The words CHALK opens with for the swap of exercise [id] (D143): its body
-/// part, its tool and its move, one per row. A made-up variant has none.
-Set<String> chalkWordsOfExercise(String id) {
-  final all = ChalkIndex.of(exerciseCatalog).words[id] ?? const <String>{};
-  final line = <String>{};
-  for (final row in const ['body', 'tool', 'move']) {
-    final k = all.where((w) => w.startsWith('$row.')).toList()..sort();
-    if (k.isNotEmpty) line.add(k.first);
-  }
-  return line;
 }
 
 /// CHALK for a plan day: [add] gets each picked exercise id; [has] says
@@ -102,8 +87,8 @@ class ChalkSheet extends StatefulWidget {
 class _ChalkSheetState extends State<ChalkSheet> {
   LogStore get store => widget.store;
 
-  /// The x on a picked word (the results view, from a swap): it drops; with
-  /// no word left the grouped rows show.
+  /// The x on a picked word (the results view): it drops; with no word left
+  /// the grouped rows show.
   void _drop(ChalkWord w) => store.setChalk(chalkToggle(store.chalk, w));
 
   @override
@@ -114,8 +99,8 @@ class _ChalkSheetState extends State<ChalkSheet> {
       builder: (context, _) {
         final index = ChalkIndex.of(exerciseCatalog);
         final line = store.chalk;
-        // The grouped rows are the screen (D171, D179). Words come only from
-        // a swap: then their results show.
+        // The grouped rows are the screen (D171, D179). With words picked,
+        // their results show.
         final showRows = line.isEmpty;
         final cards = store.chalkCards(line); // my gear first (D89)
         // The FORGE page, from the picked words, over CHALK (D425). Back from
@@ -179,8 +164,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
                     key: const ValueKey('chalk-back-today'),
                     color: p.sky,
                     onTap: () {
-                      // For a plan day DONE only closes: Today stays as it is.
-                      if (_ChalkScope.pickOf(context) == null) store.backToToday();
+                      store.setChalk(const {});
                       Navigator.of(context).pop();
                     },
                     child: Center(child: Text(t('chalk.done'), textAlign: TextAlign.center)),
@@ -1020,18 +1004,6 @@ class _LootCardState extends State<_LootCard> {
   /// list does not hold until it is used (R3).
   CatalogExercise? _sel;
 
-  @override
-  void initState() {
-    super.initState();
-    // A variation already in Today is the one the card shows first.
-    for (final v in widget.card.variants) {
-      if (widget.store.todayIds.contains(v.id)) {
-        _sel = v;
-        break;
-      }
-    }
-  }
-
   LogStore get store => widget.store;
   ExerciseGroup get card => widget.card;
 
@@ -1057,8 +1029,9 @@ class _LootCardState extends State<_LootCard> {
     // CHALK only adds (D384).
     final pick = _ChalkScope.pickOf(context);
     final inToday = pick != null ? pick.has(v.id) : store.isAdded(v.id);
-    // A full plan day takes no more; a SWAP still puts one in another's place.
-    final full = pick == null && store.dayFull && store.swapTarget == null;
+    // A full plan day takes no more.
+    final full = pick == null && store.dayFull;
+    final forged = store.forgedById(v.id);
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -1075,19 +1048,41 @@ class _LootCardState extends State<_LootCard> {
             value: store.fitsMyGear(v) ? 'my gear' : null,
             child: Row(
               children: [
-                Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
-                // A made-up variant (not in the list): the forge hammer.
-                if (v.made) ...[
-                  const SizedBox(width: 6),
-                  Image.asset(
-                    chalkToolIcon('hammer'),
-                    key: const ValueKey('chalk-made-icon'),
-                    width: 14,
-                    height: 14,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.none,
+                // The name and its mark take all the room left of the pencil.
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
+                      // A made-up variant (not in the list): the forge hammer.
+                      if (v.made) ...[
+                        const SizedBox(width: 6),
+                        Image.asset(
+                          chalkToolIcon('hammer'),
+                          key: const ValueKey('chalk-made-icon'),
+                          width: 14,
+                          height: 14,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.none,
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
+                // A forged exercise is edited in FORGE, from here (D488).
+                if (forged != null)
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: t('today.edit'),
+                    excludeSemantics: true,
+                    onTap: () => showForgeEdit(Navigator.of(context), store, forged),
+                    child: Pressable(
+                      key: ValueKey('chalk-forge-edit-${v.id}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showForgeEdit(Navigator.of(context), store, forged),
+                      child: SizedBox(width: kChalkTap, height: kChalkTap, child: Center(child: PxIcon('edit', size: 20, color: p.ink))),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1150,7 +1145,7 @@ class _LootCardState extends State<_LootCard> {
                       children: [
                         PxIcon('check', size: 18, color: p.ink),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(t(pick != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                        Flexible(child: Text(t(pick != null || store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ),

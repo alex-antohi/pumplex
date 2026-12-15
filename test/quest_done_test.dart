@@ -237,11 +237,11 @@ void main() {
     expect(s.totalXp, 0);
     expect(s.history, isEmpty);
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, planDayLabel(days[0], s.plan).toUpperCase());
-    expect(find.byKey(ValueKey('day-dot-${days[1].id}')), findsOneWidget);
+    expect(find.byKey(ValueKey('day-sq-${days[1].id}')), findsOneWidget);
     expect(find.byKey(_button), findsNothing);
   });
 
-  testWidgets('SAVE asks nothing about the plan, and a set off the plan day does not change it (D387, D423)', (t) async {
+  testWidgets('SAVE asks nothing about the plan, and a set off the plan day is not taken (D387, D493)', (t) async {
     phone(t);
     final (s, _) = await fresh();
     s.setPlan(Plan(starterCycle('paladin', 3)));
@@ -249,8 +249,10 @@ void main() {
     s.openCard(day.id);
     final plan = s.plan!.toJson();
     final other = exerciseCatalog.byId.keys.firstWhere((id) => !s.todayIds.contains(id));
-    s.addSet(other); // off the plan day: a NOT IN THE PLAN card
-    expect(s.isOffPlan(other), isTrue);
+    s.addSet(other); // off the plan day: no card, so no set
+    expect(s.inToday(other), isFalse);
+    expect(s.started, isFalse);
+    s.addSet(s.todayIds.first);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
     await tapFinish(t);
@@ -261,7 +263,7 @@ void main() {
     expect(s.plan!.toJson(), plan);
     expect(bubble(t), contains('XP.'));
     expect(s.started, isFalse);
-    expect(s.allSets(other), 1);
+    expect(s.allSets(other), 0);
   });
 
   Future<void> finish(WidgetTester t) async {

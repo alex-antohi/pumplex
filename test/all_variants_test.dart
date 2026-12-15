@@ -16,9 +16,7 @@ import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
-import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/exercise_edit.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -104,7 +102,7 @@ void main() {
     expect(store.madeVariants, isEmpty);
     expect(prefs.getString(LogStore.madeKey), isNull);
     // Looking at it saves nothing.
-    store.selectExercise(cableRope);
+    store.addToToday(cableRope);
     expect(store.madeVariants, isEmpty);
     // Used with a set: saved, and it is in the list.
     logSet(store, store.useVariant(v).id);
@@ -133,7 +131,7 @@ void main() {
     final (store, prefs) = await newStore();
     startWorkout(store, ['Barbell_Squat']); // another card: the session stays open
     store.addToToday(store.useVariant(dumbbellRope()).id);
-    store.removeFromToday(madeId);
+    store.removeExercise(madeId);
     expect(store.madeVariants, isEmpty);
     expect(exerciseCatalog.byId.containsKey(madeId), isFalse);
     expect(prefs.getString(LogStore.madeKey), '[]');
@@ -143,7 +141,7 @@ void main() {
     s2.addToToday(s2.useVariant(dumbbellRope()).id);
     s2.addSet(madeId);
     expect(s2.setsToday(madeId), 1);
-    s2.removeFromToday(madeId); // takes today's sets with it
+    s2.removeExercise(madeId); // takes today's sets with it
     expect(s2.madeVariants, isEmpty);
     // A past day with a set keeps the record even when Today does not have it.
     final past = jsonEncode([
@@ -195,83 +193,6 @@ void main() {
     final bare = jsonDecode(file) as Map<String, dynamic>..remove(LogStore.madeKey);
     await other.importBackup(jsonEncode(bare));
     expect(other.madeVariants, isEmpty);
-  });
-
-  testWidgets('the EDIT sheet: every chip is open, the big name, the swap icon and DONE', (t) async {
-    final (store, _) = await newStore();
-    final g = exerciseCatalog.byKey[key]!;
-    final cable = g.variants.firstWhere((v) => v.id == cableRope);
-    addCard(store, cableRope);
-    final picked = <String>[];
-    await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.light),
-      home: Scaffold(
-        body: ExerciseEditSheet(
-          store: store,
-          entry: TodayEntry(cable, g),
-          onPick: (id) {
-            picked.add(id);
-            store.changeVariant(cableRope, id);
-          },
-          onAct: (_) {},
-        ),
-      ),
-    ));
-    expect(find.byKey(const ValueKey('edit-name')), findsOneWidget);
-    final name = t.widget<Text>(find.byKey(const ValueKey('edit-name')));
-    expect(name.maxLines, 2);
-    expect(name.style!.fontSize, 22);
-    expect(find.text('EDIT EXERCISE'), findsNothing);
-    final swap = find.byKey(const ValueKey('edit-swap'));
-    expect(find.descendant(of: swap, matching: find.byType(PxIcon)), findsOneWidget);
-    expect(find.descendant(of: swap, matching: find.byType(Text)), findsNothing);
-    expect(t.getSize(swap).shortestSide, greaterThanOrEqualTo(44));
-    expect(find.bySemanticsLabel('SWAP EXERCISE'), findsOneWidget);
-    expect(find.byKey(const ValueKey('edit-done')), findsOneWidget);
-    // Every chip of the cable's rows is there and none is greyed (R2: the
-    // rows of the selected tool).
-    for (final (axis, values) in g.axesFor(cable)) {
-      for (final value in values) {
-        final chip = find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}'));
-        expect(chip, findsOneWidget);
-        expect(find.descendant(of: chip, matching: find.byType(Opacity)), findsNothing);
-      }
-    }
-    expect(find.byKey(const ValueKey('mod-side-One Arm')), findsNothing); // a dumbbell row
-    // Kneeling: the Rope attachment stays, the exercise is made up and saved.
-    final kneel = find.byKey(const ValueKey('mod-position-Kneeling'));
-    await t.ensureVisible(kneel);
-    await t.tap(kneel);
-    await t.pump();
-    expect(picked, [madeChipId]);
-    expect(store.madeVariants.map((m) => m.id), [madeChipId]);
-    expect(store.inToday(madeChipId), isTrue);
-    expect(store.inToday(cableRope), isFalse);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('the EDIT sheet: DONE closes it', (t) async {
-    final (store, _) = await newStore();
-    addCard(store, cableRope);
-    await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.light),
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: TextButton(
-            key: const ValueKey('open'),
-            onPressed: () => showExerciseEdit(context, store, store.carousel.firstWhere((e) => e.id == cableRope), onPick: (_) {}),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    ));
-    await t.tap(find.byKey(const ValueKey('open')));
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('edit-done')), findsOneWidget);
-    await t.ensureVisible(find.byKey(const ValueKey('edit-done')));
-    await t.tap(find.byKey(const ValueKey('edit-done')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('edit-done')), findsNothing);
   });
 
   testWidgets('CHALK card: every chip is open, a made-up variant shows the hammer and is saved by ADD TO TODAY', (t) async {

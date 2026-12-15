@@ -1,5 +1,5 @@
 // Simplify ticket 01 (D381, D406-D411, D428): 10 XP a set in every mode,
-// "+1 SET" past the cap, the LEVEL burst that needs no tap, and no
+// every set earns XP (D491), the LEVEL burst that needs no tap, and no
 // WORKOUT STARTED! burst.
 import 'dart:convert';
 import 'dart:io';
@@ -95,11 +95,11 @@ Future<void> _app(WidgetTester t, LogStore store) async {
 }
 
 /// The XP of [sets] sets of one exercise in one workout, counted by hand:
-/// 10 each for the first 10 (30 on a critical set), and 50 for the first set.
+/// 10 each (30 on a critical set, which is in the first 10), and 50 for the first.
 int _fresh(int sets) {
   final g = exerciseCatalog.groupKeyOf(_squat);
   var xp = 50;
-  for (var n = 1; n <= sets && n <= 10; n++) {
+  for (var n = 1; n <= sets; n++) {
     xp += isCritical(_id, g, n) ? 30 : 10;
   }
   return xp;
@@ -116,7 +116,7 @@ void main() {
     startWorkout(store, [_squat], {_squat: 12});
     expect(store.openSession!.id, _id);
     expect(store.totalXp, _fresh(12));
-    store.selectExercise(_squat);
+    store.addToToday(_squat);
     await _app(t, store);
 
     await t.ensureVisible(_k('set-row-3'));
@@ -130,7 +130,7 @@ void main() {
 
     expect(store.setsToday(_squat), 11);
     expect(store.totalXp, _fresh(11));
-    // Two more: below the cap, so the count falls.
+    // Two more: the count falls.
     store.removeSet(_squat, 3);
     store.removeSet(_squat, 3);
     expect(store.totalXp, _fresh(9));
@@ -147,15 +147,16 @@ void main() {
     }
   });
 
-  testWidgets('D407: a set past the 10th of an exercise shows only "+1 SET"', (t) async {
+  testWidgets('D491: a set past the 10th of an exercise pays XP like any set', (t) async {
     final store = await _store();
     startWorkout(store, [_squat], {_squat: 10});
-    store.selectExercise(_squat);
+    store.addToToday(_squat);
     await _app(t, store);
     await _openRow(t, store, _squat);
     await _log(t);
     expect(store.setsToday(_squat), 11);
-    expect(_burstText(t), '+1 SET');
+    final crit = isCritical(_id, exerciseCatalog.groupKeyOf(_squat), 11);
+    expect(_burstText(t), contains(crit ? '+30 XP' : '+10 XP'));
   });
 
   testWidgets('D381: the first set starts the workout, with no WORKOUT STARTED! burst', (t) async {
@@ -174,7 +175,7 @@ void main() {
   testWidgets('D411, D431: FIRST SET!, then the LEVEL burst; no tap needed and LOG SET stays live', (t) async {
     final store = await _store();
     startWorkout(store, [_squat]);
-    store.selectExercise(_squat);
+    store.addToToday(_squat);
     await _app(t, store);
 
     await _log(t); // 60 XP or more: level 2 or 3
@@ -204,7 +205,7 @@ void main() {
       final store = await _store();
       _oneSetBelow(store, target);
       final last = store.openSession!.exercises.last.exerciseId;
-      store.selectExercise(last);
+      store.addToToday(last);
       await t.pumpWidget(const SizedBox());
       await _app(t, store);
       await _openRow(t, store, last);
@@ -231,7 +232,7 @@ void main() {
     final store = await _store();
     _oneSetBelow(store, 6); // title and mark colour: three lines
     final last = store.openSession!.exercises.last.exerciseId;
-    store.selectExercise(last);
+    store.addToToday(last);
     await _app(t, store);
     await _openRow(t, store, last);
     await _log(t);

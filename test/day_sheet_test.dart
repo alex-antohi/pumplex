@@ -9,7 +9,6 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/area_signs.dart' show DaySign;
 import 'package:gym_app/views/forge.dart' show ArcadeKeyboard;
 
 import 'flows/support.dart';
@@ -50,33 +49,14 @@ void main() {
       expect(p.store.plan!.days.first.name, isNull);
     });
 
-    testWidgets('MOVE EARLIER / LATER: off at the ends; the card stays on its day', (t) async {
+    testWidgets('no MOVE EARLIER, MOVE LATER or REMOVE DAY: the lift does them (D481; test/flows/lift_day_test.dart)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
-      expect(off(t, 'day-earlier'), isTrue);
-      await tapKey(t, 'day-later');
-      await tapKey(t, 'day-later');
-      expect(off(t, 'day-later'), isTrue);
-      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3', 'd1']);
-      await tapKey(t, 'day-done');
-      expect(p.store.cardKey, 'd1');
-      expect(cardName(t), nameOf(squat));
-    });
-
-    testWidgets('REMOVE DAY asks: KEEP keeps it, REMOVE takes it out', (t) async {
-      final p = await phone(t, plan: threeDays());
-      await p.open();
-      await openDay(t);
-      await tapKey(t, 'day-remove');
-      expect(find.text('REMOVE THIS DAY?'), findsOneWidget);
-      await tapKey(t, 'day-remove-cancel');
-      expect(p.store.plan!.days.length, 3);
-      await tapKey(t, 'day-remove');
-      await tapKey(t, 'day-remove-confirm');
-      expect(k('day-sheet'), findsNothing);
-      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
-      expect(p.store.cardKey, 'd2');
+      expect(k('day-name'), findsOneWidget);
+      expect(k('day-earlier'), findsNothing);
+      expect(k('day-later'), findsNothing);
+      expect(k('day-remove'), findsNothing);
     });
 
     testWidgets('a LAST TIME card: the sign opens the sheet; SAVE AS PLAN DAY opens the new day', (t) async {
@@ -92,11 +72,11 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    testWidgets('a one-off card with no exercise: the sign takes no tap', (t) async {
+    testWidgets('a one-off card with no exercise: the day name takes no tap', (t) async {
       final p = await phone(t, plan: twoDays());
       p.store.openCard(LogStore.freeKey);
       await p.show();
-      expect(t.widget<DaySign>(k('day-edit')).onTap, isNull);
+      expect(t.widget<Semantics>(k('day-edit')).properties.onTap, isNull);
       await openDay(t);
       expect(k('day-sheet'), findsNothing);
     });

@@ -146,7 +146,7 @@ void main() {
     expect(p.store.totalXp, 90);
   });
 
-  testWidgets('the 11th set shows only +1 SET and pays nothing (D407)', (t) async {
+  testWidgets('the 11th set pays like any set: there is no cap (D491)', (t) async {
     final p = await freeCard(t, [squat]);
     p.store.setNextSetLog(squat, reps: 8);
     for (var i = 0; i < 9; i++) {
@@ -161,12 +161,12 @@ void main() {
     await tapOn(t, inSection(squat, 'set-more'));
     await t.tap(k('dialogue-done'));
     await frames(t, 4);
-    expect(burst(t), '+1 SET');
-    expect(find.textContaining(RegExp(r'(^|\+)0 XP')), findsNothing);
-    expect(p.store.totalXp, 150);
+    expect(burst(t), contains('+10 XP'));
+    expect(find.text('+1 SET'), findsNothing);
+    expect(p.store.totalXp, 160);
   });
 
-  testWidgets('the cap is for one exercise: the next exercise pays again (D407)', (t) async {
+  testWidgets('after 10 sets of one exercise, the next exercise pays too (D491)', (t) async {
     final p = await freeCard(t, [squat, bench]);
     for (var i = 0; i < 10; i++) {
       p.store.addSet(squat);
@@ -177,18 +177,19 @@ void main() {
     expect(p.store.totalXp, 160);
   });
 
-  testWidgets('with 11 sets, the trash on the last takes no XP; a set removed below the cap lets the 11th count (D428)', (t) async {
+  testWidgets('with 11 sets, the trash takes the XP of one set; the total is a fresh count (D428, D491)', (t) async {
     final p = await freeCard(t, [squat]);
     for (var i = 0; i < 11; i++) {
       p.store.addSet(squat);
     }
     await frames(t);
-    expect(p.store.totalXp, 150);
+    expect(p.store.totalXp, 160);
     await trashSet(t, 10, id: squat);
     expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150);
     await tapOn(t, inSection(squat, 'set-more'));
     await logSet(t);
+    expect(p.store.totalXp, 160);
     await trashSet(t, 2, id: squat);
     expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150, reason: 'a fresh count of the 10 sets left');

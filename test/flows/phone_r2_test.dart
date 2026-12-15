@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:gym_app/i18n.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
@@ -38,15 +39,6 @@ Future<Phone> openDay(WidgetTester t) async {
   t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
   await p.open();
   return p;
-}
-
-/// The EDIT pencil of [id], then [key] [times] times, then the sheet closes.
-Future<void> edit(WidgetTester t, String id, String key, {int times = 1}) async {
-  await tapOn(t, inSection(id, 'today-edit'));
-  for (var i = 0; i < times; i++) {
-    await tapKey(t, key);
-  }
-  await tapKey(t, 'edit-done');
 }
 
 /// Whether the label of the button [key] stays inside its [border]: the
@@ -79,39 +71,42 @@ void main() {
   setUpAll(_loadFonts);
 
   group('the open row stays in view when the list changes (D444)', () {
-    testWidgets('MOVE LATER of the open exercise', (t) async {
-      await openDay(t);
-      await edit(t, squat, 'edit-later', times: 4);
+    Future<void> move(WidgetTester t, Phone p, String id, int to) async {
+      p.store.moveInTodayTo(id, to);
+      await frames(t);
+    }
+
+    testWidgets('a move of the open exercise down', (t) async {
+      final p = await openDay(t);
+      await move(t, p, squat, 4);
       expectOpenRowInView(t);
     });
 
-    testWidgets('MOVE EARLIER of the open exercise', (t) async {
-      await openDay(t);
+    testWidgets('a move of the open exercise up', (t) async {
+      final p = await openDay(t);
       await tapOn(t, inSection(deadlift, 'set-row-0'));
-      await edit(t, deadlift, 'edit-earlier', times: 4);
+      await move(t, p, deadlift, 0);
       expectOpenRowInView(t);
     });
 
-    testWidgets('REMOVE of the open exercise with a logged set moves it to the end', (t) async {
+    testWidgets('REMOVE of the open exercise with a logged set: the next open row shows', (t) async {
       final p = await openDay(t);
       await logSet(t);
-      await tapOn(t, inSection(squat, 'today-edit'));
-      await tapKey(t, 'edit-remove');
+      await titleAction(t, squat, 'REMOVE');
       await tapKey(t, 'today-remove-confirm');
-      expect(p.store.isOffPlan(squat), isTrue);
+      expect(p.store.inToday(squat), isFalse);
       expectOpenRowInView(t);
     });
 
-    // Round 5: the move in the sheet makes DAY 1 when the sheet closes (D470),
-    // and a new day starts at the top.
-    testWidgets('MOVE LATER on LAST TIME, which makes DAY 1', (t) async {
+    // Round 5: a removal on LAST TIME makes DAY 1 (D470), and a new day starts
+    // at the top.
+    testWidgets('REMOVE on LAST TIME, which makes DAY 1', (t) async {
       final p = await phone(t);
       t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
       pastWorkout(p, {squat: 3, bench: 3, row: 3});
       await p.open();
-      await edit(t, squat, 'edit-later', times: 2);
-      expect(p.store.plan!.days.single.exercises, [bench, row, squat]);
-      expect(openExercise(t), squat);
+      await titleAction(t, squat, 'REMOVE');
+      expect(p.store.plan!.days.single.exercises, [bench, row]);
       expectOpenRowInView(t);
     });
   });
@@ -129,8 +124,7 @@ void main() {
 
     testWidgets('the REMOVE question', (t) async {
       final boundary = await open(t);
-      await tapOn(t, inSection(squat, 'today-edit'));
-      await tapKey(t, 'edit-remove');
+      expect(await titleAction(t, squat, I18n.instance.t('today.removeYes')), isTrue);
       for (final key in ['today-remove-cancel', 'today-remove-confirm']) {
         await expectInsideBorder(t, boundary, key);
       }

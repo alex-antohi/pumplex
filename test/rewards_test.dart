@@ -31,16 +31,14 @@ void main() {
     return LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
   }
 
-  test('D406, D407: 10 XP a set, nothing past the cap', () {
-    expect(xpForSet(setNumber: 1), 10);
-    expect(xpForSet(setNumber: 10), 10);
-    expect(xpForSet(setNumber: 11), 0);
+  test('D406, D491: 10 XP a set, every set', () {
+    expect(xpForSet(), 10);
   });
 
   test('D94: the critical set is 8%, x3', () {
     expect(critChance, 0.08);
     expect(critMultiplier, 3);
-    expect(xpForSet(setNumber: 1, critical: true), 30);
+    expect(xpForSet(critical: true), 30);
     final crits = [for (var i = 1; i <= 10000; i++) isCritical('2026-11-21', 'x', i)].where((c) => c).length;
     expect(crits, inInclusiveRange(700, 900));
   });
@@ -75,9 +73,8 @@ void main() {
     }
     expect(store.setsToday(_squat), 11);
     r = store.lastSetReward(_squat);
-    expect(r.critical, isFalse); // past the cap
-    expect(r.xp, 0);
-    expect(r.moveSet, 11);
+    expect(r.critical, isCritical('2026-11-21T10:00:00', g, 11)); // no cap (D491)
+    expect(r.xp, r.critical ? 30 : 10);
   });
 
 }

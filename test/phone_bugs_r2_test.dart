@@ -33,22 +33,6 @@ void main() {
     for (final started in [false, true]) {
       final when = started ? 'in a workout' : 'before the first set';
 
-      testWidgets('SWAP, $when', (t) async {
-        final p = await phone(t, plan: threeDays());
-        await p.open();
-        if (started) await logSet(t);
-        await tapOn(t, inSection(bench, 'today-edit'));
-        await tapKey(t, 'edit-swap');
-        // x on two words: more exercises than the bench press.
-        await tapKey(t, 'chalk-word-move.bench');
-        await tapKey(t, 'chalk-word-tool.barbell');
-        final id = await addFromChalk(t);
-        await tapKey(t, 'chalk-back-today');
-        expect(cardName(t), nameOf(id));
-        await logSet(t);
-        expect(p.store.setsToday(id), 1);
-      });
-
       testWidgets('ADD EXERCISE, $when', (t) async {
         final p = await phone(t, plan: threeDays());
         await p.open();
@@ -67,8 +51,7 @@ void main() {
       await p.open();
       await tapOn(t, inSection(bench, 'set-row-0')); // the bench press is open
       expect(cardName(t), nameOf(bench));
-      await tapOn(t, inSection(bench, 'today-edit'));
-      await tapKey(t, 'edit-swap');
+      await tapKey(t, 'today-open-chalk');
       await tapKey(t, 'chalk-back-today');
       expect(cardName(t), nameOf(bench));
     });
@@ -78,8 +61,9 @@ void main() {
     bigRomanian(t);
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await tapOn(t, inOpen('today-edit'));
-    await tapKey(t, 'edit-remove');
+    await logSet(t); // with a set, the removal asks (D479)
+    final squatOrBench = p.store.openSet!.id;
+    expect(await titleAction(t, squatOrBench, I18n.instance.t('today.removeYes')), isTrue);
     final keep = find.descendant(of: k('today-remove-cancel'), matching: find.byType(RichText));
     final text = t.renderObject<RenderParagraph>(keep);
     final word = text.text.toPlainText();
@@ -91,11 +75,11 @@ void main() {
   });
 
   group('R2-3: GEAR is the word for gear (D415)', () {
-    testWidgets('EDIT labels the gear chips GEAR', (t) async {
+    testWidgets('CHALK labels the gear chips GEAR', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapOn(t, inOpen('today-edit'));
-      expect(find.text('GEAR'), findsOneWidget);
+      await tapKey(t, 'today-open-chalk');
+      expect(find.text('GEAR'), findsWidgets);
       expect(find.text('EQUIPMENT'), findsNothing);
     });
 

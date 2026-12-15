@@ -43,7 +43,7 @@ Future<(LogStore, String)> _open(WidgetTester t, {Map<String, Object> prefs = co
   for (var i = 0; i < 3; i++) {
     logSet(store, ids.first);
   }
-  store.selectExercise(ids.first);
+  store.addToToday(ids.first);
   await t.pumpWidget(GymApp(store: store));
   await t.pump(const Duration(seconds: 1));
   return (store, ids.first);
@@ -99,15 +99,12 @@ void main() {
       expect(setSounds(area: 'arcade', first: true), ['first_set']);
       expect(setSounds(area: 'arcade', critical: true, fifth: true), ['critical', 'stamp5']);
     });
-    test('a set past the cap is only the dull thud, no stamp', () {
-      expect(setSounds(area: 'arcade', capped: true, fifth: true, critical: true), ['set_capped']);
-    });
   });
 
   test('every sound the app plays has a file, and pubspec lists the folder', () {
     final ids = {
       for (final a in areaArt.keys) 'set_$a',
-      'set_gainsgard', 'stamp5', 'critical', 'first_set', 'set_capped', 'set_back', 'levelup', 'ui_toggle',
+      'set_gainsgard', 'stamp5', 'critical', 'first_set', 'set_back', 'levelup', 'ui_toggle',
     };
     for (final id in ids) {
       expect(File('assets/sounds/$id.wav').existsSync(), isTrue, reason: id);

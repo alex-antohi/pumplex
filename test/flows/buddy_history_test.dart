@@ -37,7 +37,7 @@ Future<Phone> squatter(WidgetTester t) async {
 /// Opens the app on day 1, the squat day.
 Future<void> openSquats(Phone p) async {
   await p.open();
-  await tapKey(p.t, 'day-dot-d1');
+  await tapKey(p.t, 'day-sq-d1');
 }
 
 Future<List<String>> taps(WidgetTester t, int n) async {
@@ -128,15 +128,15 @@ void main() {
         expect(words.right, lessThanOrEqualTo(box.right - 2), reason: 'no word is cut');
         // No word behind the buddy, who is drawn over the world.
         final buddy = t.getRect(k('workout-character'));
-        expect(words.bottom <= buddy.top + 40 || words.left >= buddy.right - 14.5, isTrue, reason: 'words $words, buddy $buddy');
-        // One line of text for each workout, at the normal size or, when the
-        // line is too wide, shrunk: none wraps (BUGS-phone 1, 2).
+        expect(box.left, greaterThanOrEqualTo(buddy.right - 14.5), reason: 'beside the buddy: $box, $buddy');
+        // One entry for each workout at the full size: a wide entry wraps and
+        // nothing shrinks it (D495).
         final each = find.descendant(of: k('coach-line'), matching: find.byType(Text));
         expect(each, findsNWidgets(3));
         for (var i = 0; i < 3; i++) {
           final line = t.renderObject<RenderBox>(each.at(i));
-          expect(line.size.height, lessThan(30), reason: 'a line wraps in "${bubble(t)}"');
-          expect(t.getRect(each.at(i)).width, closeTo(line.size.width, 0.5), reason: 'the normal size');
+          expect(t.getRect(each.at(i)).width, closeTo(line.size.width, 0.1), reason: 'line $i is scaled down in "${bubble(t)}"');
+          expect(line.size.width, lessThanOrEqualTo(box.width - 26 + 0.5), reason: 'line $i is wider than the bubble');
         }
         expect(t.takeException(), isNull);
       });

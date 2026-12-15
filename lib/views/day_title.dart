@@ -1,0 +1,319 @@
+// The day title row of the Home (D474, D475): the day's name and progress,
+// whose tap opens the DAY sheet, and one square for each day page.
+
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+
+import '../game/exercises.dart';
+import '../game/plan.dart' show dayKindOf;
+import '../i18n.dart';
+import '../labels.dart';
+import '../pumplex.dart';
+import '../store.dart';
+import 'day_pager.dart' show pagesOf;
+import 'lift.dart';
+
+/// The name of day page [key].
+String dayPageName(LogStore store, String key) {
+  final d = store.plan?.dayById(key);
+  if (d != null) return planDayLabel(d, store.plan);
+  return t(switch (key) {
+    LogStore.lastKey => 'today.quest.last',
+    LogStore.newKey => 'dialogue.new',
+    _ => 'today.quest.noPlan',
+  });
+}
+
+/// The name of the open day, in capitals: the plan day's, else the kind of
+/// a running one-off, else the page's name.
+String openDayName(LogStore store) {
+  final key = store.cardKey;
+  final d = store.plan?.dayById(key);
+  final name = d == null && store.started
+      ? planKindLabel(dayKindOf([
+          for (final id in store.todayIds)
+            if (exerciseCatalog.byId[id] case final m?) m,
+        ]))
+      : dayPageName(store, key);
+  return name.toUpperCase();
+}
+
+/// The open day's progress: the exercises with a set, of all, with a check
+/// mark when all have one ("2/5"). Null: no exercise.
+String? openDayProgress(LogStore store) {
+  final ids = store.todayIds;
+  if (ids.isEmpty) return null;
+  final done = ids.where((id) => store.setsToday(id) > 0).length;
+  return '$done/${ids.length}${done == ids.length ? ' ✓' : ''}';
+}
+
+/// The pages that have a square (D475): the plan days in plan order, then
+/// + NEW WORKOUT while the plan has room; with no plan LAST TIME and
+/// + NEW WORKOUT, and none for the empty card alone.
+List<String> daySquares(LogStore store) {
+  final plan = store.plan;
+  if (plan == null) return store.dayPages.length > 1 ? store.dayPages : const [];
+  return [for (final d in plan.days) d.id, if (!store.planFull) LogStore.newKey];
+}
+
+/// The 44 dp row between the scene and the list (D474): the day's name and
+/// progress on the left, a tap on them gives [onName] (null: off), and the
+/// day squares on the right, a tap on one gives [onSquare] its page. From the
+/// first set the squares only show (D448).
+class DayTitleRow extends StatelessWidget {
+  const DayTitleRow({
+    super.key,
+    required this.store,
+    required this.onName,
+    required this.onSquare,
+    this.onToday,
+    this.position,
+    this.liftIndex,
+    this.onMoveEarlier,
+    this.onMoveLater,
+    this.onRemove,
+  });
+
+  final LogStore store;
+  final VoidCallback? onName;
+  final ValueChanged<String> onSquare;
+
+  /// The TODAY button (D497): a tap goes to today's page. Null: no button
+  /// (today's page, a workout).
+  final VoidCallback? onToday;
+
+  /// Where the day pages are (D475): the name slides with its page while the
+  /// finger moves them; the squares stay. Null: the open day's name only.
+  final ValueListenable<double>? position;
+
+  /// The place of the open day among the plan days when it can be lifted
+  /// (D480): a long press on the name lifts it. Null: it cannot (LAST TIME,
+  /// + NEW WORKOUT, a workout that has begun). The same three changes are the
+  /// screen-reader actions of the name (D484); null: no such action.
+  final int? liftIndex;
+  final VoidCallback? onMoveEarlier, onMoveLater, onRemove;
+
+  static const height = 44.0;
+
+  /// The progress of a page that is not open: none of its exercises has a set.
+  String? _peekProgress(String key) {
+    final n = store.cardsOf(key).length;
+    return n == 0 ? null : '0/$n';
+  }
+
+  /// [nameBlock], with the progress left out when [tight] and the name and
+  /// the progress do not both fit the width they get.
+  static Widget _block(Pal p, String name, String? progress,
+          {required bool tight, required bool live, required Color progressColor}) =>
+      !tight || progress == null
+          ? nameBlock(p, name, progress, live: live, progressColor: progressColor)
+          : LayoutBuilder(builder: (context, box) {
+              final scaler = MediaQuery.textScalerOf(context);
+              double width(String text, double size) => (TextPainter(
+                    text: TextSpan(text: text, style: display(size, p.ink)),
+                    textDirection: TextDirection.ltr,
+                    textScaler: scaler,
+                    maxLines: 1,
+                  )..layout())
+                      .width;
+              final fits = width(name, 21) + 8 + width(progress, 14) <= box.maxWidth;
+              return nameBlock(p, name, fits ? progress : null, live: live, progressColor: progressColor);
+            });
+
+  /// A name with its progress; only the open page's one has keys.
+  static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
+        children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ShadowTitle(name, textKey: live ? const ValueKey('day-title') : null, size: 21, maxLines: 1, shadowColor: p.orange),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(progress ?? '',
+              key: live ? const ValueKey('day-progress') : null, maxLines: 1, style: display(14, progressColor)),
+        ],
+      );
+
+  Widget _handle(Widget name) => liftIndex == null ? name : LiftHandle(axis: Axis.horizontal, index: liftIndex!, child: name);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final name = openDayName(store);
+    // The TODAY button takes room: the progress goes only when the name and
+    // the progress do not both fit the width the name has (measured).
+    final progress = openDayProgress(store);
+    final tight = onToday != null;
+    final open = _block(p, name, progress, tight: tight, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    final note = position;
+    final title = note == null
+        ? open
+        : ValueListenableBuilder<double>(
+            valueListenable: note,
+            builder: (context, pos, _) {
+              final pages = pagesOf(store);
+              final at = pages.indexOf(store.cardKey);
+              if (at < 0 || (pos - at).abs() < 0.001) return open;
+              // Moving: the names of the pages in view slide by their pages.
+              return LayoutBuilder(
+                builder: (context, box) => ClipRect(
+                  child: Stack(
+                    children: [
+                      for (final i in {pos.floor(), pos.ceil()})
+                        if (i >= 0 && i < pages.length)
+                          Positioned(
+                            left: (i - pos) * box.maxWidth,
+                            width: box.maxWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: i == at
+                                ? open
+                                : _block(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
+                                    tight: tight, live: false, progressColor: p.ink),
+                          ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+    final next = store.nextPlanDay?.id;
+    // The row is 44 dp high: its texts keep their size up to 1.3x.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Container(
+        key: const ValueKey('day-title-row'),
+        height: height,
+        padding: const EdgeInsets.only(left: 10, right: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                key: const ValueKey('day-edit'),
+                container: true,
+                button: onName != null,
+                label: [name, ?progress, if (onName != null) t('day.edit')].join(', '),
+                excludeSemantics: true,
+                onTap: onName,
+                customSemanticsActions: {
+                  if (onMoveEarlier case final earlier?) CustomSemanticsAction(label: t('day.moveEarlier')): earlier,
+                  if (onMoveLater case final later?) CustomSemanticsAction(label: t('day.moveLater')): later,
+                  if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
+                },
+                child: _handle(
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onName,
+                    child: SizedBox(height: height, child: title),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            if (onToday case final go?)
+              Semantics(
+                key: const ValueKey('today-button'),
+                container: true,
+                button: true,
+                label: t('day.goToday'),
+                excludeSemantics: true,
+                onTap: go,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  // Never taller than the row, at any text size.
+                  child: SizedBox(
+                    height: height - 8,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: BrutalButton(small: true, onTap: go, child: Text(t('day.today')))),
+                    ),
+                  ),
+                ),
+              ),
+            for (final id in daySquares(store))
+              _DaySquare(
+                key: ValueKey('day-sq-$id'),
+                label: dayPageName(store, id),
+                plus: id == LogStore.newKey,
+                on: id == store.cardKey,
+                today: id == next,
+                onTap: store.started ? null : () => onSquare(id),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One day square (D475): filled when its page shows, a lime outline on
+/// today's, "+" for + NEW WORKOUT. Its tap zone is the row's height; it is
+/// narrower than 44 dp so that seven fit (D486).
+class _DaySquare extends StatelessWidget {
+  const _DaySquare({super.key, required this.label, required this.plus, required this.on, required this.today, required this.onTap});
+
+  final String label;
+  final bool plus, on, today;
+  final VoidCallback? onTap;
+
+  static const size = 20.0, slot = 28.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final square = Container(
+      key: on ? const ValueKey('square-on') : null,
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: on ? p.ink : null, border: Border.all(color: p.ink, width: 2)),
+      // Drawn, not a letter: it stays in the middle at every text size.
+      child: plus ? CustomPaint(size: const Size.square(10), painter: _PlusPainter(on ? p.bg : p.ink)) : null,
+    );
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      selected: on,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: slot,
+          height: DayTitleRow.height,
+          child: Center(
+            child: !today
+                ? square
+                : Container(
+                    key: const ValueKey('square-today'),
+                    padding: const EdgeInsets.all(1),
+                    decoration: BoxDecoration(border: Border.all(color: p.accentText(p.lime), width: 3)),
+                    child: square,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlusPainter extends CustomPainter {
+  _PlusPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final c = size.center(Offset.zero);
+    canvas.drawRect(Rect.fromCenter(center: c, width: size.width, height: 2), paint);
+    canvas.drawRect(Rect.fromCenter(center: c, width: 2, height: size.height), paint);
+  }
+
+  @override
+  bool shouldRepaint(_PlusPainter old) => old.color != color;
+}
