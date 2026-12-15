@@ -2,9 +2,9 @@
 title: Tutorial, Tips and Reminders (spec)
 labels: [spec, ready-for-agent]
 parent: MAP.md
-status: written 15 Dec 2026; Fable review answered (D619, D640–D645); 8 owner questions open; waits for the owner's OK before /to-tickets
+status: owner OK 15 Dec 2026; build tickets in docs/tickets/tutorial-build/
 created: 2026-12-15
-decisions: D544–D550, D600–D604, D610–D619, D640–D645 (Fable review); D646–D649 free for the owner answers
+decisions: D544–D550, D600–D604, D610–D619, D640–D645 (Fable review), D646–D649 (owner answers)
 ---
 
 # Tutorial, Tips and Reminders: spec
@@ -83,12 +83,12 @@ All seen flags live in the Save and the backup (D615).
 24. As a new player, I want my logged row to nudge left once, so that I see a logged row moves the other way.
 25. As a new player, I want the Buddy to say "Tap a set to change it. Swipe it left to remove it.", so that I know both actions.
 26. As a new player, I want a ring on the logged row, so that I see which row the line means.
-27. As a new player, I want step 2 to end at my next log or any tap, so that it never holds me (D545).
+27. As a new player, I want step 2 to end at my next log, a tap on a logged row, a Buddy tap or SKIP, so that a tap on + for my next set does not end it (D648).
 28. As a new player, I want no forced action in step 2, so that I do not delete a real set to learn.
 
 ### Tutorial step 3: FINISH
 
-29. As a new player, I want step 3 when no unlogged set is left (D454), so that FINISH is the next thing.
+29. As a new player, I want step 3 when no unlogged set is left (D454), or when I scroll FINISH into view, so that I learn FINISH even if I stop early (D648).
 30. As a new player, I want the list to show FINISH in view with a ring on it, so that I can tap it.
 31. As a new player, I want the Buddy to say "Tap FINISH to save the workout.", so that I know how to end.
 32. As a new player, I want the Tutorial to end at SAVE, DISCARD or the 4-hour auto-save, so that it ends with the workout.
@@ -101,8 +101,8 @@ All seen flags live in the Save and the backup (D615).
 36. As a new player, I want the step lines to wait for every burst and the Buddy's lift, so that no line hides behind a burst.
 37. As a new player, I want no timer in the Tutorial, so that a long rest at the gym never moves it on (D547).
 38. As a new player, I want no teaching of + / − or the keypad, so that the Tutorial stays short (D545).
-39. As a player from before the update, I want step 1 only, once, on my next open set, with a ring and the line and no spotlight, so that I learn the new swipe (D548).
-40. As a player from before the update, I want no step 2 or step 3, so that I am not taught what I know.
+39. As a player from before the update, I want step 1 once, on my next open set, with a ring and the line and no spotlight, so that I learn the new swipe (D548).
+40. As a player from before the update, I want step 2 after my first log (delete and DONE are swipes now) but no step 3, so that I learn only what changed (D646).
 
 ### Tips
 
@@ -147,7 +147,7 @@ All seen flags live in the Save and the backup (D615).
 
 71. As a player, I want the seen flags and counts in the Save, so that the app remembers after a restart (D615).
 72. As a player on a new phone, I want LOAD BACKUP to take the flags from the backup, so that I am not taught again.
-73. As a player who loads an old backup with no flags, I want everything counted as seen, so that an old player is not taught.
+73. As a player who loads an old backup with no flags, I want the old-player rule (sets in the file: step 1 and 2 only), so that I still learn the swipes (D646).
 74. As a player who taps DELETE CHARACTER, I want the flags cleared, so that the full Tutorial comes again with the new character.
 
 ### Access and language
@@ -173,7 +173,7 @@ All seen flags live in the Save and the backup (D615).
   count, reduced motion, screen reader. A dropped burst (D576) can never leave the Teacher waiting.
 - **About ten true events:** set logged; short swipe (released before half, not a D514 resist); a tap on the open row
   outside its buttons and numbers; a tap on a logged row; any other tap; CHALK add; FINISH result (SAVE, DISCARD, KEEP
-  GOING, auto-save); CRITICAL seen; LEVEL seen; SKIP; REPLAY; TIPS ON / OFF; app open (see Q6).
+  GOING, auto-save); CRITICAL seen; LEVEL seen; SKIP; REPLAY; TIPS ON / OFF; app open (a cold start or a return on a new day, D649).
 - **Triggers repeat while unseen (D645):** each Tip trigger reads "each time X happens, while the Tip is unseen".
 - Lesson out (a sketch; the names may change):
 
@@ -205,9 +205,9 @@ All seen flags live in the Save and the backup (D615).
   CHARACTER clears it (D615).
 - **Always written (D642).** At the first start of this build the app writes the key at once. LOAD BACKUP always writes
   an explicit value (today LOAD removes a key the file lacks). The backup version stays; a bad value in the key does not
-  refuse the file (as D571). TIPS OFF: see Q2.
+  refuse the file (as D571). TIPS OFF is a separate phone key (D647).
 - **Who is an old player.** At the first start of this build, with no key: a player with sets (saved or in the open
-  workout) is an old player (step 1 only, D548; Tips 2, 3 and 8, the others seen, D604; DONE and delete: see Q1). A
+  workout) is an old player (step 1, then step 2 after the first log, D646; Tips 2, 3 and 8 and the DONE Tip, the others seen, D604). A
   player with no sets is new: the full Tutorial. A new player with a profile but no set gets step 1 at the next Home open, with the
   spotlight (no LET'S GO burst to wait for).
 
@@ -283,26 +283,18 @@ All seen flags live in the Save and the backup (D615).
   sizes, EN and RO, a new character (setup to FINISH) and an existing character. Only `com.alex.pumplex`. One session
   uses a device at a time.
 
-## Open questions for the owner (from the Fable review)
+## Owner answers (15 Dec 2026)
 
-Each has the Fable advisor's recommended answer. The answers become D646–D649 (more numbers from the orchestrator if needed).
+The owner took every recommended answer of the Fable review (Q1–Q8):
 
-- **Q1. Do old players also learn DONE and delete?** The trash and the DONE button go and old players get no nudge.
-  Recommended: yes. Old players get step 2 (ring, line, left nudge, no spotlight) after their first log, and the DONE Tip
-  stays unseen for them. No step 3. Changes D548 and D604.
-- **Q2. Is TIPS OFF a phone setting like SOUND?** Recommended: yes. Its own phone key, not in the backup; LOAD BACKUP and
-  DELETE CHARACTER keep it. Refines D615.
-- **Q3. LOAD of a backup with no teaching flags: all seen, or the old-player rule?** Recommended: the old-player rule
-  (with Q1), so one rule in code and the player still learns the swipes. Changes D615.
-- **Q4. A Buddy tap during a step?** Recommended: steps 1 and 3 keep their line (the tap does not change the bubble); in
-  step 2 it ends the step like any tap.
-- **Q5. When does step 3 show?** A first plan day has many sets, and most new players stop early. Recommended: when no
-  unlogged set is left, or when the player scrolls FINISH into view (no auto-scroll then).
-- **Q6. What is one "app open" for the caps?** Recommended: a cold start, or a return to the app on a new day.
-- **Q7. Ship swipe-log and the tutorial in the same Play release?** Recommended: yes, so Play testers never get the
-  swipes with no teaching. OPPO sideloads may differ.
-- **Q8. Step 2 ends at "any tap" (D545); a tap on + for the next set ends it at once.** Recommended: step 2 ends at the
-  next log, a tap on a logged row, or SKIP.
+- **D646** (Q1, Q3, Q7): an old player gets step 1, then step 2 (ring, line, left nudge, no spotlight) after their first
+  log, and the DONE Tip; no step 3. LOAD BACKUP of a file with no teaching flags uses the same old-player rule.
+  Swipe-log and the tutorial ship in the same Play release.
+- **D647** (Q2): TIPS ON / OFF is its own phone key like SOUND; not in the teaching key or the backup; LOAD BACKUP and
+  DELETE CHARACTER keep it.
+- **D648** (Q4, Q5, Q8): a Buddy tap keeps the line in steps 1 and 3 and ends step 2. Step 3 also starts when the
+  player scrolls FINISH into view (no auto-scroll then). Step 2 ends at the next log, a tap on a logged row, or SKIP.
+- **D649** (Q6): one app open is a cold start, or a return to the app on a new calendar day.
 
 ## Out of Scope
 

@@ -258,7 +258,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Only the first-set step uses the spotlight. Other steps use a ring and the Coach bubble. (D546)
 - The spotlight lights only the open row and the Coach bubble. It fades in for 0.2 s, takes no tap, and taps go through it. SKIP is inside the bubble. (D618)
 - SKIP in the bubble ends the whole Tutorial. It never comes back at launch. A step is saved and comes back on Home. (D547)
-- A player with sets from before the update gets only the first-set step, once, with no spotlight. (D548)
+- A player with sets from before the update gets the first-set step, once, with no spotlight, then step 2 (D646). (D548)
 - The open-row nudge (D512) is unchanged. A step's tip replaces the fact lines and waits for the bursts. No XP. (D549)
 - With reduced motion: a static ring, no nudge. With a screen reader: no spotlight, the tip names the action. (D550)
 - Eight things get a Tip once: CHALK, the lifted card, plan days, the Buddy tap, FORGE, the first CRITICAL!, the first level up, backup in the Menu. (D600)
@@ -280,6 +280,10 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Tests start with teaching off; a teaching test turns it on. (D643)
 - Rings and the spotlight show at rest, inside the list, and hide while it scrolls. (D644)
 - A Tip that could not show comes at the next time its trigger happens. (D645)
+- An old player gets step 1, then step 2 after their first log, and the DONE Tip; no step 3. A backup with no teaching flags uses the same rule. Swipe-log and the tutorial ship in the same Play release. (D646)
+- TIPS ON / OFF is a phone setting like SOUND, not in the backup. (D647)
+- A Buddy tap keeps the line in steps 1 and 3 and ends step 2. Step 3 also starts when FINISH is scrolled into view. Step 2 ends at the next log, a tap on a logged row, or SKIP. (D648)
+- One app open = a cold start or a return on a new day. (D649)
 
 ## Profile
 
