@@ -46,6 +46,8 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 
 <!-- one line per closed ticket: [title](file): gist -->
 
+- [How apps and games teach gestures and first use](01-research-how-apps-teach.md): tips in context, one at a time, teach by doing; skip never returns, replay in settings; a swipe is never the only way (tap-to-log is an access need); spotlight on one live control; no source for "stuck" rules, TipKit-style caps proposed.
+
 ## Not yet specified
 
 - Where the "seen" state of each tip and tutorial step lives (the Save, the backup), and what a LOAD BACKUP
