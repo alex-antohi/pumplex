@@ -2,8 +2,8 @@
 title: Level button and level menu
 labels: [wayfinder:prototype]
 parent: MAP.md
-status: open
-assignee:
+status: closed
+assignee: claude (session of Mno)
 blocked_by: [03-reward-ladder.md]
 ---
 
@@ -28,3 +28,13 @@ How do the level and XP at the top right look, so that the lifter sees a button 
 - D96: the small arrow on the bar.
 - D115: the level button next to the camera hole.
 - D100 and D2: 44 dp tap area, no stat table.
+
+## Resolution
+
+Done on 15 Dec 2026 with the owner. Decisions D560–D565. Mockup: [level-button.html](../../moodboard/progression/level-button.html) (option A, sheet 1, door A, no-hole i).
+
+- **Level button (D560, D564):** a pressable `Brutal` box right of the camera hole. Line 1: LVL n and the title (the title's new place, D586). Line 2: the XP bar, full width. The `PxIcon('next')` arrow stays. The XP numbers move to the Level menu. A long title gets smaller; never cut.
+- **Phones with no centre hole (D563):** the same box on the level row under the logo row, full width.
+- **Level menu (D561, D565):** a `showBrutalSheet` bottom sheet with no title row: LVL n and title, XP bar with into / need XP, the NEXT box, then the whole Reward ladder (check = open, lime = next, lock = locked; ITEM rows only with art). The head shows the level now; the rows follow the Highest level. After the last ladder level, no NEXT box.
+- **Profile door (D562):** a PROFILE button (sky, `PxIcon('user')`) at the top right of the Level menu. It closes the sheet and opens the profile on BODY. It is the only door.
+- Changed: D49, D96 (title place), D115 (level side), D279 and D394 (door only). Kept: D96 arrow, D100 (44 dp), D2 (no stat table: the ladder is a list of names).

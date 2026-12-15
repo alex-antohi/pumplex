@@ -116,12 +116,16 @@ _Avoid_: Loot, drop, gear (gear is a later, separate idea)
 The highest level the lifter has ever reached. What it opens stays open, even when the level drops after removed sets. Stored as `highestLevel` in the **Profile** (so it is in the backup); it never goes down, and only LOAD BACKUP or DELETE CHARACTER replace it (D555–D557).
 _Avoid_: Max level, peak, record level
 
+**Level button**:
+The box at the top right of the top bar: LVL n and the **Title** on line 1, the XP bar on line 2, a small arrow. A tap opens the **Level menu** (D560, D563, D564).
+_Avoid_: Level bar, XP bar (for the button)
+
 **Level menu**:
-The page that the level button opens: the level, the XP to the next level, what opens next and what is open.
+The bottom sheet that the level button opens: the level and title, the XP to the next level, what opens next (NEXT), the whole **Reward ladder**, and the PROFILE button (D561–D565).
 _Avoid_: Level screen, rewards screen, progress page
 
 **Profile**:
-The lifter's page, opened from the level bar, with the tabs BODY, CLASS, AREA and WORKOUTS.
+The lifter's page, opened from PROFILE in the **Level menu** (D562), with the tabs BODY, CLASS, AREA and WORKOUTS.
 _Avoid_: Lifter profile, character screen, settings
 
 **Past sessions**:

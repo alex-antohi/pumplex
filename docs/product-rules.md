@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) D551–D554 (Reward ladder) and D555–D559 (Highest level).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) D551–D554 (Reward ladder) D555–D559 (Highest level) and D560–D565 (level button and Level menu).
 
 ## Principles
 
@@ -58,7 +58,9 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The scene marks and the Buddy follow the exercise of the open row. (D461)
 - Set marks: after the last mark spot, the marks start again in a new colour for each lap. The set count shows near them. (D74)
 - The day title row is 44 dp, under the scene. It shows the day name and its progress. A tap on the name opens the DAY sheet. There is no sign in the scene. (D474)
-- The profile opens only from the level bar. (D279, D394)
+- The level button sits at the top right: right of a centre camera hole, or on the level row (full width) on other phones. It is a pressable box: LVL n and the title on line 1, the XP bar on line 2, a small arrow at the right. (D560, D563, D564)
+- A tap on the level button opens the Level menu, a bottom sheet with no title row: level, title, XP, NEXT and the whole Reward ladder. (D561, D565)
+- The profile opens only from PROFILE in the Level menu. (D562, D394)
 
 ## The exercise list
 
@@ -228,7 +230,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
-- The title shows right of the PUMPLEX logo. (D96)
+- The title shows in the level button and the Level menu, not in the top bar. (D560, D586)
+- The Level menu: open ladder rows have a check, the next is lime, locked rows have a lock. Rows follow the Highest level; the head shows the level now. NEXT is the first ladder level above the Highest level, and goes when none is left. (D561, D565)
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
