@@ -117,8 +117,8 @@ int railDirect(double x, {required int spot, required int count, required double
 }
 
 /// The start of the day squares window (in squares) that keeps the page
-/// position [fill] in view among 7 squares (D532).
-double railWindow(double start, double fill) => start.clamp(fill - 6, fill).toDouble();
+/// position [fill] in view among [whole] squares (D532, 7 at most).
+double railWindow(double start, double fill, {int whole = 7}) => start.clamp(fill - (whole - 1), fill).toDouble();
 
 // ---------- the interface ----------
 
