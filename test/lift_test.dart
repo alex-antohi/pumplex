@@ -13,8 +13,8 @@ import 'package:gym_app/views/lift.dart';
 
 import 'flows/support.dart';
 
-/// Card i is 120 + 8 dp of spacing high; held, it closes to 60 dp.
-const slot = 128.0, held = 68.0;
+/// Card i is 120 + 8 dp of spacing high; held, its slot keeps all of it (D507).
+const slot = 128.0;
 
 /// What the engine told the caller.
 final seen = <String>[];
@@ -32,7 +32,7 @@ LiftList _list(String name, int count, Widget Function(BuildContext, int) view, 
       onCancelled: (i) => seen.add('$name cancelled $i'),
     );
 
-Future<void> open(WidgetTester t, {int cards = 4, int days = 3, bool Function(int)? canTrash, bool still = false, bool neighbour = false, int day = 0, Size size = const Size(360, 780), FakeViewPadding? insets, String lang = 'en'}) async {
+Future<void> open(WidgetTester t, {int cards = 4, int days = 3, List<double>? heights, bool Function(int)? canTrash, bool still = false, bool neighbour = false, int day = 0, Size size = const Size(360, 780), FakeViewPadding? insets, String lang = 'en'}) async {
   seen.clear();
   taps = 0;
   t.view.devicePixelRatio = 1;
@@ -89,7 +89,7 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, bool Function(in
                             padding: const EdgeInsets.only(bottom: 8),
                             child: SizedBox(
                               key: ValueKey('card-$i'),
-                              height: 120,
+                              height: heights?[i] ?? 120,
                               child: Align(
                                 alignment: Alignment.topLeft,
                                 child: LiftHandle(
@@ -125,20 +125,72 @@ double scrolled(WidgetTester t) => t.state<ScrollableState>(find.byType(Scrollab
 Offset titleOf(int i) => Offset(100, 144 + slot * i + 20);
 
 void main() {
-  testWidgets('a long press lifts the card: its small form floats, tilted, and the rest closes up', (t) async {
+  testWidgets('a long press lifts the card: its view floats, tilted, and nothing moves (D507)', (t) async {
     await open(t);
     final thumb = await longPress(t, k('title-0'));
-    await frames(t); // the card closes up
     expect(seen, ['card lifted 0']);
     expect(k('lift-float'), findsOneWidget);
     expect(find.text('small 0'), findsOneWidget);
     final tilt = t.widget<Transform>(k('lift-float')).transform;
     expect(tilt.storage[1], closeTo(0.0523, 0.001), reason: 'about 3 degrees');
-    expect(cardAt(t, 1).dy, 144 + held);
+    expect(cardAt(t, 1).dy, 144 + slot, reason: 'the card below stays put');
     await release(t, thumb);
     expect(seen.last, 'card dropped 0>0');
     expect(k('lift-float'), findsNothing);
     expect(cardAt(t, 1).dy, 144 + slot);
+  });
+
+  testWidgets('after the lift no card moves, also after the slide time (D507)', (t) async {
+    await open(t);
+    final before = [for (var i = 0; i < 4; i++) cardAt(t, i)];
+    final thumb = await longPress(t, k('title-1'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect([for (var i = 0; i < 4; i++) cardAt(t, i)], before);
+    expect(seen, ['card lifted 1'], reason: 'a still finger moves nothing');
+    await release(t, thumb);
+    expect(seen.last, 'card dropped 1>1');
+    expect([for (var i = 0; i < 4; i++) cardAt(t, i)], before);
+  });
+
+  testWidgets('a card passes the next one when its top passes that card\'s middle (D507)', (t) async {
+    // Card 1 is 64 dp from its place when its top reaches the middle of card 2.
+    for (final (dy, to) in [(55.0, 1), (60.0, 1), (70.0, 2), (80.0, 2)]) {
+      await open(t);
+      final thumb = await longPress(t, k('title-1'));
+      await dragTo(t, thumb, titleOf(1) + Offset(0, dy), from: titleOf(1));
+      await release(t, thumb);
+      expect(seen.last, 'card dropped 1>$to', reason: 'down by $dy');
+    }
+    for (final (dy, to) in [(-55.0, 2), (-70.0, 1), (-80.0, 1)]) {
+      await open(t);
+      final thumb = await longPress(t, k('title-2'));
+      await dragTo(t, thumb, titleOf(2) + Offset(0, dy), from: titleOf(2));
+      await release(t, thumb);
+      expect(seen.last, 'card dropped 2>$to', reason: 'up by $dy');
+    }
+  });
+
+  testWidgets('cards of very different heights: half of the card that is passed counts (D507)', (t) async {
+    // Slots: 338 (card 0, an open card), 128, 128, 128.
+    const tall = 330.0;
+    Future<String> hold(int card, double dy) async {
+      await open(t, heights: [tall, 120, 120, 120]);
+      final from = t.getCenter(k('title-$card'));
+      final thumb = await longPress(t, k('title-$card'));
+      await dragTo(t, thumb, from + Offset(0, dy), from: from);
+      await release(t, thumb);
+      return seen.last;
+    }
+
+    // Card 1 up: the tall card's middle is 169 dp above the place of card 1.
+    expect(await hold(1, -160), 'card dropped 1>1');
+    expect(await hold(1, -175), 'card dropped 1>0');
+    // The tall card down: card 1's middle is 64 dp below its place.
+    expect(await hold(0, 60), 'card dropped 0>0');
+    expect(await hold(0, 70), 'card dropped 0>1');
+    // Down past card 1 and 2: 128 + 64.
+    expect(await hold(0, 190), 'card dropped 0>1');
+    expect(await hold(0, 195), 'card dropped 0>2');
   });
 
   testWidgets('a tap still taps, and a finger that moves at once scrolls', (t) async {
@@ -159,7 +211,7 @@ void main() {
     await dragTo(t, thumb, titleOf(0) + const Offset(0, 120), from: titleOf(0));
     expect(seen, ['card lifted 0', 'card moved 1']);
     expect(cardAt(t, 1).dy, 144, reason: 'card 1 slid up into the first place');
-    expect(cardAt(t, 2).dy, 144 + slot + held, reason: 'the gap lies after card 1');
+    expect(cardAt(t, 2).dy, 144 + 2 * slot, reason: 'the gap lies after card 1');
     await release(t, thumb);
     expect(seen.last, 'card dropped 0>1');
   });
@@ -169,9 +221,9 @@ void main() {
     final thumb = await longPress(t, k('title-2'));
     await dragTo(t, thumb, const Offset(100, 150), from: titleOf(2));
     expect(seen.last, 'card moved 0');
-    expect(cardAt(t, 0).dy, 144 + held);
-    expect(cardAt(t, 1).dy, 144 + slot + held);
-    expect(cardAt(t, 3).dy, 144 + 2 * slot + held);
+    expect(cardAt(t, 0).dy, 144 + slot);
+    expect(cardAt(t, 1).dy, 144 + 2 * slot);
+    expect(cardAt(t, 3).dy, 144 + 3 * slot);
     await release(t, thumb);
     expect(seen.last, 'card dropped 2>0');
   });

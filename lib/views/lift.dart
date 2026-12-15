@@ -59,7 +59,7 @@ class LiftList {
     required this.count,
     required this.view,
     this.inset = EdgeInsets.zero,
-    this.stripHeight,
+    this.cutAt,
     this.canTrash,
     this.onLifted,
     this.onMoved,
@@ -79,9 +79,9 @@ class LiftList {
   /// The spacing a [LiftSlot] holds around its card (cards only).
   final EdgeInsets inset;
 
-  /// Days: the held page shrinks to a strip this high, its top (D499). Cards
-  /// shrink themselves, with [LiftProgress] (D498).
-  final double? stripHeight;
+  /// The most the held view shows of its full height: the rest is cut, and
+  /// the last [_fadeLength] of what shows fade out (D506, D508). Null: whole.
+  final double Function(double full)? cutAt;
 
   /// False: no trash for that item (D486). Null: every item.
   final bool Function(int index)? canTrash;
@@ -100,15 +100,6 @@ class LiftList {
 
   /// The lift ended with no drop (the back button, the system took the touch).
   final ValueChanged<int>? onCancelled;
-}
-
-/// How far the held view is lifted: 0 as it lies in the list, 1 lifted. A
-/// held view reads it to shrink to its strip and to grow back (D498, D499).
-/// Null outside a lift.
-class LiftProgress extends InheritedNotifier<Animation<double>> {
-  const LiftProgress({super.key, required Animation<double> super.notifier, required super.child});
-
-  static double? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<LiftProgress>()?.notifier?.value;
 }
 
 class LiftLayer extends StatefulWidget {
@@ -186,6 +177,9 @@ const _tilt = 3 * pi / 180;
 const _armSlop = 12.0;
 const _holdTime = Duration(milliseconds: 400);
 const _liftTime = Duration(milliseconds: 150);
+
+/// How much of the bottom of a cut held view fades out (D506).
+const _fadeLength = 56.0;
 const _slideTime = Duration(milliseconds: 180);
 
 Rect? _rectOf(BuildContext context) {
@@ -220,10 +214,14 @@ class _Held {
 
   /// The size of the held view. A card's is measured after its first frame.
   Size size;
-  bool measured = false, overTrash = false, dropping = false;
+  bool overTrash = false, dropping = false;
 
   // Cards: the list without the held one, in scroll content coordinates.
   List<double> tops = const [], heights = const [];
+
+  /// The full height of the held card's slot, which it keeps during the hold
+  /// (D507), and the screen top it had at the lift.
+  double gap = 0, slotTop = 0;
   ScrollPosition? scroll;
   BuildContext? scrollArea;
 
@@ -233,7 +231,6 @@ class _Held {
 
   bool get vertical => axis == Axis.vertical;
   double get pixels => scroll?.pixels ?? 0;
-  double get extent => size.height + list.inset.vertical;
 
   double get pageWidth => area.width * _rowScale;
   double get pad => (area.width - pageWidth) / 2;
@@ -392,7 +389,9 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       size: card.size,
     )
       ..scroll = own?.position
-      ..scrollArea = own?.context;
+      ..scrollArea = own?.context
+      ..gap = rects[i]!.height
+      ..slotTop = rects[i]!.top;
     final gone = rects[i]!.height;
     held.tops = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.top + held.pixels - (k > i ? gone : 0)];
     held.heights = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.height];
@@ -414,8 +413,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       rest: area.topLeft,
       size: area.size,
     )
-      ..area = area
-      ..measured = true;
+      ..area = area;
     held.rowOffset = from * held.step;
     return held;
   }
@@ -423,9 +421,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   void _measure(_Held held) {
     final box = _viewKey.currentContext?.findRenderObject() as RenderBox?;
     if (!mounted || _held != held || box == null) return;
-    held
-      ..size = box.size
-      ..measured = true;
+    held.size = box.size;
     _order.fire();
   }
 
@@ -452,8 +448,10 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   void _retarget(_Held held) {
     final int to;
     if (held.vertical) {
+      // The held card's top, as a slot top in the content: its slot's top at
+      // the lift, moved with the finger (D507).
       final middles = [for (var i = 0; i < held.tops.length; i++) held.tops[i] + held.heights[i] / 2];
-      to = liftTarget(middles, held.held.dy + held.size.height / 2 + held.pixels);
+      to = liftTarget(middles, held.slotTop + held.finger.dy - held.start.dy + held.pixels);
     } else {
       final middle = held.held.dx + held.size.width / 2 - held.area.left;
       to = rowTarget(middle + held.rowOffset, pad: held.pad, step: held.step, count: held.count);
@@ -636,29 +634,11 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       child: KeyedSubtree(
         key: _viewKey,
         child: Builder(
-          builder: (context) {
-            final view = SizedBox(
-              width: held.size.width,
-              height: held.vertical ? null : held.size.height,
-              child: held.list.view(context, held.from),
-            );
-            final strip = held.list.stripHeight;
-            if (held.vertical || strip == null) return LiftProgress(notifier: _rise, child: view);
-            // A day shrinks to its top strip (D499).
-            return LiftProgress(
-              notifier: _rise,
-              child: AnimatedBuilder(
-                animation: _rise,
-                child: view,
-                builder: (context, child) => SizedBox(
-                  key: const ValueKey('lifted-strip'),
-                  width: held.size.width,
-                  height: held.size.height + (strip - held.size.height) * _rise.value,
-                  child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: held.size.height, maxHeight: held.size.height, child: child)),
-                ),
-              ),
-            );
-          },
+          builder: (context) => SizedBox(
+            width: held.size.width,
+            height: held.vertical ? null : held.size.height,
+            child: held.list.view(context, held.from),
+          ),
         ),
       ),
       builder: (context, view) {
@@ -673,18 +653,52 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
             angle: _tilt * t,
             child: Transform.scale(
               scale: scale,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: held.vertical ? p.panel2 : p.bg,
-                  boxShadow: [BoxShadow(color: const Color(0xAA000000), offset: Offset(10, 14) * t)],
+              child: _fadeBottom(
+                held,
+                t,
+                Container(
+                  decoration: BoxDecoration(
+                    color: held.vertical ? p.panel2 : p.bg,
+                    boxShadow: [BoxShadow(color: const Color(0xAA000000), offset: Offset(10, 14) * t)],
+                  ),
+                  foregroundDecoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
+                  child: _cut(held, t, view!),
                 ),
-                foregroundDecoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
-                child: view,
               ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// The held view with its lower part cut away as [t] goes to 1 (D506,
+  /// D508): the view is as high as [LiftList.cutAt] allows.
+  Widget _cut(_Held held, double t, Widget view) {
+    final full = held.size.height;
+    final cut = min(full, held.list.cutAt?.call(full) ?? full);
+    return SizedBox(
+      key: const ValueKey('lifted-cut'),
+      width: held.size.width,
+      height: full + (cut - full) * t,
+      child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: view)),
+    );
+  }
+
+  /// The last [_fadeLength] of a cut view fade to nothing as [t] goes to 1. A
+  /// view that is not cut stays whole.
+  Widget _fadeBottom(_Held held, double t, Widget view) {
+    final full = held.size.height;
+    if (min(full, held.list.cutAt?.call(full) ?? full) >= full) return view;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [const Color(0xFFFFFFFF), const Color(0xFFFFFFFF), Color.fromRGBO(255, 255, 255, 1 - t)],
+        stops: [0, (1 - _fadeLength / max(bounds.height, 1)).clamp(0.0, 1.0), 1],
+      ).createShader(bounds),
+      child: view,
     );
   }
 
@@ -748,7 +762,7 @@ class _LiftSlotState extends State<LiftSlot> {
       builder: (context, child) {
         final held = (layer._held?.vertical ?? false) ? layer._held : null;
         final mine = held != null && widget.index == held.from;
-        final shift = held == null || mine ? 0.0 : (liftPlace(widget.index, held.from, held.to) - widget.index) * held.extent;
+        final shift = held == null || mine ? 0.0 : (liftPlace(widget.index, held.from, held.to) - widget.index) * held.gap;
         final slide = held == null || layer._still ? Duration.zero : _slideTime;
         return AnimatedContainer(
           duration: slide,
@@ -759,12 +773,8 @@ class _LiftSlotState extends State<LiftSlot> {
             fit: StackFit.passthrough,
             children: [
               Offstage(offstage: mine, child: child),
-              if (mine)
-                TweenAnimationBuilder<double>(
-                  tween: Tween(end: held.measured ? held.extent : held.size.height + held.list.inset.vertical),
-                  duration: slide,
-                  builder: (_, height, _) => SizedBox(height: height),
-                ),
+              // The slot keeps its full height: nothing moves (D507).
+              if (mine) SizedBox(height: held.gap),
             ],
           ),
         );

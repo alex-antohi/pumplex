@@ -120,6 +120,10 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// FINISH; and the new row right after ONE MORE SET ([_addedTo]). Each day
   /// has its own keys: the one that slides out keeps its rows a moment.
   var _openKey = GlobalKey(), _addedKey = GlobalKey(), _finishKey = GlobalKey();
+
+  /// The key of the open row in the held card's view (D506), and its most height.
+  final _heldKey = GlobalKey();
+  static const _heldCut = 160.0;
   String? _addedTo;
 
   /// The workout ran at the last build: when it is over (FINISH, or by
@@ -572,9 +576,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final idle = _dim(day) && _tappedDay != day;
     final open = idle ? null : store.openSet;
     final openEntry = _openEntry;
-    final openAt = openEntry == null || idle
-        ? null
-        : _editingOf(openEntry.id, store.setsToday(openEntry.id)) ?? (open?.id == openEntry.id ? open?.at : null);
+    final openAt = _openAt(openEntry);
     // The order and the rows of every exercise too: a move or REMOVE can take
     // the open row out of view (D444). And the day: LAST TIME can become DAY 1
     // after a move (D470), which starts the list at the top.
@@ -701,6 +703,13 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
+  /// The open row of [openEntry] (D443): null when its page is greyed and no
+  /// row was tapped (D501).
+  int? _openAt(TodayEntry? openEntry) =>
+      openEntry == null || (_dim(_store.cardKey) && _tappedDay != _store.cardKey)
+          ? null
+          : _editingOf(openEntry.id, _store.setsToday(openEntry.id)) ?? (_store.openSet?.id == openEntry.id ? _store.openSet?.at : null);
+
   /// The cards that can be lifted (D477): the open day's. The trash is off for
   /// the only card of LAST TIME (D486).
   LiftList _liftCards() {
@@ -708,7 +717,30 @@ class _WorkoutViewState extends State<WorkoutView> {
     final ids = [for (final x in entries) x.id];
     return LiftList(
       count: entries.length,
-      view: (context, i) => LiftedCardView(store: _store, entry: entries[i], ids: ids),
+      // The card as the list shows it, with its open row (D506); it takes no tap.
+      view: (context, i) {
+        final openEntry = _openEntry;
+        final x = entries[i];
+        return IgnorePointer(
+          child: _greyed(
+            _store.cardKey,
+            ExerciseCard(
+              store: _store,
+              entry: x,
+              ids: ids,
+              open: x.id == openEntry?.id ? _openAt(openEntry) : null,
+              openKey: _heldKey,
+              addedKey: null,
+              onRemove: null,
+              onMore: () {},
+              onTapDone: (_) {},
+              onTapGhost: (_) {},
+              onTrash: (_) {},
+            ),
+          ),
+        );
+      },
+      cutAt: (_) => _heldCut,
       inset: ExerciseCard.spacing,
       canTrash: (_) => !(_store.cardKey == LogStore.lastKey && entries.length == 1),
       onDropped: (from, to) => _moveCard(ids, from, to),
@@ -762,7 +794,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     return LiftList(
       count: ids.length,
       view: (context, i) => _dayPage(ids[i]),
-      stripHeight: 6 + DayTitleRow.height,
+      cutAt: (full) => full / 2,
       onDropped: (from, to) {
         final now = [for (final d in _store.plan?.days ?? const <PlanDay>[]) d.id];
         if (from != to && listEquals(now, ids)) _store.moveDayTo(ids[from], to);
@@ -783,7 +815,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// Plan day [key] as one page, for the lift (D480): the name, the
-  /// cards and the end block; the lift shrinks it to the name (D499). It takes no tap.
+  /// cards and the end block; the lift cuts its lower half away (D508). It takes no tap.
   Widget _dayPage(String key) {
     final p = Pal.of(context);
     return DecoratedBox(

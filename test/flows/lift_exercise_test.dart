@@ -82,19 +82,43 @@ void main() {
           expect(p.store.todayIds, [bench, squat], reason: 'the plan day is saved');
         });
 
-        testWidgets('a held card shrinks to its title strip, and the drop brings the full card back (D498)', (t) async {
+        testWidgets('a held card keeps its look: its open dials show, cut to 160 dp with a fade, and the drop brings it back (D506)', (t) async {
           await open(t, height: height, ro: ro);
-          final full = t.getRect(find.byKey(const ValueKey('exercise-card')).first).height;
+          final full = t.getRect(section(squat)).height;
+          expect(full, greaterThan(160), reason: 'the open card is taller than the cut');
           final thumb = await longPress(t, titleOf(squat));
-          final strip = t.getRect(k('lifted-strip'));
-          expect(t.getSize(k('lifted-strip')).height, lessThan(ExerciseCard.titleHeight + 8), reason: 'only the name is left: $strip');
-          expect(t.getSize(k('lifted-strip')).height, lessThan(full / 2));
-          expect(find.descendant(of: k('lifted-strip'), matching: k('lift-more')), findsNothing);
-          expect(find.descendant(of: k('lifted-strip'), matching: k('card-counter')), findsNothing);
-          expect(find.descendant(of: k('lifted-strip'), matching: k('exercise-title')), findsOneWidget);
+          final cut = t.getSize(k('lifted-cut'));
+          expect(cut.height, lessThanOrEqualTo(160), reason: 'cut: $cut');
+          expect(find.descendant(of: k('lifted-cut'), matching: k('open-set')), findsOneWidget, reason: 'the dials of the open set');
+          expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsOneWidget);
+          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsOneWidget);
           await release(t, thumb);
-          expect(k('lifted-strip'), findsNothing);
+          expect(k('lifted-cut'), findsNothing);
           expect(find.byKey(const ValueKey('exercise-card')), findsNWidgets(2));
+        });
+
+        testWidgets('nothing moves when a card is lifted: the card below stays put (D507)', (t) async {
+          await open(t, height: height, ro: ro);
+          final bench0 = t.getRect(section(bench));
+          final thumb = await longPress(t, titleOf(squat));
+          await t.pump(const Duration(milliseconds: 300));
+          expect(t.getRect(section(bench)), bench0);
+          await release(t, thumb);
+          expect(t.getRect(section(bench)), bench0);
+        });
+
+        testWidgets('a drop past the middle of the next card swaps, short of it keeps the order (D507)', (t) async {
+          final p = await open(t, height: height, ro: ro);
+          // The slot of the next card: its card and the spacing around it.
+          final half = (t.getRect(section(bench)).height + ExerciseCard.spacing.vertical) / 2;
+          for (final (dy, order) in [(half - 14, [squat, bench]), (half + 14, [bench, squat])]) {
+            final from = t.getCenter(titleOf(squat));
+            final thumb = await longPress(t, titleOf(squat));
+            await dragTo(t, thumb, from + Offset(0, dy), from: from);
+            await release(t, thumb);
+            expect(p.store.todayIds, order, reason: 'moved by $dy of $half');
+            if (order.first == bench) break;
+          }
         });
 
         testWidgets('during a workout it works and the open set stays on its exercise', (t) async {

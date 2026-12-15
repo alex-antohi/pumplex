@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/day_title.dart' show DayTitleRow;
+import 'package:gym_app/views/lift.dart' show LiftViewport;
 
 import 'support.dart';
 
@@ -84,14 +85,17 @@ void main() {
           expect(t.getCenter(k('day-sq-d1')).dx, lessThan(t.getCenter(k('day-sq-d3')).dx));
         });
 
-        testWidgets('a held day shrinks to a strip with only its name, and the drop grows it back (D499)', (t) async {
+        testWidgets('a held day keeps its look: about half the page is left, with its first card, and the drop grows it back (D508)', (t) async {
           await open(t, height: height, ro: ro);
+          final page = t.getSize(find.byType(LiftViewport)).height;
           final thumb = await longPress(t, k('day-edit'));
-          final strip = t.getRect(k('lifted-strip'));
-          expect(t.getSize(k('lifted-strip')).height, lessThan(80), reason: 'only the name: $strip');
-          expect(find.descendant(of: k('lifted-strip'), matching: find.byType(DayTitleRow)), findsNothing);
+          final cut = t.getSize(k('lifted-cut'));
+          expect(cut.height, closeTo(page / 2, 1), reason: 'page $page, cut $cut');
+          expect(find.descendant(of: k('lifted-cut'), matching: find.byType(DayTitleRow)), findsNothing);
+          expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsWidgets, reason: 'the first card of the day');
+          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsOneWidget);
           await release(t, thumb);
-          expect(k('lifted-strip'), findsNothing);
+          expect(k('lifted-cut'), findsNothing);
           expect(k('lift-float'), findsNothing);
         });
 
