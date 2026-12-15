@@ -127,25 +127,23 @@ void main() {
     expect(typedKg(5000), 999);
   });
 
-  testWidgets('last time\'s weight and reps are prefilled, with LAST under each', (t) async {
+  testWidgets('last time\'s weight and reps are prefilled, with no LAST line (D527)', (t) async {
     final store = await _open(t);
     expect(_text(t, 'log-kg-number'), '60');
-    expect(_text(t, 'log-kg-last'), 'LAST 60');
+    expect(_k('log-kg-last'), findsNothing);
     expect(_text(t, 'log-reps-number'), '8');
-    expect(_text(t, 'log-reps-last'), 'LAST 8');
+    expect(_k('log-reps-last'), findsNothing);
     // Set 2 comes: the last day's set 2.
     await _tap(t, 'dialogue-done');
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     expect(store.setsToday(_bench), 1);
-    expect(_text(t, 'log-kg-last'), 'LAST 62.5');
-    expect(_text(t, 'log-reps-last'), 'LAST 6');
   });
 
-  testWidgets('one LAST on the open row: the LAST n under each number, no row line (D464)', (t) async {
+  testWidgets('no LAST on the open row: none under the numbers, no row line (D527)', (t) async {
     await _open(t);
     Finder lasts() => find.descendant(of: _k('log-strip'), matching: find.textContaining('LAST'));
-    expect(lasts(), findsNWidgets(2), reason: 'coming set');
+    expect(lasts(), findsNothing, reason: 'coming set');
     expect(_k('set-last'), findsNothing);
     await _tap(t, 'dialogue-done');
     await t.pump(const Duration(seconds: 5));
@@ -154,7 +152,7 @@ void main() {
     await t.pump();
     await t.tap(inSection(_bench, 'set-row-0'));
     await _settle(t);
-    expect(lasts(), findsNWidgets(2), reason: 'a done set open');
+    expect(lasts(), findsNothing, reason: 'a done set open');
     expect(_k('set-last'), findsNothing);
   });
 
@@ -360,7 +358,6 @@ void main() {
     final store = await _open(t, first: id);
     final clicks = _clicks(t);
     expect(_text(t, 'log-kg-number'), '—');
-    expect(_text(t, 'log-kg-last'), 'LAST —');
     double dim(String key) => t.widget<Opacity>(find.ancestor(of: _k(key), matching: find.byType(Opacity)).first).opacity;
     for (final key in ['log-kg-value', 'kg-down-big', 'kg-down', 'kg-up', 'kg-up-big']) {
       expect(_k(key), findsOneWidget, reason: key);

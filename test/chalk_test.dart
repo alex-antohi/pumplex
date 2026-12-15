@@ -827,7 +827,7 @@ void main() {
     final move = store.forge({'tool.kettlebell', 'move.curl'}, 'biceps', 'Benchy');
     logSet(store, move.id);
     await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.light),
+      theme: pumplexTheme(),
       home: Scaffold(body: SessionPage(session: store.openSession!, xp: 0, live: true)),
     ));
     expect(find.text('BENCHY  1'), findsOneWidget);

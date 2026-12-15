@@ -34,11 +34,11 @@ void main() {
   flowSetUp();
 
   group('no pencil, no SWAP, no chips, no NOT IN THE PLAN (D487-D489)', () {
-    testWidgets('a card has its title, its counter and its rows only', (t) async {
+    testWidgets('a card has its title and its rows only (no counter, D527)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(inSection(squat, 'exercise-title'), findsOneWidget);
-      expect(inSection(squat, 'card-counter'), findsOneWidget);
+      expect(inSection(squat, 'card-counter'), findsNothing);
       expect(k('today-edit'), findsNothing);
       await tapOn(t, inSection(squat, 'exercise-title'));
       expect(find.byType(BottomSheet), findsNothing, reason: 'a tap on the title opens nothing');

@@ -41,7 +41,7 @@ String _asset(WidgetTester t, String key) => (t.widget<AtlasSprite>(find.byKey(V
 
 /// The sprite under a notifier of its own, as the shell draws it.
 Widget _lifter(ValueNotifier<String?> move) => MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: MediaQuery(
         data: const MediaQueryData(size: Size(400, 800)),
         child: Center(child: SizedBox(width: 300, height: 400, child: CharacterSprite(character: _char, classId: 'paladin', move: move))),

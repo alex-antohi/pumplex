@@ -1,6 +1,6 @@
 // Screenshots for a UI/UX review (not a check): the real app on the owner's
 // phone (360 x 790 dp) in screens the phone cannot show at once: the first
-// setup, the light theme, Romanian and large system fonts.
+// setup, Romanian and large system fonts.
 //
 // Run:  SHOTS_DIR=<dir> flutter test test/shots_test.dart
 // With no SHOTS_DIR every test is skipped. Each config writes
@@ -42,7 +42,7 @@ const _profile = Profile(
   areaId: 'gainsgard',
 );
 
-typedef _Config = ({String name, String lang, Brightness theme, double scale});
+typedef _Config = ({String name, String lang, double scale});
 
 _Config _cfg(String name) {
   final p = name.split('-');
@@ -50,13 +50,12 @@ _Config _cfg(String name) {
   return (
     name: name,
     lang: p.contains('ro') ? 'ro' : 'en',
-    theme: p.contains('light') ? Brightness.light : Brightness.dark,
     scale: x.isEmpty ? 1.0 : double.parse(x.first.substring(1)),
   );
 }
 
-const _setupConfigs = ['setup-en-dark', 'setup-ro-dark', 'setup-en-light', 'setup-en-dark-x1.3'];
-const _appConfigs = ['dark-en', 'light-en', 'dark-ro', 'light-ro', 'dark-en-x1.3', 'dark-en-x1.6'];
+const _setupConfigs = ['setup-en-dark', 'setup-ro-dark', 'setup-en-dark-x1.3'];
+const _appConfigs = ['dark-en', 'dark-ro', 'dark-en-x1.3', 'dark-en-x1.6'];
 
 final _key = GlobalKey();
 final _errorLog = <String>[];
@@ -164,11 +163,9 @@ Future<void> _withConfig(WidgetTester t, String name, Map<String, String> langFi
   t.view.physicalSize = const Size(1080, 2372); // the owner's phone
   t.view.devicePixelRatio = 3;
   t.view.padding = const FakeViewPadding(top: 100); // the phone bars are hidden (D81)
-  t.platformDispatcher.platformBrightnessTestValue = c.theme;
   t.platformDispatcher.textScaleFactorTestValue = c.scale;
   addTearDown(() {
     t.view.reset();
-    t.platformDispatcher.clearPlatformBrightnessTestValue();
     t.platformDispatcher.clearTextScaleFactorTestValue();
   });
   final old = FlutterError.onError;
@@ -331,7 +328,7 @@ Future<void> _app(WidgetTester t) async {
 }
 
 
-const _questConfigs = ['quest-dark-en', 'quest-light-en', 'quest-dark-ro-x1.6', 'quest-light-ro-x1.6'];
+const _questConfigs = ['quest-dark-en', 'quest-dark-ro-x1.6'];
 
 Future<LogStore> _questStore({bool plan = false, bool seedPast = true}) async {
   final store = await _store({

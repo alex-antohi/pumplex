@@ -30,7 +30,7 @@ Widget _scene({
   bool lifter = true,
 }) =>
     MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: MediaQuery(
         data: MediaQueryData(size: const Size(400, 800), disableAnimations: still),
         child: Column(children: [

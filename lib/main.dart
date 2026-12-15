@@ -66,12 +66,15 @@ class GymApp extends StatelessWidget {
     return MaterialApp(
       title: 'PUMPLEX',
       debugShowCheckedModeBanner: false,
-      theme: pumplexTheme(Brightness.light),
-      darkTheme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(), // one dark theme on every phone setting (D526)
       home: GameShell(store: store),
     );
   }
 }
+
+/// How a save, load or delete handler ended (D592): the data work is done, or
+/// the player (or a failure) cancelled it.
+enum HandlerResult { done, cancelled }
 
 /// The whole app is this one screen. Views change with a camera move
 /// (SceneSwitcher) and the character moves with them. No routes are pushed,
@@ -82,10 +85,10 @@ class GameShell extends StatefulWidget {
   final LogStore store;
 
   @override
-  State<GameShell> createState() => _GameShellState();
+  State<GameShell> createState() => GameShellState();
 }
 
-class _GameShellState extends State<GameShell> {
+class GameShellState extends State<GameShell> {
   LogStore get _store => widget.store;
 
   late Scene _scene = _startScene;
@@ -153,47 +156,55 @@ class _GameShellState extends State<GameShell> {
   }
 
   /// SAVE BACKUP: the backup file (every key of docs/data-schema.md §4).
-  Future<void> _saveBackup() async {
+  /// The result line goes to [say] (default: the Home snack, D591). Returns
+  /// done when the file is saved, cancelled when it is not (D592).
+  Future<HandlerResult> saveBackup({void Function(String line)? say}) async {
+    void out(String line) => (say ?? _snack)(line);
     try {
       final saved = await saveTextFile(
         name: 'pumplex_backup_${dateKey(DateTime.now())}.json',
         mime: 'application/json',
         content: _store.backupJson(),
       );
-      if (mounted) _snack(t(saved ? 'backup.saved' : 'backup.notSaved'));
+      if (mounted) out(t(saved ? 'backup.saved' : 'backup.notSaved'));
+      return saved ? HandlerResult.done : HandlerResult.cancelled;
     } on PlatformException catch (e) {
-      if (mounted) _snack(t('backup.saveFailed', {'error': e.message}));
+      if (mounted) out(t('backup.saveFailed', {'error': e.message}));
+      return HandlerResult.cancelled;
     }
   }
 
   /// LOAD BACKUP: the whole file is checked, then a confirm, then
-  /// [LogStore.importBackup] replaces the data (D421).
-  Future<void> _loadBackup() async {
+  /// [LogStore.importBackup] replaces the data (D421). A failed load says its
+  /// line to [say] (default: the Home snack, D591). Returns done when the data
+  /// is replaced, cancelled for a failure, no file or a "no" (D592).
+  Future<HandlerResult> loadBackup({void Function(String line)? say}) async {
+    void out(String line) => (say ?? _snack)(line);
     String? raw;
     try {
       raw = await openTextFile();
     } on PlatformException catch (e) {
-      if (mounted) _snack(t('backup.loadFailed', {'error': e.message}));
-      return;
+      if (mounted) out(t('backup.loadFailed', {'error': e.message}));
+      return HandlerResult.cancelled;
     }
-    if (!mounted) return;
+    if (!mounted) return HandlerResult.cancelled;
     if (raw == null) {
-      _snack(t('backup.noFile'));
-      return;
+      out(t('backup.noFile'));
+      return HandlerResult.cancelled;
     }
     if (readBackup(raw) == null) {
-      _snack(t('backup.notBackup'));
-      return;
+      out(t('backup.notBackup'));
+      return HandlerResult.cancelled;
     }
     final ok = await confirmReplaceBackup(context);
-    if (ok != true || !mounted) return;
+    if (ok != true || !mounted) return HandlerResult.cancelled;
     try {
       await _store.importBackup(raw);
     } catch (e) {
-      if (mounted) _snack(t('backup.loadFailed', {'error': '$e'}));
-      return;
+      if (mounted) out(t('backup.loadFailed', {'error': '$e'}));
+      return HandlerResult.cancelled;
     }
-    if (!mounted) return;
+    if (!mounted) return HandlerResult.done;
     _snack(t('backup.loaded'));
     setState(() {
       _resetDraft();
@@ -201,26 +212,29 @@ class _GameShellState extends State<GameShell> {
       _resultId = null;
     });
     if (_store.profile == null) _go(_startScene);
+    return HandlerResult.done;
   }
 
   /// DELETE CHARACTER (D139): asks first, then wipes everything and opens
-  /// the setup, like a new install.
-  Future<void> _deleteCharacter() async {
+  /// the setup, like a new install. Returns done after the wipe, cancelled
+  /// when the player keeps the data (D592).
+  Future<HandlerResult> deleteCharacter() async {
     final ok = await confirmRemove(context,
         title: t('profile.deleteTitle'),
         detail: t('profile.deleteDetail'),
         yes: t('profile.deleteYes'),
         keep: t('today.removeKeep'),
         keyPrefix: 'delete-character');
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) return HandlerResult.cancelled;
     await _store.deleteEverything();
-    if (!mounted) return;
+    if (!mounted) return HandlerResult.done;
     setState(() {
       _resetDraft();
       _sessionId = null;
       _resultId = null;
     });
     _go(_startScene);
+    return HandlerResult.done;
   }
 
   /// The creator's head looks are open (the camera is on the head).
@@ -324,7 +338,7 @@ class _GameShellState extends State<GameShell> {
         }),
         inset: inset,
         editor: (i) => _editor(inset, i),
-        data: DataButtons(onSave: _saveBackup, onLoad: _loadBackup, onDelete: _deleteCharacter),
+        data: DataButtons(onSave: saveBackup, onLoad: loadBackup, onDelete: deleteCharacter),
       );
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {

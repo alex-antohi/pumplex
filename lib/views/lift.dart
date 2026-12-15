@@ -48,57 +48,61 @@ double edgePull(double at, double start, double end, {required double zone, bool
 
 // ---------- the Day rail ----------
 
-/// Where the places of a Day rail sit across a width (D528, D533). From 6
-/// days on the rail slides: 5 slots of 64 dp. With 5 days or fewer all days
-/// fit and the places widen to fill the rail.
+/// Where the slots of a Day rail sit across a width (D623): 3 slots that fill
+/// the rail, fewer and wider with 1 or 2 days. With more than 3 days the rail
+/// is a window of 3 places of the order.
 class RailSlots {
   const RailSlots(this.placeWidth, this.xs);
   final double placeWidth;
   final List<double> xs;
 }
 
-const double railPad = 8, railGap = 6, railPlace = 64;
-const int railSlotCount = 5;
+const double railPad = 8, railGap = 6;
+const int railSlotCount = 3;
 
 RailSlots railSlots(int count, double width) {
-  final n = count > railSlotCount || count < 1 ? railSlotCount : count;
-  final w = count > railSlotCount ? railPlace : (width - 2 * railPad - (n - 1) * railGap) / n;
+  final n = count.clamp(1, railSlotCount);
+  final w = (width - 2 * railPad - (n - 1) * railGap) / n;
   return RailSlots(w, [for (var i = 0; i < n; i++) railPad + i * (w + railGap)]);
 }
 
-/// The slot (0..4) of a sliding rail under [x], measured from the rail's left
-/// edge: each gap belongs half to each side, and the ends reach to the edge.
-int railSlotAt(double x) => ((x - railPad + railGap / 2) / (railPlace + railGap)).floor().clamp(0, railSlotCount - 1);
+/// The first place in the window when day [from] is lifted: the held
+/// day's spot is in its real slot: the first day in the first slot, the last
+/// day in the last slot, any other day in the middle slot (D624).
+int railStart(int from, int count) => (from - 1).clamp(0, max(0, count - railSlotCount));
 
-/// How often the spot steps while the finger is over [slot] of a sliding
-/// rail: never over the middle, 380 ms over an inner slot, 200 ms over an
-/// outer one (D528, D534). The first step comes after one full period.
-Duration? railPeriod(int slot) {
-  if (slot == 2) return null;
-  return Duration(milliseconds: (slot == 1 || slot == 3) ? 380 : 200);
-}
+/// How far the finger must go past the line between two slots before the
+/// spot moves (D622): a fifth of a slot, at least 12 dp.
+double railHold(double placeWidth) => max(12, placeWidth / 5);
 
-/// The spot after one step with the finger over [slot]: one place toward the
-/// side of the slot, stopping at the first and the last place.
-int railStep(int slot, {required int spot, required int count}) {
-  return (spot + (slot - 2).sign).clamp(0, count - 1);
-}
-
-/// The spot of a direct rail (5 days or fewer): the place under the finger at
-/// [x], moving on only when the finger is 8 dp past the line between two
-/// places (D533).
-int railDirect(double x, {required int spot, required int count, required double width}) {
+/// The spot under the finger at [x] (from the rail's left edge), with the
+/// window at [start]: the place of the slot under the finger, moving on only
+/// when the finger is [railHold] past the line between two slots (D622).
+int railAim(double x, {required int spot, required int start, required int count, required double width}) {
   final s = railSlots(count, width);
+  final n = s.xs.length;
+  final hold = railHold(s.placeWidth);
   double line(int i) => s.xs[i] + s.placeWidth + railGap / 2;
-  var at = spot.clamp(0, count - 1);
-  while (at < count - 1 && x >= line(at) + 8) {
+  var at = (spot - start).clamp(0, n - 1);
+  while (at < n - 1 && x >= line(at) + hold) {
     at++;
   }
-  while (at > 0 && x <= line(at - 1) - 8) {
+  while (at > 0 && x <= line(at - 1) - hold) {
     at--;
   }
-  return at;
+  return start + at;
 }
+
+/// The strip at each screen edge where a held finger pushes the window (D622).
+const double railEdge = 28;
+
+/// The window steps one place this often while the finger stays in an edge
+/// strip; the first step comes after one full period (D622).
+const railStepPeriod = Duration(milliseconds: 450);
+
+/// The side the finger at [x] pushes the window to: -1 at the left edge, 1 at
+/// the right edge, 0 elsewhere.
+int railPush(double x, double width) => x < railEdge ? -1 : (x > width - railEdge ? 1 : 0);
 
 /// The start of the day squares window (in squares) that keeps the page
 /// position [fill] in view among [whole] squares (D532, 7 at most).
@@ -139,8 +143,9 @@ class LiftList {
   /// Day `index` (its place in the order at the lift) as one narrow place of
   /// the Day rail, standing at `place` of the order with the held day in the
   /// spot: it fills the size it is given (D528, D621). The held day shows as
-  /// this too. With 6 days or more the rail slides, with 5 or fewer it is
-  /// direct (D533) (days only: a list of days needs it).
+  /// this too. The rail shows 3 places; with more than 3 days it is a window
+  /// that steps on a push to the screen edge (D622, D623) (days only: a list of
+  /// days needs it).
   final Widget Function(BuildContext context, int index, int place)? railView;
 
   /// False: no trash for that item (D486). Null: every item.
@@ -512,8 +517,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     if (area == null || list.railView == null) return null;
     // The Day rail (D528): the held day is a narrow cut page, held at its top
     // edge, centred, so that the name shows below the finger (D534). It is
-    // one place wide: 64 dp, or wider with 4 days or fewer. It stays inside
-    // the screen and above LOG SET.
+    // one slot wide (D623). It stays inside the screen and above LOG SET.
     final place = railSlots(list.count, area.width).placeWidth;
     final held = _Held(
       axis: Axis.horizontal,
