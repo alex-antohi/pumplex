@@ -1000,6 +1000,10 @@ Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder, {Color
     backgroundColor: p.bg,
     barrierColor: barrierColor,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
+    // Slides up from the bottom (D512); at once with reduced motion.
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(duration: Duration(milliseconds: 280), reverseDuration: Duration(milliseconds: 200), curve: Curves.easeOutCubic),
     builder: builder,
   );
 }
