@@ -27,6 +27,8 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 
 <!-- one line per closed ticket -->
 
+- [What other apps put in the menu](01-menu-items-research.md): Play needs only an in-app privacy policy link; common items are settings, contact, backup, about + version; loggers use a gear on the profile, a drawer is rare.
+
 ## Not yet specified
 
 - The profile after the move: how the BODY and WORKOUTS tabs look when EN / RO, SOUND and the backup buttons leave.
