@@ -265,9 +265,9 @@ const NOTES = {
   c: `<span class="tag g">CHOSEN · D506</span><b>Swipe the open row right to log.</b> Lime shows under the row as you drag. Past half the width, it logs. Let go earlier, and it springs back.
     <ul>
       <li><b>No bottom bar</b>: the list runs to the bottom edge (owner, 15 Dec 2026).</li>
-      <li><b>Learning it:</b> the open row shows SWIPE RIGHT TO LOG → and nudges right once, until 3 sets are logged. RESET SETS replays it. A tutorial comes later.</li>
-      <li><b>Edit:</b> tap a logged set to open it. Changes save at once. Swipe it right when done (blue DONE ✓ under it), or tap another row. The trash deletes it (D446).</li>
-      <li><b>Delete:</b> swipe a logged set left past half the width: pink DELETE shows under it, and the set goes with a grey −1 SET. No question, no UNDO (D446).</li>
+      <li><b>Learning it:</b> no hint text (owner). The open row nudges right once, until 3 sets are logged; RESET SETS replays it. A tutorial and reminders come later.</li>
+      <li><b>Edit:</b> tap a logged set to open it. Changes save at once. Swipe it right when done (blue DONE ✓ under it), or tap another row. Swipe it left to delete it. There is no trash.</li>
+      <li><b>Delete:</b> the only way. Swipe a logged set (closed or open) left past half the width: pink DELETE shows under it, and the set goes with a grey −1 SET. No question, no UNDO (D446).</li>
       <li>The day swipe (D448) is locked once a set is logged, so a left swipe on a logged set never meets it.</li>
     </ul>`,
   d: `<span class="tag g">DEPTH 1</span><b>Hold to log.</b> Press and hold the button for 0.4 s. The fill runs, then the set logs. Let go early, and nothing happens.
@@ -319,9 +319,7 @@ function render() {
           <div class="num"><span class="lab"></span>
             <button class="st r" data-r="-1">−</button>
             <div class="val"><b id="rv">${st.reps}</b><i>EDIT</i></div>
-            <button class="st r" data-r="1">+</button>
-            <button class="st trash" id="trash" aria-label="Delete this set">🗑</button></div>
-          <div class="swipehint">SWIPE RIGHT WHEN DONE →</div>
+            <button class="st r" data-r="1">+</button></div>
         </div></div>`;
       } else if (st.v === 'c') {
         h += `<div class="drow" data-i="${k}"><div class="delbg">✕ DELETE</div><div class="row done ${s.fresh ? 'flash' : ''}"><span class="n">${k + 1}</span>${fmt(s.kg)} KG × ${s.reps}</div></div>`;
@@ -347,7 +345,7 @@ function render() {
             <div class="val"><b id="rv">${st.reps}</b><i>LAST 8</i></div>
             <button class="st r" data-r="1">+</button>
             <button class="check" id="check" aria-label="Log this set">✓</button></div>
-          ${st.v !== 'c' || st.logged < 3 ? '<div class="swipehint">SWIPE RIGHT TO LOG →</div>' : ''}
+          ${st.v !== 'c' ? '<div class="swipehint">SWIPE RIGHT TO LOG →</div>' : ''}
           ${st.v === 'f' ? `<button class="done-btn inrow"><div class="fill"></div><span>${btnLabel()}</span></button>` : ''}
         </div></div>`;
       if (st.v === 'i' && st.docked) h += `<div class="gwrap"><div class="slider">${sliderInner()}</div></div>`;
@@ -420,10 +418,24 @@ function wireRow() {
   if (!s || st.v !== 'c') return;
   let x0 = null, dx = 0;
   s.onpointerdown = e => { if (e.target.closest('button')) return; x0 = e.clientX; dx = 0; s.setPointerCapture(e.pointerId); s.style.transition = 'none'; };
-  s.onpointermove = e => { if (x0 === null) return; dx = Math.max(0, e.clientX - x0); s.style.transform = `translateX(${dx}px)`; };
+  const bg = o.querySelector('.swipebg');
+  s.onpointermove = e => {
+    if (x0 === null) return;
+    dx = e.clientX - x0;
+    if (st.edit === null || dx > 0) dx = Math.max(0, dx);           // the new set: only right (D506)
+    if (st.edit !== null) {                                          // an edited set: right = DONE, left = delete (D507, owner)
+      bg.textContent = dx < 0 ? '✕ DELETE' : 'DONE ✓';
+      bg.style.background = dx < 0 ? 'var(--pink)' : '';
+      bg.style.color = dx < 0 ? '#fff' : '';
+      bg.style.justifyContent = dx < 0 ? 'flex-end' : '';
+      bg.style.paddingRight = dx < 0 ? '14px' : '';
+    }
+    s.style.transform = `translateX(${dx}px)`;
+  };
   s.onpointerup = s.onpointercancel = () => {
     if (x0 === null) return; x0 = null;
     if (dx > o.offsetWidth * 0.5) { s.style.transition = 'transform .12s'; s.style.transform = `translateX(${o.offsetWidth}px)`; setTimeout(() => st.edit !== null ? closeEdit('swipe') : logSet('swipe'), 120); }
+    else if (st.edit !== null && dx < -o.offsetWidth * 0.5) { s.style.transition = 'transform .12s'; s.style.transform = `translateX(${-o.offsetWidth}px)`; setTimeout(() => deleteSet(st.edit, 'swipe left'), 120); }
     else { s.style.transition = 'transform .18s'; s.style.transform = ''; }
   };
 }
@@ -453,7 +465,6 @@ function deleteSet(i, by) {
 }
 function wireLogged() {
   if (st.v !== 'c') return;
-  const tr = $('trash'); if (tr) tr.onclick = e => { e.stopPropagation(); deleteSet(st.edit, 'trash'); };
   document.querySelectorAll('#list .drow').forEach(d => {
     const r = d.querySelector('.row'), i = +d.dataset.i;
     let x0 = null, y0 = 0, dx = 0, drag = false;

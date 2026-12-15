@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish) and D506–D509 (set logging).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish) and D506–D511 (set logging).
 
 ## Principles
 
@@ -80,8 +80,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - While a logged set is open, a swipe to the right on it closes it (blue DONE ✓ under the row, past half the row width), or a tap on another row. Then the row that was open before opens again. (D445, D459, D507)
 - The swipe never logs over a set. (D445, D506)
 - A swipe needs the open row in view. A row out of view is not logged. (D506, replaces that part of D459)
-- The trash on an open logged set deletes that set with no question. It shows only on an open logged set. (D446)
-- A swipe to the left on a closed logged row deletes that set with no question: pink DELETE shows under it, past half the row width it goes, earlier it springs back. (D509, D446)
+- A swipe to the left is the only way to delete a set. It works on a logged row, closed or open for edit: pink DELETE shows under it, past half the row width the set goes with no question, earlier it springs back. There is no trash on a set. (D509, D511, D446)
 - A long press (about 400 ms) on a card's title lifts the card. A vertical drag moves it. The lifted card keeps its look, with its open set; in about 150 ms its lower part fades out and is cut to at most 160 dp, and it grows back on the drop. Its place in the list keeps its full height, so nothing moves on the lift. The card goes where its top is nearest: it passes another card when its top passes that card's middle. The drop writes the new order to the plan day. It works during a workout. (D477, D506, D507)
 - While a card or a day is lifted, a trash target shows at the top right over the scene. Only the finger point decides a drop on it. A drop elsewhere deletes nothing. (D478, D486)
 - The trash removes the exercise from the plan day and from today's workout, with its logged sets and their XP. XP is counted again. (D479)
@@ -104,7 +103,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## The open set and the inputs
 
-- A swipe to the right that starts on the open row logs the set. The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
+- A swipe to the right that starts on the open row logs the set. The row shows no hint text; a tutorial and reminders teach the swipes (D510). The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
 - Weight input: the last weight, big, with LAST n under it. Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
 - Reps input: the last reps, big, with LAST n under it. Two buttons: − and +. (D463)
 - A held button repeats, and goes faster after about 0.5 s. (D463)
