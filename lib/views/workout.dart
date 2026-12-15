@@ -913,6 +913,9 @@ class _WorkoutViewState extends State<WorkoutView> {
   Widget _peek(String key) {
     final entries = _store.cardsOf(key);
     final ids = [for (final x in entries) x.id];
+    // The page opens with its first row open unless it is greyed (D501), so
+    // it slides in as it will stand (D513).
+    final opens = !_dim(key) && entries.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -923,7 +926,7 @@ class _WorkoutViewState extends State<WorkoutView> {
               store: _store,
               entry: x,
               ids: ids,
-              open: null,
+              open: opens && x.id == entries.first.id ? 0 : null,
               openKey: GlobalKey(),
               addedKey: null,
               onRemove: null,
