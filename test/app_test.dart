@@ -1287,7 +1287,8 @@ void main() {
 
   testWidgets('profile (D394): BODY takes the space; the tabs switch; every change saves', (t) async {
     final (store, _) = await _openApp(t);
-    for (final k in ['nav-hub', 'nav-history', 'nav-profile', 'menu-open']) {
+    // 'menu-open' is the burger now (D585).
+    for (final k in ['nav-hub', 'nav-history', 'nav-profile']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
     // A tap on the lifter is a TIP (D279), not the profile: the level bar opens it.
