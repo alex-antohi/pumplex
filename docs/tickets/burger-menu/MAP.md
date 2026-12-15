@@ -32,6 +32,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 - [Items that move from the profile](02-items-that-move.md): all five (EN / RO, SOUND, SAVE BACKUP, LOAD BACKUP, DELETE CHARACTER) move to the Menu, one place only, nothing replaces them in the profile; place only, confirms unchanged; new phone loads the backup from the Menu after setup (D539, D540; changes D396, D401, D404, D139).
 - [Where and when the Menu shows](03-where-the-menu-shows.md): burger on Home only (before and during a workout; not setup, profile, sheets); takes taps during a lift or burst; one phone back closes the Menu only; LOAD BACKUP and DELETE CHARACTER allowed in a workout with the same confirms (D541, D542, D543).
 - [The menu list](04-menu-list.md): five moved rows + CONTACT, PRIVACY POLICY and a version line; no HELP yet; 4 groups (LANGUAGE, SOUND / SAVE, LOAD BACKUP / CONTACT, PRIVACY POLICY / DELETE CHARACTER), dividers, no titles, text-only rows; LANGUAGE and SOUND switch in place; Menu stays open after light rows; address line when no browser or email app (D580–D584).
+- [Burger place and how the Menu opens](05-burger-place-and-open.md): bare `PxIcon('menu')` at the top left before the logo (44 dp tap); the level title leaves the top bar (progression 05 places it); the Menu is a `showBrutalSheet` bottom sheet with no title; right of the camera hole is free for the level button (D585–D589; changes D96, D115).
 
 ## Not yet specified
 

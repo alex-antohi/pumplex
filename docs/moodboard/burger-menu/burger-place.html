@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Burger menu: burger place and how the Menu opens (ticket 05)</title>
+<style>
+@font-face { font-family: Anton; src: url(../../../assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: SpaceMono; src: url(../../../assets/fonts/SpaceMono-Bold.ttf); }
+/* Pal.dark (D526: one dark theme) */
+:root { --bg:#12061F; --ink:#F6EEFF; --pink:#FF5FB0; --lime:#C6FF3D; --violet:#A77BFF; --sky:#3FD2FF; --panel:#1F0D36; --panel2:#2A1148; --night:#0B0420; --free:#ffd84d; }
+body { margin:0; padding:24px; background:#05020a; font-family:SpaceMono, monospace; color:#eee; }
+h1 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:0 0 4px; }
+h2 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:36px 0 4px; color:var(--lime); }
+p.note { max-width:900px; color:#d9cdf2; font-size:13px; line-height:1.5; margin:0 0 16px; }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:12px; color:#d9cdf2; margin:8px 0 0; max-width:360px; line-height:1.45; }
+.cap b { color:var(--lime); }
+.phone { width:360px; height:780px; background:var(--bg); position:relative; overflow:hidden; border:4px solid #000; border-radius:22px; color:var(--ink); box-shadow:0 0 0 2px #333; }
+/* the top bar with a centre camera hole (D115) */
+.head { height:52px; background:var(--panel); border-bottom:5px solid var(--ink); position:relative; }
+.hole { position:absolute; left:170px; top:12px; width:20px; height:20px; border-radius:50%; background:#000; box-shadow:0 0 0 2px #222; z-index:3; }
+.left { position:absolute; left:14px; top:2px; width:148px; height:44px; display:flex; align-items:center; gap:6px; }
+.right { position:absolute; left:196px; right:4px; top:2px; height:44px; display:flex; align-items:center; gap:6px; }
+.logo { font-family:Anton; font-size:27px; line-height:1; color:var(--pink); text-shadow:2px 2px 0 var(--violet); letter-spacing:.5px; }
+.title { font-size:9px; flex:1; text-align:right; white-space:nowrap; overflow:hidden; }
+.lvl { font-family:Anton; color:var(--pink); font-size:16px; }
+.bar { flex:1; height:9px; border:2px solid var(--ink); background:var(--night); }
+.bar span { display:block; width:46%; height:100%; background:var(--lime); }
+.xp { font-size:9px; white-space:nowrap; }
+.arrow { font-size:12px; }
+.free { outline:2px dashed var(--free); outline-offset:1px; }
+.freetag { position:absolute; font-size:9px; background:var(--free); color:#000; padding:1px 4px; z-index:4; white-space:nowrap; }
+.burger { width:44px; height:44px; margin-left:-10px; flex:none; display:flex; align-items:center; justify-content:center; }
+.burger i { width:24px; height:24px; background:var(--ink); -webkit-mask:url(../../../assets/icons/menu.png) center/contain no-repeat; mask:url(../../../assets/icons/menu.png) center/contain no-repeat; image-rendering:pixelated; }
+.violetline { height:6px; background:var(--violet); }
+.scene { height:222px; background:url(../home-cards/emu2/31-arcade-home.png) 0 -64px / 360px auto no-repeat; position:relative; border-bottom:4px solid var(--night); }
+.scene .burger { position:absolute; left:14px; top:4px; }
+/* Home below the scene: day title row, card with the swipe-log open row; no LOG SET bar (D508), no counter (D527) */
+.dayrow { display:flex; align-items:center; gap:6px; padding:10px 12px 6px; }
+.dayname { font-family:Anton; font-size:24px; color:var(--ink); text-shadow:2px 2px 0 var(--pink); flex:1; }
+.today { font-family:Anton; font-size:14px; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:2px 8px; box-shadow:3px 3px 0 var(--ink); }
+.sq { width:18px; height:18px; border:2px solid var(--ink); box-sizing:border-box; }
+.sq.on { outline:2px solid var(--lime); outline-offset:1px; }
+.sq.done { background:var(--ink); }
+.sq.plus { display:flex; align-items:center; justify-content:center; font-size:14px; line-height:1; }
+.card { margin:8px 12px; border:4px solid var(--violet); background:var(--panel); box-shadow:5px 5px 0 var(--night); padding:10px; }
+.card h3 { font-family:Anton; font-weight:400; font-size:22px; margin:0 0 8px; color:var(--ink); text-shadow:2px 2px 0 var(--pink); }
+.set { display:flex; gap:12px; font-size:12px; padding:9px 6px; border-top:2px dashed #554477; color:#cbbbe6; }
+.set b { font-family:Anton; font-weight:400; font-size:16px; color:var(--ink); }
+.open { border:3px solid var(--pink); padding:8px; display:flex; gap:8px; align-items:center; background:var(--panel2); }
+.open .n { font-family:Anton; font-size:26px; color:var(--pink); width:20px; }
+.box { flex:1; text-align:center; border:3px solid var(--ink); padding:6px 0; font-family:Anton; font-size:22px; }
+.box small { font-family:SpaceMono; font-size:9px; margin-left:3px; }
+.box.w { background:#173a4a; } .box.r { background:#5a3a12; }
+.add { margin:14px 12px; font-family:Anton; font-size:18px; text-align:center; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:10px; box-shadow:5px 5px 0 var(--ink); }
+/* Menu */
+.dim { position:absolute; inset:0; background:rgba(5,2,12,.6); z-index:5; }
+.sheet { position:absolute; left:0; right:0; bottom:0; background:var(--bg); border-top:4px solid var(--ink); padding:14px 14px 12px; z-index:6; }
+.drawer { position:absolute; left:0; top:0; bottom:0; width:288px; background:var(--bg); border-right:4px solid var(--ink); padding:62px 14px 12px; z-index:6; box-sizing:border-box; }
+.page { position:absolute; left:0; right:0; top:57px; bottom:0; background:var(--bg); padding:10px 14px 12px; z-index:6; }
+.back { display:inline-block; font-family:Anton; font-size:16px; border:3px solid var(--ink); padding:4px 12px; background:var(--panel); margin-bottom:10px; }
+.mtitle { font-family:Anton; font-size:22px; letter-spacing:1px; margin:0 0 6px; }
+.mrow { min-height:48px; display:flex; align-items:center; justify-content:space-between; font-family:Anton; font-size:19px; letter-spacing:.5px; }
+.div { height:3px; background:var(--ink); margin:4px 0; opacity:.5; }
+.pick { display:flex; border:3px solid var(--ink); font-size:14px; }
+.pick span { padding:3px 10px; }
+.pick .sel { background:var(--lime); color:var(--night); }
+.danger { color:var(--pink); }
+.ver { font-size:11px; color:#9d8cbf; text-align:center; margin-top:8px; }
+.tap { position:absolute; width:44px; height:44px; border:2px dashed var(--lime); z-index:7; pointer-events:none; }
+.hand { position:absolute; font-size:10px; background:var(--lime); color:#000; padding:1px 4px; z-index:7; }
+</style>
+</head>
+<body>
+<h1>Burger place and how the Menu opens</h1>
+<p class="note" style="color:var(--lime)">Owner picks, 15 Dec 2026: place A (top left, before the logo), a bare icon with a 44 dp tap area, a bottom sheet with no title (D585–D589). The level title leaves the top bar (D586). The other options stay below for the record.</p>
+<p class="note">Burger menu map, ticket 05. Home as it will be: one dark theme (D526), the top bar on a phone with one centre camera hole (D115: logo and title left of the hole, level right of it), the day title row, the swipe-log open row, no LOG SET bar (D508) and no card counter (D527). The day rail shows only while a day is held, so it is not drawn here. The yellow dashed box is the header space that stays free for the level button (progression ticket 05). The Menu rows are the ticket 04 list (D580–D584).</p>
+
+<h2>Question 1: where does the burger sit?</h2>
+<div class="row" id="places"></div>
+
+<h2>Question 2: how does the Menu open?</h2>
+<p class="note">Shown with burger place A. The list is the same in all three.</p>
+<div class="row" id="opens"></div>
+
+<script>
+const MENU = `
+  <div class="mrow">LANGUAGE <span class="pick"><span class="sel">EN</span><span>RO</span></span></div>
+  <div class="mrow">SOUND ON</div>
+  <div class="div"></div>
+  <div class="mrow">SAVE BACKUP <span>&rsaquo;</span></div>
+  <div class="mrow">LOAD BACKUP <span>&rsaquo;</span></div>
+  <div class="div"></div>
+  <div class="mrow">CONTACT <span>&rsaquo;</span></div>
+  <div class="mrow">PRIVACY POLICY <span>&rsaquo;</span></div>
+  <div class="div"></div>
+  <div class="mrow danger">DELETE CHARACTER <span>&rsaquo;</span></div>
+  <div class="ver">PUMPLEX 1.0.3</div>`;
+const BURGER = '<div class="burger" aria-label="MENU"><i></i></div>';
+const LEVEL = '<span class="lvl">LVL 5</span><div class="bar"><span></span></div><span class="xp">70/150 XP</span><span class="arrow">&rsaquo;</span>';
+
+function head(place) {
+  let left, right;
+  if (place === 'A') { left = BURGER + '<span class="logo">PUMPLEX</span>'; right = `<div class="right free" style="left:196px">${LEVEL}</div>`; }
+  else if (place === 'B') { left = '<span class="logo">PUMPLEX</span><span class="title">GYM ROOKIE</span>'; right = `<div class="right" style="left:196px"><span class="lvl">LVL 5</span><div class="bar free"><span></span></div>${BURGER}</div>`; }
+  else { left = '<span class="logo">PUMPLEX</span><span class="title">GYM ROOKIE</span>'; right = `<div class="right free" style="left:196px">${LEVEL}</div>`; }
+  return `<div class="head"><div class="hole"></div><div class="left">${left}</div>${right}</div><div class="violetline"></div>`;
+}
+function home(place) {
+  return head(place) + `<div class="scene">${place === 'C' ? BURGER : ''}</div>
+  <div class="dayrow"><span class="dayname">DAY 3</span><span class="today">TODAY</span><span class="sq done"></span><span class="sq on"></span><span class="sq"></span><span class="sq plus">+</span></div>
+  <div class="card"><h3>BENCH PRESS</h3>
+    <div class="set"><b>1</b> 60 KG &times; 8</div>
+    <div class="open"><span class="n">2</span><div class="box w">60<small>KG</small></div><div class="box r">8<small>REPS</small></div></div>
+    <div class="set"><b>3</b> 8 REPS</div>
+  </div>
+  <div class="card"><h3>DIP</h3><div class="set"><b>1</b> 10 REPS</div></div>
+  <div class="add">+ ADD EXERCISE</div>`;
+}
+const PLACES = [
+  ['A', '<b>A. Top left, before the logo.</b> The usual place for a menu on Android. The whole right side of the hole stays free for the level button. The level title has no room left of the hole: it moves to the level button or the Level menu (progression 05 decides).'],
+  ['B', '<b>B. Top right, after the level bar.</b> The title stays. The level button loses about 44 dp and shares its side with the burger: the XP numbers have no room. Two buttons side by side at the top right.'],
+  ['C', '<b>C. Top left corner of the scene.</b> The top bar does not change: logo, title and the whole level side stay. The burger floats over the world, in the corner where the Buddy does not stand. It stays visible during the lift and the burst (D541).'],
+  ['D', '<b>D. No icon: a tap on the PUMPLEX logo.</b> No space taken. But nothing shows that the logo is a button; a new lifter does not find SAVE BACKUP or DELETE CHARACTER.'],
+];
+document.getElementById('places').innerHTML = PLACES.map(([k, cap]) =>
+  `<div><div class="phone">${home(k)}${k === 'D' ? '<div class="tap" style="left:12px;top:2px;width:104px"></div><div class="hand" style="left:14px;top:48px">TAP = MENU</div>' : ''}<div class="freetag" style="left:200px;top:52px">FREE: LEVEL BUTTON</div></div><p class="cap">${cap}</p></div>`).join('');
+
+const OPENS = [
+  ['sheet', `<div class="dim"></div><div class="sheet">${MENU}</div>`, '<b>1. Bottom sheet</b> (`showBrutalSheet`, as the DAY sheet and CHALK). No title, like the DAY sheet. Rows near the thumb. Tap outside, back or a swipe down closes it (D542).'],
+  ['drawer', `<div class="dim"></div><div class="drawer">${MENU}</div>`, '<b>2. Side drawer</b> from the left, under the burger. The app has no drawer yet: a new control. Rows at the top, far from the thumb.'],
+  ['page', `<div class="page"><span class="back">&lsaquo; BACK</span>${MENU}</div>`, '<b>3. Full-height page</b> with BACK at the top, like the profile (D394). The world and the workout hide behind it.'],
+];
+document.getElementById('opens').innerHTML = OPENS.map(([k, layer, cap]) =>
+  `<div><div class="phone">${home('A')}${layer}</div><p class="cap">${cap}</p></div>`).join('');
+</script>
+</body>
+</html>

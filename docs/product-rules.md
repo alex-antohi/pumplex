@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet).
 
 ## Principles
 
@@ -222,7 +222,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
-- The title shows right of the PUMPLEX logo. (D96)
+- The title is not in the top bar. Progression ticket 05 decides where it shows. (D586, D96)
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
@@ -253,6 +253,10 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## Menu
 
+- The burger sits at the top left of the top bar, before the PUMPLEX logo. With a centre camera hole, the burger and the logo sit left of the hole. (D585, D115)
+- The burger is a bare `PxIcon('menu')` in ink, about 24 dp, with a 44 dp tap area and the press. Its a11y label is `menu.open`. (D587)
+- A tap on the burger opens the Menu as a bottom sheet (`showBrutalSheet`, as the DAY sheet). It has no title row. A tap outside, back or a swipe down closes it. (D588, D542)
+- The top bar part right of the camera hole is free for the level button. On other phones, the level row is free. (D589)
 - The burger icon shows on Home only, before and during a workout. It does not show in setup, the profile, CHALK, the DAY sheet, the head editor or a past workout. (D541, D540)
 - A sheet on Home covers the burger. The burger takes taps during the Buddy's lift and during a burst. (D541)
 - One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D542)
