@@ -20,7 +20,8 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 
 - This map lives on `wayfinder/tutorial` (worktree `.claude/worktrees/tutorial`), cut from `main` at `afe09ce8`.
   Edit only this folder, `GLOSSARY.md`, `docs/decisions.md`, `docs/product-rules.md` and `docs/moodboard/tutorial/`.
-- Decisions: D551 is the next free number (D528–D543 are taken on other branches). Check all branches before you use one.
+- Decisions: this map owns the block D600–D619 for new decisions (orchestrator, 15 Dec 2026). D544–D550 stay.
+  Other blocks: progression D551–D579, burger-menu D580–D599, lift-feel / day-rail / swipe-log D620–D639.
   Update `docs/product-rules.md` in the same commit as each decision.
 - The swipe-log spec is input: `docs/tickets/swipe-log/SPEC.md` on branch `mockup/set-logging`
   (`git show mockup/set-logging:docs/tickets/swipe-log/SPEC.md`). Point at it; do not repeat it.
