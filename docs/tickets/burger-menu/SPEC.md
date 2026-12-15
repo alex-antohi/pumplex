@@ -4,7 +4,7 @@ labels: [spec, ready-for-agent]
 parent: MAP.md
 status: owner OK 15 Dec 2026; build tickets in build/
 created: 2026-12-15
-decisions: D539–D543, D580–D596 (D591–D596 = Fable review answers)
+decisions: D539–D543, D580–D597 (D591–D596 = Fable review answers; D597 = owner)
 ---
 
 # Burger menu: spec
@@ -78,7 +78,7 @@ Mockups: `docs/moodboard/burger-menu/menu-list.html` (the list) and `docs/moodbo
 
 **Level title leaves the top bar (D586, changes D96).**
 - The top bar stops showing the level title. Progression ticket 05 gives it a new place.
-- Build rule: the burger ticket that removes the title ships **with or after** progression's level button. The title must never be gone from the app with no new place. If progression is late, the burger ticket waits, or the owner OKs a gap.
+- Build rule (D597): the burger ticket may ship before progression's level button. Until the level button ships, the level title shows nowhere; the level and XP stay on the level bar.
 
 **Menu sheet (D588, D542).**
 - A new Menu widget opens with `showBrutalSheet`, the same call the DAY sheet uses. No title row: the sheet starts with LANGUAGE.
@@ -112,7 +112,7 @@ Mockups: `docs/moodboard/burger-menu/menu-list.html` (the list) and `docs/moodbo
 **Build order and slices (cross-map order, D595).**
 - The burger build starts after day-rail and swipe-log merge into main.
 - (a) The link and version seam on the channel. (b) The Menu widget with all rows and tests, with no entry point yet. (c) The burger in the top bar, the profile removal and the level title removal, in one ticket.
-- Only (c) waits: it ships with or after progression ticket 05's level button. **Open for the owner:** may (c) ship before progression 05, with no level title on screen for a while?
+- (c) does not wait for progression ticket 05 (owner, D597).
 - The tutorial build (last) adds the TIPS group.
 
 ## Testing Decisions
@@ -138,5 +138,5 @@ Mockups: `docs/moodboard/burger-menu/menu-list.html` (the list) and `docs/moodbo
 ## Further Notes
 
 - D611 and D612 live on `wayfinder/tutorial` (538dfae1), not yet on this branch.
-- Decisions in this spec: D539–D543, D580–D596. D591–D596 came from one Fable review (15 Dec 2026). Next free in the block: D597 (block D580–D599).
+- Decisions in this spec: D539–D543, D580–D596. D591–D596 came from one Fable review (15 Dec 2026). D597 = owner answer on the title gap. Next free in the block: D598 (block D580–D599).
 - Next steps: the owner's OK, then `/to-tickets`, one session per ticket.

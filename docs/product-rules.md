@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet) and D590 (Tips group in the Menu) and D591–D596 (Menu spec review).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list) and D585–D589 (burger place, Menu sheet) and D590 (Tips group in the Menu) and D591–D596 (Menu spec review) and D597 (burger before the level button).
 
 ## Principles
 
@@ -222,7 +222,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
-- The title is not in the top bar. Progression ticket 05 decides where it shows. (D586, D96)
+- The title is not in the top bar. Progression ticket 05 decides where it shows. Until then the title shows nowhere; the level and XP stay on the level bar. (D586, D96, D597)
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
