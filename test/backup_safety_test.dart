@@ -41,6 +41,7 @@ Future<(LogStore, SharedPreferences)> _full() async {
   store.setNextSetLog(_squat, kg: 62.5, reps: 5);
   store.addSet(_squat);
   store.finishWorkout();
+  store.addToToday(move.id);
   store.addSet(move.id);
   store.toggleGear('kettlebell');
   store.toggleFavorite(_squat);
