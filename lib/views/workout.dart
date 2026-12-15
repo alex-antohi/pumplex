@@ -757,6 +757,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     return LiftList(
       count: ids.length,
       view: (context, i) => _dayPage(ids[i]),
+      stripHeight: 6 + DayTitleRow.height,
       onDropped: (from, to) {
         final now = [for (final d in _store.plan?.days ?? const <PlanDay>[]) d.id];
         if (from != to && listEquals(now, ids)) _store.moveDayTo(ids[from], to);
