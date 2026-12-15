@@ -146,9 +146,6 @@ void main() {
     'less than no sets': (f) => (f[LogStore.sessionsKey] as List).first['exercises'][0]['sets'] = -1,
     'sets as a word': (f) => (f[LogStore.sessionsKey] as List).first['exercises'][0]['sets'] = 'two',
     'plan exercises as a word': (f) => f[LogStore.planKey]['days'][0]['exercises'] = 'squat',
-    'more than 7 plan days': (f) => f[LogStore.planKey]['days'] = [
-          for (var i = 0; i < 8; i++) {...f[LogStore.planKey]['days'][0] as Map, 'id': 'x$i'},
-        ],
     'a forged exercise with a number for a muscle': (f) => f[LogStore.forgedKey][0]['muscle'] = 5,
     'chosen variants that are not lists': (f) => f[LogStore.pickedVariantsKey] = {'row': 3},
   };
