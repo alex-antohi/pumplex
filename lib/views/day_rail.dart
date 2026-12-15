@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pumplex.dart' show Pal;
-import 'lift.dart' show railGap, railPeriod, railSlotAt, railSlotCount, railSlots, railStep;
+import 'lift.dart' show railDirect, railGap, railPeriod, railSlotAt, railSlotCount, railSlots, railStep;
 
 class DayRail extends ChangeNotifier {
   DayRail({required this.count, required this.from, required this.rect, this.onStep})
@@ -47,6 +47,17 @@ class DayRail extends ChangeNotifier {
 
   bool get inZone => _at.dy >= rect.top - zoneAbove;
 
+  /// 5 days or fewer (D533): all days fit, the spot is the place under the
+  /// finger and no step timer runs.
+  bool get direct => count <= railSlotCount;
+
+  /// Where the spot sits across the rail: its own place in a direct rail, the
+  /// middle slot in a sliding one.
+  double get spotX {
+    final xs = railSlots(count, rect.width).xs;
+    return direct ? xs[spot] : xs[2];
+  }
+
   /// The finger point moved (or the app came back).
   void finger(Offset at) {
     if (!_live) return;
@@ -54,6 +65,10 @@ class DayRail extends ChangeNotifier {
     if (!inZone) {
       _halt();
       _set(from);
+      return;
+    }
+    if (direct) {
+      _set(railDirect(at.dx - rect.left, spot: spot, count: count, width: rect.width));
       return;
     }
     final slot = railSlotAt(at.dx - rect.left);
@@ -141,7 +156,7 @@ class DayRailView extends StatelessWidget {
               final children = <Widget>[
                 Positioned(
                   key: const ValueKey('rail-spot'),
-                  left: slots.xs[2],
+                  left: rail.spotX,
                   top: border + margin,
                   width: slots.placeWidth,
                   height: height,
@@ -152,14 +167,16 @@ class DayRailView extends StatelessWidget {
               for (var i = 0; i < rail.count; i++) {
                 if (i == rail.from) continue;
                 final place = other < rail.spot ? other : other + 1;
-                final slot = 2 + place - rail.spot;
+                // A direct rail has a place for each day; a sliding rail puts
+                // the spot in slot 2 (D528, D533).
+                final slot = rail.direct ? place : 2 + place - rail.spot;
                 // Only the slots on the screen and the one beside each end.
                 if (slot >= -1 && slot <= railSlotCount) {
                   children.add(AnimatedPositioned(
                     key: ValueKey('rail-day-$i'),
                     duration: still ? Duration.zero : _slide,
                     curve: Curves.easeOut,
-                    left: slots.xs[0] + slot * step,
+                    left: rail.direct ? slots.xs[place] : slots.xs[0] + slot * step,
                     top: border + margin,
                     width: slots.placeWidth,
                     height: height,

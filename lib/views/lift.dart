@@ -155,8 +155,8 @@ class LiftList {
   final double Function(double full)? cutAt;
 
   /// A day as one narrow place of the Day rail: it fills the size it is given
-  /// (D528). With more days than the rail has slots a held day shows as this,
-  /// and the rail slides (days only).
+  /// (D528). A held day shows as this: with 6 days or more the rail slides,
+  /// with 5 or fewer it is direct (D533) (days only).
   final Widget Function(BuildContext context, int index)? railView;
 
   /// False: no trash for that item (D486). Null: every item.
@@ -311,7 +311,7 @@ class _Held {
   Rect area = Rect.zero;
   double rowOffset = 0;
 
-  /// With more days than the rail has slots: the Day rail's spot, and the
+  /// A day lifted with a rail view: the Day rail's spot, and the
   /// day name that is dimmed while the day is held (D535).
   DayRail? rail;
   Rect? nameRect;
@@ -500,17 +500,19 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     final viewport = _viewport;
     final area = viewport == null ? null : _rectOf(viewport.context);
     if (area == null) return null;
-    if (list.railView != null && list.count > railSlotCount) {
+    if (list.railView != null) {
       // The Day rail (D528): the held day is a narrow cut page, held at its
       // top edge, centred, so that the name shows below the finger (D534).
+      // The held day is one place wide: 64 dp, or wider with 4 days or fewer.
+      final place = railSlots(list.count, area.width).placeWidth;
       final held = _Held(
         axis: Axis.horizontal,
         list: list,
         from: from,
         finger: at,
-        grab: const Offset(railPlace / 2, 0),
-        rest: at - const Offset(railPlace / 2, 0),
-        size: const Size(railPlace, _railHeld),
+        grab: Offset(place / 2, 0),
+        rest: at - Offset(place / 2, 0),
+        size: Size(place, _railHeld),
       )..area = area;
       held.nameRect = handle.mounted ? _rectOf(handle) : null;
       held.rail = DayRail(
@@ -636,8 +638,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
       if (!_still) {
         // The page slides into the spot, or back where it was lifted.
         if (rail.inZone) {
-          final x = railSlots(rail.count, rail.rect.width).xs[2];
-          held.rest = Offset(rail.rect.left + x, rail.rect.top + DayRailView.border + DayRailView.margin);
+          held.rest = Offset(rail.rect.left + rail.spotX, rail.rect.top + DayRailView.border + DayRailView.margin);
         }
         held.restScale = 1;
         _finger.fire();
