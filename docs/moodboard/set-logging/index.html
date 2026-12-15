@@ -143,6 +143,23 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
 .done-btn.inrow.press { transform: translateY(4px); box-shadow: 0 0 0 #6f9a00, 3px 0 0 3px var(--ink); }
 .gwrap { position: sticky; bottom: 0; z-index: 5; margin: 6px -6px 0; padding: 6px 6px 4px; background: var(--night); border-top: 3px solid var(--violet); }
 .gwrap .done-btn { margin-bottom: 4px; }
+/* Floating look: no dark bar. The button floats on the screen colour and the list scrolls under a soft fade. */
+.floating .bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; background: linear-gradient(rgba(227,251,255,0), var(--bg) 38%); border-top: 0; padding: 26px 10px 10px; pointer-events: none; }
+.floating .bar > * { pointer-events: auto; }
+.floating .list { padding-bottom: 110px; }
+.floating .gwrap { background: linear-gradient(rgba(227,251,255,0), var(--bg) 30%); border-top: 0; padding-top: 14px; }
+.floating .done-btn { box-shadow: 0 5px 0 #6f9a00, 4px 5px 0 4px var(--ink); }
+/* I: slide to log */
+.slider { display: none; position: relative; height: 64px; border: 3px solid var(--ink); background: var(--chalk); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; touch-action: none; margin-bottom: 3px; }
+.v-i .slider { display: block; }
+.v-i .bar .done-btn { display: none; }
+.slider .sfill { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; background: var(--lime); }
+.slider .stext { position: absolute; left: 64px; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: 'Anton'; font-weight: 400; font-size: 15px; letter-spacing: 1px; white-space: nowrap; color: var(--ink); pointer-events: none; background: linear-gradient(90deg, var(--ink) 0 40%, #9a8fc0 50%, var(--ink) 60% 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shine 2.4s linear infinite; }
+.slider .stext b { font-weight: 400; font-size: 19px; }
+@keyframes shine { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+.slider .knob { position: absolute; left: 0; top: 0; width: 64px; height: 58px; background: var(--lime); border-right: 3px solid var(--ink); display: flex; align-items: center; justify-content: center; font-family: 'Anton'; font-weight: 400; font-size: 30px; cursor: grab; will-change: transform; }
+.slider.done .stext { opacity: 0; }
+.slider.done { background: var(--lime); }
 .reach { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; border-top: 2px dashed rgba(255,46,147,.6); pointer-events: none; display: none; z-index: 6; }
 .reach span { position: absolute; right: 6px; top: 2px; font-size: 8.5px; color: var(--pink); letter-spacing: .4px; }
 .showreach .reach { display: block; }
@@ -165,8 +182,10 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <button data-v="f">F · IN ROW<small>no bottom bar</small></button>
       <button data-v="g">G · FOLLOWS<small>no bottom bar</small></button>
       <button data-v="h">H · PAD<small>hold or draw ✓</small></button>
+      <button data-v="i">I · SLIDE<small>slide to log</small></button>
     </div>
     <label class="sim" style="margin:0 0 8px"><input type="checkbox" id="reachCb"> show the easy thumb zone (lower 38%)</label>
+    <label class="sim" style="margin:0 0 8px"><input type="checkbox" id="floatCb"> floating look: no dark bar, the button sits on the screen (all options)</label>
     <div class="note" id="note"></div>
     <div class="sim" id="sim"></div>
     <div class="log" id="evlog"></div>
@@ -184,6 +203,7 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <tr><td>F in row</td><td class="g">Yes</td><td class="g">Low</td><td class="o">Reach: high row</td><td class="o">Medium</td></tr>
       <tr><td>G follows</td><td class="g">Yes</td><td class="g">Low</td><td class="g">Safe</td><td class="o">Medium</td></tr>
       <tr><td>H pad</td><td class="o">By text</td><td class="g">None</td><td class="g">Safe</td><td class="o">Medium</td></tr>
+      <tr><td>I slide</td><td class="o">By text</td><td class="g">None</td><td class="g">Safe</td><td class="g">Small</td></tr>
     </table>
     <div class="sub">Recommendation: A + B if the bar stays. If the bar feels too far from the numbers: G with the label of A. It sits under the open row and still never leaves the screen.</div>
   </div>
@@ -200,7 +220,7 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       </div>
       <div class="dayrow"><span class="t">DAY 2</span><span class="p" id="prog">0/4</span></div>
       <div class="list" id="list"></div>
-      <div class="bar"><button class="done-btn" id="btn"><div class="fill"></div><span id="btnlab">LOG SET</span></button></div>
+      <div class="bar"><button class="done-btn" id="btn"><div class="fill"></div><span id="btnlab">LOG SET</span></button><div class="slider" id="barSlider"></div></div>
       <div class="pad" id="pad"><div class="dim"></div>
         <div class="lbl"><b id="padval">60 KG × 8</b><i>HOLD TO LOG · OR DRAW A ✓</i></div>
         <div class="target"></div><div class="grow" id="grow"></div>
@@ -234,6 +254,8 @@ const NOTES = {
     <ul><li>Good: numbers and button are one block. You cannot miss which set it logs.</li><li>Problem: the first set of the day is high on the screen, out of easy thumb reach. Turn on the thumb zone above to see it.</li><li>Fix: after each set, the list scrolls the open row into the lower half. That needs empty space above, so the scene would scroll away.</li><li>Changes D238, D276.</li></ul>`,
   g: `<span class="tag g">NO BAR</span><b>The button follows the open row.</b> The big button sits directly under the open row and moves down with it as sets go by. When the open row is below the screen edge, the button sticks to the bottom, like the bar today.
     <ul><li>Good: close to the numbers, and never out of reach.</li><li>Good: on a short day it sits in the middle; on a long day it acts like today's bar.</li><li>Cost: the button moves between sets, so the thumb must find it again. The label of A helps.</li><li>Changes D238, D276. Scroll down in the list to see it stick.</li></ul>`,
+  i: `<span class="tag g">SLIDE</span><b>Slide to log</b> (owner idea, like the old phone unlock). Drag the lime knob to the right end. Past 85% the set logs; let go earlier and it springs back. The track shows the set it logs.
+    <ul><li>Good: no accidental sets, and it feels like an action, not a form button.</li><li>Good: it gets the floating look, so the screen does not stop at a dark bar.</li><li>Cost: slower than a tap (about 0.5 s), and the knob starts at the left: a right thumb must reach the bottom-left corner. A mirrored track (knob right, slide left) suits a right thumb better.</li><li>The day swipe (D448) is on the list, not on the track, so they do not clash.</li><li>Check box: dock the track under the open row (like G).</li><li>Changes D229, D276.</li></ul>`,
   h: `<span class="tag g">THUMB ZONE</span><b>A log pad replaces the bar</b> (owner idea). Two ways to log, both anywhere on the pad:
     <ul>
       <li><b>Hold:</b> a lime circle grows in the centre. When it fills the ring, the set logs. Let go early, and nothing happens.</li>
@@ -250,7 +272,7 @@ const fmt = k => (Math.round(k * 10) / 10).toString();
 
 function render() {
   const p = $('phone');
-  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '') + (st.noBtn ? ' nobtn' : '');
+  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '') + (st.noBtn ? ' nobtn' : '') + ($('floatCb').checked || st.v === 'i' ? ' floating' : '');
   const L = $('list');
   let h = `<div class="card"><div class="h"><span class="t">BENCH PRESS</span><span class="c">${st.sets.length} / ${Math.max(st.planned, st.sets.length)}</span></div>`;
   const n = Math.max(st.planned, st.sets.length + 1);
@@ -274,6 +296,7 @@ function render() {
           <div class="swipehint">SWIPE RIGHT TO LOG →</div>
           ${st.v === 'f' ? `<button class="done-btn inrow"><div class="fill"></div><span>${btnLabel()}</span></button>` : ''}
         </div></div>`;
+      if (st.v === 'i' && st.docked) h += `<div class="gwrap"><div class="slider">${sliderInner()}</div></div>`;
       if (st.v === 'g') h += `<div class="gwrap"><button class="done-btn"><div class="fill"></div><span>${btnLabel()}</span></button></div>`;
     } else {
       h += `<div class="row ghost"><span class="n">${k + 1}</span>60 KG × 8</div>`;
@@ -290,6 +313,8 @@ function render() {
   $('prog').textContent = `${Math.min(st.sets.length, st.planned)}/${st.planned}`;
   $('btnlab').innerHTML = btnLabel();
   $('padval').textContent = `${fmt(st.kg)} KG × ${st.reps}`;
+  $('barSlider').innerHTML = sliderInner();
+  document.querySelector('.bar').style.display = st.v === 'i' && st.docked ? 'none' : '';
   document.querySelectorAll('.done-btn').forEach(b => b.classList.toggle('off', st.reps < 1));
   $('undo').classList.toggle('show', st.sets.length > 0);
   wireRow();
@@ -311,6 +336,7 @@ function wireRow() {
   // During a hold only the numbers change, so the button under the finger stays.
   const live = () => {
     $('kgv').textContent = fmt(st.kg); $('rv').textContent = st.reps;
+    document.querySelectorAll('.stext b').forEach(x => x.textContent = `${fmt(st.kg)} KG × ${st.reps}`);
     $('btnlab').innerHTML = btnLabel(); $('padval').textContent = `${fmt(st.kg)} KG × ${st.reps}`;
     document.querySelectorAll('.done-btn span').forEach(s => { if (s.id !== 'btnlab') s.innerHTML = btnLabel(); });
   };
@@ -344,6 +370,41 @@ function wireRow() {
     else { s.style.transition = 'transform .18s'; s.style.transform = ''; }
   };
 }
+
+function sliderInner() {
+  return `<div class="sfill"></div><span class="stext">SLIDE TO LOG <b>${fmt(st.kg)} KG × ${st.reps}</b> →</span><div class="knob">›</div>`;
+}
+// I: drag the knob to the right end. Past 85% it logs; let go earlier and it springs back.
+(() => {
+  let s = null, k = null, f = null, x0 = 0, dx = 0, max = 0;
+  document.addEventListener('pointerdown', e => {
+    const kn = e.target.closest('.slider .knob'); if (!kn || st.reps < 1) return;
+    k = kn; s = kn.parentElement; f = s.querySelector('.sfill');
+    x0 = e.clientX; dx = 0; max = s.clientWidth - k.offsetWidth;
+    try { k.setPointerCapture(e.pointerId); } catch {}
+    k.style.transition = f.style.transition = 'none';
+  });
+  document.addEventListener('pointermove', e => {
+    if (!k) return;
+    dx = Math.max(0, Math.min(max, e.clientX - x0));
+    k.style.transform = `translateX(${dx}px)`; f.style.width = (64 + dx) + 'px';
+  });
+  const up = () => {
+    if (!k) return;
+    const kk = k, ss = s, ff = f; k = null;
+    if (dx > max * 0.85) {
+      kk.style.transition = ff.style.transition = 'transform .1s, width .1s';
+      kk.style.transform = `translateX(${max}px)`; ff.style.width = '100%'; ss.classList.add('done'); kk.textContent = '✓';
+      setTimeout(() => logSet('slide'), 160);
+    } else {
+      kk.style.transition = 'transform .2s'; ff.style.transition = 'width .2s';
+      kk.style.transform = ''; ff.style.width = '';
+      if (dx > 4) $('evlog').textContent = 'Let go early: no set.';
+    }
+  };
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+})();
 
 function btnLabel() {
   return st.v === 'now' || st.v === 'e' ? 'LOG SET' : `LOG <span class="vals">${fmt(st.kg)} KG × ${st.reps}</span>`;
@@ -468,6 +529,7 @@ let holdMs = 1000;
   phone.addEventListener('pointercancel', end);
 })();
 
+$('floatCb').onchange = () => render();
 $('reachCb').onchange =e => $('phone').classList.toggle('showreach', e.target.checked);
 
 $('undo').onclick = () => { if (st.sets.length) { const s = st.sets.pop(); st.kg = s.kg; st.reps = s.reps; $('evlog').textContent = 'UNDO: the set is back open.'; render(); } };
@@ -515,6 +577,10 @@ function setVariant(v) {
       }
       twistOn = cb.checked;
     };
+  } else if (v === 'i') {
+    sim.innerHTML = `<label><input type="checkbox" id="dockCb" ${st.docked ? 'checked' : ''}> dock the track under the open row</label><button id="reset">RESET SETS</button>`;
+    $('dockCb').onchange = e => { st.docked = e.target.checked; render(); };
+    $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   } else if (v === 'h') {
     sim.innerHTML = `<label>HOLD TIME <input type="range" id="holdR" min="500" max="5000" step="250" value="${holdMs}"> <b id="holdV">${holdMs / 1000} s</b></label>
       <label><input type="checkbox" id="noBtnCb" ${st.noBtn ? 'checked' : ''}> no log button: hold or ✓ on the lower 38% of the screen</label><button id="reset">RESET SETS</button>`;
