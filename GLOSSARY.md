@@ -111,3 +111,19 @@ _Avoid_: History, log book
 **Setup**:
 The two first-launch steps, CHARACTER and CLASS (with the **Mode**), that make the lifter and the first **Plan**.
 _Avoid_: Onboarding, wizard, character creation
+
+**Tutorial**:
+The guided first-time steps that teach the main actions, after the **Setup**. It shows once, the player can skip it, and it can be played again.
+_Avoid_: Onboarding, walkthrough, intro
+
+**Tip**:
+One **Buddy** line in the **Coach bubble** that explains one thing, the first time the player meets it.
+_Avoid_: Hint, tooltip, help text
+
+**Nudge**:
+A small movement that shows an action, with no text; for example the open set row that slides right and back.
+_Avoid_: Hint, animation (for this meaning)
+
+**Reminder**:
+A **Tip** or **Nudge** that comes back later, when the player seems stuck or returns after a long break.
+_Avoid_: Notification, re-tutorial

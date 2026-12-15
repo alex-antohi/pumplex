@@ -1,0 +1,61 @@
+---
+title: Tutorial
+labels: [wayfinder:map]
+status: open
+---
+
+# Tutorial
+
+Local tracker: every ticket is a file in this folder whose `parent` is `MAP.md`. A ticket is
+**open** or **closed** (`status`), **claimed** when `assignee` is set, and **blocked** while any
+file in its `blocked_by` is still open. The **frontier** is the open, unblocked, unclaimed tickets.
+
+## Destination
+
+A spec, `docs/tickets/tutorial/SPEC.md`, ready for `/to-tickets`, with its decisions in `docs/decisions.md`
+and a moodboard page in `docs/moodboard/tutorial/` for the look. It says how PUMPLEX teaches a player:
+the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
+
+## Notes
+
+- This map lives on `wayfinder/tutorial` (worktree `.claude/worktrees/tutorial`), cut from `main` at `afe09ce8`.
+  Edit only this folder, `GLOSSARY.md`, `docs/decisions.md`, `docs/product-rules.md` and `docs/moodboard/tutorial/`.
+- Decisions: D533 is the next free number (D528–D532 are taken on `lift-feel`). Check before you use one.
+  Update `docs/product-rules.md` in the same commit as each decision.
+- The swipe-log spec is input: `docs/tickets/swipe-log/SPEC.md` on branch `mockup/set-logging`
+  (`git show mockup/set-logging:docs/tickets/swipe-log/SPEC.md`). Point at it; do not repeat it.
+  Related decisions: D510 (no hint text), D512 / D517 (open-row nudge until 3 sets), D516 (tap-to-log setting
+  designed here), D231 / D283 (the Buddy talks in the Coach bubble; keys in en and ro, Claude drafts, owner reviews).
+- Charting answers (owner, 15 Dec 2026):
+  - Plan now; build after the swipe-log tickets merge, so the tutorial teaches the real gestures.
+  - In scope: teach the swipes (log, DONE, delete); Buddy tips the first time you meet a thing; walk-throughs;
+    reminders; the tap-to-log setting; replay of the tutorial; nudges in the Setup too (character creation).
+  - Teaching tools: Buddy tips in the Coach bubble, nudges and the pulsing ring (D212) on the real controls,
+    and also a dim layer with a spotlight on one control, if it does not slow the start of the app much.
+  - Real data: the player learns on the real first set of plan day 1 (D402); no practice set.
+  - New players get the full tutorial. Existing players get only the swipe part, once, on their next open row.
+  - One tap skips the tutorial. Tips and reminders still come, once each; a setting turns all tips off.
+  - Walk-throughs only for the first workout: the first set (swipe right), DONE and edit or delete a set,
+    FINISH. CHALK and the plan get one tip the first time they open.
+  - Tip text: plain, short, no joke or flavour lines; en and ro; keys `tutorial.*` and `tip.*`.
+- Grilling tickets: use the grilling and domain-modeling skills. Words: `GLOSSARY.md`.
+- Prototype tickets: a mockup page in `docs/moodboard/tutorial/`.
+- Reuse the app's existing screens and controls; never build look-alikes (`CLAUDE.md`).
+
+## Decisions so far
+
+<!-- one line per closed ticket: [title](file): gist -->
+
+## Not yet specified
+
+- Where the "seen" state of each tip and tutorial step lives (the Save, the backup), and what a LOAD BACKUP
+  does to it.
+- Screen-reader and reduced-motion versions of the spotlight and the walk-through steps (D516 covers the swipes).
+- Tutorial and tips for features still on other maps (progression, more sports, multiplayer): add when they land.
+
+## Out of scope
+
+- A redesign of the Setup (CHARACTER, CLASS): this map only adds teaching to it.
+- Store, marketing or intro screens before the Setup.
+- New Buddy art or animations.
+- Phone notifications: a Reminder shows only inside the app.

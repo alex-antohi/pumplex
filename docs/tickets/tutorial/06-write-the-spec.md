@@ -1,0 +1,15 @@
+---
+title: Write the tutorial spec
+labels: [wayfinder:task]
+status: open
+assignee:
+parent: MAP.md
+blocked_by: [03-tutorial-look.md, 04-tips-list.md, 05-reminders-skip-replay.md]
+---
+
+# Write the tutorial spec
+
+## Question
+
+Write `docs/tickets/tutorial/SPEC.md` from the closed tickets and their decisions, ready for `/to-tickets`.
+It points at the swipe-log spec and does not repeat it. Settle anything left in "Not yet specified" first.
