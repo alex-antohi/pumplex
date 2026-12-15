@@ -66,8 +66,7 @@ class GymApp extends StatelessWidget {
     return MaterialApp(
       title: 'PUMPLEX',
       debugShowCheckedModeBanner: false,
-      theme: pumplexTheme(Brightness.light),
-      darkTheme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(), // one dark theme on every phone setting (D526)
       home: GameShell(store: store),
     );
   }

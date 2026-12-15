@@ -178,7 +178,7 @@ class CardFrame extends StatelessWidget {
         decoration: BoxDecoration(
           color: p.panel,
           border: Border.all(color: p.violet, width: 3),
-          boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
+          boxShadow: [BoxShadow(color: Colors.black, offset: const Offset(4, 4))],
         ),
         child: child,
       ),

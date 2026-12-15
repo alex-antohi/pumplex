@@ -315,7 +315,7 @@ void main() {
   // The bar takes its buttons from a set (buddy hub ticket 01, D273, D276).
   Future<Rect> pumpBar(WidgetTester t, BarSet set) async {
     await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       home: Align(alignment: Alignment.topLeft, child: SizedBox(width: 360, child: DialogueBar(key: const ValueKey('bar'), set: set))),
     ));
     return t.getRect(_k('bar'));

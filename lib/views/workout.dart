@@ -1130,9 +1130,3 @@ class _CountLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_CountLayout old) => true;
 }
 
-/// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
-/// alpha in the dark theme, a stronger [light] alpha in the light theme,
-/// where the pale background hides a thin ink.
-Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>
-    p.ink.withValues(alpha: Theme.of(context).brightness == Brightness.light ? light : dark);
-

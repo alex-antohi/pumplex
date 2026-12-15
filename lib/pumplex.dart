@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 const kDisplay = 'Anton';
 const kMono = 'Space Mono';
 
-/// Deep ink used behind terminal text and the ticker in both themes.
+/// Deep ink used behind terminal text and the ticker.
 const kNight = Color(0xFF1A0B3B);
 
 TextStyle display(double size, [Color? color]) => TextStyle(
@@ -48,14 +48,14 @@ class Pal extends ThemeExtension<Pal> {
 
   final Color bg, ink, pink, lime, orange, violet, sky, panel, panel2, dot;
 
-  /// Text on the bright colours, in both themes.
+  /// Text on the bright colours,.
   Color get on => kNight;
 
-  /// Chalk white, for words on the dark floor (kNight), in both themes.
+  /// Chalk white, for words on the dark floor (kNight),.
   static const chalkWhite = Color(0xFFF4F1FF);
   Color get chalk => chalkWhite;
 
-  /// Text on a kNight panel, in both themes.
+  /// Text on a kNight panel,.
   Color get onNight => const Color(0xFFFFFFFF);
 
   /// The muted first step of the rarity ladder (difficulty 1).
@@ -79,46 +79,14 @@ class Pal extends ThemeExtension<Pal> {
   /// [chalk] for a placeholder on the dark floor.
   Color get chalkFaint => chalk.withValues(alpha: 0.35);
 
-  /// True for the light theme (its panel is white).
-  bool get isLight => panel.computeLuminance() > 0.5;
-
   /// [accent] (lime, sky, orange, violet, pink, [muted], a class or area
-  /// colour) as a TEXT colour on the panel or the page. Dark theme: the
-  /// accent itself. Light theme: the same hue, darker (HSL lightness down in
-  /// 1 % steps) until it has a contrast of at least 4.5:1 (WCAG AA) on
-  /// [panel], [panel2] and [bg]: lime on white is only 1.2:1.
+  /// colour) as a TEXT colour on the panel or the page: the accent itself
+  /// (the app has one dark theme, D526).
   /// Not for fills, borders, shadows or text on a bright fill (that is [on]).
-  Color accentText(Color accent) {
-    if (!isLight) return accent;
-    return _accentText.putIfAbsent((bg, accent), () {
-      bool reads(Color c) => [panel, panel2, bg].every((s) => contrastRatio(c, s) >= 4.5);
-      var hsl = HSLColor.fromColor(accent);
-      var c = accent;
-      while (!reads(c) && hsl.lightness > 0) {
-        hsl = hsl.withLightness(max(0, hsl.lightness - 0.01));
-        c = hsl.toColor();
-      }
-      return c;
-    });
-  }
-
-  static final _accentText = <(Color, Color), Color>{};
+  Color accentText(Color accent) => accent;
 
   List<Color> get rainbow => [pink, orange, lime, sky, violet, pink];
   List<Color> get accents => [pink, sky, orange, lime, violet];
-
-  static const light = Pal(
-    bg: Color(0xFFE3FBFF),
-    ink: Color(0xFF1A0B3B),
-    pink: Color(0xFFFF2E93),
-    lime: Color(0xFFB6FF00),
-    orange: Color(0xFFFF8A00),
-    violet: Color(0xFF7B2CFF),
-    sky: Color(0xFF00C2FF),
-    panel: Color(0xFFFFFFFF),
-    panel2: Color(0xFFFFF0FA),
-    dot: Color(0x47FF2E93),
-  );
 
   static const dark = Pal(
     bg: Color(0xFF12061F),
@@ -143,9 +111,11 @@ class Pal extends ThemeExtension<Pal> {
       other is Pal && t >= 0.5 ? other : this;
 }
 
-ThemeData pumplexTheme(Brightness brightness) {
-  final p = brightness == Brightness.dark ? Pal.dark : Pal.light;
-  final scheme = ColorScheme.fromSeed(seedColor: p.pink, brightness: brightness)
+/// The app's one theme: dark ([Pal.dark]), whatever the phone's light or
+/// dark setting is (D526).
+ThemeData pumplexTheme() {
+  const p = Pal.dark;
+  final scheme = ColorScheme.fromSeed(seedColor: p.pink, brightness: Brightness.dark)
       .copyWith(
     primary: p.pink,
     onPrimary: p.on,
@@ -160,7 +130,7 @@ ThemeData pumplexTheme(Brightness brightness) {
   );
   return ThemeData(
     useMaterial3: true,
-    brightness: brightness,
+    brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: p.bg,
     extensions: [p],

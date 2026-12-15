@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 and D498–D505 (home polish).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish) and D526 (one dark theme).
 
 ## Principles
 
@@ -27,7 +27,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Every change of view is an animated transition. No black or blank flash. (D23)
 - The app respects reduced motion. The lift and the slide of cards and days show no tilt and move at once. (D207, D486)
 - A control that the lifter taps in the gym has a tap area of 44 dp or more. (D100)
-- In the light theme, a bright accent colour used as text becomes a darker shade. (D119)
+- The app has one theme: dark. The phone's light or dark setting does not change it. (D526)
 - Large system fonts must not break a layout. A number shows the decimal sign of the language. (D120)
 - The look is the PUMPLEX look: pixel art, whole-number scale only. (D24, D75)
 - Areas always look the same. No time of day, season or weather. (D206)

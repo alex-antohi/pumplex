@@ -920,7 +920,7 @@ void main() {
     final pushes = _PushCounter();
     final (store, prefs) = await _store();
     await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.light),
+      theme: pumplexTheme(),
       navigatorObservers: [pushes],
       home: GameShell(store: store),
     ));
@@ -2085,8 +2085,8 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
-  for (final (b, lang) in [for (final b in Brightness.values) for (final l in I18n.languages) (b, l)]) {
-    testWidgets('every scene renders on a phone ($b, $lang)', (t) async {
+  for (final lang in I18n.languages) {
+    testWidgets('every scene renders on a phone ($lang)', (t) async {
       _phone(t);
       I18n.instance.useJson(langFiles, lang: lang);
       final (store, _) = await _store(setUp: true);
@@ -2094,7 +2094,7 @@ void main() {
       store.finishWorkout(); // a past session of today
       logSet(store, _squat); // and a running one
       store.addToToday('Pushups'); // two cards: the squat can be removed (D486)
-      await t.pumpWidget(MaterialApp(theme: pumplexTheme(b), home: GameShell(store: store)));
+      await t.pumpWidget(MaterialApp(theme: pumplexTheme(), home: GameShell(store: store)));
       await _frames(t);
       Future<void> tapAndSettle(Finder f) async {
         await t.tap(f);

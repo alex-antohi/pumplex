@@ -519,7 +519,7 @@ void main() {
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('today-remove-dialog')), findsOneWidget);
     expect(find.text('ITS 2 SETS GO TOO.'), findsOneWidget);
-    // KEEP is the secondary button: readable night ink on sky, in both themes.
+    // KEEP is the secondary button: readable night ink on sky.
     final keep = find.byKey(const ValueKey('today-remove-cancel'));
     final keepText = t.widget<Text>(find.descendant(of: keep, matching: find.byType(Text)));
     final style = DefaultTextStyle.of(t.element(find.descendant(of: keep, matching: find.byType(Text)))).style.merge(keepText.style);
