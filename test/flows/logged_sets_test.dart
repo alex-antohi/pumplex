@@ -14,6 +14,13 @@ Future<Phone> open(WidgetTester t, {DateTime? at, Size size = const Size(360, 78
   t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
   t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
   await p.open();
+  // A new exercise plans one row (D505): plan three, as these tests count on.
+  for (final id in p.store.todayIds) {
+    while (p.store.plannedSets(id) < 3) {
+      p.store.addPlannedSet(id);
+    }
+  }
+  await frames(t);
   return p;
 }
 

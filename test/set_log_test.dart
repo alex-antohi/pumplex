@@ -117,6 +117,8 @@ void main() {
     final (store, _) = await newStore();
     final db = firstWith('dumbbell');
     addCard(store, db);
+    store.addPlannedSet(db); // a new exercise plans one row (D505): plan three
+    store.addPlannedSet(db);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     // There before the first set (D85): it sets the coming set 1.

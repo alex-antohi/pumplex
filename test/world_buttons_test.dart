@@ -291,6 +291,7 @@ void main() {
   testWidgets('the trash on the last set keeps the card; the next set gets the gone values (D193)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
+    store.addPlannedSet(id); // 2 rows: the open row stays on this card after the first set (D505)
     store.setNextSetLog(id, kg: 40, reps: 8);
     await setReps(t);
     await t.tap(find.byKey(const ValueKey('dialogue-done')));
@@ -309,8 +310,22 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('an exercise added from CHALK joins the list end with its row open (D460)', (t) async {
+  testWidgets('before the first set an exercise added from CHALK joins the list end; the first card keeps the open row (D500)', (t) async {
     final store = await open(t);
+    final used = {for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)};
+    final added = exerciseCatalog.all.firstWhere((e) => !used.contains(exerciseCatalog.groupKeyOf(e.id))).id;
+    final first = store.todayIds.first;
+    store.addToToday(added);
+    await _frames(t, 30);
+    expect(store.todayIds.last, added);
+    expect(find.descendant(of: section(added), matching: find.byKey(const ValueKey('open-set'))), findsNothing);
+    expect(find.descendant(of: section(first), matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);
+    expect(store.openSet?.id, first);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('in a workout an exercise added from CHALK joins the list end with its row open (D460)', (t) async {
+    final store = await open(t, sets: 1);
     final used = {for (final id in store.todayIds) exerciseCatalog.groupKeyOf(id)};
     final added = exerciseCatalog.all.firstWhere((e) => !used.contains(exerciseCatalog.groupKeyOf(e.id))).id;
     store.addToToday(added); // what the CHALK "+" calls

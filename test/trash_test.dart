@@ -59,6 +59,8 @@ void main() {
   testWidgets('320 dp: a logged set opened and deleted moves neither the title nor the set ladder', (t) async {
     final (store, id) = await _open(t, width: 320);
     t.takeException(); // an old 14 dp overflow at 320 dp (card) is there before the trash
+    store.addPlannedSet(store.todayIds[1]); // a new exercise plans one row (D505)
+    store.addPlannedSet(store.todayIds[1]); // three rows, as the ladder test counts on
     store.addSet(store.todayIds[1]);
     await _wait(t);
     // The open row is in this exercise's section; the list follows the open

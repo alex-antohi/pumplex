@@ -130,6 +130,7 @@ void main() {
     pastWorkout(p, {squat: 2}, day: 'd1', kg: 100);
     await p.open();
     await tapKey(t, 'day-sq-d1');
+    await tapOn(t, inSection(squat, 'set-row-0'));
     p.store.setNextSetLog(squat, kg: 102.5, reps: 8);
     await logSet(t);
     await finishAndSave(t);
@@ -137,6 +138,7 @@ void main() {
     expect(bubble(t), contains('New best'));
 
     await tapKey(t, 'day-sq-d1');
+    await tapOn(t, inSection(squat, 'set-row-0'));
     p.store.setNextSetLog(squat, kg: 80, reps: 8);
     await logSet(t);
     await finishAndSave(t);
@@ -152,7 +154,7 @@ void main() {
       final lines = bubble(t);
       await frames(t, 200); // no time limit
       expect(bubble(t), lines);
-      await tapOn(t, inSection(row, 'set-row-1'));
+      await tapOn(t, inSection(row, 'set-row-0'));
       expect(bubble(t), lines);
       await tapKey(t, 'day-sq-d3');
       expect(bubble(t), lines);
@@ -227,6 +229,8 @@ void main() {
     testWidgets('a later set restarts the 4 hours', (t) async {
       final p = await openWithTwoSets(t);
       p.now = DateTime(2026, 11, 21, 14, 19);
+      p.store.addPlannedSet(squat);
+      await frames(t);
       await logSet(t);
       p.now = DateTime(2026, 11, 21, 18, 18);
       await p.open();
@@ -274,7 +278,10 @@ void main() {
 
   testWidgets('an open workout keeps its exercises, sets and newest set after an app kill (D427)', (t) async {
     final p = await phone(t, plan: threeDays());
+    pastWorkout(p, {squat: 1, bench: 2}, day: 'd1'); // bench plans 2 rows (D505)
     await p.open();
+    await tapKey(t, 'day-sq-d1');
+    await tapOn(t, inSection(squat, 'set-row-0'));
     await logSet(t);
     await tapOn(t, inSection(bench, 'set-row-0'));
     await logSet(t);
@@ -310,6 +317,7 @@ void main() {
     pastWorkout(p, {squat: 1}, day: 'd1');
     await p.open();
     await tapKey(t, 'day-sq-d1');
+    await tapOn(t, inSection(squat, 'set-row-0'));
     p.store.setNextSetLog(squat, kg: 140, reps: 8);
     await logSet(t);
     await tapKey(t, 'complete-quest');

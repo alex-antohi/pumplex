@@ -60,6 +60,9 @@ void main() {
     // TIP needs a set; with 2 of 3 the open row is the last planned one, so
     // ONE MORE SET shows (D447).
     startWorkout(store, ids, {ids.first: 2});
+    while (store.plannedSets(ids.first) < 3) {
+    store.addPlannedSet(ids.first);
+  } // a new exercise plans one row (D505)
     store.addToToday(ids.first);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);

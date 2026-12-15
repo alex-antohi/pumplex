@@ -288,6 +288,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       _release();
       _edit = null;
     });
+    _tappedDay = _store.cardKey; // a tap opens a row on a greyed page (D501)
     _store.setPickedCard(id);
     if (k > _store.setsToday(id) && _store.isWeighted(id)) {
       final l = _store.plannedSetLog(id, k);
@@ -515,6 +516,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final day = store.cardKey;
     if (_seenDay != null && day != _seenDay) {
       _edit = null;
+      _tappedDay = null;
       _openKey = GlobalKey();
       _addedKey = GlobalKey();
       _finishKey = GlobalKey();
@@ -566,9 +568,11 @@ class _WorkoutViewState extends State<WorkoutView> {
       _lineFor = null; // the card says its own line again
     }
     // The open row (D443). A new one, or new rows, moves the list to show it.
-    final open = store.openSet;
+    // A greyed page opens no row before a tap (D501).
+    final idle = _dim(day) && _tappedDay != day;
+    final open = idle ? null : store.openSet;
     final openEntry = _openEntry;
-    final openAt = openEntry == null
+    final openAt = openEntry == null || idle
         ? null
         : _editingOf(openEntry.id, store.setsToday(openEntry.id)) ?? (open?.id == openEntry.id ? open?.at : null);
     // The order and the rows of every exercise too: a move or REMOVE can take
@@ -815,6 +819,9 @@ class _WorkoutViewState extends State<WorkoutView> {
     final i = ids.indexOf(x.id);
     if (i >= 0) _moveCard(ids, i, i + by);
   }
+
+  /// The greyed page where a row was tapped: its open row shows (D501).
+  String? _tappedDay;
 
   /// Plan day [key] is greyed (D496): not today's, and no set logged yet.
   bool _dim(String key) => !_store.started && _store.plan?.dayById(key) != null && key != _store.nextPlanDay?.id;
