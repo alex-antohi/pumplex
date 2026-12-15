@@ -157,7 +157,7 @@ void main() {
       final p = await open(t);
       final from = t.getCenter(k('day-edit'));
       final thumb = await longPress(t, k('day-edit'));
-      await dragTo(t, thumb, const Offset(352, 330), from: from);
+      await dragTo(t, thumb, _rightEdge, from: from);
       await frames(t, 100);
       await release(t, thumb);
       expect(order(p), ['d2', 'd3', 'd1']);
