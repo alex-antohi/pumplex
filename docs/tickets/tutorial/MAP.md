@@ -30,7 +30,7 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 - Charting answers (owner, 15 Dec 2026):
   - Plan now; build after the swipe-log tickets merge, so the tutorial teaches the real gestures.
   - In scope: teach the swipes (log, DONE, delete); Buddy tips the first time you meet a thing; walk-throughs;
-    reminders; the tap-to-log setting; replay of the tutorial; nudges in the Setup too (character creation).
+    reminders; the tap-to-log setting (dropped, D610); replay of the tutorial; nudges in the Setup too (character creation).
   - Teaching tools: Buddy tips in the Coach bubble, nudges and the pulsing ring (D212) on the real controls,
     and also a dim layer with a spotlight on one control, if it does not slow the start of the app much.
   - Real data: the player learns on the real first set of plan day 1 (D402); no practice set.
@@ -57,12 +57,11 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 - [How apps and games teach gestures and first use](01-research-how-apps-teach.md): tips in context, one at a time, teach by doing; skip never returns, replay in settings; a swipe is never the only way (tap-to-log is an access need); spotlight on one live control; no source for "stuck" rules, TipKit-style caps proposed.
 - [Tutorial steps from Setup to the first FINISH](02-tutorial-steps.md): Setup nudges only, no text; 3 steps on the real first workout (first set with spotlight, edit and remove tip, FINISH ring); SKIP ends all; existing players get step 1 only; no XP. D544–D550.
 - [Which things get a first-time Tip](04-tips-list.md): 8 Tips (CHALK, lifted card, plan days, Buddy tap, FORGE, first CRITICAL!, first level up, backup in the Menu), each with a ring on its real control; one at a time, 2 per app open, after the Tutorial; CHALK and FORGE tips in a bubble at the sheet top; old players get only the lifted-card, plan-days and backup Tips; level and backup Tips: check after progression 05 and burger 05. D600–D604.
+- [Reminders, skip, replay and the tap-to-log setting](05-reminders-skip-replay.md): no tap-to-log setting, the swipe only (changes D516); TIPS ON/OFF and REPLAY TUTORIAL in a new Menu group (open point for the burger map); replay = all 3 steps on the next open row; Reminders after 2 short swipes, 2 taps on the open row, or a 4-week break, bubble + ring, 1 per open, 3 times per trigger; seen flags in the Save and backup; ro word serie / seria, burst PRIMA SERIE!. D610–D616.
 
 ## Not yet specified
 
-- Where the "seen" state of each tip and tutorial step lives (the Save, the backup), and what a LOAD BACKUP
-  does to it.
-- Screen-reader and reduced-motion versions of the Tips and Reminders (the Tutorial steps: D550).
+- Screen-reader and reduced-motion versions of the Tips and Reminders (the Tutorial steps: D550; Reminders: a static ring, D614).
 - Tutorial and tips for features still on other maps (progression, more sports, multiplayer): add when they land.
 
 ## Out of scope

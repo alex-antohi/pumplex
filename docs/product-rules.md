@@ -265,6 +265,13 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - In CHALK and FORGE the Tip shows in the Coach bubble at the top of the sheet. The first tap there ends it. (D602)
 - Each Tip has a ring on its real control. Only the plan-days Tip nudges the day page. The level and backup Tips wait for the level button and burger places. (D603)
 - A player from before the update gets only the lifted-card, plan-days and backup Tips. (D604)
+- There is no tap-to-log setting: the swipe is the only way. Screen readers keep the Log set, Done and Delete set actions. (D610, D516)
+- The Menu gets TIPS ON / TIPS OFF and REPLAY TUTORIAL (place: burger map). (D611)
+- REPLAY TUTORIAL runs all 3 steps again on the next open row. Tips are not reset. (D612)
+- A Reminder comes after 2 short swipes, after 2 taps on the open row outside its controls, or on the first open row after 4+ weeks with no workout. No idle timer. (D613)
+- A Reminder is a bubble line and a ring, max 1 per app open, each trigger max 3 times, and a trigger stops once 20 sets are logged after it showed. (D614)
+- Seen flags live in the Save and the backup. DELETE CHARACTER clears them. TIPS OFF stops Tips and Reminders, not the Tutorial or the nudge. (D615)
+- In Romanian a set is "serie" / "seria"; the burst is PRIMA SERIE!. (D616)
 
 ## Profile
 
