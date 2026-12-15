@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) and D535–D537 (Menu place and back).
 
 ## Principles
 
@@ -250,6 +250,14 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The area ids are `riptide`, `gainsgard`, `rustbelt`, `arcade`, `frostbite`. (D36)
 - A class is gear: none, basic home gym, lots of free weights, lots of machines. (D8)
 - Class, mode and area can change later in the profile. (D13)
+
+## Menu
+
+- The burger icon shows on Home only, before and during a workout. It does not show in setup, the profile, CHALK, the DAY sheet, the head editor or a past workout. (D535, D534)
+- A sheet on Home covers the burger. The burger takes taps during the Buddy's lift and during a burst. (D535)
+- One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D536)
+- DELETE CHARACTER and LOAD BACKUP work during an open workout. The same confirms guard them. (D537)
+- After DELETE CHARACTER the Menu is closed and setup opens. After LOAD BACKUP the Menu is closed and Home shows the loaded data. (D536, D139)
 
 ## Profile
 
