@@ -8,7 +8,8 @@
 
 **Spec:** [SPEC.md](SPEC.md). Mockup: `docs/moodboard/day-strip/index.html`, demo A.
 
-- [ ] The rail's mini day: a light cut day page (not the full day page widget): the day name, the count, each exercise as a small card with its title, cut with a fade at the bottom. A lift with 30 days does not drop frames in a profile run.
+- [ ] FIRST (owner feedback, 15 Dec 2026: "the days while dragged should keep more of their original look, like before the change, not just the title and the rest empty"): each rail place and the held day show a scaled-down copy of the REAL day page (the same widget the old row of pages used: its exercise cards, set rows and colours), scaled to the place width and cut at the place height with the fade into the background colour (D522). Reuse the real day page widget; do not build a look-alike. Build only the places on screen (and their neighbours), so a lift with 30 days does not drop frames in a profile run. If the scaled page is unclear at 64 dp, make a quick before/after mockup in `docs/moodboard/day-rail/` and ask the main session (for Mno) before building.
+- [ ] Device check after the fix, with before and after screenshots (the main session runs it).
 - [ ] Names (D536): a day with no name shows DAY n by its place, and in the rail the numbers follow the spot. A long name goes on two lines, then gets smaller; never cut. Rail days are not greyed (D496 does not apply); today's day keeps its lime outline.
 - [ ] Motion: the rail slides up and the cards fade in 150 ms; on the drop the held day slides into the spot (about 150 ms), then the rail slides down and the cards come back (150 ms). Reduced motion (D207): no slide, no fade, no tilt; everything appears at once.
 - [ ] Haptics: light on the lift, on each spot move and on the drop.
