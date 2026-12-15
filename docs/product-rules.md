@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish) and D506–D511 (set logging).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish) and D506–D512 (set logging).
 
 ## Principles
 
@@ -103,7 +103,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## The open set and the inputs
 
-- A swipe to the right that starts on the open row logs the set. The row shows no hint text; a tutorial and reminders teach the swipes (D510). The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
+- A swipe to the right that starts on the open row logs the set. The row shows no hint text; a tutorial and reminders teach the swipes (D510). Until the user has logged 3 sets in the app, each newly opened row nudges right once and back; not with reduced motion (D512). The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
 - Weight input: the last weight, big, with LAST n under it. Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
 - Reps input: the last reps, big, with LAST n under it. Two buttons: − and +. (D463)
 - A held button repeats, and goes faster after about 0.5 s. (D463)
