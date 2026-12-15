@@ -2,7 +2,7 @@
 title: Burger menu (spec)
 labels: [spec, ready-for-agent]
 parent: MAP.md
-status: draft, waits for the owner's OK
+status: owner OK 15 Dec 2026; build tickets in build/
 created: 2026-12-15
 decisions: D539–D543, D580–D596 (D591–D596 = Fable review answers)
 ---
