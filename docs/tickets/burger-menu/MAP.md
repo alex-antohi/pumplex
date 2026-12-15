@@ -21,6 +21,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 - Reuse the app's screens and controls: the sheet style of CHALK (`showChalkSheet`) and the DAY sheet, `PxIcon('trash')`, `PxIcon('edit')`. No look-alikes.
 - No joke, tagline or flavour lines in new UI text (owner, 29 Nov 2026). Say so in every brief that adds text.
 - Prototype tickets show 2 or 3 options side by side; the owner picks.
+- D numbers: this map owns the block D580–D599 for tickets 04 and 05 (blocks per map, 15 Dec 2026). D539–D543 (tickets 02, 03) stay.
 - Rules in force: `docs/product-rules.md`. New decisions go in `docs/decisions.md` (next free D number) and in product-rules.md in the same commit.
 
 ## Decisions so far
