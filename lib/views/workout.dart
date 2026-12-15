@@ -92,9 +92,6 @@ class WorkoutView extends StatefulWidget {
 }
 
 class _WorkoutViewState extends State<WorkoutView> {
-  /// The DAY sheet of a one-off card is open and the plan is full: the bubble
-  /// says so (D390).
-  bool _sayFull = false;
 
   /// Before the first set: how many Buddy taps stepped through the facts
   /// about the open day (D279); 0: the bubble says the card's set line.
@@ -377,8 +374,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   BuddyLine _hubLine(int step) {
     final store = _store;
     final adding = store.cardKey == LogStore.newKey;
-    if (_sayFull || (adding && store.planFull)) return (key: 'buddy.hub.planFull', args: const {});
-    if (adding) return (key: 'buddy.hub.newWorkout', args: const {});
+        if (adding) return (key: 'buddy.hub.newWorkout', args: const {});
     final key = store.cardKey;
     final d = store.plan?.dayById(key);
     final last = key == LogStore.lastKey ? store.lastDayQuest : null;
@@ -449,10 +445,8 @@ class _WorkoutViewState extends State<WorkoutView> {
       HapticFeedback.selectionClick();
       setState(() {
         _resetHub();
-        _sayFull = !onPlan && store.planFull;
       });
       await showDaySheet(context, store);
-      if (mounted) setState(() => _sayFull = false);
     };
   }
 
@@ -561,7 +555,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     // move show a line about the open day instead; after SAVE the result
     // lines stay until a Buddy tap or a set (D430).
     final saved = day == LogStore.newKey ? null : result;
-    final facts = _sayFull || (picking && (e == null || _factStep > 0));
+    final facts = (picking && (e == null || _factStep > 0));
     if (e != null && !facts && (e.id != _lineFor || _lineEvent == BuddyEvent.show)) _tell(e, BuddyEvent.show, firstWorkout: tip);
     if (saved != null || facts) {
       final text = saved != null
@@ -899,7 +893,6 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: build,
           onAdd: adding ? null : () => _openChalk(context),
           onNew: adding ? _newWorkout : null,
-          newOff: store.planFull,
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
           onFinish: store.started ? widget.onCompleteQuest : null,
@@ -940,7 +933,6 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: _store.plan == null ? () {} : null,
           onAdd: key == LogStore.newKey ? null : () {},
           onNew: key == LogStore.newKey ? () {} : null,
-          newOff: _store.planFull,
         ),
       ],
     );

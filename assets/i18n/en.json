@@ -563,7 +563,6 @@
   "buddy.hub.historyAll": "{times} so far. Last: {date}, {count}.",
   "buddy.hub.historyEmpty": "No workouts yet.",
   "buddy.hub.newWorkout": "A new plan day.",
-  "buddy.hub.planFull": "PLAN IS FULL.",
   "buddy.hub.agoToday": "today",
   "buddy.hub.yesterday": "yesterday",
   "buddy.hub.ago": "{days} ago",

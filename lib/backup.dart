@@ -75,7 +75,7 @@ Map<String, String> _read(Map<String, dynamic> data) {
       for (final j in _list(_map(data[LogStore.planKey])['days']))
         PlanDay.tryParse(_map(j)..['exercises'] = _texts(_map(j)['exercises'])) ?? _bad(),
     ];
-    _check(days.length <= maxPlanDays && {for (final d in days) d.id}.length == days.length);
+    _check({for (final d in days) d.id}.length == days.length);
     if (days.isNotEmpty) plan = Plan(days);
   }
 

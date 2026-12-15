@@ -49,12 +49,12 @@ String? openDayProgress(LogStore store) {
 }
 
 /// The pages that have a square (D475): the plan days in plan order, then
-/// + NEW WORKOUT while the plan has room; with no plan LAST TIME and
+/// + NEW WORKOUT; with no plan LAST TIME and
 /// + NEW WORKOUT, and none for the empty card alone.
 List<String> daySquares(LogStore store) {
   final plan = store.plan;
   if (plan == null) return store.dayPages.length > 1 ? store.dayPages : const [];
-  return [for (final d in plan.days) d.id, if (!store.planFull) LogStore.newKey];
+  return [for (final d in plan.days) d.id, LogStore.newKey];
 }
 
 /// The 44 dp row between the scene and the list (D474): the day's name and

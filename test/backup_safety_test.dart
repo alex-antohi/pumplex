@@ -66,6 +66,16 @@ void main() {
     expect(prefs.containsKey(restorePendingKey), isFalse);
   });
 
+  test('a backup with 12 plan days loads and keeps all 12 (D531)', () async {
+    final (old, _) = await _full();
+    old.setPlan(Plan([for (var i = 1; i <= 12; i++) PlanDay(id: 'd$i', kind: 'legs', exercises: const [_squat])]));
+    final file = old.backupJson();
+    final (store, _) = await _phone();
+    await store.importBackup(file);
+    expect(store.plan!.days.length, 12);
+    expect({for (final d in store.plan!.days) d.id}.length, 12);
+  });
+
   test('a saved workout holds only id, day, times, source and sets (D418)', () async {
     final (store, prefs) = await _full();
     final past = (jsonDecode(prefs.getString(LogStore.sessionsKey)!) as List).single as Map;
@@ -97,6 +107,7 @@ void main() {
       'no workout list': (f) => f.remove(LogStore.sessionsKey),
       'no profile': (f) => f.remove(LogStore.profileKey),
       'a plan day with no id': (f) => f[LogStore.planKey] = {'days': [{'exercises': []}]},
+      'two plan days with one id': (f) => f[LogStore.planKey] = {'days': [{'id': 'd1', 'exercises': []}, {'id': 'd1', 'exercises': []}]},
       'favorites that are no list': (f) => f[LogStore.favoritesKey] = 'all',
       'gear that is no list': (f) => f[LogStore.myGearKey] = {'added': 1},
       'picks that are no list': (f) => f[LogStore.pickedVariantsKey] = {'row': _row},

@@ -562,7 +562,6 @@
   "buddy.hub.historyAll": "Până acum: {times}. Ultimul: {date}, {count}.",
   "buddy.hub.historyEmpty": "Încă niciun antrenament.",
   "buddy.hub.newWorkout": "O zi nouă în plan.",
-  "buddy.hub.planFull": "PLANUL E PLIN.",
   "buddy.hub.agoToday": "azi",
   "buddy.hub.yesterday": "ieri",
   "buddy.hub.ago": "acum {days}",

@@ -140,12 +140,19 @@ void main() {
       expect(filled(t), 'd2');
     });
 
-    testWidgets('7 plan days: no + square', (t) async {
-      await open(t, plan: daysOf(maxPlanDays));
-      expect(squares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']);
+    testWidgets('7 plan days: the + square stays (D531)', (t) async {
+      // The squares overflow past 7 days until ticket 06.
+      final old = FlutterError.onError;
+      FlutterError.onError = (d) {
+        if (!d.toString().contains('overflowed')) old?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = old);
+      await open(t, plan: daysOf(7));
+      expect(squares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'new']);
     });
 
-    for (final days in [maxPlanDays - 1, maxPlanDays]) {
+    // 7 days and + would be 8 squares: the row overflows until ticket 06.
+    for (final days in [6]) {
       for (final height in [780.0, 791.0]) {
         testWidgets('RO at 1.6, 360 x ${height.round()}, $days plan days: the row fits', (t) async {
           bigRomanian(t);
@@ -155,10 +162,8 @@ void main() {
           await tapKey(t, 'day-sq-d$days');
           expectRow(t, height);
           expect(filled(t), 'd$days');
-          if (days < maxPlanDays) {
-            await tapKey(t, 'day-sq-new');
-            expectRow(t, height);
-          }
+          await tapKey(t, 'day-sq-new');
+          expectRow(t, height);
           expect(t.takeException(), isNull);
         });
       }

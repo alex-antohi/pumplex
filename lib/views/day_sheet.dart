@@ -110,7 +110,7 @@ class DaySheet extends StatelessWidget {
               children: [
                 if (day == null)
                   _action('day-save', t('day.saveAs'),
-                      store.planFull || store.todayIds.isEmpty ? null : () => _saveAsDay(context), p.lime)
+                      store.todayIds.isEmpty ? null : () => _saveAsDay(context), p.lime)
                 else ...[
                   Semantics(
                     button: true,

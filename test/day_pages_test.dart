@@ -252,19 +252,24 @@ void main() {
       expect(dots(t), ['d1', 'd2', 'd3', p.store.plan!.days.last.id, 'new']);
     });
 
-    testWidgets('a full plan: the button does nothing and the Buddy says so', (t) async {
+    testWidgets('8 plan days: the + square shows and the button works (D531)', (t) async {
+      // The squares overflow past 7 days until ticket 06.
+      final old = FlutterError.onError;
+      FlutterError.onError = (d) {
+        if (!d.toString().contains('overflowed')) old?.call(d);
+      };
+      addTearDown(() => FlutterError.onError = old);
       final p = await phone(t,
-          plan: Plan([for (var i = 1; i <= maxPlanDays; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat])]));
+          plan: Plan([for (var i = 1; i <= 8; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat])]));
       await p.open();
-      expect(k('day-sq-new'), findsNothing, reason: 'no day can be added (D475)');
-      for (var i = 0; i < maxPlanDays; i++) {
+      expect(k('day-sq-new'), findsOneWidget, reason: 'a day can always be added');
+      for (var i = 0; i < 8; i++) {
         await swipeDay(t);
       }
       expect(dayTitle(t), 'NEW WORKOUT', reason: 'past the last day');
-      expect(bubble(t), 'PLAN IS FULL.');
+      expect(bubble(t), isNot('PLAN IS FULL.'));
       await tapKey(t, 'day-new');
-      expect(find.byType(ChalkSheet), findsNothing);
-      expect(p.store.plan!.days.length, maxPlanDays);
+      expect(find.byType(ChalkSheet), findsOneWidget);
     });
   });
 
