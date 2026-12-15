@@ -780,16 +780,14 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// The days that can be lifted (D480): the plan days, before the first set.
-  /// LAST TIME and + NEW WORKOUT are not in it. The view is the whole page.
+  /// LAST TIME and + NEW WORKOUT are not in it. They go into the Day rail.
   LiftList? _liftDays() {
     final plan = _store.plan;
     if (plan == null || _store.started) return null;
     final ids = [for (final d in plan.days) d.id];
     return LiftList(
       count: ids.length,
-      view: (context, i) => _dayPage(ids[i]),
-      cutAt: (full) => full / 2,
-      railView: (context, i) => _railDay(ids[i]),
+      railView: (context, i, place) => _railDay(ids[i], place),
       onDropped: (from, to) {
         final now = [for (final d in _store.plan?.days ?? const <PlanDay>[]) d.id];
         if (from != to && listEquals(now, ids)) _store.moveDayTo(ids[from], to);
@@ -800,47 +798,84 @@ class _WorkoutViewState extends State<WorkoutView> {
     );
   }
 
-  /// Plan day [key] as one place of the Day rail (D528): its name and its
-  /// exercise count, a fade at the bottom. It fills the place it is given and
-  /// takes no tap. Ticket 04 gives it the full mini day.
-  Widget _railDay(String key) {
+  /// How much of the page's width a rail day shows: the page is scaled so
+  /// this width fills the place, and cut on the right (D620). Never above
+  /// half size, so a wide place shows more of the page, not a bigger one.
+  static const _railShown = 180.0, _railMaxScale = 0.5;
+
+  /// Plan day [key] as one place of the Day rail and as the held day (D528,
+  /// D620): a cut copy of its real page, scaled down, with its name and its
+  /// exercise cards (not greyed, D536), cut at the bottom with a fade into the
+  /// background colour (D522). It stands at [place] of the order: a day with
+  /// no name shows DAY n by it (D536). Today's day has its lime outline. It
+  /// fills the place it is given and takes no tap.
+  Widget _railDay(String key, int place) {
     final p = Pal.of(context);
-    final count = _store.plan?.dayById(key)?.exercises?.length ?? 0;
+    final d = _store.plan?.dayById(key);
+    final name = ((d?.name?.trim().isNotEmpty ?? false) ? d!.name! : t('plan.dayN', {'n': place + 1})).toUpperCase();
+    final today = key == _store.nextPlanDay?.id;
+    final screen = MediaQuery.sizeOf(context).width;
     return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 2)),
-        child: Stack(
-          children: [
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                child: Column(
-                  children: [
-                    // The name never gets cut: it gets smaller.
-                    SizedBox(
-                      width: double.infinity,
-                      child: FittedBox(fit: BoxFit.scaleDown, child: Text(dayPageName(_store, key).toUpperCase(), maxLines: 1, style: display(14, p.ink))),
+      child: LayoutBuilder(builder: (context, box) {
+        final scale = min(box.maxWidth / _railShown, _railMaxScale);
+        final shown = box.maxWidth / scale;
+        return DecoratedBox(
+          key: today ? const ValueKey('rail-today') : null,
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(border: Border.all(color: today ? p.accentText(p.lime) : p.ink, width: today ? 3 : 2)),
+          child: ClipRect(
+            child: Stack(
+              children: [
+                OverflowBox(
+                  alignment: Alignment.topLeft,
+                  minWidth: 0,
+                  maxWidth: double.infinity,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: Transform.scale(
+                    scale: scale,
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: max(screen, shown),
+                      height: box.maxHeight / scale,
+                      child: ColoredBox(
+                        color: p.bg,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 8, 0, 6),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox(width: shown - 18, child: RailDayName(name)),
+                              ),
+                            ),
+                            Expanded(
+                              child: ClipRect(
+                                child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: _peek(key, grey: false)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Text('$count', style: display(18, p.pink)),
-                  ],
+                  ),
                 ),
-              ),
+                // The lower part fades into the background colour, opaque (D522).
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 40,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.bg.withValues(alpha: 0), p.bg])),
+                  ),
+                ),
+              ],
             ),
-            // The lower part fades into the background colour, opaque (D522).
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: 40,
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.bg.withValues(alpha: 0), p.bg])),
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      }),
     );
   }
 
@@ -851,36 +886,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (!ok || !mounted) return;
     _store.removePlanDay(id);
     setState(_resetHub);
-  }
-
-  /// Plan day [key] as one page, for the lift (D480): the name, the
-  /// cards and the end block; the lift cuts its lower half away (D520). It takes no tap.
-  Widget _dayPage(String key) {
-    final p = Pal.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: p.bg, border: Border(top: BorderSide(color: p.ink, width: 3))),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            MediaQuery.withClampedTextScaling(
-              maxScaleFactor: 1.3,
-              child: Container(
-                height: DayTitleRow.height,
-                padding: const EdgeInsets.only(left: 10, right: 4),
-                child: DayTitleRow.nameBlock(p, dayPageName(_store, key).toUpperCase(), null, live: false, progressColor: p.ink),
-              ),
-            ),
-            Expanded(
-              child: ClipRect(
-                child: SingleChildScrollView(physics: const NeverScrollableScrollPhysics(), child: _peek(key)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   /// Move up / Move down for screen readers (D484).
@@ -947,19 +952,20 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// The cards and the end of page [key], as it would open: to peek at while
-  /// the pages move. It takes no tap.
-  Widget _peek(String key) {
+  /// the pages move. It takes no tap. [grey] false: no card greyed (the Day
+  /// rail, D536).
+  Widget _peek(String key, {bool grey = true}) {
     final entries = _store.cardsOf(key);
     final ids = [for (final x in entries) x.id];
     // The page opens with its first row open unless it is greyed (D501), so
     // it slides in as it will stand (D525).
     final opens = !_dim(key) && entries.isNotEmpty;
+    Widget look(Widget card) => grey ? _greyed(key, card) : card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final x in entries)
-          _greyed(
-            key,
+          look(
             ExerciseCard(
               store: _store,
               entry: x,

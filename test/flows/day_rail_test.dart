@@ -97,7 +97,11 @@ void main() {
           expect(rail.width, 360);
           // The held day: 64 x 140, the finger at its top edge, centred (D534).
           expect(t.getSize(k('lifted-cut')), const Size(64, 140));
-          expect((t.getCenter(k('lifted-cut')).dx - from.dx).abs(), lessThan(6));
+          // Centred under the finger, but never past the left edge (ticket 04).
+          final f = k('lifted-cut');
+          final left = [t.getTopLeft(f).dx, t.getBottomLeft(f).dx, t.getTopRight(f).dx, t.getBottomRight(f).dx].reduce((a, b) => a < b ? a : b);
+          expect(left, greaterThanOrEqualTo(0));
+          expect((t.getCenter(f).dx - from.dx).abs() < 6 || left < 4, isTrue, reason: 'centred, unless the screen edge holds it');
           expect((t.getTopLeft(k('lifted-cut')).dy - from.dy).abs(), lessThan(8));
           // The title row stays; its name is dimmed; the cards are covered (D535).
           expect(find.byType(DayTitleRow), findsOneWidget);
