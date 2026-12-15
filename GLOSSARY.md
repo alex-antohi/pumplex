@@ -105,8 +105,12 @@ The scene the **Buddy** lifts in. It belongs to no class. Every lifter starts in
 _Avoid_: World, map, zone, home area (for the class)
 
 **Reward ladder**:
-The one list of what each level opens: **Areas**, **Titles** and **Mark colours**.
+The one fixed list of what each level opens: **Areas**, **Titles**, **Mark colours** and **Item slots**. It is the same for every lifter.
 _Avoid_: Unlock tree, loot table, battle pass
+
+**Item slot**:
+A level on the **Reward ladder** kept for a cosmetic item (ITEM 1 to ITEM 4 for now). The item shows only when its art exists.
+_Avoid_: Loot, drop, gear (gear is a later, separate idea)
 
 **Highest level**:
 The highest level the lifter has ever reached. What it opens stays open, even when the level drops after removed sets.
