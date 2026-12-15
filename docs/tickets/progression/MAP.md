@@ -31,6 +31,7 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 ## Decisions so far
 
 <!-- one line per closed ticket -->
+- [Decision constraints](01-decision-constraints.md): 16 decisions change (D38, D49, D96, D110, D115, D279, D394 door, D398, D400, D410, D411, D416, D419, D424, D421, D157), the rest stay; class picks area in 9 places in `lib/`; see constraints.md.
 - [Pace table](02-pace-table.md): level 10 at week 2–5, level 20 at week 4–16, level 50 at week 22–94 (3 sets per move; mode and 2–4 workouts a week).
 
 ## Not yet specified
