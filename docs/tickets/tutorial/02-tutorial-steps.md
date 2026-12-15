@@ -2,7 +2,7 @@
 title: Tutorial steps from Setup to the first FINISH
 labels: [wayfinder:grilling]
 status: open
-assignee:
+assignee: claude
 parent: MAP.md
 blocked_by: [01-research-how-apps-teach.md]
 ---
