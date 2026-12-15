@@ -41,12 +41,12 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 
 ## Not yet specified
 
-- New XP sources (for example XP for a new best weight), only if the pace table shows a gap the current sources cannot fill.
-- The phone check plan for the build: a new character (Riptide only) and an old test character with a high level.
-- A visible pacing rule ("the next unlock is never more than N workouts away"): a later option, not decided (D554).
+- Nothing left. Destination reached: [SPEC.md](SPEC.md) (D551–D570) and the mockups in `docs/moodboard/progression/`. Fable review, then the owner's OK, then `/to-tickets`. The phone check plan is in the spec.
 
 ## Out of scope
 
-- The 3D Buddy assets and the levels where they open: a later effort, with the 3D remodel.
+- New XP sources (for example XP for a new best weight): the pace table found no gap the current sources cannot fill.
+- A visible pacing rule ("the next unlock is never more than N workouts away"): a later option, not decided (D554).
+- The 3D Buddy art itself: a later effort, with the 3D remodel. The 4 item slots are on the ladder (D553).
 - Level 50 "new game+" from the `docs/rules.md` draft.
 - Gameplay differences between areas (sounds, stamps and looks stay as they are).
