@@ -7,13 +7,13 @@ created: 2026-12-15
 
 # Progression: spec
 
-**Status:** draft, Fable review next, then the owner's OK, then `/to-tickets`.
+**Status:** Fable review done; the owner answered its 10 questions (D571–D578, 15 Dec 2026). Next: the owner's OK, then `/to-tickets`.
 **Branch:** `wayfinder/progression` (from main afe09ce8).
 **Map:** [MAP.md](MAP.md), tickets 01–06, all closed.
-**Decisions:** D551–D570 in `docs/decisions.md`. This map owns D551–D579.
+**Decisions:** D551–D578 in `docs/decisions.md` (D571–D578 from the Fable review). This map owns D551–D579.
 **Mockups:** `docs/moodboard/progression/level-button.html` (D560–D565), `docs/moodboard/progression/unlock-moment.html` (D566–D570).
 **Inputs from other maps:** burger-menu D585–D589 (the burger top left, the free space right of the camera hole).
-**Build order:** no code until day-rail and swipe-log are merged into main (orchestrator, 15 Dec 2026).
+**Build order:** no code until day-rail, swipe-log, the tutorial map (D601, TIPS OFF, Tutorial steps) and the burger-menu map (D585–D589) are merged into main (D573).
 
 ## Problem Statement
 
@@ -57,18 +57,22 @@ When a set opens an area, the LEVEL burst says NEW AREA. One coach line tells th
 12. As a lifter, I want what I opened to stay open when I remove sets, so that a fix to my log never takes a reward away.
 13. As a lifter, I want my picked area to stay picked when my level falls, so that my scene never jumps.
 14. As a lifter, I want my picked mark colour to stay picked when my level falls, so that my marks never change by surprise.
+15a. As a lifter, I want an edit of my profile (area, colour, body) never to lower my Highest level, so that my unlocks never vanish. (D571)
+15b. As a tester with an old character in a later area, I want that area to stay open, so that my scene does not move. (D572)
 15. As a lifter, I want no unlock moment when I reach a level again, so that the app never cheers for the same thing twice.
 16. As a lifter, I want the Highest level in my backup, so that my unlocks move to a new phone.
 17. As a lifter, I want LOAD BACKUP to replace the Highest level with the file's, so that nothing of the old phone stays.
 18. As a lifter with a backup file from before this build, I want LOAD to count my level from the file's sets, so that an old file still opens what I earned.
 19. As a lifter, I want DELETE CHARACTER to wipe the Highest level, so that a new character starts in Riptide Shore.
 20. As a lifter with a character from before this build, I want the first start to open everything up to my level quietly, so that I get no flood of unlock moments.
+20a. As a lifter, I want a backup file with a bad Highest level to still load, with the level counted from its sets. (D571)
 21. As a lifter who uses an older app build, I want a new backup file to still load there, so that the backup version stays 9.
 
 ### Level button
 
 22. As a lifter, I want the level and XP at the top right to look like a button, so that I know I can tap it.
 23. As a lifter, I want the button to show LVL n and my title on line 1, so that my title has a place again (it left the bar, D586).
+23a. As a lifter, I want my title to follow my Highest level, so that a title never goes back when I remove sets. (D574)
 24. As a lifter, I want the XP bar at full width on line 2, so that I see how far I am at a glance.
 25. As a lifter with a long title, I want the title to get smaller to fit, so that it is never cut.
 26. As a lifter, I want the button to press in when I tap it, so that it feels like the other buttons.
@@ -89,7 +93,7 @@ When a set opens an area, the LEVEL burst says NEW AREA. One coach line tells th
 38. As a lifter, I want a tap outside, the phone back or a swipe down to close the menu.
 39. As a lifter, I want the ladder list to scroll, so that it fits on a small phone.
 40. As a lifter, I want a PROFILE button in the menu that opens the profile on BODY, so that I can still reach my profile.
-41. As a lifter, I want each open area row to have an AREA button that opens the profile on the AREA tab on that area, so that I can go to a new area in two taps.
+41. As a lifter, I want each open area row to have an AREA button that picks that area and opens the profile on the AREA tab on it, so that I can go to a new area in two taps. (D575)
 42. As a lifter, I want locked area rows to take no tap, so that nothing pretends to open.
 
 ### Unlock moment
@@ -100,8 +104,12 @@ When a set opens an area, the LEVEL burst says NEW AREA. One coach line tells th
 46. As a lifter, I want one coach line after the burst and the Buddy's lift, "{area} is open. Tap your level to go there.", so that I know how to go there.
 47. As a lifter with TIPS OFF, I still want this line, so that I never miss a new area.
 48. As a lifter in a Tutorial step, I want the line to wait until the step ends, so that the tutorial is not broken.
+48a. As a lifter who taps away during the burst, I want the new-area line at my next return to Home, so that I never miss it. (D576)
+48b. As a lifter who opens two areas with one set, I want one line with the higher area and one dot. (D576)
 49. As a lifter, I want a lime dot on the level button until I open the Level menu, so that I see something is new even after I close the app.
 50. As a lifter, I want the scene to stay in my picked area after a new area opens, so that the app never moves me without asking.
+50a. As a lifter who uses a screen reader, I want the level button to say "new area open" while the dot shows. (D577)
+50b. As a lifter, I want LOAD BACKUP and DELETE CHARACTER to clear the dot, so that nothing of the old phone stays. (D577)
 51. As a lifter, I want no unlock moment after LOAD BACKUP or the first start of an old character, so that only a real level-up cheers.
 
 ### AREA tab
@@ -123,18 +131,22 @@ When a set opens an area, the LEVEL burst says NEW AREA. One coach line tells th
 
 - **Reward ladder module (new, deep, pure game code).** One data list of rungs: level and what it opens (area id, title, mark colour, item slot). Functions: what is open for a Highest level, what newly opened between two Highest levels, the next rung above a Highest level, and whether an item rung shows (art exists). No UI code in it. Titles and mark colours move behind it, so `isTitleLevel`, `inkAtLevel` and the mark colour locks all ask the ladder. (D551, D553, D554, D565)
 - **Highest level is a profile field.** The profile gets an optional `highestLevel` number. A profile without it means "old character". XP stays not stored. (D555)
-- **One update rule.** Each time the app counts the level (app start, after a set, after LOAD), Highest = max(Highest, level). Nothing else writes it. UNDO, REMOVE, DISCARD, MELT and a rule change never lower it. (D556)
+- **The store owns the Highest level.** One store getter: Highest = max(stored `highestLevel`, level now). The store writes it on every change of the sets and on load. Setup writes 1 for a new character. Every profile save keeps the field (as it keeps `createdAt` and `ink`). UNDO, REMOVE, DISCARD, MELT and a rule change never lower it. The main screen asks the store only "what opened between before and after" around a set. (D556, D571)
+- **Old area kept.** One optional profile field holds the area of an old character (or an old file) that is above its Highest level. That area stays open for good; it is the one exception on the ladder. (D572)
+- **Title by Highest level.** The button, the menu head and the burst use the title of the Highest level. LVL n and the XP bar use the level now. (D574)
 - **Old characters and old files.** No field on start: Highest = the level counted now, with no unlock moment. LOAD with no field: Highest = the level counted from the file's sets. LOAD with the field: max(field, counted). The old phone's number never stays. DELETE CHARACTER wipes it with the profile. (D557, D558)
-- **Backup.** Version 9 stays. The field rides inside the profile, so there is no new save key. Old builds ignore the field. (D555, D557)
+- **Backup.** Version 9 stays. The field rides inside the profile, so there is no new save key; both the profile read and write must know it. Old builds ignore the field. A field that is not a whole number from 1 up is ignored, and the file loads. (D555, D557, D571)
 - **Unlock moments come only from a set.** The level-up path after a set compares the Highest level before and after. Only rungs passed there make burst lines (NEW TITLE, NEW MARK COLOUR, NEW AREA). The start count and LOAD update the Highest level quietly. (D559, D566)
 - **The LEVEL burst** gets one more line type, NEW AREA: {area}. It keeps D411 and D431: no tap, after the set burst. Several levels: one burst, all lines. Items get no line until their art exists. (D566)
+- **Dropped burst.** A scene change or opening the profile clears the LEVEL burst today. The new-area coach line then waits for the next return to Home. Two areas in one moment: the line names the higher one. (D576)
 - **Coach line after a new area.** One line in the Coach bubble after the LEVEL burst and the Buddy's lift. It is not a Tip: no Tip cap, TIPS OFF does not stop it. A Tip at the same time waits for its next trigger. A Tutorial step goes first. (D567)
-- **New-area dot.** A stored flag (on the phone, kept after the app closes) puts a lime dot on the level button. Opening the Level menu clears it. (D567)
+- **New-area dot.** A phone key (kept after the app closes) puts a lime dot on the level button. Opening the Level menu clears it. LOAD BACKUP clears it with the other restored keys; DELETE CHARACTER clears it. While it shows, the button's screen-reader label adds "new area open". (D567, D577)
 - **Area pick.** The profile's area stays as picked. The app never changes it on an unlock. Setup sets Riptide Shore. `Area.defaultFor`, `defaultAreaFor`, the class-to-area code in setup and the home marker go. (D400 changed, D568, D570)
 - **Level button.** It replaces the level bar in the top bar. A `Brutal` box with `Pressable`; line 1 LVL n + title (scales down, never cut); line 2 the XP bar; the `PxIcon('next')` arrow stays. Place: right of a centre camera hole (D589), or the level row at full width on other phones (D563). New screen-reader label. (D560, D563, D564)
 - **Level menu.** A `showBrutalSheet` with no title row (same as the Menu, D588). Head: LVL + title (level now), XP bar with into / need, a PROFILE button (sky, `PxIcon('user')`). Then the NEXT box (first rung above Highest; none at the top). Then the ladder list: check, lime next, `PxIcon('lock')`. Open area rows have a sky AREA button with `PxIcon('next')`, 44 dp. (D561, D562, D565, D569)
-- **Profile doors.** PROFILE opens the profile on BODY, full height. AREA opens it on the AREA tab, on that area. The level button no longer opens the profile. (D562, D569)
-- **AREA tab.** `AreaView` and `CarouselDots` keep all 5 areas. A locked card: grey scene, big lock, LEVEL n, "LOCKED · LEVEL n" under the name, no colour row, no pick on swipe, a lock on its dot. Areas and mark colours open by the Highest level. (D570, D556)
+- **Profile doors.** PROFILE opens the profile on BODY, full height. AREA picks that area and opens the profile on the AREA tab, on it. The Buddy tap stays where D279 keeps it. The level button opens only the Level menu. (D562, D569, D575, D578)
+- **AREA tab.** The carousel today picks on every swipe. It needs a shown card apart from the picked area, and the shell draws the grey scene from the shown card. This is a refactor of the `SwipeCarousel` use in `AreaView`, not a flag. (D575)
+- `AreaView` and `CarouselDots` keep all 5 areas. A locked card: grey scene, big lock, LEVEL n, "LOCKED · LEVEL n" under the name, no colour row, no pick on swipe, a lock on its dot. Areas and mark colours open by the Highest level. (D570, D556)
 - **New text keys:** `level.newArea`, `coach.newArea`, and labels for LVL, NEXT, PROFILE, AREA, LOCKED · LEVEL n and the ladder names, EN and RO. `a11y.levelBar` changes. `area.home` goes. The owner reviews the coach line text. (D565, D566, D567)
 - **Reuse, no look-alikes:** `showBrutalSheet`, `Brutal`, `Pressable`, `PxIcon('lock' | 'next' | 'user')`, `LevelBurst`, `CoachBubble`, `AreaView`, `CarouselDots`.
 
@@ -143,9 +155,11 @@ When a set opens an area, the LEVEL burst says NEW AREA. One coach line tells th
 - A good test checks what the lifter sees or what the save holds, never how the code gets there.
 - **Seam 1: the Reward ladder module (unit tests).** Open rungs for a Highest level, new rungs between two Highest levels, the next rung, the top of the ladder, item slots hidden with no art. Prior art: the XP and level tests (`levels_recap_test.dart`, `ink_test.dart`).
 - **Seam 2: the app flows (widget flow tests in `test/flows`).** One flow per story group: a new character starts in Riptide with 4 locked areas; a set that reaches level 8 shows NEW AREA, the coach line and the dot; REMOVE that set keeps Gainsgard open; a second rise to 8 shows no NEW AREA; the Level menu shows NEXT and the ladder; PROFILE opens BODY, AREA opens the AREA tab on that area; a swipe onto a locked area does not pick it. Prior art: `profile_test.dart`, `home_test.dart`, `backup_test.dart` in `test/flows`.
-- **Backup cases** in the backup flow: a version 9 file with no field (counted level), with a field (max), and DELETE CHARACTER (Riptide only again). Prior art: `backup_test.dart`, `backup_safety_test.dart`.
+- **First ticket: the test door.** The flow helper that opens the profile taps the level bar (about 54 uses of its key). The first ticket changes that helper to the new doors, so the other flows keep working. A seed helper reaches an exact level (a past workout with a fixed session id, because the critical roll is seeded by it).
+- **Profile edit keeps the Highest level:** Highest 13, sets removed to level 7, a swipe on the AREA tab, a restart: Gainsgard and Rustbelt stay open. (D571)
+- **Backup cases** in the backup flow: a version 9 file with no field (counted level), with a field (max), with a bad field (loads, counted level), an old file in a later area (kept open), the dot cleared, and DELETE CHARACTER (Riptide only again). Prior art: `backup_test.dart`, `backup_safety_test.dart`.
 - **Old character start:** a saved profile with no field opens up to its level, with no burst. Prior art: the store tests (`home_cards_store_test.dart`).
-- **Screen reader labels:** the level button and a locked area. Prior art: `a11y_text_test.dart`.
+- **Screen reader labels:** the level button (with and without the dot) and a locked area. Prior art: `a11y_text_test.dart`.
 - **Text:** every new key in EN and RO. Prior art: the EN / RO key check in `app_test.dart`.
 - **Phone check (after the build):** on the OPPO, the old test character opens its areas quietly on the first start; on the Samsung, a new character starts in Riptide only, and the level button sits right of the camera hole. Screens: Home, the Level menu, the AREA tab with a locked area, the LEVEL burst with NEW AREA.
 
@@ -162,6 +176,6 @@ When a set opens an area, the LEVEL burst says NEW AREA. One coach line tells th
 ## Further Notes
 
 - **Pace (Sweat, 3 workouts a week):** Gainsgard week 2, Rustbelt week 4, Arcade week 7, Frostbite week 16. The range over all modes is in `pace-table.md`. The pace table assumes 3 sets per exercise.
-- **Changed decisions:** D13, D38 (replaced by D552), D49, D96 (title place), D110, D115 (level side), D157, D208, D279 and D394 (door only), D400, D416, D419, D421, D424. `docs/product-rules.md` holds the rules in force.
+- **Changed decisions:** D565 and D556 (by D571, D574), D13, D38 (replaced by D552), D49, D96 (title place), D110, D115 (level side), D157, D208, D279 and D394 (door only), D400, D416, D419, D421, D424. `docs/product-rules.md` holds the rules in force.
 - **Research:** `research-adaptive-pacing.md` (why a fixed, visible ladder).
 - **Glossary terms:** Area, Reward ladder, Highest level, Level menu, Unlock moment.
