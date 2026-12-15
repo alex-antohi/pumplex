@@ -168,7 +168,7 @@ void main() {
   });
 
   Future<void> pad(WidgetTester t, String start, {bool decimal = true}) async {
-    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: ArcadeKeypad(start: start, decimal: decimal, unit: 'KG'))));
+    await t.pumpWidget(MaterialApp(theme: pumplexTheme(), home: Scaffold(body: ArcadeKeypad(start: start, decimal: decimal, unit: 'KG'))));
   }
 
   String val(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data!;
@@ -240,7 +240,7 @@ void main() {
     await t.pumpWidget(const SizedBox()); // the timer goes with the widget
     // Animations off: always on.
     await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(Brightness.dark),
+      theme: pumplexTheme(),
       builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(disableAnimations: true), child: child!),
       home: const Scaffold(body: ArcadeKeypad(start: '', decimal: true, unit: 'KG')),
     ));

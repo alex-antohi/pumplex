@@ -98,15 +98,15 @@ void main() {
     expect(said.where((s) => s.startsWith('Last time: ') || s.startsWith('Your best')), isEmpty, reason: '$said');
   });
 
-  testWidgets('the card has LAST under its numbers and no HISTORY button (D452, D464)', (t) async {
+  testWidgets('the card has no LAST under its numbers and no HISTORY button (D452, D527)', (t) async {
     final p = await squatter(t);
     await openSquats(p);
     await tapOn(t, inSection(squat, 'set-row-0'));
     await logSet(t);
     expect(find.textContaining('HISTORY'), findsNothing);
     expect(k('set-history'), findsNothing);
-    expect(t.widget<Text>(k('log-kg-last')).data, 'LAST 60');
-    expect(t.widget<Text>(k('log-reps-last')).data, 'LAST 8');
+    expect(k('log-kg-last'), findsNothing);
+    expect(k('log-reps-last'), findsNothing);
     expect(k('set-last'), findsNothing);
   });
 

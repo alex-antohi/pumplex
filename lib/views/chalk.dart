@@ -72,7 +72,7 @@ const _wholeBody = ['jump', 'carry', 'cardio'];
 /// The gear-rack icon of a tool word id (tools/tool_icons.mjs).
 String chalkToolIcon(String id) => 'assets/icons/tools/$id.png';
 
-/// The light slot behind a tool icon, the same in both themes.
+/// The light slot behind a tool icon, the same.
 const _slotBg = Color(0xFFFFFFFF);
 
 class ChalkSheet extends StatefulWidget {

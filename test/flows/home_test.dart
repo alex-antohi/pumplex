@@ -301,9 +301,7 @@ void main() {
       expect(t.getRect(section(bench)).top, moreOrLessEquals(t.getRect(section(squat)).bottom, epsilon: 1));
       expect(k('open-set'), findsOneWidget);
       expect(openExercise(t), squat);
-      for (final (id, count) in [(squat, '1 / 2'), (bench, '2 / 2')]) {
-        expect(find.descendant(of: section(id), matching: find.text(count)), findsOneWidget, reason: id);
-      }
+      expect(k('card-counter'), findsNothing); // no "n / m" (D527)
     });
 
     testWidgets('set rows are 44 dp high', (t) async {

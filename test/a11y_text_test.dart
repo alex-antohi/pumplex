@@ -1,5 +1,5 @@
-// Readable text (UI audit, 28 Nov 2026): accent text in the light theme has
-// a contrast of at least 4.5:1, the selected trail pip is night ink on its
+// Readable text (UI audit, 28 Nov 2026): accent text is the accent itself
+// (one dark theme, D526), the selected trail pip is night ink on its
 // lime fill, and the difficulty card shows its whole line in Romanian, also
 // with large system fonts.
 
@@ -91,25 +91,8 @@ void main() {
     await _loadFonts();
   });
 
-  test('accent text: at least 4.5:1 on the light panels; the accent itself in the dark theme', () {
-    const l = Pal.light, d = Pal.dark;
-    final light = <Color>[
-      l.pink, l.lime, l.orange, l.violet, l.sky, l.muted,
-      for (final c in gameClasses) classColor(l, c.id),
-      for (final a in areas) Color(a.accent),
-    ];
-    for (final c in light) {
-      final text = l.accentText(c);
-      for (final s in [l.panel, l.panel2, l.bg]) {
-        expect(contrastRatio(text, s), greaterThanOrEqualTo(4.5), reason: '$c on $s');
-      }
-      // The same hue (a darker shade, not another colour).
-      final (h0, h1) = (HSLColor.fromColor(c), HSLColor.fromColor(text));
-      if (h0.saturation > 0.05) expect((h0.hue - h1.hue).abs(), lessThan(1), reason: '$c');
-      expect(l.accentText(c), text, reason: 'deterministic');
-    }
-    // Lime on white was 1.2:1.
-    expect(contrastRatio(l.lime, l.panel), lessThan(1.5));
+  test('accent text: the accent itself (one dark theme, D526)', () {
+    const d = Pal.dark;
     final dark = <Color>[
       d.pink, d.lime, d.orange, d.violet, d.sky, d.muted,
       for (final c in gameClasses) classColor(d, c.id),
@@ -118,11 +101,9 @@ void main() {
     for (final c in dark) {
       expect(d.accentText(c), c);
     }
-    expect(l.isLight, isTrue);
-    expect(d.isLight, isFalse);
   });
 
-  testWidgets('set rows (D235): a done row is night ink on lime (softer when carried), a ghost row soft ink on the panel, readable in both themes', (t) async {
+  testWidgets('set rows (D235): a done row is night ink on lime (softer when carried), a ghost row soft ink on the panel, readable', (t) async {
     final store = await _store(setUp: true);
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
     addCard(store, id);
@@ -130,23 +111,21 @@ void main() {
     logSet(store, id);
     logSet(store, id); // carried, not typed
     store.addPlannedSet(id); // a ghost row after the two done ones (D505: one planned row at first)
-    for (final theme in [Brightness.dark, Brightness.light]) {
-      await t.pumpWidget(MaterialApp(
-        theme: pumplexTheme(theme),
-        // The ladder does not scroll by itself: the list round it does (D441).
-        home: Scaffold(body: SizedBox(height: 120, child: SingleChildScrollView(child: SetLadder(rows: setRowsOf(store, id))))),
-      ));
-      await t.pump(const Duration(seconds: 1)); // the theme change animates
-      final p = theme == Brightness.dark ? Pal.dark : Pal.light;
-      Color ink(int i) => t.widget<Text>(find.byKey(ValueKey('set-row-kg-$i'))).style!.color!;
-      expect(ink(0), p.on, reason: '$theme: done, typed');
-      expect(contrastRatio(p.on, p.lime), greaterThanOrEqualTo(4.5));
-      expect(ink(1), p.onSoft, reason: '$theme: done, carried (D84)');
-      expect(contrastRatio(Color.alphaBlend(p.onSoft, p.lime), p.lime), greaterThanOrEqualTo(4.5));
-      expect(ink(2), p.inkSoft, reason: '$theme: ghost');
-      final bg = p.bg; // a ghost row has no fill (D277)
-      expect(contrastRatio(Color.alphaBlend(p.inkSoft, bg), bg), greaterThanOrEqualTo(4.5), reason: '$theme');
-    }
+    await t.pumpWidget(MaterialApp(
+      theme: pumplexTheme(),
+      // The ladder does not scroll by itself: the list round it does (D441).
+      home: Scaffold(body: SizedBox(height: 120, child: SingleChildScrollView(child: SetLadder(rows: setRowsOf(store, id))))),
+    ));
+    await t.pump(const Duration(seconds: 1));
+    const p = Pal.dark;
+    Color ink(int i) => t.widget<Text>(find.byKey(ValueKey('set-row-kg-$i'))).style!.color!;
+    expect(ink(0), p.on, reason: 'done, typed');
+    expect(contrastRatio(p.on, p.lime), greaterThanOrEqualTo(4.5));
+    expect(ink(1), p.onSoft, reason: 'done, carried (D84)');
+    expect(contrastRatio(Color.alphaBlend(p.onSoft, p.lime), p.lime), greaterThanOrEqualTo(4.5));
+    expect(ink(2), p.inkSoft, reason: 'ghost');
+    final bg = p.bg; // a ghost row has no fill (D277)
+    expect(contrastRatio(Color.alphaBlend(p.inkSoft, bg), bg), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('Romanian: the weight strip and the set rows use the decimal comma; the keypad takes it', (t) async {
@@ -157,7 +136,7 @@ void main() {
     addCard(store, id);
     store.setNextSetLog(id, kg: 62.5, reps: 6);
     logSet(store, id);
-    await t.pumpWidget(MaterialApp(theme: pumplexTheme(Brightness.dark), home: Scaffold(body: LogStrip(store: store, id: id))));
+    await t.pumpWidget(MaterialApp(theme: pumplexTheme(), home: Scaffold(body: LogStrip(store: store, id: id))));
     await t.pump();
     expect(find.text('62,5'), findsOneWidget);
     expect(rowKgText(store.setLogs(id).single), '62,5'); // the set row (D235)

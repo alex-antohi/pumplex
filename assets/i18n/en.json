@@ -811,7 +811,6 @@
   "log.repsUnit.one": "REP",
   "log.repsUnit.few": "REPS",
   "log.repsUnit.other": "REPS",
-  "log.last": "LAST {kg}",
   "log.repsUp": "One rep more",
   "log.repsDown": "One rep less",
   "chalk.wholeBody": "WHOLE BODY:",

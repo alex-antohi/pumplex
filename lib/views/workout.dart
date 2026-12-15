@@ -708,7 +708,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final ids = [for (final x in entries) x.id];
     return LiftList(
       count: entries.length,
-      view: (context, i) => LiftedCardView(store: _store, entry: entries[i], ids: ids),
+      view: (context, i) => LiftedCardView(store: _store, entry: entries[i]),
       inset: ExerciseCard.spacing,
       canTrash: (_) => !(_store.cardKey == LogStore.lastKey && entries.length == 1),
       onDropped: (from, to) => _moveCard(ids, from, to),
@@ -880,7 +880,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// the pages move. It takes no tap.
   Widget _peek(String key) {
     final entries = _store.cardsOf(key);
-    final ids = [for (final x in entries) x.id];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -890,7 +889,6 @@ class _WorkoutViewState extends State<WorkoutView> {
             ExerciseCard(
               store: _store,
               entry: x,
-              ids: ids,
               open: null,
               openKey: GlobalKey(),
               addedKey: null,
@@ -1129,10 +1127,4 @@ class _CountLayout extends SingleChildLayoutDelegate {
   @override
   bool shouldRelayout(_CountLayout old) => true;
 }
-
-/// The ink of a quiet icon (the PLAN sheet's row icons): [dark]
-/// alpha in the dark theme, a stronger [light] alpha in the light theme,
-/// where the pale background hides a thin ink.
-Color cardIconInk(BuildContext context, Pal p, double dark, double light) =>
-    p.ink.withValues(alpha: Theme.of(context).brightness == Brightness.light ? light : dark);
 

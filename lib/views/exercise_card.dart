@@ -31,7 +31,6 @@ class ExerciseCard extends StatelessWidget {
     required this.onTapDone,
     required this.onTapGhost,
     required this.onTrash,
-    this.ids,
     this.liftIndex,
     this.onMoveUp,
     this.onMoveDown,
@@ -58,9 +57,6 @@ class ExerciseCard extends StatelessWidget {
   /// A tap on done row i, on ghost row i, on its trash.
   final ValueChanged<int> onTapDone, onTapGhost, onTrash;
 
-  /// The exercises of the page the card is on (null: the open day's).
-  final List<String>? ids;
-
   /// The place of the card in the list: a long press on its title lifts it
   /// (D477). Null: it cannot be lifted (a peek).
   final int? liftIndex;
@@ -79,7 +75,6 @@ class ExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final ids = this.ids ?? store.todayIds;
     final remove = onRemove;
     // The rows have a fixed height: their numbers keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(
@@ -112,7 +107,6 @@ class ExerciseCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    _counter(p, ids),
                   ],
                 ),
               ),
@@ -126,8 +120,6 @@ class ExerciseCard extends StatelessWidget {
   Widget _handle(Widget title) => liftIndex == null ? title : LiftHandle(axis: Axis.vertical, index: liftIndex!, child: title);
 
   Widget _name(Pal p) => cardName(entry, p);
-
-  Widget _counter(Pal p, List<String> ids) => cardCounter(entry, ids, p);
 
   /// The set rows (D277).
   Widget _ladder() {
@@ -178,7 +170,7 @@ class CardFrame extends StatelessWidget {
         decoration: BoxDecoration(
           color: p.panel,
           border: Border.all(color: p.violet, width: 3),
-          boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
+          boxShadow: [BoxShadow(color: Colors.black, offset: const Offset(4, 4))],
         ),
         child: child,
       ),
@@ -232,29 +224,15 @@ class AddExerciseCard extends StatelessWidget {
 Widget cardName(TodayEntry entry, Pal p) =>
     ShadowTitle(displayName(entry.exercise).toUpperCase(), textKey: const ValueKey('exercise-title'), size: 22, maxLines: 1, shadowColor: p.orange);
 
-/// The "x / y" counter of a card.
-Widget cardCounter(TodayEntry entry, List<String> ids, Pal p) => Container(
-      key: const ValueKey('card-counter'),
-      constraints: const BoxConstraints(maxWidth: 150),
-      margin: const EdgeInsets.only(left: 6),
-      padding: const EdgeInsets.fromLTRB(7, 4, 7, 3),
-      color: kNight,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text('${ids.indexOf(entry.id) + 1} / ${ids.length}', maxLines: 1, style: display(12, p.chalk).copyWith(letterSpacing: 1.1)),
-      ),
-    );
-
 /// The card as it floats while lifted (D477): its title, its first set row and
 /// "..", which shrink away in the lift until only the title strip is left
 /// (D498) and grow back on the drop. The lift engine draws the border and the shadow around it, and the
 /// spacing of the list is not part of it.
 class LiftedCardView extends StatelessWidget {
-  const LiftedCardView({super.key, required this.store, required this.entry, required this.ids});
+  const LiftedCardView({super.key, required this.store, required this.entry});
 
   final LogStore store;
   final TodayEntry entry;
-  final List<String> ids;
 
   @override
   Widget build(BuildContext context) {

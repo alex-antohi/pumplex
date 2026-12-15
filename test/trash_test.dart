@@ -69,14 +69,14 @@ void main() {
     expect(open, isNot(id));
     Rect rect(String k) => t.getRect(inSection(open, k));
     Rect part() => t.getRect(find.byKey(const ValueKey('exercise-part')));
-    final counter = rect('card-counter'), rows = rect('set-rows');
+    final title = rect('exercise-title-area'), rows = rect('set-rows');
     final list = part();
     await trashSet(t, 0, id: open);
     expect(store.setsToday(open), 0);
     // The list may scroll to the open row (D444): the title and the rows keep
     // their size and their places to each other, the list its place.
-    expect((rect('card-counter').size, rect('set-rows').size, rect('set-rows').topLeft - rect('card-counter').topLeft, part()),
-        (counter.size, rows.size, rows.topLeft - counter.topLeft, list));
+    expect((rect('exercise-title-area').size, rect('set-rows').size, rect('set-rows').topLeft - rect('exercise-title-area').topLeft, part()),
+        (title.size, rows.size, rows.topLeft - title.topLeft, list));
     expect(t.takeException(), isNull); // no new overflow
   });
 
