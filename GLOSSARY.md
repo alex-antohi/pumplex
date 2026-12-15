@@ -44,12 +44,16 @@ _Avoid_: Active card, current set, picked card
 One page of the **Home** list that a sideways swipe shows before the first set, in plan order: a **Plan day**, LAST TIME when there is no plan, or + NEW WORKOUT, which makes a new **Plan day**. The page follows the finger. There is no wrap.
 _Avoid_: Day row, day tab, ladder
 
+**Day rail**:
+The row of narrow **Plan days** in the lower half of the **Home** while a **Day page** is lifted. The lifted day goes into its empty spot.
+_Avoid_: Day strip, day row, day shelf
+
 **Day title row**:
 The row under the scene with the day name, its progress and the day squares. A tap on the name opens the DAY sheet.
 _Avoid_: Sign, day sign, header
 
 **Lift**:
-A long press that picks up an **Exercise card** or a **Day page**. The lifter moves it to a new place or drops it on the trash.
+A long press that picks up an **Exercise card** or a **Day page**. The lifter moves it to a new place (a day on the **Day rail**) or drops it on the trash.
 _Avoid_: Drag handle, reorder mode
 
 **Log a set**:
