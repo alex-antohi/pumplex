@@ -36,7 +36,7 @@ A `SPEC.md` and an HTML mockup in `docs/moodboard/burger-menu/` for the **Menu**
 
 ## Not yet specified
 
-- Nothing left. All 5 tickets are closed. [SPEC.md](SPEC.md) is written (D539–D543, D580–D596; D590 places the TIPS group, D591–D596 from the Fable review). Owner OK 15 Dec 2026. Build tickets 01–05 in `build/` (option A: tickets 03 and 04 use widget tests only; ticket 05 checks every row on the phone). 01 and 02 can start after day-rail and swipe-log merge.
+- Nothing left. All 5 tickets are closed. [SPEC.md](SPEC.md) is written (D539–D543, D580–D596; D590 places the TIPS group, D591–D596 from the Fable review). Owner OK 15 Dec 2026. Build tickets 01–05 in `build/` (option A: tickets 03 and 04 use widget tests only; ticket 05 checks every row on the phone). 01 and 02 can start after day-rail and swipe-log merge. Ticket 05 does not wait for progression 05 (D597).
 
 ## Out of scope
 
