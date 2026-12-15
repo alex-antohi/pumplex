@@ -153,6 +153,10 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
 .v-i.floating .bar { background: none; padding: 0 14px 26px; }
 .v-i .slider { box-shadow: 4px 4px 0 var(--ink), 0 10px 22px rgba(26,11,59,.35); }
 .v-i .list { padding-bottom: 130px; }
+/* Rounded slider (check box): a pill track and a round knob. */
+.round .slider { border-radius: 32px; }
+.round .slider .knob { width: 52px; height: 52px; top: 3px; left: 3px; border-radius: 50%; border: 3px solid var(--ink); }
+.round .slider .sfill { border-radius: 32px; width: 64px; }
 /* I: slide to log */
 .slider { display: none; position: relative; height: 64px; border: 3px solid var(--ink); background: var(--chalk); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; touch-action: none; margin-bottom: 3px; }
 .v-i .slider { display: block; }
@@ -276,7 +280,7 @@ const fmt = k => (Math.round(k * 10) / 10).toString();
 
 function render() {
   const p = $('phone');
-  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '') + (st.noBtn ? ' nobtn' : '') + ($('floatCb').checked || st.v === 'i' ? ' floating' : '');
+  p.className = 'phone v-' + st.v + ($('reachCb').checked ? ' showreach' : '') + (st.noBtn ? ' nobtn' : '') + ($('floatCb').checked || st.v === 'i' ? ' floating' : '') + (st.round ? ' round' : '');
   const L = $('list');
   let h = `<div class="card"><div class="h"><span class="t">BENCH PRESS</span><span class="c">${st.sets.length} / ${Math.max(st.planned, st.sets.length)}</span></div>`;
   const n = Math.max(st.planned, st.sets.length + 1);
@@ -317,7 +321,7 @@ function render() {
   $('prog').textContent = `${Math.min(st.sets.length, st.planned)}/${st.planned}`;
   $('btnlab').innerHTML = btnLabel();
   $('padval').textContent = `${fmt(st.kg)} KG × ${st.reps}`;
-  $('barSlider').innerHTML = sliderInner();
+  $('barSlider').className = 'slider'; $('barSlider').innerHTML = sliderInner();
   document.querySelector('.bar').style.display = st.v === 'i' && st.docked ? 'none' : '';
   document.querySelectorAll('.done-btn').forEach(b => b.classList.toggle('off', st.reps < 1));
   $('undo').classList.toggle('show', st.sets.length > 0);
@@ -582,7 +586,8 @@ function setVariant(v) {
       twistOn = cb.checked;
     };
   } else if (v === 'i') {
-    sim.innerHTML = '<button id="reset">RESET SETS</button>';
+    sim.innerHTML = `<label><input type="checkbox" id="roundCb" ${st.round ? 'checked' : ''}> rounded corners</label><button id="reset">RESET SETS</button>`;
+    $('roundCb').onchange = e => { st.round = e.target.checked; render(); };
     $('reset').onclick = () => { st.sets = []; st.kg = 60; st.reps = 8; $('evlog').textContent = ''; render(); };
   } else if (v === 'h') {
     sim.innerHTML = `<label>HOLD TIME <input type="range" id="holdR" min="500" max="5000" step="250" value="${holdMs}"> <b id="holdV">${holdMs / 1000} s</b></label>
