@@ -7,7 +7,7 @@ created: 2026-12-15
 
 # Progression: spec
 
-**Status:** Fable review done; the owner answered its 10 questions (D571–D578, 15 Dec 2026). Next: the owner's OK, then `/to-tickets`.
+**Status:** Fable review done (D571–D578). Owner OK, 15 Dec 2026. Tickets: [progression-build](../progression-build/README.md).
 **Branch:** `wayfinder/progression` (from main afe09ce8).
 **Map:** [MAP.md](MAP.md), tickets 01–06, all closed.
 **Decisions:** D551–D578 in `docs/decisions.md` (D571–D578 from the Fable review). This map owns D551–D579.
