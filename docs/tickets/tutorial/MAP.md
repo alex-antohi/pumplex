@@ -45,7 +45,8 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 - Order: the Tutorial is built last, after day-rail, swipe-log, burger and progression.
 - "Write the tutorial spec" also waits for tickets on other maps that move the controls the tips point at:
   "Burger place and how the menu opens" (`wayfinder/burger-menu`, `docs/tickets/burger-menu/05-burger-place-and-open.md`),
-  "Level button and level menu" and "Unlock moment and AREA tab" (`wayfinder/progression`, `docs/tickets/progression/05-…`, `06-…`).
+  "Unlock moment and AREA tab" (`wayfinder/progression`, `docs/tickets/progression/06-…`).
+  "Level button and level menu" closed 15 Dec 2026 (e18c6e0a, D560–D565): the level Tip follows it (D617).
 - Grilling tickets: use the grilling and domain-modeling skills. Words: `GLOSSARY.md`.
 - Prototype tickets: a mockup page in `docs/moodboard/tutorial/`.
 - Reuse the app's existing screens and controls; never build look-alikes (`CLAUDE.md`).

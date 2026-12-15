@@ -29,7 +29,7 @@ Owner answers, one grilling round (6 questions). Decisions D600–D604 in `docs/
 | 4 | Buddy tap | first set of the 2nd workout, after the burst and the lift | ring on the Buddy | seen |
 | 5 | FORGE | first open | bubble at the sheet top, ring on MOVE | seen |
 | 6 | CRITICAL | after the first CRITICAL! burst | none | seen |
-| 7 | Level | after the first LEVEL burst | ring on the level bar — **check after progression 05** | seen |
+| 7 | Level | after the first LEVEL burst | ring on the level button (D617; progression D560–D565) | seen |
 | 8 | Backup | after the 3rd SAVE | ring on the burger — **check after burger 05** | yes, after the next SAVE |
 
 - One Tip at a time; at most 2 new Tips per app open; Tips wait for the Tutorial (or SKIP), the bursts and the
@@ -48,7 +48,7 @@ Tip text drafts (Claude drafts, owner reviews, D283; no joke or flavour lines):
 | `tip.planDays` | Swipe for your other days. Hold a day name to move the day. | Glisează ca să vezi celelalte zile. Ține apăsat numele zilei ca s-o muți. |
 | `tip.buddy` | Tap me for tips and the history of this lift. | Atinge-mă pentru sfaturi și istoricul acestui exercițiu. |
 | `tip.critical` | A critical set gives 3 times the XP. | O serie critică dă de 3 ori mai mult XP. |
-| `tip.level` | Tap the level bar to see your profile. | Atinge bara de nivel ca să-ți vezi profilul. |
+| `tip.level` | Tap your level to see your rewards and your profile. | Atinge nivelul ca să-ți vezi recompensele și profilul. | (D617)
 | `tip.backup` | Save a backup in the Menu to keep your data on a new phone. | Salvează un backup din Meniu ca să-ți păstrezi datele pe un telefon nou. |
 
 For the spec: the app's ro word for a set is "seria" (`card.trash`); the ticket 02 drafts say "setul". Pick one.

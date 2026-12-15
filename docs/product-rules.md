@@ -263,7 +263,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Eight things get a Tip once: CHALK, the lifted card, plan days, the Buddy tap, FORGE, the first CRITICAL!, the first level up, backup in the Menu. (D600)
 - One Tip at a time, at most 2 new Tips per app open. Tips wait for the Tutorial, the bursts and the Buddy's lift. (D601)
 - In CHALK and FORGE the Tip shows in the Coach bubble at the top of the sheet. The first tap there ends it. (D602)
-- Each Tip has a ring on its real control. Only the plan-days Tip nudges the day page. The level and backup Tips wait for the level button and burger places. (D603)
+- Each Tip has a ring on its real control. Only the plan-days Tip nudges the day page. The level Tip rings the level button (D617). The backup Tip waits for the burger place. (D603)
 - A player from before the update gets only the lifted-card, plan-days and backup Tips. (D604)
 - There is no tap-to-log setting: the swipe is the only way. Screen readers keep the Log set, Done and Delete set actions. (D610, D516)
 - The Menu gets TIPS ON / TIPS OFF and REPLAY TUTORIAL (place: burger map). (D611)
