@@ -2,7 +2,7 @@
 title: The look of a tutorial step
 labels: [wayfinder:prototype]
 status: open
-assignee:
+assignee: claude
 parent: MAP.md
 blocked_by: [02-tutorial-steps.md]
 ---
