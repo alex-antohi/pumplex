@@ -124,6 +124,12 @@ double scrolled(WidgetTester t) => t.state<ScrollableState>(find.byType(Scrollab
 /// The list starts at y = 144: card i's title is at 144 + 128 i + 20.
 Offset titleOf(int i) => Offset(100, 144 + slot * i + 20);
 
+// The row of pages while a day is held (D509): 80 % of the 360 dp width, 10 dp apart.
+const _pageStep = 0.8 * 360 + 10;
+// A drag past half a step, short of the edge scroll, reaches the next place.
+const _toNext = _pageStep * 0.6;
+const _rowPad = (360 - 0.8 * 360) / 2;
+
 void main() {
   testWidgets('a long press lifts the card: its view floats, tilted, and nothing moves (D507)', (t) async {
     await open(t);
@@ -358,9 +364,9 @@ void main() {
     expect(seen, ['day lifted 0']);
     expect(k('lift-row'), findsOneWidget);
     expect(find.text('page 0'), findsNWidgets(2), reason: 'the held page and its place');
-    // Pages are 60 % of 360 wide, 10 apart, the held one in the middle.
-    expect(t.getTopLeft(k('lift-page-0')).dx, 72);
-    expect(t.getTopLeft(k('lift-page-1')).dx, 72 + 226);
+    // Pages are 80 % of 360 wide (D509), 10 apart, the held one in the middle.
+    expect(t.getTopLeft(k('lift-page-0')).dx, _rowPad);
+    expect(t.getTopLeft(k('lift-page-1')).dx, _rowPad + _pageStep);
     await release(t, thumb);
     expect(seen.last, 'day dropped 0>0');
     expect(k('lift-row'), findsNothing);
@@ -370,10 +376,10 @@ void main() {
     await open(t);
     final thumb = await longPress(t, k('day-name'));
     final from = t.getCenter(k('day-name'));
-    await dragTo(t, thumb, Offset(300, from.dy + 200), from: from);
+    await dragTo(t, thumb, Offset(from.dx + _toNext, from.dy + 200), from: from);
     expect(seen.last, 'day moved 1');
-    expect(t.getTopLeft(k('lift-page-1')).dx, 72);
-    expect(t.getTopLeft(k('lift-page-0')).dx, 72 + 226);
+    expect(t.getTopLeft(k('lift-page-1')).dx, _rowPad);
+    expect(t.getTopLeft(k('lift-page-0')).dx, _rowPad + _pageStep);
     await release(t, thumb);
     expect(seen.last, 'day dropped 0>1');
   });
@@ -405,8 +411,8 @@ void main() {
     await open(t);
     final thumb = await t.startGesture(const Offset(30, 122));
     await frames(t, 12);
-    // 150 dp to the right: the middle of the page is over the second place.
-    await dragTo(t, thumb, const Offset(180, 300), from: const Offset(30, 122));
+    // One page step to the right: the middle of the page is over the second place.
+    await dragTo(t, thumb, const Offset(30 + _toNext, 300), from: const Offset(30, 122));
     expect(seen.last, 'day moved 1');
     await release(t, thumb);
   });

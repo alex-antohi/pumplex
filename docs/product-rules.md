@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498-D505 (home polish) and D506-D508 (lift feel).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498-D505 (home polish) and D506-D509 (lift feel).
 
 ## Principles
 
@@ -126,7 +126,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A plan day has a default name DAY 1, DAY 2 and so on. The user can type a name with the app keyboard. An empty name goes back to the default. (D173)
 - A plan day has no type label and no move count. (D175, D180)
 - The DAY sheet has the name. (D481)
-- A long press on the day name lifts the day page, before the first set only. The held page keeps its look; its lower half fades out and is cut (about 150 ms), and it grows back on the drop (D508). The other days shrink in a row. The drop sets the new order. A drop on the trash always asks REMOVE THIS DAY?. LAST TIME and + NEW WORKOUT cannot be lifted. (D480)
+- A long press on the day name lifts the day page, before the first set only. The held page keeps its look; its lower half fades out and is cut (about 150 ms), and it grows back on the drop (D508). It lifts in place, and the other days show in a row at 80% (D509). The drop sets the new order. A drop on the trash always asks REMOVE THIS DAY?. LAST TIME and + NEW WORKOUT cannot be lifted. (D480)
 - On a one-off card, the DAY sheet has only SAVE AS PLAN DAY. (D390)
 - With 7 plan days, PLAN DAY and SAVE AS PLAN DAY are off. The bubble says PLAN IS FULL. (D390)
 - A plan day always has at least one exercise. An empty day from an old save, a backup or MELT still shows. The day trash removes it. (D483, D486)

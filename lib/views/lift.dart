@@ -172,7 +172,7 @@ class LiftTrash extends StatefulWidget {
 
 // ---------- the engine ----------
 
-const _cardScale = 1.03, _dayScale = 0.85, _rowScale = 0.6, _rowGap = 10.0;
+const _cardScale = 1.03, _dayScale = 0.9, _rowScale = 0.8, _rowGap = 10.0;
 const _tilt = 3 * pi / 180;
 const _armSlop = 12.0;
 const _holdTime = Duration(milliseconds: 400);
@@ -407,9 +407,9 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       list: list,
       from: from,
       finger: at,
-      // Sideways the page keeps the grip, so nothing moves under a still
-      // finger; it comes up so that the finger holds it near its top.
-      grab: Offset(at.dx - area.left, 70),
+      // The page keeps the grip: it lifts in place, nothing moves under a still
+      // finger (D509).
+      grab: at - area.topLeft,
       rest: area.topLeft,
       size: area.size,
     )

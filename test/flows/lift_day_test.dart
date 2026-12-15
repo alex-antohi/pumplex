@@ -58,6 +58,11 @@ Future<bool> dayAction(WidgetTester t, String label) async {
   return has;
 }
 
+// One place in the row of a held day (D509): 80 % of the 360 dp width, 10 dp apart.
+const _pageStep = 0.8 * 360 + 10;
+// A drag past half a step, short of the edge scroll, reaches the next place.
+const _toNext = _pageStep * 0.6;
+
 void main() {
   flowSetUp();
 
@@ -76,7 +81,7 @@ void main() {
           expect(k('lift-float'), findsOneWidget);
           expect(k('lift-row'), findsOneWidget);
           expect(k('lift-trash'), findsOneWidget);
-          await dragTo(t, thumb, from + const Offset(140, 0), from: from);
+          await dragTo(t, thumb, from + const Offset(_toNext, 0), from: from);
           await release(t, thumb);
           expect(k('lift-float'), findsNothing);
           expect(order(p), ['d2', 'd1', 'd3']);
@@ -102,7 +107,7 @@ void main() {
         testWidgets('unnamed days take their name from their place (D485)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(dayTitle(t), dayName(p, 'd1'));
-          await liftDay(t, 140);
+          await liftDay(t, _toNext);
           expect(p.store.plan!.dayById('d1')!.name, isNull);
           expect(dayName(p, 'd1'), isNot(equals(dayName(p, 'd2'))));
           expect(dayTitle(t), dayName(p, 'd1'));
