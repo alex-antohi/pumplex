@@ -111,11 +111,31 @@ void main() {
           final p = await open(t, height: height, ro: ro);
           await swipeRight(t);
           expect(cardOpacity(t), 0.6);
+          await tapOn(t, k('set-row-0').first); // a tap opens the row (D501)
           await logSet(t);
           expect(p.store.started, isTrue);
           expect(p.store.cardKey, 'd2');
           expect(cardOpacity(t), 1);
           expect(k('today-button'), findsNothing, reason: 'no TODAY button in a workout');
+        });
+
+        testWidgets('another day opens no row until a tap; LOG SET is off; today keeps its open row (D501)', (t) async {
+          final p = await open(t, height: height, ro: ro);
+          expect(k('open-set'), findsOneWidget, reason: 'today: the first row is open');
+          await swipeRight(t);
+          expect(p.store.cardKey, 'd2');
+          expect(k('open-set'), findsNothing);
+          await tapKey(t, 'dialogue-done');
+          expect(p.store.started, isFalse, reason: 'LOG SET is off');
+          await tapOn(t, k('set-row-0').first);
+          expect(k('open-set'), findsOneWidget);
+          await swipeRight(t);
+          expect(p.store.cardKey, 'd1');
+          expect(k('open-set'), findsNothing, reason: 'another page: nothing open again');
+          await tapKey(t, 'today-button');
+          await frames(t);
+          expect(p.store.cardKey, 'd3');
+          expect(k('open-set'), findsOneWidget);
         });
 
         testWidgets('+ NEW WORKOUT is not greyed (D496)', (t) async {

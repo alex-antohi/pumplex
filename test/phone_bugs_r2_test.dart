@@ -40,6 +40,10 @@ void main() {
         await tapKey(t, 'today-open-chalk');
         final id = await addFromChalk(t);
         await tapKey(t, 'chalk-back-today');
+        if (!started) {
+          expect(cardName(t), nameOf(squat), reason: 'before the first set the open set stays on the first card (D500)');
+          await tapOn(t, inSection(id, 'set-row-0'));
+        }
         expect(cardName(t), nameOf(id));
         await logSet(t);
         expect(p.store.setsToday(id), 1);
@@ -61,8 +65,8 @@ void main() {
     bigRomanian(t);
     final p = await phone(t, plan: threeDays());
     await p.open();
+    final squatOrBench = p.store.openSet!.id; // its only planned row is logged: the open row moves on (D505)
     await logSet(t); // with a set, the removal asks (D479)
-    final squatOrBench = p.store.openSet!.id;
     expect(await titleAction(t, squatOrBench, I18n.instance.t('today.removeYes')), isTrue);
     final keep = find.descendant(of: k('today-remove-cancel'), matching: find.byType(RichText));
     final text = t.renderObject<RenderParagraph>(keep);

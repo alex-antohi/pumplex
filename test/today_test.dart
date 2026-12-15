@@ -174,6 +174,7 @@ void main() {
     addCard(store, y);
     // No sets: straight out; the carousel goes to the card in its place.
     store.addToToday(b);
+    store.setPickedCard(b); // the lifter taps its row (before the first set an add keeps the open set, D500)
     store.removeExercise(b);
     expect(store.todayIds, [a, x, y]);
     expect(store.pickedCard, x);

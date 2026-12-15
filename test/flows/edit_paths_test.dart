@@ -58,6 +58,8 @@ void main() {
     testWidgets('with logged sets: one question; KEEP keeps, REMOVE takes the sets and their XP', (t) async {
       final p = await phone(t, plan: threeDays(), at: plainXpTime([squat, bench]));
       await p.open();
+      p.store.addPlannedSet(squat); // a new exercise plans one row (D505)
+      await frames(t);
       await logSet(t);
       await logSet(t);
       await titleAction(t, squat, 'REMOVE');
@@ -92,6 +94,7 @@ void main() {
       await p.open();
       await tapKey(t, 'day-sq-d3');
       final day = dayName(p, 'd3');
+      await tapOn(t, inSection(deadlift, 'set-row-0')); // a greyed page has no open row (D501)
       await logSet(t);
       await titleAction(t, deadlift, 'REMOVE');
       expect(find.text('ITS 1 SET AND $day GO TOO.'), findsOneWidget);

@@ -100,6 +100,8 @@ void main() {
       await p.prefs.setString(LogStore.openSessionKey, old);
       await p.open();
       await trashSet(t, 0, id: squat);
+      // The only planned row was logged, so the open row went to the next card (D505).
+      await tapOn(t, inSection(squat, 'set-row-0'));
       expect(text(t, 'log-reps-number'), '—');
       await tapKey(t, 'dialogue-done');
       expect(p.store.started, isFalse, reason: 'LOG SET is off');

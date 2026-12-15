@@ -137,10 +137,10 @@ void main() {
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
   group('store', () {
-    test('target: the last day\'s set count, else 3; ONE MORE SET adds one past the target and past the sets done', () async {
+    test('target: the last day\'s set count, else 1 (D111, D505); ONE MORE SET adds one past the target and past the sets done', () async {
       final store = await _store(past: true);
       startWorkout(store, [_bench, _squat]);
-      expect((store.targetSets(_bench), store.targetSets(_squat)), (3, LogStore.defaultTargetSets));
+      expect((store.targetSets(_bench), store.targetSets(_squat)), (3, 1));
       store.addPlannedSet(_bench);
       expect(store.plannedSets(_bench), 4);
       for (var i = 0; i < 6; i++) {
@@ -166,8 +166,8 @@ void main() {
   });
 
   testWidgets('2 DONE: 2 filled rows and the rest ghost; ONE MORE SET: one more ghost row; the trash: the row is a ghost again', (t) async {
-    final store = await _open(t);
-    expect(_rows(t), [false, false, false], reason: 'no last day: 3 planned rows');
+    final store = await _open(t, past: true);
+    expect(_rows(t), [false, false, false], reason: 'the last day had 3 sets: 3 planned rows (D111)');
     await _press(t, 'dialogue-done');
     await _press(t, 'dialogue-done');
     expect(store.setsToday(_bench), 2);
@@ -200,7 +200,7 @@ void main() {
     await _press(t, 'dialogue-done');
     expect(store.setsToday(_bench), 4);
     expect(_rows(t), [true, true, true, true]);
-    final ghost = await _open(t);
+    final ghost = await _open(t, past: true);
     expect(ghost.setsToday(_bench), 0);
     // Row 0 is open (the coming set); row 1 is the first ghost.
     final kg = t.widget<Text>(_in('set-row-kg-1'));
@@ -368,7 +368,7 @@ void main() {
 
   testWidgets('ONE MORE SET on a long ladder: the open row stays in view', (t) async {
     final store = await _open(t);
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < 10; i++) {
       store.addPlannedSet(_bench);
     }
     // The open row on the last planned set: ONE MORE SET shows (D447).

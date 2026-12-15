@@ -161,6 +161,8 @@ void main() {
     expect(store.todayIds, store.questTemplate(store.plan!.dayById('d3')!));
     expect(store.started, isFalse);
 
+    await t.tap(find.descendant(of: _k('section-${store.todayIds.first}'), matching: _k('set-row-0'))); // not today: a tap opens the row (D501)
+    await _frames(t);
     await _tap(t, 'dialogue-done');
     expect(store.openSession!.from?.planDayId, 'd3');
     // The squares stay as the map, and take no tap.

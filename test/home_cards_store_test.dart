@@ -57,6 +57,27 @@ void main() {
     });
   });
 
+  group('the open set before the first set (D500, D505)', () {
+    test('D500: adding exercises does not move the open set from the first card', () async {
+      final store = await newStore();
+      expect(store.openSet?.id, squat);
+      store.addToToday(curl);
+      store.addToToday(row);
+      expect(store.todayIds, [squat, bench, curl, row]);
+      expect(store.openSet?.id, squat);
+      expect(store.pickedCard, isNot(row));
+    });
+
+    test('D505: a new exercise plans one set row, one with a last day plans that count', () async {
+      final store = await newStore();
+      store.addToToday(curl);
+      expect(store.plannedSets(curl), 1);
+      expect(LogStore.defaultTargetSets, 1);
+      store.addPlannedSet(curl);
+      expect(store.plannedSets(curl), 2);
+    });
+  });
+
   group('a move to an index (D477, D480)', () {
     test('an exercise, saved in the plan day, the open set stays', () async {
       final store = await newStore();

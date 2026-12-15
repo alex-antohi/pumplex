@@ -67,8 +67,9 @@ void main() {
     testWidgets('REMOVE an exercise', (t) async {
       final p = await phone(t, plan: fiveDays());
       await p.open();
+      final id = p.store.openSet!.id; // its only planned row is logged: the open row moves on (D505)
       await logSet(t); // with a set, the removal asks (D479)
-      expect(await titleAction(t, p.store.openSet!.id, 'REMOVE'), isTrue);
+      expect(await titleAction(t, id, 'REMOVE'), isTrue);
       expectCentred(t, 'today-remove-cancel');
       expectCentred(t, 'today-remove-confirm');
     });
