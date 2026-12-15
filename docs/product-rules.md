@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496 and D497.
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 and D498.
 
 ## Principles
 
@@ -35,13 +35,13 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 ## Home
 
 - Home is the one workout scene. The Buddy stands in a scene. The day's exercises are one list under it. The dialogue bar is at the bottom. (D374, D238, D441)
-- There is no start button. The first LOG SET starts the workout. (D374)
+- There is no start button. The first logged set starts the workout. (D374, D498)
 - Before the first set, the open card is a draft. Nothing is saved. (D374, D422)
 - Home opens on the open workout. Else it opens on today's page, the next plan day in the rotation. (D375, D485)
 - With no plan and with past workouts, the first page is LAST TIME. It looks like a plan day. (D450)
 - With a plan, there is no LAST TIME page. (D450)
 - With no plan and no history, Home shows an empty card with + ADD EXERCISE and BUILD A PLAN. (D450, D389)
-- A sideways swipe changes the day page before the first set. The page follows the finger and snaps. It snaps to the page more than half in view, or one page on after a fast flick. A day opens only when the swipe settles: a half swipe opens nothing and keeps the draft. The pages beside the open one take no tap. The title row's day name slides with its page; the squares stay. There is no wrap: a pull past the first day or + NEW WORKOUT bounces back. (D482, D475)
+- A sideways swipe changes the day page before the first set. The page follows the finger and snaps. It snaps to the page more than half in view, or one page on after a fast flick. A day opens only when the swipe settles: a half swipe opens nothing and keeps the draft. The pages beside the open one take no tap. The title row's day name slides with its page; the squares stay. There is no wrap: a pull past the first day or + NEW WORKOUT bounces back. A swipe that starts on the open set row logs the set instead. (D482, D475, D498)
 - The pages are the plan days in plan order (DAY 1, DAY 2 ...), then + NEW WORKOUT. Unnamed days take their name from their place. (D485)
 - A plan day that is not today's shows its cards at 60% opacity, on the open page, on peeks and in the lifted day row. The cards still take taps; the first set makes it the workout in full colour. LAST TIME and + NEW WORKOUT are not greyed. (D496)
 - A TODAY button (AZI in Romanian) sits at the right end of the day title row when the open page is not today's. A tap slides to today's page. It is not shown on today's page, in a workout or with no plan. (D497)
@@ -65,17 +65,17 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The exercise title shows the full name of the variant and a counter like 2 / 5. It has no pencil. A long press lifts the card; that is all the title does. (D488, D490, D461)
 - A set row is 44 dp high. (D442)
 - A done row is lime. A planned row is a dashed ghost row with the planned values in grey. (D277, D235)
-- Exactly one row is open. It shows the inputs. LOG SET logs it. (D443)
-- After LOG SET, the next unlogged set of that exercise opens. After its last planned set, the first unlogged row of the next exercise opens. (D443, D454)
-- With no unlogged set left, no row is open. LOG SET is off. FINISH shows. (D454)
-- Sets stay in order. LOG SET always fills the first unlogged row of that exercise. (D453)
+- Exactly one row is open. It shows the inputs. A swipe to the right on it logs it. (D443, D498)
+- After a set is logged, the next unlogged set of that exercise opens. After its last planned set, the first unlogged row of the next exercise opens. (D443, D454)
+- With no unlogged set left, no row is open. Nothing can be logged. FINISH shows. (D454)
+- Sets stay in order. A logged set always fills the first unlogged row of that exercise. (D453)
 - A tap on a later unlogged row copies its weight and reps into the coming set. (D453, D278)
 - The list moves only when the open row would be hidden. It moves by the least distance, with no snap. (D444)
 - After FINISH (SAVE or DISCARD) the list starts at the top, so the open card shows with its title. (D444)
 - A tap on a logged set opens it again. Changes save at once. (D445)
-- While a logged set is open, the bottom button reads DONE. DONE closes the row and goes back to the row that was open before. (D445, D459)
-- LOG SET never logs over a set. (D445)
-- LOG SET on a row out of view logs it. Then the list moves. (D459, D444)
+- While a logged set is open, the bottom button reads DONE. DONE closes the row and goes back to the row that was open before. How DONE works without the bottom button is still open. (D445, D459, D498)
+- The swipe never logs over a set. (D445, D498)
+- A swipe needs the open row in view. A row out of view is not logged. (D498, replaces that part of D459)
 - The trash on an open logged set deletes that set with no question. It shows only on an open logged set. (D446)
 - A long press (about 400 ms) on a card's title lifts the card. A vertical drag moves it. The drop writes the new order to the plan day. It works during a workout. (D477)
 - While a card or a day is lifted, a trash target shows at the top right over the scene. Only the finger point decides a drop on it. A drop elsewhere deletes nothing. (D478, D486)
@@ -98,7 +98,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## The open set and the inputs
 
-- LOG SET is the button of the set. The tap on the world logs no set. (D229, D275)
+- A swipe to the right that starts on the open row logs the set. The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D498, D229, D275)
 - Weight input: the last weight, big, with LAST n under it. Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
 - Reps input: the last reps, big, with LAST n under it. Two buttons: − and +. (D463)
 - A held button repeats, and goes faster after about 0.5 s. (D463)
@@ -109,9 +109,9 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The weight group is sky. The reps group is orange. A held button is lime. (D469)
 - A bodyweight exercise shows the weight input greyed and off. Reps work. (D466, D373)
 - Reps with no history start at 8. With history they start at the last logged value. (D471, D468)
-- LOG SET is off until the open set has 1 rep or more. A set with no reps input is not held back. (D468)
+- The swipe logs nothing until the open set has 1 rep or more; the row springs back. A set with no reps input is not held back. (D468, D498)
 - A normal set gives a medium haptic. The first set and a critical set give a heavy haptic. (D186, D94)
-- The set tap sound and haptic belong to LOG SET. (D229, D188)
+- The set sound and haptic belong to the logging swipe. (D229, D188, D498)
 
 ## Day pages and the plan
 
@@ -202,7 +202,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The bubble may name a new best weight on an exercise. One line for each exercise. (D282)
 - After a FINISH, the bubble shows the result lines: sets, exercises, XP, a new best. They stay until the next tap or set. (D378, D430)
 - New coach lines use the keys `buddy.hub.*` and `buddy.result.*`, in en and ro. Claude drafts them. The owner reviews. (D283)
-- The Buddy's turn is the rest. After LOG SET he does one lift, then idles. The animation never blocks a tap. (D232)
+- The Buddy's turn is the rest. After a set is logged he does one lift, then idles. The animation never blocks a tap. (D232)
 - The Buddy has idle motion: breathing, blinking, looking around. (D207)
 - Sound is on by default. The SOUND button is on the BODY tab. It saves on the phone. (D188, D401)
 - A set plays its area's sound. Other sounds: stamp5, critical, first_set, levelup. There are no UI click sounds. (D188)
@@ -218,7 +218,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
 - The title shows right of the PUMPLEX logo. (D96)
-- The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
+- The LEVEL card is a burst. It takes no tap. It does not cover the open row. (D411, D498)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
 - The user picks the mark colour on the AREA tab. A locked colour shows a lock. (D110, D398)
