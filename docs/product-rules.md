@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494 and D495.
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496 and D497.
 
 ## Principles
 
@@ -43,6 +43,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - With no plan and no history, Home shows an empty card with + ADD EXERCISE and BUILD A PLAN. (D450, D389)
 - A sideways swipe changes the day page before the first set. The page follows the finger and snaps. It snaps to the page more than half in view, or one page on after a fast flick. A day opens only when the swipe settles: a half swipe opens nothing and keeps the draft. The pages beside the open one take no tap. The title row's day name slides with its page; the squares stay. There is no wrap: a pull past the first day or + NEW WORKOUT bounces back. (D482, D475)
 - The pages are the plan days in plan order (DAY 1, DAY 2 ...), then + NEW WORKOUT. Unnamed days take their name from their place. (D485)
+- A plan day that is not today's shows its cards at 60% opacity, on the open page, on peeks and in the lifted day row. The cards still take taps; the first set makes it the workout in full colour. LAST TIME and + NEW WORKOUT are not greyed. (D496)
+- A TODAY button (AZI in Romanian) sits at the right end of the day title row when the open page is not today's. A tap slides to today's page. It is not shown on today's page, in a workout or with no plan. (D497)
 - The day squares show the pages: one for each plan day, then a "+" square for + NEW WORKOUT (hidden at 7 days). The shown page is filled. Today's square has a lime outline. A tap goes to that page. They are under 44 dp. (D475, D486)
 - With no plan, LAST TIME and + NEW WORKOUT have a square each. The empty card alone has none. (D475, D450)
 - In a workout the squares stay, and a tap on one does nothing. (D475, D448)

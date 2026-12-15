@@ -82,6 +82,8 @@
   "area.home": "Casa clasei tale",
   "summary.planNone": "NICIUNUL",
   "plan.removeDay": "ȘTERGI ZIUA?",
+  "day.today": "AZI",
+  "day.goToday": "Mergi la azi",
   "day.edit": "Editează ziua",
   "day.saveAs": "SALVEAZĂ CA ZI DE PLAN",
   "plan.dayN": "ZIUA {n}",

@@ -435,3 +435,5 @@ All of this stays inside the decisions above.
 - The set-mark style for each area (D17, D18).
 - Pixel art: body frames, class outfits, gear sprites, area scenes, animations.
 - Names: classes, difficulty levels, areas, items (D9, D14). No achievements (D35).
+| D496 | **Other plan days are greyed.** On a plan day page that is not today's (`nextPlanDay`), before the first set, the exercise cards show at 60% opacity, like the `original` branch. Peek pages and the lifted day row follow the same rule. The cards still take taps: a set can be logged there, and with the first set the day is the workout and shows in full colour. LAST TIME and + NEW WORKOUT are not greyed. Six or seven squares plus the TODAY button leave no room for the progress, so the title row hides it then. | 15 Dec 2026 | Owner |
+| D497 | **TODAY button on the day title row.** When the open page is not today's, a TODAY button (ro AZI, small BrutalButton, screen-reader label "Go to today" / "Mergi la azi") shows at the right end of the day title row, before the squares. A tap slides to today's page. It does not show on today's page, in a workout or with no plan. | 15 Dec 2026 | Owner |

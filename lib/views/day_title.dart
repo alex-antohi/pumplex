@@ -67,6 +67,7 @@ class DayTitleRow extends StatelessWidget {
     required this.store,
     required this.onName,
     required this.onSquare,
+    this.onToday,
     this.position,
     this.liftIndex,
     this.onMoveEarlier,
@@ -77,6 +78,10 @@ class DayTitleRow extends StatelessWidget {
   final LogStore store;
   final VoidCallback? onName;
   final ValueChanged<String> onSquare;
+
+  /// The TODAY button (D497): a tap goes to today's page. Null: no button
+  /// (today's page, a workout).
+  final VoidCallback? onToday;
 
   /// Where the day pages are (D475): the name slides with its page while the
   /// finger moves them; the squares stay. Null: the open day's name only.
@@ -118,7 +123,9 @@ class DayTitleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final name = openDayName(store);
-    final progress = openDayProgress(store);
+    // Six or seven squares and the TODAY button leave no room for the progress.
+    final crowded = onToday != null && daySquares(store).length >= 6;
+    final progress = crowded ? null : openDayProgress(store);
     final open = nameBlock(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
     final note = position;
     final title = note == null
@@ -143,7 +150,7 @@ class DayTitleRow extends StatelessWidget {
                             bottom: 0,
                             child: i == at
                                 ? open
-                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
+                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), crowded ? null : _peekProgress(pages[i]),
                                     live: false, progressColor: p.ink),
                           ),
                     ],
@@ -185,6 +192,26 @@ class DayTitleRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
+            if (onToday case final go?)
+              Semantics(
+                key: const ValueKey('today-button'),
+                container: true,
+                button: true,
+                label: t('day.goToday'),
+                excludeSemantics: true,
+                onTap: go,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  // Never taller than the row, at any text size.
+                  child: SizedBox(
+                    height: height - 8,
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: 1,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: BrutalButton(small: true, onTap: go, child: Text(t('day.today')))),
+                    ),
+                  ),
+                ),
+              ),
             for (final id in daySquares(store))
               _DaySquare(
                 key: ValueKey('day-sq-$id'),

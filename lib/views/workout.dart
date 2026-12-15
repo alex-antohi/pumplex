@@ -734,6 +734,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       store: _store,
       onName: dayEdit,
       onSquare: _openPage,
+      onToday: _store.plan == null || _store.started || _store.cardKey == _store.nextPlanDay?.id ? null : _goToday,
       position: _pagePos,
       liftIndex: at,
       onMoveEarlier: at == null || at == 0 ? null : () => _store.moveDayTo(id, at - 1),
@@ -808,6 +809,20 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (i >= 0) _moveCard(ids, i, i + by);
   }
 
+  /// Plan day [key] is greyed (D496): not today's, and no set logged yet.
+  bool _dim(String key) => !_store.started && _store.plan?.dayById(key) != null && key != _store.nextPlanDay?.id;
+
+  /// A card of page [key]: at 60% when the day is greyed (D496). It still takes taps.
+  Widget _greyed(String key, Widget card) => _dim(key) ? Opacity(opacity: 0.6, child: card) : card;
+
+  /// The TODAY button (D497): the pages slide to today's.
+  void _goToday() {
+    final at = pagesOf(_store).indexOf(_store.nextPlanDay?.id ?? '');
+    if (at < 0) return;
+    HapticFeedback.selectionClick();
+    _pager.currentState?.jump(at);
+  }
+
   /// A tap on a day square (D475): its page opens.
   void _openPage(String key) {
     final at = pagesOf(_store).indexOf(key);
@@ -857,18 +872,21 @@ class _WorkoutViewState extends State<WorkoutView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final x in entries)
-          ExerciseCard(
-            store: _store,
-            entry: x,
-            ids: ids,
-            open: null,
-            openKey: GlobalKey(),
-            addedKey: null,
-            onRemove: null,
-            onMore: () {},
-            onTapDone: (_) {},
-            onTapGhost: (_) {},
-            onTrash: (_) {},
+          _greyed(
+            key,
+            ExerciseCard(
+              store: _store,
+              entry: x,
+              ids: ids,
+              open: null,
+              openKey: GlobalKey(),
+              addedKey: null,
+              onRemove: null,
+              onMore: () {},
+              onTapDone: (_) {},
+              onTapGhost: (_) {},
+              onTrash: (_) {},
+            ),
           ),
         DayEndBlock(
           onBuildPlan: _store.plan == null ? () {} : null,
@@ -883,7 +901,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   Widget _card(TodayEntry x, int at, {required int? open}) => LiftSlot(
         key: ValueKey('slot-${x.id}'),
         index: at,
-        child: _plainCard(x, at, open: open),
+        child: _greyed(_store.cardKey, _plainCard(x, at, open: open)),
       );
 
   Widget _plainCard(TodayEntry x, int at, {required int? open}) => ExerciseCard(
