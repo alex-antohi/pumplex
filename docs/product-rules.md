@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) and D541–D543 (Menu place and back).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme) and D527 (no LAST line, no counter) D541–D543 (Menu place and back) and D580–D584 (Menu list).
 
 ## Principles
 
@@ -258,6 +258,10 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D542)
 - DELETE CHARACTER and LOAD BACKUP work during an open workout. The same confirms guard them. (D543)
 - After DELETE CHARACTER the Menu is closed and setup opens. After LOAD BACKUP the Menu is closed and Home shows the loaded data. (D542, D139)
+- The Menu rows, top to bottom, in four groups with a divider and no group titles: LANGUAGE (EN | RO), SOUND; SAVE BACKUP, LOAD BACKUP; CONTACT, PRIVACY POLICY; DELETE CHARACTER alone. The last line is PUMPLEX and the version, not a button. No HELP row yet. (D580, D582)
+- LANGUAGE and SOUND switch in place. The backup rows and DELETE CHARACTER keep their file picker and confirms. PRIVACY POLICY opens the policy page in the browser. CONTACT opens the email app. (D581)
+- Rows have text only, no icons. DELETE CHARACTER keeps its danger look. New text keys: `menu.language`, `menu.contact`, `menu.privacy`, `menu.open` (a11y). The version line is not translated. (D583)
+- LANGUAGE, SOUND, SAVE BACKUP and a cancelled confirm keep the Menu open. Back from the browser or the email app, the Menu is still open. With no browser or email app, one line shows the address. Big fonts wrap the rows and the list scrolls. (D584)
 
 ## Profile
 

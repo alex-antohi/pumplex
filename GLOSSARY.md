@@ -33,7 +33,7 @@ The row of buttons at the bottom of the screen through which the lifter answers 
 _Avoid_: Toolbar, action bar, menu
 
 **Menu**:
-The list of app things (not the character) that opens from the burger icon: settings, backup and help. The **Profile** keeps the character.
+The list of app things (not the character) that opens from the burger icon: language, sound, backup, contact, the privacy policy and DELETE CHARACTER (D580). The **Profile** keeps the character.
 _Avoid_: Settings screen, options, drawer (for the whole), Dialogue bar
 
 **Exercise card**:
