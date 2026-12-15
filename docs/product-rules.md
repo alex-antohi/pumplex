@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) D551–D554 (Reward ladder) D555–D559 (Highest level) and D560–D565 (level button and Level menu).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497 D498–D505 (home polish), D526 (one dark theme), D527 (no LAST line, no counter) D551–D554 (Reward ladder) D555–D559 (Highest level) D560–D565 (level button and Level menu) and D566–D570 (unlock moment and AREA tab).
 
 ## Principles
 
@@ -225,15 +225,19 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - One number is stored: the Highest level, a field `highestLevel` in the profile. (D555)
 - Each count of the level raises the Highest level to the level when the level is higher. Nothing else lowers it; only LOAD BACKUP and DELETE CHARACTER replace it. (D556, D428)
 - Areas, mark colours and items open by the Highest level, not the level now. A picked area or colour stays picked when the level falls. (D556)
-- An unlock card shows only when the Highest level goes up past a ladder level. A level reached again shows none. (D559)
-- A saved profile with no Highest level gets the level counted now. What it opens opens quietly, with no unlock card. (D558)
+- The unlock moment shows only when the Highest level goes up past a ladder level. A level reached again shows none. (D559, D566)
+- A saved profile with no Highest level gets the level counted now. What it opens opens quietly, with no unlock moment. (D558)
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
 - The title shows in the level button and the Level menu, not in the top bar. (D560, D586)
 - The Level menu: open ladder rows have a check, the next is lime, locked rows have a lock. Rows follow the Highest level; the head shows the level now. NEXT is the first ladder level above the Highest level, and goes when none is left. (D561, D565)
+- In the Level menu an open area row has an AREA button. It opens the profile on the AREA tab, on that area. (D569)
 - The LEVEL card is a burst. It takes no tap. It does not cover LOG SET. (D411)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
+- A new area adds NEW AREA: {area} to the LEVEL burst. It shows only after a set that takes the Highest level past the area's level; first start and LOAD open quietly. (D566, D559)
+- After the burst and the Buddy's lift, the Coach bubble says the area is open and to tap the level. It is not a Tip. A lime dot sits on the level button until the Level menu opens. (D567)
+- A new area never moves the scene. The lifter picks it on the AREA tab. (D568)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
 - Areas: Riptide Shore is open from level 1. Gainsgard opens at level 8, Rustbelt at 13, Arcade at 18, Frostbite at 28. (D551)
 - Item slots: ITEM 1 at level 23, ITEM 2 at 33, ITEM 3 at 37, ITEM 4 at 45. An item shows only when its art exists. (D553)
@@ -247,7 +251,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Setup has 2 steps: CHARACTER, then CLASS with the mode slider. (D400)
 - LET'S GO!!! sits on the CLASS step. BACK there returns to CHARACTER. (D400)
 - The CHARACTER step shows sex, the head, HEIGHT and MUSCLE. (D401)
-- The area is the home area of the class. The user changes it on the AREA tab. (D400)
+- Every new character starts in Riptide Shore. The class picks no area. The user changes the area on the AREA tab. (D551, D570)
 - LET'S GO builds the plan with the gear of the class, the whole body focus, and the day size and split of the mode. (D402)
 - Home then opens on plan day 1. Only the first setup builds a plan. (D402)
 - The LET'S GO!!! burst lasts 2.6 s. Taps go through it. It shows only LET'S GO!!!. (D403, D65)
@@ -270,6 +274,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - BACK and the phone back do the same. The head editor goes to BODY. One workout goes to the list. A tab goes to Home. (D397)
 - The WORKOUTS tab shows PAST WORKOUTS, newest first. A row opens one workout, read only. (D395, D414)
 - Equal sets in a row share one line in a past workout. (D103)
+- The AREA tab shows all 5 areas. A locked area is grey, with a lock and LEVEL n, and a swipe does not pick it. Its dot has a lock. There is no home marker. (D570, D13)
 - With no workouts the list shows NOTHING HERE YET. (D398)
 - SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER sit at the bottom of the WORKOUTS tab. (D396)
 - DELETE CHARACTER asks DELETE EVERYTHING?. It wipes all data like a new install. Only the language and sound stay. (D139, D188, D396)

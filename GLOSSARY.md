@@ -101,7 +101,7 @@ The colour of the marks the lifter's sets leave in the area scene, picked on the
 _Avoid_: Ink (in speech), mark tint
 
 **Area**:
-The scene the **Buddy** lifts in. It belongs to no class. Every lifter starts in Riptide Shore; the other areas open on the **Reward ladder**.
+The scene the **Buddy** lifts in. It belongs to no class. Every lifter starts in Riptide Shore; the other areas open on the **Reward ladder**. The AREA tab shows locked areas with a lock and their level (D570).
 _Avoid_: World, map, zone, home area (for the class)
 
 **Reward ladder**:
@@ -123,6 +123,10 @@ _Avoid_: Level bar, XP bar (for the button)
 **Level menu**:
 The bottom sheet that the level button opens: the level and title, the XP to the next level, what opens next (NEXT), the whole **Reward ladder**, and the PROFILE button (D561–D565).
 _Avoid_: Level screen, rewards screen, progress page
+
+**Unlock moment**:
+What the lifter sees when a set takes the **Highest level** past a ladder level that opens an **Area**: a NEW AREA line in the LEVEL burst, then one **Coach bubble** line and a lime dot on the **Level button** (D566, D567). The scene does not move (D568).
+_Avoid_: Unlock card, unlock screen, reward popup
 
 **Profile**:
 The lifter's page, opened from PROFILE in the **Level menu** (D562), with the tabs BODY, CLASS, AREA and WORKOUTS.

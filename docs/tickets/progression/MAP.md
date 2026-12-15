@@ -37,13 +37,13 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 - [Reward ladder](03-reward-ladder.md): one fixed ladder (D554); areas Gainsgard 8, Rustbelt 13, Arcade 18, Frostbite 28 (D551); titles and colours stay; ITEM 1–4 slots at 23, 33, 37, 45, shown only with art (D553); D38 replaced by D552 (gear later).
 - [Keeping unlocks](04-keeping-unlocks.md): Highest level is a profile field `highestLevel`, only goes up, opens the whole ladder (D555, D556); backup stays version 9, a file without it counts its sets (D557); old characters open quietly (D558); no unlock card for a level reached again (D559).
 - [Level button and menu](05-level-button-and-menu.md): a pressable box right of the camera hole, LVL n + title on line 1, XP bar on line 2, arrow kept (D560, D564); level row on phones with no hole (D563); Level menu = `showBrutalSheet` with level, XP, NEXT and the whole ladder (D561, D565); PROFILE in the Level menu is the only profile door (D562). Mockup `docs/moodboard/progression/level-button.html`.
+- [Unlock moment and AREA tab](06-unlock-moment-and-area-tab.md): NEW AREA line in the LEVEL burst, then one Coach bubble line (not a Tip) and a lime dot on the level button (D566, D567); the scene stays (D568); open area rows in the Level menu open the AREA tab (D569); the AREA tab shows locked areas grey with a lock and LEVEL n, no home marker (D570). Mockup `docs/moodboard/progression/unlock-moment.html`. All map tickets closed: next is `SPEC.md`.
 
 ## Not yet specified
 
 - New XP sources (for example XP for a new best weight), only if the pace table shows a gap the current sources cannot fill.
 - The phone check plan for the build: a new character (Riptide only) and an old test character with a high level.
 - A visible pacing rule ("the next unlock is never more than N workouts away"): a later option, not decided (D554).
-- The coach bubble lines for an unlock, if the unlock moment ticket wants a line (no jokes).
 
 ## Out of scope
 

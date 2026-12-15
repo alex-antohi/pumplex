@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progression: unlock moment and AREA tab (ticket 06)</title>
+<style>
+@font-face { font-family: Anton; src: url(../../../assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: SpaceMono; src: url(../../../assets/fonts/SpaceMono-Bold.ttf); }
+/* Pal.dark (D526: one dark theme) */
+:root { --bg:#12061F; --ink:#F6EEFF; --pink:#FF5FB0; --lime:#C6FF3D; --violet:#A77BFF; --sky:#3FD2FF; --panel:#1F0D36; --panel2:#2A1148; --night:#0B0420; --orange:#FF9A3D; }
+body { margin:0; padding:24px; background:#05020a; font-family:SpaceMono, monospace; color:#eee; }
+h1 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:0 0 4px; }
+h2 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:36px 0 4px; color:var(--lime); }
+p.note { max-width:960px; color:#d9cdf2; font-size:13px; line-height:1.5; margin:0 0 16px; }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:12px; color:#d9cdf2; margin:8px 0 0; max-width:360px; line-height:1.45; }
+.cap b { color:var(--lime); }
+.rec { color:#000; background:var(--lime); padding:0 4px; font-size:10px; }
+.phone { width:360px; height:780px; background:var(--bg); position:relative; overflow:hidden; border:4px solid #000; border-radius:22px; color:var(--ink); box-shadow:0 0 0 2px #333; }
+.ico { display:inline-block; background:currentColor; image-rendering:pixelated; flex:none;
+  -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat; }
+/* top bar, centre camera hole (D115, D585) */
+.head { height:52px; background:var(--panel); border-bottom:5px solid var(--ink); position:relative; }
+.head.nohole { height:auto; padding:8px 2px 10px 14px; }
+.hole { position:absolute; left:170px; top:12px; width:20px; height:20px; border-radius:50%; background:#000; box-shadow:0 0 0 2px #222; z-index:3; }
+.left { position:absolute; left:14px; top:2px; width:148px; height:44px; display:flex; align-items:center; gap:6px; }
+.right { position:absolute; left:196px; right:6px; top:2px; height:44px; display:flex; align-items:center; }
+.logo { font-family:Anton; font-size:27px; line-height:1; color:var(--pink); text-shadow:2px 2px 0 var(--violet); letter-spacing:.5px; }
+.burger { width:44px; height:44px; margin-left:-10px; flex:none; display:flex; align-items:center; justify-content:center; color:var(--ink); }
+.violetline { height:6px; background:var(--violet); }
+.lvl { font-family:Anton; color:var(--pink); font-size:16px; line-height:1; white-space:nowrap; }
+.ttl { font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bar { height:8px; border:2px solid var(--ink); background:var(--night); flex:1; }
+.bar span { display:block; height:100%; background:var(--lime); }
+.xp { font-size:9px; white-space:nowrap; }
+/* level button looks */
+.lb { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; }
+.lb.box { background:var(--panel2); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:3px 6px; height:40px; }
+.lb .col { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.lb .col > .bar { flex:none; }
+.lb .top {display:flex; align-items:baseline; gap:6px; min-width:0; }
+.tapbox { outline:2px dashed var(--lime); outline-offset:2px; }
+/* scene + Home (D508 no LOG SET bar, D527 no counter, D532 squares) */
+.scene { height:222px; background:url(../home-cards/emu2/31-arcade-home.png) 0 -64px / 360px auto no-repeat; position:relative; border-bottom:4px solid var(--night); }
+.dayrow { display:flex; align-items:center; gap:6px; padding:10px 12px 6px; }
+.dayname { font-family:Anton; font-size:24px; color:var(--ink); text-shadow:2px 2px 0 var(--pink); flex:1; }
+.today { font-family:Anton; font-size:14px; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:2px 8px; box-shadow:3px 3px 0 var(--ink); }
+.sq { width:18px; height:18px; border:2px solid var(--ink); box-sizing:border-box; }
+.sq.on { outline:2px solid var(--lime); outline-offset:1px; }
+.sq.done { background:var(--ink); }
+.sq.plus { display:flex; align-items:center; justify-content:center; font-size:14px; line-height:1; }
+.card { margin:8px 12px; border:4px solid var(--violet); background:var(--panel); box-shadow:5px 5px 0 var(--night); padding:10px; }
+.card h3 { font-family:Anton; font-weight:400; font-size:22px; margin:0 0 8px; color:var(--ink); text-shadow:2px 2px 0 var(--pink); }
+.set { display:flex; gap:12px; font-size:12px; padding:9px 6px; border-top:2px dashed #554477; color:#cbbbe6; }
+.set b { font-family:Anton; font-weight:400; font-size:16px; color:var(--ink); }
+.open { border:3px solid var(--pink); padding:8px; display:flex; gap:8px; align-items:center; background:var(--panel2); }
+.open .n { font-family:Anton; font-size:26px; color:var(--pink); width:20px; }
+.box2 { flex:1; text-align:center; border:3px solid var(--ink); padding:6px 0; font-family:Anton; font-size:22px; }
+.box2 small { font-family:SpaceMono; font-size:9px; margin-left:3px; }
+.box2.w { background:#173a4a; } .box2.r { background:#5a3a12; }
+.add { margin:14px 12px; font-family:Anton; font-size:18px; text-align:center; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:10px; box-shadow:5px 5px 0 var(--ink); }
+/* day rail (D528–D536), only while a day is held */
+.railwrap { position:absolute; left:0; right:0; top:330px; height:180px; z-index:4; }
+.rail { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:8px; }
+.rd { width:64px; height:120px; border:3px solid var(--violet); background:var(--panel); box-sizing:border-box; padding:4px; font-family:Anton; font-size:11px; -webkit-mask:linear-gradient(#000 70%, transparent); mask:linear-gradient(#000 70%, transparent); }
+.rd i { display:block; height:16px; margin-top:4px; border:2px solid #554477; }
+.rd.spot { border:3px dashed var(--lime); background:none; }
+.held { position:absolute; left:150px; top:0; width:64px; height:140px; border:3px solid var(--pink); background:var(--panel); transform:rotate(3deg) scale(1.03); padding:4px; box-sizing:border-box; font-family:Anton; font-size:11px; z-index:5; }
+.fade { opacity:.15; }
+/* sheet (showBrutalSheet) */
+.dim { position:absolute; inset:0; background:rgba(5,2,12,.6); z-index:5; }
+.sheet { position:absolute; left:0; right:0; bottom:0; max-height:86%; overflow:hidden; background:var(--bg); border-top:4px solid var(--ink); padding:14px 14px 12px; z-index:6; box-sizing:border-box; }
+.page { position:absolute; left:0; right:0; top:57px; bottom:0; background:var(--bg); padding:10px 14px 12px; z-index:6; overflow:hidden; }
+.back { display:inline-block; font-family:Anton; font-size:16px; border:3px solid var(--ink); padding:4px 12px; background:var(--sky); color:var(--night); box-shadow:4px 4px 0 var(--ink); margin-bottom:10px; }
+.tabs { display:flex; border:3px solid var(--ink); margin:0 0 10px; }
+.tabs span { flex:1; text-align:center; font-family:Anton; font-size:13px; padding:5px 0; border-right:3px solid var(--ink); }
+.tabs span:last-child { border-right:0; }
+.tabs .sel { background:var(--lime); color:var(--night); }
+.mhead { display:flex; align-items:center; gap:10px; }
+.big, .mt { white-space:nowrap; }
+.big { font-family:Anton; font-size:34px; color:var(--pink); line-height:1; }
+.mt { font-family:Anton; font-size:18px; letter-spacing:.5px; }
+.prof { margin-left:auto; display:flex; align-items:center; gap:6px; font-family:Anton; font-size:15px; background:var(--sky); color:var(--night); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:4px 10px; }
+.mbar { display:flex; align-items:center; gap:8px; margin:10px 0 4px; }
+.mbar .bar { height:12px; }
+.next { border:3px solid var(--lime); background:var(--panel2); padding:8px; margin:10px 0; display:flex; align-items:center; gap:10px; }
+.next .k { font-size:10px; color:var(--lime); }
+.next .v { font-family:Anton; font-size:17px; }
+.lad { font-size:12px; }
+.lr { display:flex; align-items:center; gap:10px; min-height:30px; border-top:2px dashed #3a2a5a; }
+.lr .l { font-family:Anton; font-size:15px; width:28px; text-align:right; }
+.lr .t { flex:1; }
+.lr.done { color:#cbbbe6; }
+.lr.lock { color:#7d6ca0; }
+.lr.nx { color:var(--lime); }
+.dot { width:12px; height:12px; border:2px solid var(--ink); display:inline-block; vertical-align:-2px; margin-left:4px; }
+.hand { position:absolute; font-size:10px; background:var(--lime); color:#000; padding:1px 4px; z-index:7; }
+/* ticket 06 additions */
+.burst { position:absolute; left:0; right:0; top:120px; z-index:4; text-align:center; pointer-events:none; }
+.burst .t { font-family:Anton; font-size:40px; color:var(--pink); line-height:1.05; text-shadow:-3px -3px 0 var(--night),3px -3px 0 var(--night),-3px 3px 0 var(--night),3px 3px 0 var(--night); }
+.burst .s { font-family:Anton; font-size:17px; color:#fff; letter-spacing:.5px; line-height:1.3; text-shadow:-3px -3px 0 var(--night),3px -3px 0 var(--night),-3px 3px 0 var(--night),3px 3px 0 var(--night); }
+.bubble { position:absolute; left:150px; right:10px; top:118px; z-index:4; background:#F1EDFB; color:var(--night); border:3px solid var(--night); box-shadow:4px 4px 0 var(--night); font-size:12.5px; line-height:1.25; padding:6px 10px; }
+.bubble:before { content:''; position:absolute; left:-12px; top:12px; border:7px solid transparent; border-right:9px solid var(--night); }
+.ring { outline:3px solid var(--lime); outline-offset:3px; }
+.newdot { position:absolute; right:-5px; top:-5px; width:10px; height:10px; background:var(--lime); border:2px solid var(--night); }
+.ucard { position:absolute; left:14px; right:14px; top:150px; z-index:6; background:var(--panel); border:4px solid var(--ink); box-shadow:6px 6px 0 var(--sky); }
+.ucard .pic { height:170px; background:#1A0B3B url(../../../assets/areas/frostbite/background.png) center bottom / 100% auto no-repeat; image-rendering:pixelated; border-bottom:3px solid var(--ink); }
+.ucard .nm { font-family:Anton; font-size:28px; padding:8px 12px 0; text-shadow:2px 2px 0 var(--sky); }
+.ucard .k { font-size:11px; padding:0 12px; color:var(--sky); }
+.btns { display:flex; gap:10px; padding:12px; }
+.btn { flex:1; text-align:center; font-family:Anton; font-size:17px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:7px 0; }
+.btn.lime { background:var(--lime); color:var(--night); }
+.btn.panel { background:var(--panel2); color:var(--ink); }
+/* profile AREA tab */
+.acard { margin:0 4px; border:3px solid var(--ink); box-shadow:6px 6px 0 var(--acc,#3FD2FF); background:var(--panel); }
+.acard .pic { height:300px; image-rendering:pixelated; border-bottom:3px solid var(--ink); position:relative; background-repeat:no-repeat; background-position:center bottom; background-size:100% auto; }
+.acard .nm { font-family:Anton; font-size:30px; padding:8px 14px 0; text-shadow:3px 3px 0 var(--acc,#3FD2FF); line-height:1.1; }
+.acard .sub { font-size:11px; padding:4px 14px 12px; }
+.acard.locked .pic { filter:grayscale(1) brightness(.45); }
+.acard .lk { position:absolute; left:0; right:0; top:110px; display:flex; flex-direction:column; align-items:center; gap:6px; z-index:2; }
+.lvtag { font-family:Anton; font-size:16px; background:var(--panel2); border:3px solid var(--ink); padding:2px 10px; }
+.inks { display:flex; gap:6px; padding:2px 14px 0; }
+.inks i.sw { width:30px; height:30px; border:2px solid var(--ink); display:inline-block; }
+.dots { display:flex; justify-content:center; gap:12px; margin:14px 0; align-items:center; }
+.dots .d { width:14px; height:14px; border:2px solid var(--ink); box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
+.dots .d.on { width:18px; height:18px; outline:2px solid var(--lime); outline-offset:2px; }
+.dots .d.lockd { border-color:#7d6ca0; color:#7d6ca0; }
+.lr.tap { background:var(--panel2); }
+.lr .go { font-family:Anton; font-size:12px; color:var(--night); background:var(--sky); border:2px solid var(--ink); padding:1px 6px; display:flex; align-items:center; gap:3px; }
+.step { display:block; font-family:Anton; font-size:13px; color:var(--lime); margin:0 0 4px; }
+</style>
+</head>
+<body>
+<h1>Unlock moment and AREA tab</h1>
+<p class="note">Progression map, ticket 06. Home as it will be: one dark theme (D526), the burger top left (D585, D587), the level button right of the camera hole (D560), the day title row with the squares (D528–D532), the open row you swipe to log, and no LOG SET bar (D506–D508). The example: a lifter in Arcade Underpass logs the set that brings <b>level 28</b>, the level that opens <b>Frostbite Summit</b> (D551). Real widgets: the LEVEL burst (<code>LevelBurst</code>, D411), the Coach bubble (<code>CoachBubble</code>), <code>showBrutalSheet</code>, <code>PxIcon</code>, the AREA card (<code>AreaView</code>) and its dots (<code>CarouselDots</code>). Grey text in quotes is a draft line: the owner says yes or no to each (D412).</p>
+
+<h2>Question 1: how does the unlock moment show?</h2>
+<div class="row" id="q1"></div>
+
+<h2>Question 2: does the scene move to the new area?</h2>
+<div class="row" id="q2"></div>
+
+<h2>Question 3: the way from the moment to the area</h2>
+<div class="row" id="q3"></div>
+
+<h2>Question 4: the AREA tab with locked areas</h2>
+<div class="row" id="q4"></div>
+
+<script>
+const icon = (n, s = 14) => `<i class="ico" style="--m:url(../../../assets/icons/${n}.png);width:${s}px;height:${s}px"></i>`;
+const BURGER = `<div class="burger" aria-label="MENU">${icon('menu', 24)}</div>`;
+const BAR = (w = 46) => `<div class="bar"><span style="width:${w}%"></span></div>`;
+const LB = (lvl = 28, ttl = 'GAIN LORD', w = 8, extra = '') => `<div class="lb box" style="position:relative">${extra}<div class="col"><div class="top"><span class="lvl">LVL ${lvl}</span><span class="ttl">${ttl}</span></div>${BAR(w)}</div><span style="color:var(--ink)">${icon('next', 12)}</span></div>`;
+const head = (lb = LB()) => `<div class="head"><div class="hole"></div><div class="left">${BURGER}<span class="logo">PUMPLEX</span></div><div class="right">${lb}</div></div><div class="violetline"></div>`;
+const BODY = `<div class="scene"></div>
+  <div class="dayrow"><span class="dayname">DAY 3</span><span class="today">TODAY</span><span class="sq done"></span><span class="sq on"></span><span class="sq"></span><span class="sq plus">+</span></div>
+  <div class="card"><h3>BENCH PRESS</h3>
+    <div class="set"><b>1</b> 60 KG &times; 8</div>
+    <div class="set"><b>2</b> 60 KG &times; 8</div>
+    <div class="open"><span class="n">3</span><div class="box2 w">60<small>KG</small></div><div class="box2 r">8<small>REPS</small></div></div>
+  </div>
+  <div class="card"><h3>DIP</h3><div class="set"><b>1</b> 10 REPS</div></div>
+  <div class="add">+ ADD EXERCISE</div>`;
+const BURST = (lines) => `<div class="burst"><div class="t">LEVEL 28</div>${lines.map(l => `<div class="s">${l}</div>`).join('')}</div>`;
+const BUBBLE = (txt) => `<div class="bubble">${txt}</div>`;
+const phone = (inner, cap) => `<div><div class="phone">${inner}</div><p class="cap">${cap}</p></div>`;
+
+// ---------- Q1
+document.getElementById('q1').innerHTML = [
+  phone(head() + BODY + BURST(['NEW AREA: FROSTBITE SUMMIT']),
+    '<span class="rec">RECOMMENDED</span><br><span class="step">A. STEP 1 OF 2</span><b>A. The LEVEL burst says it, then the Coach bubble.</b> The set burst, then the LEVEL burst (D431) with one more line, <b>NEW AREA: FROSTBITE SUMMIT</b>, next to NEW TITLE and NEW MARK COLOUR (D411). It takes no tap and goes in 3 s; the open row stays live.'),
+  phone(head(LB(28, 'GAIN LORD', 8, '<span class="newdot"></span>')) + BODY + BUBBLE('Frostbite Summit is open. Tap your level to go there.'),
+    '<span class="step">A. STEP 2 OF 2</span>After the burst and the Buddy\'s lift, the Coach bubble shows one line: <span style="color:#aaa">"Frostbite Summit is open. Tap your level to go there."</span> It stays until the next log or tap, like a coach line. A lime dot sits on the level button until the Level menu opens.'),
+  phone(head() + BODY + BURST(['NEW AREA: FROSTBITE SUMMIT']),
+    '<b>B. The burst only.</b> The same burst line, and nothing more. The lifter finds the area in the Level menu or on the AREA tab. Least new text, but the burst goes in 3 s, often while the lifter looks away.'),
+  phone(head() + BODY + `<div class="dim"></div><div class="ucard"><div class="pic"></div><div class="nm">FROSTBITE SUMMIT</div><div class="k">NEW AREA · LEVEL 28</div><div class="btns"><span class="btn lime">GO THERE</span><span class="btn panel">LATER</span></div></div>`,
+    '<b>C. A card that needs a tap.</b> After the LEVEL burst, a card with the area picture: GO THERE or LATER. Clear and big, but it stops the workout for a tap, against D411 (the LEVEL card became a burst so it does not stop the workout).'),
+].join('');
+
+// ---------- Q2
+document.getElementById('q2').innerHTML = [
+  phone(head() + BODY + BUBBLE('Frostbite Summit is open. Tap your level to go there.'),
+    '<span class="rec">RECOMMENDED</span><br><b>A. The scene stays.</b> The lifter stays in Arcade Underpass. The new area waits until the lifter picks it on the AREA tab. A picked area is the lifter\'s choice (D13, D556); the app never changes it.'),
+  phone(head() + `<div class="scene" style="background:#1A0B3B url(../../../assets/areas/frostbite/background.png) center bottom / 360px auto no-repeat;image-rendering:pixelated"></div>` + BODY.replace('<div class="scene"></div>', ''),
+    '<b>B. The scene moves at once.</b> After the LEVEL burst, the lifter jumps out of Arcade and lands in Frostbite Summit (the jump of the AREA tab, <code>LifterFx.jump</code>). The reward shows at once, but the app changes a choice of the lifter mid-workout.'),
+  phone(head() + BODY + BUBBLE('Frostbite Summit is open. Tap your level to go there.'),
+    '<b>C. The scene moves at the next workout.</b> This workout stays in Arcade. The next workout starts in Frostbite Summit. The session keeps the area it used (D13).'),
+].join('');
+
+// ---------- Q3
+const LADDER = [
+  [18, 'ARCADE UNDERPASS', 'done', true],
+  [20, 'GAIN LORD · PINK', 'done'],
+  [23, 'ITEM 1 (only with art)', 'done'],
+  [25, 'RACK TYRANT', 'done'],
+  [28, 'FROSTBITE SUMMIT', 'done', true],
+  [30, 'CHALK BARON', 'nx'],
+  [33, 'ITEM 2 (only with art)', 'lock'],
+  [37, 'ITEM 3 (only with art)', 'lock'],
+  [40, 'GRAVITY BULLY', 'lock'],
+];
+const MENU = (taps) => `<div class="dim"></div><div class="sheet">
+  <div class="mhead"><span class="big">LVL 28</span><span class="mt">GAIN LORD</span><span class="prof">${icon('user', 14)}PROFILE</span></div>
+  <div class="mbar">${BAR(8)}<span class="xp" style="font-size:11px">20 / 260 XP</span></div>
+  <div class="next"><span style="color:var(--lime)">${icon('star', 22)}</span><div><div class="k">LEVEL 30</div><div class="v">CHALK BARON</div></div></div>
+  <div class="lad">${LADDER.map(([l, t, s, area]) => `<div class="lr ${s}${taps && area ? ' tap' : ''}"><span class="l">${l}</span><span class="t">${t}</span>${taps && area ? `<span class="go">AREA ${icon('next', 10)}</span>` : s === 'done' ? icon('check', 14) : s === 'lock' ? icon('lock', 14) : icon('next', 12)}</div>`).join('')}</div></div>`;
+document.getElementById('q3').innerHTML = [
+  phone(head() + BODY + MENU(true),
+    '<span class="rec">RECOMMENDED</span><br><b>A. An open area row in the Level menu is a door.</b> The tap on the level button opens the Level menu (D561). An open area row has a small sky AREA button; a tap closes the sheet and opens the profile on the AREA tab, on that area. Two taps from Home. Locked rows and other rows take no tap.'),
+  phone(head() + BODY + MENU(false),
+    '<b>B. Only PROFILE.</b> The ladder stays a plain list. The lifter taps PROFILE (opens on BODY, D562), then the AREA tab, then swipes to the area. Four steps, no new control.'),
+].join('');
+
+// ---------- Q4
+const PAGE = (card, dots) => `<div class="page"><span class="back">&lsaquo; BACK</span><div class="tabs"><span>BODY</span><span>CLASS</span><span class="sel">AREA</span><span>WORKOUTS</span></div>${card}${dots}</div>`;
+const INKS = `<div class="inks">${['#F6EEFF', '#3FD2FF', '#FF9A3D', '#A77BFF', '#FF5FB0'].map((c, i) => `<i class="sw" style="background:${c};${i === 4 ? 'outline:3px solid var(--lime)' : ''}"></i>`).join('')}</div>`;
+const CARD = (id, name, acc, locked) => `<div class="acard${locked ? ' locked' : ''}" style="--acc:${acc}"><div style="position:relative"><div class="pic" style="background-image:url(../../../assets/areas/${id}/background.png)"></div>${locked ? `<div class="lk"><span style="color:var(--ink)">${icon('lock', 40)}</span><span class="lvtag">LEVEL ${locked}</span></div>` : ''}</div><div class="nm">${name}</div>${locked ? '<div class="sub" style="color:#7d6ca0">LOCKED · LEVEL ' + locked + '</div>' : INKS + '<div class="sub">PINK</div>'}</div>`;
+const DOTS = (cur, lockFrom, cols) => `<div class="dots">${cols.map((c, i) => `<span class="d${i === cur ? ' on' : ''}${i >= lockFrom ? ' lockd' : ''}" style="${i < lockFrom ? 'background:' + c : ''}">${i >= lockFrom ? icon('lock', 8) : ''}</span>`).join('')}</div>`;
+const COLS = ['#FF5FB0', '#FFA033', '#FFA033', '#C6FF3D', '#3FD2FF'];
+document.getElementById('q4').innerHTML = [
+  phone(head(LB(16, 'IRON RONIN', 30)) + PAGE(CARD('arcade', 'ARCADE UNDERPASS', '#C6FF3D', 18), DOTS(3, 3, COLS)),
+    '<span class="rec">RECOMMENDED</span><br><b>A. Locked cards show, dim, with a lock and the level.</b> A lifter at level 16 swipes to Arcade: the card shows the scene in grey, the lock and LEVEL 18, like a locked mark colour (D398). The swipe does not pick it: the lifter stays in the last open area, and BACK keeps that one (D13). The dots of locked areas have a small lock. No ink row on a locked card.'),
+  phone(head(LB(16, 'IRON RONIN', 30)) + PAGE(CARD('rustbelt', 'RUSTBELT FLATS', '#FFA033', 0), DOTS(2, 3, COLS.slice(0, 3))),
+    '<b>B. Only open areas show.</b> The carousel has the open areas only (here 3). Locked areas are only in the Level menu. Simple, but the lifter does not see what comes next on this tab.'),
+].join('');
+</script>
+</body>
+</html>
