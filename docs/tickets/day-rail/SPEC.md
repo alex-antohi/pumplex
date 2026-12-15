@@ -137,6 +137,9 @@ at a time and keep the open day's square in view.
 - The rail's mini day is a light, cut day page (not the full day page widget, so a lift with
   30 days does not stutter): the day name (Anton), the count, and each exercise as a small card with
   its title. It is cut at the rail's height with a fade at the bottom.
+  **Changed by D620 (owner, ticket 04):** the rail days and the held day are cut copies of the real
+  day page (name and exercise cards), scaled so 180 dp of the page fill the place; only the places
+  on the screen and one beside each end are built.
 - Names (D536): a day with no name shows DAY n by its place, and in the rail the numbers follow the
   spot. A long name goes on two lines, then gets smaller; it is never cut. Rail days are not greyed
   (D496 does not apply); today's day keeps its lime outline.

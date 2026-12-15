@@ -468,3 +468,44 @@ class _PlusPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PlusPainter old) => old.color != color || old.center != center;
 }
+
+/// A day name in the Day rail (D536): on one or two lines at the title size,
+/// then smaller until it fits. It is never cut: no word is broken and no
+/// line is left out. It takes the width it is given.
+class RailDayName extends StatelessWidget {
+  const RailDayName(this.name, {super.key});
+
+  final String name;
+
+  static const _size = 21.0, _least = 4.0;
+
+  /// The largest size from 21 down at which [name] fits [width] in two lines.
+  static double fit(String name, double width, TextScaler scaler) {
+    for (var size = _size; size > _least; size -= 1) {
+      final painter = TextPainter(
+        text: TextSpan(text: name, style: display(size, const Color(0xFF000000))),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 2,
+      )..layout(maxWidth: width);
+      final fits = !painter.didExceedMaxLines && painter.minIntrinsicWidth <= width;
+      painter.dispose();
+      if (fits) return size;
+    }
+    return _least;
+  }
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: LayoutBuilder(builder: (context, box) {
+          final p = Pal.of(context);
+          final size = fit(name, box.maxWidth, MediaQuery.textScalerOf(context));
+          return Text(
+            name,
+            maxLines: 2,
+            style: display(size, p.ink).copyWith(shadows: [Shadow(offset: const Offset(2, 2), color: p.orange)]),
+          );
+        }),
+      );
+}

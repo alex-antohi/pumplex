@@ -89,7 +89,7 @@ class DayRail extends ChangeNotifier {
   void _set(int next) {
     if (next == spot) return;
     spot = next;
-    HapticFeedback.selectionClick();
+    HapticFeedback.lightImpact();
     notifyListeners();
     onStep?.call(next);
   }
@@ -117,7 +117,8 @@ class DayRail extends ChangeNotifier {
 /// The rail's look: the lower half of the free space, a top border, the days
 /// filling its height with 6 dp margins, and the empty spot in slot 2. Place
 /// `p` of the order shows at slot `2 + (p - spot)`; the held day's own place
-/// is the spot. [rise] (0..1) slides the rail up from below.
+/// is the spot. [rise] (0..1) slides the rail up from below. Only the days on
+/// the screen and the one beside each end are built.
 class DayRailView extends StatelessWidget {
   const DayRailView({super.key, required this.rail, required this.rise, required this.still, required this.day});
 
@@ -125,8 +126,9 @@ class DayRailView extends StatelessWidget {
   final Animation<double> rise;
   final bool still;
 
-  /// The mini day at its place in the order at the lift.
-  final Widget Function(BuildContext context, int index) day;
+  /// Day `index` of the order at the lift, standing at `place` of the order
+  /// with the held day in the spot: its DAY n follows the spot (D536).
+  final Widget Function(BuildContext context, int index, int place) day;
 
   static const margin = 6.0, border = 3.0;
   static const _slide = Duration(milliseconds: 150);
@@ -138,11 +140,6 @@ class DayRailView extends StatelessWidget {
     final slots = railSlots(rail.count, size.width);
     final step = slots.placeWidth + railGap;
     final height = size.height - border - 2 * margin;
-    // Built once: a step only moves the days.
-    final days = [
-      for (var i = 0; i < rail.count; i++)
-        if (i != rail.from) KeyedSubtree(key: ValueKey('rail-day-body-$i'), child: Builder(builder: (context) => day(context, i))),
-    ];
     return ClipRect(
       child: AnimatedBuilder(
         animation: rise,
@@ -180,7 +177,7 @@ class DayRailView extends StatelessWidget {
                     top: border + margin,
                     width: slots.placeWidth,
                     height: height,
-                    child: days[other],
+                    child: KeyedSubtree(key: ValueKey('rail-day-body-$i'), child: day(context, i, place)),
                   ));
                 }
                 other++;

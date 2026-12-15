@@ -20,9 +20,12 @@ const slot = 128.0;
 final seen = <String>[];
 var taps = 0;
 
-LiftList _list(String name, int count, Widget Function(BuildContext, int) view, {EdgeInsets inset = EdgeInsets.zero, bool Function(int)? canTrash}) => LiftList(
+LiftList _list(String name, int count, Widget Function(BuildContext, int)? view,
+        {EdgeInsets inset = EdgeInsets.zero, bool Function(int)? canTrash, Widget Function(BuildContext, int, int)? railView}) =>
+    LiftList(
       count: count,
       view: view,
+      railView: railView,
       inset: inset,
       canTrash: canTrash,
       onLifted: (i) => seen.add('$name lifted $i'),
@@ -53,7 +56,7 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, List<double>? he
           inset: const EdgeInsets.only(bottom: 8),
           canTrash: canTrash,
         ),
-        days: _list('day', days, (_, i) => Center(child: Text('page $i'))),
+        days: _list('day', days, null, railView: (_, i, place) => Center(child: Text('page $i at $place'))),
         child: Column(
           children: [
             if (neighbour)
@@ -123,15 +126,6 @@ double scrolled(WidgetTester t) => t.state<ScrollableState>(find.byType(Scrollab
 
 /// The list starts at y = 144: card i's title is at 144 + 128 i + 20.
 Offset titleOf(int i) => Offset(100, 144 + slot * i + 20);
-
-// The row of pages while a day is held (D521): 80 % of the 360 dp width, 10 dp apart.
-const _pageStep = 0.8 * 360 + 10;
-// A held day makes room for the next page when its centre has moved 0.75 step
-// from its own place (D523). The day name sits at x = 100, so 0.77 step keeps
-// the finger out of the edge zone (24 dp); 0.7 step is short of the line.
-const _toNext = _pageStep * 0.77, _short = _pageStep * 0.7;
-const _rightEdge = Offset(358, 500);
-const _rowPad = (360 - 0.8 * 360) / 2;
 
 void main() {
   testWidgets('a long press lifts the card: its view floats, tilted, and nothing moves (D519)', (t) async {
@@ -361,83 +355,33 @@ void main() {
     expect(seen.last, 'card dropped 0>1', reason: 'no settle to wait for');
   });
 
-  testWidgets('a long press on the day name lifts the day into a row of small pages', (t) async {
+  testWidgets('a long press on the day name lifts the day into the Day rail, not a row of pages (D528)', (t) async {
     await open(t);
     final thumb = await longPress(t, k('day-name'));
     expect(seen, ['day lifted 0']);
-    expect(k('lift-row'), findsOneWidget);
-    expect(find.text('page 0'), findsOneWidget, reason: 'the held page only: its place is empty (D523)');
-    expect(k('lift-page-0'), findsNothing);
-    // Pages are 80 % of 360 wide (D521), 10 apart, the held one in the middle.
-    expect(t.getTopLeft(k('lift-page-1')).dx, _rowPad + _pageStep);
-    expect(t.getTopLeft(k('lift-page-2')).dx, _rowPad + 2 * _pageStep);
+    expect(k('day-rail'), findsOneWidget);
+    expect(k('lift-row'), findsNothing);
+    expect(find.text('page 0 at 0'), findsOneWidget, reason: 'the held day');
+    expect(find.text('page 1 at 1'), findsOneWidget);
     await release(t, thumb);
     expect(seen.last, 'day dropped 0>0');
-    expect(k('lift-row'), findsNothing);
+    expect(k('day-rail'), findsNothing);
   });
 
-  testWidgets('a sideways drag moves the day, and the others slide aside', (t) async {
-    await open(t);
-    final thumb = await longPress(t, k('day-name'));
-    final from = t.getCenter(k('day-name'));
-    // Short of the line: the space does not move (nothing jumps around).
-    await dragTo(t, thumb, Offset(from.dx + _short, from.dy + 200), from: from);
-    expect(seen, ['day lifted 0']);
-    expect(t.getTopLeft(k('lift-page-1')).dx, _rowPad + _pageStep);
-    // Past the line: the space moves on, with no edge scroll.
-    await dragTo(t, thumb, Offset(from.dx + _toNext, from.dy + 200), from: from + const Offset(_short, 200));
-    expect(seen, ['day lifted 0', 'day moved 1']);
-    expect(t.getTopLeft(k('lift-page-2')).dx - t.getTopLeft(k('lift-page-1')).dx, 2 * _pageStep, reason: 'the space lies between them');
-    await release(t, thumb);
-    expect(seen.last, 'day dropped 0>1');
-  });
-
-  testWidgets('a day moved on and then back a little keeps its new place; back past the other line it returns', (t) async {
-    await open(t);
-    final thumb = await longPress(t, k('day-name'));
-    final from = t.getCenter(k('day-name'));
-    await dragTo(t, thumb, from + const Offset(_toNext, 200), from: from);
-    expect(seen.last, 'day moved 1');
-    await dragTo(t, thumb, from + const Offset(_short, 200), from: from + const Offset(_toNext, 200));
-    expect(seen.last, 'day moved 1', reason: 'back a little: the same place');
-    await dragTo(t, thumb, from + const Offset(_pageStep - _toNext, 200), from: from + const Offset(_short, 200));
-    expect(seen.last, 'day moved 0', reason: 'back past the line on the other side');
-    await release(t, thumb);
-  });
-
-  testWidgets('near the right edge the row scrolls to the last place', (t) async {
-    await open(t, days: 5);
-    final thumb = await longPress(t, k('day-name'));
-    final from = t.getCenter(k('day-name'));
-    await dragTo(t, thumb, _rightEdge, from: from);
-    await frames(t, 120); // six seconds of slow edge scroll
-    expect(seen.last, 'day moved 4');
-    await release(t, thumb);
-    expect(seen.last, 'day dropped 0>4');
-  });
-
-  testWidgets('the day name at the left edge: a still finger moves no day and scrolls nothing', (t) async {
+  testWidgets('a day taken at the left edge stays inside the screen; a still finger moves nothing', (t) async {
     await open(t, days: 5, day: 2);
-    const at = Offset(20, 122); // on 'DAY 3', left of the page before it
+    const at = Offset(2, 122);
     final thumb = await t.startGesture(at);
     await frames(t, 12);
     await thumb.moveTo(at + const Offset(1, 1));
     await frames(t, 20);
+    final f = k('lifted-cut');
+    for (final c in [t.getTopLeft(f), t.getBottomLeft(f), t.getTopRight(f), t.getBottomRight(f)]) {
+      expect(c.dx, greaterThanOrEqualTo(0));
+    }
     expect(seen, ['day lifted 2']);
     await release(t, thumb);
     expect(seen.last, 'day dropped 2>2');
-  });
-
-  testWidgets('a day follows the finger from where it was taken', (t) async {
-    await open(t);
-    final thumb = await t.startGesture(const Offset(30, 122));
-    await frames(t, 12);
-    // The page follows the finger as it is taken: nothing moves under it.
-    await dragTo(t, thumb, const Offset(30 + _short, 300), from: const Offset(30, 122));
-    expect(seen, ['day lifted 0']);
-    await dragTo(t, thumb, const Offset(30 + _pageStep * 0.85, 300), from: const Offset(30 + _short, 300));
-    expect(seen.last, 'day moved 1');
-    await release(t, thumb);
   });
 
   testWidgets('a card taken near the top of a scrolled list does not scroll it by itself', (t) async {

@@ -1,5 +1,5 @@
 // The one lift-and-drag engine of the Home (D477, D478, D480, D486): exercise
-// cards go up and down, plan days sideways. A long press lifts a view of the
+// cards go up and down, plan days into the Day rail (D528). A long press lifts a view of the
 // item into the overlay; the rest of the screen takes no taps until it is let
 // go. The engine only reports what happened: the caller writes the new order.
 //
@@ -36,22 +36,6 @@ int liftPlace(int i, int from, int to) {
 /// The place in a list for the held item: the number of other items whose
 /// middle lies above [at]. [middles] are those of the list without it.
 int liftTarget(List<double> middles, double at) => middles.where((m) => m < at).length;
-
-/// The place of the empty space in a row of [count] pages, [step] apart, whose
-/// first page has its centre at [first], while the held page has its centre at
-/// [centre] and the space lies at place [to] (D523). The space moves on only
-/// when the centre is 0.75 step past the space's own place, and back the same
-/// way, so a page held still, or moved back a little, changes nothing.
-int rowHold(double centre, {required int to, required double first, required double step, required int count}) {
-  var at = to.clamp(0, count - 1);
-  while (at < count - 1 && centre >= first + at * step + step * 0.75) {
-    at++;
-  }
-  while (at > 0 && centre <= first + at * step - step * 0.75) {
-    at--;
-  }
-  return at;
-}
 
 /// How hard the edge scroll pulls with the finger at [at] in [start]..[end]:
 /// -1 (back) to 1 (on), 0 away from the edges. Past [end] it pulls on; before
@@ -127,7 +111,7 @@ double railWindow(double start, double fill, {int whole = 7}) => start.clamp(fil
 class LiftList {
   const LiftList({
     required this.count,
-    required this.view,
+    this.view,
     this.inset = EdgeInsets.zero,
     this.cutAt,
     this.railView,
@@ -141,11 +125,9 @@ class LiftList {
 
   final int count;
 
-  /// What floats under the finger for item i. A card: its collapsed form, as
-  /// wide as the slot less [inset]. A day: the whole page, built at the size
-  /// of the viewport; the other days of the row are drawn with it too. Use no
-  /// GlobalKey inside.
-  final Widget Function(BuildContext context, int index) view;
+  /// What floats under the finger for card i: its collapsed form, as wide as
+  /// the slot less [inset]. Use no GlobalKey inside (cards only).
+  final Widget Function(BuildContext context, int index)? view;
 
   /// The spacing a [LiftSlot] holds around its card (cards only).
   final EdgeInsets inset;
@@ -154,10 +136,12 @@ class LiftList {
   /// the last [_fadeLength] of what shows fade out (D518, D520). Null: whole.
   final double Function(double full)? cutAt;
 
-  /// A day as one narrow place of the Day rail: it fills the size it is given
-  /// (D528). A held day shows as this: with 6 days or more the rail slides,
-  /// with 5 or fewer it is direct (D533) (days only).
-  final Widget Function(BuildContext context, int index)? railView;
+  /// Day `index` (its place in the order at the lift) as one narrow place of
+  /// the Day rail, standing at `place` of the order with the held day in the
+  /// spot: it fills the size it is given (D528, D621). The held day shows as
+  /// this too. With 6 days or more the rail slides, with 5 or fewer it is
+  /// direct (D533) (days only: a list of days needs it).
+  final Widget Function(BuildContext context, int index, int place)? railView;
 
   /// False: no trash for that item (D486). Null: every item.
   final bool Function(int index)? canTrash;
@@ -184,7 +168,7 @@ class LiftLayer extends StatefulWidget {
   /// The vertical list of cards.
   final LiftList? cards;
 
-  /// The row of day pages.
+  /// The plan days, lifted into the Day rail.
   final LiftList? days;
 
   final Widget child;
@@ -225,7 +209,8 @@ class LiftSlot extends StatefulWidget {
   State<LiftSlot> createState() => _LiftSlotState();
 }
 
-/// The area the row of day pages covers while a day is held.
+/// The area of the day pages: the Day rail takes its lower half while a day
+/// is held.
 class LiftViewport extends StatefulWidget {
   const LiftViewport({super.key, required this.child});
 
@@ -248,7 +233,7 @@ class LiftTrash extends StatefulWidget {
 
 // ---------- the engine ----------
 
-const _cardScale = 1.03, _dayScale = 0.9, _rowScale = 0.8, _rowGap = 10.0;
+const _cardScale = 1.03;
 const _tilt = 3 * pi / 180;
 
 /// The held day of the Day rail is 64 dp wide and 140 dp high (D534).
@@ -261,8 +246,8 @@ const _liftTime = Duration(milliseconds: 150);
 const _fadeLength = 56.0;
 const _slideTime = Duration(milliseconds: 180);
 
-/// A held day scrolls the row only at the very edge, and slowly (D523).
-const _dayEdgeZone = 24.0, _dayEdgeSpeed = 300.0;
+/// The drop of a day: it slides into the spot, then the rail goes down.
+const _settleTime = Duration(milliseconds: 150);
 
 Rect? _rectOf(BuildContext context) {
   final box = context.findRenderObject();
@@ -292,7 +277,6 @@ class _Held {
 
   /// Where the view comes from and, after the release, where it goes.
   Offset rest;
-  double restScale = 1;
 
   /// The size of the held view. A card's is measured after its first frame.
   Size size;
@@ -307,23 +291,44 @@ class _Held {
   ScrollPosition? scroll;
   BuildContext? scrollArea;
 
-  // Days: the viewport and how far the row is scrolled.
+  // Days: the viewport.
   Rect area = Rect.zero;
-  double rowOffset = 0;
 
   /// A day lifted with a rail view: the Day rail's spot, and the
   /// day name that is dimmed while the day is held (D535).
   DayRail? rail;
   Rect? nameRect;
 
+  /// The tilt of the held view: none for a day under reduced motion (D207).
+  double tilt = _tilt;
+
+  /// Where a held day must stay, in global coordinates: the screen, above
+  /// LOG SET. Null: anywhere (cards).
+  Rect? keep;
+
+  /// A day dropped in the zone: where it was let go. It slides from there
+  /// into the spot ([rest]) before the rail goes down.
+  Offset? settleFrom;
+
   bool get vertical => axis == Axis.vertical;
   double get pixels => scroll?.pixels ?? 0;
 
-  double get pageWidth => area.width * _rowScale;
-  double get pad => (area.width - pageWidth) / 2;
-  double get step => pageWidth + _rowGap;
+  Offset get held => _kept(finger - grab);
 
-  Offset get held => finger - grab;
+  /// [at] (the view's top left) moved just enough that the view, with its
+  /// tilt and size, stays inside [keep].
+  Offset _kept(Offset at) {
+    final box = keep?.deflate(2);
+    if (box == null) return at;
+    final w = size.width, h = size.height;
+    final c = cos(tilt), s = sin(tilt);
+    final dx = _cardScale * (w * c + h * s) / 2 - w / 2;
+    final dy = _cardScale * (w * s + h * c) / 2 - h / 2;
+    return Offset(
+      at.dx.clamp(box.left + dx, max(box.left + dx, box.right - dx - w)),
+      at.dy.clamp(box.top + dy, max(box.top + dy, box.bottom - dy - h)),
+    );
+  }
 }
 
 class _Signal extends ChangeNotifier {
@@ -378,6 +383,9 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
 
   /// 0: the view lies in the list; 1: it is lifted.
   late final AnimationController _rise;
+
+  /// A dropped day sliding into the spot (0 to 1).
+  late final AnimationController _settle;
   late final Ticker _scroller;
   Duration _lastTick = Duration.zero;
 
@@ -394,6 +402,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
   void initState() {
     super.initState();
     _rise = AnimationController(vsync: this, duration: _liftTime);
+    _settle = AnimationController(vsync: this, duration: _settleTime);
     _scroller = createTicker(_scrollAtEdge);
     WidgetsBinding.instance.addObserver(this);
   }
@@ -429,6 +438,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     _recognizer?.dispose();
     _scroller.dispose();
     _rise.dispose();
+    _settle.dispose();
     _order.dispose();
     _finger.dispose();
     super.dispose();
@@ -499,43 +509,32 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
   _Held? _liftDay(LiftList list, int from, BuildContext handle, Offset at) {
     final viewport = _viewport;
     final area = viewport == null ? null : _rectOf(viewport.context);
-    if (area == null) return null;
-    if (list.railView != null) {
-      // The Day rail (D528): the held day is a narrow cut page, held at its
-      // top edge, centred, so that the name shows below the finger (D534).
-      // The held day is one place wide: 64 dp, or wider with 4 days or fewer.
-      final place = railSlots(list.count, area.width).placeWidth;
-      final held = _Held(
-        axis: Axis.horizontal,
-        list: list,
-        from: from,
-        finger: at,
-        grab: Offset(place / 2, 0),
-        rest: at - Offset(place / 2, 0),
-        size: Size(place, _railHeld),
-      )..area = area;
-      held.nameRect = handle.mounted ? _rectOf(handle) : null;
-      held.rail = DayRail(
-        count: list.count,
-        from: from,
-        rect: Rect.fromLTRB(area.left, area.top + area.height / 2, area.right, area.bottom),
-        onStep: list.onMoved,
-      );
-      return held;
-    }
+    if (area == null || list.railView == null) return null;
+    // The Day rail (D528): the held day is a narrow cut page, held at its top
+    // edge, centred, so that the name shows below the finger (D534). It is
+    // one place wide: 64 dp, or wider with 4 days or fewer. It stays inside
+    // the screen and above LOG SET.
+    final place = railSlots(list.count, area.width).placeWidth;
     final held = _Held(
       axis: Axis.horizontal,
       list: list,
       from: from,
       finger: at,
-      // The page keeps the grip: it lifts in place, nothing moves under a still
-      // finger (D521).
-      grab: at - area.topLeft,
-      rest: area.topLeft,
-      size: area.size,
+      grab: Offset(place / 2, 0),
+      rest: at - Offset(place / 2, 0),
+      size: Size(place, _railHeld),
     )
-      ..area = area;
-    held.rowOffset = from * held.step;
+      ..area = area
+      ..tilt = _still ? 0 : _tilt
+      ..keep = Rect.fromLTRB(0, 0, MediaQuery.sizeOf(context).width, area.bottom);
+    held.rest = held.held;
+    held.nameRect = handle.mounted ? _rectOf(handle) : null;
+    held.rail = DayRail(
+      count: list.count,
+      from: from,
+      rect: Rect.fromLTRB(area.left, area.top + area.height / 2, area.right, area.bottom),
+      onStep: list.onMoved,
+    );
     return held;
   }
 
@@ -552,7 +551,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     final over = _onTrash(held);
     held.overTrash = over;
     held.rail?.finger(at);
-    if (!over && held.rail == null) _retarget(held);
+    if (!over && held.vertical) _retarget(held);
     _finger.fire();
     if (!_scroller.isActive && _pull(held) != 0) {
       _lastTick = Duration.zero;
@@ -567,37 +566,28 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     return _rectOf(trash.context)?.inflate(10).contains(held.finger) ?? false;
   }
 
+  /// A card's place (D519): its top, as a slot top in the content, is its
+  /// slot's top at the lift moved with the finger.
   void _retarget(_Held held) {
-    final int to;
-    if (held.vertical) {
-      // The held card's top, as a slot top in the content: its slot's top at
-      // the lift, moved with the finger (D519).
-      final middles = [for (var i = 0; i < held.tops.length; i++) held.tops[i] + held.heights[i] / 2];
-      to = liftTarget(middles, held.slotTop + held.finger.dy - held.start.dy + held.pixels);
-    } else {
-      final middle = held.held.dx + held.size.width / 2 - held.area.left;
-      to = rowHold(middle + held.rowOffset, to: held.to, first: held.pad + held.pageWidth / 2, step: held.step, count: held.count);
-    }
+    final middles = [for (var i = 0; i < held.tops.length; i++) held.tops[i] + held.heights[i] / 2];
+    final to = liftTarget(middles, held.slotTop + held.finger.dy - held.start.dy + held.pixels);
     if (to == held.to) return;
     held.to = to;
     _order.fire();
     held.list.onMoved?.call(to);
   }
 
+  /// The edge scroll of the card list. The Day rail has none.
   double _pull(_Held held) {
-    // The trash lies at the right edge: the row rests while the finger is on it.
-    // The rail has no edge scroll.
-    if (held.rail != null || (!held.vertical && held.overTrash)) return 0;
+    if (!held.vertical) return 0;
     final scrollArea = held.scrollArea;
-    final area = !held.vertical ? held.area : (scrollArea == null || !scrollArea.mounted ? null : _rectOf(scrollArea));
+    final area = scrollArea == null || !scrollArea.mounted ? null : _rectOf(scrollArea);
     if (area == null) return 0;
-    final at = held.vertical ? held.finger.dy : held.finger.dx;
-    final first = held.vertical ? held.start.dy : held.start.dx;
-    final low = held.vertical ? area.top : area.left, high = held.vertical ? area.bottom : area.right;
-    final zone = held.vertical ? 56.0 : _dayEdgeZone;
-    held.backArmed |= at >= low + zone || at < first - _armSlop;
-    held.onArmed |= at <= high - zone || at > first + _armSlop;
-    final pull = edgePull(at, low, high, zone: zone, pastStart: !held.vertical);
+    final at = held.finger.dy, first = held.start.dy;
+    const zone = 56.0;
+    held.backArmed |= at >= area.top + zone || at < first - _armSlop;
+    held.onArmed |= at <= area.bottom - zone || at > first + _armSlop;
+    final pull = edgePull(at, area.top, area.bottom, zone: zone);
     return (pull < 0 ? held.backArmed : held.onArmed) ? pull : 0;
   }
 
@@ -607,17 +597,10 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     _lastTick = elapsed;
     final pull = held == null || held.dropping ? 0.0 : _pull(held);
     if (pull == 0) return _scroller.stop();
-    if (held!.vertical) {
-      final at = held.scroll!;
-      final next = (at.pixels + pull * 840 * seconds).clamp(at.minScrollExtent, at.maxScrollExtent);
-      if (next == at.pixels) return;
-      at.jumpTo(next);
-    } else {
-      final next = (held.rowOffset + pull * _dayEdgeSpeed * seconds).clamp(0.0, (held.count - 1) * held.step);
-      if (next == held.rowOffset) return;
-      held.rowOffset = next;
-      _order.fire();
-    }
+    final at = held!.scroll!;
+    final next = (at.pixels + pull * 840 * seconds).clamp(at.minScrollExtent, at.maxScrollExtent);
+    if (next == at.pixels) return;
+    at.jumpTo(next);
     if (!held.overTrash) _retarget(held);
   }
 
@@ -636,29 +619,27 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
       // In the zone the spot is the place; above it the spot is the own place.
       held.to = rail.spot;
       if (!_still) {
-        // The page slides into the spot, or back where it was lifted.
         if (rail.inZone) {
+          // The day slides into the spot and lies flat (150 ms); then the
+          // rail goes down with it and the cards come back (150 ms).
+          held.settleFrom = held.held;
           held.rest = Offset(rail.rect.left + rail.spotX, rail.rect.top + DayRailView.border + DayRailView.margin);
+          await _settle.forward(from: 0).orCancel.catchError((_) {});
+          if (!mounted || _held != held) return;
         }
-        held.restScale = 1;
+        // Above the zone the page goes back where it was lifted.
         _finger.fire();
         await _rise.reverse().orCancel.catchError((_) {});
         if (!mounted || _held != held) return;
       }
     } else if (!_still) {
-      // The view settles into its new place.
-      if (held.vertical) {
-        final top = held.to < held.tops.length
-            ? held.tops[held.to]
-            : held.tops.isEmpty
-                ? held.rest.dy - held.list.inset.top + held.pixels
-                : held.tops.last + held.heights.last;
-        held.rest = Offset(held.rest.dx, top - held.pixels + held.list.inset.top);
-      } else {
-        final centre = held.area.left + held.pad + held.to * held.step - held.rowOffset + held.pageWidth / 2;
-        held.rest = Offset(centre - held.size.width / 2, held.area.top);
-        held.restScale = _rowScale;
-      }
+      // The card settles into its new place.
+      final top = held.to < held.tops.length
+          ? held.tops[held.to]
+          : held.tops.isEmpty
+              ? held.rest.dy - held.list.inset.top + held.pixels
+              : held.tops.last + held.heights.last;
+      held.rest = Offset(held.rest.dx, top - held.pixels + held.list.inset.top);
       _finger.fire();
       await _rise.reverse().orCancel.catchError((_) {});
       if (!mounted || _held != held) return;
@@ -677,6 +658,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     _held?.rail?.dispose();
     _scroller.stop();
     _rise.stop();
+    _settle.stop();
     _portal.hide();
     setState(() => _held = null);
     _order.fire();
@@ -713,7 +695,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
       children: [
         // Every other tap and swipe stops here.
         const Positioned.fill(child: AbsorbPointer(child: SizedBox.expand())),
-        if (held.rail != null) ..._rail(held) else if (!held.vertical) _row(held),
+        if (held.rail != null) ..._rail(held),
         _floating(held),
         _trashBox(held),
       ],
@@ -747,80 +729,46 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
           rail: rail,
           rise: _rise,
           still: _still,
-          day: (context, i) => held.list.railView!(context, i),
+          day: held.list.railView!,
         ),
       ),
     ];
-  }
-
-  Widget _row(_Held held) {
-    // Built once: a scroll or a new order only moves them.
-    final pages = [
-      for (var i = 0; i < held.count; i++)
-        FittedBox(child: SizedBox.fromSize(size: held.area.size, child: Builder(builder: (context) => held.list.view(context, i)))),
-    ];
-    return Positioned.fromRect(
-        rect: held.area.shift(-_origin),
-        child: ListenableBuilder(
-          listenable: _order,
-          builder: (context, _) => ClipRect(
-            child: ColoredBox(
-              key: const ValueKey('lift-row'),
-              color: Pal.of(context).bg,
-              child: Transform.translate(
-                offset: Offset(-held.rowOffset, 0),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    // The held day's own place stays empty (D523).
-                    for (var i = 0; i < held.count; i++)
-                      if (i != held.from)
-                      AnimatedPositioned(
-                        key: ValueKey('lift-page-$i'),
-                        duration: _still ? Duration.zero : _slideTime,
-                        left: held.pad + liftPlace(i, held.from, held.to) * held.step,
-                        top: held.area.height * (1 - _rowScale) / 2,
-                        width: held.pageWidth,
-                        height: held.area.height * _rowScale,
-                        child: DecoratedBox(
-                          position: DecorationPosition.foreground,
-                          decoration: BoxDecoration(border: Border.all(color: Pal.of(context).violet, width: 2)),
-                          child: pages[i],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
   }
 
   Widget _floating(_Held held) {
     final p = Pal.of(context);
+    final rail = held.rail;
     return ListenableBuilder(
-      listenable: Listenable.merge([_rise, _finger, _order]),
+      listenable: Listenable.merge([_rise, _settle, _finger, _order]),
       child: KeyedSubtree(
         key: _viewKey,
-        child: Builder(
-          builder: (context) => SizedBox(
-            width: held.size.width,
-            height: held.vertical ? null : held.size.height,
-            child: held.rail != null ? held.list.railView!(context, held.from) : held.list.view(context, held.from),
-          ),
+        child: SizedBox(
+          width: held.size.width,
+          height: held.vertical ? null : held.size.height,
+          // A held day's DAY n follows the spot (D536).
+          child: rail == null
+              ? Builder(builder: (context) => held.list.view!(context, held.from))
+              : ListenableBuilder(listenable: rail, builder: (context, _) => held.list.railView!(context, held.from, rail.spot)),
         ),
       ),
       builder: (context, view) {
         final t = _rise.value;
-        final at = Offset.lerp(held.rest, held.held, t)! - _origin;
-        final scale = held.restScale + ((held.vertical || held.rail != null ? _cardScale : _dayScale) - held.restScale) * t;
+        final from = held.settleFrom;
+        final Offset at;
+        // A dropped day: into the spot, flat, then down with the rail.
+        final flat = from == null ? 0.0 : _settle.value;
+        if (from != null && rail != null) {
+          at = Offset.lerp(from, held.rest, flat)! + Offset(0, (1 - t) * rail.rect.height) - _origin;
+        } else {
+          at = Offset.lerp(held.rest, held.held, t)! - _origin;
+        }
+        final scale = 1 + (_cardScale - 1) * (from == null ? t : 1 - flat);
         return Positioned(
           left: at.dx,
           top: at.dy,
           child: Transform.rotate(
             key: const ValueKey('lift-float'),
-            angle: _tilt * t,
+            angle: held.tilt * (from == null ? t : 1 - flat),
             child: Transform.scale(
               scale: scale,
               child: Container(
