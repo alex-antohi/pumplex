@@ -789,6 +789,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       count: ids.length,
       view: (context, i) => _dayPage(ids[i]),
       cutAt: (full) => full / 2,
+      railView: (context, i) => _railDay(ids[i]),
       onDropped: (from, to) {
         final now = [for (final d in _store.plan?.days ?? const <PlanDay>[]) d.id];
         if (from != to && listEquals(now, ids)) _store.moveDayTo(ids[from], to);
@@ -796,6 +797,50 @@ class _WorkoutViewState extends State<WorkoutView> {
       onTrash: (i) {
         if (i < ids.length) _removeDay(ids[i]);
       },
+    );
+  }
+
+  /// Plan day [key] as one place of the Day rail (D528): its name and its
+  /// exercise count, a fade at the bottom. It fills the place it is given and
+  /// takes no tap. Ticket 04 gives it the full mini day.
+  Widget _railDay(String key) {
+    final p = Pal.of(context);
+    final count = _store.plan?.dayById(key)?.exercises?.length ?? 0;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 2)),
+        child: Stack(
+          children: [
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Column(
+                  children: [
+                    // The name never gets cut: it gets smaller.
+                    SizedBox(
+                      width: double.infinity,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Text(dayPageName(_store, key).toUpperCase(), maxLines: 1, style: display(14, p.ink))),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('$count', style: display(18, p.pink)),
+                  ],
+                ),
+              ),
+            ),
+            // The lower part fades into the background colour, opaque (D522).
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 40,
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [p.bg.withValues(alpha: 0), p.bg])),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

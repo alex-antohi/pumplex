@@ -124,6 +124,19 @@ void railMathTests() {
     });
   });
 
+  group('railSlotAt (sliding rail)', () {
+    test('the slot under the finger across 360 dp, cut in the middle of each gap', () {
+      expect(railSlotAt(0), 0);
+      expect(railSlotAt(74), 0);
+      expect(railSlotAt(76), 1);
+      expect(railSlotAt(180), 2);
+      expect(railSlotAt(250), 3);
+      expect(railSlotAt(290), 4);
+      expect(railSlotAt(9999), 4);
+      expect(railSlotAt(-50), 0);
+    });
+  });
+
   group('railDirect (5 days or fewer)', () {
     // 5 places on 360 dp: lines between places at 75, 145, 215, 285.
     int at(double x, int spot, {int count = 5}) => railDirect(x, spot: spot, count: count, width: 360);
