@@ -597,7 +597,10 @@ class _WorkoutViewState extends State<WorkoutView> {
       final line = e == null && started ? null : _line;
       // HISTORY: one entry for each workout; a wide one wraps (D495).
       final history = _history && _lineFor != null && line != null;
-      final bubble = coachBubbleRect(world: world, top: coachBubbleTop, lifter: widget.stage);
+      // The arcade counter stays whole: the bubble starts under it.
+      final led = art.ledRect;
+      final bubbleTop = led == null ? coachBubbleTop : max(coachBubbleTop, scene.top + led.bottom * scale + 6);
+      final bubble = coachBubbleRect(world: world, top: bubbleTop, lifter: widget.stage);
       final dayEdit = _dayEdit();
       return LiftLayer(
         cards: _liftCards(),
@@ -622,8 +625,10 @@ class _WorkoutViewState extends State<WorkoutView> {
             title: _titleRow(dayEdit),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
-          // Where the trash shows while a card is lifted (D478).
-          Positioned(top: scene.top + 6, right: 6, child: const LiftTrash(key: ValueKey('lift-trash-place'))),
+          // Where the trash shows while a card is lifted (D478): the top right of
+          // the part of the scene in view, never up in the header (the scene is
+          // cut above the view).
+          Positioned(top: max(0.0, scene.top) + 6, right: 6, child: const LiftTrash(key: ValueKey('lift-trash-place'))),
           // The scene. The object takes no tap: DONE logs a set (D229).
           Positioned.fromRect(
             rect: scene,

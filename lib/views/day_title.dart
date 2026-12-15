@@ -102,6 +102,25 @@ class DayTitleRow extends StatelessWidget {
     return n == 0 ? null : '0/$n';
   }
 
+  /// [nameBlock], with the progress left out when [tight] and the name and
+  /// the progress do not both fit the width they get.
+  static Widget _block(Pal p, String name, String? progress,
+          {required bool tight, required bool live, required Color progressColor}) =>
+      !tight || progress == null
+          ? nameBlock(p, name, progress, live: live, progressColor: progressColor)
+          : LayoutBuilder(builder: (context, box) {
+              final scaler = MediaQuery.textScalerOf(context);
+              double width(String text, double size) => (TextPainter(
+                    text: TextSpan(text: text, style: display(size, p.ink)),
+                    textDirection: TextDirection.ltr,
+                    textScaler: scaler,
+                    maxLines: 1,
+                  )..layout())
+                      .width;
+              final fits = width(name, 21) + 8 + width(progress, 14) <= box.maxWidth;
+              return nameBlock(p, name, fits ? progress : null, live: live, progressColor: progressColor);
+            });
+
   /// A name with its progress; only the open page's one has keys.
   static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
         children: [
@@ -123,10 +142,11 @@ class DayTitleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final name = openDayName(store);
-    // Six or seven squares and the TODAY button leave no room for the progress.
-    final crowded = onToday != null && daySquares(store).length >= 6;
-    final progress = crowded ? null : openDayProgress(store);
-    final open = nameBlock(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    // The TODAY button takes room: the progress goes only when the name and
+    // the progress do not both fit the width the name has (measured).
+    final progress = openDayProgress(store);
+    final tight = onToday != null;
+    final open = _block(p, name, progress, tight: tight, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
     final note = position;
     final title = note == null
         ? open
@@ -150,8 +170,8 @@ class DayTitleRow extends StatelessWidget {
                             bottom: 0,
                             child: i == at
                                 ? open
-                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), crowded ? null : _peekProgress(pages[i]),
-                                    live: false, progressColor: p.ink),
+                                : _block(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
+                                    tight: tight, live: false, progressColor: p.ink),
                           ),
                     ],
                   ),

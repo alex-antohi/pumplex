@@ -10,7 +10,9 @@
 
 ## Bugs
 
-### B5. The TODAY button hides the progress (0/n) too early (ticket 09, low)
+### B5. The TODAY button hides the progress (0/n) too early (ticket 09, low) - FIXED (dc57a2fe, 15 Dec)
+
+Fix: the row measures the name and the progress (`DayTitleRow._block`); the progress goes only when both do not fit the width the name has. No square count. Test: `other_days_test` (real fonts).
 
 - **Steps:** EN, font 1.0, a 5-day plan. Open any day that is not today.
 - **Expected:** Ticket 09 says progress goes away only with 6 or 7 squares.
@@ -18,7 +20,9 @@
 - **Screenshot:** `21-startbounce.png`.
 - **Area:** 09.
 
-### B6. The trash covers the XP counter and the profile arrow while you lift (ticket 07 and 08, low)
+### B6. The trash covers the XP counter and the profile arrow while you lift (ticket 07 and 08, low) - FIXED (dc57a2fe, 15 Dec)
+
+Fix: `lift-trash-place` sits at the top right of the part of the scene in view (the scene is cut above the view, so its top was in the header). Test: `lift_exercise_test`.
 
 - **Steps:** Long press an exercise title or the day name, and hold.
 - **Expected:** The trash does not hide part of the header.
@@ -26,7 +30,9 @@
 - **Screenshots:** `22-lift-mid.png` (exercise), `25-lift-day-mid.png` (day).
 - **Area:** 07 and 08 (the place of `lift-trash-place`).
 
-### B2. (re-check) The bubble hides the arcade counter: STILL OPEN (ticket 02, medium)
+### B2. (re-check) The bubble hides the arcade counter - FIXED (dc57a2fe, 15 Dec) (ticket 02, medium)
+
+Fix: in the arcade the bubble starts 6 dp under the counter (`bubbleTop` in `workout.dart`); other areas keep top 54. Test: `scene_window_test` (EN and RO 1.6, 360 x 780 and 791). A tall bubble can still cover the machine body; the counter stays whole. The trash place (lift only) can cover the counter for the moment of a lift.
 
 - **Steps:** Profile, AREA, Arcade Underpass. Back to Home. Log sets.
 - **Seen:** The bubble (top at 336 px) covers the PUNCH-O-TRON counter every time. Only the top of the sign shows; the digits ("03" in the semantic tree) cannot be read. A 4 or 5 line bubble also covers the machine. The "SWOLE GAINZ" sign shows only "OLE" or "OLF".

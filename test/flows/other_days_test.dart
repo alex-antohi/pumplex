@@ -3,12 +3,26 @@
 // taps; the title row has a TODAY button off today's page; the pages stay in
 // plan order (D485).
 
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 
 import 'support.dart';
+
+/// The real fonts: the test font is much wider than Anton.
+Future<void> loadRealFonts() async {
+  ByteData font(String file) => ByteData.sublistView(File('assets/fonts/$file').readAsBytesSync());
+  await (FontLoader('Anton')..addFont(Future.value(font('Anton-Regular.ttf')))).load();
+  await (FontLoader('Space Mono')
+        ..addFont(Future.value(font('SpaceMono-Regular.ttf')))
+        ..addFont(Future.value(font('SpaceMono-Bold.ttf'))))
+      .load();
+}
 
 /// Five plan days. d2 was trained, so today is d3.
 Plan fiveDays() => Plan([
@@ -80,6 +94,18 @@ void main() {
           expect(cardOpacity(t), 1);
           expect(k('today-button'), findsNothing);
         });
+
+        // B5: the progress goes only when the row lacks room, not at a square count.
+        if (!ro) {
+          testWidgets('with 5 squares and the TODAY button the progress shows when it fits', (t) async {
+            await loadRealFonts(); // the test font is much wider than Anton
+            await open(t, height: height);
+            await swipeRight(t);
+            expect(k('today-button'), findsOneWidget);
+            expect(find.text('0/2'), findsOneWidget);
+            expect(k('day-progress').hitTestable(), findsOneWidget);
+          });
+        }
 
         testWidgets('a greyed card takes a tap; the first set makes the day the workout in full colour', (t) async {
           final p = await open(t, height: height, ro: ro);
