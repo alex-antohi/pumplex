@@ -110,6 +110,9 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// The day pages: the squares jump through it.
   final _pager = GlobalKey<DayPagerState>();
 
+  /// Where the day pages are (D475): the title row's name slides with them.
+  final _pagePos = ValueNotifier<double>(0);
+
   /// The rows the list keeps in view (D444): the open row, else
   /// FINISH; and the new row right after ONE MORE SET ([_addedTo]). Each day
   /// has its own keys: the one that slides out keeps its rows a moment.
@@ -481,6 +484,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
     if (LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
+    _pagePos.dispose();
     super.dispose();
   }
 
@@ -602,7 +606,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           _ExercisePanel(
             maxHeight: max(0.0, frame.front.top - below),
             bottom: box.maxHeight - frame.front.top,
-            title: DayTitleRow(store: store, onName: dayEdit, onSquare: _openPage),
+            title: DayTitleRow(store: store, onName: dayEdit, onSquare: _openPage, position: _pagePos),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
           // The scene. The object takes no tap: DONE logs a set (D229).
@@ -671,7 +675,7 @@ class _WorkoutViewState extends State<WorkoutView> {
 
   /// A tap on a day square (D475): its page opens.
   void _openPage(String key) {
-    final at = _store.dayPages.indexOf(key);
+    final at = pagesOf(_store).indexOf(key);
     if (at < 0 || key == _store.cardKey) return;
     HapticFeedback.selectionClick();
     _pager.currentState?.jump(at);
@@ -691,6 +695,8 @@ class _WorkoutViewState extends State<WorkoutView> {
       store: store,
       day: day,
       onOpened: () => setState(_resetHub),
+      position: _pagePos,
+      peek: _peek,
       children: [
         for (final x in _entries) _card(x, open: x.id == openEntry?.id ? openAt : null),
         DayEndBlock(
@@ -702,6 +708,38 @@ class _WorkoutViewState extends State<WorkoutView> {
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
           onFinish: store.started ? widget.onCompleteQuest : null,
+        ),
+      ],
+    );
+  }
+
+  /// The cards and the end of page [key], as it would open: to peek at while
+  /// the pages move. It takes no tap.
+  Widget _peek(String key) {
+    final entries = _store.cardsOf(key);
+    final ids = [for (final x in entries) x.id];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final x in entries)
+          ExerciseCard(
+            store: _store,
+            entry: x,
+            ids: ids,
+            open: null,
+            openKey: GlobalKey(),
+            addedKey: null,
+            onRemove: null,
+            onMore: () {},
+            onTapDone: (_) {},
+            onTapGhost: (_) {},
+            onTrash: (_) {},
+          ),
+        DayEndBlock(
+          onBuildPlan: _store.plan == null ? () {} : null,
+          onAdd: key == LogStore.newKey ? null : () {},
+          onNew: key == LogStore.newKey ? () {} : null,
+          newOff: _store.planFull,
         ),
       ],
     );

@@ -127,6 +127,9 @@ class StepButton extends StatefulWidget {
   final bool Function()? onStep;
   final VoidCallback? onEnd;
 
+  /// A button is held and repeats: the day pages do not drag then (D463).
+  static final held = ValueNotifier<bool>(false);
+
   @override
   State<StepButton> createState() => _StepButtonState();
 }
@@ -154,6 +157,7 @@ class _StepButtonState extends State<StepButton> {
 
   void _repeat(int n) {
     _repeated = true;
+    StepButton.held.value = true;
     _step();
     _timer = Timer(Duration(milliseconds: max(_shortestGap, _firstGap - n * _faster)), () => _repeat(n + 1));
   }
@@ -166,6 +170,7 @@ class _StepButtonState extends State<StepButton> {
   }
 
   void _stop() {
+    StepButton.held.value = false;
     _timer?.cancel();
     _timer = null;
     _save?.call();
@@ -177,6 +182,7 @@ class _StepButtonState extends State<StepButton> {
   void dispose() {
     _timer?.cancel();
     _save?.call();
+    if (_repeated && _down) Future.microtask(() => StepButton.held.value = false);
     super.dispose();
   }
 

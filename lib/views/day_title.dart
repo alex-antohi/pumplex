@@ -1,6 +1,7 @@
 // The day title row of the Home (D474, D475): the day's name and progress,
 // whose tap opens the DAY sheet, and one square for each day page.
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../game/exercises.dart';
@@ -9,6 +10,7 @@ import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'day_pager.dart' show pagesOf;
 
 /// The name of day page [key].
 String dayPageName(LogStore store, String key) {
@@ -58,34 +60,77 @@ List<String> daySquares(LogStore store) {
 /// day squares on the right, a tap on one gives [onSquare] its page. From the
 /// first set the squares only show (D448).
 class DayTitleRow extends StatelessWidget {
-  const DayTitleRow({super.key, required this.store, required this.onName, required this.onSquare});
+  const DayTitleRow({super.key, required this.store, required this.onName, required this.onSquare, this.position});
 
   final LogStore store;
   final VoidCallback? onName;
   final ValueChanged<String> onSquare;
 
+  /// Where the day pages are (D475): the name slides with its page while the
+  /// finger moves them; the squares stay. Null: the open day's name only.
+  final ValueListenable<double>? position;
+
   static const height = 44.0;
+
+  /// The progress of a page that is not open: none of its exercises has a set.
+  String? _peekProgress(String key) {
+    final n = store.cardsOf(key).length;
+    return n == 0 ? null : '0/$n';
+  }
+
+  /// A name with its progress; only the open page's one has keys.
+  static Widget _block(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
+        children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ShadowTitle(name, textKey: live ? const ValueKey('day-title') : null, size: 21, maxLines: 1, shadowColor: p.orange),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(progress ?? '',
+              key: live ? const ValueKey('day-progress') : null, maxLines: 1, style: display(14, progressColor)),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final name = openDayName(store);
     final progress = openDayProgress(store);
-    final title = Row(
-      children: [
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: ShadowTitle(name, textKey: const ValueKey('day-title'), size: 21, maxLines: 1, shadowColor: p.orange),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(progress ?? '',
-            key: const ValueKey('day-progress'),
-            maxLines: 1,
-            style: display(14, store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink)),
-      ],
-    );
+    final open = _block(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    final note = position;
+    final title = note == null
+        ? open
+        : ValueListenableBuilder<double>(
+            valueListenable: note,
+            builder: (context, pos, _) {
+              final pages = pagesOf(store);
+              final at = pages.indexOf(store.cardKey);
+              if (at < 0 || (pos - at).abs() < 0.001) return open;
+              // Moving: the names of the pages in view slide by their pages.
+              return LayoutBuilder(
+                builder: (context, box) => ClipRect(
+                  child: Stack(
+                    children: [
+                      for (final i in {pos.floor(), pos.ceil()})
+                        if (i >= 0 && i < pages.length)
+                          Positioned(
+                            left: (i - pos) * box.maxWidth,
+                            width: box.maxWidth,
+                            top: 0,
+                            bottom: 0,
+                            child: i == at
+                                ? open
+                                : _block(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
+                                    live: false, progressColor: p.ink),
+                          ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
     final next = store.nextPlanDay?.id;
     // The row is 44 dp high: its texts keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(

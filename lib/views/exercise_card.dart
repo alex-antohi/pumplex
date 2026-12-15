@@ -28,6 +28,7 @@ class ExerciseCard extends StatelessWidget {
     required this.onTapDone,
     required this.onTapGhost,
     required this.onTrash,
+    this.ids,
   }) : super(key: ValueKey('section-${entry.id}'));
 
   final LogStore store;
@@ -51,6 +52,9 @@ class ExerciseCard extends StatelessWidget {
   /// A tap on done row i, on ghost row i, on its trash.
   final ValueChanged<int> onTapDone, onTapGhost, onTrash;
 
+  /// The exercises of the page the card is on (null: the open day's).
+  final List<String>? ids;
+
   static const titleHeight = 44.0;
 
   /// The room between two cards.
@@ -59,7 +63,7 @@ class ExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final ids = store.todayIds;
+    final ids = this.ids ?? store.todayIds;
     final remove = onRemove;
     // The rows have a fixed height: their numbers keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(

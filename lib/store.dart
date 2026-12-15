@@ -583,11 +583,12 @@ class LogStore extends ChangeNotifier {
     return from?.planDayId ?? (from?.kind == 'last' ? lastKey : freeKey);
   }
 
-  /// The day pages before the first set, left to right (D448): the plan days
-  /// from today's, or LAST TIME with no plan (D450), then + NEW WORKOUT. With
-  /// no plan and no history only the empty card.
+  /// The day pages before the first set, left to right (D448, D485): the plan
+  /// days in plan order, or LAST TIME with no plan (D450), then + NEW WORKOUT.
+  /// With no plan and no history only the empty card. The Home opens on
+  /// today's page ([nextPlanDay]).
   List<String> get dayPages => _plan != null
-      ? [for (final d in questOptions) d.id, newKey]
+      ? [for (final d in _plan!.days) d.id, newKey]
       : lastDayQuest != null
           ? const [lastKey, newKey]
           : const [freeKey];

@@ -1,22 +1,93 @@
-// The day pages of the Home (D448): the list of the open day, which a sideways
-// swipe changes before the first set, and the block at the end of the list.
+// The day pages of the Home (D448, D482, D485): a page view that follows the
+// finger, one page for each day in plan order, then + NEW WORKOUT; and the
+// block at the end of the list.
 
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'carousel.dart';
+import 'number_inputs.dart' show StepButton;
 
-/// The list of day [day] (the store's card key) with its [children], scrolling
-/// freely. A sideways swipe, or [DayPagerState.jump], opens another day page;
-/// the pages go round and round and are locked from the first set (D457).
-/// Another day slides in from its side and starts at the top.
+/// The pages the swipe goes through: all the day pages before the first set,
+/// only the open one in a workout (D448). A one-off card (no page of the
+/// plan) comes first.
+List<String> pagesOf(LogStore store) {
+  if (store.started) return [store.cardKey];
+  final pages = store.dayPages;
+  return pages.contains(store.cardKey) ? pages : [store.cardKey, ...pages];
+}
+
+/// The snap of a release: the page more than half in view, or one on after a
+/// flick; the ends bounce. With reduced motion (D486, D207) there is no
+/// spring: the page settles at once, where the spring would have come to rest.
+class _PagePhysics extends PageScrollPhysics {
+  const _PagePhysics({super.parent});
+
+  bool get still => false;
+
+  @override
+  _PagePhysics applyTo(ScrollPhysics? ancestor) =>
+      _PagePhysics(parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final sim = super.createBallisticSimulation(position, velocity);
+    return !still || sim == null ? sim : _AtOnce(sim.x(30));
+  }
+}
+
+/// A type of its own: the scrollable keeps its position when only a field changes.
+class _StillPhysics extends _PagePhysics {
+  const _StillPhysics({super.parent});
+
+  @override
+  bool get still => true;
+
+  @override
+  _StillPhysics applyTo(ScrollPhysics? ancestor) =>
+      _StillPhysics(parent: buildParent(ancestor));
+}
+
+class _AtOnce extends Simulation {
+  _AtOnce(this.to);
+
+  final double to;
+
+  @override
+  double x(double time) => to;
+
+  @override
+  double dx(double time) => 0;
+
+  @override
+  bool isDone(double time) => true;
+}
+
+/// The page view of the day pages (D482): the page of day [day] (the store's
+/// card key) shows [children], scrolling freely; the pages beside it show
+/// [peek] and take no tap. The pages follow the finger and a release snaps to
+/// the page more than half in view, or one on after a flick. There is no
+/// wrap-around: the two ends bounce. A day opens only when the swipe has
+/// settled (D422). The pages are locked from the first set (D457), and while a
+/// +/- button is held (D463).
 class DayPager extends StatefulWidget {
-  const DayPager({super.key, required this.store, required this.day, required this.onOpened, required this.children});
+  const DayPager({
+    super.key,
+    required this.store,
+    required this.day,
+    required this.onOpened,
+    required this.children,
+    required this.peek,
+    this.position,
+  });
 
   final LogStore store;
   final String day;
@@ -25,29 +96,99 @@ class DayPager extends StatefulWidget {
   final VoidCallback onOpened;
   final List<Widget> children;
 
+  /// The cards of page [key], to peek at: it takes no tap.
+  final Widget Function(String key) peek;
+
+  /// Gets the place of the pages (1.5: half way from the second to the third).
+  final ValueNotifier<double>? position;
+
   @override
   State<DayPager> createState() => DayPagerState();
 }
 
-class DayPagerState extends State<DayPager> with SwipeCarousel {
+class DayPagerState extends State<DayPager> {
   final _scroll = ScrollController();
+  late PageController _pages;
+  late String _sig;
+  bool _moving = false;
 
   LogStore get _store => widget.store;
 
-  @override
-  int get count => _store.started ? 1 : _store.dayPages.length;
+  int get _at => max(0, pagesOf(_store).indexOf(_store.cardKey));
 
   @override
-  int get index => max(0, _store.dayPages.indexOf(_store.cardKey));
+  void initState() {
+    super.initState();
+    _sig = pagesOf(_store).join(',');
+    _pages = _make(_at);
+    StepButton.held.addListener(_held);
+  }
+
+  PageController _make(int at) {
+    // The title row builds in the same frame: tell it after.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.position?.value = at.toDouble();
+    });
+    return PageController(initialPage: at)..addListener(_report);
+  }
+
+  void _held() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _ready =>
+      _pages.hasClients &&
+      _pages.position.hasPixels &&
+      _pages.position.hasContentDimensions;
+
+  /// The place of the pages goes to the title row. Not while the tree lays out.
+  void _report() {
+    final note = widget.position;
+    if (note == null || !_ready) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _ready) note.value = _pages.page ?? note.value;
+      });
+    } else {
+      note.value = _pages.page ?? note.value;
+    }
+  }
+
+  /// Straight to page [i] (a square tap): the pages slide, then the day opens.
+  void jump(int i) {
+    final pages = pagesOf(_store);
+    if (_store.started || i < 0 || i >= pages.length || i == _at) return;
+    if (MediaQuery.disableAnimationsOf(context) || !_pages.hasClients) {
+      if (_pages.hasClients) _pages.jumpToPage(i);
+      _open(i);
+    } else {
+      _pages.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
 
   /// The swipe or a jump came to rest on page [i]: its draft opens (D422).
-  @override
-  void select(int i) {
-    if (_store.started) return;
-    final key = _store.dayPages[i];
+  void _open(int i) {
+    final pages = pagesOf(_store);
+    if (_store.started || i < 0 || i >= pages.length) return;
+    final key = pages[i];
     if (key == _store.cardKey) return;
     _store.openCard(key);
     widget.onOpened();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.horizontal) return false;
+    if (n is ScrollStartNotification) _moving = true;
+    if (n is ScrollEndNotification) {
+      _moving = false;
+      if (_ready) _open((_pages.page ?? _at).round());
+    }
+    return false;
   }
 
   @override
@@ -58,34 +199,89 @@ class DayPagerState extends State<DayPager> with SwipeCarousel {
 
   /// The list from its first card.
   void toTop() {
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    for (final p in _scroll.positions) {
+      p.jumpTo(0);
+    }
   }
 
   @override
   void dispose() {
+    StepButton.held.removeListener(_held);
+    _pages.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        container: true,
-        explicitChildNodes: true,
-        label: t('a11y.exerciseList'),
-        child: swipe(
-          key: const ValueKey('day-swipe'),
-          child: SingleChildScrollView(
-            key: const ValueKey('exercise-list'),
-            controller: _scroll,
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.only(top: 8),
-            child: slide(
-              widget.day,
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
-            ),
+  Widget build(BuildContext context) {
+    final pages = pagesOf(_store);
+    final at = _at;
+    // The pages changed (a day came or went, a workout began or ended): the
+    // view starts again on the open one.
+    final sig = pages.join(',');
+    if (sig != _sig) {
+      _sig = sig;
+      final old = _pages;
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      _pages = _make(at);
+    } else if (!_moving) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_moving && _ready && (_pages.page ?? at).round() != _at) _pages.jumpToPage(_at);
+      });
+    }
+    final locked = _store.started || pages.length < 2 || StepButton.held.value;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: t('a11y.exerciseList'),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: KeyedSubtree(
+          // Another set of pages: a new page view, which starts on the open one.
+          key: ValueKey(sig),
+          child: PageView.builder(
+            key: const ValueKey('day-swipe'),
+            controller: _pages,
+            pageSnapping:
+                false, // the physics snaps (and settles at once with reduced motion)
+            physics: locked
+                ? const NeverScrollableScrollPhysics()
+                : MediaQuery.disableAnimationsOf(context)
+                ? const _StillPhysics(parent: BouncingScrollPhysics())
+                : const _PagePhysics(parent: BouncingScrollPhysics()),
+            itemCount: pages.length,
+            itemBuilder: (context, i) {
+              final key = pages[i];
+              if (key == _store.cardKey) {
+                return SingleChildScrollView(
+                  key: const ValueKey('exercise-list'),
+                  controller: _scroll,
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: widget.children,
+                  ),
+                );
+              }
+              return IgnorePointer(
+                child: ExcludeSemantics(
+                  child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [widget.peek(key)],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// The end of the list (D451): BUILD A PLAN (with [onBuildPlan]), + ADD
