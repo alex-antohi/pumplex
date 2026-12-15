@@ -91,7 +91,8 @@ void main() {
           expect(cut.height, lessThanOrEqualTo(160), reason: 'cut: $cut');
           expect(find.descendant(of: k('lifted-cut'), matching: k('open-set')), findsOneWidget, reason: 'the dials of the open set');
           expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsOneWidget);
-          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsOneWidget);
+          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D510)');
+          expect(find.descendant(of: k('lift-float'), matching: k('lifted-fade')), findsOneWidget);
           await release(t, thumb);
           expect(k('lifted-cut'), findsNothing);
           expect(find.byKey(const ValueKey('exercise-card')), findsNWidgets(2));

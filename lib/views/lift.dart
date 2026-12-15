@@ -36,10 +36,22 @@ int liftPlace(int i, int from, int to) {
 /// middle lies above [at]. [middles] are those of the list without it.
 int liftTarget(List<double> middles, double at) => middles.where((m) => m < at).length;
 
-/// The place in a row of [count] pages, one each [step] from [pad] on, for a
-/// finger at [x] of the row.
-int rowTarget(double x, {required double pad, required double step, required int count}) =>
-    ((x - pad) / step).floor().clamp(0, count - 1);
+/// The place of the empty space in a row of [count] pages, [step] apart, whose
+/// first page has its centre at [first], while the held page has its centre at
+/// [centre] and the space lies at place [to] (D511). The space moves on only
+/// when the centre reaches the line between the page beside the space and the
+/// one after it (one and a half steps away), and back the same way, so a
+/// page held still, or moved back a little, changes nothing.
+int rowHold(double centre, {required int to, required double first, required double step, required int count}) {
+  var at = to.clamp(0, count - 1);
+  while (at < count - 1 && centre >= first + (at + 1) * step + step / 2) {
+    at++;
+  }
+  while (at > 0 && centre <= first + (at - 1) * step - step / 2) {
+    at--;
+  }
+  return at;
+}
 
 /// How hard the edge scroll pulls with the finger at [at] in [start]..[end]:
 /// -1 (back) to 1 (on), 0 away from the edges. Past [end] it pulls on; before
@@ -181,6 +193,9 @@ const _liftTime = Duration(milliseconds: 150);
 /// How much of the bottom of a cut held view fades out (D506).
 const _fadeLength = 56.0;
 const _slideTime = Duration(milliseconds: 180);
+
+/// A held day scrolls the row only at the very edge, and slowly (D511).
+const _dayEdgeZone = 24.0, _dayEdgeSpeed = 300.0;
 
 Rect? _rectOf(BuildContext context) {
   final box = context.findRenderObject();
@@ -454,7 +469,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       to = liftTarget(middles, held.slotTop + held.finger.dy - held.start.dy + held.pixels);
     } else {
       final middle = held.held.dx + held.size.width / 2 - held.area.left;
-      to = rowTarget(middle + held.rowOffset, pad: held.pad, step: held.step, count: held.count);
+      to = rowHold(middle + held.rowOffset, to: held.to, first: held.pad + held.pageWidth / 2, step: held.step, count: held.count);
     }
     if (to == held.to) return;
     held.to = to;
@@ -471,7 +486,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     final at = held.vertical ? held.finger.dy : held.finger.dx;
     final first = held.vertical ? held.start.dy : held.start.dx;
     final low = held.vertical ? area.top : area.left, high = held.vertical ? area.bottom : area.right;
-    final zone = held.vertical ? 56.0 : 50.0;
+    final zone = held.vertical ? 56.0 : _dayEdgeZone;
     held.backArmed |= at >= low + zone || at < first - _armSlop;
     held.onArmed |= at <= high - zone || at > first + _armSlop;
     final pull = edgePull(at, low, high, zone: zone, pastStart: !held.vertical);
@@ -490,7 +505,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       if (next == at.pixels) return;
       at.jumpTo(next);
     } else {
-      final next = (held.rowOffset + pull * 600 * seconds).clamp(0.0, (held.count - 1) * held.step);
+      final next = (held.rowOffset + pull * _dayEdgeSpeed * seconds).clamp(0.0, (held.count - 1) * held.step);
       if (next == held.rowOffset) return;
       held.rowOffset = next;
       _order.fire();
@@ -600,7 +615,9 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
+                    // The held day's own place stays empty (D511).
                     for (var i = 0; i < held.count; i++)
+                      if (i != held.from)
                       AnimatedPositioned(
                         key: ValueKey('lift-page-$i'),
                         duration: _still ? Duration.zero : _slideTime,
@@ -608,14 +625,10 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
                         top: held.area.height * (1 - _rowScale) / 2,
                         width: held.pageWidth,
                         height: held.area.height * _rowScale,
-                        // The held day leaves a faint page where it would land.
-                        child: Opacity(
-                          opacity: i == held.from ? 0.35 : 1,
-                          child: DecoratedBox(
-                            position: DecorationPosition.foreground,
-                            decoration: BoxDecoration(border: Border.all(color: Pal.of(context).violet, width: 2)),
-                            child: pages[i],
-                          ),
+                        child: DecoratedBox(
+                          position: DecorationPosition.foreground,
+                          decoration: BoxDecoration(border: Border.all(color: Pal.of(context).violet, width: 2)),
+                          child: pages[i],
                         ),
                       ),
                   ],
@@ -653,17 +666,13 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
             angle: _tilt * t,
             child: Transform.scale(
               scale: scale,
-              child: _fadeBottom(
-                held,
-                t,
-                Container(
-                  decoration: BoxDecoration(
-                    color: held.vertical ? p.panel2 : p.bg,
-                    boxShadow: [BoxShadow(color: const Color(0xAA000000), offset: Offset(10, 14) * t)],
-                  ),
-                  foregroundDecoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
-                  child: _cut(held, t, view!),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: held.vertical ? p.panel2 : p.bg,
+                  boxShadow: [BoxShadow(color: const Color(0xAA000000), offset: Offset(10, 14) * t)],
                 ),
+                foregroundDecoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
+                child: _cut(held, t, view!),
               ),
             ),
           ),
@@ -677,28 +686,38 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   Widget _cut(_Held held, double t, Widget view) {
     final full = held.size.height;
     final cut = min(full, held.list.cutAt?.call(full) ?? full);
+    final bg = Pal.of(context).bg;
+    final height = full + (cut - full) * t;
     return SizedBox(
       key: const ValueKey('lifted-cut'),
       width: held.size.width,
-      height: full + (cut - full) * t,
-      child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: view)),
-    );
-  }
-
-  /// The last [_fadeLength] of a cut view fade to nothing as [t] goes to 1. A
-  /// view that is not cut stays whole.
-  Widget _fadeBottom(_Held held, double t, Widget view) {
-    final full = held.size.height;
-    if (min(full, held.list.cutAt?.call(full) ?? full) >= full) return view;
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [const Color(0xFFFFFFFF), const Color(0xFFFFFFFF), Color.fromRGBO(255, 255, 255, 1 - t)],
-        stops: [0, (1 - _fadeLength / max(bounds.height, 1)).clamp(0.0, 1.0), 1],
-      ).createShader(bounds),
-      child: view,
+      height: height,
+      child: Stack(
+        children: [
+          ClipRect(child: OverflowBox(alignment: Alignment.topCenter, minHeight: 0, maxHeight: double.infinity, child: view)),
+          // The lower part of a cut view fades into the list's colour as [t]
+          // goes to 1; the view stays opaque, nothing shows through (D510).
+          if (cut < full)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: min(_fadeLength, height),
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: const ValueKey('lifted-fade'),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [bg.withValues(alpha: 0), bg.withValues(alpha: t)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

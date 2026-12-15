@@ -29,11 +29,11 @@ Future<void> yes(WidgetTester t) => tapKey(t, 'day-remove-confirm');
 List<String> order(Phone p) => [for (final d in p.store.plan!.days) d.id];
 
 /// Lifts the open day by its name and moves the thumb [dx] to the right.
-Future<void> liftDay(WidgetTester t, double dx) async {
+Future<void> liftDay(WidgetTester t, Offset to) async {
   final from = t.getCenter(k('day-edit'));
   final thumb = await longPress(t, k('day-edit'));
   expect(k('lift-float'), findsOneWidget);
-  await dragTo(t, thumb, from + Offset(dx, 0), from: from);
+  await dragTo(t, thumb, to, from: from);
   await release(t, thumb);
 }
 
@@ -58,10 +58,10 @@ Future<bool> dayAction(WidgetTester t, String label) async {
   return has;
 }
 
-// One place in the row of a held day (D509): 80 % of the 360 dp width, 10 dp apart.
-const _pageStep = 0.8 * 360 + 10;
-// A drag past half a step, short of the edge scroll, reaches the next place.
-const _toNext = _pageStep * 0.6;
+// A held day makes room for the next page when its centre reaches the line
+// between the next page and the one after it (D511): the finger needs the
+// edge scroll (24 dp zone, 300 dp/s) to get there.
+const _rightEdge = Offset(358, 330);
 
 void main() {
   flowSetUp();
@@ -81,7 +81,7 @@ void main() {
           expect(k('lift-float'), findsOneWidget);
           expect(k('lift-row'), findsOneWidget);
           expect(k('lift-trash'), findsOneWidget);
-          await dragTo(t, thumb, from + const Offset(_toNext, 0), from: from);
+          await dragTo(t, thumb, _rightEdge, from: from);
           await release(t, thumb);
           expect(k('lift-float'), findsNothing);
           expect(order(p), ['d2', 'd1', 'd3']);
@@ -98,7 +98,8 @@ void main() {
           expect(cut.height, closeTo(page / 2, 1), reason: 'page $page, cut $cut');
           expect(find.descendant(of: k('lifted-cut'), matching: find.byType(DayTitleRow)), findsNothing);
           expect(find.descendant(of: k('lifted-cut'), matching: k('exercise-title')), findsWidgets, reason: 'the first card of the day');
-          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsOneWidget);
+          expect(find.descendant(of: k('lift-float'), matching: find.byType(ShaderMask)), findsNothing, reason: 'opaque: nothing shows through (D510)');
+          expect(find.descendant(of: k('lift-float'), matching: k('lifted-fade')), findsOneWidget);
           await release(t, thumb);
           expect(k('lifted-cut'), findsNothing);
           expect(k('lift-float'), findsNothing);
@@ -107,7 +108,7 @@ void main() {
         testWidgets('unnamed days take their name from their place (D485)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(dayTitle(t), dayName(p, 'd1'));
-          await liftDay(t, _toNext);
+          await liftDay(t, _rightEdge);
           expect(p.store.plan!.dayById('d1')!.name, isNull);
           expect(dayName(p, 'd1'), isNot(equals(dayName(p, 'd2'))));
           expect(dayTitle(t), dayName(p, 'd1'));
@@ -157,14 +158,14 @@ void main() {
       final from = t.getCenter(k('day-edit'));
       final thumb = await longPress(t, k('day-edit'));
       await dragTo(t, thumb, const Offset(352, 330), from: from);
-      await frames(t, 30);
+      await frames(t, 100);
       await release(t, thumb);
       expect(order(p), ['d2', 'd3', 'd1']);
     });
 
     testWidgets('a drop where it was changes nothing; back puts it down', (t) async {
       final p = await open(t);
-      await liftDay(t, 4);
+      await liftDay(t, t.getCenter(k('day-edit')) + const Offset(4, 0));
       expect(order(p), ['d1', 'd2', 'd3']);
       final thumb = await longPress(t, k('day-edit'));
       expect(k('lift-float'), findsOneWidget);
