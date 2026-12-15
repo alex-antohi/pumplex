@@ -148,14 +148,15 @@ void main() {
     }
   });
 
-  testWidgets('WEIGHT, language and sound are on the profile BODY tab (D401)', (t) async {
+  testWidgets('WEIGHT is on the profile BODY tab (D401); language and sound are in the Menu (D539)', (t) async {
     final (_, _) = await _open(t);
     await _toClass(t);
     await _go(t);
     await t.tap(_key('top-level'));
     await _frames(t);
-    for (final k in ['slider-WEIGHT', 'lang-en', 'lang-ro', 'sound']) {
-      expect(_key(k), findsOneWidget, reason: k);
+    expect(_key('slider-WEIGHT'), findsOneWidget);
+    for (final k in ['lang-en', 'lang-ro', 'sound']) {
+      expect(_key(k), findsNothing, reason: k);
     }
   });
 

@@ -136,12 +136,12 @@ void main() {
     expect(p.store.history.length, 1);
   });
 
-  testWidgets('WEIGHT, EN / RO and SOUND are on the BODY tab (D401)', (t) async {
+  testWidgets('WEIGHT is on the BODY tab (D401); EN / RO and SOUND are in the Menu only (D539)', (t) async {
     await onProfile(t);
     expect(find.textContaining('WEIGHT'), findsWidgets);
-    expect(find.text('EN'), findsOneWidget);
-    expect(find.text('RO'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('SOUND')), findsWidgets, reason: 'the switch is an icon');
+    expect(find.text('EN'), findsNothing);
+    expect(find.text('RO'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('SOUND')), findsNothing);
   });
 
   testWidgets('a class or mode change in the profile does not change the plan (D402)', (t) async {
