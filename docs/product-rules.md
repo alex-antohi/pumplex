@@ -260,6 +260,11 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A player with sets from before the update gets only the first-set step, once, with no spotlight. (D548)
 - The open-row nudge (D512) is unchanged. A step's tip replaces the fact lines and waits for the bursts. No XP. (D549)
 - With reduced motion: a static ring, no nudge. With a screen reader: no spotlight, the tip names the action. (D550)
+- Eight things get a Tip once: CHALK, the lifted card, plan days, the Buddy tap, FORGE, the first CRITICAL!, the first level up, backup in the Menu. (D600)
+- One Tip at a time, at most 2 new Tips per app open. Tips wait for the Tutorial, the bursts and the Buddy's lift. (D601)
+- In CHALK and FORGE the Tip shows in the Coach bubble at the top of the sheet. The first tap there ends it. (D602)
+- Each Tip has a ring on its real control. Only the plan-days Tip nudges the day page. The level and backup Tips wait for the level button and burger places. (D603)
+- A player from before the update gets only the lifted-card, plan-days and backup Tips. (D604)
 
 ## Profile
 

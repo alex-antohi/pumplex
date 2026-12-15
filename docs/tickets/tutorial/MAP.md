@@ -56,6 +56,7 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 
 - [How apps and games teach gestures and first use](01-research-how-apps-teach.md): tips in context, one at a time, teach by doing; skip never returns, replay in settings; a swipe is never the only way (tap-to-log is an access need); spotlight on one live control; no source for "stuck" rules, TipKit-style caps proposed.
 - [Tutorial steps from Setup to the first FINISH](02-tutorial-steps.md): Setup nudges only, no text; 3 steps on the real first workout (first set with spotlight, edit and remove tip, FINISH ring); SKIP ends all; existing players get step 1 only; no XP. D544–D550.
+- [Which things get a first-time Tip](04-tips-list.md): 8 Tips (CHALK, lifted card, plan days, Buddy tap, FORGE, first CRITICAL!, first level up, backup in the Menu), each with a ring on its real control; one at a time, 2 per app open, after the Tutorial; CHALK and FORGE tips in a bubble at the sheet top; old players get only the lifted-card, plan-days and backup Tips; level and backup Tips: check after progression 05 and burger 05. D600–D604.
 
 ## Not yet specified
 
