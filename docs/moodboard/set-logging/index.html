@@ -126,15 +126,17 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
 .v-h.nobtn .pad { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: transparent; border-top: 0; pointer-events: none; z-index: 7; }
 /* No button: the zone is invisible; it shows only while a hold or a ✓ is detected. */
 .v-h.nobtn .pad .lbl, .v-h.nobtn .pad .target { display: none; }
-.v-h.nobtn .pad { transition: border-color .12s; border-top: 3px dashed transparent; }
-.v-h.nobtn .pad.active { border-top-color: var(--lime); }
-.v-h.nobtn .pad.active .dim { opacity: .3; }
-.v-h.nobtn .pad.active.drawing .dim { opacity: .45; }
-.v-h.nobtn .pad.active .target { display: block; }
+.v-h.nobtn .pad { transition: box-shadow .1s; box-shadow: none; }
+.v-h.nobtn .pad .dim { transition: opacity .1s; }
+.v-h.nobtn .pad.active { box-shadow: inset 0 0 0 4px var(--lime), inset 0 0 0 7px var(--edge); }
+.v-h.nobtn .pad.active .dim { opacity: 1; background: rgba(12,8,22,.72); }
+.v-h.nobtn .pad.active .lbl { display: block; }
+.v-h.nobtn .pad.active .lbl b { font-size: 28px; }
+.v-h.nobtn .pad.active .target { display: block; border-color: rgba(182,255,0,.6); }
 .v-h.nobtn .pad.active.drawing .target { display: none; }
 .v-h.nobtn .pad.ok { animation: padok2 .35s; }
-@keyframes padok2 { 0% { background: rgba(182,255,0,.55); } 100% { background: transparent; } }
-.v-h.nobtn .list { touch-action: pan-y; }
+@keyframes padok2 { 0% { background: rgba(182,255,0,.7); } 100% { background: transparent; } }
+.v-h.nobtn .list { touch-action: none; }
 .pad .msg { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 10px; color: var(--pink); letter-spacing: .5px; pointer-events: none; }
 .done-btn.inrow { height: 52px; margin: 6px 0 2px; font-size: 22px; box-shadow: 0 4px 0 #6f9a00, 3px 4px 0 3px var(--ink); }
 .done-btn.inrow .vals { font-size: 19px; }
@@ -200,7 +202,7 @@ td.g { color: var(--lime); } td.o { color: var(--accent); } td.r { color: var(--
       <div class="list" id="list"></div>
       <div class="bar"><button class="done-btn" id="btn"><div class="fill"></div><span id="btnlab">LOG SET</span></button></div>
       <div class="pad" id="pad"><div class="dim"></div>
-        <div class="lbl"><b id="padval">60 KG × 8</b><i>HOLD, OR DRAW A ✓</i></div>
+        <div class="lbl"><b id="padval">60 KG × 8</b><i>HOLD TO LOG · OR DRAW A ✓</i></div>
         <div class="target"></div><div class="grow" id="grow"></div>
         <canvas id="ink"></canvas><div class="msg" id="padmsg"></div></div>      <div class="reach"><span>EASY THUMB ZONE ↓</span></div>
     </div>
@@ -237,7 +239,7 @@ const NOTES = {
       <li><b>Hold:</b> a lime circle grows in the centre. When it fills the ring, the set logs. Let go early, and nothing happens.</li>
       <li><b>Draw a ✓:</b> the pad goes a little darker, and a line follows the finger. A short stroke down-right, then a longer one up-right, logs the set. Any other shape does nothing.</li>
     </ul>
-    <b>Hold time:</b> 5 s is safe but slow: 20 sets = 100 s of holding, and shaky hands after a hard set must stay still. About 1 s still stops false taps. Try both with the slider.
+    <b>Hold time:</b> 1 s by default (slider: 0.5 to 5 s). 5 s is slow: 20 sets = 100 s of holding, with shaky hands after a hard set. With no button, keep it at 1 s or more: a resting thumb is the main false-set risk.
     <b>No log button</b> (check box below): the pad goes, and the lower 38% of the screen takes the hold and the ✓. The zone is invisible. It shows (lime edge, darker screen) only after 150 ms of hold, or when a ✓ starts. A plain tap never shows it, and the dials there keep their taps. A mostly vertical drag still scrolls the list; only a sideways or diagonal drag starts a ✓. A new user sees no button and no hint, so the app must teach the gesture once.
     <ul><li>Why a pad, not the list: in the list a drag scrolls and a tap hits the dials, so a hold or a ✓ there clashes with both.</li><li>A ✓ drawn by a left thumb may lean the other way; the real check should accept a mirrored ✓.</li><li>Changes D229, D238, D276.</li></ul>`
 };
@@ -346,73 +348,99 @@ const up = tap => {
 document.addEventListener('pointerup', e => up(!!e.target.closest('.done-btn')));
 document.addEventListener('pointercancel', () => up(false));
 // H: the log pad. Hold grows a circle; a drag draws a line and is checked as a ✓.
-let holdMs = 5000;
+// With no log button, the lower 38% of the screen is the zone. The page decides
+// each drag itself: up, or straight down for 40 px, is a list scroll; anything
+// else draws. A tap on a button never starts the zone, and two fingers cancel it.
+let holdMs = 1000;
 (() => {
-  const pad = $('pad'), grow = $('grow'), cv = $('ink'), msg = $('padmsg');
-  let pts = [], down = false, drawing = false, t0 = 0, praf = 0, showT = 0;
+  const pad = $('pad'), grow = $('grow'), cv = $('ink'), msg = $('padmsg'), list = $('list');
+  const phone = $('phone');
+  const noBtn = () => phone.classList.contains('nobtn');
+  let pts = [], mode = 'none', t0 = 0, praf = 0, holdT = 0, showT = 0, hideT = 0, scroll0 = 0, pointers = 0;
   const ctx = cv.getContext('2d');
   const fit = () => { cv.width = pad.clientWidth; cv.height = pad.clientHeight; };
   const clear = () => ctx.clearRect(0, 0, cv.width, cv.height);
   const pos = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   function isTick(p) {
-    if (p.length < 5) return false;
+    if (p.length < 4) return false;
     let m = 0; p.forEach((q, i) => { if (q.y > p[m].y) m = i; });
     if (m === 0 || m === p.length - 1) return false;
     const a = p[0], b = p[m], c = p[p.length - 1];
     const drop = b.y - a.y, rise = b.y - c.y;
-    return drop > 10 && rise > 28 && rise > drop * 1.2 && b.x - a.x > -10 && c.x - b.x > 15;
+    return drop > 8 && rise > 24 && rise > drop * 1.1 && b.x - a.x > -12 && c.x - b.x > 12;
   }
-  function stopHold() { cancelAnimationFrame(praf); grow.style.transform = 'scale(0)'; grow.textContent = ''; }
-  const phone = $('phone');
-  const noBtn = () => phone.classList.contains('nobtn');
+  function stopHold() { cancelAnimationFrame(praf); clearTimeout(holdT); grow.style.transform = 'scale(0)'; grow.textContent = ''; }
+  function show() { clearTimeout(hideT); pad.classList.add('active'); }
+  function hideZone(ms = 500) { clearTimeout(hideT); hideT = setTimeout(() => { if (mode === 'none') { pad.classList.remove('active'); msg.textContent = ''; } }, ms); }
+  function flashOk() { pad.classList.remove('ok'); void pad.offsetWidth; pad.classList.add('ok'); }
+  function cancel(text) {
+    clearTimeout(showT); stopHold(); pad.classList.remove('drawing'); clear();
+    mode = 'none'; msg.textContent = text || ''; if (noBtn()) hideZone(text ? 700 : 0);
+  }
+
   phone.addEventListener('pointerdown', e => {
     if (st.v !== 'h') return;
+    pointers++;
+    if (pointers > 1) { if (mode !== 'none') cancel(); return; }   // a palm or two fingers: no set
     if (noBtn()) {
-      // No button: the lower 38% of the screen is the zone; the dials and buttons keep their taps.
       const r = pad.getBoundingClientRect();
-      if (e.clientY < r.top || e.target.closest('button')) return;
+      if (e.clientY < r.top || e.target.closest('button')) return; // dials and buttons keep their taps
     } else if (!e.target.closest('#pad')) return;
+    e.preventDefault();
     fit(); clear(); msg.textContent = '';
     try { phone.setPointerCapture(e.pointerId); } catch {}
-    down = true; drawing = false; pts = [pos(e)]; t0 = performance.now();
-    // No button: a hold shows the zone after 150 ms, so a plain tap never flashes it.
+    mode = 'pending'; pts = [pos(e)]; t0 = performance.now(); scroll0 = list.scrollTop;
     clearTimeout(showT);
-    if (noBtn()) showT = setTimeout(() => { if (down) pad.classList.add('active'); }, 150);
+    if (noBtn()) showT = setTimeout(() => { if (mode === 'pending') show(); }, 150);
     const step = t => {
+      if (mode !== 'pending') return;
       const k = Math.min(1, (t - t0) / holdMs);
       grow.style.transform = `scale(${k})`;
-      grow.textContent = k > .5 ? Math.ceil((1 - k) * holdMs / 1000) || '✓' : '';
+      grow.textContent = k >= 1 ? '✓' : '';
       if (k < 1) praf = requestAnimationFrame(step);
-      else { down = false; stopHold(); pad.classList.remove('ok'); void pad.offsetWidth; pad.classList.add('ok'); logSet('hold'); }
     };
     praf = requestAnimationFrame(step);
+    // The log itself runs on a timer, so it never waits for a frame.
+    clearTimeout(holdT);
+    holdT = setTimeout(() => {
+      if (mode !== 'pending') return;
+      mode = 'none'; grow.style.transform = 'scale(1)'; grow.textContent = '✓';
+      flashOk(); logSet('hold'); setTimeout(stopHold, 200); if (noBtn()) hideZone(400);
+    }, holdMs);
   });
+
   phone.addEventListener('pointermove', e => {
-    if (!down) return;
-    const p = pos(e); pts.push(p);
-    if (!drawing && Math.hypot(p.x - pts[0].x, p.y - pts[0].y) > 12) {
-      const dx = Math.abs(p.x - pts[0].x), dy = Math.abs(p.y - pts[0].y);
-      // No button: a mostly vertical drag is a scroll of the list, not a ✓.
-      if (noBtn() && dy > dx * 2) { down = false; clearTimeout(showT); stopHold(); hideZone(); return; }
-      drawing = true; stopHold(); pad.classList.add('drawing', 'active');
+    if (mode === 'none') return;
+    const p = pos(e);
+    const dx = p.x - pts[0].x, dy = p.y - pts[0].y;
+    if (mode === 'scroll') { list.scrollTop = scroll0 - dy; return; }
+    pts.push(p);
+    if (mode === 'pending' && Math.hypot(dx, dy) > 10) {
+      if (noBtn() && dy < 0 && Math.abs(dy) > Math.abs(dx) * 2) { cancel(); mode = 'scroll'; list.scrollTop = scroll0 - dy; return; }
+      clearTimeout(showT); stopHold(); mode = 'draw'; pad.classList.add('drawing'); show();
     }
-    if (drawing) {
-      ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#B6FF00';
+    if (mode === 'draw') {
+      // Straight down for 40 px with no sideways move: a scroll, not a ✓.
+      if (noBtn() && dy > 40 && Math.abs(dx) < 8) { cancel(); mode = 'scroll'; list.scrollTop = scroll0 - dy; return; }
+      clear();
+      ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#B6FF00';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 3;
       ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.forEach(q => ctx.lineTo(q.x, q.y)); ctx.stroke();
     }
   });
-  function hideZone() { setTimeout(() => { if (!down) { pad.classList.remove('active'); msg.textContent = ''; } }, 600); }
+
   const end = () => {
-    if (!down) return; down = false;
+    pointers = Math.max(0, pointers - 1);
+    if (mode === 'none') return;
+    if (mode === 'scroll') { mode = 'none'; return; }
     clearTimeout(showT);
     const shown = pad.classList.contains('active') || !noBtn();
     pad.classList.remove('drawing');
-    if (drawing) {
-      if (isTick(pts)) { pad.classList.remove('ok'); void pad.offsetWidth; pad.classList.add('ok'); logSet('tick'); }
-      else msg.textContent = 'NOT A ✓: NO SET';
-      setTimeout(clear, 250);
-    } else { stopHold(); if (shown) msg.textContent = 'LET GO EARLY: NO SET'; }
-    if (noBtn()) hideZone();
+    if (mode === 'draw') {
+      mode = 'none';
+      if (isTick(pts)) { flashOk(); logSet('tick'); setTimeout(clear, 250); if (noBtn()) hideZone(400); }
+      else { setTimeout(clear, 250); cancel('NOT A ✓: NO SET'); }
+    } else { mode = 'none'; stopHold(); if (shown) cancel('LET GO EARLY: NO SET'); else cancel(); }
   };
   phone.addEventListener('pointerup', end);
   phone.addEventListener('pointercancel', end);
