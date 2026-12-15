@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Style rule check: method 1 and the new bodies</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f1ea;margin:16px;color:#222}
+h1{font-size:20px;margin:0 0 4px} h2{margin:0 0 6px;font-size:17px}
+p{margin:4px 0;font-size:13px}
+#status{font-weight:600;margin:8px 0;padding:6px 10px;border-radius:4px;background:#e4efe0}
+#status.bad{background:#f6d5d0}
+.row{background:#fff;border:1px solid #ccc;border-radius:6px;margin:0 0 18px;padding:10px}
+.imgs{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap}
+.cell{width:320px;text-align:center;font-size:12px;color:#555}
+.box{width:320px;min-height:320px;display:flex;align-items:flex-end;justify-content:center;border-bottom:2px solid #999;background:#fafafa}
+.box img{width:320px;image-rendering:pixelated;display:block}
+.cell.new .box{background:#f3f6fb}
+.ctl{margin-top:8px;display:flex;gap:6px;align-items:flex-start}
+button{padding:5px 14px;border:1px solid #888;border-radius:4px;background:#eee;cursor:pointer}
+button.on.pass{background:#9d9;border-color:#363} button.on.fail{background:#e99;border-color:#933}
+textarea{width:560px;height:46px}
+.eye,.old{font-size:12px;margin-top:6px;color:#555} .old{color:#a33;font-weight:600}
+</style></head><body>
+<h1>Style rule check: method 1 and the new bodies</h1>
+<p>Body code: sex, fat, muscle (M04 = muscle 4, fat 0). Each picture shows the date of its file. A method 1 front picture can be older than the last build of that body.</p>
+<div id="status">Loading…</div>
+<div id="rows"></div>
+<script>
+// Bodies come from ../bodies.json, pictures and dates from ../render/, marks from marks.json (written by save_marks.py).
+const SAVER = 'http://localhost:8141/marks';
+const START = 'uv run python -B style_rule/page/save_marks.py  (in docs/moodboard/lifter-3d)';
+const WAITING = 'style_marks:waiting';
+const json = (url, fallback) => fetch(url, {cache: 'no-store'}).then(r => r.ok ? r.json() : fallback);
+const stored = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+function status(ok) {
+  const s = document.getElementById('status');
+  s.className = ok ? '' : 'bad';
+  s.textContent = ok ? 'Marks are saved in style_rule/page/marks.json.'
+    : 'NOT saved in the file yet. This browser keeps your marks. Start the saver: ' + START;
+}
+
+// every change waits in the browser until the saver has written it into the file
+let sending = Promise.resolve();
+function save(group, key, value) {
+  const w = stored(WAITING); w[group + '|' + key] = value; localStorage.setItem(WAITING, JSON.stringify(w));
+  send();
+}
+function send() {
+  sending = sending.then(async () => {
+    for (const [id, value] of Object.entries(stored(WAITING))) {
+      const [group, key] = id.split('|');
+      const r = await fetch(SAVER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({group, key, value})});
+      if (!r.ok) throw new Error(r.status);
+      const w = stored(WAITING);
+      if (JSON.stringify(w[id]) === JSON.stringify(value)) { delete w[id]; localStorage.setItem(WAITING, JSON.stringify(w)); }
+    }
+    status(true);
+  }).catch(() => status(false));
+}
+
+// new pictures show by themselves: the list of pictures is read again every 5 seconds and when the page comes to the front. The page waits while a note is being written
+// (a note is saved 0.6 seconds after the last key) and goes back to the same place.
+const SCROLL = 'style_marks:scroll';
+let lastKey = 0;
+document.addEventListener('input', () => { lastKey = Date.now(); });
+function watch(dates) {
+  const shown = JSON.stringify(dates);
+  const look = async () => {
+    const now = await json('../render/frames.json', null).catch(() => null);
+    if (!now || JSON.stringify(now) === shown || Date.now() - lastKey < 4000) return;
+    sessionStorage.setItem(SCROLL, window.scrollY);
+    location.reload();
+  };
+  setInterval(look, 5000);
+  window.addEventListener('focus', look);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+}
+
+function picture(label, folder, date, isNew) {
+  const cell = el('div', isNew ? 'cell new' : 'cell'), box = el('div', 'box');
+  if (date) {
+    const img = new Image();
+    img.src = folder.path + '?' + date.sha.slice(0, 8);
+    img.alt = label;
+    box.appendChild(img);
+  } else box.appendChild(el('p', '', 'not rendered yet'));
+  cell.append(box, el('div', '', label + (date ? ' · ' + date.date : '')));
+  return cell;
+}
+
+function row(entry, dates, file) {
+  const key = entry.code + '_' + entry.height_cm;
+  const d = dates[key] || {new: {}, method1: {}};
+  const r = el('div', 'row');
+  r.id = key;
+  r.appendChild(el('h2', '', entry.code + ' · ' + (entry.sex === 'M' ? 'man' : 'woman') + ', ' + entry.height_cm + ' cm, muscle ' + entry.muscle +
+    ', fat ' + entry.fat + (entry.eye && entry.eye !== entry.code ? ' (eye test: ' + entry.eye + ')' : '')));
+  const imgs = el('div', 'imgs');
+  for (const [view, name] of [['stand_000.png', 'front'], ['stand_090.png', 'side']]) {
+    imgs.appendChild(picture('METHOD 1 ' + name, {path: '../../blender/pilot/frames/' + entry.method1 + '/' + view}, d.method1[view]));
+    imgs.appendChild(picture('NEW ' + name, {path: '../render/frames/' + key + '/' + view}, d.new[view], true));
+  }
+  r.appendChild(imgs);
+
+  // marks of the eye test (keys eye:<BODY> in this browser) go into the file once
+  let eye = (file.eye_test || {})[key] || {};
+  const old = entry.eye ? stored('eye:' + entry.eye) : {};
+  if ((old.mark || old.note) && (old.mark !== eye.mark || (old.note || '') !== (eye.note || ''))) {
+    const value = {mark: old.mark || '', note: old.note || '', at: new Date().toISOString()};
+    eye = {...eye, ...value};
+    save('eye_test', key, value);
+  }
+  const eyeText = [eye.mark, eye.note && '“' + eye.note + '”', eye.recorded].filter(Boolean).join(' · ');
+  if (eyeText) r.appendChild(el('div', 'eye', 'Eye test (R1, R2): ' + eyeText));
+
+  const inFile = (file.marks || {})[key] || {}, waiting = stored(WAITING)['marks|' + key];
+  const st = {mark: '', note: '', ...(waiting && waiting.at >= (inFile.at || '') ? waiting : inFile)};
+  const now = d.new['stand_000.png'];
+  const warn = el('div', 'old');
+  const pass = el('button', '', 'PASS'), fail = el('button', '', 'FAIL'), note = el('textarea');
+  note.placeholder = 'note';
+  note.value = st.note;
+  const show = () => {
+    pass.className = st.mark === 'PASS' ? 'on pass' : '';
+    fail.className = st.mark === 'FAIL' ? 'on fail' : '';
+    warn.textContent = st.mark && now && st.render !== now.sha ? 'You marked an older picture (' + st.render_date + '). Look again and click the mark.' : '';
+  };
+  const change = () => {
+    st.at = new Date().toISOString();
+    save('marks', key, {...st});
+    show();
+  };
+  const mark = (m, again) => () => {
+    st.mark = st.mark === m && !again() ? '' : m;
+    if (now) { st.render = now.sha; st.render_date = now.date; }
+    change();
+  };
+  const outdated = () => now && st.render !== now.sha;
+  pass.onclick = mark('PASS', outdated);
+  fail.onclick = mark('FAIL', outdated);
+  let typing;
+  note.oninput = () => { st.note = note.value; clearTimeout(typing); typing = setTimeout(change, 600); };
+  note.onblur = () => { if (typing) { clearTimeout(typing); typing = 0; change(); } };
+  const ctl = el('div', 'ctl');
+  ctl.append(pass, fail, note);
+  r.append(ctl, warn);
+  show();
+  return r;
+}
+
+Promise.all([json('../bodies.json'), json('../render/frames.json', {}), json('marks.json', {})]).then(([list, dates, file]) => {
+  status(true);
+  for (const entry of list.bodies) document.getElementById('rows').appendChild(row(entry, dates, file));
+  const y = sessionStorage.getItem(SCROLL);
+  if (y !== null) { sessionStorage.removeItem(SCROLL); window.scrollTo(0, +y); }
+  watch(dates);
+  // ask the saver at once, so a saver that is off shows before the first mark
+  fetch(SAVER, {method: 'OPTIONS'}).then(() => send()).catch(() => status(false));
+}).catch(e => { const s = document.getElementById('status'); s.className = 'bad'; s.textContent = 'The page could not load: ' + e; });
+</script></body></html>

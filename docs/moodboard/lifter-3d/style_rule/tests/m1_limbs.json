@@ -1,0 +1,280 @@
+{
+ "note": "share of the cubes of a zone that are light (column 3, 4) or dark (column 0, 1) in the front picture; m1 = method 1, plain = the new body before the limb shading. Made by measure/freeze_limbs.py.",
+ "zones": {
+  "delt_light": [
+   "arm",
+   "shoulder",
+   9.0,
+   1.0,
+   0.0,
+   0.55,
+   "light"
+  ],
+  "delt_crease": [
+   "arm",
+   "shoulder",
+   0.5,
+   -1.5,
+   0.0,
+   0.45,
+   "dark"
+  ],
+  "biceps_light": [
+   "arm",
+   "shoulder",
+   -3.5,
+   null,
+   0.0,
+   0.35,
+   "light"
+  ],
+  "elbow_crease": [
+   "arm",
+   "elbow",
+   6.0,
+   1.0,
+   0.0,
+   0.7,
+   "dark"
+  ],
+  "fore_light": [
+   "arm",
+   "elbow",
+   -1.5,
+   -9.5,
+   0.0,
+   0.4,
+   "light"
+  ],
+  "wrist_crease": [
+   "arm",
+   "wrist",
+   4.0,
+   0.0,
+   0.0,
+   0.7,
+   "dark"
+  ],
+  "thigh_light": [
+   "leg",
+   "hip",
+   0.5,
+   -6.5,
+   0.05,
+   0.6,
+   "light"
+  ],
+  "knee_crease": [
+   "leg",
+   "knee",
+   3.5,
+   -2.5,
+   0.0,
+   1.0,
+   "dark"
+  ],
+  "shin_light": [
+   "leg",
+   "knee",
+   -3.0,
+   -12.0,
+   0.0,
+   0.3,
+   "light"
+  ]
+ },
+ "bodies": {
+  "M04": {
+   "m1": {
+    "delt_light": 0.874,
+    "delt_crease": 0.222,
+    "biceps_light": 0.292,
+    "elbow_crease": 0.448,
+    "fore_light": 0.208,
+    "wrist_crease": 0.865,
+    "thigh_light": 0.222,
+    "knee_crease": 0.949,
+    "shin_light": 0.204
+   },
+   "plain": {
+    "delt_light": 0.83,
+    "delt_crease": 0.0,
+    "biceps_light": 0.0,
+    "elbow_crease": 0.016,
+    "fore_light": 0.521,
+    "wrist_crease": 0.027,
+    "thigh_light": 0.333,
+    "knee_crease": 0.3,
+    "shin_light": 0.0
+   }
+  },
+  "M00": {
+   "m1": {
+    "delt_light": 0.583,
+    "delt_crease": 0.0,
+    "biceps_light": 0.872,
+    "elbow_crease": 0.429,
+    "fore_light": 0.6,
+    "wrist_crease": 0.524,
+    "thigh_light": 0.243,
+    "knee_crease": 0.775,
+    "shin_light": 0.31
+   },
+   "plain": {
+    "delt_light": 1.0,
+    "delt_crease": 0.0,
+    "biceps_light": 0.8,
+    "elbow_crease": 0.0,
+    "fore_light": 1.0,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.027,
+    "knee_crease": 0.33,
+    "shin_light": 0.0
+   }
+  },
+  "M40": {
+   "m1": {
+    "delt_light": 0.85,
+    "delt_crease": 0.0,
+    "biceps_light": 0.5,
+    "elbow_crease": 0.571,
+    "fore_light": 0.575,
+    "wrist_crease": 0.393,
+    "thigh_light": 0.529,
+    "knee_crease": 1.0,
+    "shin_light": 0.089
+   },
+   "plain": {
+    "delt_light": 0.706,
+    "delt_crease": 0.0,
+    "biceps_light": 0.133,
+    "elbow_crease": 0.0,
+    "fore_light": 0.975,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.083,
+    "knee_crease": 0.283,
+    "shin_light": 0.0
+   }
+  },
+  "M44": {
+   "m1": {
+    "delt_light": 0.833,
+    "delt_crease": 0.556,
+    "biceps_light": 0.339,
+    "elbow_crease": 0.667,
+    "fore_light": 0.308,
+    "wrist_crease": 0.375,
+    "thigh_light": 0.69,
+    "knee_crease": 0.963,
+    "shin_light": 0.041
+   },
+   "plain": {
+    "delt_light": 0.84,
+    "delt_crease": 0.0,
+    "biceps_light": 0.768,
+    "elbow_crease": 0.0,
+    "fore_light": 0.25,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.286,
+    "knee_crease": 0.241,
+    "shin_light": 0.0
+   }
+  },
+  "F00": {
+   "m1": {
+    "delt_light": 0.643,
+    "delt_crease": 0.0,
+    "biceps_light": 0.811,
+    "elbow_crease": 0.08,
+    "fore_light": 0.583,
+    "wrist_crease": 0.5,
+    "thigh_light": 0.258,
+    "knee_crease": 0.775,
+    "shin_light": 0.417
+   },
+   "plain": {
+    "delt_light": 0.789,
+    "delt_crease": 0.0,
+    "biceps_light": 0.583,
+    "elbow_crease": 0.0,
+    "fore_light": 1.0,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.194,
+    "knee_crease": 0.326,
+    "shin_light": 0.0
+   }
+  },
+  "F04": {
+   "m1": {
+    "delt_light": 0.864,
+    "delt_crease": 0.0,
+    "biceps_light": 0.311,
+    "elbow_crease": 0.16,
+    "fore_light": 0.244,
+    "wrist_crease": 0.241,
+    "thigh_light": 0.061,
+    "knee_crease": 0.851,
+    "shin_light": 0.167
+   },
+   "plain": {
+    "delt_light": 0.79,
+    "delt_crease": 0.0,
+    "biceps_light": 0.674,
+    "elbow_crease": 0.0,
+    "fore_light": 0.256,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.086,
+    "knee_crease": 0.312,
+    "shin_light": 0.0
+   }
+  },
+  "F40": {
+   "m1": {
+    "delt_light": 0.792,
+    "delt_crease": 0.0,
+    "biceps_light": 0.909,
+    "elbow_crease": 0.348,
+    "fore_light": 0.725,
+    "wrist_crease": 0.414,
+    "thigh_light": 0.7,
+    "knee_crease": 0.876,
+    "shin_light": 0.111
+   },
+   "plain": {
+    "delt_light": 0.794,
+    "delt_crease": 0.0,
+    "biceps_light": 0.648,
+    "elbow_crease": 0.0,
+    "fore_light": 0.892,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.294,
+    "knee_crease": 0.27,
+    "shin_light": 0.0
+   }
+  },
+  "F44": {
+   "m1": {
+    "delt_light": 0.75,
+    "delt_crease": 0.0,
+    "biceps_light": 0.824,
+    "elbow_crease": 0.34,
+    "fore_light": 0.362,
+    "wrist_crease": 0.139,
+    "thigh_light": 0.706,
+    "knee_crease": 0.809,
+    "shin_light": 0.016
+   },
+   "plain": {
+    "delt_light": 0.732,
+    "delt_crease": 0.0,
+    "biceps_light": 0.96,
+    "elbow_crease": 0.0,
+    "fore_light": 0.761,
+    "wrist_crease": 0.0,
+    "thigh_light": 0.198,
+    "knee_crease": 0.288,
+    "shin_light": 0.0
+   }
+  }
+ }
+}

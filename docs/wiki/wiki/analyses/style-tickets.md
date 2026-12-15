@@ -3,7 +3,7 @@ title: Style rule tickets
 aliases: [style tickets]
 type: analysis
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 tags: [body-engine, style-rule, ticket]
 status: ready-for-agent
 sources: [grill_style_rule_2026-12-14.md]
@@ -29,6 +29,11 @@ From [[style-spec]], checked by a Fable advisor review (14 Dec 2026). One sessio
 | 12 | Check on M22 and F22 ([[12-check-m22-f22]]) | 02, 05, 08, 09 |
 | 13 | Skeleton file in today's full format ([[13-skeleton-file]]) | 05, 09 |
 | 14 | Barbell curl solves on the 8 corners ([[14-curl-solves]]) | 13 |
+
+## Later (owner, 15 December 2026)
+
+- Roundness in the front view as a real shape, as in the side view now. This means the outline of the front view. It will change the "straight legs" rule for the front, so it needs its own ticket after the 8 corners are approved.
+- Decision, same day: "the details can be painted, but shadows will come from lighting". Painted details: chest, abs, belly fold, seams and the small drawn marks. No painted shadows or light patches on the limbs. Small real muscle shapes at the front (1 to 2 cubes deep, outline unchanged) give the light something to shade. This is part of the current fix round.
 
 ## Related
 

@@ -1,0 +1,222 @@
+{
+ "trunk": {
+  "M00": {
+   "pec_z": 97,
+   "pec_cover": 0.0,
+   "hl_top": 0,
+   "hl_cover": 0.0,
+   "sternum_len": 0,
+   "navel_z": 0,
+   "abs_n": 0,
+   "abs_first_below_pec": 0,
+   "abs_len": 0,
+   "belly_z": 0,
+   "belly_cover": 0.0
+  },
+  "M04": {
+   "pec_z": 97,
+   "pec_cover": 0.89,
+   "hl_top": 99,
+   "hl_cover": 0.53,
+   "sternum_len": 25,
+   "navel_z": 80,
+   "abs_n": 3,
+   "abs_first_below_pec": 4,
+   "abs_len": 6,
+   "belly_z": 0,
+   "belly_cover": 0.0
+  },
+  "M40": {
+   "pec_z": 96,
+   "pec_cover": 0.67,
+   "hl_top": 0,
+   "hl_cover": 0.0,
+   "sternum_len": 0,
+   "navel_z": 83,
+   "abs_n": 0,
+   "abs_first_below_pec": 0,
+   "abs_len": 0,
+   "belly_z": 78,
+   "belly_cover": 1.0
+  },
+  "M44": {
+   "pec_z": 97,
+   "pec_cover": 0.91,
+   "hl_top": 99,
+   "hl_cover": 0.58,
+   "sternum_len": 7,
+   "navel_z": 82,
+   "abs_n": 0,
+   "abs_first_below_pec": 0,
+   "abs_len": 0,
+   "belly_z": 77,
+   "belly_cover": 1.0
+  },
+  "F00": {
+   "pec_z": 97,
+   "pec_cover": 0.75,
+   "hl_top": 0,
+   "hl_cover": 0.0,
+   "sternum_len": 4,
+   "navel_z": 81,
+   "abs_n": 0,
+   "abs_first_below_pec": 0,
+   "abs_len": 0,
+   "belly_z": 0,
+   "belly_cover": 0.0
+  },
+  "F04": {
+   "pec_z": 97,
+   "pec_cover": 0.81,
+   "hl_top": 99,
+   "hl_cover": 0.44,
+   "sternum_len": 23,
+   "navel_z": 81,
+   "abs_n": 2,
+   "abs_first_below_pec": 6,
+   "abs_len": 5,
+   "belly_z": 0,
+   "belly_cover": 0.0
+  },
+  "F40": {
+   "pec_z": 95,
+   "pec_cover": 0.63,
+   "hl_top": 97,
+   "hl_cover": 0.47,
+   "sternum_len": 4,
+   "navel_z": 82,
+   "abs_n": 0,
+   "abs_first_below_pec": 0,
+   "abs_len": 0,
+   "belly_z": 78,
+   "belly_cover": 1.0
+  },
+  "F44": {
+   "pec_z": 95,
+   "pec_cover": 0.62,
+   "hl_top": 98,
+   "hl_cover": 0.46,
+   "sternum_len": 5,
+   "navel_z": 82,
+   "abs_n": 0,
+   "abs_first_below_pec": 0,
+   "abs_len": 0,
+   "belly_z": 78,
+   "belly_cover": 1.0
+  }
+ },
+ "head": {
+  "M": {
+   "visor_d0": 11,
+   "glints": [
+    -11,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    -4,
+    5,
+    6,
+    10
+   ],
+   "blue_inner": [
+    -3,
+    3
+   ],
+   "mouth_d": 20,
+   "mouth": {
+    "-5": [
+     0,
+     2
+    ],
+    "-4": [
+     0,
+     4
+    ],
+    "-3": [
+     0,
+     4
+    ],
+    "-2": [
+     0,
+     4
+    ],
+    "-1": [
+     0,
+     4
+    ],
+    "0": [
+     0,
+     4
+    ],
+    "1": [
+     0,
+     4
+    ],
+    "2": [
+     0,
+     4
+    ],
+    "3": [
+     0,
+     4
+    ],
+    "4": [
+     0,
+     2
+    ]
+   },
+   "blush_d": [
+    17,
+    18
+   ],
+   "blush": []
+  },
+  "F": {
+   "visor_d0": 9,
+   "glints": [
+    -9,
+    -7,
+    -6,
+    -5,
+    -4,
+    4,
+    8
+   ],
+   "blue_inner": [
+    -3,
+    3
+   ],
+   "mouth_d": 18,
+   "mouth": {
+    "-2": [
+     0,
+     28
+    ],
+    "-1": [
+     0,
+     28
+    ],
+    "0": [
+     0,
+     28
+    ],
+    "1": [
+     0,
+     28
+    ]
+   },
+   "blush_d": [
+    15,
+    16
+   ],
+   "blush": [
+    -7,
+    -6,
+    5,
+    6
+   ]
+  }
+ }
+}

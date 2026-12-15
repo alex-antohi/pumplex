@@ -39,7 +39,10 @@ def apply(ctx):
         names = [n if side is None or n in ('trunk', 'head') else n + '_' + side for n in MEETS[base]]
         ids = [i for i, n in colours.PART_NAMES.items() if n in names]
         z = height[base]
-        cells = np.argwhere(np.isin(ctx.grid.lab[:, :, min(int(np.floor(z)), grid.NZ - 1)], ids))
+        row = min(int(np.floor(z)), grid.NZ - 1)
+        while not np.isin(ctx.grid.lab[:, :, row], ids).any():       # the pelvis joint is in the gap of the crotch (rule 21), as in method 1:
+            row += 1                                                 # its depth is that of the first trunk row over it
+        cells = np.argwhere(np.isin(ctx.grid.lab[:, :, row], ids))
         lo, hi = cells[:, 1].min() + grid.Y0, cells[:, 1].max() + grid.Y0 + 1
         y = (lo + hi) / 2 + depth_place(ctx, name) * (hi - lo) / 2
         joints[name] = [float(x), float(y), float(z + grid.FLOOR_Z)]

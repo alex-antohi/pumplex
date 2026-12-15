@@ -41,6 +41,20 @@ def row_at(c, z):
     return r[min(r, key=lambda k: abs(k + 0.5 - z))]
 
 
+# the legs and hips: method 1's 8 corner bodies, and the place of each section
+CORNERS = [(s, 175, m, f) for s in 'MF' for m in (0, 4) for f in (0, 4)]
+LEG_PARTS, HIP_PARTS = ('thigh_L', 'shin_L'), ('trunk', 'thigh_L', 'thigh_R')
+JOINTS_M1 = (('ankle_L', 18.5), ('knee_L', 37.5), ('hip_L', 56.5), ('j_belt', 74.5))     # method 1: cubes above the floor
+
+
+def section(b, parts, h):
+    """(width in x, depth in y) of the parts of the finished body at method 1's height h (cubes above floor), placed between the joints"""
+    at = np.interp(h, [0] + [v for _, v in JOINTS_M1], [0] + [b['joints'][n][2] + 142 for n, _ in JOINTS_M1])
+    c = cubes(b, *parts)
+    c = c[c[:, 2] == int(np.floor(at)) - 142]
+    return int(np.ptp(c[:, 0])) + 1, int(np.ptp(c[:, 1])) + 1
+
+
 class Case(unittest.TestCase):
     spec = None
 

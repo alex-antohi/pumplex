@@ -8,6 +8,9 @@ MEETS = dict(pelvis=('trunk',), j_belt=('trunk',), j_chest=('trunk',), neck=('he
              elbow=('upper_arm', 'forearm'), wrist=('forearm', 'fist'), hip=('trunk', 'thigh'), knee=('thigh', 'shin'), ankle=('shin', 'boot'))
 
 
+PELVIS_GAP = 3      # cubes: the pelvis joint may be this far under the first trunk row
+
+
 def split(name):
     return (name[:-2], name[-2:]) if name[-2:] in ('_L', '_R') else (name, '')
 
@@ -30,5 +33,6 @@ class Skeleton(Case):
                 inside = False
                 for part in MEETS[base]:
                     c = b['parts'][part + (side if part not in ('trunk', 'head') else '')]['cubes']
-                    inside |= bool(((c <= np.array(p) + 1e-6) & (np.array(p) - 1e-6 <= c + 1)).all(1).any())
+                    below = PELVIS_GAP if base == 'pelvis' else 0       # the pelvis joint is in the gap of the crotch, as in method 1 (rule 21)
+                    inside |= bool(((c <= np.array(p) + 1e-6 + [0, 0, below]) & (np.array(p) - 1e-6 <= c + 1)).all(1).any())
                 self.assertTrue(inside, (name, p))

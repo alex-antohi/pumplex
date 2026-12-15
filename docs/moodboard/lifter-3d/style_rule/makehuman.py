@@ -4,8 +4,12 @@ The sliders, the pose (arms down) and the 17 joints are bodygen_m/build.py, read
 (one level of Catmull-Clark) and takes any height and any muscle / fat value between the steps.
 Frame: mm, x = the body's left, -y = front, z = up, floor at z 0."""
 import functools
+import glob
+import hashlib
+import json
 import os
 import sys
+import tempfile
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -70,8 +74,46 @@ def _quads_subdivided(v, q):
     return points, tris
 
 
-@functools.lru_cache(maxsize=64)
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache')      # *.npz, not in git; safe to delete
+
+
+@functools.lru_cache(maxsize=1)
+def _version():
+    """changes when this file or the code of bodygen_m, bodygen_c or bodygen changes, so that an old saved body is never used.
+    The MakeHuman data files are fixed: delete cache/ if they ever change"""
+    h = hashlib.sha1()
+    top = os.path.dirname(_BODYGEN)
+    for path in [os.path.abspath(__file__)] + [p for d in ('bodygen_m', 'bodygen_c', 'bodygen') for p in sorted(glob.glob(os.path.join(top, d, '*.py')))]:
+        with open(path, 'rb') as fh:
+            h.update(fh.read())
+    return h.hexdigest()
+
+
+@functools.lru_cache(maxsize=256)
 def body(sex, height_mm, muscle, fat):
+    """make_body(), saved on disk: the MakeHuman body never changes while the rules are edited, and it was half of the build time"""
+    key = hashlib.sha1(repr((_version(), sex, float(height_mm), float(muscle), float(fat))).encode()).hexdigest()
+    path = os.path.join(CACHE, key + '.npz')
+    try:
+        with np.load(path) as z:
+            meta = json.loads(str(z['meta']))
+            return dict(v=z['v'], t=z['t'], arm=z['arm'], joints=dict(zip(meta['joints'], z['joints'])), parents=meta['parents'])
+    except Exception:            # not saved yet, or a broken file: make it
+        pass
+    b = make_body(sex, height_mm, muscle, fat)
+    try:
+        os.makedirs(CACHE, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(suffix='.npz', dir=CACHE)
+        with os.fdopen(fd, 'wb') as fh:
+            np.savez(fh, v=b['v'], t=b['t'], arm=b['arm'], joints=np.array(list(b['joints'].values())),
+                     meta=json.dumps(dict(joints=list(b['joints']), parents=b['parents'])))
+        os.replace(tmp, path)    # whole file or nothing: other processes may read at the same time
+    except OSError:
+        pass
+    return b
+
+
+def make_body(sex, height_mm, muscle, fat):
     """-> dict: v (vertices, mm), t (triangles), arm (0 trunk .. 1 arm, per vertex), joints {name: (3,) mm}, parents. The same inputs give the same body."""
     lo, hi = SLIDER
     for _ in range(30):

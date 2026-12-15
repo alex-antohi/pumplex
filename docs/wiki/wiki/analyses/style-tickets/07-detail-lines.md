@@ -5,7 +5,7 @@ type: analysis
 created: 2026-12-14
 updated: 2026-12-14
 tags: [body-engine, style-rule, ticket]
-status: ready-for-agent
+status: done
 sources: [grill_style_rule_2026-12-14.md]
 ---
 
@@ -15,10 +15,10 @@ sources: [grill_style_rule_2026-12-14.md]
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Test: muscle 4 bodies have the lines; muscle 0 bodies have fewer or none, as in method 1.
-- [ ] The lines show on the page bodies.
+- [x] Test: muscle 4 bodies have the lines; muscle 0 bodies have fewer or none, as in method 1.
+- [x] The lines show on the page bodies.
 
 ## Related
 

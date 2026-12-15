@@ -5,7 +5,7 @@ type: analysis
 created: 2026-12-14
 updated: 2026-12-14
 tags: [body-engine, style-rule, ticket]
-status: ready-for-agent
+status: done
 sources: [grill_style_rule_2026-12-14.md]
 ---
 
@@ -15,12 +15,12 @@ sources: [grill_style_rule_2026-12-14.md]
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The page shows 4 bodies, method 1 next to the new body, front and side.
-- [ ] Marks and notes are saved to a file in the repo and load again after a rebuild; the eye test marks are kept.
-- [ ] The render command waits for a running Blender instead of exiting.
-- [ ] The page reads the body list file from ticket 01, so later tickets add bodies without editing the page code.
+- [x] The page shows 4 bodies, method 1 next to the new body, front and side.
+- [x] Marks and notes are saved to a file in the repo and load again after a rebuild; the eye test marks are kept.
+- [x] The render command waits for a running Blender instead of exiting.
+- [x] The page reads the body list file from ticket 01, so later tickets add bodies without editing the page code.
 
 ## Related
 

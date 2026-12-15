@@ -5,7 +5,7 @@ type: analysis
 created: 2026-12-14
 updated: 2026-12-14
 tags: [body-engine, style-rule, ticket]
-status: ready-for-agent
+status: done
 sources: [grill_style_rule_2026-12-14.md]
 ---
 
@@ -15,11 +15,11 @@ sources: [grill_style_rule_2026-12-14.md]
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Test: all 8 rule-built corners match method 1 in width and depth per region within the limit.
-- [ ] Test: on muscle 3 and 4 men the widest trunk row is at the shoulders.
-- [ ] The page shows all 8 corners.
+- [x] Test: all 8 rule-built corners match method 1 in width and depth per region within the limit.
+- [x] Test: on muscle 3 and 4 men the widest trunk row is at the shoulders.
+- [x] The page shows all 8 corners.
 
 ## Related
 

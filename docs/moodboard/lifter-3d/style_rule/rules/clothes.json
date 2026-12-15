@@ -1,0 +1,55 @@
+{
+ "note": "method 1 clothes, cubes above the floor. hem_low = lower edge of the shorts, hem_high = upper edge of the shorts = lower edge of the shirt. Made by measure/measure_clothes.py.",
+ "bodies": {
+  "M00": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "M04": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "M40": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "M44": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "F00": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "F04": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "F40": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  },
+  "F44": {
+   "hem_low": 58,
+   "hem_high": 74,
+   "hip": 56.5,
+   "belt": 74.5
+  }
+ },
+ "low_share": 0.0833,
+ "high_share": 0.9722
+}

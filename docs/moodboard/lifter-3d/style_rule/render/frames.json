@@ -1,0 +1,178 @@
+{
+ "F00_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:55",
+    "sha": "6469a9ea5ed6be64ade2e337f7d41a461cd42e8f"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "421f5791dc6f53e8ba70fc3a41e5e53fdbe81318"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "f706f3ad14c106ece57e7861f4fed277de579437"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "addfd56d98602981c522db2e85453758e7e8160f"
+   }
+  }
+ },
+ "F04_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:56",
+    "sha": "25da7b30d70e3913dc1846353f49654ba5e9968c"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "dca0be2dc959d38db7409972a7993c7f5b324953"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 18:26",
+    "sha": "0398b506d56489646bd38fa044565a30fe45c555"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 18:26",
+    "sha": "c42dbcbdf17883689d89de63cd713fb1d626d02a"
+   }
+  }
+ },
+ "F40_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:56",
+    "sha": "7c12779157becf7df005bbbe2801509ea07f23e8"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "1eacfdbd2030d677f6a63a9c0c8b8a6edcd74f46"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 20:00",
+    "sha": "e7bd12b62cce1b782cf3bddb4476bf9f409c6f0c"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 20:00",
+    "sha": "0e4cc5a9583f365b70e06812597e0a06fb7c09b4"
+   }
+  }
+ },
+ "F44_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:55",
+    "sha": "0f938e7a1d6050ce5aa3757b77dedaa8d9a3fe0d"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "a83009a15c35dcc85712dec8e71ea2365d4bcc7e"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 18:34",
+    "sha": "699d350816c1feb0d8e439bd55f6dce910f8ddce"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 18:34",
+    "sha": "e2c218a2090193287b23153c6592b53585d892f9"
+   }
+  }
+ },
+ "M00_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:55",
+    "sha": "cf3c4e9cc49e456fed367033c3bfe7054ff437e7"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "0342aa9bea3309e28ea9a0882dff805931a5653b"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "baf6357427b84febc3944e7a0bd0dda1c627c86d"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "7679e827d0ce25585f69659f25c427757079f642"
+   }
+  }
+ },
+ "M04_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 10:57",
+    "sha": "a0b89fca20c507a310c6477e3df15f61f3bdd9aa"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 10:57",
+    "sha": "ce75f1256d07841e624a051a5a3599bf1b46eadb"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 18:36",
+    "sha": "fa414bff90c141074229dba75901c87aebc1fd11"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 18:36",
+    "sha": "358ce251636084d02e3f4ea8e8f2b8481d08c6cd"
+   }
+  }
+ },
+ "M40_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:56",
+    "sha": "8ba2d729278dea4edf9823082314c0dbcf48988f"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "941d26e302a32d5797a9b1193de861ad8ef4d6ea"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "61e925c1fbd4e80756694b9345da3926773f18c6"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "d2db6b2f8bce38d46567a66d095f2d028772465c"
+   }
+  }
+ },
+ "M44_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-11 14:55",
+    "sha": "c1b7565235c736c59b1c8120a727976857510596"
+   },
+   "stand_090.png": {
+    "date": "2026-12-11 15:10",
+    "sha": "0794664fb72baa23d8fa2683ab60c3bb88596c4e"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "66dc9d005177b7eb237175d6a2359a2d7a31d807"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 20:09",
+    "sha": "246e245275e9ef611a2aa65ecf3372e5c56658b4"
+   }
+  }
+ }
+}

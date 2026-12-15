@@ -1,79 +1,258 @@
-"""Rule: look parts. Head with hair and visor, fists and boots, one set for each sex (STYLE-RULE.md, rule 11).
-These are first, plain shapes: the head rule (ticket 05) and the method 1 parts (ticket 09) replace them."""
+"""Rule: look parts. Forearms, fists and boots, one set for each sex, from method 1's art (STYLE-RULE.md, rule 11); the head is rule 14 (head.py).
+The art is saved in look_parts.json as cubes with colour codes: the module reads no method 1 file. A part is stamped by looking each target cube
+up in the base cubes: x and y are scaled by factors (forearm and fist: by muscle and fat; boot: a width factor and the foot length), the rows are
+stretched to the body's height."""
+from types import SimpleNamespace
+
 import numpy as np
 
 from .. import grid
-from . import colours, cross_section, cubes
+from . import arms as arm_rule, colours, corners, cubes, head, numbers
 
-# head half width and half depth (cubes), and the neck under it
-HEAD = {'M': dict(hw=13, d=11.5, neck_hw=6, neck_d=6), 'F': dict(hw=11, d=10, neck_hw=5, neck_d=5)}
-NECK_ROWS = 5               # rows of bare neck above the neck joint
-HAIR_ROWS = 7               # rows of hair at the top
-VISOR = (13, 17)            # the visor rows, counted down from the top of the head
-CHIN_ROUND = 4              # the rows over which the head closes at the chin and at the crown
-FIST_ROWS = (1, 9)          # rows above and below the wrist joint
-FIST_EXTRA = 2.0            # cubes wider than the wrist, each side
-BOOT_TOP = 3                # rows above the ankle joint
-BOOT_LENGTH = 1.5           # boot length against the MakeHuman foot length
-BOOT_EXTRA = 3.0            # cubes wider than the ankle, each side
-SOLE_ROWS = 2
+BOOT_TOP = 3                # rows above the ankle joint (method 1: the boot is 21 rows)
+ROW_M1 = 175.0              # method 1's height, cm: the base rows are its rows
+BOOT_ROWS_M1 = 21
 
 
-def head(ctx):
-    h = HEAD[ctx.sex]
-    for k in range(ctx.neck_row, ctx.neck_row + NECK_ROWS):
-        ctx.grid.row(k, 0, 0, h['neck_hw'], h['neck_d'], h['neck_d'], cross_section.N, colours.HEAD, colours.SKIN)
-    first = ctx.neck_row + NECK_ROWS
-    for k in range(first, ctx.top):
-        edge = min(k - first, ctx.top - 1 - k)
-        shrink = 1.0 - 0.3 * max(0.0, 1 - edge / CHIN_ROUND) ** 2
-        down = ctx.top - 1 - k
-        code = colours.HAIR if down < HAIR_ROWS else colours.SKIN
-        ctx.grid.row(k, 0, 0, h['hw'] * shrink, h['d'] * shrink, h['d'] * shrink, cross_section.N, colours.HEAD, code, overwrite=True)
-        layer = ctx.grid.lab[:, :, k] == colours.HEAD
-        ys = np.broadcast_to(np.arange(grid.NY) + grid.Y0 + 0.5, layer.shape)
-        if VISOR[0] <= down < VISOR[1]:
-            ctx.grid.put(k, layer & (ys < -h['d'] * 0.45), colours.HEAD, colours.VISOR)
-        elif HAIR_ROWS <= down < VISOR[1] + 2:
-            ctx.grid.put(k, layer & (ys > h['d'] * 0.35), colours.HEAD, colours.HAIR)          # hair at the back of the head
+class Base:
+    """one base part (left side): cubes with x relative to the anchor, y, and z (cubes above the floor), from the runs of look_parts.json"""
+
+    def __init__(self, runs):
+        r = np.asarray(runs, int)                               # z, y, x0, x1 (exclusive), group, column
+        self.z0, self.y0, self.x0 = int(r[:, 0].min()), int(r[:, 1].min()), int(r[:, 2].min())
+        self.arr = np.full((int(r[:, 0].max()) - self.z0 + 1, int(r[:, 1].max()) - self.y0 + 1, int(r[:, 3].max()) - self.x0, 2), -1, np.int16)
+        for z, y, xa, xb, g, c in r:
+            self.arr[z - self.z0, y - self.y0, xa - self.x0:xb - self.x0] = (g, c)
 
 
-def fists(ctx):
-    wrist = int(round(ctx.lm['wrist']))
-    for side, sign, part in (('L', -1, colours.FIST_L), ('R', 1, colours.FIST_R)):
-        hw, dd = ctx.fore_end[side]
-        hw, d = hw + FIST_EXTRA, max(dd / 2 + FIST_EXTRA / 2, 2)
-        for k in range(wrist - FIST_ROWS[1], wrist + FIST_ROWS[0]):
-            s = 0.8 if k == wrist - FIST_ROWS[1] else 1.0
-            ctx.grid.row(k, sign * int(round(ctx.jx['shoulder'])), 0, hw * s, d * s, d * s, cross_section.N, part, colours.SKIN, overwrite=True)
+def cells(base, k, cx, fx, fy, z_of):
+    """the left side cubes of the base part at the target row k: (mask (NX, NY), codes (NX, NY, 2)), or None"""
+    xs = np.arange(grid.NX) + grid.X0 + 0.5
+    ys = np.arange(grid.NY) + grid.Y0 + 0.5
+    zb = z_of(k + 0.5)
+    bz = min(max(int(np.floor(zb)) - base.z0, 0), base.arr.shape[0] - 1)           # a row just outside the base repeats its edge row
+    sx, sy = fx(zb), fy(zb)
+    bx = np.floor((xs - cx) / sx).astype(int) - base.x0
+    by = np.floor(ys / sy).astype(int) - base.y0
+    okx, oky = (bx >= 0) & (bx < base.arr.shape[2]), (by >= 0) & (by < base.arr.shape[1])
+    sub = np.full((grid.NX, grid.NY, 2), -1, np.int16)
+    sub[np.ix_(okx, oky)] = base.arr[bz][np.ix_(by[oky], bx[okx])].transpose(1, 0, 2)
+    return sub[:, :, 0] >= 0, sub
+
+
+def stamp(ctx, base, rows, cx, fx, fy, z_of, part, mirror, free, extra=None):
+    """put the base part into the grid, rows k of the target. cx: x of the anchor (left side, cubes; a number or a function of the row); fx, fy: base height ->
+    scale; z_of: target height -> base height. A cube goes where the grid is empty or holds a label of `free`. A cube that falls into a cube of another part
+    is kept in the list `extra` as (part, i, j, k, group, column), if there is one (the arm: method 1's arm and hip overlap in the straight pose)."""
+    g = ctx.grid
+    for k in rows:
+        mask, sub = cells(base, k, cx(k) if callable(cx) else cx, fx, fy, z_of)
+        if mirror:
+            mask, sub = mask[::-1], sub[::-1]
+        room = np.isin(g.lab[:, :, k], (0,) + tuple(free))
+        if extra is not None:
+            extra.extend((part, i, j, k, *sub[i, j]) for i, j in np.argwhere(mask & ~room))
+        mask = mask & room
+        g.lab[:, :, k][mask] = part
+        g.code[:, :, k][mask] = sub[mask].astype(np.uint8)
+
+
+def line(vals, knots):
+    """a factor that changes in straight lines between its values at the base heights `knots`"""
+    return lambda zb: float(np.interp(zb, knots, vals))
+
+
+def factors(d, ctx, names=('fx', 'fy')):
+    """{name: values at the knots} of the muscle and fat factors (bilinear between the 4 corners)"""
+    return {m: corners(d[m], ctx.muscle, ctx.fat) for m in names}
+
+
+def rows_of_part(name, d, r, elbow):
+    """the target rows of a forearm (one row under method 1's lowest row, up to the elbow row) or a fist (method 1's rows and one above)"""
+    if name == 'fore':
+        return range(int(np.floor(d['z_min'] * r)) - 1, elbow)
+    return range(int(np.floor(d['z_min'] * r)), min(int(np.ceil((d['z_max'] + 2) * r)), elbow))
+
+
+def commit_upper_arms(ctx):
+    """the upper arms were built whole in ctx.arm_layer: a cube goes into the grid where it is empty; a cube that falls into a cube of another part is kept
+    in ctx.arm_extra, like the forearm's (nothing cuts the arm, and the arm cuts nothing)"""
+    g, lay = ctx.grid, ctx.arm_layer
+    for k in range(grid.NZ):
+        mask = lay.lab[:, :, k] > 0
+        if not mask.any():
+            continue
+        room = g.lab[:, :, k] == 0
+        ctx.arm_extra.extend((lay.lab[i, j, k], i, j, k, *lay.code[i, j, k]) for i, j in np.argwhere(mask & ~room))
+        put = mask & room
+        g.lab[:, :, k][put] = lay.lab[:, :, k][put]
+        g.code[:, :, k][put] = lay.code[:, :, k][put]
+
+
+EDGE_WINDOW = 9         # rows: the outer edge of the forearm and fist is the median of this many rows (method 1's edge is straight, the fit leaves 1 to 2 cube teeth)
+
+
+def fit_forearm_width(ctx, sc, fore, sign, wrist):
+    """the forearm rows (from the wrist row up) get method 1's front width as one soft hump (rule 9, 15 December 2026): the inner x edge stays, the outer edge is cut or
+    cubes are added to it (a copy of the outermost cube of each line), so that the width of the row is the table's, in whole cubes"""
+    lab, code = sc.grid.lab, sc.grid.code
+    mine = lab == fore
+    rows = [k for k in range(wrist, mine.shape[2]) if mine[:, :, k].any()]
+    if not rows:
+        return
+    want = np.maximum(np.round(arm_rule.fore_width_rows(ctx, np.array(rows) + 0.5)), 2).astype(int)
+    elbow = int(round(ctx.lm['elbow']))
+    want = want - ((np.array(rows) >= elbow - arm_rule.ELBOW_NOTCH) & (np.array(rows) < elbow))       # the elbow is narrow: the top rows of the forearm lose 1 cube on the outer side
+    for k, w in zip(rows, want):
+        xs = np.flatnonzero(mine[:, :, k].any(1))
+        inner, outer = (xs.max(), xs.min()) if sign < 0 else (xs.min(), xs.max())
+        target = inner + sign * (w - 1)                                       # the outermost x that the row may have
+        if sign * (target - outer) < 0:                                       # too wide: cut the cubes outside the target
+            for x in (range(outer, target) if sign < 0 else range(target + 1, outer + 1)):
+                cut = lab[x, :, k] == fore
+                lab[x, :, k][cut], code[x, :, k][cut] = 0, 0
+        elif sign * (target - outer) > 0:                                     # too narrow: add columns like the outermost one
+            for x in (range(target, outer) if sign < 0 else range(outer + 1, target + 1)):
+                col = mine[outer, :, k]
+                for y in np.flatnonzero(col):
+                    if lab[x, y, k] == 0:
+                        lab[x, y, k], code[x, y, k] = fore, code[outer, y, k]
+
+
+def meet_at_elbow(ctx, sc, fore, upper, elbow):
+    """no step in the front surface at the elbow (15 December 2026, a thin light line across the arm): the front of the forearm rows under the elbow row goes forward by
+    1 cube per row at most from the front of the upper arm's elbow row (cubes in front of that are cut)"""
+    top = np.argwhere(ctx.arm_layer.lab[:, :, elbow] == upper)
+    if not len(top):
+        return
+    front = top[:, 1].min()
+    for k in range(elbow - 1, elbow - 4, -1):
+        limit = front - (elbow - k)
+        cells = (sc.grid.lab[:, :, k] == fore)
+        cells[:, max(limit, 0):] = False
+        sc.grid.lab[:, :, k][cells] = 0
+        sc.grid.code[:, :, k][cells] = 0
+
+
+def smooth_outer_edge(ctx, fore, fist, sign, wrist):
+    """no teeth on the outer edge of the forearm and the fist (rule 9: one smooth outline): in each row the outermost cubes are cut or added so that the
+    outer x edge is the median of the EDGE_WINDOW rows around it. The fist rows (under the wrist) only get cubes added. Cubes are added only in empty cells."""
+    lab, code = ctx.grid.lab, ctx.grid.code
+    mine = (lab == fore) | (lab == fist)
+    rows = [k for k in range(mine.shape[2]) if mine[:, :, k].any()]
+    if len(rows) < 3:
+        return
+    edge = np.array([np.argwhere(mine[:, :, k])[:, 0].min() if sign < 0 else np.argwhere(mine[:, :, k])[:, 0].max() for k in rows])
+    pad = np.pad(edge, EDGE_WINDOW // 2, mode='edge')
+    target = np.array([int(np.median(pad[i:i + EDGE_WINDOW])) for i in range(len(rows))])
+    for k, e, t in zip(rows, edge, target):
+        if e == t:
+            continue
+        lines = np.unique(np.argwhere(mine[:, :, k])[:, 1])
+        for y in lines:
+            xs = np.argwhere(mine[:, y, k])[:, 0]
+            x0 = xs.min() if sign < 0 else xs.max()
+            ref = (lab[x0, y, k], code[x0, y, k])
+            if sign * (t - x0) < 0:                                   # a bump: cut the cubes outside the target (not in the fist: it keeps its width)
+                if k < wrist:
+                    continue
+                cut = np.arange(min(x0, t), t) if sign < 0 else np.arange(t + 1, x0 + 1)
+                for x in cut:
+                    if mine[x, y, k]:
+                        lab[x, y, k], code[x, y, k] = 0, 0
+            else:                                                       # a notch: add cubes out to the target, in empty cells
+                add = np.arange(t, x0) if sign < 0 else np.arange(x0 + 1, t + 1)
+                for x in add:
+                    if lab[x, y, k] == 0:
+                        lab[x, y, k], code[x, y, k] = ref[0], ref[1]
+
+
+def forearm_fists(ctx):
+    """the forearm (rows under the elbow row) and the fist, both sides, in method 1's shape and place. Method 1's arm and hip overlap in the straight
+    pose (the arm turns out in the picture): the cubes of the arm that fall into a cube of the trunk or a leg are kept in ctx.arm_extra, and join the arm
+    parts in the finished body (merge_arm_overlap). rest_abduction (rule 9) turns the arm out so that it touches nothing."""
+    data = numbers('look_parts')[ctx.sex]
+    elbow = int(round(ctx.lm['elbow']))
+    r = ctx.height_cm / ROW_M1
+    z_of = lambda zc: zc * ROW_M1 / ctx.height_cm
+    ctx.arm_extra = []
+    commit_upper_arms(ctx)
+    sc = SimpleNamespace(grid=grid.Grid())                  # the forearm and the fist are made alone first (no trunk or leg in the way), smoothed, then committed
+    for name, parts in (('fore', (colours.FORE_L, colours.FORE_R)), ('hand', (colours.FIST_L, colours.FIST_R))):
+        d = data[name]
+        f = factors(d, ctx)
+        ox, c0 = corners(d['ox'], ctx.muscle, ctx.fat), -int(round(ctx.jx['shoulder']))
+        cx = lambda k, ox=ox, c0=c0, kn=d['knots']: c0 + float(np.interp(z_of(k + 0.5), kn, ox))      # the arm's place against the joint, at each height
+        for mirror, part in zip((False, True), parts):
+            stamp(sc, Base(d['runs']), rows_of_part(name, d, r, elbow), cx, line(f['fx'], d['knots']), line(f['fy'], d['knots']), z_of, part, mirror,
+                  (colours.FORE_L, colours.FORE_R))
+    # method 1's forearm and hand overlap at the wrist: the union keeps its shape; the forearm owns it from the wrist joint up, the fist under it
+    wrist = int(np.floor(ctx.lm['wrist']))
+    lab = sc.grid.lab
+    for fore, fist in ((colours.FORE_L, colours.FIST_L), (colours.FORE_R, colours.FIST_R)):
+        both = (lab == fore) | (lab == fist)
+        lab[:, :, wrist:][both[:, :, wrist:]] = fore
+        lab[:, :, :wrist][both[:, :, :wrist]] = fist
+        smooth_outer_edge(sc, fore, fist, -1 if fore == colours.FORE_L else 1, wrist)
+        fit_forearm_width(ctx, sc, fore, -1 if fore == colours.FORE_L else 1, wrist)
+        meet_at_elbow(ctx, sc, fore, colours.UPPER_L if fore == colours.FORE_L else colours.UPPER_R, elbow)
+    if arm_rule.RELIEF_ON:                                        # the muscle shapes at the front of the forearm (rule 9), before it meets the body
+        ks = np.flatnonzero((np.isin(lab, (colours.FORE_L, colours.FORE_R, colours.FIST_L, colours.FIST_R))).any((0, 1)))
+        ks = ks[ks >= wrist]
+        arm_rule.apply_relief(sc.grid, (colours.FORE_L, colours.FORE_R), ks, arm_rule.relief_depth(ctx, ks + 0.5, arm_rule.RELIEF_FORE, ctx.lm['wrist'], ctx.lm['elbow']))
+    g = ctx.grid
+    for k in range(grid.NZ):                                  # a cube goes where the body grid is empty; into another part's cube: kept in arm_extra
+        mask = sc.grid.lab[:, :, k] > 0
+        if not mask.any():
+            continue
+        room = g.lab[:, :, k] == 0
+        ctx.arm_extra.extend((sc.grid.lab[i, j, k], i, j, k, *sc.grid.code[i, j, k]) for i, j in np.argwhere(mask & ~room))
+        put = mask & room
+        g.lab[:, :, k][put] = sc.grid.lab[:, :, k][put]
+        g.code[:, :, k][put] = sc.grid.code[:, :, k][put]
+    arms = np.array(ctx.arm_extra, int).reshape(-1, 6)
+    _, last = np.unique(arms[::-1, 1:4], axis=0, return_index=True)                                  # a cube twice (forearm, then fist): the last one stays
+    arms = arms[::-1][np.sort(last)][::-1]
+    for fore, fist in ((colours.FORE_L, colours.FIST_L), (colours.FORE_R, colours.FIST_R)):
+        mine = np.isin(arms[:, 0], (fore, fist))
+        arms[mine, 0] = np.where(arms[mine, 3] >= wrist, fore, fist)
+    ctx.arm_extra = arms
+
+
+def merge_arm_overlap(ctx, parts):
+    """adds the arm cubes that fell into a cube of another part (forearm_L, fist_L, ...) to the finished parts"""
+    for pid in (colours.UPPER_L, colours.UPPER_R, colours.FORE_L, colours.FORE_R, colours.FIST_L, colours.FIST_R):
+        e = ctx.arm_extra[ctx.arm_extra[:, 0] == pid]
+        if not len(e):
+            continue
+        name = colours.PART_NAMES[pid]
+        cube = e[:, 1:4] + (grid.X0, grid.Y0, grid.FLOOR_Z)
+        parts[name] = dict(cubes=np.concatenate([parts[name]['cubes'], cube]), codes=np.concatenate([parts[name]['codes'], e[:, 4:6].astype(np.uint8)]))
+
+
+def foot_cubes(ctx):
+    """the MakeHuman foot length in cubes"""
+    mesh, mm = ctx.mesh, ctx.mm
+    foot = mesh['v'][(mesh['v'][:, 2] < mm['ankle']) & (mesh['arm'] < 0.5) & (mesh['v'][:, 0] > 0)]
+    return float(np.ptp(foot[:, 1])) / cubes.CUBE_MM
 
 
 def boots(ctx):
-    mesh, mm = ctx.mesh, ctx.mm
-    foot = mesh['v'][(mesh['v'][:, 2] < mm['ankle']) & (mesh['arm'] < 0.5) & (mesh['v'][:, 0] > 0)]
-    length = max(np.ptp(foot[:, 1]) / cubes.CUBE_MM * BOOT_LENGTH, 8)
+    d = numbers('look_parts')[ctx.sex]['boot']
+    base = Base(d['runs'])
     top = int(np.floor(ctx.lm['ankle'])) + BOOT_TOP
-    ankle_row = int(np.floor(ctx.lm['ankle']))
-    for sign, shin, part in ((-1, colours.SHIN_L, colours.BOOT_L), (1, colours.SHIN_R, colours.BOOT_R)):
-        x = sign * int(round(ctx.jx['ankle']))
-        layer = np.argwhere(ctx.grid.lab[:, :, ankle_row] == shin)
-        half_w = (np.ptp(layer[:, 0]) + 1) / 2
-        half_d = (np.ptp(layer[:, 1]) + 1) / 2
-        ctx.grid.lab[:, :, :top][ctx.grid.lab[:, :, :top] == shin] = 0             # the boot takes the whole lower shin
-        for k in range(0, top):
-            t = k / max(top - 1, 1)
-            s = min(max((t - 0.38) / 0.62, 0), 1)
-            s = s * s * (3 - 2 * s)                                     # the upper boot closes in on the ankle
-            back = (half_d + 3) * (1 - s) + (half_d + 1) * s
-            front = (length - half_d - 3) * (1 - s) + (half_d + 1) * s
-            hwx = (half_w + BOOT_EXTRA) * (1 - s) + (half_w + 0.5) * s
-            hwx = min(hwx, abs(x) - 0.5)                                # the two boots do not merge
-            yc = (back - front) / 2
-            half = (back + front) / 2
-            ctx.grid.row(k, x, yc, hwx, half, half, cross_section.N + 1, part, colours.SOLE if k < SOLE_ROWS else colours.BOOT, overwrite=True)
+    fy = foot_cubes(ctx) * d['length_k'] / d['length_m1']                            # the boot follows the foot length
+    w = factors(d, ctx, ('fx',))['fx']
+    grow = ctx.height_cm / ROW_M1                                                      # the boot is as wide as the body is big
+    z_of = lambda zc: zc * BOOT_ROWS_M1 / top
+    cx = -int(round(ctx.jx['ankle'])) + float(corners(d['ox'], ctx.muscle, ctx.fat))
+    for mirror, shin, part in ((False, colours.SHIN_L, colours.BOOT_L), (True, colours.SHIN_R, colours.BOOT_R)):
+        low = ctx.grid.lab[:, :, :top]
+        low[low == shin] = 0                                                           # the boot takes the whole lower shin
+        stamp(ctx, base, range(top), cx, line(w * grow, d['knots']), lambda zb: fy, z_of, part, mirror, ())
 
 
 def apply(ctx):
-    head(ctx)
-    fists(ctx)
+    head.apply(ctx)
+    forearm_fists(ctx)
     boots(ctx)

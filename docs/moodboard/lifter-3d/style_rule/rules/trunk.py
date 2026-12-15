@@ -1,8 +1,10 @@
-"""The trunk part, one rigid part from the crotch to the neck joint. It uses rules 3 (width), 5, 6 (shoulders), 7 (depth) and 10 (colours)."""
+"""The trunk part, one rigid part from the crotch to the neck joint. It uses rules 3 (width), 5, 6 (shoulders), 7 (depth) and 10 (colours).
+Every row keeps its own front and back reach (rule 7): the buttock and the fold under it, the belly, the bust and the chest are in the side view
+(rules 15 and 19). The rows are not centred on the body line."""
 import numpy as np
 
 from .. import grid
-from . import colours, cross_section, shoulders, side_depth, widths
+from . import colours, cross_section, outline, shoulders, side_depth, widths
 
 
 def apply(ctx):
@@ -19,8 +21,7 @@ def apply(ctx):
     ks = np.arange(ks[0], ctx.neck_row)                                     # the top row is under the neck joint
     hw = np.interp(ks, ks[:len(hw)], hw)
     hw = shoulders.apply(ctx, ks, hw)
-    front, back = side_depth.apply(ctx, ks)
+    front, back = outline.blend(ctx, ks, *side_depth.apply(ctx, ks))        # method 1's outline row by row; the neck rows keep rule 7
     for i, k in enumerate(ks):
-        mid = -int(round((back[i] - front[i]) * cross_section.KAPPA))            # the row's own middle on the body line
         code = colours.trunk(ctx, k + 0.5)
-        ctx.grid.row(int(k), 0, mid, max(hw[i], 1), front[i], back[i], cross_section.N, colours.TRUNK, code)
+        ctx.grid.row(int(k), 0, 0, max(hw[i], 1), front[i], back[i], cross_section.N, colours.TRUNK, code)

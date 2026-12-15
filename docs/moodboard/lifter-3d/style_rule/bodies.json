@@ -4,6 +4,10 @@
   {"code": "M04", "eye": "M40", "sex": "M", "height_cm": 175, "muscle": 4, "fat": 0, "method1": "M04"},
   {"code": "M00", "eye": "M00", "sex": "M", "height_cm": 175, "muscle": 0, "fat": 0, "method1": "M00_FLAT"},
   {"code": "F00", "eye": "F00", "sex": "F", "height_cm": 175, "muscle": 0, "fat": 0, "method1": "F00_FLAT"},
-  {"code": "F44", "eye": "F44", "sex": "F", "height_cm": 175, "muscle": 4, "fat": 4, "method1": "F44_FLAT"}
+  {"code": "F44", "eye": "F44", "sex": "F", "height_cm": 175, "muscle": 4, "fat": 4, "method1": "F44_FLAT"},
+  {"code": "M44", "sex": "M", "height_cm": 175, "muscle": 4, "fat": 4, "method1": "M44_FLAT"},
+  {"code": "M40", "eye": "M04", "sex": "M", "height_cm": 175, "muscle": 0, "fat": 4, "method1": "M40_FLAT"},
+  {"code": "F04", "eye": "F40", "sex": "F", "height_cm": 175, "muscle": 4, "fat": 0, "method1": "F04_FLAT"},
+  {"code": "F40", "eye": "F04", "sex": "F", "height_cm": 175, "muscle": 0, "fat": 4, "method1": "F40_FLAT"}
  ]
 }

@@ -13,7 +13,8 @@ STYLE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIFTER = os.path.dirname(STYLE)
 sys.path[:0] = [LIFTER, os.path.join(LIFTER, 'blender', 'pilot', 'generator')]
 import sections as SE                                    # noqa: E402
-from style_rule import makehuman                         # noqa: E402
+from style_rule import build, makehuman                  # noqa: E402
+from style_rule.tests import common as T                 # noqa: E402
 from style_rule.rules import arms, cubes                 # noqa: E402
 
 FLOOR = 142                                              # method 1: the sole is at z -142
@@ -42,12 +43,10 @@ def by_muscle(value):
     return [round((value('M00') + value('F00')) / 2, 4), round((value('M04') + value('F04')) / 2, 4)]
 
 
-def widths_and_legs():
+def widths():
     rows = style_rows()
     regions = sorted({k[0] for k in rows if not k[0].startswith('head')})
     write('widths', {r: {m: by_muscle(lambda b: float(rows[(r, m, b)]['factor'])) for m in ('width', 'depth')} for r in regions})
-    ratio = lambda m, b: float(rows[('knee', m, b)]['method1_norm']) / float(rows[('thigh_high', m, b)]['method1_norm'])
-    write('legs', {'knee_over_thigh': {m: by_muscle(lambda b: ratio(m, b)) for m in ('width', 'depth')}})
 
 
 def joints_x():
@@ -96,12 +95,107 @@ def side_depth():
                 e = sect[sex].setdefault(name, {'depth': {}, 'front': {}})
                 e['depth'][corner] = round(v['d'], 4)
                 e['front'][corner] = round(v['share'], 4)
+    # the hip rows: the depth of the built method 1 bodies, not of the section rules (rule 13; legs_and_hips() fits them)
+    m1 = m1_sizes()
+    for sex in 'MF':
+        for name, sample in HIP_DEPTH.items():
+            heights[sex][name] = SAMPLES[sample][1]
+            e = sect[sex][name] = {'depth': {}, 'front': {}}
+            for corner, code in CORNERS.items():
+                e['depth'][corner] = float(m1[sex + code][sample][1])
+                e['front'][corner] = m1[sex + code]['front_' + sample]
     write('side_depth', {'height': heights, 'sections': sect})
+
+
+# ---- rule 13: the legs and hips, per sex and corner -------------------------------------------------------------------------------------------
+# sample: (parts of the finished body, method 1 height in cubes above the floor)
+SAMPLES = dict(ankle=(T.LEG_PARTS, 23), calf=(T.LEG_PARTS, 31), under_knee=(T.LEG_PARTS, 35), knee=(T.LEG_PARTS, 38), thigh_low=(T.LEG_PARTS, 42),
+               thigh_mid=(T.LEG_PARTS, 47), thigh=(T.LEG_PARTS, 51), crotch=(T.HIP_PARTS, 55), hips=(T.HIP_PARTS, 61), belly=(T.HIP_PARTS, 67))
+M1_PARTS = {T.LEG_PARTS: ('thigh_L', 'shin_L'), T.HIP_PARTS: ('torso_belly', 'torso_chest', 'shorts', 'thigh_L')}
+# the leg factor regions and the sample each one is fitted on
+LEG_FIT = dict(ankle='ankle', calf='calf', knee='under_knee', thigh_high='thigh')
+HIP_FIT = dict(crotch='crotch', buttock='crotch', hips='hips', belly='belly')       # widths only; the depth is in side_depth.json
+HIP_DEPTH = dict(crotch='crotch', hips='hips', belly='belly')
+ROUNDS, DAMP = 8, 0.6
+
+
+def m1_sizes():
+    """{body (method 1 code): {sample: [width, depth], 'front_<hip sample>': front share of the depth}} from measure/m1_rows.json"""
+    with open(os.path.join(STYLE, 'measure', 'm1_rows.json'), encoding='utf-8') as fh:
+        rows = json.load(fh)
+    out = {}
+    for body, parts in rows.items():
+        out[body] = {}
+        for name, (kind, h) in SAMPLES.items():
+            found = [parts[p][str(h - FLOOR)] for p in M1_PARTS[kind] if str(h - FLOOR) in parts[p]]
+            x0, x1 = min(r[0] for r in found), max(r[1] for r in found)
+            y0, y1 = min(r[2] for r in found), max(r[3] for r in found)
+            if kind == T.HIP_PARTS:
+                x0, x1 = -max(-x0, x1), max(-x0, x1)                          # both sides
+                out[body]['front_' + name] = round(-y0 / (y1 - y0), 4)
+            out[body][name] = [x1 - x0, y1 - y0]
+    return out
+
+
+def read(name):
+    with open(os.path.join(STYLE, 'rules', name + '.json'), encoding='utf-8') as fh:
+        return json.load(fh)
+
+
+def legs_and_hips():
+    """Fits leg_hip.json, legs.json and the hip rows of side_depth.json so that the finished corner bodies have method 1's sizes.
+    Every corner uses only its own numbers, so each is fitted alone: factor *= (method 1 / built) ** DAMP."""
+    m1, rows = m1_sizes(), style_rows()
+    start = lambda region, m, muscle: by_muscle(lambda b: float(rows[(region, m, b)]['factor']))[muscle // 4]
+    ratio = lambda m, muscle: by_muscle(lambda b: float(rows[('knee', m, b)]['method1_norm']) / float(rows[('thigh_high', m, b)]['method1_norm']))[muscle // 4]
+    table, taper, side = {}, {'width': {}, 'depth': {}}, read('side_depth')
+    for sex in 'MF':
+        table[sex] = {r: {m: {c: start(r, m, int(c[1])) for c in CORNERS} for m in ('width', 'depth')} for r in LEG_FIT}
+        table[sex].update({r: {'width': {c: start('hips' if r == 'belly' else r, 'width', int(c[1])) for c in CORNERS}} for r in HIP_FIT})
+    for m in ('width', 'depth'):
+        taper[m] = {sex: {c: ratio(m, int(c[1])) for c in CORNERS} for sex in 'MF'}
+    legs = {'knee_over_thigh': {sex: {m: taper[m][sex] for m in taper} for sex in 'MF'}}
+
+    def save():
+        for sex in 'MF':
+            for a, b in (('thigh_low', 'knee'), ('thigh_mid', 'thigh_high')):        # the taper overrides these two
+                table[sex][a] = table[sex][b]
+        for name, data in (('leg_hip', table), ('legs', legs), ('side_depth', side)):
+            with open(os.path.join(STYLE, 'rules', name + '.json'), 'w', encoding='utf-8', newline='\n') as fh:
+                json.dump(data, fh, indent=1)
+
+    save()
+    for _ in range(ROUNDS):
+        for sex in 'MF':
+            for corner, code in CORNERS.items():
+                b = build(sex, 175, int(corner[1]), int(corner[3]))
+                want = m1[sex + code]
+                # rule 8 caps the shin at the knee: a method 1 shin that is wider than its knee cannot be fitted
+                off = {n: [min(want[n][i], want['knee'][i] if n in ('ankle', 'calf', 'under_knee') else want[n][i]) / v
+                           for i, v in enumerate(T.section(b, *SAMPLES[n]))] for n in SAMPLES}
+                for region, sample in {**LEG_FIT, **HIP_FIT}.items():
+                    for i, m in enumerate(table[sex][region]):
+                        table[sex][region][m][corner] = round(table[sex][region][m][corner] * off[sample][i] ** DAMP, 4)
+                for i, m in enumerate(('width', 'depth')):
+                    legs['knee_over_thigh'][sex][m][corner] = round(min(legs['knee_over_thigh'][sex][m][corner] * off['knee'][i] ** DAMP, 1.0), 4)
+                for name, sample in HIP_DEPTH.items():
+                    d = side['sections'][sex][name]['depth']
+                    d[corner] = round(d[corner] * off[sample][1] ** DAMP, 3)
+        save()
+    for name in ('leg_hip', 'legs', 'side_depth'):
+        print('rules/%s.json' % name)
+    with open(os.path.join(STYLE, 'tests', 'm1_legs_hips.json'), 'w', encoding='utf-8', newline='\n') as fh:
+        json.dump({'heights': {n: h for n, (_, h) in SAMPLES.items()},
+                   'sizes': {b: {n: v[n] for n in SAMPLES} for b, v in m1.items()}}, fh, separators=(',', ':'))
+    print('tests/m1_legs_hips.json')
 
 
 if __name__ == '__main__':
     assert cubes.CUBE_MM == 12.8
-    widths_and_legs()
+    widths()
     joints_x()
     arm_factors()
     side_depth()
+    legs_and_hips()
+    import freeze_trunk                                  # rules 15 and 16 (trunk and arms), after the legs and hips
+    freeze_trunk.main()

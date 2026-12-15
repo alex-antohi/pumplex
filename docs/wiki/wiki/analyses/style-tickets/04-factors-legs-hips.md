@@ -5,7 +5,7 @@ type: analysis
 created: 2026-12-14
 updated: 2026-12-14
 tags: [body-engine, style-rule, ticket]
-status: ready-for-agent
+status: done
 sources: [grill_style_rule_2026-12-14.md]
 ---
 
@@ -15,12 +15,12 @@ sources: [grill_style_rule_2026-12-14.md]
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Leg and hip factors come from the 8 corners, per sex, and change with muscle and fat.
-- [ ] Test: the leg and hip widths and depths of the 8 rule-built corners match method 1 within the limit in STYLE-RULE.md.
-- [ ] Test: no leg section below the knee is wider than the knee; no bulge above it.
-- [ ] The page shows F44 and M44 with the new legs.
+- [x] Leg and hip factors come from the 8 corners, per sex, and change with muscle and fat.
+- [x] Test: the leg and hip widths and depths of the 8 rule-built corners match method 1 within the limit in STYLE-RULE.md.
+- [x] Test: no leg section below the knee is wider than the knee; no bulge above it.
+- [x] The page shows F44 and M44 with the new legs.
 
 ## Related
 
