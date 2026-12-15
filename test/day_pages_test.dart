@@ -206,7 +206,7 @@ void main() {
       expect(dots(t), isEmpty);
       await swipeDay(t);
       expect(k('today-empty-card'), findsOneWidget);
-      expect(find.text('+ ADD EXERCISE'), findsOneWidget);
+      expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
       expect(find.text('BUILD A PLAN'), findsOneWidget);
       expect(k('day-new'), findsNothing);
     });

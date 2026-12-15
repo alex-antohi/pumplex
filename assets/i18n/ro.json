@@ -525,7 +525,7 @@
   "chalk.dayFull": "ZIUA E PLINĂ",
   "chalk.inDay": "ÎN ZI",
   "chalk.pickHint": "ALEGE UN CUVÂNT CA SĂ CAUȚI",
-  "today.openChalk": "ADAUGĂ EXERCIȚIU",
+  "today.addCard": "ATINGE PENTRU EXERCIȚIU NOU",
   "today.removeKeep": "PĂSTREAZĂ",
   "today.removeName": "SCOȚI {name}?",
   "today.itsSets.one": "PLEACĂ ȘI {n} SERIE.",

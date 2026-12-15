@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'exercise_card.dart' show AddExerciseCard;
 import 'number_inputs.dart' show StepButton;
 
 /// The pages the swipe goes through: all the day pages before the first set,
@@ -314,23 +315,29 @@ class DayEndBlock extends StatelessWidget {
             child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1))),
           ),
         );
+    const sides = EdgeInsets.symmetric(horizontal: 14);
     final build = onBuildPlan, finish = onFinish, add = onAdd;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (build != null) ...[
-            button('today-build-plan', t('summary.planBuildPlan'), p.sky, build),
+            Padding(padding: sides, child: button('today-build-plan', t('summary.planBuildPlan'), p.sky, build)),
             const SizedBox(height: 10),
           ],
-          if (add != null) button('today-open-chalk', '+ ${t('today.openChalk')}', p.lime, add),
-          if (onNew != null) button('day-new', '+ ${t('dialogue.new')}', p.lime, newOff ? null : onNew),
+          // A card of the list (D504), at the cards' own place.
+          if (add != null) KeyedSubtree(key: const ValueKey('today-open-chalk'), child: AddExerciseCard(onTap: add)),
+          if (onNew != null) Padding(padding: sides, child: button('day-new', '+ ${t('dialogue.new')}', p.lime, newOff ? null : onNew)),
           if (finish != null) ...[
             const SizedBox(height: 10),
             // With the room of its shadow: the list shows FINISH whole.
-            Padding(key: finishKey, padding: const EdgeInsets.only(bottom: 4), child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, finish)),
+            Padding(
+              key: finishKey,
+              padding: sides.add(const EdgeInsets.only(bottom: 4)),
+              child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, finish),
+            ),
           ],
         ],
       ),

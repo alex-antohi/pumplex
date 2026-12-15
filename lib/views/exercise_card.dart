@@ -8,6 +8,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../i18n.dart';
 import '../pumplex.dart';
@@ -83,17 +84,8 @@ class ExerciseCard extends StatelessWidget {
     // The rows have a fixed height: their numbers keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
-      child: Padding(
-        // Room for the shadow at the right and under, and between two cards.
-        padding: spacing,
-        child: Container(
-          key: const ValueKey('exercise-card'),
-          padding: const EdgeInsets.fromLTRB(5, 0, 5, 6),
-          decoration: BoxDecoration(
-            color: p.panel,
-            border: Border.all(color: p.violet, width: 3),
-            boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
-          ),
+      child: CardFrame(
+          containerKey: const ValueKey('exercise-card'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -128,7 +120,6 @@ class ExerciseCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -162,6 +153,77 @@ class ExerciseCard extends StatelessWidget {
       onTapDone: onTapDone,
       onTapGhost: onTapGhost,
       onTrash: onTrash,
+    );
+  }
+}
+
+/// The frame of a card of the Home list (D476): the panel, the violet border,
+/// the shadow, and the room around for the shadow and between two cards. The
+/// exercise cards and the add card (D504) share it.
+class CardFrame extends StatelessWidget {
+  const CardFrame({super.key, this.containerKey, this.padding = const EdgeInsets.fromLTRB(5, 0, 5, 6), required this.child});
+
+  final Key? containerKey;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Padding(
+      padding: ExerciseCard.spacing,
+      child: Container(
+        key: containerKey,
+        padding: padding,
+        decoration: BoxDecoration(
+          color: p.panel,
+          border: Border.all(color: p.violet, width: 3),
+          boxShadow: [BoxShadow(color: p.isLight ? p.ink : Colors.black, offset: const Offset(4, 4))],
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The add card (D504): a card of the list with one line, TAP FOR NEW
+/// EXERCISE; a tap gives [onTap] (CHALK). It is as tall as a card with a title
+/// and one set row.
+class AddExerciseCard extends StatelessWidget {
+  const AddExerciseCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  /// A title row and a set row.
+  static const height = ExerciseCard.titleHeight + 52;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final label = t('today.addCard');
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: CardFrame(
+        padding: const EdgeInsets.all(5),
+        child: Semantics(
+          container: true,
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap();
+            },
+            child: SizedBox(
+              height: height - 16,
+              child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(label, size: 22, maxLines: 1, shadowColor: p.orange))),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

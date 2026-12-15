@@ -435,6 +435,11 @@ void main() {
     expect(t.getRect(add).top, greaterThan(t.getRect(section(b)).bottom));
     expect(find.byKey(const ValueKey('card-counter')), findsNWidgets(2)); // one per exercise, none on the end
     expect(find.byKey(const ValueKey('today-sq-0')), findsNothing); // no dots (D277)
+    // A card (D504): the one line, the same width as an exercise card.
+    expect(find.descendant(of: add, matching: find.text('TAP FOR NEW EXERCISE')), findsOneWidget);
+    expect(find.text('+ ADD EXERCISE'), findsNothing);
+    expect(find.descendant(of: add, matching: find.byType(Text)), findsOneWidget, reason: 'no second line');
+    expect(t.getRect(add).width, t.getRect(find.byKey(const ValueKey('exercise-card')).first).width + 20, reason: 'frame of an exercise card, with its room');
     await t.ensureVisible(add);
     await t.pump();
     await t.tap(add);
