@@ -47,3 +47,12 @@
 - No joke, tagline or flavour remark lines in new UI (owner, 29 Nov 2026).
   Say so in every agent brief that adds text. Existing remark sets (for
   example `questDone.joke.*`) are the owner's call: ask before you change them.
+
+## Code map (Graphify)
+- A code graph of this repo is in graphify-out/ (not in git). It costs no tokens.
+- Before you grep or read many files, ask the graph. Exe: `$env:USERPROFILE\.local\bin\graphify.exe`.
+  `def NAME` (where defined), `callers NAME`, `callees NAME`, `importers FILE`,
+  `tests NAME`, `outline FILE`, `affected NAME` (what a change breaks).
+- `outline` can pick a file with the same name: check the path in the output.
+- After you change code, run `graphify.exe update .` (free, no LLM).
+- If graphify-out/ is missing, run `graphify.exe update .` once (about 1 minute).

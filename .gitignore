@@ -49,3 +49,6 @@ desktop.ini
 
 # Claude Code session worktrees (gigabytes; never commit)
 .claude/worktrees/
+
+# Graphify code graph (rebuild with: graphify update .)
+graphify-out/
