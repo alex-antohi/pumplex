@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -94,8 +95,7 @@ void expectBubbleClear(WidgetTester t) {
   expect(box.left, greaterThanOrEqualTo(0));
   expect(box.right, lessThanOrEqualTo(360));
   expect(box.top, greaterThanOrEqualTo(36));
-  // HISTORY runs over the list when it is taller than the scene (D495).
-  expect(box.bottom, lessThanOrEqualTo(791 - 60), reason: 'the bubble ends over the dialogue bar');
+  expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
   expect(words.bottom <= head.top + 0.5 || words.left >= head.right, isTrue, reason: 'words $words, head $head');
   expect(box.left, greaterThanOrEqualTo(stage.right - 14.5), reason: 'beside the buddy: $box, $stage');
 }
@@ -128,6 +128,10 @@ void main() {
       final rows = wrapLines(t, fontScale: scale);
       expect(rows.first, lessThan(rows.last), reason: 'the 9 sets need more lines than the 2 sets');
       expect(rows.last, greaterThan(2), reason: 'the 9 sets wrap onto 3 lines or more');
+      // At 1.6 the whole list is taller than the scene: the longest entry is
+      // cut to fewer lines, ending in an ellipsis; at 1.0 nothing is cut (D495).
+      final cut = find.descendant(of: k('coach-line'), matching: find.byType(Text)).evaluate().where((e) => (e.renderObject as RenderParagraph).didExceedMaxLines);
+      expect(cut.isNotEmpty, big, reason: 'cut lines: ${cut.length}');
       expectBubbleClear(t);
       expect(t.takeException(), isNull);
     });
@@ -149,8 +153,7 @@ void main() {
       final side = find.byKey(const ValueKey('coach-tail-side'));
       final tipY = under.evaluate().isNotEmpty ? t.getRect(under).bottom : t.getRect(side).center.dy;
       expect(tipY, allOf(greaterThanOrEqualTo(head.top - 4), lessThanOrEqualTo(head.bottom + 4)), reason: 'tip $tipY, head $head');
-      // HISTORY runs over the list when it is taller than the scene (D495).
-  expect(box.bottom, lessThanOrEqualTo(791 - 60), reason: 'the bubble ends over the dialogue bar');
+  expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
     });
   }
 

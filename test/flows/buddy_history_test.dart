@@ -123,8 +123,7 @@ void main() {
         expect(box.left, greaterThanOrEqualTo(0));
         expect(box.right, lessThanOrEqualTo(360));
         expect(box.top, greaterThanOrEqualTo(36));
-        // A tall bubble runs over the list (D495), not past the dialogue bar.
-        expect(box.bottom, lessThanOrEqualTo(height - 60));
+        expect(box.bottom, lessThanOrEqualTo(t.getRect(k('exercise-list')).top));
         final words = t.getRect(k('coach-line'));
         expect(words.right, lessThanOrEqualTo(box.right - 2), reason: 'no word is cut');
         // No word behind the buddy, who is drawn over the world.

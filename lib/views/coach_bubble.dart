@@ -170,7 +170,7 @@ String _setsText(List<SetLog> sets) {
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false, this.headY});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false, this.headY, this.maxHeight});
 
   final String text;
   final double width;
@@ -186,17 +186,35 @@ class CoachBubble extends StatelessWidget {
   /// chin, not at the floor (D495).
   final double? headY;
 
+  /// The most height the bubble may have, tail included. A HISTORY list that
+  /// needs more has its longest entries cut to fewer lines, each ending in
+  /// "…" (D495). The text keeps its size.
+  final double? maxHeight;
 
-  /// The height of the bubble body: its text laid out in the room it has.
-  double _bodyHeight(BuildContext context, TextScaler scaler, TextStyle style) {
-    var h = 0.0;
+
+  /// The lines each entry shows (all of them, or fewer to fit [maxHeight])
+  /// and the height of the bubble body.
+  ({List<int> lines, double body}) _fit(TextScaler scaler, TextStyle style) {
+    final lines = <int>[];
+    var rowHeight = 0.0;
     for (final s in oneEach ? text.split('\n') : [text]) {
       final p = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler)
         ..layout(maxWidth: max(0.0, width - 26));
-      h += p.height;
+      final n = max(1, p.computeLineMetrics().length);
+      lines.add(n);
+      rowHeight = p.height / n;
       p.dispose();
     }
-    return max(coachBubbleHeight, h + 18);
+    final room = maxHeight;
+    if (oneEach && room != null && rowHeight > 0) {
+      // A line of text at least for each entry; the longest give lines up first.
+      final budget = max(lines.length, ((room - coachTailHeight - 18) / rowHeight).floor());
+      while (lines.fold(0, (a, b) => a + b) > budget) {
+        final longest = lines.indexOf(lines.reduce(max));
+        lines[longest]--;
+      }
+    }
+    return (lines: lines, body: max(coachBubbleHeight, lines.fold(0, (a, b) => a + b) * rowHeight + 18));
   }
 
   @override
@@ -206,14 +224,15 @@ class CoachBubble extends StatelessWidget {
     // The bubble grows with the line, it does not cut.
     final scaler = oneEach ? MediaQuery.textScalerOf(context) : _bubbleScaler(context);
     final style = _bubbleStyle();
-    Widget line(String s, {Key? key}) => Text(s, key: key, textScaler: scaler, style: style);
+    final fit = _fit(scaler, style);
+    Widget line(String s, {Key? key, int? cap}) => Text(s, key: key, textScaler: scaler, style: style, maxLines: cap, overflow: cap == null ? null : TextOverflow.ellipsis);
     final words = !oneEach
         ? line(text, key: const ValueKey('coach-line'))
         : Column(
             key: const ValueKey('coach-line'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [for (final s in text.split('\n')) line(s)],
+            children: [for (final (i, s) in text.split('\n').indexed) line(s, cap: fit.lines[i])],
           );
     final box = Container(
       key: const ValueKey('coach-bubble'),
@@ -231,7 +250,7 @@ class CoachBubble extends StatelessWidget {
     // The tail points down at the Buddy's head from the bottom of the bubble.
     // A taller bubble would have its tip far below the head: its tail is on
     // the left edge then, level with the head (D495).
-    final bodyHeight = _bodyHeight(context, scaler, style);
+    final bodyHeight = fit.body;
     final headY = this.headY;
     final side = headY != null && bodyHeight > coachBubbleHeight + 16;
     final bubble = Stack(

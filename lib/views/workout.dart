@@ -665,9 +665,9 @@ class _WorkoutViewState extends State<WorkoutView> {
               top: bubble.top,
               child: IgnorePointer(
                 child: history
-                    // HISTORY wraps at the full size, as tall as it needs
-                    // (D495): below the scene it runs over the list.
-                    ? CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: true, headY: _headY(bubble))
+                    // HISTORY wraps at the full size; a list taller than the
+                    // scene shows fewer lines of its longest entries (D495).
+                    ? CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, oneEach: true, headY: _headY(bubble), maxHeight: below - bubble.top)
                     : _fitBubble(
                         // The bubble grows with the line. Only a line taller than
                         // the scene (many new bests) shrinks, to stay over the card.
