@@ -31,6 +31,7 @@ A `SPEC.md` in `docs/tickets/progression/` and an HTML mockup in `docs/moodboard
 ## Decisions so far
 
 <!-- one line per closed ticket -->
+- [Pace table](02-pace-table.md): level 10 at week 2–5, level 20 at week 4–16, level 50 at week 22–94 (3 sets per move; mode and 2–4 workouts a week).
 
 ## Not yet specified
 
