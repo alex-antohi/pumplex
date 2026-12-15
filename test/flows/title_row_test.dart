@@ -34,6 +34,39 @@ List<String> squares(WidgetTester t) {
   return [for (final e in found) (e.widget.key! as ValueKey<String>).value.substring('day-sq-'.length)];
 }
 
+/// The squares that show whole in the row (all of their box inside the window).
+List<String> wholeSquares(WidgetTester t) {
+  final win = t.getRect(k('square-window'));
+  return [for (final id in squares(t)) if (win.inflate(0.01).contains(t.getRect(k('day-sq-$id')).topLeft) && t.getRect(k('day-sq-$id')).right <= win.right + 0.01) id];
+}
+
+/// The squares cut by the window's edge: a half square shows.
+List<String> cutSquares(WidgetTester t) {
+  final win = t.getRect(k('square-window'));
+  return [
+    for (final id in squares(t))
+      if (t.getRect(k('day-sq-$id')).overlaps(win) && !wholeSquares(t).contains(id)) id
+  ];
+}
+
+/// A tap on the visible part of square [id], going through the cut squares
+/// at the edge until it is built (a finger cannot reach a square outside).
+Future<void> tapSquare(WidgetTester t, String id) async {
+  for (var i = 0; i < 20; i++) {
+    final win = t.getRect(k('square-window'));
+    if (k('day-sq-$id').evaluate().isNotEmpty && t.getRect(k('day-sq-$id')).overlaps(win)) {
+      await t.tapAt(t.getRect(k('day-sq-$id')).intersect(win).center);
+      await frames(t);
+      return;
+    }
+    final cut = cutSquares(t);
+    int place(String s) => s == 'new' ? 99 : int.parse(s.substring(1));
+    final edge = place(id) < place(squares(t).first) ? cut.first : cut.last;
+    await t.tapAt(t.getRect(k('day-sq-$edge')).intersect(win).center);
+    await frames(t);
+  }
+}
+
 Finder inSquare(String id, String key) => find.descendant(of: k('day-sq-$id'), matching: k(key));
 
 /// The one square that is filled; null: none.
@@ -60,7 +93,12 @@ void expectRow(WidgetTester t, double height) {
   final name = t.getRect(k('day-title'));
   var left = 360.0;
   for (final id in squares(t)) {
-    final sq = t.getRect(k('day-sq-$id'));
+    final win = k('square-window').evaluate().isEmpty ? null : t.getRect(k('square-window'));
+    var sq = t.getRect(k('day-sq-$id'));
+    if (win != null) {
+      if (!sq.overlaps(win)) continue;
+      sq = sq.intersect(win);
+    }
     expect(row.contains(sq.topLeft) && sq.right <= 360.01 && sq.bottom <= row.bottom + 0.01, isTrue, reason: '$id: $sq in $row');
     if (sq.left < left) left = sq.left;
   }
@@ -140,15 +178,10 @@ void main() {
       expect(filled(t), 'd2');
     });
 
-    testWidgets('7 plan days: the + square stays (D531)', (t) async {
-      // The squares overflow past 7 days until ticket 06.
-      final old = FlutterError.onError;
-      FlutterError.onError = (d) {
-        if (!d.toString().contains('overflowed')) old?.call(d);
-      };
-      addTearDown(() => FlutterError.onError = old);
+    testWidgets('7 plan days: the + square stays (D531); 8 squares, 7 whole and a half at the cut edge', (t) async {
       await open(t, plan: daysOf(7));
       expect(squares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'new']);
+      expect(cutSquares(t), ['new']);
     });
 
     // 7 days and + would be 8 squares: the row overflows until ticket 06.
@@ -168,6 +201,76 @@ void main() {
         });
       }
     }
+
+    group('more squares than fit (D532, D537)', () {
+      for (final ro in [false, true]) {
+        for (final height in [780.0, 791.0]) {
+          testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}, 12 days: 7 whole squares, the open one in view, the name keeps its width', (t) async {
+            if (ro) bigRomanian(t);
+            await loadRealFonts();
+            await open(t, height: height, plan: daysOf(12));
+            final plain = t.getRect(k('day-title')).width;
+            expectRow(t, height);
+            expect(wholeSquares(t), hasLength(7));
+            expect(wholeSquares(t).first, 'd1');
+            expect(cutSquares(t), ['d8'], reason: 'half of the next square at the right edge');
+            expect(filled(t), 'd1');
+            // A middle day and the last one.
+            for (final id in ['d6', 'd9', 'd12', 'new', 'd7', 'd1']) {
+              await tapSquare(t, id);
+              await frames(t);
+              expect(wholeSquares(t), contains(id), reason: '$id in view');
+              expect(wholeSquares(t), hasLength(7), reason: id);
+              expect(filled(t), id);
+              expectRow(t, height);
+              expect(t.getRect(k('day-title')).left, greaterThanOrEqualTo(0));
+            }
+            expect(t.getRect(k('day-title')).width, plain, reason: 'the name keeps its width');
+            expect(t.takeException(), isNull);
+          });
+        }
+      }
+
+      testWidgets('the window moves only when the open square would leave it, and just enough', (t) async {
+        await open(t, plan: daysOf(12));
+        expect(wholeSquares(t), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7']);
+        await tapSquare(t, 'd7');
+        await frames(t);
+        expect(wholeSquares(t).first, 'd1', reason: 'the open square is still in the window');
+        await tapSquare(t, 'd8');
+        await frames(t);
+        expect(wholeSquares(t).first, 'd2');
+        expect(cutSquares(t), ['d1', 'd9']);
+        await tapSquare(t, 'd3');
+        await frames(t);
+        expect(wholeSquares(t).first, 'd2', reason: 'no move back while d3 is in view');
+        await tapSquare(t, 'd2');
+        await tapSquare(t, 'd1');
+        await frames(t);
+        expect(wholeSquares(t).first, 'd1');
+        expect(cutSquares(t), ['d8']);
+      });
+
+      testWidgets('a swipe slides the fill and the window together', (t) async {
+        await open(t, plan: daysOf(12));
+        for (var i = 0; i < 8; i++) {
+          await t.drag(k('day-swipe'), const Offset(-300, 0));
+          await frames(t);
+        }
+        expect(filled(t), 'd9');
+        expect(wholeSquares(t), contains('d9'));
+        expect(t.takeException(), isNull);
+      });
+
+      testWidgets('today keeps its outline in the window; a workout makes the taps do nothing', (t) async {
+        final p = await open(t, plan: daysOf(12), past: true); // d1 trained: today is d2
+        expect(outlined(t), ['d2']);
+        await logSet(t);
+        await tapSquare(t, 'd7');
+        expect(dayTitle(t), dayName(p, 'd2'));
+        expect(filled(t), 'd2');
+      });
+    });
 
     testWidgets('after the first set the squares stay and take no tap; after SAVE they do again', (t) async {
       final p = await open(t);

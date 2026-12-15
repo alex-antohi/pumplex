@@ -4,15 +4,15 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Spec:** [SPEC.md](SPEC.md). Mockup: `docs/moodboard/day-strip/index.html`, demo A.
 
-- [ ] At most 7 squares show at a time; the + square counts as one.
-- [ ] The window start is kept as state and set on each page position change by the formula from 01; the window moves only when the open square would leave it, and just enough. It slides with the page, so the fill (D502) and the window move together.
-- [ ] A half square shows at each cut edge when not all squares fit (D537).
-- [ ] Today's lime outline, the tap on a square (opens that page), the screen-reader labels and the workout rule (a tap does nothing) stay.
-- [ ] Flow tests with 12 days: 7 squares; the open square in view for the first, a middle and the last day; the name keeps its width; the half squares.
+- [x] At most 7 squares show at a time; the + square counts as one.
+- [x] The window start is kept as state and set on each page position change by the formula from 01; the window moves only when the open square would leave it, and just enough. It slides with the page, so the fill (D502) and the window move together.
+- [x] A half square shows at each cut edge when not all squares fit (D537).
+- [x] Today's lime outline, the tap on a square (opens that page), the screen-reader labels and the workout rule (a tap does nothing) stay.
+- [x] Flow tests with 12 days: 7 squares; the open square in view for the first, a middle and the last day; the name keeps its width; the half squares.
 
 **Common to every ticket**
 - [ ] Tests first (tdd). Flow tests in `test/flows/` by widget key and visible text, at 360 x 780 and 360 x 791 with real insets, EN 1.0 and RO 1.6.
@@ -22,3 +22,10 @@
 - [ ] Reuse the app's parts: the lift engine (`LiftList`), the trash target and its REMOVE THIS DAY? question, the store's move-day and remove-day changes, `PxIcon`. No look-alikes, no new package (D26).
 - [ ] `docs/product-rules.md` stays true; a new decision goes into `docs/decisions.md` and `product-rules.md` in the same commit (ask the main session for the D-number; this work owns D620–D639).
 - [ ] Work on branch `lift-feel` (or a branch from it); commit and push it. Never `main`, never the main checkout's branch `mockup/set-logging`. Tick the boxes and write a short "Built" section.
+
+## Built
+
+- `lib/views/day_title.dart`: the squares moved into `_SquareStrip` (stateful). Up to 7 squares: as before. More: a window of 7 whole squares with half a square at each cut edge (224 dp, key `square-window`; a blank half at the first and last place). The start is kept as state and set by `railWindow` from the page position on every change; it is clamped to the last whole window. The fill sits in the same sliding row (`square-row`), so both move together. Only squares in or next to the window are built.
+- Tests: `test/flows/title_row_test.dart` (12 days: 7 whole, open square in view for first, middle and last day, name width, half squares, window moves only when needed, swipe, today outline and workout rule; EN 1.0 and RO 1.6 at 780 and 791).
+- No new decision. The window is 7 whole squares plus the two halves (8 slots, the width 8 squares had before).
+- The card drag and `lift.dart` were not touched.
