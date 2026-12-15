@@ -20,7 +20,7 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 
 - This map lives on `wayfinder/tutorial` (worktree `.claude/worktrees/tutorial`), cut from `main` at `afe09ce8`.
   Edit only this folder, `GLOSSARY.md`, `docs/decisions.md`, `docs/product-rules.md` and `docs/moodboard/tutorial/`.
-- Decisions: D533 is the next free number (D528–D532 are taken on `lift-feel`). Check before you use one.
+- Decisions: D551 is the next free number (D528–D543 are taken on other branches). Check all branches before you use one.
   Update `docs/product-rules.md` in the same commit as each decision.
 - The swipe-log spec is input: `docs/tickets/swipe-log/SPEC.md` on branch `mockup/set-logging`
   (`git show mockup/set-logging:docs/tickets/swipe-log/SPEC.md`). Point at it; do not repeat it.
@@ -47,12 +47,13 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 <!-- one line per closed ticket: [title](file): gist -->
 
 - [How apps and games teach gestures and first use](01-research-how-apps-teach.md): tips in context, one at a time, teach by doing; skip never returns, replay in settings; a swipe is never the only way (tap-to-log is an access need); spotlight on one live control; no source for "stuck" rules, TipKit-style caps proposed.
+- [Tutorial steps from Setup to the first FINISH](02-tutorial-steps.md): Setup nudges only, no text; 3 steps on the real first workout (first set with spotlight, edit and remove tip, FINISH ring); SKIP ends all; existing players get step 1 only; no XP. D544–D550.
 
 ## Not yet specified
 
 - Where the "seen" state of each tip and tutorial step lives (the Save, the backup), and what a LOAD BACKUP
   does to it.
-- Screen-reader and reduced-motion versions of the spotlight and the walk-through steps (D516 covers the swipes).
+- Screen-reader and reduced-motion versions of the Tips and Reminders (the Tutorial steps: D550).
 - Tutorial and tips for features still on other maps (progression, more sports, multiplayer): add when they land.
 
 ## Out of scope

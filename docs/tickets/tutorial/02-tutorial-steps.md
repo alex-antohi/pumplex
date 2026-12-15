@@ -1,7 +1,7 @@
 ---
 title: Tutorial steps from Setup to the first FINISH
 labels: [wayfinder:grilling]
-status: open
+status: closed
 assignee: claude
 parent: MAP.md
 blocked_by: [01-research-how-apps-teach.md]
@@ -17,3 +17,35 @@ For each step: what it teaches, what starts it, what the player does, what ends 
 CLASS), the first set (swipe right), DONE, edit and delete a set, and FINISH. Also: the swipe-only path
 for existing players after the update, how the steps sit with the D512 open-row nudge, where SKIP is,
 and what happens if the player leaves mid-step (closes the app, opens CHALK).
+
+## Resolution (15 Dec 2026)
+
+Owner answers, two grilling rounds. Decisions D544–D550 in `docs/decisions.md`; rules in `docs/product-rules.md`
+(section Tutorial).
+
+| Step | Starts | Tool | Ends |
+|---|---|---|---|
+| Setup | each step opens | slider thumbs nudge once; head rings (no text) | — |
+| 1 First set | LET'S GO burst ends | spotlight + ring on the open row + tip | the set logs |
+| 2 Edit and remove | FIRST SET! burst and the Buddy's lift end | logged row nudges left once + tip | next log or any tap |
+| 3 FINISH | no unlogged set left (D454) | ring on FINISH + tip | SAVE, DISCARD or 4-hour auto-save |
+
+- Existing players: step 1 only, once, ring + tip, no spotlight (D548).
+- SKIP in the bubble ends all; steps are saved; CHALK or the Profile hides a step (D547).
+- Reduced motion and screen readers: D550. No XP (D549). D512 nudge unchanged.
+
+Tip text drafts (owner reviews; ro words to check against D414 / D467):
+
+| Key | en | ro |
+|---|---|---|
+| `tutorial.logSet` | Swipe the set right to log it. | Glisează setul spre dreapta ca să-l notezi. |
+| `tutorial.swipeFurther` | Swipe further, past the middle. | Glisează mai departe, peste mijloc. |
+| `tutorial.swipeNotTap` | Swipe, don't tap. | Glisează, nu atinge. |
+| `tutorial.openSet` | Tap a set to open it. | Atinge un set ca să-l deschizi. |
+| `tutorial.editRemove` | Tap a set to change it. Swipe it left to remove it. | Atinge un set ca să-l schimbi. Glisează-l spre stânga ca să-l scoți. |
+| `tutorial.finish` | Tap FINISH to save the workout. | Atinge TERMINĂ ca să salvezi antrenamentul. |
+| `tip.done` | Swipe right when you are done. | Glisează spre dreapta când ai terminat. |
+| `tutorial.skip` | SKIP | SARI PESTE |
+
+New for the tickets that follow: when the tap-to-log setting (ticket 05) is on, the step 1 and `tip.done` lines
+say tap, not swipe.

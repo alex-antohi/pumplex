@@ -251,6 +251,16 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A class is gear: none, basic home gym, lots of free weights, lots of machines. (D8)
 - Class, mode and area can change later in the profile. (D13)
 
+## Tutorial
+
+- The Setup has no tip text. Slider thumbs nudge once when a step opens; the head keeps its rings. (D544)
+- The Tutorial has 3 steps in the first workout: the first set, then edit and remove, then FINISH. It uses the real sets. (D545)
+- Only the first-set step uses the spotlight. Other steps use a ring and the Coach bubble. (D546)
+- SKIP in the bubble ends the whole Tutorial. It never comes back at launch. A step is saved and comes back on Home. (D547)
+- A player with sets from before the update gets only the first-set step, once, with no spotlight. (D548)
+- The open-row nudge (D512) is unchanged. A step's tip replaces the fact lines and waits for the bursts. No XP. (D549)
+- With reduced motion: a static ring, no nudge. With a screen reader: no spotlight, the tip names the action. (D550)
+
 ## Profile
 
 - The profile opens full height with BACK at the top. The workout does not shrink to a tile. (D394)
