@@ -61,6 +61,7 @@ the **Tutorial**, **Tips**, **Nudges** and **Reminders** (`GLOSSARY.md`).
 - [Tutorial steps from Setup to the first FINISH](02-tutorial-steps.md): Setup nudges only, no text; 3 steps on the real first workout (first set with spotlight, edit and remove tip, FINISH ring); SKIP ends all; existing players get step 1 only; no XP. D544–D550.
 - [Which things get a first-time Tip](04-tips-list.md): 8 Tips (CHALK, lifted card, plan days, Buddy tap, FORGE, first CRITICAL!, first level up, backup in the Menu), each with a ring on its real control; one at a time, 2 per app open, after the Tutorial; CHALK and FORGE tips in a bubble at the sheet top; old players get only the lifted-card, plan-days and backup Tips; level and backup Tips: check after progression 05 and burger 05. D600–D604.
 - [Reminders, skip, replay and the tap-to-log setting](05-reminders-skip-replay.md): no tap-to-log setting, the swipe only (changes D516); TIPS ON/OFF and REPLAY TUTORIAL in a new Menu group (open point for the burger map); replay = all 3 steps on the next open row; Reminders after 2 short swipes, 2 taps on the open row, or a 4-week break, bubble + ring, 1 per open, 3 times per trigger; seen flags in the Save and backup; ro word serie / seria, burst PRIMA SERIE!. D610–D616.
+- [The look of a tutorial step](03-tutorial-look.md): spotlight (variant B) on step 1 only: two lit holes (open row, Coach bubble), 0.2 s fade, taps go through, SKIP in the bubble; ring + bubble elsewhere. D618.
 
 ## Not yet specified
 

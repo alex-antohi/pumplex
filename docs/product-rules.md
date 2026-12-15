@@ -256,6 +256,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The Setup has no tip text. Slider thumbs nudge once when a step opens; the head keeps its rings. (D544)
 - The Tutorial has 3 steps in the first workout: the first set, then edit and remove, then FINISH. It uses the real sets. (D545)
 - Only the first-set step uses the spotlight. Other steps use a ring and the Coach bubble. (D546)
+- The spotlight lights only the open row and the Coach bubble. It fades in for 0.2 s, takes no tap, and taps go through it. SKIP is inside the bubble. (D618)
 - SKIP in the bubble ends the whole Tutorial. It never comes back at launch. A step is saved and comes back on Home. (D547)
 - A player with sets from before the update gets only the first-set step, once, with no spotlight. (D548)
 - The open-row nudge (D512) is unchanged. A step's tip replaces the fact lines and waits for the bursts. No XP. (D549)
