@@ -179,7 +179,7 @@ class DaySheet extends StatelessWidget {
 }
 
 /// The height of one ORDER row, its 4 dp gap included.
-const _orderPitch = 52.0;
+const _orderPitch = 64.0;
 
 /// The width of the place column: the number and the TODAY tag.
 const _placeWidth = 80.0;
@@ -263,6 +263,10 @@ class _OrderList extends StatelessWidget {
                 index: i,
                 place: i + 1,
                 name: dayPageName(store, d.id).toUpperCase(),
+                // The day's exercises as its cards name them, so a moved day
+                // with no name of its own still shows (D665).
+                moves: [for (final x in store.cardsOf(d.id)) displayName(x.exercise).toUpperCase()].join(' · '),
+                movesKey: 'order-moves-${d.id}',
                 today: i == todayAt,
                 open: d.id == store.cardKey,
                 canDrag: days.length > 1,
@@ -292,6 +296,8 @@ class _OrderRow extends StatelessWidget {
     required this.index,
     required this.place,
     required this.name,
+    required this.moves,
+    required this.movesKey,
     required this.today,
     required this.open,
     required this.canDrag,
@@ -304,6 +310,10 @@ class _OrderRow extends StatelessWidget {
 
   final int index, place;
   final String name;
+
+  /// The day's exercises in one line; empty: none.
+  final String moves;
+  final String movesKey;
   final bool today, open, canDrag;
   final VoidCallback? onUp, onDown, onRemove;
   final String trashKey, nameKey;
@@ -313,7 +323,7 @@ class _OrderRow extends StatelessWidget {
     final p = Pal.of(context);
     return Semantics(
       container: true,
-      label: ['$place', if (today) t('day.today'), name].join(', '),
+      label: ['$place', if (today) t('day.today'), name, if (moves.isNotEmpty) moves].join(', '),
       excludeSemantics: true,
       customSemanticsActions: {
         if (onUp case final up?) CustomSemanticsAction(label: t('today.moveUp')): up,
@@ -335,21 +345,40 @@ class _OrderRow extends StatelessWidget {
                     color: p.bg,
                     alignment: Alignment.centerLeft,
                     padding: const EdgeInsets.only(left: 10, right: 4),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        name,
-                        key: ValueKey(nameKey),
-                        maxLines: 1,
-                        style: display(17, p.ink).copyWith(
-                          letterSpacing: 1,
-                          height: 1.2,
-                          decoration: open ? TextDecoration.underline : null,
-                          decorationColor: p.ink,
-                          decorationThickness: 2,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              name,
+                              key: ValueKey(nameKey),
+                              maxLines: 1,
+                              style: display(17, p.ink).copyWith(
+                                letterSpacing: 1,
+                                height: 1.2,
+                                decoration: open ? TextDecoration.underline : null,
+                                decorationColor: p.ink,
+                                decorationThickness: 2,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        if (moves.isNotEmpty)
+                          MediaQuery.withClampedTextScaling(
+                            maxScaleFactor: 1.3,
+                            child: Text(
+                              moves,
+                              key: ValueKey(movesKey),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: mono(11, p.ink.withValues(alpha: 0.7)).copyWith(height: 1.2),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
