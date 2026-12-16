@@ -285,7 +285,7 @@ void main() {
         await openDay(t);
         final from = t.getCenter(k('order-name-d1'));
         final thumb = await longPress(t, k('order-name-d1'));
-        await dragTo(t, thumb, Offset(from.dx, h - 30), from: from);
+        await dragTo(t, thumb, Offset(from.dx, h - 50), from: from); // the 64 dp row (D665) reaches 40 dp under the finger
         await frames(t, 60); // 3 s at the edge
         final held = t.getRect(k('order-held'));
         expect(held.bottom, lessThanOrEqualTo(h), reason: 'the held row is not cut by the screen edge');
@@ -533,6 +533,76 @@ void main() {
         expect(p.store.cardKey, 'd10');
         expect(dayTitle(t), 'DAY 11');
       });
+    });
+
+    group('the exercise line under the name (D665)', () {
+      String line(WidgetTester t, String id) => t.widget<Text>(k('order-moves-$id')).data!;
+
+      testWidgets('each row shows its day\'s exercises, as the cards name them, one line', (t) async {
+        final p = await phone(t, plan: threeDays());
+        await p.open();
+        await openDay(t);
+        expect(line(t, 'd1'), '${nameOf(squat)} · ${nameOf(bench)}');
+        expect(line(t, 'd2'), '${nameOf(row)} · ${nameOf(curl)}');
+        expect(line(t, 'd3'), nameOf(deadlift));
+        final text = t.widget<Text>(k('order-moves-d1'));
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        expect(p.store.plan!.days.length, 3);
+      });
+
+      testWidgets('a day with no exercises shows no line', (t) async {
+        final p = await phone(t, plan: Plan([...threeDays().days, const PlanDay(id: 'd4', kind: 'push', exercises: [])]));
+        await p.open();
+        await openDay(t);
+        expect(k('order-row-d4'), findsOneWidget);
+        expect(k('order-moves-d4'), findsNothing);
+      });
+
+      testWidgets('a drag of an unnamed day: its exercise line goes with it; the held row keeps the line', (t) async {
+        final p = await phone(t, plan: threeDays());
+        await p.open();
+        await openDay(t);
+        final d1 = line(t, 'd1');
+        final from = t.getCenter(k('order-name-d1'));
+        final thumb = await longPress(t, k('order-name-d1'));
+        expect(find.descendant(of: k('order-held'), matching: find.text(d1)), findsOneWidget, reason: 'the held row keeps the line');
+        await dragTo(t, thumb, t.getCenter(k('order-row-d3')) + const Offset(0, 14), from: from);
+        await release(t, thumb);
+        expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3', 'd1']);
+        expect(orderName(t, 'd1'), 'DAY 3', reason: 'an unnamed day is named by its place');
+        expect(line(t, 'd1'), d1, reason: 'its exercises show the move');
+        expect(t.getTopLeft(k('order-moves-d1')).dy, greaterThan(t.getTopLeft(k('order-moves-d3')).dy), reason: 'the line is at the bottom now');
+      });
+
+      testWidgets('screen reader: the exercises are read after the name', (t) async {
+        final p = await phone(t, plan: threeDays());
+        await p.open();
+        await openDay(t);
+        final handle = t.ensureSemantics();
+        final label = t.getSemantics(k('order-row-d1')).label;
+        expect(label, contains('${dayName(p, 'd1')}, ${line(t, 'd1')}'));
+        handle.dispose();
+      });
+
+      for (final h in const [780.0, 791.0]) {
+        testWidgets('RO at 1.6, 360 x $h: rows with long names and many exercises fit', (t) async {
+          bigRomanian(t);
+          final p = await phone(t, plan: Plan([
+            for (var i = 1; i <= 6; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat, bench, row, curl, deadlift]),
+          ]));
+          phoneSize(t, h);
+          p.store.renameDay('d2', 'PICIOARE GREU');
+          await p.open();
+          await openDay(t);
+          expect(t.takeException(), isNull);
+          await scrollTo(t, 'order-row-d6');
+          expect(t.takeException(), isNull);
+          final box = t.getRect(k('order-row-d2'));
+          expect(box.contains(t.getRect(k('order-moves-d2')).center), isTrue);
+          expect(t.getRect(k('order-moves-d2')).right, lessThanOrEqualTo(360));
+        });
+      }
     });
 
     testWidgets('15 days: the sheet scrolls to the last row and DONE', (t) async {
