@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PUMPLEX: day grid, 3 wide, and the today square</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+:root { --bg:#12061f; --ink:#f6eeff; --lime:#c6ff3d; --orange:#ffa033; --violet:#a77bff; --panel:#1f0d36; }
+body { margin:0; padding:24px; background:#0a0312; color:var(--ink); font-family:"Space Mono", monospace; }
+h1, h2 { font-family:Anton, Impact, sans-serif; letter-spacing:1px; font-weight:400; }
+h1 { font-size:34px; margin:0 0 6px; }
+h2 { font-size:24px; margin:28px 0 4px; }
+p { max-width:900px; line-height:1.45; margin:6px 0; }
+.pick { color:var(--lime); }
+.row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:13px; margin:8px 0 0; max-width:360px; }
+/* A 360 dp phone, the top 560 dp: the OPPO screenshot as the scene and cards. */
+.phone { position:relative; width:360px; height:560px; overflow:hidden; border:3px solid var(--ink);
+  background:url(oppo-before.png) 0 0 / 360px auto no-repeat; }
+/* The title row (44 dp) over the old one. */
+.title { position:absolute; left:0; right:0; top:316px; height:44px; background:var(--bg); display:flex; align-items:center; padding-left:10px; }
+.title b { font-family:Anton, Impact, sans-serif; font-weight:400; font-size:21px; letter-spacing:1px; text-shadow:2px 2px 0 var(--orange); }
+.title i { font-family:Anton, Impact, sans-serif; font-style:normal; font-size:14px; margin-left:8px; }
+/* The grid: 3 wide, 18 dp squares, 4 dp apart; its bottom on the row's. */
+.grid { position:absolute; right:0; bottom:calc(560px - 358px); padding:0 8px 0 8px; display:grid; grid-template-columns:repeat(3,18px); gap:4px; }
+.grid.tab { background:var(--bg); border-top:3px solid var(--ink); border-left:3px solid var(--ink); padding-top:6px; }
+.sq { width:18px; height:18px; box-sizing:border-box; border:2px solid var(--ink); position:relative; }
+.sq.on { background:var(--ink); }
+.sq.plus::before, .sq.plus::after { content:""; position:absolute; background:var(--ink); left:50%; top:50%; transform:translate(-50%,-50%); }
+.sq.plus::before { width:10px; height:2px; } .sq.plus::after { width:2px; height:10px; }
+.sq.plus.on::before, .sq.plus.on::after { background:var(--bg); }
+/* Look A: today's square has a lime border (the fill keeps it). */
+.A .sq.today { border-color:var(--lime); }
+/* Look B: a lime dot in today's square. */
+.B .sq.today::after { content:""; position:absolute; width:6px; height:6px; background:var(--lime); left:4px; top:4px; }
+.B .sq.today.on::after { background:var(--bg); }
+/* Look C: a lime bar under today's square. */
+.C .sq.today { box-shadow:0 3px 0 0 var(--lime); }
+.old { position:absolute; right:6px; top:320px; }
+</style>
+</head>
+<body>
+<h1>DAY GRID, 3 WIDE</h1>
+<p>The day squares wrap in rows of 3: 1 2 3, then 4 5 6, then the "+" after the last day. No window, no half square. The TODAY button goes: today's square shows today, and a tap on it goes to today's page.</p>
+<p><b>Where the grid sits:</b> at the right end of the day title row. Up to 5 days (2 rows) it fits in the 44 dp row. With more rows it grows UP into the bottom right of the scene, as a tab of the card panel (same ink border). The title row stays 44 dp, so the cards do not move down, at any number of days.</p>
+<p>Squares are 18 dp, 4 dp apart (22 dp a step), so 2 rows fill the 44 dp row. The open day's square is filled (as now).</p>
+
+<div id="looks"></div>
+
+<script>
+// The OPPO's day: DAY 3 open, today is DAY 1 (as on the phone now).
+const looks = [
+  { id:'A', name:'A. LIME BORDER', note:"Today's square has a lime border instead of an ink one. The same lime as today's old outline: the quietest mark." , pick:true },
+  { id:'B', name:'B. LIME DOT', note:"A small lime dot inside today's square. Reads as a marker, but it is a second shape in an 18 dp box." },
+  { id:'C', name:'C. LIME BAR UNDER', note:"A 3 dp lime bar under today's square. Clear, but in a tight grid the bar touches the next row." },
+];
+const days = [3, 7, 12];
+function grid(n, look) {
+  const total = n + 1, rows = Math.ceil(total / 3);
+  let h = '';
+  for (let i = 0; i < total; i++) {
+    const plus = i === n, on = n >= 3 ? i === 2 : i === 0, today = i === 0;
+    h += `<div class="sq${plus ? ' plus' : ''}${on ? ' on' : ''}${today && !plus ? ' today' : ''}"></div>`;
+  }
+  return `<div class="grid${rows > 2 ? ' tab' : ''}">${h}</div>`;
+}
+function phone(n, look) {
+  return `<div><div class="phone ${look}"><div class="title"><b>DAY 3</b><i>0/4</i></div>${grid(n, look)}</div>
+  <p class="cap">${n} plan days: ${n + 1} squares in ${Math.ceil((n + 1) / 3)} rows.</p></div>`;
+}
+let html = '';
+for (const l of looks) {
+  html += `<h2 class="${l.pick ? 'pick' : ''}">${l.name}${l.pick ? ' (PICKED)' : ''}</h2><p>${l.note}</p><div class="row">`;
+  for (const n of days) html += phone(n, l.id);
+  html += '</div>';
+}
+html += `<h2>WHY A</h2><p>The owner asked for a quiet mark, less like a button than the old TODAY button. A keeps the square a square: only its border colour changes, to the lime that already means "today" on Home. B and C add a new shape. A tap on today's square goes to today's page, as a tap on any square goes to its page.</p>`;
+document.getElementById('looks').innerHTML = html;
+</script>
+</body>
+</html>

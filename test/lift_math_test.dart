@@ -130,24 +130,4 @@ void railMathTests() {
     });
   });
 
-  group('railWindow (day squares)', () {
-    test('the first day keeps the window at 0', () {
-      expect(railWindow(0, 0), 0);
-    });
-    test('a middle day inside the window changes nothing', () {
-      expect(railWindow(2, 5), 2);
-    });
-    test('moving past the right edge scrolls just enough', () {
-      expect(railWindow(0, 6), 0);
-      expect(railWindow(0, 7), 1);
-      expect(railWindow(0, 11), 5);
-    });
-    test('moving back past the left edge scrolls back', () {
-      expect(railWindow(5, 3), 3);
-      expect(railWindow(5, 0), 0);
-    });
-    test('follows a fraction during a swipe', () {
-      expect(railWindow(0, 6.5), 0.5);
-    });
-  });
 }

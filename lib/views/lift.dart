@@ -104,10 +104,6 @@ double railMaxOffset(int count, double width) {
 /// each edge where the held finger scrolls, and the speed at its outer end.
 const double edgeZone = 56, edgeSpeed = 840;
 
-/// The start of the day squares window (in squares) that keeps the page
-/// position [fill] in view among [whole] squares (D532, 7 at most).
-double railWindow(double start, double fill, {int whole = 7}) => start.clamp(fill - (whole - 1), fill).toDouble();
-
 // ---------- the interface ----------
 
 /// What can be lifted in one direction, and who hears of it. All indexes are

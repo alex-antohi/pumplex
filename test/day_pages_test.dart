@@ -19,12 +19,14 @@ Future<void> swipeDay(WidgetTester t, {bool back = false, Finder? on}) async {
   await frames(t);
 }
 
-/// The ids of the day squares, left to right.
+/// The ids of the day squares, row by row, left to right.
 List<String> dots(WidgetTester t) {
   final found = kPrefix('day-sq-').evaluate().toList()
     ..sort((a, b) {
-      double x(Element e) => (e.renderObject! as RenderBox).localToGlobal(Offset.zero).dx;
-      return x(a).compareTo(x(b));
+      // Reading order in the day grid (D655): by row, then left to right.
+      Offset at(Element e) => (e.renderObject! as RenderBox).localToGlobal(Offset.zero);
+      final dy = at(a).dy.round().compareTo(at(b).dy.round());
+      return dy != 0 ? dy : at(a).dx.compareTo(at(b).dx);
     });
   return [for (final e in found) (e.widget.key! as ValueKey<String>).value.substring('day-sq-'.length)];
 }

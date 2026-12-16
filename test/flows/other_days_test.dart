@@ -1,7 +1,8 @@
-// Other plan days greyed and the TODAY button (home cards ticket 09; D496,
-// D497): a plan day that is not today's shows its cards at 60% but still takes
-// taps; the title row has a TODAY button off today's page; the pages stay in
-// plan order (D485).
+// Other plan days greyed and today's square (home cards ticket 09; D496;
+// D657, D658): a plan day that is not today's shows its cards at 60% but still
+// takes taps; today's square carries a quiet lime mark and a tap on it goes
+// back to today's page (the TODAY button is gone); the pages stay in plan
+// order (D485).
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -11,6 +12,8 @@ import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton, Pal;
+import 'package:gym_app/views/day_title.dart' show dayPageName;
 
 import 'support.dart';
 
@@ -51,9 +54,11 @@ double cardOpacity(WidgetTester t) {
   return t.widget<Opacity>(o.first).opacity;
 }
 
-/// The opacity of the TODAY button (1: on, 0.5: off).
-double buttonOpacity(WidgetTester t) =>
-    t.widget<Opacity>(find.descendant(of: k('today-button'), matching: find.byType(Opacity)).first).opacity;
+/// The border colour of square [id]'s own box.
+Color? borderOf(WidgetTester t, String id) {
+  final box = t.widget<Container>(find.descendant(of: k('day-sq-$id'), matching: find.byType(Container)).last);
+  return ((box.decoration! as BoxDecoration).border! as Border).top.color;
+}
 
 Future<void> swipeRight(WidgetTester t) async {
   await t.drag(k('day-swipe'), const Offset(260, 0));
@@ -67,17 +72,19 @@ void main() {
     for (final ro in [false, true]) {
       final where = '${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}';
       final label = ro ? 'AZI' : 'TODAY';
-      final spoken = ro ? 'Mergi la azi' : 'Go to today';
 
       group(where, () {
-        testWidgets('today shows in full colour, with the TODAY button greyed and dead (D496, D503)', (t) async {
+        testWidgets('today shows in full colour; no TODAY button; today\'s square has a quiet lime border (D496, D657)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(p.store.cardKey, 'd3');
           expect(cardOpacity(t), 1);
-          expect(find.descendant(of: k('today-button'), matching: find.text(label)), findsOneWidget);
-          expect(buttonOpacity(t), 0.5);
-          await t.tap(k('today-button'), warnIfMissed: false);
-          await frames(t);
+          expect(k('today-button'), findsNothing);
+          expect(find.text(label), findsNothing, reason: 'no TODAY word on the row');
+          expect(find.descendant(of: k('day-sq-d3'), matching: k('square-today')), findsOneWidget);
+          expect(find.descendant(of: k('day-sq-d3'), matching: find.byType(BrutalButton)), findsNothing, reason: 'a mark, not a button');
+          expect(borderOf(t, 'd3'), Pal.dark.lime);
+          expect(borderOf(t, 'd2'), Pal.dark.ink);
+          await tapKey(t, 'day-sq-d3');
           expect(p.store.cardKey, 'd3');
           expect(t.takeException(), isNull);
         });
@@ -91,27 +98,24 @@ void main() {
           expect(dayTitle(t), dayName(p, 'd1'));
         });
 
-        testWidgets('another day is greyed at 60%, with the TODAY button; the button goes back (D496, D497)', (t) async {
+        testWidgets('another day is greyed at 60%; a tap on today\'s square goes back (D496, D658)', (t) async {
           final p = await open(t, height: height, ro: ro);
           await swipeRight(t);
           expect(cardOpacity(t), 0.6);
-          expect(find.descendant(of: k('today-button'), matching: find.text(label)), findsOneWidget);
-          expect(k('today-button').hitTestable(), findsOneWidget);
-          expect(buttonOpacity(t), 1);
-          await tapKey(t, 'today-button');
+          expect(k('day-sq-d3').hitTestable(), findsOneWidget);
+          await tapKey(t, 'day-sq-d3');
           await frames(t);
           expect(p.store.cardKey, 'd3');
           expect(cardOpacity(t), 1);
-          expect(buttonOpacity(t), 0.5, reason: 'the button stays, greyed (D503)');
+          expect(borderOf(t, 'd3'), Pal.dark.lime, reason: 'the mark stays');
         });
 
-        // B5: the progress goes only when the row lacks room, not at a square count.
+        // B5: the progress shows beside the name.
         if (!ro) {
-          testWidgets('with 5 squares and the TODAY button the progress shows when it fits', (t) async {
+          testWidgets('with 5 days the progress shows', (t) async {
             await loadRealFonts(); // the test font is much wider than Anton
             await open(t, height: height);
             await swipeRight(t);
-            expect(k('today-button'), findsOneWidget);
             expect(find.text('0/2'), findsOneWidget);
             expect(k('day-progress').hitTestable(), findsOneWidget);
           });
@@ -126,7 +130,6 @@ void main() {
           expect(p.store.started, isTrue);
           expect(p.store.cardKey, 'd2');
           expect(cardOpacity(t), 1);
-          expect(k('today-button'), findsNothing, reason: 'no TODAY button in a workout');
         });
 
         testWidgets('another day opens no row until a tap; LOG SET is off; today keeps its open row (D501)', (t) async {
@@ -142,7 +145,7 @@ void main() {
           await swipeRight(t);
           expect(p.store.cardKey, 'd1');
           expect(k('open-set'), findsNothing, reason: 'another page: nothing open again');
-          await tapKey(t, 'today-button');
+          await tapKey(t, 'day-sq-d3');
           await frames(t);
           expect(p.store.cardKey, 'd3');
           expect(k('open-set'), findsOneWidget);
@@ -159,7 +162,6 @@ void main() {
           await frames(t);
           expect(p.store.cardKey, 'new');
           expect(find.byWidgetPredicate((w) => w is Opacity && w.opacity == 0.6), findsNothing);
-          expect(k('today-button'), findsOneWidget, reason: '+ NEW WORKOUT is not today\'s page');
         });
 
         testWidgets('the peek of another day is greyed while the pages move', (t) async {
@@ -175,20 +177,19 @@ void main() {
           await frames(t);
         });
 
-        testWidgets('the TODAY button has a screen-reader label', (t) async {
-          await open(t, height: height, ro: ro);
+        testWidgets('today\'s square says TODAY to a screen reader (D657)', (t) async {
+          final p = await open(t, height: height, ro: ro);
           await swipeRight(t);
           final handle = t.ensureSemantics();
-          expect(t.getSemantics(k('today-button')).label, contains(spoken));
+          expect(t.getSemantics(k('day-sq-d3')).label, '${dayPageName(p.store, 'd3')}, $label');
+          expect(t.getSemantics(k('day-sq-d2')).label, isNot(contains(label)));
           handle.dispose();
         });
       });
     }
   }
 
-  // The fill (D502): its left edge against the squares' (a square's own box is
-  // 2 dp inside its 3 dp today outline or not; the fill is compared to the
-  // square's inner container).
+  // The fill (D502): its left edge against the squares' own boxes.
   Finder boxOf(String id) => find.descendant(of: k('day-sq-$id'), matching: find.byType(Container)).last;
 
   testWidgets('the square fill follows the finger between two squares (D502)', (t) async {
