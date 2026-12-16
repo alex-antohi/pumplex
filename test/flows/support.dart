@@ -265,15 +265,19 @@ Future<void> swipeDone(WidgetTester t) async {
   await swipeOpenSet(t);
 }
 
-/// A point of the day pages off the open set, near the top of the list: a
-/// sideways swipe there changes the day before the first set (D448). A swipe
-/// that starts on the open set logs it instead (D506).
+/// A point of the day pages off the open set and the logged rows, near the
+/// top of the list: a sideways swipe there changes the day before the first
+/// set (D448). A swipe that starts on the open set logs it (D506), one on a
+/// logged row removes it (D509).
 Offset dayPoint(WidgetTester t) {
   final pages = t.getRect(k('day-swipe'));
-  final open = k('open-set').hitTestable().evaluate().isEmpty ? null : t.getRect(k('open-set').hitTestable().first);
+  final rows = [
+    for (final e in find.descendant(of: k('day-swipe'), matching: find.byType(SwipeRow)).hitTestable().evaluate())
+      if (e.renderObject case final RenderBox box when box.hasSize) box.localToGlobal(Offset.zero) & box.size,
+  ];
   for (final y in [pages.top + 24, pages.bottom - 24, pages.center.dy]) {
     final at = Offset(pages.center.dx, y);
-    if (open == null || !open.contains(at)) return at;
+    if (!rows.any((r) => r.contains(at))) return at;
   }
   return pages.center;
 }

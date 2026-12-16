@@ -246,9 +246,9 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// The swipe to the left on logged set [at] of card [e] (D509, D511): the set goes with
-  /// no question, and the XP is counted again from the sets left (D428). The
-  /// row open before is open again (D459).
+  /// A swipe left on logged set [at] of card [e] (D509, D511): it goes with
+  /// no question, the XP is counted again (D428), and the row open before
+  /// opens again (D459).
   void _delete(TodayEntry e, int at) {
     if (at >= _store.setsToday(e.id)) return; // nothing to take back
     HapticFeedback.lightImpact(); // a set is medium or heavy: a delete feels different

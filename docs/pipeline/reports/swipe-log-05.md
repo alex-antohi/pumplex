@@ -16,6 +16,7 @@
 - `lib/views/swipe_row.dart`: a bug fix. A held + button can close an edited set while the finger is still down. The drag recognizer then cancelled during dispose and read the size of an inactive element. Now a cancel on an inactive row acts on nothing.
 - `assets/i18n/en.json`, `ro.json`: new `swipe.done` (DONE ✓ / GATA ✓), `a11y.done` (Done / Gata), `a11y.removeSet` (Remove set / Scoate seria). The word under a row swiped left reuses `today.removeYes` (REMOVE / SCOATE). `card.trash` removed.
 - Tests: in `test/flows/support.dart`, `tapDone` became `swipeDone` (a swipe right on the open set), and `trashSet` became `deleteSet` (a swipe left on the row, closed or open). New helpers `setSwipe` and `swipeRow`. `logged_sets_test` is rewritten (with its Romanian 1.6 fit test at 360 x 780 and 360 x 791). A new ticket-05 group in `swipe_log_test` covers stories 22-38 and 51, plus the Romanian actions. Ten other files moved from the trash to the swipe.
+- Review fixes (train C): `dayPoint` in support.dart now avoids every swipe row (the logged rows too), so `day_swipe_test` 'from the first set the pages do not follow the finger' slides off the rows. New test there: after the first set, a left swipe on a closed logged row removes it and keeps the day. Comment fixes in set_rows.dart and workout.dart.
 - The bar's DONE button stays until ticket 07 (it removes the bar).
 
 ## Decision rows (the orchestrator adds them)

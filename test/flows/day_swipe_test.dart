@@ -254,6 +254,17 @@ void main() {
       expect(p.store.started, isTrue);
     });
 
+    testWidgets('from the first set a left swipe on a closed logged row removes it and keeps the day (D509)', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      final day = p.store.cardKey;
+      final id = p.store.todayIds.firstWhere((x) => p.store.setsToday(x) > 0);
+      await deleteSet(t, 0, id: id);
+      expect(p.store.openSession?.totalSets ?? 0, 0);
+      expect(p.store.started, isFalse);
+      expect(p.store.cardKey, day);
+    });
+
     testWidgets('a sideways slip on a held +/- button does not drag the page', (t) async {
       final p = await open(t);
       final before = p.store.nextSetLog(row).kg;

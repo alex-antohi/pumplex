@@ -172,8 +172,8 @@ class SetLadder extends StatelessWidget {
 
   /// The open row. A vertical drag scrolls the list under it (D463); a
   /// swipe to the right on the coming set logs it (D506), lime under it and
-  /// no word. A swipe to the left does nothing. On a logged set open for
-  /// edit, right is DONE (D507) and left deletes it (D511).
+  /// no word; a swipe to the left on the coming set does nothing. On a logged
+  /// set open for edit, right is DONE (D507) and left deletes it (D511).
   Widget _openRow(BuildContext context, int i) {
     Widget row = controls?.call(_number(context, i)) ?? _thin(context, i);
     final log = onLog;
