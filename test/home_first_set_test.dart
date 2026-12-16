@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
@@ -105,7 +106,7 @@ void main() {
     expect(_k('open-set'), findsOneWidget, reason: 'one open row in the list');
     expect(_k('dialogue-next'), findsNothing);
     expect(_k('dialogue-start'), findsNothing);
-    expect(_k('complete-quest'), findsNothing);
+    expect(t.widget<BrutalButton>(_k('complete-quest')).onTap, isNull, reason: 'greyed (D692)');
     expect(store.started, isFalse);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
 
@@ -198,7 +199,7 @@ void main() {
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     expect(_text(t, 'day-title'), 'DAY 2');
     expect(_k('day-sq-d3'), findsOneWidget);
-    expect(_k('complete-quest'), findsNothing);
+    expect(t.widget<BrutalButton>(_k('complete-quest')).onTap, isNull, reason: 'greyed (D692)');
   });
 
   testWidgets('the trash, then LOG SET again: the same critical roll (no re-roll)', (t) async {

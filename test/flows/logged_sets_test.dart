@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 
 import 'package:gym_app/views/area_scene.dart';
 
@@ -168,7 +169,7 @@ void main() {
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'greyed again (D692)');
       expect(t.widget<AreaScene>(find.byType(AreaScene)).count, 0);
     });
 

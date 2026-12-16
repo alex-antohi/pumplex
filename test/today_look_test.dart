@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
@@ -57,13 +58,13 @@ void main() {
     return store;
   }
 
-  testWidgets('the sign: day name and progress; FINISH only with a set; the sets gone: a draft again', (t) async {
+  testWidgets('the sign: day name, no x/x; FINISH only with a set; the sets gone: a draft again', (t) async {
     final store = await open(t);
     void draft() {
       expect(_text(t, 'day-title'), 'DAY 1');
-      expect(_text(t, 'day-progress'), '0/${store.todayIds.length}');
+      expect(find.byKey(const ValueKey('day-progress')), findsNothing, reason: 'no x/x (D690)');
       expect(find.ancestor(of: find.byKey(const ValueKey('square-on')), matching: find.byKey(const ValueKey('square-today'))), findsOneWidget);
-      expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+      expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
       expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
       expect(find.text("WHAT'S TODAY?"), findsNothing);
     }
@@ -74,14 +75,12 @@ void main() {
     final n = store.todayIds.length;
     expect(n, greaterThan(1));
     expect(_text(t, 'day-title'), 'DAY 1');
-    expect(_text(t, 'day-progress'), '1/$n');
     expect(find.ancestor(of: find.byKey(const ValueKey('square-on')), matching: find.byKey(const ValueKey('square-today'))), findsOneWidget);
     expect(find.byKey(const ValueKey('complete-quest')), findsOneWidget);
     expect(find.byKey(const ValueKey('scene-dim')), findsNothing);
 
     logSet(store, store.todayIds[1]);
     await _frames(t, 4);
-    expect(_text(t, 'day-progress'), '2/$n');
 
     for (final id in store.todayIds) {
       while (store.setsToday(id) > 0) {
@@ -107,7 +106,7 @@ void main() {
     await swipeLog(t, settle: false);
     await _frames(t);
     expect(store.started, isTrue);
-    for (final key in ['day-edit', 'day-title', 'day-progress']) {
+    for (final key in ['day-edit', 'day-title']) {
       final r = t.getRect(find.byKey(ValueKey(key)));
       expect(r.right, lessThanOrEqualTo(360), reason: key);
       expect(r.left, greaterThanOrEqualTo(0), reason: key);

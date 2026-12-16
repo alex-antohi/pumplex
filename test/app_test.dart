@@ -1070,7 +1070,7 @@ void main() {
     expect(store.plan!.days.length, 2); // Sweat: upper / lower
     expect(store.cardKey, store.plan!.days.first.id);
     expect(store.todayIds, store.plan!.days.first.exercises);
-    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+    expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
     expect(pushes.pushes, 1); // the home route

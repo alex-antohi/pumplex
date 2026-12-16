@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'flows/support.dart' show bubble;
 import 'swipe_log.dart';
@@ -93,7 +94,7 @@ void main() {
   testWidgets('FINISH shows only in an open workout, with no CANCEL sign, and asks SAVE, DISCARD or KEEP GOING', (t) async {
     final store = await newStore(t);
     await pump(t, store);
-    expect(_k('complete-quest'), findsNothing);
+    expect(t.widget<BrutalButton>(_k('complete-quest')).onTap, isNull, reason: 'greyed (D692)');
     expect(_k('cancel-workout'), findsNothing);
     await _log(t);
     expect(_k('complete-quest'), findsOneWidget);
@@ -212,7 +213,7 @@ void main() {
       expect(store.history.single.endedAt, '2026-11-21T10:00:00');
       expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
       expect(_bubble(t), contains('2 sets.'));
-      expect(_k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(_k('complete-quest')).onTap, isNull, reason: 'greyed (D692)');
       expect(_text(t, 'day-title'), day(store, 'd2'));
       // The line comes once: the app opened again says nothing of it.
       await t.pumpWidget(const SizedBox());

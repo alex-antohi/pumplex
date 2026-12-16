@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/views/area_scene.dart';
@@ -46,7 +47,7 @@ void main() {
       expect(inSection(row, 'set-row-0'), findsOneWidget);
       expect(k('open-set'), findsOneWidget);
       expect(k('dialogue-done'), findsNothing);
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
     });
 
     testWidgets('with no plan but a past workout: LAST TIME with its exercises and last values', (t) async {
@@ -66,7 +67,7 @@ void main() {
       await p.open();
       expect(k('today-empty-card'), findsOneWidget);
       expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
-      expect(k('complete-quest'), findsNothing);
+      expect(k('complete-quest'), findsNothing, reason: 'an empty card has no FINISH');
       expect(p.savedWorkoutOpen, isFalse);
     });
 
@@ -223,7 +224,7 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
       expect(shownXp(t), barFor(0));
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
       expect(dayTitle(t), dayName(p, 'd2'), reason: 'back on the same draft');
       expect(k('day-sq-d1'), findsOneWidget, reason: 'the dots come back');
       await p.open();
@@ -239,7 +240,7 @@ void main() {
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
     });
 
   });
@@ -396,7 +397,7 @@ void main() {
       await p.open();
       await t.ensureVisible(k('today-open-chalk'));
       expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
       await logSet(t);
       await t.ensureVisible(k('complete-quest'));
       expect(t.getRect(k('complete-quest')).top, greaterThan(t.getRect(section(bench)).bottom));
@@ -413,17 +414,17 @@ void main() {
       expect(p.store.plan!.dayById('d1')!.exercises, [squat, bench, curl]);
     });
 
-    testWidgets('the sign names the day with its progress; a tap opens the DAY sheet', (t) async {
+    testWidgets('the sign names the day; a tap opens the DAY sheet', (t) async {
       await loadRealFonts(); // the test font is much wider than Anton; the TODAY button stays on today (D503)
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(dayTitle(t), dayName(p, 'd1'));
-      expect(t.widget<Text>(k('day-progress')).data, '0/2');
+      expect(k('day-progress'), findsNothing, reason: 'no x/x (D690)');
       await tapKey(t, 'day-edit');
       expect(k('day-sheet'), findsOneWidget);
       await phoneBack(t);
       await logSet(t);
-      expect(t.widget<Text>(k('day-progress')).data, '1/2');
+      expect(k('day-progress'), findsNothing);
       await tapKey(t, 'day-edit');
       expect(k('day-sheet'), findsOneWidget);
     });

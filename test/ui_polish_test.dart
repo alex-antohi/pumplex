@@ -136,7 +136,7 @@ void main() {
     expect(route.reverseTransitionDuration, const Duration(milliseconds: 200));
   });
 
-  testWidgets('all done: the day progress shows a drawn check, not a ✓ glyph', (t) async {
+  testWidgets('all done: no progress count and no check beside the day name (D690)', (t) async {
     _phone(t);
     final store = await _store();
     final db = _firstWith('dumbbell');
@@ -144,11 +144,11 @@ void main() {
     store.addToToday(db);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.byKey(const ValueKey('day-progress-check')), findsNothing);
+    expect(find.byKey(const ValueKey('day-progress')), findsNothing);
     logSet(store, db);
     await _frames(t);
-    expect(t.widget<Text>(find.byKey(const ValueKey('day-progress'))).data, '1/1');
-    expect(find.byKey(const ValueKey('day-progress-check')), findsOneWidget);
+    expect(find.byKey(const ValueKey('day-progress')), findsNothing);
+    expect(find.byKey(const ValueKey('day-progress-check')), findsNothing);
   });
 
   testWidgets('FORGE: BACK is as high as FORGE IT', (t) async {

@@ -928,7 +928,7 @@ void main() {
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'DAY 1'); // no plan, no history (D455)
     expect(find.byKey(const ValueKey('open-set')), findsOneWidget);
     expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
-    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+    expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
     // Not the empty card: the move is a section of the list, with its row
     // open (D460).
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
