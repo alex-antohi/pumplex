@@ -183,7 +183,7 @@ void main() {
           if (store.setsToday(x) == 0) logSet(store, x);
         }
         await _frames(t);
-        expect(find.byKey(const ValueKey('day-progress-check')), findsOneWidget); // drawn, not a ✓ glyph
+        expect(find.byKey(const ValueKey('day-progress-check')), findsNothing); // no day count beside the name (owner, 16 Dec 2026)
         // FINISH ends the list (D451): whole when scrolled to.
         await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
         await _frames(t, 4);
@@ -228,9 +228,10 @@ void main() {
     final store = await open(t, sets: 1);
     expect(find.bySemanticsLabel('CANCEL'), findsNothing);
     final n = store.todayIds.length;
-    // The name: the day, its progress and what a tap does.
+    // The name: the day and what a tap does; no count (owner, 16 Dec 2026).
     final day = t.widget<Text>(find.byKey(const ValueKey('day-title'))).data!;
-    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, 1/$n, ')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, ')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, 1/$n')), findsNothing);
     await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
     await _frames(t, 4);
     expect(find.bySemanticsLabel('FINISH'), findsOneWidget);
