@@ -549,8 +549,6 @@
   "today.moveUp": "Move up",
   "today.moveDown": "Move down",
   "today.edit": "Edit this exercise",
-  "day.moveEarlier": "Move earlier",
-  "day.moveLater": "Move later",
   "today.quest.noPlan": "NO PLAN",
   "today.quest.last": "LAST TIME",
   "buddy.hub.todayLast": "Today: {day}. {moves}. Last {day}: {ago}.",

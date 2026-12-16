@@ -64,7 +64,7 @@ class ExerciseCard extends StatelessWidget {
 
   /// The swipe to the left on logged set i (D509, D511) and the swipe to the
   /// right on the logged set open for edit (DONE, D507). Null: logged rows
-  /// do not swipe (a copy: held card, peek, Day rail).
+  /// do not swipe (a copy: held card, peek).
   final ValueChanged<int>? onDelete;
   final VoidCallback? onDone;
 
@@ -76,7 +76,7 @@ class ExerciseCard extends StatelessWidget {
   final VoidCallback? onMoveUp, onMoveDown;
 
   /// The swipe that logs the open set (D506) and its reps check (D468).
-  /// Null: the open row does not swipe (a copy: held card, peek, Day rail).
+  /// Null: the open row does not swipe (a copy: held card, peek).
   final VoidCallback? onLog;
   final bool Function()? canLog;
 
@@ -137,7 +137,7 @@ class ExerciseCard extends StatelessWidget {
     );
   }
 
-  Widget _handle(Widget title) => liftIndex == null ? title : LiftHandle(axis: Axis.vertical, index: liftIndex!, child: title);
+  Widget _handle(Widget title) => liftIndex == null ? title : LiftHandle(index: liftIndex!, child: title);
 
   Widget _name(Pal p) => cardName(entry, p);
 

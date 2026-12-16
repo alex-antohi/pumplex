@@ -227,17 +227,13 @@ void main() {
     expect(p.store.setsToday(row), 1);
   });
 
-  testWidgets('copies of the list (held card, Day rail) have no swipe row (D621)', (t) async {
+  testWidgets('a copy of the list (the held card) has no swipe row', (t) async {
     await open(t);
     expect(find.byType(SwipeRow), findsOneWidget);
     final thumb = await longPress(t, inSection(squat, 'exercise-title'));
     expect(k('open-set'), findsWidgets, reason: 'the held card shows its open set');
     expect(find.byType(SwipeRow).evaluate().length, lessThanOrEqualTo(1), reason: 'the held card is a copy');
     await release(t, thumb);
-    final day = await longPress(t, k('day-title'));
-    expect(k('open-set').evaluate().length, greaterThan(1), reason: 'the rail days show their open set');
-    expect(find.byType(SwipeRow).evaluate().length, lessThanOrEqualTo(1), reason: 'the rail days are copies');
-    await release(t, day);
   });
 
   testWidgets('screen reader: the open set is a node with Log set; its buttons stay their own nodes (D516; story 50)', (t) async {
