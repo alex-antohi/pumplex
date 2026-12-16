@@ -36,6 +36,8 @@ class ExerciseCard extends StatelessWidget {
     this.onMoveDown,
     this.onLog,
     this.canLog,
+    this.nudge = false,
+    this.onNudged,
   }) : super(key: ValueKey('section-${entry.id}'));
 
   final LogStore store;
@@ -70,6 +72,10 @@ class ExerciseCard extends StatelessWidget {
   /// Null: the open row does not swipe (a copy: held card, peek, Day rail).
   final VoidCallback? onLog;
   final bool Function()? canLog;
+
+  /// The open coming set nudges right once (D512, D517); [onNudged]: it did.
+  final bool nudge;
+  final VoidCallback? onNudged;
 
   static const titleHeight = 44.0;
 
@@ -155,6 +161,8 @@ class ExerciseCard extends StatelessWidget {
       id: id,
       onLog: onLog,
       canLog: canLog,
+      nudge: nudge,
+      onNudged: onNudged,
     );
   }
 }

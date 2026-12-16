@@ -109,7 +109,7 @@ class _RowTouch extends StatelessWidget {
 /// ONE MORE SET ([onMore]) ends the rows. No scroll of its own:
 /// the whole list scrolls (D441).
 class SetLadder extends StatelessWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.onMore, this.openKey, this.addedKey, this.id, this.onLog, this.canLog});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.onMore, this.openKey, this.addedKey, this.id, this.onLog, this.canLog, this.nudge = false, this.onNudged});
 
   final List<SetRow> rows;
   final int? open;
@@ -138,6 +138,10 @@ class SetLadder extends StatelessWidget {
   /// the swipe resists (no reps, D468, D514).
   final VoidCallback? onLog;
   final bool Function()? canLog;
+
+  /// The open coming set nudges right once (D512, D517); [onNudged]: it did.
+  final bool nudge;
+  final VoidCallback? onNudged;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +180,8 @@ class SetLadder extends StatelessWidget {
         canRight: canLog,
         rightColor: Pal.of(context).lime,
         rightAction: t('a11y.logSet'),
+        nudge: nudge,
+        onNudged: onNudged,
         child: row,
       );
     }

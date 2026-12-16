@@ -258,6 +258,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     widget.onRemove(e.id, at);
     _wasStarted = false;
     _tell(e, BuddyEvent.undo, undone: at + 1);
+    _quietOpenSet();
     _lineFor = _openEntry?.id ?? e.id; // the line stays over another open card
     setState(() {
       _burst = null; // no burst, only the −1 SET sign
@@ -268,6 +269,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// DONE (D445): the logged set closes; the row open before is open again.
   void _done() {
     HapticFeedback.selectionClick();
+    _quietOpenSet();
     setState(() => _edit = null);
   }
 
@@ -1020,7 +1022,25 @@ class _WorkoutViewState extends State<WorkoutView> {
         // The swipe on the open set logs it, as LOG SET does (D506).
         onLog: _hit,
         canLog: _ready,
+        // Until 3 sets are logged in the app, a newly opened set nudges once
+        // (D512, D517).
+        // Only the coming set (not a logged set open to edit) nudges.
+        nudge: open != null && open >= _store.setsToday(x.id) && _store.setsInApp < 3 && !_nudged.contains(_nudgeKey(x.id, open)),
+        onNudged: open == null ? null : () => _nudged.add(_nudgeKey(x.id, open)),
       );
+
+  /// The open sets that nudged, or that opened again after DONE or a delete:
+  /// they do not nudge again (D517).
+  final _nudged = <String>{};
+
+  String _nudgeKey(String id, int at) => '$id/$at';
+
+  /// The coming open set opens again (after DONE or a delete): it does not
+  /// nudge (D517).
+  void _quietOpenSet() {
+    final o = _store.openSet;
+    if (o != null) _nudged.add(_nudgeKey(o.id, o.at));
+  }
 }
 
 /// The stage front (D164): the face the dialogue bar sits on, at the

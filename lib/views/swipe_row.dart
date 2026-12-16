@@ -26,12 +26,18 @@ class SwipeRow extends StatefulWidget {
     this.rightAction,
     this.leftAction,
     this.nudge = false,
+    this.onNudged,
     required this.child,
   });
 
   /// The key of the row of set [index] of exercise [id]: a drag or a nudge
   /// never passes to the next set.
   static Key keyOf(String id, int index) => ValueKey('swipe-row-$id-$index');
+
+  /// False: no row nudges. Tests switch it off (flutter_test_config.dart);
+  /// a test that needs the nudge switches it on.
+  @visibleForTesting
+  static bool nudges = true;
 
   /// How far a side that cannot act moves, in dp (D514).
   static const resist = 16.0;
@@ -57,6 +63,9 @@ class SwipeRow extends StatefulWidget {
 
   /// Slide the look right and back once, when the row first shows.
   final bool nudge;
+
+  /// Called when the nudge starts: the caller remembers that this set nudged.
+  final VoidCallback? onNudged;
   final Widget child;
 
   @override
@@ -107,10 +116,11 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
   }
 
   void _startNudge() {
-    if (_nudged || !widget.nudge || widget.onRight == null) return;
+    if (_nudged || !widget.nudge || !SwipeRow.nudges || widget.onRight == null) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     _nudged = true;
     _nudge.forward(from: 0);
+    widget.onNudged?.call();
   }
 
   double get _nudgeOffset {
