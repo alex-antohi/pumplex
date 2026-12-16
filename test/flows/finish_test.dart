@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
@@ -22,12 +23,12 @@ void main() {
   testWidgets('FINISH shows only while a workout is open, and there is no CANCEL', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
-    expect(k('complete-quest'), findsNothing);
+    expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
     await logSet(t);
     expect(k('complete-quest'), findsOneWidget);
     expect(find.text('CANCEL'), findsNothing);
     await finishAndSave(t);
-    expect(k('complete-quest'), findsNothing);
+    expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
   });
 
   testWidgets('FINISH asks SAVE, DISCARD or KEEP GOING', (t) async {
@@ -191,7 +192,7 @@ void main() {
       expect(p.store.started, isFalse);
       expect(p.store.history.single.totalSets, 2);
       expect(p.store.history.single.endedAt, '2026-11-21T10:20:00');
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(bubble(t), contains('2 sets'));
     });
@@ -211,7 +212,7 @@ void main() {
       await resume(t);
       expect(p.store.started, isFalse);
       expect(p.store.history.single.endedAt, '2026-11-21T10:20:00');
-      expect(k('complete-quest'), findsNothing);
+      expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
       expect(bubble(t), contains('2 sets'));
     });
 

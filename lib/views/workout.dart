@@ -49,6 +49,7 @@ import 'day_pager.dart';
 import 'day_sheet.dart';
 import 'day_title.dart';
 import 'exercise_card.dart';
+import 'grow_in.dart';
 import 'lift.dart';
 import 'remove_exercise.dart';
 import 'set_rows.dart';
@@ -485,7 +486,12 @@ class _WorkoutViewState extends State<WorkoutView> {
       show(_addedKey);
       _addedTo = null;
     }
-    show(_openKey.currentContext != null ? _openKey : _finishKey);
+    // The greyed FINISH before the first set is not scrolled to (D692).
+    if (_openKey.currentContext != null) {
+      show(_openKey);
+    } else if (_store.started) {
+      show(_finishKey);
+    }
   }
 
   /// The list from its top, then as far as the open row needs.
@@ -813,6 +819,9 @@ class _WorkoutViewState extends State<WorkoutView> {
           onNew: adding ? _newWorkout : null,
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
+          // Shown before the first set too, greyed and off (D692).
+          showFinish: !adding && _entries.isNotEmpty,
+          grow: true,
           onFinish: store.started ? widget.onCompleteQuest : null,
         ),
       ],
@@ -853,11 +862,31 @@ class _WorkoutViewState extends State<WorkoutView> {
     );
   }
 
-  Widget _card(TodayEntry x, int at, {required int? open}) => LiftSlot(
-        key: ValueKey('slot-${x.id}'),
-        index: at,
-        child: _greyed(_store.cardKey, _plainCard(x, at, open: open)),
-      );
+  /// The cards of the open day that were not there when it opened: they grow
+  /// in (D693). The day's first cards do not.
+  String? _knownDay;
+  Set<String> _known = {};
+  final Set<String> _grown = {};
+
+  bool _isNew(String id) {
+    final day = _store.cardKey;
+    if (_knownDay != day) {
+      _knownDay = day;
+      _known = {for (final e in _entries) e.id};
+      _grown.clear();
+    }
+    if (_known.add(id)) _grown.add(id);
+    return _grown.contains(id);
+  }
+
+  Widget _card(TodayEntry x, int at, {required int? open}) {
+    final card = _greyed(_store.cardKey, _plainCard(x, at, open: open));
+    return LiftSlot(
+      key: ValueKey('slot-${x.id}'),
+      index: at,
+      child: _isNew(x.id) ? GrowIn(key: ValueKey('grow-${x.id}'), child: card) : card,
+    );
+  }
 
   Widget _plainCard(TodayEntry x, int at, {required int? open}) => ExerciseCard(
         liftIndex: at,

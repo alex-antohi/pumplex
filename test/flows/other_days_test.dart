@@ -80,7 +80,8 @@ void main() {
           expect(p.store.cardKey, 'd3');
           expect(cardOpacity(t), 1);
           expect(k('today-button'), findsNothing);
-          expect(find.text(label), findsNothing, reason: 'no TODAY word on the row');
+          expect(find.text(label), findsWidgets, reason: 'the word TODAY is only in today\'s square (D691)');
+          expect(find.descendant(of: k('day-sq-d3'), matching: find.text(label)), findsOneWidget);
           expect(find.descendant(of: k('day-sq-d3'), matching: k('square-today')), findsOneWidget);
           expect(find.descendant(of: k('day-sq-d3'), matching: find.byType(BrutalButton)), findsNothing, reason: 'a mark, not a button');
           expect(borderOf(t, 'd3'), Pal.dark.lime);
@@ -111,14 +112,14 @@ void main() {
           expect(borderOf(t, 'd3'), Pal.dark.lime, reason: 'the mark stays');
         });
 
-        // B5: the progress shows beside the name.
+        // D690: no x/x beside the name.
         if (!ro) {
-          testWidgets('with 5 days the progress shows', (t) async {
+          testWidgets('with 5 days no progress count shows beside the name', (t) async {
             await loadRealFonts(); // the test font is much wider than Anton
             await open(t, height: height);
             await swipeRight(t);
-            expect(find.text('0/2'), findsOneWidget);
-            expect(k('day-progress').hitTestable(), findsOneWidget);
+            expect(find.text('0/2'), findsNothing);
+            expect(k('day-progress'), findsNothing);
           });
         }
 

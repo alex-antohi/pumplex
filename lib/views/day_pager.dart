@@ -12,6 +12,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'exercise_card.dart' show AddExerciseCard;
+import 'grow_in.dart';
 import 'number_inputs.dart' show StepButton;
 
 /// The pages the swipe goes through: all the day pages before the first set,
@@ -291,11 +292,19 @@ class DayPagerState extends State<DayPager> {
 /// FINISH after the first set ([onFinish]; lime when every exercise has a
 /// set).
 class DayEndBlock extends StatelessWidget {
-  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onBuildPlan, this.onFinish, this.finishKey, this.loud = false});
+  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onBuildPlan, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
 
   final VoidCallback? onAdd, onNew, onBuildPlan, onFinish;
   final Key? finishKey;
   final bool loud;
+
+  /// FINISH shows (D692): greyed and off while [onFinish] is null, that is,
+  /// before the first set.
+  final bool showFinish;
+
+  /// The add card grows in when it is built (D693): the live list only, not
+  /// the peeks of the pages that move.
+  final bool grow;
 
   @override
   Widget build(BuildContext context) {
@@ -316,7 +325,7 @@ class DayEndBlock extends StatelessWidget {
           ),
         );
     const sides = EdgeInsets.symmetric(horizontal: 14);
-    final build = onBuildPlan, finish = onFinish, add = onAdd;
+    final build = onBuildPlan, add = onAdd;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Column(
@@ -328,15 +337,16 @@ class DayEndBlock extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           // A card of the list (D504), at the cards' own place.
-          if (add != null) KeyedSubtree(key: const ValueKey('today-open-chalk'), child: AddExerciseCard(onTap: add)),
+          if (add != null)
+            KeyedSubtree(key: const ValueKey('today-open-chalk'), child: grow ? GrowIn(child: AddExerciseCard(onTap: add)) : AddExerciseCard(onTap: add)),
           if (onNew != null) Padding(padding: sides, child: button('day-new', '+ ${t('dialogue.new')}', p.lime, onNew)),
-          if (finish != null) ...[
+          if (showFinish || onFinish != null) ...[
             const SizedBox(height: 10),
             // With the room of its shadow: the list shows FINISH whole.
             Padding(
               key: finishKey,
               padding: sides.add(const EdgeInsets.only(bottom: 4)),
-              child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, finish),
+              child: button('complete-quest', t('questDone.button'), loud ? p.lime : p.pink, onFinish),
             ),
           ],
         ],

@@ -37,15 +37,6 @@ String openDayName(LogStore store) {
   return name.toUpperCase();
 }
 
-/// The open day's progress: the exercises with a set, of all ("2/5"). The
-/// title row draws a check after it when all have one. Null: no exercise.
-String? openDayProgress(LogStore store) {
-  final ids = store.todayIds;
-  if (ids.isEmpty) return null;
-  final done = ids.where((id) => store.setsToday(id) > 0).length;
-  return '$done/${ids.length}';
-}
-
 /// The pages that have a square (D475): the plan days in plan order, then
 /// + NEW WORKOUT; with no plan LAST TIME and
 /// + NEW WORKOUT, and none for the empty card alone.
@@ -82,30 +73,11 @@ class DayTitleRow extends StatelessWidget {
 
   static const height = 44.0;
 
-  /// The progress of a page that is not open: none of its exercises has a set.
-  String? _peekProgress(String key) {
-    final n = store.cardsOf(key).length;
-    return n == 0 ? null : '0/$n';
-  }
-
-  /// A name with its progress; only the open page's one has keys.
-  static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor, bool done = false}) => Row(
-        children: [
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: ShadowTitle(name, textKey: live ? const ValueKey('day-title') : null, size: 21, maxLines: 1, shadowColor: p.orange),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(progress ?? '',
-              key: live ? const ValueKey('day-progress') : null, maxLines: 1, style: display(14, progressColor)),
-          // The check is drawn: the display font has no ✓.
-          if (done) ...[
-            const SizedBox(width: 4),
-            PxIcon('check', key: live ? const ValueKey('day-progress-check') : null, size: 14, color: progressColor),
-          ],
-        ],
+  /// A day's name. Only the open page's one has a key.
+  static Widget nameBlock(Pal p, String name, {required bool live}) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: ShadowTitle(name, textKey: live ? const ValueKey('day-title') : null, size: 21, maxLines: 1, shadowColor: p.orange),
       );
 
   static final _still = ValueNotifier<double>(0);
@@ -131,32 +103,45 @@ class DayTitleRow extends StatelessWidget {
     return a + (b - a) * (pos - lo);
   }
 
-  Widget _fill(Pal p, List<String> squares, double pos) {
+  Widget _fill(Pal p, _SquareLayout lay, List<String> squares, double pos) {
     final at = _fillAt(squares, pos);
     if (at == null) return const SizedBox.shrink();
     final plus = squares.indexOf(LogStore.newKey);
-    final left = at * _DaySquare.slot + (_DaySquare.slot - _DaySquare.size) / 2;
+    final lo = at.floor(), hi = at.ceil(), f = at - lo;
+    final left = lay.x(lo) + _DaySquare.inset + (lay.x(hi) - lay.x(lo)) * f;
+    final width = lay.boxWidth(lo) + (lay.boxWidth(hi) - lay.boxWidth(lo)) * f;
     return Stack(
       children: [
         Positioned(
           key: const ValueKey('square-fill'),
           left: left,
           top: (height - _DaySquare.size) / 2,
-          width: _DaySquare.size,
+          width: width,
           height: _DaySquare.size,
+          // The "+" and the TODAY word show in the background colour where
+          // the fill is on them.
           child: Container(
             color: p.ink,
-            // The "+" shows in the background colour where the fill is on it.
-            child: plus < 0
-                ? null
-                : ClipRect(
-                    child: CustomPaint(
-                      painter: _PlusPainter(
-                        p.bg,
-                        center: Offset((plus + 0.5) * _DaySquare.slot - left, _DaySquare.size / 2),
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  if (plus >= 0)
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: _PlusPainter(p.bg, center: Offset(lay.x(plus) + _DaySquare.slot / 2 - left, _DaySquare.size / 2)),
                       ),
                     ),
-                  ),
+                  if (lay.today >= 0)
+                    Positioned(
+                      left: lay.x(lay.today) + _DaySquare.inset - left,
+                      width: lay.boxWidth(lay.today),
+                      top: 0,
+                      bottom: 0,
+                      child: _TodayWord(color: p.bg),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -167,8 +152,7 @@ class DayTitleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final name = openDayName(store);
-    final progress = openDayProgress(store);
-    final open = nameBlock(p, name, progress, live: true, done: store.allTodayCardsHaveSets, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    final open = nameBlock(p, name, live: true);
     final note = position;
     final title = note == null
         ? open
@@ -192,7 +176,7 @@ class DayTitleRow extends StatelessWidget {
                             bottom: 0,
                             child: i == at
                                 ? open
-                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]), live: false, progressColor: p.ink),
+                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), live: false),
                           ),
                     ],
                   ),
@@ -202,6 +186,7 @@ class DayTitleRow extends StatelessWidget {
           );
     final next = store.nextPlanDay?.id;
     final squares = daySquares(store);
+    final lay = _SquareLayout(next == null ? -1 : squares.indexOf(next), _SquareLayout.extraFor(t('day.today')));
     // The row is 44 dp high: its texts keep their size up to 1.3x.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
@@ -216,7 +201,7 @@ class DayTitleRow extends StatelessWidget {
                 key: const ValueKey('day-edit'),
                 container: true,
                 button: onName != null,
-                label: [name, ?progress, if (onName != null) t('day.edit')].join(', '),
+                label: [name, if (onName != null) t('day.edit')].join(', '),
                 excludeSemantics: true,
                 onTap: onName,
                 // A long press does the same as a tap: the days are ordered
@@ -233,11 +218,13 @@ class DayTitleRow extends StatelessWidget {
             if (squares.isNotEmpty)
               _SquareStrip(
                 whole: _SquareStrip.maxWhole,
+                layout: lay,
                 squares: squares,
                 position: position ?? _still,
                 fillAt: (pos) => _fillAt(squares, pos),
-                square: (id) => _DaySquare(
+                square: (id, width) => _DaySquare(
                   key: ValueKey('day-sq-$id'),
+                  width: width,
                   label: dayPageName(store, id),
                   plus: id == LogStore.newKey,
                   on: id == store.cardKey,
@@ -246,7 +233,7 @@ class DayTitleRow extends StatelessWidget {
                 ),
                 // The fill (D502): one, between the squares by the page's
                 // place, so it follows the finger.
-                fill: (pos) => _fill(p, squares, pos),
+                fill: (pos) => _fill(p, lay, squares, pos),
               ),
           ],
         ),
@@ -261,13 +248,14 @@ class DayTitleRow extends StatelessWidget {
 /// the open square would leave it, and just enough ([squareWindow]). The fill
 /// sits in the same sliding row, so it and the window move together (D502).
 class _SquareStrip extends StatefulWidget {
-  const _SquareStrip({required this.whole, required this.squares, required this.position, required this.fillAt, required this.square, required this.fill});
+  const _SquareStrip({required this.whole, required this.layout, required this.squares, required this.position, required this.fillAt, required this.square, required this.fill});
 
   final int whole;
+  final _SquareLayout layout;
   final List<String> squares;
   final ValueListenable<double> position;
   final double? Function(double pos) fillAt;
-  final Widget Function(String id) square;
+  final Widget Function(String id, double width) square;
   final Widget Function(double pos) fill;
 
   /// Squares that show whole at once, and the half of a square at each end.
@@ -286,7 +274,10 @@ class _SquareStripState extends State<_SquareStrip> {
     final n = widget.squares.length;
     const slot = _DaySquare.slot;
     final windowed = n > _SquareStrip.maxWhole;
-    final width = windowed ? widget.whole * slot + 2 * _SquareStrip.half : n * slot;
+    final lay = widget.layout;
+    // With today's wider square the window shows one whole square less (D691).
+    final whole = windowed && lay.today >= 0 ? widget.whole - 1 : widget.whole;
+    final width = (windowed ? whole * slot + 2 * _SquareStrip.half : n * slot) + lay.reserved;
     return SizedBox(
       key: const ValueKey('square-window'),
       width: width,
@@ -297,11 +288,11 @@ class _SquareStripState extends State<_SquareStrip> {
           var start = 0.0;
           if (windowed) {
             final fill = widget.fillAt(pos) ?? _start;
-            _start = start = squareWindow(_start, fill, whole: widget.whole).clamp(0.0, (n - widget.whole).toDouble());
+            _start = start = squareWindow(_start, fill, whole: whole).clamp(0.0, (n - whole).toDouble());
           }
           // A half square sits left of the first whole one: the row shifts by it.
-          final shift = windowed ? _SquareStrip.half - start * slot : 0.0;
-          final first = windowed ? start.floor() - 1 : 0, last = windowed ? start.ceil() + widget.whole : n - 1;
+          final shift = windowed ? _SquareStrip.half - lay.x(start) : 0.0;
+          final first = windowed ? start.floor() - 1 : 0, last = windowed ? start.ceil() + whole + 1 : n - 1;
           return ClipRect(
             child: Stack(
               clipBehavior: Clip.none,
@@ -310,12 +301,12 @@ class _SquareStripState extends State<_SquareStrip> {
                   key: const ValueKey('square-row'),
                   left: shift,
                   top: 0,
-                  width: n * slot,
+                  width: lay.total(n),
                   height: DayTitleRow.height,
                   child: Stack(
                     children: [
                       for (var i = first.clamp(0, n - 1); i <= last && i < n; i++)
-                        Positioned(left: i * slot, top: 0, child: widget.square(widget.squares[i])),
+                        Positioned(left: lay.x(i.toDouble()), top: 0, child: widget.square(widget.squares[i], lay.width(i))),
                       Positioned.fill(child: IgnorePointer(child: widget.fill(pos))),
                     ],
                   ),
@@ -329,37 +320,82 @@ class _SquareStripState extends State<_SquareStrip> {
   }
 }
 
-/// One day square (D475): filled when its page shows, a lime outline on
-/// today's (the quiet today mark that replaces the TODAY button, D657; a tap
-/// on it goes to today's page, D658), "+" for + NEW WORKOUT. Its tap zone is the row's height; it is
-/// narrower than 44 dp so that seven fit (D486).
+/// Where the squares stand (D675): one slot each, and today's one wider, a
+/// rectangle with the word TODAY (D691). [today] is its index, -1 for none.
+class _SquareLayout {
+  const _SquareLayout(this.today, this.extra);
+
+  final int today;
+  final double extra;
+
+  /// The extra width for a word: short words (ro AZI) need less.
+  static double extraFor(String word) => word.length > 3 ? 32 : 14;
+
+  /// The width kept for the wider square, in or out of view.
+  double get reserved => today < 0 ? 0 : extra;
+
+  /// The left of square [i] (a fraction between two squares allowed).
+  double x(num i) => i * _DaySquare.slot + (today < 0 ? 0 : extra * (i - today).clamp(0, 1));
+
+  /// The width of square [i]'s tap zone.
+  double width(int i) => _DaySquare.slot + (i == today ? extra : 0);
+
+  /// The width of its drawn box.
+  double boxWidth(int i) => width(i) - 2 * _DaySquare.inset;
+
+  double total(int n) => n * _DaySquare.slot + reserved;
+}
+
+/// The word TODAY (ro AZI) in the middle of today's square.
+class _TodayWord extends StatelessWidget {
+  const _TodayWord({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('day.today'), maxLines: 1, style: display(12, color))),
+        ),
+      );
+}
+
+/// One day square (D475): filled when its page shows, "+" for + NEW WORKOUT.
+/// Today's is wider, with a lime outline and the word TODAY (D691; the quiet
+/// today mark of D658, a tap on it goes to today's page). Its tap zone is the
+/// row's height; the box is narrower than 44 dp so that seven fit (D486).
 class _DaySquare extends StatelessWidget {
-  const _DaySquare({super.key, required this.label, required this.plus, required this.on, required this.today, required this.onTap});
+  const _DaySquare({super.key, required this.label, required this.width, required this.plus, required this.on, required this.today, required this.onTap});
 
   final String label;
+  final double width;
   final bool plus, on, today;
   final VoidCallback? onTap;
 
-  static const size = 20.0, slot = 28.0;
+  static const size = 20.0, slot = 28.0, inset = 4.0;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final square = Container(
       key: on ? const ValueKey('square-on') : null,
-      width: size,
+      width: width - 2 * inset,
       height: size,
       alignment: Alignment.center,
       // The fill is the row's one moving square (D502), drawn over this one.
       decoration: BoxDecoration(border: Border.all(color: p.ink, width: 2)),
       // Drawn, not a letter: it stays in the middle at every text size.
-      child: plus ? CustomPaint(size: const Size.square(10), painter: _PlusPainter(p.ink)) : null,
+      child: plus
+          ? CustomPaint(size: const Size.square(10), painter: _PlusPainter(p.ink))
+          : today
+              ? _TodayWord(color: p.ink)
+              : null,
     );
     return Semantics(
       container: true,
       button: onTap != null,
       selected: on,
-      // No TODAY button (D657): today's square says it.
       label: today ? '$label, ${t('day.today')}' : label,
       onTap: onTap,
       excludeSemantics: true,
@@ -367,7 +403,7 @@ class _DaySquare extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
-          width: slot,
+          width: width,
           height: DayTitleRow.height,
           child: Center(
             child: !today

@@ -13,6 +13,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
@@ -374,7 +375,7 @@ void main() {
       expect(inSection(id, 'set-rows'), findsOneWidget, reason: id);
     }
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
-    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+    expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
     // LOG SET: the workout with the picked moves and 1 set.
     await swipeLog(t, settle: false);
     await _frames(t, 70);
@@ -541,7 +542,7 @@ void main() {
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
     expect(section(a), findsNothing);
-    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
+    expect(find.byKey(const ValueKey('complete-quest')), findsNothing, reason: 'an empty page has no FINISH');
     handle.dispose();
     expect(t.takeException(), isNull);
   });

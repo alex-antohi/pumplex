@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'sheet_drag.dart';
+
 
 const kDisplay = 'Anton';
 const kMono = 'Space Mono';
@@ -1024,14 +1026,16 @@ Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Colo
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: scrollControlled,
-    backgroundColor: color ?? p.bg,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
     barrierColor: barrierColor,
-    shape: Border(top: BorderSide(color: p.ink, width: 4)),
+    // Our own drag (D694): see sheet_drag.dart.
+    enableDrag: false,
     // Slides up from the bottom (D524); at once with reduced motion.
     sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
         ? AnimationStyle.noAnimation
         : const AnimationStyle(duration: Duration(milliseconds: 280), reverseDuration: Duration(milliseconds: 200), curve: Curves.easeOutCubic),
-    builder: builder,
+    builder: (context) => SheetDrag(color: color ?? p.bg, ink: p.ink, child: builder(context)),
   );
 }
 
