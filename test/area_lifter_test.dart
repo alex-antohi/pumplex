@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
+import 'level_door.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 50, muscle: 100, fat: 0),
@@ -76,7 +76,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 20);
@@ -94,8 +94,8 @@ void main() {
     await _frames(t, 30);
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 80); // past the welcome burst
-    expect(store.profile!.areaId, defaultAreaFor(store.profile!.classId).id);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
+    await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 30);

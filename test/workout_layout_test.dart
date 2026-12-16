@@ -312,7 +312,7 @@ void main() {
       final level = t.getRect(find.byKey(const ValueKey('top-level')));
       expect(level.bottom, lessThanOrEqualTo(bar - 5 + 0.01), reason: 'inside the bar, above its 5 dp border');
       expect(level.right, lessThanOrEqualTo(360));
-      final lvl = t.getRect(find.descendant(of: find.byKey(const ValueKey('top-level')), matching: find.textContaining('5').first));
+      final lvl = t.getRect(find.byKey(const ValueKey('level-button-lvl')));
       expect(lvl.bottom, lessThanOrEqualTo(level.bottom + 0.01), reason: 'the level text is not cut at the bottom');
       expect(t.takeException(), isNull);
     });

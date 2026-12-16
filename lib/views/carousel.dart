@@ -131,7 +131,11 @@ class CarouselDots extends StatelessWidget {
     required this.colorOf,
     this.onTap,
     this.height = 48,
+    this.lockedIds = const {},
   });
+
+  /// Dots that show a small lock: the item is not open yet.
+  final Set<String> lockedIds;
 
   /// The height of a sideways dot's tap box.
   final double height;
@@ -154,6 +158,7 @@ class CarouselDots extends StatelessWidget {
     final across = axis == Axis.horizontal;
     Widget dot(int i, String id) {
       final on = id == current;
+      final locked = lockedIds.contains(id);
       final box = across
           // The box itself is [height] dp high: that is the tap area (the dot stays small).
           ? SizedBox(
@@ -163,9 +168,10 @@ class CarouselDots extends StatelessWidget {
                 child: Center(
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
-                    width: on ? 26 : 12,
-                    height: 12,
-                    decoration: BoxDecoration(color: on ? colorOf(id) : p.panel2, border: Border.all(color: p.ink, width: 2)),
+                    width: locked ? 20 : (on ? 26 : 12),
+                    height: locked ? 20 : 12,
+                    decoration: BoxDecoration(color: on && !locked ? colorOf(id) : p.panel2, border: Border.all(color: p.ink, width: 2)),
+                    child: locked ? Center(child: PxIcon('lock', size: 12, color: p.ink)) : null,
                   ),
                 ),
               ),

@@ -65,7 +65,12 @@ class WorkoutView extends StatefulWidget {
     this.onCompleteQuest,
     this.resultId,
     this.onResultSeen,
+    this.areaLine,
   });
+
+  /// The new-area coach line (D567): shown in the bubble in place of the card's
+  /// own line; null: none (or the LEVEL burst still shows).
+  final String? areaLine;
 
   /// FINISH at the end of the list (D376, D451; null: none).
   final VoidCallback? onCompleteQuest;
@@ -141,6 +146,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   String? _line, _lineFor;
   BuddyEvent? _lineEvent;
   int _lineRun = 0;
+  bool _areaLineOn = false;
 
   /// What the newest line of [_tell] was made from, and its language: a
   /// change of language makes it again. [_history]: it is HISTORY, a list.
@@ -314,6 +320,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// (D232); before the first set the next fact about the open day (it ends
   /// the result lines, D430). It never logs a set (D229).
   void _tapBuddy() {
+    _store.clearAreaLine(); // a Buddy tap ends the new-area line (D567)
     if (!_store.started) {
       HapticFeedback.selectionClick();
       if (widget.resultId != null) widget.onResultSeen?.call();
@@ -584,9 +591,12 @@ class _WorkoutViewState extends State<WorkoutView> {
       final world = Rect.fromLTRB(0, 0, box.maxWidth, below);
       // The coach bubble (D231) hangs over the scene, next to the buddy's
       // head (off his body), its tail at him.
-      final line = e == null && started ? null : _line;
+      final areaLine = widget.areaLine;
+      if (areaLine != null && !_areaLineOn) _lineRun++;
+      _areaLineOn = areaLine != null;
+      final line = areaLine ?? (e == null && started ? null : _line);
       // HISTORY: one entry for each workout; a wide one wraps (D495).
-      final history = _history && _lineFor != null && line != null;
+      final history = areaLine == null && _history && _lineFor != null && line != null;
       // The arcade counter stays whole: the bubble starts under it.
       final led = art.ledRect;
       final bubbleTop = led == null ? coachBubbleTop : max(coachBubbleTop, scene.top + led.bottom * scale + 6);
@@ -668,7 +678,7 @@ class _WorkoutViewState extends State<WorkoutView> {
                         // The bubble grows with the line. Only a line taller than
                         // the scene (many new bests) shrinks, to stay over the card.
                         Size(bubble.width, below - bubble.top),
-                        CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, headY: _headY(bubble)),
+                        CoachBubble(text: line, width: bubble.width, tail: coachTail(bubble, widget.stage), run: _lineRun, headY: _headY(bubble), announce: areaLine == null),
                       ),
               ),
             ),

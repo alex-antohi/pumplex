@@ -6,6 +6,8 @@
 
 import 'dart:math';
 
+import 'reward_ladder.dart';
+
 // ------------------------------------------------------------------- XP
 
 /// XP for one working set, the same in every mode (D406): a mode only shapes
@@ -144,16 +146,17 @@ const spriteHeight = 64;
 /// The mark colours the level opens: id and the level that opens it, always a
 /// title level (D410). The
 /// colour is the one of the first lap of marks, in every area.
-const inkLevels = <(String, int)>[
-  ('natural', 1),
-  ('sky', 6),
-  ('orange', 10),
-  ('violet', 15),
-  ('pink', 20),
+/// They come from the Reward ladder (D554).
+final inkLevels = <(String, int)>[
+  for (final r in rewardLadder)
+    if (r.inkId != null) (r.inkId!, r.level),
 ];
 
 /// True when the ink [id] is open at [level] (an unknown id is not).
-bool inkOpen(String id, int level) => inkLevels.any((e) => e.$1 == id && level >= e.$2);
+bool inkOpen(String id, int level) {
+  final need = inkOpenLevel(id);
+  return need != null && level >= need;
+}
 
 /// The level of the next ink that is still locked, null when all are open.
 int? nextInkLevel(int level) {
@@ -164,9 +167,4 @@ int? nextInkLevel(int level) {
 }
 
 /// The ink that opens exactly at [level] (not the natural one), else null.
-String? inkAtLevel(int level) {
-  for (final e in inkLevels) {
-    if (e.$2 == level && e.$2 > 1) return e.$1;
-  }
-  return null;
-}
+String? inkAtLevel(int level) => inkOpensAt(level);

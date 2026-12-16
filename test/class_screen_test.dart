@@ -12,6 +12,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/sprite.dart';
+import 'level_door.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -95,7 +96,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
@@ -108,7 +109,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
     expect(t.getSize(find.byKey(const ValueKey('editor-tab-1'))).height, greaterThanOrEqualTo(48));
@@ -129,7 +130,7 @@ void main() {
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 20);

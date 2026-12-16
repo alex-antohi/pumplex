@@ -8,6 +8,7 @@
 // Rule: never reuse or rename an id. Saved data points to it.
 
 import '../i18n.dart';
+import 'reward_ladder.dart';
 
 /// One class per equipment type (docs/app-brief.md §4.1). Names and copy
 /// from docs/moodboard/README.md "Class select". The names are
@@ -75,7 +76,6 @@ class Area {
     required this.sky,
     required this.floor,
     required this.accent,
-    this.defaultFor,
   });
 
   final String id;
@@ -93,9 +93,6 @@ class Area {
   /// Scene colours (ARGB): dark sky above, light floor behind the lifter
   /// (so the ink outline reads), and the neon accent.
   final int sky, floor, accent;
-
-  /// The class whose default area this is (null = neutral).
-  final String? defaultFor;
 }
 
 const areas = <Area>[
@@ -114,7 +111,6 @@ const areas = <Area>[
     sky: 0xFF3A2A52,
     floor: 0xFF8672A5,
     accent: 0xFFFFA033,
-    defaultFor: 'paladin',
   ),
   Area(
     id: 'rustbelt',
@@ -123,7 +119,6 @@ const areas = <Area>[
     sky: 0xFF1F0D36,
     floor: 0xFFA6643C,
     accent: 0xFFFFA033,
-    defaultFor: 'scrapper',
   ),
   Area(
     id: 'arcade',
@@ -132,7 +127,6 @@ const areas = <Area>[
     sky: 0xFF12061F,
     floor: 0xFF724EB2,
     accent: 0xFFC6FF3D,
-    defaultFor: 'bruiser',
   ),
   Area(
     id: 'frostbite',
@@ -141,15 +135,13 @@ const areas = <Area>[
     sky: 0xFF1A0B3B,
     floor: 0xFFC9B8E8,
     accent: 0xFF3FD2FF,
-    defaultFor: 'cablemancer',
   ),
 ];
 
 Area areaById(String? id) => areas.firstWhere((a) => a.id == id, orElse: () => areas.first);
 
-/// The default area of class [classId] (the drawio's "Background changes").
-Area defaultAreaFor(String classId) =>
-    areas.firstWhere((a) => a.defaultFor == classId, orElse: () => areas.first);
+/// Every lifter starts in the first area, Riptide Shore (D568).
+final startArea = areas.first;
 
 /// A head look in the creator: kind (skin, hair, facial), id (rules.dart),
 /// name and swatch colour.
@@ -190,16 +182,11 @@ String get pathsKicker => t('class.kicker');
 List<String> get levelUpLines => [for (var i = 1; i <= 5; i++) t('levelup.$i')];
 
 /// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.
-const levelTitleLevels = [1, 3, 6, 10, 15, 20, 25, 30, 40, 50];
+/// They come from the Reward ladder (D554).
+final levelTitleLevels = [for (final r in rewardLadder) if (r.titleNo != null) r.level];
 
 /// The title of the highest entry at or under [level].
-String levelTitle(int level) {
-  var i = 1;
-  for (var k = 0; k < levelTitleLevels.length; k++) {
-    if (levelTitleLevels[k] <= level) i = k + 1;
-  }
-  return t('title.$i');
-}
+String levelTitle(int level) => t('title.${titleNoAt(level)}');
 
 /// A level where a new title starts.
-bool isTitleLevel(int level) => levelTitleLevels.contains(level);
+bool isTitleLevel(int level) => isTitleRung(level);

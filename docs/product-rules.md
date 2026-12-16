@@ -5,7 +5,7 @@ This page lists only the product rules that are in force now. Read it before `de
 When you add a decision to decisions.md, update this page in the same commit.
 (Not the game numbers table [rules.md](rules.md): that file holds the XP draft.)
 
-Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish), D506–D517 (set logging), D518-D525 (lift feel), D526 (one dark theme), D527 (no LAST line, no counter), D528-D538 (day rail), D539–D543 (Menu items, place and back), D580–D584 (Menu list), D585–D589 (burger place, Menu sheet), D590 (Tips group in the Menu), D591–D596 (Menu spec review), D597 (burger before the level button), D598 (burger build tickets), D620, D622-D624 (day rail aim), D650 (rail edge scroll) D655–D658 (day grid, no TODAY button) and D660–D664 (day order list).
+Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Updated for D473–D486 (home cards), D494, D495, D496, D497, D498–D505 (home polish), D506–D517 (set logging), D518-D525 (lift feel), D526 (one dark theme), D527 (no LAST line, no counter), D528-D538 (day rail), D539–D543 (Menu items, place and back), D580–D584 (Menu list), D585–D589 (burger place, Menu sheet), D590 (Tips group in the Menu), D591–D596 (Menu spec review), D597 (burger before the level button), D598 (burger build tickets), D620, D622-D624 (day rail aim), D650 (rail edge scroll) D655–D658 (day grid, no TODAY button) and D660–D664 (day order list); progression spec: D551–D554 (Reward ladder), D555–D559 (Highest level), D560–D565 (level button and Level menu), D566–D570 (unlock moment and AREA tab), D571–D578 (Fable review).
 
 ## Principles
 
@@ -18,7 +18,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Rest never punishes. No HP loss. No lost XP for a missed day. (D4)
 - XP goes down only when the user removes, deletes or discards sets. (D4, D376)
 - There is no streak, no week target and no achievements. (D34, D35)
-- There is no gear, no item, no unlock and nothing worn on the character. (D38, D208)
+- There is no gear and no item yet; they come later. Nothing is worn on the character yet. (D552)
+- Levels open titles, mark colours and areas on one fixed Reward ladder. (D551, D552)
 - A workout has no calendar, no weekdays and no rest days. (D5, D123)
 - There is no session clock and no rest timer. (D7, D232)
 - There is no preloader and no scrolling banner. (D29, D43)
@@ -57,7 +58,9 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The scene marks and the Buddy follow the exercise of the open row. (D461)
 - Set marks: after the last mark spot, the marks start again in a new colour for each lap. The set count shows near them. (D74)
 - The day title row is 44 dp, under the scene. It shows the day name and its progress. A tap on the name opens the DAY sheet. There is no sign in the scene. (D474)
-- The profile opens only from the level bar. (D279, D394)
+- The level button sits at the top right: right of a centre camera hole, or on the level row (full width) on other phones. It is a pressable box: LVL n and the title on line 1, the XP bar on line 2, a small arrow at the right. On phones with no centre camera hole the level row keeps its old height: the button is one compact line (LVL n, title, XP bar, arrow) and its tap area is 44 dp. (D560, D563, D564, D680)
+- A tap on the level button opens the Level menu, a bottom sheet with no title row: level, title, XP, NEXT and the whole Reward ladder. (D561, D565)
+- The profile opens from PROFILE in the Level menu (on BODY), from an AREA button there (on AREA), and from the Buddy tap where D279 keeps it. The level button opens only the Level menu. (D562, D569, D578)
 
 ## The exercise list
 
@@ -223,13 +226,31 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The first set of a workout gives +50 XP. (D408, D160)
 - A critical set has an 8% chance. It gives 3 times the XP. (D94, D408)
 - XP is not stored. XP and the level come from the saved sets with the rules of the day. (D416)
+- One number is stored: the Highest level, a field `highestLevel` in the profile. (D555)
+- The Highest level is always the bigger of the stored number and the level now. Every profile save keeps it. A new character starts with 1. Nothing lowers it; only LOAD BACKUP and DELETE CHARACTER replace it. (D556, D571)
+- Areas, mark colours and items open by the Highest level, not the level now. A picked area or colour stays picked when the level falls. (D556)
+- The unlock moment shows only when the Highest level goes up past a ladder level. A level reached again shows none. (D559, D566)
+- A saved profile with no Highest level gets the level counted now. What it opens opens quietly, with no unlock moment. (D558)
+- An old character whose area is above its Highest level keeps that area open for good. (D572)
+- The title follows the Highest level and never goes back. LVL and the XP bar show the level now. (D574)
 - XP is always a fresh count of the sets that are left. (D428)
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
-- The title is not in the top bar. Progression ticket 05 decides where it shows. Until then the title shows nowhere; the level and XP stay on the level bar. (D586, D96, D597)
+- The title shows in the level button and the Level menu, not in the top bar. (D560, D586)
+- The profile has no level button; it shows again when the profile closes. (D579)
+- The Level menu: open ladder rows have a check, the next is lime, locked rows have a lock. Rows follow the Highest level; the head shows the level now. NEXT is the first ladder level above the Highest level, and goes when none is left. (D561, D565)
+- In the Level menu an open area row has an AREA button. It picks that area and opens the profile on the AREA tab, on it. (D569, D575)
 - The LEVEL card is a burst. It takes no tap. It does not cover the open row. (D411, D506)
 - The burst shows LEVEL n, plus NEW TITLE and NEW MARK COLOUR when they open. With neither, it shows one of the 5 `levelup.*` lines. (D411)
+- A new area adds NEW AREA: {area} to the LEVEL burst. It shows only after a set that takes the Highest level past the area's level; first start and LOAD open quietly. (D566, D559)
+- After the burst and the Buddy's lift, the Coach bubble says the area is open and to tap the level. It is not a Tip. A lime dot sits on the level button until the Level menu opens. (D567)
+- A new area never moves the scene. The lifter picks it on the AREA tab. (D568)
+- A dropped LEVEL burst does not lose the new-area line: it shows at the next return to Home. Two areas at once: the line names the higher one, one dot. (D576)
+- LOAD BACKUP and DELETE CHARACTER clear the new-area dot. While it shows, the level button's screen-reader label adds "new area open". (D577)
 - Mark colours: NATURAL is always open. SKY opens at level 6, ORANGE at 10, VIOLET at 15, PINK at 20. (D110, D410)
+- Areas: Riptide Shore is open from level 1. Gainsgard opens at level 8, Rustbelt at 13, Arcade at 18, Frostbite at 28. (D551)
+- Item slots: ITEM 1 at level 23, ITEM 2 at 33, ITEM 3 at 37, ITEM 4 at 45. An item shows only when its art exists. (D553)
+- The ladder is the same for every player. No hidden or per-player tuning. (D554)
 - The user picks the mark colour on the AREA tab. A locked colour shows a lock. (D110, D398)
 - With a colour picked, the later laps use lime and then the other lap colours. (D110)
 - There is no mastery. (D121)
@@ -239,7 +260,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Setup has 2 steps: CHARACTER, then CLASS with the mode slider. (D400)
 - LET'S GO!!! sits on the CLASS step. BACK there returns to CHARACTER. (D400)
 - The CHARACTER step shows sex, the head, HEIGHT and MUSCLE. (D401)
-- The area is the home area of the class. The user changes it on the AREA tab. (D400)
+- Every new character starts in Riptide Shore. The class picks no area. The user changes the area on the AREA tab. (D551, D570)
 - LET'S GO builds the plan with the gear of the class, the whole body focus, and the day size and split of the mode. (D402)
 - Home then opens on plan day 1. Only the first setup builds a plan. (D402)
 - The LET'S GO!!! burst lasts 2.6 s. Taps go through it. It shows only LET'S GO!!!. (D403, D65)
@@ -282,6 +303,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - BACK and the phone back do the same. The head editor goes to BODY. One workout goes to the list. A tab goes to Home. (D397)
 - The WORKOUTS tab shows PAST WORKOUTS, newest first. A row opens one workout, read only. (D395, D414)
 - Equal sets in a row share one line in a past workout. (D103)
+- The AREA tab shows all 5 areas. A locked area is grey, with a lock and LEVEL n, and a swipe does not pick it. Its dot has a lock. There is no home marker. (D570, D13)
 - With no workouts the list shows NOTHING HERE YET. (D398)
 - SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are in the Menu, not in the profile. (D396, D539)
 - DELETE CHARACTER asks DELETE EVERYTHING?. It wipes all data like a new install. Only the language and sound stay. (D139, D188, D539)
@@ -299,7 +321,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Hair styles: buzz, crop, mohawk, spikes, afro, long, bun, pigtails. Facial hair: none, stubble, moustache, goatee, full beard, long beard. (D209)
 - The beard has its own colour. It never follows the hair. (D215)
 - Clothes are index-colour layers, one outfit for each class. (D221)
-- Cosmetics as rewards are not decided. (D208)
+- Cosmetics are rewards on the item slots of the ladder. Which items is not decided yet. (D553, D208)
 
 ## Backup and save
 
@@ -310,6 +332,8 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A bad file or a file of version 8 or older shows NOT A PUMPLEX BACKUP. Nothing changes. (D421)
 - The LOAD question stays. (D421)
 - After LOAD BACKUP, the app shows only what the backup has. (D157, D421)
+- The Highest level is in the backup, inside the profile. The version stays 9. LOAD on a file with no Highest level counts the level from its sets; with one, it takes the bigger of the two. The old phone's number never stays. (D555, D557)
+- A bad `highestLevel` in a file is ignored: the level is counted from the sets, and the file loads. (D571)
 - No old save loads. There is no upgrade scene. (D417)
 - A saved workout holds only: id, day, start and end time, where it came from, and for each exercise its id, its sets, and the kg and reps of each set. (D418, D427)
 - A forged exercise is in the backup. (D118)

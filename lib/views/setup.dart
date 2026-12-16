@@ -11,9 +11,11 @@ import 'package:flutter/rendering.dart';
 import '../game/area_art.dart';
 import '../game/content.dart';
 import '../game/model.dart';
+import '../game/reward_ladder.dart';
 import '../game/rules.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
+import 'area_life.dart';
 import 'area_scene.dart';
 import 'carousel.dart';
 import 'head_editor.dart';
@@ -910,21 +912,26 @@ final (double, double) _areaContentSpan = () {
 /// card like the class card: the area's scene with the lifter in it, then
 /// the name and the default-path tag. Swipe the
 /// card to change the area, both ways, round and round. Dots show where
-/// you are. The class picks the default; the player can choose any area.
+/// you are. Every lifter starts in Riptide Shore; an area the Highest level
+/// has not opened shows locked, and a swipe onto it picks nothing (D570, D575).
 class AreaView extends StatefulWidget {
   const AreaView({
     super.key,
     required this.stage,
     required this.areaId,
-    required this.classId,
     required this.onPick,
+    this.openAreas = const {},
     this.inkRow,
   });
+
+  /// The ids of the open areas. Every other card shows locked.
+  final Set<String> openAreas;
 
   /// The mark colour picker (D110).
   final Widget? inkRow;
   final Rect stage;
-  final String areaId, classId;
+  /// The picked area (the profile's).
+  final String areaId;
   final ValueChanged<String> onPick;
 
   @override
@@ -932,20 +939,56 @@ class AreaView extends StatefulWidget {
 }
 
 class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
+  /// The card on show. It is not always the picked area: a swipe onto a locked
+  /// card shows it but picks nothing (D575).
+  late String _shown = areaById(widget.areaId).id;
+
+  bool _open(String id) => widget.openAreas.contains(id) || id == widget.areaId;
+
+  @override
+  void initState() {
+    super.initState();
+    _announceLock();
+  }
+
+  @override
+  void didUpdateWidget(AreaView old) {
+    super.didUpdateWidget(old);
+    // The picked area changed from outside: the card follows it.
+    if (old.areaId != widget.areaId && _open(_shown)) _shown = areaById(widget.areaId).id;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.areaLocked.value = false);
+    super.dispose();
+  }
+
+  /// Tells the lifter editor whether the card on show is locked.
+  void _announceLock() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.areaLocked.value = !_open(_shown));
+
   @override
   int get count => areas.length;
 
   @override
-  int get index => max(0, areas.indexWhere((a) => a.id == areaById(widget.areaId).id));
+  int get index => max(0, areas.indexWhere((a) => a.id == _shown));
 
   @override
-  void select(int i) => widget.onPick(areas[i].id);
+  void select(int i) {
+    final id = areas[i].id;
+    setState(() => _shown = id);
+    _announceLock();
+    if (_open(id)) widget.onPick(id);
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final a = areaById(widget.areaId);
-    final accent = Color(a.accent);
+    final a = areaById(_shown);
+    final locked = !_open(a.id);
+    final need = areaOpenLevel(a.id) ?? 1;
+    final accent = locked ? p.panel2 : Color(a.accent);
     return LayoutBuilder(builder: (context, box) {
       final l = areaLayout(box.biggest, MediaQuery.paddingOf(context).bottom);
       return Stack(
@@ -954,7 +997,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
             rect: l.card,
             child: swipe(
               key: const ValueKey('area-card'),
-              label: t('a11y.areaCard', {'name': a.name}),
+              label: locked ? t('a11y.areaLocked', {'name': a.name, 'n': need}) : t('a11y.areaCard', {'name': a.name}),
               child: Brutal(
                 shadow: accent,
                 child: slide(
@@ -966,10 +1009,25 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                       Expanded(
                         child: Container(
                           decoration: BoxDecoration(
-                            color: Color(a.sky),
+                            color: locked ? p.panel2 : Color(a.sky),
                             border: Border(bottom: BorderSide(color: p.ink, width: 3)),
                           ),
-                          child: ClipRect(
+                          child: locked
+                              ? Center(
+                                  key: const ValueKey('area-locked-scene'),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      PxIcon('lock', size: 72, color: p.ink),
+                                      const SizedBox(height: 12),
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: ShadowTitle(t('area.level', {'n': need}), size: 30, shadowColor: p.bg),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : ClipRect(
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -1004,7 +1062,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                       // The title and the subtext at the bottom.
                       SizedBox(
                         height: _areaTextHeight - 3,
-                        child: _AreaText(area: a, isDefault: a.defaultFor == widget.classId, extra: widget.inkRow),
+                        child: _AreaText(area: a, lockedAt: locked ? need : null, extra: locked ? null : widget.inkRow),
                       ),
                     ],
                   ),
@@ -1020,7 +1078,11 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
             child: CarouselDots(
               prefix: 'area',
               ids: [for (final x in areas) x.id],
-              names: [for (final x in areas) x.name],
+              names: [
+                for (final x in areas)
+                  _open(x.id) ? x.name : t('a11y.areaLocked', {'name': x.name, 'n': areaOpenLevel(x.id) ?? 1}),
+              ],
+              lockedIds: {for (final x in areas) if (!_open(x.id)) x.id},
               current: a.id,
               colorOf: (id) => Color(areaById(id).accent),
               onTap: jump,
@@ -1032,13 +1094,15 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
   }
 }
 
-/// The texts of one area in the card: the name and, on the class's own
-/// area, the default-path tag.
+/// The texts of one area in the card: the name and, on a locked area, the
+/// level that opens it.
 class _AreaText extends StatelessWidget {
-  const _AreaText({required this.area, required this.isDefault, this.extra});
+  const _AreaText({required this.area, this.lockedAt, this.extra});
 
   final Area area;
-  final bool isDefault;
+
+  /// The level that opens the area, null when it is open.
+  final int? lockedAt;
   final Widget? extra;
 
   @override
@@ -1058,14 +1122,6 @@ class _AreaText extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, box) => Row(children: [
                   Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent))),
-                  if (isDefault) ...[
-                    const SizedBox(width: 8),
-                    // A long tag shrinks: the name keeps its part of the row.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.55),
-                      child: FittedBox(fit: BoxFit.scaleDown, child: Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0)),
-                    ),
-                  ],
                 ]),
               ),
             ),
@@ -1073,9 +1129,9 @@ class _AreaText extends StatelessWidget {
             extra!,
           ] else ...[
           Flexible(child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent)),
-          if (isDefault) ...[
+          if (lockedAt != null) ...[
             const SizedBox(height: 8),
-            Tag(t('area.home'), bg: accent, fg: p.on, size: 12, angle: 0),
+            Tag(t('area.locked', {'n': lockedAt}), bg: p.panel2, fg: p.ink, size: 12, angle: 0),
           ],
           ],
         ],

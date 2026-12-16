@@ -13,6 +13,7 @@
 // - A session lists only the exercises with sets that day, in the order
 //   of the first set. Exercise ids are free-exercise-db ids (D50).
 
+import 'reward_ladder.dart';
 import 'rules.dart';
 
 String isoNow(DateTime t) => t.toIso8601String().split('.').first;
@@ -166,17 +167,27 @@ class Profile {
     this.schemaVersion = 1,
     this.createdAt = '',
     this.ink = 'natural',
+    this.highestLevel,
+    this.keptAreaId,
   });
 
   final Character character;
   final String classId, difficultyId, areaId;
+
+  /// The highest level the lifter reached (D555); null for an old character
+  /// that was never counted. The store keeps it (it never goes down, D556).
+  final int? highestLevel;
+
+  /// The area of an old character that is above its Highest level; it stays
+  /// open for good (D572). Null: none.
+  final String? keptAreaId;
 
   /// The mark colour id the lifter picked (D110).
   final String ink;
   final int schemaVersion;
   final String createdAt;
 
-  Profile copyWith({Character? character, String? classId, String? difficultyId, String? areaId, String? createdAt, String? ink}) =>
+  Profile copyWith({Character? character, String? classId, String? difficultyId, String? areaId, String? createdAt, String? ink, int? highestLevel, String? keptAreaId}) =>
       Profile(
         character: character ?? this.character,
         classId: classId ?? this.classId,
@@ -185,6 +196,8 @@ class Profile {
         schemaVersion: schemaVersion,
         createdAt: createdAt ?? this.createdAt,
         ink: ink ?? this.ink,
+        highestLevel: highestLevel ?? this.highestLevel,
+        keptAreaId: keptAreaId ?? this.keptAreaId,
       );
 
   Map<String, dynamic> toJson() => {
@@ -194,6 +207,8 @@ class Profile {
         'areaId': areaId,
         'createdAt': createdAt,
         'ink': ink,
+        if (highestLevel != null) 'highestLevel': highestLevel,
+        if (keptAreaId != null) 'keptAreaId': keptAreaId,
         'character': character.toJson(),
       };
 
@@ -205,8 +220,19 @@ class Profile {
         schemaVersion: (j['schemaVersion'] as num?)?.toInt() ?? 1,
         createdAt: j['createdAt'] as String? ?? '',
         ink: _knownInk(j['ink'] as String?),
+        highestLevel: _wholeFrom1(j['highestLevel']),
+        keptAreaId: _knownArea(j['keptAreaId']),
       );
 }
+
+/// A whole number from 1 up, else null (a bad field is ignored, D571).
+int? _wholeFrom1(Object? v) {
+  // Above 9999 is a damaged value: it would open the whole ladder for good.
+  if (v is! num || !v.isFinite || v != v.truncate() || v < 1 || v > 9999) return null;
+  return v.toInt();
+}
+
+String? _knownArea(Object? v) => v is String && areaOpenLevel(v) != null ? v : null;
 
 String _knownInk(String? id) => id != null && inkLevels.any((e) => e.$1 == id) ? id : 'natural';
 

@@ -25,6 +25,7 @@ import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
 import 'package:gym_app/views/palette_atlas.dart';
 import 'package:gym_app/views/sprite.dart';
+import 'level_door.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -267,7 +268,16 @@ void main() {
     final store = LogStore(prefs, clock: () => _now);
     expect(store.history, isEmpty);
     expect(store.totalXp, 0);
-    expect(prefs.getString('profile_v1'), oldProfile);
+    // Only the Highest level is new in the old profile (D558): quiet, and the rest stays.
+    final kept = jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>;
+    expect(kept['classId'], 'warrior');
+    expect(kept['difficultyId'], 'sweat');
+    expect(kept['areaId'], 'beach');
+    expect(kept['highestLevel'], 1);
+    expect(kept['character'], Character.fromJson(const {}).toJson());
+    expect(kept['createdAt'], '');
+    expect(kept['ink'], 'natural');
+    expect(kept.containsKey('keptAreaId'), isFalse); // 'beach' is no area of the ladder
     for (final MapEntry(:key, :value) in old.entries) {
       expect(prefs.getString(key), value, reason: key);
     }
@@ -500,15 +510,11 @@ void main() {
     }
   });
 
-  test('design data: 6 difficulty modes, 5 areas, one default area per class', () {
+  test('design data: 6 difficulty modes, 5 areas, every lifter starts in Riptide Shore (D568)', () {
     expect(difficulties.map((d) => d.id), ['sofa', 'warmup', 'sweat', 'pain', 'brutal', 'nightmare']);
     expect(difficulties.every((d) => d.name.endsWith('Mode')), isTrue);
     expect(areas.length, 5);
-    for (final c in gameClasses) {
-      expect(areas.where((a) => a.defaultFor == c.id).length, 1, reason: c.id);
-      expect(defaultAreaFor(c.id).defaultFor, c.id);
-    }
-    expect(defaultAreaFor('paladin').id, 'gainsgard');
+    expect(startArea.id, 'riptide');
     expect(areaById('nope').id, areas.first.id);
   });
 
@@ -560,7 +566,7 @@ void main() {
     expect(find.byKey(const ValueKey('set-trash')), findsNothing);
     expect(t.getSize(inOpen('set-row-0')).shortestSide, greaterThanOrEqualTo(44));
     // The minimised arena tile has no bubble: its square crop would cut it.
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 30);
     expect(bubble, findsNothing);
   });
@@ -901,7 +907,7 @@ void main() {
     expect(prefs.getString(I18n.prefsKey), 'ro');
     await t.binding.handlePopRoute(); // closes the Menu only
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     expect(find.text('CREEAZĂ-ȚI PERSONAJUL'), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const ValueKey('value-HEIGHT'))).data, contains(',')); // the Romanian decimal mark
@@ -1057,7 +1063,7 @@ void main() {
     final saved = Profile.fromJson(jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>);
     expect(saved.character,
         const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk')); // one swipe in the head editor
-    expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
+    expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'riptide', 1));
     // The workout is home (D49). LET'S GO!!! built the plan (D402): HOME shows
     // plan day 1 and nothing is started.
     expect(store.started, isFalse);
@@ -1110,7 +1116,7 @@ void main() {
     expect(store.openSession!.totalSets, 5);
 
     // The lifter profile (D59): today's session is the first page.
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     // D395: past workouts are the WORKOUTS tab.
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
@@ -1271,7 +1277,7 @@ void main() {
       expect(r.right, lessThanOrEqualTo(t.view.physicalSize.width / t.view.devicePixelRatio));
     }
     // The class screen: the difficulty in a card with who it is for.
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
@@ -1290,7 +1296,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('workout-character')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('profile')), findsNothing);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     // Full height: the workout is not on the screen; BACK on top, then the editor.
     expect(find.byKey(const ValueKey('profile')), findsOneWidget);
@@ -1380,7 +1386,7 @@ void main() {
     final store = await pastDays();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
@@ -1434,7 +1440,7 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('profile')), findsNothing);
     // The profile opens on BODY again.
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
 
@@ -1463,7 +1469,7 @@ void main() {
     logSet(store, _squat); // the running workout
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
@@ -1508,7 +1514,7 @@ void main() {
     expect(store.history.length, 11);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
@@ -1549,7 +1555,7 @@ void main() {
   Future<void> openSessions(WidgetTester t, LogStore store) async {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
@@ -1643,7 +1649,7 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('profile')), findsNothing);
     expect(find.text('LAST SESSION'), findsNothing);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
@@ -1762,7 +1768,7 @@ void main() {
   group('head editor, S2d chips + spotlight (D212)', () {
     Future<LogStore> openHead(WidgetTester t) async {
       final (store, _) = await _openApp(t);
-      await t.tap(find.byKey(const ValueKey('top-level')));
+      await openProfileDoor(t);
       await _frames(t);
       await t.tap(find.byKey(const ValueKey('creator-head')));
       await _frames(t, 20);
@@ -1965,7 +1971,7 @@ void main() {
       t.view.physicalSize = Size(w, 2340 * w / 1080);
       t.view.devicePixelRatio = dpr;
       await _frames(t);
-      await t.tap(find.byKey(const ValueKey('top-level')));
+      await openProfileDoor(t);
       await _frames(t);
       final screen = t.view.physicalSize.height / dpr;
       void fits(String what) {
@@ -2009,7 +2015,7 @@ void main() {
     bool left() => calls.contains('SystemNavigator.pop');
 
     await _openApp(t);
-    await t.tap(find.byKey(const ValueKey('top-level'))); // the level bar opens the lifter profile too
+    await openProfileDoor(t); // the level bar opens the lifter profile too
     await _frames(t);
     expect(find.byKey(const ValueKey('lifter-editor')), findsOneWidget);
 
@@ -2064,7 +2070,7 @@ void main() {
 
   testWidgets('the BODY editor shows the saved body', (t) async {
     await _openApp(t);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     final edit = t.widget<AtlasSprite>(find.descendant(of: find.byKey(const ValueKey('edit-lifter')), matching: find.byKey(const ValueKey('character-sprite'))));
@@ -2092,12 +2098,14 @@ void main() {
       // The profile (D394): open a past workout in full, back to the list,
       // back to the workout.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
+      await tapAndSettle(find.byKey(const ValueKey('level-menu-profile')));
       await tapAndSettle(find.byKey(const ValueKey('editor-tab-3')));
       await tapAndSettle(find.byKey(ValueKey('session-row-${store.history.first.id}')));
       await tapAndSettle(find.byKey(const ValueKey('profile-back')));
       await tapAndSettle(find.byKey(const ValueKey('profile-back')));
       // The tabs: CLASS, then AREA, then BODY again.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
+      await tapAndSettle(find.byKey(const ValueKey('level-menu-profile')));
       await tapAndSettle(find.byKey(const ValueKey('editor-tab-1')));
       await tapAndSettle(find.byKey(const ValueKey('class-dot-bruiser')));
       await tapAndSettle(find.byKey(const ValueKey('editor-tab-2')));
@@ -2111,7 +2119,7 @@ void main() {
       await _frames(t);
       semantics.dispose();
       await tapAndSettle(find.byKey(const ValueKey('today-remove-cancel')));
-      expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'arcade'));
+      expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'gainsgard')); // Arcade is locked: its dot picks nothing (D575)
       expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the workout is home (D49)
       await t.pumpWidget(const SizedBox());
     });

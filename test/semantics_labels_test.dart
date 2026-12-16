@@ -18,6 +18,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show openSection, openSwipe;
+import 'level_door.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -52,7 +53,7 @@ void main() {
     }
   });
 
-  testWidgets('workout: the level bar, the exercise list and the Buddy have labels', (t) async {
+  testWidgets('workout: the level button, the exercise list and the Buddy have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
@@ -71,7 +72,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 4100));
       await _frames(t, 4);
     }
-    expect(find.bySemanticsLabel(RegExp(r'^Level \d+, \d+ of \d+ XP\.')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'^Level \d+, [A-Z ]+, \d+ of \d+ XP\. Opens the level menu\.')), findsOneWidget);
     expect(find.bySemanticsLabel(tr('a11y.exerciseList')), findsOneWidget);
     // TIP is the Buddy; the world object is no button. There is no LOG SET bar (D508).
     for (final k in ['dialogue.tip']) {
@@ -107,7 +108,7 @@ void main() {
     expect(find.bySemanticsLabel(tr('a11y.classCard', {'name': cls.name})), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 80);
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 30);
