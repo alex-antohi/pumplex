@@ -21,7 +21,7 @@ import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show titleAction, trashSet;
+import 'flows/support.dart' show titleAction, deleteSet;
 import 'swipe_log.dart';
 
 Profile _profile(String areaId) => Profile(
@@ -251,7 +251,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the trash: not there at 0 sets, takes the set back at 1; no count plate (D229, D446)', (t) async {
+  testWidgets('no set trash (D511): a swipe takes the set back at 1; no count plate (D229, D446)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
     final trash = find.byKey(const ValueKey('set-trash'));
@@ -267,7 +267,7 @@ void main() {
     expect(store.setsToday(id), 1);
     expect(trash, findsNothing, reason: 'only on an open logged set');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
-    await trashSet(t, 0, id: id);
+    await deleteSet(t, 0, id: id);
     expect(store.setsToday(id), 0);
     expect(trash, findsNothing);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
@@ -288,7 +288,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the trash on the last set keeps the card; the next set gets the gone values (D193)', (t) async {
+  testWidgets('a delete of the last set keeps the card; the next set gets the gone values (D193)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
     store.addPlannedSet(id); // 2 rows: the open row stays on this card after the first set (D505)
@@ -300,7 +300,7 @@ void main() {
       await _frames(t, 4);
     }
     store.setSetLog(id, 0, kg: 45, reps: 6);
-    await trashSet(t, 0, id: id);
+    await deleteSet(t, 0, id: id);
     expect(store.setsToday(id), 0);
     expect(store.todayIds.first, id); // the card stays
     expect(find.descendant(of: section(id), matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);

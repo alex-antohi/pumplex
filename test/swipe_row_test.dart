@@ -49,6 +49,7 @@ Future<void> _show(
   String? leftAction,
   bool nudge = false,
   bool still = false,
+  VoidCallback? onNudged,
   Widget? child,
   Widget Function(Widget row)? around,
 }) async {
@@ -67,6 +68,7 @@ Future<void> _show(
     rightAction: rightAction,
     leftAction: leftAction,
     nudge: nudge,
+    onNudged: onNudged,
     child: child ?? _face0(),
   );
   await t.pumpWidget(MediaQuery(
@@ -87,6 +89,10 @@ Future<void> _swipe(WidgetTester t, double fraction, {Duration step = const Dura
 }
 
 void main() {
+  // The nudge is off in tests (flutter_test_config.dart): these need it.
+  setUp(() => SwipeRow.nudges = true);
+  tearDown(() => SwipeRow.nudges = false);
+
   testWidgets('the row follows a sideways drag; the colour and the word show under it', (t) async {
     await _show(t, onRight: () {}, onLeft: () {}, rightLabel: 'DONE');
     final g = await t.startGesture(t.getCenter(_row), kind: PointerDeviceKind.touch);
@@ -269,6 +275,26 @@ void main() {
     expect(_dx(t), 0);
     await t.pump(const Duration(milliseconds: 300));
     expect(_dx(t), 0);
+  });
+
+  testWidgets('onNudged is called once, when the nudge starts', (t) async {
+    var calls = 0;
+    await _show(t, onRight: () {}, nudge: true, onNudged: () => calls++);
+    await t.pump(const Duration(milliseconds: 1500));
+    await _show(t, onRight: () {}, nudge: true, onNudged: () => calls++);
+    await t.pump(const Duration(milliseconds: 1500));
+    expect(calls, 1);
+  });
+
+  testWidgets('no nudge and no onNudged when nudges are off (tests)', (t) async {
+    SwipeRow.nudges = false;
+    var calls = 0;
+    await _show(t, onRight: () {}, nudge: true, onNudged: () => calls++);
+    for (var i = 0; i < 30; i++) {
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_dx(t), 0);
+    }
+    expect(calls, 0);
   });
 
   testWidgets('no nudge with reduced motion (D207)', (t) async {

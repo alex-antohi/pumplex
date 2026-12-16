@@ -26,12 +26,18 @@ class SwipeRow extends StatefulWidget {
     this.rightAction,
     this.leftAction,
     this.nudge = false,
+    this.onNudged,
     required this.child,
   });
 
   /// The key of the row of set [index] of exercise [id]: a drag or a nudge
   /// never passes to the next set.
   static Key keyOf(String id, int index) => ValueKey('swipe-row-$id-$index');
+
+  /// False: no row nudges. Tests switch it off (flutter_test_config.dart);
+  /// a test that needs the nudge switches it on.
+  @visibleForTesting
+  static bool nudges = true;
 
   /// How far a side that cannot act moves, in dp (D514).
   static const resist = 16.0;
@@ -57,6 +63,9 @@ class SwipeRow extends StatefulWidget {
 
   /// Slide the look right and back once, when the row first shows.
   final bool nudge;
+
+  /// Called when the nudge starts: the caller remembers that this set nudged.
+  final VoidCallback? onNudged;
   final Widget child;
 
   @override
@@ -107,10 +116,11 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
   }
 
   void _startNudge() {
-    if (_nudged || !widget.nudge || widget.onRight == null) return;
+    if (_nudged || !widget.nudge || !SwipeRow.nudges || widget.onRight == null) return;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
     _nudged = true;
     _nudge.forward(from: 0);
+    widget.onNudged?.call();
   }
 
   double get _nudgeOffset {
@@ -123,6 +133,22 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
 
   void _held() {
     if (_down && StepButton.held.value) _latched = true;
+  }
+
+  /// False while the row is out of the tree: a drag cancelled then (a held
+  /// step button closes an edited set) acts on nothing and reads no size.
+  bool _active = true;
+
+  @override
+  void deactivate() {
+    _active = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _active = true;
   }
 
   @override
@@ -158,6 +184,11 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
   }
 
   void _onEnd() {
+    if (!_active) {
+      _dx = 0;
+      _past = _resisting = false;
+      return;
+    }
     final dx = _dx;
     final act = !_latched && !_resisting && dx.abs() >= _width / 2;
     if (_resisting && !_latched) HapticFeedback.heavyImpact();

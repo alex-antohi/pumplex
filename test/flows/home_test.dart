@@ -216,7 +216,7 @@ void main() {
       await tapOn(t, inSection(row, 'set-row-0')); // not today: a tap opens the row (D501)
       await logSet(t);
       expect(p.store.started, isTrue);
-      await trashSet(t, 0, id: row);
+      await deleteSet(t, 0, id: row);
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
@@ -233,7 +233,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      await trashSet(t, 0, id: squat); // its only row: the open row moved on (D505)
+      await deleteSet(t, 0, id: squat); // its only row: the open row moved on (D505)
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
@@ -511,7 +511,7 @@ void main() {
     });
   });
 
-  testWidgets('HOME uses one word for one thing: REMOVE for a set, no session or move nouns (D413-D415)', (t) async {
+  testWidgets('HOME uses one word for one thing: REMOVE under a set swiped left, no DELETE, session or move nouns (D413-D415, D635)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
@@ -519,10 +519,13 @@ void main() {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
     await tapOn(t, inSection(squat, 'set-row-0'));
-    expect(find.bySemanticsLabel('REMOVE SET 1'), findsOneWidget);
-    expect(find.textContaining('DELETE'), findsNothing);
+    expect(find.textContaining('REMOVE'), findsNothing, reason: 'only while the row moves left; no trash (D511)');
+    final thumb = await swipeOpenSet(t, fraction: -0.3, lift: false);
+    expect(find.descendant(of: openSwipe, matching: find.text('REMOVE')), findsOneWidget);
+    expect(find.textContaining('DELETE'), findsNothing, reason: 'DELETE is only for the character (D414)');
+    await release(t, thumb);
     expect(find.text('DONE'), findsOneWidget);
-    await tapDone(t);
+    await swipeDone(t);
     expect(p.store.openSession!.totalSets, 1);
   });
 
@@ -542,7 +545,7 @@ void main() {
     await t.ensureVisible(k('complete-quest'));
     await frames(t);
     expect(screen.contains(t.getRect(k('complete-quest')).center), isTrue);
-    await trashSet(t, 0, id: row);
+    await deleteSet(t, 0, id: row);
     await tapKey(t, 'day-sq-new');
     expect(t.takeException(), isNull);
   });

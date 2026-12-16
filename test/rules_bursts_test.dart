@@ -16,7 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection;
+import 'flows/support.dart' show deleteSet, inSection;
 import 'swipe_log.dart';
 
 const _squat = 'Barbell_Squat';
@@ -122,13 +122,7 @@ void main() {
     store.addToToday(_squat);
     await _app(t, store);
 
-    await t.ensureVisible(_k('set-row-3'));
-    await t.pump();
-    await t.tap(_k('set-row-3'));
-    await _settle(t);
-    await t.ensureVisible(_k('set-trash'));
-    await t.pump();
-    await t.tap(_k('set-trash'));
+    await deleteSet(t, 3, id: _squat); // a swipe to the left (D509)
     await _settle(t);
 
     expect(store.setsToday(_squat), 11);

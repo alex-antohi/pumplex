@@ -178,7 +178,7 @@ void main() {
     await p.open();
     await logSet(t); // squat's one planned set
     await logSet(t); // then the open row is bench's (D505)
-    await trashSet(t, 0, id: squat);
+    await deleteSet(t, 0, id: squat);
     expect(bubble(t), 'Set 1 taken back.');
     switchLanguage('ro');
     addTearDown(() => switchLanguage('en'));

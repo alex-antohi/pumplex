@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show openSection;
+import 'flows/support.dart' show openSection, openSwipe;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -78,13 +79,17 @@ void main() {
     }
     // ONE MORE SET is one per section: the open one's has the label.
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
-    // A logged set open (D445, D446): the trash and DONE have labels.
+    // A logged set open (D445, D516): DONE has a label; the row has Done and
+    // Remove set actions.
     final row = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-row-0')));
     await t.ensureVisible(row);
     await t.pump();
     await t.tap(row);
     await _frames(t);
-    expect(find.bySemanticsLabel(tr('card.trash', {'n': 1})), findsOneWidget);
+    final actions = t.getSemantics(openSwipe).getSemanticsData().customSemanticsActionIds;
+    for (final k in ['a11y.done', 'a11y.removeSet']) {
+      expect(actions, contains(CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: tr(k)))), reason: k);
+    }
     expect(find.bySemanticsLabel(tr('dialogue.editDone')), findsOneWidget);
     expect(t.takeException(), isNull);
     handle.dispose();

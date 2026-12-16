@@ -246,9 +246,9 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// The trash on open logged set [at] of card [e] (D446): the set goes with
-  /// no question, and the XP is counted again from the sets left (D428). The
-  /// row open before is open again (D459).
+  /// A swipe left on logged set [at] of card [e] (D509, D511): it goes with
+  /// no question, the XP is counted again (D428), and the row open before
+  /// opens again (D459).
   void _delete(TodayEntry e, int at) {
     if (at >= _store.setsToday(e.id)) return; // nothing to take back
     HapticFeedback.lightImpact(); // a set is medium or heavy: a delete feels different
@@ -258,6 +258,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     widget.onRemove(e.id, at);
     _wasStarted = false;
     _tell(e, BuddyEvent.undo, undone: at + 1);
+    _quietOpenSet();
     _lineFor = _openEntry?.id ?? e.id; // the line stays over another open card
     setState(() {
       _burst = null; // no burst, only the −1 SET sign
@@ -268,6 +269,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// DONE (D445): the logged set closes; the row open before is open again.
   void _done() {
     HapticFeedback.selectionClick();
+    _quietOpenSet();
     setState(() => _edit = null);
   }
 
@@ -734,7 +736,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               onMore: () {},
               onTapDone: (_) {},
               onTapGhost: (_) {},
-              onTrash: (_) {},
             ),
           ),
         );
@@ -971,7 +972,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               onMore: () {},
               onTapDone: (_) {},
               onTapGhost: (_) {},
-              onTrash: (_) {},
             ),
           ),
         DayEndBlock(
@@ -1007,11 +1007,41 @@ class _WorkoutViewState extends State<WorkoutView> {
           _edit = _editingOf(x.id, sets) == i ? null : (id: x.id, sets: sets, at: i);
         }),
         onTapGhost: (i) => _tapRow(x.id, i),
-        onTrash: (i) => _delete(x, i),
+        // A swipe to the left deletes a logged set (D509, D511); a swipe to
+        // the right on the one open for edit is DONE (D507).
+        onDelete: (i) => _delete(x, i),
+        onDone: _done,
         // The swipe on the open set logs it, as LOG SET does (D506).
         onLog: _hit,
         canLog: _ready,
+        // Until 3 sets are logged in the app, a newly opened set nudges once
+        // (D512, D517).
+        // Only the coming set (not a logged set open to edit) nudges.
+        nudge: open != null && open >= _store.setsToday(x.id) && _store.setsInApp < 3 && !_nudged.contains(_nudgeKey(x.id, open)),
+        onNudged: open == null ? null : () => _nudged.add(_nudgeKey(x.id, open)),
       );
+
+  /// The open sets that nudged, or that opened again after DONE or a delete:
+  /// they do not nudge again (D517). Per workout: a set of the next workout
+  /// is new. Cleared when a workout ends.
+  final _nudged = <String>{};
+  int? _nudgedAt;
+
+  String _nudgeKey(String id, int at) {
+    final workout = _store.savedCount;
+    if (workout != _nudgedAt) {
+      _nudged.clear();
+      _nudgedAt = workout;
+    }
+    return '$id/$at';
+  }
+
+  /// The coming open set opens again (after DONE or a delete): it does not
+  /// nudge (D517).
+  void _quietOpenSet() {
+    final o = _store.openSet;
+    if (o != null) _nudged.add(_nudgeKey(o.id, o.at));
+  }
 }
 
 /// The stage front (D164): the face the dialogue bar sits on, at the
