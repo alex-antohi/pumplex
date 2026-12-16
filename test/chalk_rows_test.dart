@@ -150,6 +150,9 @@ void main() {
     final n = chalkGroupedRows(index(), lit: store.litTools).first.cards.length;
     expect(_pager(t, 'legs'), '1 / $n');
     expect(find.text('LEGS'), findsOneWidget);
+    expect(find.byType(Scrollbar), findsNothing); // no scrollbar (owner, 16 Dec 2026)
+    await t.drag(find.byKey(const ValueKey('chalk-rows-scroll')), const Offset(0, -200)); // scrolling still works
+    await _frames(t);
     expect(t.takeException(), isNull);
   });
 

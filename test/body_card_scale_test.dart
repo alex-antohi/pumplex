@@ -161,7 +161,7 @@ void main() {
       // The edit card is the setup card plus the WEIGHT slider (the step from
       // HEIGHT to MUSCLE, twice in the edit). DELETE CHARACTER is not on it (D396).
       final weight = t.getRect(find.byKey(const ValueKey('slider-WEIGHT'))).top - t.getRect(find.byKey(const ValueKey('slider-HEIGHT'))).top;
-      expect(editCard.height, moreOrLessEquals(setupCard.height + weight, epsilon: 1), reason: '$name: WEIGHT $weight');
+      expect(editCard.height, moreOrLessEquals(setupCard.height, epsilon: 1), reason: '$name: WEIGHT $weight');
     });
 
     testWidgets('$name: the tallest hair stays inside the card, in both flows', (t) async {
@@ -226,7 +226,7 @@ void main() {
         }
         final create = t.widget<CreateView>(find.byType(CreateView));
         final panel = t.getRect(find.byKey(const ValueKey('body-card'))).height - create.stage.height;
-        final counted = edit ? 236 + 64 * k : 172 + 44 * k;
+        final counted = 236 + 64 * k;
         // ignore: avoid_print
         print('text $text ${edit ? 'edit' : 'setup'}: panel $panel, counted $counted');
         expect(counted, greaterThanOrEqualTo(panel - 1e-9));

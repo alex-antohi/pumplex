@@ -82,7 +82,7 @@ String _theme(WidgetTester t, String id) {
 }
 
 /// The sliders of a flow: WEIGHT is in the profile BODY tab only (D401).
-List<String> _ids(bool edit) => ['HEIGHT', if (edit) 'WEIGHT', 'MUSCLE'];
+List<String> _ids(bool edit) => ['HEIGHT', 'WEIGHT', 'MUSCLE'];
 
 void main() {
   final langFiles = {for (final l in i18n.I18n.languages) l: File(i18n.I18n.asset(l)).readAsStringSync()};
@@ -96,7 +96,7 @@ void main() {
       _phone(t);
       edit ? await _openEdit(t, const Character()) : await _openSetup(t);
       final want = {'HEIGHT': (0.0, 100.0, 50), 'WEIGHT': (50.0, 200.0, 150), 'MUSCLE': (0.0, 100.0, 4)};
-      expect(_slider('WEIGHT'), edit ? findsOneWidget : findsNothing);
+      expect(_slider('WEIGHT'), findsOneWidget);
       for (final id in _ids(edit)) {
         final s = t.widget<Slider>(_slider(id));
         expect((s.min, s.max, s.divisions), want[id], reason: id);
@@ -104,7 +104,7 @@ void main() {
       }
       expect(_theme(t, 'MUSCLE'), '_StopMarks');
       expect(_theme(t, 'HEIGHT'), isNot('_StopMarks'));
-      if (edit) expect(_theme(t, 'WEIGHT'), isNot('_StopMarks'));
+      expect(_theme(t, 'WEIGHT'), isNot('_StopMarks'));
     });
 
     testWidgets('$flow: HEIGHT${edit ? ' and WEIGHT take' : ' takes'} in-between values, MUSCLE only stops', (t) async {
@@ -114,11 +114,11 @@ void main() {
       final heights = <int>{}, kgs = <int>{};
       for (final frac in [0.0, 0.13, 0.37, 0.52, 0.61, 0.88, 1.0]) {
         await _tapAt(t, 'HEIGHT', frac);
-        if (edit) await _tapAt(t, 'WEIGHT', frac);
+        await _tapAt(t, 'WEIGHT', frac);
         final c = _char(t);
         expect(c.height.isEven, isTrue, reason: 'whole cm at $frac');
         expect((c.height - frac * 100).abs(), lessThanOrEqualTo(2), reason: 'height at $frac');
-        if (edit) {
+        {
           expect((c.weight - (50 + frac * 150)).abs(), lessThanOrEqualTo(1.5), reason: 'kg at $frac');
           expect(c.bodyKg, c.weight);
           expect(c.fat, fatFor(c.weight));
@@ -129,7 +129,7 @@ void main() {
         heights.add(c.height);
       }
       expect(heights.length, 7);
-      expect(kgs.length, edit ? 7 : 0);
+      expect(kgs.length, 7);
       expect(heights.difference(spriteStops.toSet()), isNotEmpty);
       for (final (frac, stop) in [(0.0, 0), (0.1, 0), (0.2, 25), (0.4, 50), (0.6, 50), (0.8, 75), (0.9, 100)]) {
         await _tapAt(t, 'MUSCLE', frac);
@@ -144,17 +144,16 @@ void main() {
       await t.drag(_slider('MUSCLE'), const Offset(97, 0));
       await _frames(t, 4);
       expect(spriteStops, contains(_char(t).muscle));
-      final start = _char(t).weight;
       for (final id in _ids(edit)) {
         await t.drag(_slider(id), const Offset(-400, 0));
         await _frames(t, 4);
       }
-      expect([_char(t).height, _char(t).weight, _char(t).muscle], [0, edit ? 50 : start, 0]);
+      expect([_char(t).height, _char(t).weight, _char(t).muscle], [0, 50, 0]);
       for (final id in _ids(edit)) {
         await t.drag(_slider(id), const Offset(400, 0));
         await _frames(t, 4);
       }
-      expect([_char(t).height, _char(t).weight, _char(t).muscle], [100, edit ? 200 : start, 100]);
+      expect([_char(t).height, _char(t).weight, _char(t).muscle], [100, 200, 100]);
     });
   }
 

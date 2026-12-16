@@ -213,10 +213,8 @@ void main() {
     await t.tap(find.byKey(const ValueKey('forge-body-arms')));
     await t.pump();
     expect(find.byKey(const ValueKey('forge-muscle-forearms')), findsOneWidget);
-    // The hint shows at once, under the button; the MOVE slot is pink.
-    final hint = find.byKey(const ValueKey('forge-need-move'));
-    expect(t.widget<Text>(hint).data, 'ALEGE UN EXERCIȚIU');
-    expect(t.getRect(hint).top, greaterThanOrEqualTo(t.getRect(find.byKey(const ValueKey('forge-it'))).bottom));
+    // No hint line under the button; the MOVE slot is pink.
+    expect(find.text('ALEGE UN EXERCIȚIU'), findsNothing);
     Color slotBorder(String row) {
       final box = t
           .widgetList<Container>(find.descendant(of: find.byKey(ValueKey('forge-slot-$row')), matching: find.byType(Container)))
@@ -224,7 +222,7 @@ void main() {
       return ((box.decoration! as BoxDecoration).border! as Border).top.color;
     }
 
-    final p = Pal.of(t.element(hint));
+    final p = Pal.of(t.element(find.byKey(const ValueKey('forge-it'))));
     expect(slotBorder('move'), p.pink);
     expect(slotBorder('tool'), isNot(p.pink));
     // FORGE IT is off: a tap forges nothing.
@@ -240,7 +238,6 @@ void main() {
     await t.ensureVisible(find.byKey(const ValueKey('forge-slot-move')));
     await t.tap(find.byKey(const ValueKey('forge-slot-move'))); // close the row
     await t.pump();
-    expect(hint, findsNothing);
     expect(slotBorder('move'), isNot(p.pink));
     await t.tap(find.byKey(const ValueKey('forge-it')));
     await _frames(t, 40);

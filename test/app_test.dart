@@ -942,7 +942,7 @@ void main() {
     expect(find.textContaining('TAP THE HEAD'), findsNothing);
     expect(find.byKey(const ValueKey('head-outline')), findsOneWidget);
     expect(find.text('1.75 M'), findsOneWidget);
-    expect(find.byKey(const ValueKey('slider-WEIGHT')), findsNothing); // in the profile (D401)
+    expect(find.byKey(const ValueKey('slider-WEIGHT')), findsOneWidget);
 
     await t.drag(find.byKey(const ValueKey('slider-MUSCLE')), const Offset(400, 0));
     await _frames(t, 4);

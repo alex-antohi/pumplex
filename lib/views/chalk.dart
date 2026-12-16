@@ -781,14 +781,10 @@ class _Loadout extends StatelessWidget {
   }
 }
 
-/// A scroll area that shows it scrolls: an always-visible ink scrollbar on
-/// a lime track, and a fade at the bottom edge while more content is below.
+/// A scroll area with no scrollbar (owner, 16 Dec 2026): a fade at the
+/// bottom edge shows that more content is below.
 class ChalkScroll extends StatefulWidget {
-  const ChalkScroll({super.key, required this.builder, this.fade = true, this.minThumb});
-
-  /// The least thumb length; a view a row high needs less than the default,
-  /// else the thumb fills its track and does not say there is more.
-  final double? minThumb;
+  const ChalkScroll({super.key, required this.builder, this.fade = true});
 
   /// The fade over the bottom edge; off where the view is only a row high.
   final bool fade;
@@ -833,23 +829,7 @@ class _ChalkScrollState extends State<ChalkScroll> {
         onNotification: (n) => _onMetrics(n.metrics),
         child: Stack(
           children: [
-            ScrollbarTheme(
-              data: ScrollbarThemeData(
-                thumbColor: WidgetStatePropertyAll(p.ink),
-                trackColor: WidgetStatePropertyAll(p.lime.withValues(alpha: 0.45)),
-                trackBorderColor: WidgetStatePropertyAll(p.inkFaint),
-                thickness: const WidgetStatePropertyAll(6),
-                radius: Radius.zero,
-                crossAxisMargin: 1,
-                minThumbLength: widget.minThumb,
-              ),
-              child: Scrollbar(
-                controller: _controller,
-                thumbVisibility: true,
-                trackVisibility: _scrolls,
-                child: widget.builder(_controller),
-              ),
-            ),
+            widget.builder(_controller),
             if (_more && widget.fade)
               Positioned(
                 key: const ValueKey('chalk-fade'),

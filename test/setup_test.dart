@@ -137,13 +137,13 @@ void main() {
     expect([for (final d in store.plan!.days) d.kind], ['fullA', 'fullB']);
   });
 
-  testWidgets('CHARACTER shows sex, head, HEIGHT and MUSCLE; no WEIGHT, language or sound (D401)', (t) async {
+  testWidgets('CHARACTER shows sex, head, HEIGHT, WEIGHT and MUSCLE; no language or sound', (t) async {
     await _open(t);
     expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
-    for (final k in ['sex-male', 'sex-female', 'creator-head', 'slider-HEIGHT', 'slider-MUSCLE']) {
+    for (final k in ['sex-male', 'sex-female', 'creator-head', 'slider-HEIGHT', 'slider-WEIGHT', 'slider-MUSCLE']) {
       expect(_key(k), findsOneWidget, reason: k);
     }
-    for (final k in ['slider-WEIGHT', 'lang-en', 'lang-ro', 'sound']) {
+    for (final k in ['lang-en', 'lang-ro', 'sound']) {
       expect(_key(k), findsNothing, reason: k);
     }
   });
@@ -209,5 +209,34 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+  }
+
+  testWidgets('a new character saves the weight picked on the WEIGHT slider', (t) async {
+    final (store, _) = await _open(t);
+    await t.drag(_key('slider-WEIGHT'), const Offset(400, 0));
+    await _frames(t);
+    await _toClass(t);
+    await _go(t);
+    expect(store.profile!.character.bodyKg, 200);
+    expect(store.profile!.character.weight, 200);
+  });
+
+  for (final (lang, text, label) in [('en', 1.0, 'EDIT FACE'), ('ro', 1.0, 'EDITEAZĂ FAȚA'), ('en', 1.6, 'EDIT FACE'), ('ro', 1.6, 'EDITEAZĂ FAȚA')]) {
+    testWidgets('the face square has an EDIT FACE sign ($lang, text $text); the sign opens the head editor', (t) async {
+      final handle = t.ensureSemantics();
+      await _open(t, lang: lang, text: text);
+      expect(t_('body.editFace'), label);
+      expect(find.text(label), findsOneWidget);
+      expect(find.byKey(const ValueKey('head-edit')), findsOneWidget);
+      expect(find.bySemanticsLabel(t_('a11y.headOpen')), findsOneWidget); // "Edit face", button
+      expect(_key('slider-WEIGHT'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      _onScreen(t, '$lang $text');
+      await t.tap(_key('head-edit'));
+      await _frames(t, 30);
+      expect(_key('head-back'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      handle.dispose();
+    });
   }
 }

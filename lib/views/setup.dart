@@ -157,7 +157,7 @@ Rect bodyStage(Size a, {double bottomInset = 0, bool buttons = true, double text
   final top = buttons ? 12.0 : 4.0;
   final k = textScale - 1;
   // The card minus the stage, borders included. Measured (test/body_card_scale_test.dart).
-  final panel = buttons ? 172 + 44 * k : 236 + 64 * k; // the setup has no WEIGHT slider (D401)
+  final panel = 236 + 64 * k; // HEIGHT, WEIGHT and MUSCLE, in the setup and in the edit
   // The stage height the lifter needs at scale s: the sprite's top is at
   // height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
   // the stage keeps bodyHairRows * s above the sprite.
@@ -354,6 +354,42 @@ class CreateView extends StatelessWidget {
                   ),
                 ),
               ),
+              // EDIT FACE: a sign beside the square that the face is a button.
+              Positioned(
+                left: head.right + 12 + o.dx,
+                top: head.top - 4 + o.dy,
+                width: max(0, stage.right - head.right - 18),
+                child: _FadeIn(
+                  on: fade,
+                  delay: 0.35,
+                  child: ExcludeSemantics(
+                    child: GestureDetector(
+                      key: const ValueKey('head-edit'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onHead(true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        decoration: BoxDecoration(color: p.lime, border: Border.all(color: p.ink, width: 2)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PxIcon('edit', size: 16, color: p.on),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                t('body.editFace'),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: display(11, p.on).copyWith(letterSpacing: 1),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -387,8 +423,6 @@ class CreateView extends StatelessWidget {
           onChanged: (v) => onCharacter(character.copyWith(height: v)),
           onChangeEnd: (_) => onSlideEnd?.call(),
         ),
-        // WEIGHT is in the lifter editor only (D401).
-        if (!buttons)
         _BodySlider(
           id: 'WEIGHT',
           label: t('body.weight'),
