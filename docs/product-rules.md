@@ -107,7 +107,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - A swipe to the right that starts on the open row logs the set. The row shows no hint text; a tutorial and reminders teach the swipes (D510). Until the user has logged 3 sets in the app, each newly opened row nudges right once and back; not with reduced motion, and not when a row opens again after DONE or a delete. The nudge moves only the look, and a touch stops it (D512, D517).
 - Every swipe on a set row acts only when the finger lifts past half the row width; a fast flick never acts. A light tick marks the crossing of half. (D513)
 - With no reps, the open row moves only a little, shows no lime, springs back and gives a short reject haptic. (D514)
-- A screen reader gets Log set on the open set, and Done and Delete set on a logged set. (D516) The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
+- A screen reader gets Log set on the open set, and Done and Remove set on a logged set. (D516, D635) The row follows the finger and lime shows under it. Past half the row width it logs; let go earlier and the row springs back. A swipe to the left does nothing. There is no bottom LOG SET button. The tap on the world logs no set. (D506, D229, D275)
 - Weight input: the last weight, big, with no LAST line under it (D527). Four buttons: −10, −2.5, +2.5, +10. (D463, D465)
 - Reps input: the last reps, big, with no LAST line under it (D527). Two buttons: − and +. (D463)
 - A held button repeats, and goes faster after about 0.5 s. (D463)
