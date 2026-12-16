@@ -128,7 +128,9 @@ class _SheetDragState extends State<SheetDrag> with SingleTickerProviderStateMix
       if (delta > 0 && _dy > 0) {
         // The finger goes back up: the sheet comes back before the list moves.
         _move(-delta);
-        Scrollable.maybeOf(n.context!)?.position.jumpTo(0);
+        // Put the list back at its top without ending the user drag (jumpTo
+        // ends it: the end handler below then closed or sprang the sheet).
+        Scrollable.maybeOf(n.context!)?.position.correctBy(-delta);
         return true;
       }
     }

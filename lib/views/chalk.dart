@@ -49,7 +49,7 @@ String chalkRowLabel(String row) => tOr('chalk.row.$row', row);
 /// so it holds whatever closed the last one (DONE, back, swipe, a tap outside).
 Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick}) {
   store.setChalk(const {});
-  return showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)));
+  return showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)), shellFraction: kChalkSheetFraction);
 }
 
 /// CHALK for a plan day: [add] gets each picked exercise id; [has] says
