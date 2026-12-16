@@ -496,5 +496,6 @@
   "head_px": "head rows - 6",
   "sides": "L side stored; R = mirror (x -> -x)"
  },
- "flags": []
+ "flags": [],
+ "rest_abduction_deg": 8.0
 }

@@ -1,5 +1,4 @@
-"""What the tests share: the bodies (built once, through the entry only) and ways to read a finished body."""
-import functools
+"""What the tests share: the bodies (built once, through the entry only, kept on disk: body_cache.py) and ways to read a finished body."""
 import os
 import sys
 import unittest
@@ -8,7 +7,8 @@ import numpy as np
 
 LIFTER = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, LIFTER)
-from style_rule import build as _build      # noqa: E402
+from style_rule.tests import body_cache      # noqa: E402
+from style_rule.tests.body_cache import variant      # noqa: E402,F401
 
 # (sex, height cm, muscle, fat)
 M40 = ('M', 175, 4, 0)          # the eye test's codes: sex, muscle, fat
@@ -19,7 +19,9 @@ FOUR = [M40, M00, F00, F44]
 BODIES = FOUR + [('M', 160, 4, 0), ('M', 190, 4, 0), ('F', 160, 0, 0), ('F', 190, 0, 0), ('M', 175, 4, 4), ('F', 175, 4, 0),
                  ('M', 175, 0, 4), ('F', 150, 2, 2), ('M', 200, 4, 4)]
 
-body = functools.lru_cache(None)(_build)
+def body(*spec):
+    """build(*spec)"""
+    return body_cache.get('', spec)
 
 
 def cubes(b, *names):

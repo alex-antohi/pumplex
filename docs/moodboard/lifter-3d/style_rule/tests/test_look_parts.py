@@ -7,7 +7,7 @@ import os
 import numpy as np
 from scipy.ndimage import binary_dilation, label
 
-from .common import BODIES, CORNERS, Case, body, cubes, row_at
+from .common import BODIES, CORNERS, Case, body, cubes, row_at, variant
 
 LIMIT = 2           # cubes (26 mm): width, depth and the front and the back edge of every row, the same for every part
 FLOOR = 142
@@ -168,14 +168,29 @@ ARM_LIMIT = 5        # cubes: the arm outline in the front picture (the upper ar
 SPECS = CORNERS + BETWEEN
 
 
+@variant
 def without_trunk_and_legs(*spec):
     """the same build with the trunk, the legs, the clothes and the detail lines removed from it (the arms are built from the body mesh only)"""
-    deg = body(*spec)['rest_abduction_deg']                                  # the rest angle needs the trunk and the legs; the same angle, so the same shoulder level
+    real, seen = entry.arms.rest_abduction, []                              # the rest angle needs the trunk and the legs; the same angle, so the same shoulder level
+    with mock.patch.object(entry.arms, 'rest_abduction', lambda ctx: seen.append(real(ctx)) or seen[-1]):
+        final = entry.build(*spec)['rest_abduction_deg']
+    deg = seen[0]
     keep_joints = entry.legs.joints_x.apply if hasattr(entry.legs, 'joints_x') else (lambda ctx: None)
     with mock.patch.object(entry.legs, 'apply', lambda ctx: keep_joints(ctx)), mock.patch.object(entry.trunk, 'apply', lambda ctx: None), \
             mock.patch.object(entry.clothes, 'apply', lambda ctx: None), mock.patch.object(entry.detail_lines, 'apply', lambda ctx: None), \
-            mock.patch.object(entry.arms, 'rest_abduction', lambda ctx: deg), mock.patch.object(entry.skeleton, 'apply', lambda ctx: ({'shoulder_L': [-ctx.jx['shoulder'] - 0.0, 0.5, ctx.lm['shoulder'] - FLOOR],
+            mock.patch.object(entry.arms, 'rest_abduction', lambda ctx: deg), \
+            mock.patch.object(entry.turn, 'smallest_turn', lambda b: final), mock.patch.object(entry.skeleton, 'apply', lambda ctx: ({'shoulder_L': [-ctx.jx['shoulder'] - 0.0, 0.5, ctx.lm['shoulder'] - FLOOR],
                                                                      'shoulder_R': [ctx.jx['shoulder'], 0.5, ctx.lm['shoulder'] - FLOOR]}, {})):
+        return entry.build(*spec)
+
+
+@variant
+def without_upper_arm(*spec):
+    """the same build with no upper arm (and no joints)"""
+    def no_upper_arm(ctx):
+        ctx.arm_layer = entry.grid.Grid()
+    with mock.patch.object(entry.arms, 'apply', no_upper_arm), mock.patch.object(entry.skeleton, 'apply', lambda ctx: ({}, {})), \
+            mock.patch.object(entry.turn, 'smallest_turn', lambda b: b['rest_abduction_deg']):     # the arm angle step needs both arms
         return entry.build(*spec)
 
 
@@ -205,13 +220,10 @@ class ArmWhole(Case):
 
     def test_the_arm_does_not_remove_cubes_from_the_body(self):
         """the cubes of the trunk, the thighs and the shins are the same with the arms in the build and with no upper arm (the arm only fills empty cells)"""
-        def no_upper_arm(ctx):
-            ctx.arm_layer = entry.grid.Grid()
         for spec in CORNERS + BETWEEN[:4]:
             self.spec = spec
             full = body(*spec)
-            with mock.patch.object(entry.arms, 'apply', no_upper_arm), mock.patch.object(entry.skeleton, 'apply', lambda ctx: ({}, {})):
-                bare = entry.build(*spec)
+            bare = without_upper_arm(*spec)
             low = full['joints']['j_belt'][2]                             # above the belt the trunk is cut to the shoulder line and made even, which follows the arm (rule 9)
             for name in ('trunk', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R', 'boot_L', 'boot_R'):
                 a, b = full['parts'][name]['cubes'], bare['parts'][name]['cubes']
@@ -338,15 +350,13 @@ class ArmRound(Case):
 
 # ---- rule 9, the relief of the arm at the front: shapes for the light to shade (owner, 15 December 2026: "the details can be painted, but shadows will come from lighting") ----
 ARM3 = ('upper_arm_L', 'forearm_L', 'fist_L')
-_RELIEF_OFF = {}
 
 
+@variant
 def without_relief(*spec):
     """the same body with the relief switched off (arms.RELIEF_ON): the arm as it was before the relief"""
-    if spec not in _RELIEF_OFF:
-        with mock.patch.object(entry.arms, 'RELIEF_ON', False):
-            _RELIEF_OFF[spec] = entry.build(*spec)
-    return _RELIEF_OFF[spec]
+    with mock.patch.object(entry.arms, 'RELIEF_ON', False):
+        return entry.build(*spec)
 
 
 def relief_cubes(*spec):

@@ -116,7 +116,7 @@ def skeleton(body):
             'rules_used': {'trunk_cut': 'chest = trunk cubes with centre over j_chest, belly = between j_belt and j_chest, pelvis = under j_belt',
                            'shoulder_cap': 'upper arm cubes within %g of the shoulder joint' % SHOULDER_BALL, 'hand': 'the fist part', 'shoe': 'the boot part',
                            'head_px': 'head rows - %d' % NECK_ROWS, 'sides': 'L side stored; R = mirror (x -> -x)'},
-            'flags': []}
+            'flags': [], 'rest_abduction_deg': round(float(body['rest_abduction_deg']), 4)}
 
 
 def write(body, folder=OUT):

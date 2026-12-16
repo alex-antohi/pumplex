@@ -3,7 +3,7 @@ title: Style rule tickets
 aliases: [style tickets]
 type: analysis
 created: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-16
 tags: [body-engine, style-rule, ticket]
 status: ready-for-agent
 sources: [grill_style_rule_2026-12-14.md]
@@ -29,6 +29,11 @@ From [[style-spec]], checked by a Fable advisor review (14 Dec 2026). One sessio
 | 12 | Check on M22 and F22 ([[12-check-m22-f22]]) | 02, 05, 08, 09 |
 | 13 | Skeleton file in today's full format ([[13-skeleton-file]]) | 05, 09 |
 | 14 | Barbell curl solves on the 8 corners ([[14-curl-solves]]) | 13 |
+| 15 | All 50 bodies on one page ([[15-all-50-bodies]]), done | 12 |
+| 16 | Hair and beard rule, first pair ([[16-hair-beard-rule]]) | 05, 15 |
+| 17 | The other 7 hair styles ([[17-hair-styles]]) | 16 |
+| 18 | The other 4 beards ([[18-beards]]) | 16 |
+| 19 | Fix the owner's marks on the 50 bodies ([[19-fix-50-bodies]]), done | 15 |
 
 ## Later (owner, 15 December 2026)
 
@@ -53,3 +58,8 @@ From [[style-spec]], checked by a Fable advisor review (14 Dec 2026). One sessio
 - [[12-check-m22-f22]] — ticket
 - [[13-skeleton-file]] — ticket
 - [[14-curl-solves]] — ticket
+- [[15-all-50-bodies]]: ticket
+- [[16-hair-beard-rule]] — ticket
+- [[17-hair-styles]] — ticket
+- [[18-beards]] — ticket
+- [[19-fix-50-bodies]]: ticket

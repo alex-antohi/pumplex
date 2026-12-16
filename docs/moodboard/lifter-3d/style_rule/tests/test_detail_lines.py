@@ -9,7 +9,7 @@ from unittest import mock
 import numpy as np
 
 from style_rule import build
-from .common import CORNERS, Case
+from .common import CORNERS, Case, body, variant
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'm1_detail.json'), encoding='utf-8') as fh:
     M1 = json.load(fh)
@@ -72,6 +72,22 @@ def bust_shape(rows, hw):
     return dict(k0=k0, lift=(min(inner) - k0) if inner else 0, rise=max(k for k, _ in outer) - k0 if outer else 0, reach=max([x for _, x in outer] + [end]))
 
 
+@variant
+def without_lines(*spec):
+    """the same build without the detail lines"""
+    from style_rule.rules import detail_lines
+    with mock.patch.object(detail_lines, 'apply', lambda ctx: None):
+        return build(*spec)
+
+
+@variant
+def high_shorts(*spec):
+    """the same build with the shorts up to the chest"""
+    from style_rule.rules import clothes
+    with mock.patch.object(clothes, 'hems', lambda ctx: (ctx.lm['belt'], ctx.lm['belt'] + 20)):
+        return build(*spec)
+
+
 class DetailLines(Case):
     def test_the_trunk_has_method_1s_lines(self):
         for b in self.each(CORNERS):
@@ -100,7 +116,7 @@ class DetailLines(Case):
 
     def test_muscle_makes_the_lines_stronger(self):
         for sex in 'MF':
-            lean, strong = (build(sex, 175, m, 0) for m in (0, 4))
+            lean, strong = (body(sex, 175, m, 0) for m in (0, 4))
             count = lambda b: sum(1 for c in front(b, 'trunk').values() if c[0] == 4 and c[1] != 2)
             with self.subTest(sex=sex):
                 self.assertGreater(count(strong), 2 * count(lean))
@@ -110,14 +126,14 @@ class DetailLines(Case):
     def test_the_lines_grow_step_by_step_with_muscle(self):
         counts = []
         for m in range(5):
-            f = front(build('M', 175, m, 0), 'trunk')
+            f = front(body('M', 175, m, 0), 'trunk')
             counts.append(sum(1 for c in f.values() if c[0] == 4 and c[1] != 2))
         self.assertLess(counts[0], 30)                    # a body with no muscle: only the lines every body has (side line, waistband line)
         self.assertTrue(counts[1] < counts[3] < counts[4] and counts[2] > counts[1], counts)      # more lines with more muscle (the steps are not all equal)
 
     def test_fat_hides_the_abs(self):
         for sex in 'MF':
-            rows = [len(abs_rows(front(build(sex, 175, 4, fat), 'trunk'), 97)) for fat in range(5)]
+            rows = [len(abs_rows(front(body(sex, 175, 4, fat), 'trunk'), 97)) for fat in range(5)]
             with self.subTest(sex=sex):
                 self.assertEqual(rows, sorted(rows, reverse=True))
                 self.assertEqual(rows[4], 0)
@@ -136,7 +152,7 @@ class DetailLines(Case):
                     self.assertTrue(any(abs(x - outer) <= 1 for x in xs), 'a dark mark on the outer edge')
 
     def test_the_knee_patch_is_wider_on_lean_legs(self):
-        count = lambda fat: sum(1 for c in front(build('M', 175, 0, fat), 'thigh_L', 'shin_L').values() if c == (1, 3))
+        count = lambda fat: sum(1 for c in front(body('M', 175, 0, fat), 'thigh_L', 'shin_L').values() if c == (1, 3))
         self.assertGreater(count(0), count(4))
 
     def test_on_the_arms_and_legs_only_the_detail_marks_have_another_tone(self):
@@ -232,16 +248,13 @@ class DetailLines(Case):
                     self.assertEqual(row, [(1, 0)] * len(row))      # the whole neck row is dark: 10 cubes (F00) to 18 (M40)
 
     def test_the_female_face_has_a_blush_the_male_face_has_none(self):
-        self.assertIn((0, 29), front(build('F', 175, 0, 0), 'head').values())
-        self.assertNotIn((0, 29), front(build('M', 175, 0, 0), 'head').values())
+        self.assertIn((0, 29), front(body('F', 175, 0, 0), 'head').values())
+        self.assertNotIn((0, 29), front(body('M', 175, 0, 0), 'head').values())
 
     def test_the_lines_change_colour_codes_only(self):
-        from style_rule.rules import detail_lines
         for spec in (('M', 175, 4, 0), ('F', 175, 4, 4), ('M', 190, 2, 2), ('F', 160, 0, 0)):
-            plain = None
-            with mock.patch.object(detail_lines, 'apply', lambda ctx: None):
-                plain = build(*spec)
-            b = build(*spec)
+            plain = without_lines(*spec)
+            b = body(*spec)
             for name, part in b['parts'].items():
                 with self.subTest(body=spec, part=name):
                     self.assertTrue((part['cubes'] == plain['parts'][name]['cubes']).all())
@@ -254,9 +267,7 @@ class DetailLines(Case):
 
     def test_the_lines_follow_the_clothes(self):
         """a line takes the group of the cube under it: with the shorts up to the chest the abs are tones of the shorts, not of the shirt"""
-        from style_rule.rules import clothes
-        with mock.patch.object(clothes, 'hems', lambda ctx: (ctx.lm['belt'], ctx.lm['belt'] + 20)):
-            b = build('M', 175, 4, 0)
+        b = high_shorts('M', 175, 4, 0)
         f = front(b, 'trunk')
         self.assertEqual(f.get((-8, 93))[0], 5)
         self.assertTrue(any(c[0] == 5 and c[1] == 1 for (x, z), c in f.items() if 86 <= z <= 93), 'abs lines on the shorts')
@@ -287,7 +298,7 @@ class StyleLines(Case):
         """method 1 (all 8 corners): the top 3 rows of the shorts are the light tone and the row under them is mid-dark, on every cube of the row (front, sides, back)"""
         for spec in [(s, h, m, f) for s in 'MF' for h in HEIGHTS for m, f in ((0, 0), (4, 4))]:
             with self.subTest(body=spec):
-                b = build(*spec)
+                b = body(*spec)
                 r = rows_of(b, 'trunk', 5)
                 top = max(r)
                 if spec[1] == 175:
@@ -303,7 +314,7 @@ class StyleLines(Case):
         """the lowest shorts row is the darkest shorts tone and the skin row under it is dark, on every cube of the leg (front, back and both sides), as in method 1"""
         for spec in [(s, h, m, f) for s in 'MF' for h in HEIGHTS for m, f in ((0, 0), (4, 4))]:
             with self.subTest(body=spec):
-                b = build(*spec)
+                b = body(*spec)
                 for name in ('thigh_L', 'thigh_R'):
                     r = rows_of(b, name, 5)
                     low = min(r)
@@ -315,7 +326,7 @@ class StyleLines(Case):
         """method 1: on row 97 the outermost cube of each side is mid-dark at every depth from the front to the middle plane (-3 .. 0)"""
         for spec in [(s, h, m, f) for s in 'MF' for h in HEIGHTS for m, f in ((0, 0), (4, 4), (4, 0))]:
             with self.subTest(body=spec):
-                b = build(*spec)
+                b = body(*spec)
                 r = rows_of(b, 'trunk', 4)
                 k = 97 if spec[1] == 175 else None          # the place is checked at method 1's height; at other heights the line is anywhere on the chest
                 ok = []
@@ -332,7 +343,7 @@ class StyleLines(Case):
         """method 1: the spine is 5 rows on the middle pair of the back: 2 mid-dark rows over 3 dark rows, from row 104 down (+-1)"""
         for spec in [(s, h, m, f) for s in 'MF' for h in HEIGHTS for m, f in ((0, 0), (4, 4))]:
             with self.subTest(body=spec):
-                b = build(*spec)
+                b = body(*spec)
                 r = rows_of(b, 'trunk', 4)
                 t = 104 if spec[1] == 175 else None
                 found = False

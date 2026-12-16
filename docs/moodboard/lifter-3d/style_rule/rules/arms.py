@@ -5,7 +5,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, median_filter
 
 from .. import grid
-from . import colours, corners, cross_section, numbers
+from . import calm, colours, corners, cross_section, numbers
 from .outline import m1_height
 
 CAP_ROWS = 3                # the rows this far under the shoulder joint take the widest arm row (the deltoid cap)
@@ -199,6 +199,7 @@ def level_shoulder(parts, joints, deg):
     fill_shoulder_gap(trunk, parts, joints, rows)
     if 'j_belt' in joints and rows:
         even_trunk_sides(trunk, int(np.floor(joints['j_belt'][2])), min(rows) - 1)
+        calm.armpit(trunk, min(rows) - 1)
 
 
 def fill_shoulder_gap(trunk, parts, joints, rows):

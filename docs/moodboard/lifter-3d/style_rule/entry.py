@@ -10,7 +10,8 @@ Frame: X right (L = -X), Y back (face -Y), Z up, the sole at z = -142 (the floor
 from types import SimpleNamespace
 
 from . import grid, makehuman
-from .rules import arm_lines, arms, clothes, colours, cubes, detail_lines, legs, look_parts, proportions, skeleton, trunk
+from .render import turn
+from .rules import arm_lines, arms, calm, clothes, colours, cubes, detail_lines, legs, look_parts, proportions, skeleton, trunk
 
 
 def build(sex, height_cm, muscle, fat):
@@ -33,6 +34,9 @@ def build(sex, height_cm, muscle, fat):
     parts = ctx.grid.parts(colours.PART_NAMES)
     look_parts.merge_arm_overlap(ctx, parts)    # arm cubes that overlap the hip in the straight pose (rule 11)
     deg = arms.rest_abduction(ctx)
+    calm.apply(parts)                                   # the leg edges of the front view (rule 29)
     arms.level_shoulder(parts, joints, deg)          # the shoulder line is level in the turned pose (rule 9)
-    return dict(sex=sex, height_cm=height_cm, muscle=muscle, fat=fat, cube_mm=cubes.CUBE_MM, parts=parts, joints=joints, parents=parents,
+    body = dict(sex=sex, height_cm=height_cm, muscle=muscle, fat=fat, cube_mm=cubes.CUBE_MM, parts=parts, joints=joints, parents=parents,
                 rest_abduction_deg=deg)
+    body['rest_abduction_deg'] = turn.smallest_turn(body)     # the arm a little away from the hip (rule 29)
+    return body

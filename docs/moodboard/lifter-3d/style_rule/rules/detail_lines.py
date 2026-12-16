@@ -201,7 +201,7 @@ def trunk(ctx):
             for x in (-1, 0):
                 c.tone(k, x, 1)
     # side ab lines: a dark line on each side, about 0.65 of the half width from the middle, from the pec line down; it leans toward the middle (rule 18)
-    if float(corners(SIDE_ABS[sex], ctx.muscle, ctx.fat)) >= PRESENT:
+    if rows and float(corners(SIDE_ABS[sex], ctx.muscle, ctx.fat)) >= PRESENT:          # only with abs (M24 has none)
         n = int(round(SIDE_ABS_ROWS * ctx.scale))
         for i in range(n):
             k = pec - i

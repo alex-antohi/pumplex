@@ -439,7 +439,7 @@
      -105.0
     ]
    },
-   "voxels": 4402,
+   "voxels": 4381,
    "voxel_source": "cube count of the style rule body",
    "sides": 2
   },
@@ -463,11 +463,11 @@
    "sides": 2
   }
  },
- "total_voxels": 110868,
+ "total_voxels": 110826,
  "com": [
   0.0,
   -1.0,
-  -75.49
+  -75.48
  ],
  "metrics": {
   "height": 136.0,
@@ -496,5 +496,6 @@
   "head_px": "head rows - 6",
   "sides": "L side stored; R = mirror (x -> -x)"
  },
- "flags": []
+ "flags": [],
+ "rest_abduction_deg": 0.0
 }

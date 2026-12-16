@@ -25,3 +25,8 @@ blender/engine/plan/diag_thin/*.txt
 blender/engine/plan/runs/*.log
 blender/engine/plan/runs/arm_cache.json
 pixel_m/out/work/
+# finished bodies and MakeHuman meshes, rebuildable
+style_rule/cache/
+# heights page: rebuildable scenes and pictures (ticket 10)
+style_rule/heights/work/
+style_rule/heights/frames/

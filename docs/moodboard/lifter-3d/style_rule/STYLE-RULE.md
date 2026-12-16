@@ -45,11 +45,13 @@ body = build(sex, height_cm, muscle, fat)     # 'M' / 'F', cm, 0..4, 0..4
 | `measure/dump_look.py`, `measure/freeze_look.py` | make `rules/look_parts.json` (rule 11) and `tests/m1_look.json` from method 1's forearms, hands and shoes (`measure/m1_look.json`, made by `dump_look.py` with Blender). The module reads none of them |
 | `measure/freeze.py` | measures the `.json` tables on method 1. The module reads no method 1 file. It calls `measure/freeze_trunk.py` (rules 15, 16) at the end |
 
-Run all tests from `docs/moodboard/lifter-3d/`:
+Run all tests from `docs/moodboard/lifter-3d/` (first builds the missing bodies on 4 cores; finished bodies stay in `style_rule/cache/bodies/` until the rule changes):
 
 ```
-uv run --with numpy --with scipy --with pillow python -B -m unittest discover -s style_rule/tests -t .
+uv run --with numpy --with scipy --with pillow python -B style_rule/tests/run.py [test names]
 ```
+
+The plain `python -B -m unittest discover -s style_rule/tests -t .` also works, one body after the other.
 
 The order inside `entry.py`: MakeHuman body, proportions, legs, trunk, arms, look parts (head, fists, boots), clothes (rule 17), detail lines (rule 18), skeleton.
 
@@ -378,6 +380,34 @@ uv run python -B style_rule/page/save_marks.py
 - **Why:** M22's waist was 6 to 8 cubes too narrow and F22 had a dip of 6 cubes under the armpits (ticket 12). The MakeHuman middle body is slimmer than the mix of the corners, and method 1's middle bodies are fuller than the mix: the share of the way from lean to fat is 0.65 to 0.70 in the soft rows of M22 and F22, in width, front and back.
 - **Numbers:** `BELLY_FAST`, `BELLY_ROWS` in `rules/__init__.py`, `SOFT_ROWS` in `rules/widths.py`, `ABS_GONE`, `BELLY_FROM` in `rules/detail_lines.py`. `BELLY_FAST` and `BELLY_ROWS` come from M22 and F22, so these two bodies do not test this rule any more at the belly. The 8 corners do not change (checked cube by cube at 160 and 175 cm).
 - **Test:** `tests/test_middle_bodies.py` (M22, F22 against method 1) and `tests/test_belly.py` (all 50 steps of muscle and fat: more fat never gives a smaller belly, and no step jumps).
+
+## Rule 29. A calm front outline (ticket 19, 16 December 2026)
+
+Code: `rules/calm.py`; the arm part runs in `render/turn.py` after the arms turn, the leg and trunk parts in the body. Only the side edges of a part move, row by row (cubes are cut, or copies of the edge cube are added), so the side view does not change.
+
+- Arm and fist: no tooth and no notch of 1 row (fist) or 1 to 2 rows (arm). The notch at the elbow stays.
+- Under the elbow the outer edge goes out by 1 cube per row at most (no spike at the fist).
+- The shoulder corner is round: the 3 outer columns lose 4, 2 and 1 rows.
+- Thigh: the edge goes in by 1 cube per row at most.
+- Over the boot the leg leaves the cuff by 1 cube in 2 rows at most. The boot does not change.
+- The trunk has no dent in the 16 rows under the armpit.
+- Side ab lines (rule 18) are drawn only when there are abs.
+- Round 2: from the elbow to the fist an edge of the forearm does not go out and then in again (bulges up to 8 rows are cut).
+- The inner edge of the forearm goes one way only (away from the hip), 1 cube in a row at most, with 3 rows or more between two steps. An edge that does
+  so is not changed. The forearm gets at most 1 cube thinner.
+- The outer edge of the upper arm has no small point under the round of the shoulder (bulges up to 8 rows are cut).
+- The round shoulder does not hang over a longer dent (a run of up to 8 rows over it is cut).
+- At the hem of the shorts the hip goes out by 1 cube per row at most (the shorts get wider, the thigh is not cut) and has no notch; holes of 1 to 3 cubes between arm and body are filled.
+- Over the boot the shin is never further in than the cuff, up to the knee.
+
+Round 4 (the owner picked variant D of the wrist, "Use D"; this replaces the round 2 line on the inner edge of the forearm):
+
+- The forearm gives way, not the fist: the inner edge goes out slowly from the elbow, is on the inner line of the fist at least 6 rows over the hem, and is one straight line from there down.
+- After the turn the outer edge of the forearm has no waist: from under the elbow to the fist it keeps one direction (no nub over the fist).
+- The arm is turned out by the rest angle of rule 9 plus the smallest whole number of degrees, 0 to 3, that keeps a gap of at least 1 pixel between arm and body from the waist to the fist, and a wrist of at least two thirds of the fist width. This sum is `rest_abduction_deg` of the body and of the skeleton files (`render/turn.py` `smallest_turn`).
+- Skin: on the whole forearm the two darkest skin codes of method 1's art become plain skin, on the fist the darkest one. The light still shades them; the finger and knuckle lines stay.
+
+Test: `tests/test_front_outline.py` checks only these geometry faults on all 50 bodies. It does not measure the owner's taste.
 
 ## Checks on all parts
 

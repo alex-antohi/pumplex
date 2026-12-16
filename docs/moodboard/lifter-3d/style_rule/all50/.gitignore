@@ -1,0 +1,11 @@
+# In git: the page, the scripts, the marks and the 50 approved pictures (frames/ + frames.json).
+# Local only: render work files, the pictures of old rounds and the pages that belong to them.
+work/
+old/
+round0/
+round1/
+wrist/
+wrist.html
+index_round2.html
+small.json
+variants.json

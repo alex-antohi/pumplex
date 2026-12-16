@@ -2,12 +2,17 @@
 thigh and the shin with a small knee cap in the middle, and the shin has a soft curve under the knee. 1 to 2 cubes deep, clear at muscle 4, almost flat at
 muscle 0, softer with fat. The outline does not change: the width and the front and back reach of every row are as before.
 Decision: the owner, 15 December 2026 ("the details can be painted, but shadows will come from lighting": the shape must give the light something to shade).
-legs_before_relief.json: x range, y range and number of cubes of every row before this rule (measure/freeze_legs_before_relief.py)."""
+legs_before_relief.json: x range, y range and number of cubes of every row before this rule (measure/freeze_legs_before_relief.py).
+The outline test builds without the calm leg edges of rule 29: that rule moves the outline on purpose, after this one."""
 import json
 import os
 
 import numpy as np
 
+from style_rule import build
+from style_rule.rules import calm
+
+from .body_cache import variant
 from .common import Case, body, cubes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,10 +51,20 @@ def total(d):
     return sum(d.values())
 
 
+@variant
+def without_calm(sex, height_cm, muscle, fat):
+    real = calm.apply
+    calm.apply = lambda parts: None
+    try:
+        return build(sex, height_cm, muscle, fat)
+    finally:
+        calm.apply = real
+
+
 class LegRelief(Case):
     def test_the_outline_does_not_change(self):
         for spec in specs():
-            b = body(*spec)
+            b = without_calm(*spec)
             for part in ('thigh_L', 'shin_L'):
                 c = cubes(b, part)
                 for z, v in BEFORE[key(spec)][part].items():

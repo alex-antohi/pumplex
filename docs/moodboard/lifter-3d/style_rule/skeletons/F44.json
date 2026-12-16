@@ -286,7 +286,7 @@
      -33.0
     ]
    },
-   "voxels": 30006,
+   "voxels": 30072,
    "voxel_source": "cube count of the style rule body",
    "sides": 1
   },
@@ -420,14 +420,14 @@
      -82.0
     ]
    },
-   "voxels": 13527,
+   "voxels": 13537,
    "voxel_source": "cube count of the style rule body",
    "sides": 2
   },
   "shin": {
    "box": {
     "x": [
-     -26.0,
+     -27.0,
      -4.0
     ],
     "y": [
@@ -439,7 +439,7 @@
      -104.0
     ]
    },
-   "voxels": 5628,
+   "voxels": 5837,
    "voxel_source": "cube count of the style rule body",
    "sides": 2
   },
@@ -463,11 +463,11 @@
    "sides": 2
   }
  },
- "total_voxels": 146880,
+ "total_voxels": 147384,
  "com": [
   -0.0,
-  -0.78,
-  -75.98
+  -0.77,
+  -76.08
  ],
  "metrics": {
   "height": 136.0,
@@ -496,5 +496,6 @@
   "head_px": "head rows - 6",
   "sides": "L side stored; R = mirror (x -> -x)"
  },
- "flags": []
+ "flags": [],
+ "rest_abduction_deg": 7.5
 }

@@ -6,6 +6,8 @@ import math
 import numpy as np
 from scipy.ndimage import median_filter
 
+from ..rules import calm
+
 ARM = ('upper_arm_', 'forearm_', 'fist_')
 SUB = 3         # sample points per cube, each way
 ROWS = 7        # rows of the running median on the edges
@@ -69,21 +71,58 @@ def level(cubes, trunk, sign):
     return stay
 
 
+def touches(cubes, others, sign, elbow):
+    """True if in any row from the elbow (at the waist) down to the fist bottom the arm is nearer than 3 empty cubes to the rest of the body: then no white
+    pixel is left between the two outlines"""
+    others = others[others[:, 0] * sign > 0]
+    for z in np.unique(cubes[cubes[:, 2] <= elbow, 2]):
+        row = others[others[:, 2] == z, 0] * sign
+        if len(row) and (cubes[cubes[:, 2] == z, 0] * sign).min() - row.max() - 1 < 3:
+            return True
+    return False
+
+
+def smallest_turn(body):
+    """the arms turn out this far: the rest angle of the arms rule, plus the smallest whole number of degrees from 0 to 3 that keeps a gap from the waist to
+    the fist and a wrist of two thirds of the fist or more"""
+    for more in range(4):
+        deg = body['rest_abduction_deg'] + more
+        if _posed(body, deg)[1]:
+            break
+    return deg
+
+
 def posed(body):
     """the output of build() with the arms turned out and rest_abduction_deg 0"""
+    return dict(body, parts=_posed(body, body['rest_abduction_deg'])[0], rest_abduction_deg=0.0)
+
+
+def _posed(body, deg):
+    """-> (parts with the arms turned out by deg, True if both arms are clear of the body and the wrists are thick enough)"""
+    good = True
     parts = dict(body['parts'])
     for side, sign in (('L', 1), ('R', -1)):
         names = [p + side for p in ARM]
         cubes = np.vstack([parts[n]['cubes'] for n in names])
         look = np.vstack([np.column_stack([parts[n]['codes'], np.full(len(parts[n]['cubes']), i)]) for i, n in enumerate(names)])      # colour codes + part
-        cubes, look = turn(cubes, look, body['joints']['shoulder_' + side], body['rest_abduction_deg'] * sign)
+        cubes, look = turn(cubes, look, body['joints']['shoulder_' + side], deg * sign)
         fist = look[:, -1] == 2
         c, k = even(cubes[~fist], look[~fist])
         if 'trunk' in parts:
             stay = level(c, parts['trunk']['cubes'], -1 if side == 'L' else 1)
             c, k = c[stay], k[stay]
         cubes, look = np.vstack([c, cubes[fist]]), np.vstack([k, look[fist]])
+        taken = {tuple(q) for n, p in parts.items() if n not in names for q in p['cubes'].tolist()}
+        cubes, look = calm.arm(cubes, look, sign * -1, body['joints']['wrist_' + side][2], body['joints']['elbow_' + side][2], taken)    # rule 29
+        others = np.vstack([p['cubes'] for n, p in parts.items() if n not in names])
+        cubes, look = calm.holes(cubes, look, others)
+        elbow = int(round(body['joints']['elbow_' + side][2]))
+        shorts = parts['thigh_' + side]['cubes'][parts['thigh_' + side]['codes'][:, 0] == 5]
+        cubes, look, (wrist, hand) = calm.one_line(cubes, look, sign * -1, taken, elbow, int(shorts[:, 2].min()) if len(shorts) else None)     # None: no shorts on the thigh (a test build)
+        cubes, look = calm.no_waist(cubes, look, sign * -1, elbow, taken)
+        cubes, look = calm.holes(cubes, look, others)
+        good &= not touches(cubes, others, sign * -1, elbow) and wrist * 3 >= hand * 2
         for i, n in enumerate(names):
             m = look[:, -1] == i
             parts[n] = dict(parts[n], cubes=cubes[m], codes=look[m][:, :-1])
-    return dict(body, parts=parts, rest_abduction_deg=0.0)
+    return parts, good

@@ -79,7 +79,7 @@ class SkeletonFile(unittest.TestCase):
         with open(os.path.join(LIFTER, 'blender', 'engine', 'skeletons', 'M04.json')) as f:
             old = json.load(f)
         for b, path, raw in self.each():
-            self.assertEqual(set(raw) - {'height_cm'}, set(old) - {'_rule_joints'} - {'flags'} | {'flags'})
+            self.assertEqual(set(raw) - {'height_cm', 'rest_abduction_deg'}, set(old) - {'_rule_joints'} - {'flags'} | {'flags'})
             self.assertTrue(set(old['joints']) <= set(raw['joints']))
             self.assertEqual(set(raw['landmarks']), set(old['landmarks']))
             self.assertEqual(set(raw['bones']), set(old['bones']))

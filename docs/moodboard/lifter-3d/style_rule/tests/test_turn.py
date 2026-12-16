@@ -3,7 +3,7 @@ import unittest
 
 import numpy as np
 
-from style_rule import build
+from .common import body
 from style_rule.render import turn
 
 
@@ -22,20 +22,21 @@ class Turn(unittest.TestCase):
 
     def test_the_arm_keeps_its_size_and_colours(self):
         for s, m, f in (('M', 4, 4), ('F', 0, 0)):
-            b = build(s, 175, m, f)
+            b = body(s, 175, m, f)
             t = turn.posed(b)
             self.assertEqual(t['rest_abduction_deg'], 0)
             for n in ('upper_arm_L', 'forearm_R', 'fist_L'):
                 old, new = b['parts'][n], t['parts'][n]
                 self.assertEqual(len(new['cubes']), len(np.unique(new['cubes'], axis=0)), n)
-                self.assertLess(abs(len(new['cubes']) / len(old['cubes']) - 1), .08, (s, m, f, n))
+                limit = .08 if n.startswith('upper') else .15                  # the forearm gives way to the straight inner line (rule 29)
+                self.assertLess(abs(len(new['cubes']) / len(old['cubes']) - 1), limit, (s, m, f, n))
                 self.assertLessEqual({tuple(q) for q in new['codes'].tolist()}, {tuple(q) for q in old['codes'].tolist()})
 
     def test_the_shoulder_line_never_goes_up_again(self):
         """owner marks of 15 December 2026 ("a little lumpy the shoulders" on M00 and F00, "a small spike in the shoulder" on M40): in the picture the top line of trunk
         and arm goes level or down from the neck outward, and the step takes away 2 rows at most"""
         for s, m, f in [(s, m, f) for s in 'MF' for m in (0, 4) for f in (0, 4)] + [('M', 2, 2), ('F', 2, 2)]:
-            b = build(s, 175, m, f)
+            b = body(s, 175, m, f)
             t = turn.posed(b)
             trunk = t['parts']['trunk']['cubes']
             for side, sign in (('L', -1), ('R', 1)):
