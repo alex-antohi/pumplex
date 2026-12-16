@@ -15,10 +15,11 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 60));
     final screen = t.view.physicalSize.height / t.view.devicePixelRatio;
-    final early = t.getTopLeft(k('chalk-sheet')).dy;
+    // The sheet slides in as an empty shell; CHALK fills it when the slide ends.
+    final early = t.getTopLeft(k('sheet-shell')).dy;
     expect(early, greaterThan(screen * 0.5), reason: 'mid-slide: still low on the screen');
     await t.pump(const Duration(milliseconds: 100));
-    final later = t.getTopLeft(k('chalk-sheet')).dy;
+    final later = t.getTopLeft(k('sheet-shell')).dy;
     expect(later, lessThan(early), reason: 'it keeps rising');
     await frames(t);
     final end = t.getTopLeft(k('chalk-sheet')).dy;

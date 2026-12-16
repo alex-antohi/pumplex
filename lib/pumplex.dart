@@ -1089,7 +1089,7 @@ class _ShellUntilOpenState extends State<_ShellUntilOpen> {
 
   @override
   Widget build(BuildContext context) =>
-      _open ? widget.builder(context) : SizedBox(height: MediaQuery.sizeOf(context).height * widget.fraction);
+      _open ? widget.builder(context) : SizedBox(key: const ValueKey('sheet-shell'), height: MediaQuery.sizeOf(context).height * widget.fraction);
 }
 
 
