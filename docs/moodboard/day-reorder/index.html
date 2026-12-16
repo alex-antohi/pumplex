@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PUMPLEX: five ways to put the plan days in order</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+:root { --bg:#12061f; --ink:#f6eeff; --lime:#c6ff3d; --orange:#ffa033; --pink:#ff5fb0; --violet:#a77bff; --panel:#1f0d36; }
+body { margin:0; padding:24px; background:#0a0312; color:var(--ink); font-family:"Space Mono", monospace; }
+h1, h2, h3 { font-family:Anton, Impact, sans-serif; letter-spacing:1px; font-weight:400; }
+h1 { font-size:34px; margin:0 0 6px; }
+h2 { font-size:24px; margin:30px 0 6px; }
+h3 { font-size:19px; margin:0 0 4px; }
+p, li { max-width:980px; line-height:1.45; }
+.pick { color:var(--lime); }
+.bar { display:flex; gap:10px; align-items:center; margin:14px 0; flex-wrap:wrap; }
+.bar button { font-family:Anton, Impact, sans-serif; font-size:16px; letter-spacing:1px; padding:8px 14px; background:var(--bg); color:var(--ink); border:3px solid var(--ink); box-shadow:4px 4px 0 #000; cursor:pointer; }
+.bar button.on { background:var(--ink); color:var(--bg); }
+.row { display:flex; gap:26px; flex-wrap:wrap; align-items:flex-start; }
+.opt { width:366px; }
+.opt .cap { font-size:12.5px; margin:8px 0 0; }
+.opt.picked h3 { color:var(--lime); }
+/* A 360 x 780 dp phone. The scene is the OPPO screenshot (top 316 dp). */
+.phone { position:relative; width:360px; height:780px; overflow:hidden; border:3px solid var(--ink); background:var(--bg);
+  user-select:none; -webkit-user-select:none; touch-action:none; }
+.scene { position:absolute; left:0; top:0; width:360px; height:316px; background:var(--panel) url(../day-grid/oppo-before.png) 0 0 / 360px auto no-repeat; }
+.title { position:absolute; left:0; right:0; top:316px; height:44px; background:var(--bg); display:flex; align-items:center; padding-left:10px; z-index:1; }
+.title .nm { font-family:Anton, Impact, sans-serif; font-size:21px; letter-spacing:1px; text-shadow:2px 2px 0 var(--orange); cursor:pointer; flex:1; white-space:nowrap; overflow:hidden; }
+.title .nm.dim { opacity:.4; }
+.squares { position:absolute; right:4px; top:0; height:44px; width:210px; overflow:hidden; }
+.squares .in { position:absolute; left:0; top:0; height:44px; display:flex; }
+.slot { width:28px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; }
+.sq { width:20px; height:20px; box-sizing:border-box; border:2px solid var(--ink); position:relative; }
+.sq.on { background:var(--ink); }
+.sq.today { outline:3px solid var(--lime); outline-offset:1px; }
+.sq.plus::before, .sq.plus::after { content:""; position:absolute; background:var(--ink); left:50%; top:50%; transform:translate(-50%,-50%); }
+.sq.plus::before { width:10px; height:2px; } .sq.plus::after { width:2px; height:10px; }
+.cards { position:absolute; left:0; right:0; top:360px; bottom:0; padding:8px; transition:opacity .15s; }
+.card { height:92px; border:3px solid var(--violet); margin-bottom:10px; box-shadow:5px 5px 0 #000; padding:8px 10px; box-sizing:border-box; font-family:Anton, Impact, sans-serif; font-size:17px; letter-spacing:1px; }
+.card small { display:block; font-family:"Space Mono", monospace; font-size:12px; opacity:.7; margin-top:4px; letter-spacing:0; }
+.trash { position:absolute; right:10px; top:10px; width:64px; height:64px; border:3px solid var(--pink); background:var(--bg); display:none; align-items:center; justify-content:center; z-index:4; }
+.trash.show { display:flex; } .trash.hot { background:var(--pink); color:var(--bg); }
+.trash svg, .ico svg { width:30px; height:30px; }
+.ico { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; flex:none; cursor:pointer; }
+.ico svg { width:22px; height:22px; }
+/* Day cells (grid A and overview D): cut copies of the day page. */
+.gridbox { position:absolute; left:0; right:0; background:var(--bg); border-top:3px solid var(--ink); overflow:hidden; z-index:2; }
+.gridin { position:absolute; left:0; top:0; width:100%; }
+.cell { position:absolute; width:110.67px; height:140px; box-sizing:border-box; border:2px solid var(--ink); background:var(--bg); overflow:hidden; transition:left .12s, top .12s; }
+.cell.today { border:3px solid var(--lime); }
+.cell.spot { border:2px dashed rgba(255,95,176,.7); }
+.mini .n { font-family:Anton, Impact, sans-serif; font-size:15px; margin:6px 0 4px 6px; text-shadow:1px 1px 0 var(--orange); line-height:1.05; }
+.mini .c { margin:0 5px 4px; height:24px; border:2px solid var(--violet); }
+.mini .c:nth-of-type(3) { opacity:.6; } .mini .c:nth-of-type(4) { opacity:.3; }
+.held { position:absolute; z-index:5; box-sizing:border-box; border:3px solid var(--pink); background:var(--bg); box-shadow:10px 14px 0 rgba(0,0,0,.67); overflow:hidden; pointer-events:none; }
+.held.tilt { transform:rotate(3deg) scale(1.03); }
+.held.flat { transform:scale(1.03); }
+/* Brutal sheet (showBrutalSheet): ink top border 4 dp over a dim layer. */
+.dimlayer { position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:6; }
+.sheet { position:absolute; left:0; right:0; bottom:0; background:var(--bg); border-top:4px solid var(--ink); z-index:7; padding:14px; box-sizing:border-box; }
+.sheet .namebtn { display:flex; align-items:center; border:3px solid var(--ink); box-shadow:4px 4px 0 #000; height:52px; padding-left:12px; font-family:Anton, Impact, sans-serif; font-size:22px; letter-spacing:1px; text-shadow:2px 2px 0 var(--orange); }
+.sheet .namebtn span { flex:1; }
+.lbl { font-family:Anton, Impact, sans-serif; font-size:14px; letter-spacing:2px; opacity:.7; margin:14px 0 6px; }
+.list { position:relative; overflow:hidden; }
+.lrow { position:absolute; left:0; right:0; height:48px; display:flex; align-items:center; border:2px solid var(--ink); box-sizing:border-box; background:var(--bg); transition:top .12s; }
+.lrow.spot { border:2px dashed rgba(255,95,176,.7); }
+.lrow .pl { width:36px; text-align:center; font-family:Anton, Impact, sans-serif; font-size:16px; opacity:.75; flex:none; }
+.lrow .dn { flex:1; font-family:Anton, Impact, sans-serif; font-size:17px; letter-spacing:1px; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+.lrow.open .dn { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px; }
+.tag { font-family:Anton, Impact, sans-serif; font-size:11px; letter-spacing:1px; color:var(--bg); background:var(--lime); padding:1px 5px; margin-right:8px; }
+.pgrid { display:flex; flex-wrap:wrap; gap:8px; }
+.pbtn { width:46px; height:46px; box-sizing:border-box; border:3px solid var(--ink); display:flex; align-items:center; justify-content:center; font-family:Anton, Impact, sans-serif; font-size:18px; box-shadow:3px 3px 0 #000; cursor:pointer; }
+.pbtn.on { background:var(--ink); color:var(--bg); }
+.pbtn.today { outline:3px solid var(--lime); outline-offset:1px; }
+.olist { font-size:12px; line-height:1.6; margin-top:6px; }
+.bbtn { margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px; height:48px; border:3px solid var(--pink); color:var(--pink); font-family:Anton, Impact, sans-serif; font-size:17px; letter-spacing:1px; box-shadow:4px 4px 0 #000; cursor:pointer; }
+.bbtn.ink { border-color:var(--ink); color:var(--ink); }
+.bubble { position:absolute; z-index:5; background:var(--bg); border:3px solid var(--pink); font-family:Anton, Impact, sans-serif; font-size:22px; letter-spacing:1px; padding:6px 12px; box-shadow:6px 8px 0 rgba(0,0,0,.67); pointer-events:none; white-space:nowrap; }
+.ask { position:absolute; left:24px; right:24px; top:300px; z-index:9; background:var(--bg); border:4px solid var(--ink); box-shadow:8px 8px 0 #000; padding:16px; text-align:center; }
+.ask b { font-family:Anton, Impact, sans-serif; font-weight:400; font-size:22px; letter-spacing:1px; display:block; margin-bottom:12px; }
+.ask .two { display:flex; gap:10px; } .ask .two div { flex:1; }
+.hint { position:absolute; left:0; right:0; bottom:0; z-index:3; font-size:11px; background:rgba(0,0,0,.6); padding:4px 8px; text-align:center; }
+.ovhead { position:absolute; left:0; right:0; top:0; height:56px; display:flex; align-items:center; padding-left:14px; font-family:Anton, Impact, sans-serif; font-size:24px; letter-spacing:1px; text-shadow:2px 2px 0 var(--orange); background:var(--bg); z-index:3; }
+.ovhead span { flex:1; }
+table { border-collapse:collapse; margin-top:10px; max-width:1400px; }
+th, td { border:2px solid var(--ink); padding:8px 10px; vertical-align:top; font-size:13px; line-height:1.4; text-align:left; }
+th { font-family:Anton, Impact, sans-serif; font-weight:400; letter-spacing:1px; font-size:15px; background:var(--panel); }
+td.pk { background:rgba(198,255,61,.08); }
+code { color:var(--lime); }
+</style>
+</head>
+<body>
+<h1>PLAN DAY ORDER: FIVE OPTIONS</h1>
+<p>Each phone is 360 x 780 dp and works with a mouse or a finger. Use the buttons to see each option with 2, 7 or 15 plan days. Today is place 3 (place 2 with 2 days). The open day is today's day. Option A is the day grid that is in the app now. <span class="pick">Pick: B, the ORDER list in the DAY sheet.</span></p>
+
+<h2>WHAT IS HARD NOW</h2>
+<p>The lift starts with a 400 ms long press on the day name. The same name also takes a tap (the DAY sheet), and it sits in a page that the day pager swipes sideways, so three gestures compete for one small target: one phone note says a long press did not lift. At the moment of the lift the layout changes under the finger: the cards fade, the grid slides up, and the lifter must find the target in a new picture while the finger holds. The grid has only about 420 dp below the title row. Three rows of 140 dp do not fit, so 7 days already need scroll zones, and a held day near the bottom is cut by the screen edge (the other phone note). A grid of 1 2 3 / 4 5 6 is two-dimensional, but the order is one line: "before" and "after" are not clear at a row end. Each round added tuned numbers (12 dp hysteresis, a 60 dp exit, 56 dp zones, 840 dp a second): that is a sign of a fragile gesture. A screen reader can only move a day one step at a time.</p>
+
+<div class="bar">
+  <span>PLAN DAYS:</span>
+  <button data-n="2">2</button><button data-n="7" class="on">7</button><button data-n="15">15</button>
+  <button id="reset">RESET ALL</button>
+</div>
+
+<div class="row" id="opts"></div>
+
+<h2>THE OPTIONS SIDE BY SIDE</h2>
+<table>
+<tr><th></th><th>A. DAY GRID (NOW)</th><th class="pick">B. ORDER LIST IN THE DAY SHEET (PICK)</th><th>C. DRAG THE DAY SQUARES</th><th>D. ALL DAYS OVERVIEW</th><th>E. MOVE TO PLACE</th></tr>
+<tr><th>Seen in</th><td>Home screen folders, the old Day rail</td><td class="pk">iOS and Android list edit (Reminders, Spotify playlist, Android <code>ReorderableListView</code>)</td><td>Chrome tab strip, browser tab drag</td><td>Safari / Chrome tab overview, Android recents, Slides grid view</td><td>Trello "Move" with a position, Google Slides "Move slide to"</td></tr>
+<tr><th>Steps for a lifter</th><td>Hold the day name 400 ms. The cards go and the grid comes. Move to the cell. Lift the finger.</td><td class="pk">Tap the day name. In ORDER, hold a day row and move it up or down. Lift the finger. Close the sheet.</td><td>Hold a day square. The square row opens to the full width; a big label names the held day. Slide left or right. Lift the finger.</td><td>Tap ALL DAYS in the DAY sheet. Hold a day tile, move it in a grid that does not change, lift the finger. Tap a tile to open that day.</td><td>Tap the day name. Tap the number of the new place. The open day moves there at once.</td></tr>
+<tr><th>2 days</th><td>1 row of 2 cells.</td><td class="pk">2 rows. Easy.</td><td>2 squares. Easy.</td><td>1 row. A full screen for 2 days.</td><td>2 numbers.</td></tr>
+<tr><th>7 days</th><td>3 rows (438 dp) in 420 dp: scroll zones already.</td><td class="pk">7 rows of 52 dp fit. No scroll.</td><td>8 squares fit (with +).</td><td>3 rows fit.</td><td>2 rows of numbers.</td></tr>
+<tr><th>15 days</th><td>5 rows: a long scroll in zones while held.</td><td class="pk">The list scrolls with one finger. While a row is held, it scrolls at the list's top and bottom edges (standard list behaviour).</td><td>12 fit: the row slides at the edges again (the old rail problem).</td><td>5 rows nearly fit (a short scroll).</td><td>3 rows of 6 numbers. No scroll.</td></tr>
+<tr><th>TODAY's place (D620)</th><td>Lime outline on the cell at today's place.</td><td class="pk">A TODAY tag on the place number. The numbers do not move; the days move past them. The day that lands on TODAY is today. D620 is visible.</td><td>Lime outline on the square at today's place. No names, so the lifter cannot see which day becomes today.</td><td>Lime outline on the tile at today's place.</td><td>Lime outline on today's place number.</td></tr>
+<tr><th>Trash (REMOVE THIS DAY?)</th><td>Drop at the top right, far above the grid.</td><td class="pk"><code>PxIcon('trash')</code> on each row, then REMOVE THIS DAY?. No drag needed.</td><td>Drop at the top right.</td><td>Drop at the top right of the overview, next to the grid.</td><td>REMOVE THIS DAY button, then the question.</td></tr>
+<tr><th>Screen reader</th><td>Move earlier / Move later on the name, one step.</td><td class="pk">Each row: Move up, Move down, Remove. The list reads in order: "3, TODAY, LEGS".</td><td>Actions on 28 dp squares.</td><td>Actions on each tile.</td><td>Best: plain buttons "Place 4".</td></tr>
+<tr><th>Risks</th><td>The two phone notes. The layout changes under the finger. Many tuned numbers.</td><td class="pk">One more tap than now. The lift on Home goes, so less "game feel". A new list part in the DAY sheet (built from the app's parts: <code>showBrutalSheet</code>, the held-card look D518, <code>PxIcon('trash')</code>).</td><td>28 dp targets (under the 48 dp touch size). The other squares have no names: the lifter aims at blind squares. The hold competes with the square tap and the pager.</td><td>A new full screen. Still a 2D aim for a 1D order. 15 scaled day pages to draw.</td><td>Numbers, not names: the lifter must count. Moves only the open day. No drag feel.</td></tr>
+</table>
+
+<h2>THE PICK: B</h2>
+<p>B puts the order in a plain list, in the DAY sheet that a tap on the day name already opens. A list is one line, as the order is. It has no pager under it, so a hold in it is not lost to a sideways swipe. Nothing changes in the layout at the lift: the lifter sees the target before the finger goes down. It works the same with 2, 7 and 15 days. The TODAY tag on a fixed place number shows D620. The trash is a tap on the row, with the same question. Flutter's reorderable list gives the drag, the edge scroll and the screen-reader actions, so the app keeps far fewer tuned numbers.</p>
+<ul>
+<li><b>Phone note 1, a held day cut by the screen edge:</b> goes. The held row is 48 dp and stays inside the list.</li>
+<li><b>Phone note 2, a long press on the name did not lift:</b> goes. A tap opens the sheet. A long press on the name does the same as a tap.</li>
+<li><b>"Flick the rail with a second finger":</b> goes. There is no rail. The list scrolls with one finger, and it scrolls at its edges while a row is held.</li>
+</ul>
+<p>Removed with B: the lift on the day name, the day grid and its scroll zones (D528, D534, D535, D621–D624, D650, D655–D657). Kept: before the first set only (after it, the ORDER list is not shown), LAST TIME and + NEW WORKOUT are not in the list, the card drag (D518–D522) on Home does not change.</p>
+
+<h2>PROPOSED DECISIONS (IF B IS CHOSEN)</h2>
+<table>
+<tr><th>ID</th><th>Decision</th></tr>
+<tr><td>D660</td><td><b>Day order in the DAY sheet.</b> Under the day name, the DAY sheet shows ORDER: one row for each plan day (place number, name, trash). Only before the first set. LAST TIME and + NEW WORKOUT are not in it. The open day's name is underlined. Replaces the day lift of D480/D528 and the day grid of D655–D657.</td></tr>
+<tr><td>D661</td><td><b>Drag in the ORDER list.</b> A long press on a row lifts it with the held-card look (pink 3 dp border, 1.03 size, no tilt). The other rows slide. While a row is held, the list scrolls at its top and bottom edges. A drop sets the order; the open day stays open. Reduced motion: no slide.</td></tr>
+<tr><td>D662</td><td><b>TODAY in the ORDER list.</b> The place numbers do not move. A TODAY tag stays on today's place; the day that lands there is today (D620).</td></tr>
+<tr><td>D663</td><td><b>Remove from the ORDER list.</b> <code>PxIcon('trash')</code> on each row asks REMOVE THIS DAY? (D480). With 1 plan day there is no drag, only the trash.</td></tr>
+<tr><td>D664</td><td><b>Long press on the day name.</b> It does the same as a tap: it opens the DAY sheet. Screen readers: each row has Move up, Move down and Remove (labels of D484).</td></tr>
+</table>
+
+<script>
+const ICON = {
+  trash:'<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges"><path d="M9 2h6v1h-6zM9 3h6v1h-6zM3 4h18v1h-18zM3 5h18v1h-18zM3 6h18v1h-18zM5 8h14v1h-14zM5 9h14v1h-14zM5 10h14v1h-14zM5 11h4v1h-4zM11 11h2v1h-2zM15 11h4v1h-4zM5 12h4v1h-4zM11 12h2v1h-2zM15 12h4v1h-4zM5 13h4v1h-4zM11 13h2v1h-2zM15 13h4v1h-4zM5 14h4v1h-4zM11 14h2v1h-2zM15 14h4v1h-4zM5 15h4v1h-4zM11 15h2v1h-2zM15 15h4v1h-4zM5 16h4v1h-4zM11 16h2v1h-2zM15 16h4v1h-4zM5 17h4v1h-4zM11 17h2v1h-2zM15 17h4v1h-4zM5 18h4v1h-4zM11 18h2v1h-2zM15 18h4v1h-4zM5 19h14v1h-14zM5 20h14v1h-14zM5 21h14v1h-14z"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges"><path d="M18 2h2v1h-2zM17 3h4v1h-4zM16 4h6v1h-6zM15 5h7v1h-7zM14 6h3v1h-3zM18 6h3v1h-3zM13 7h3v1h-3zM17 7h3v1h-3zM12 8h3v1h-3zM16 8h3v1h-3zM11 9h7v1h-7zM10 10h7v1h-7zM9 11h7v1h-7zM8 12h7v1h-7zM7 13h7v1h-7zM6 14h7v1h-7zM5 15h7v1h-7zM4 16h7v1h-7zM3 17h7v1h-7zM3 18h6v1h-6zM3 19h5v1h-5zM2 20h5v1h-5zM2 21h2v1h-2z"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges"><path d="M4 3h2v1h-2zM18 3h2v1h-2zM3 4h4v1h-4zM17 4h4v1h-4zM3 5h5v1h-5zM16 5h5v1h-5zM4 6h5v1h-5zM15 6h5v1h-5zM5 7h5v1h-5zM14 7h5v1h-5zM6 8h5v1h-5zM13 8h5v1h-5zM7 9h10v1h-10zM8 10h8v1h-8zM9 11h6v1h-6zM9 12h6v1h-6zM8 13h8v1h-8zM7 14h10v1h-10zM6 15h5v1h-5zM13 15h5v1h-5zM5 16h5v1h-5zM14 16h5v1h-5zM4 17h5v1h-5zM15 17h5v1h-5zM3 18h5v1h-5zM16 18h5v1h-5zM3 19h4v1h-4zM17 19h4v1h-4zM4 20h2v1h-2zM18 20h2v1h-2z"/></svg>',
+};
+const NAMES = ['PUSH','PULL','LEGS','UPPER','LOWER','ARMS','CORE'];
+const MOVES = [['BENCH PRESS','OVERHEAD PRESS','DIPS'],['PULL-UP','BARBELL ROW','CURL'],['SQUAT','ROMANIAN DEADLIFT','CALF RAISE']];
+let N = 7;
+const fresh = n => Array.from({length:n}, (_, i) => ({ id:i, name:NAMES[i] || null }));
+const label = (d, place) => d.name || `DAY ${place + 1}`;
+const todayPlace = () => N >= 3 ? 2 : N - 1;
+const opts = [];
+
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function local(phone, e) { const r = phone.getBoundingClientRect(); const s = r.width / 366; return { x:(e.clientX - r.left) / s - 3, y:(e.clientY - r.top) / s - 3 }; }
+function moveTo(arr, from, to) { const a = arr.slice(); const [d] = a.splice(from, 1); a.splice(to, 0, d); return a; }
+
+// A press that becomes a hold after `ms` if the pointer does not move 10 dp.
+function hold(node, ms, onHold, onTap) {
+  node.addEventListener('pointerdown', e => {
+    const x0 = e.clientX, y0 = e.clientY; let done = false;
+    const tm = setTimeout(() => { done = true; cleanup(); onHold(e); }, ms);
+    const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 10) { clearTimeout(tm); cleanup(); } };
+    const up = () => { clearTimeout(tm); cleanup(); if (!done && onTap) onTap(); };
+    function cleanup() { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); }
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  });
+}
+// Follow the pointer until it goes up.
+function follow(onMove, onUp) {
+  const mv = e => onMove(e); const up = e => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); onUp(e); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+}
+function ask(phone, text, yes) {
+  const a = el(`<div class="ask"><b>${text}</b><div class="two"><div class="bbtn ink">CANCEL</div><div class="bbtn">REMOVE</div></div></div>`);
+  const dim = el('<div class="dimlayer" style="z-index:8"></div>');
+  phone.append(dim, a);
+  const close = () => { a.remove(); dim.remove(); };
+  a.querySelector('.ink').onclick = close;
+  a.querySelectorAll('.bbtn')[1].onclick = () => { close(); yes(); };
+}
+function titleRow(o, extra = '') {
+  const open = o.days.findIndex(d => d.id === o.open);
+  let sq = '';
+  for (let i = 0; i <= o.days.length; i++) {
+    const plus = i === o.days.length;
+    sq += `<div class="slot"><div class="sq${plus ? ' plus' : ''}${i === open ? ' on' : ''}${!plus && i === todayPlace() ? ' today' : ''}"></div></div>`;
+  }
+  const shift = Math.max(0, Math.min(open - 3, o.days.length + 1 - 7.5)) * 28;
+  return `<div class="title" ${extra}><div class="nm">${label(o.days[open], open)}</div><div class="squares"><div class="in" style="left:${o.days.length + 1 > 7 ? 14 - shift : 210 - (o.days.length + 1) * 28}px">${sq}</div></div></div>`;
+}
+function cardsHtml(o) {
+  const open = o.days.findIndex(d => d.id === o.open);
+  return `<div class="cards">${MOVES[o.open % 3].map(m => `<div class="card">${m}<small>3 x 8</small></div>`).join('')}</div>`;
+}
+function mini(d, place) { return `<div class="mini"><div class="n">${label(d, place)}</div><div class="c"></div><div class="c"></div><div class="c"></div></div>`; }
+function removeDay(o, id) { o.days = o.days.filter(d => d.id !== id); if (o.open === id) o.open = o.days[Math.min(todayPlace(), o.days.length - 1)]?.id; }
+
+// ---- Grid (A and D): cells 3 wide, 110.67 x 140 dp, 6 dp gaps. ----
+const CW = 110.67, CH = 140, PX = 116.67, PY = 146;
+function gridLayout(box, inner, days, heldId, rerender) {
+  inner.innerHTML = '';
+  days.forEach((d, i) => {
+    const c = el(`<div class="cell${d.id === heldId ? ' spot' : ''}${i === todayPlace() && d.id !== heldId ? ' today' : ''}" data-id="${d.id}">${d.id === heldId ? '' : mini(d, i)}</div>`);
+    c.style.left = 8 + (i % 3) * PX + 'px'; c.style.top = 8 + Math.floor(i / 3) * PY + 'px';
+    inner.append(c);
+  });
+  inner.style.height = 8 + Math.ceil(days.length / 3) * PY + 'px';
+}
+function gridDrag(o, phone, box, inner, top, startId, e0, onDrop) {
+  let order = o.days.slice(); const from = order.findIndex(d => d.id === startId);
+  const d = order[from];
+  const held = el(`<div class="held tilt" style="width:${CW}px;height:${CH}px">${mini(d, from)}</div>`);
+  phone.append(held);
+  const trash = phone.querySelector('.trash'); trash.classList.add('show');
+  let p = local(phone, e0), spot = from, outside = false, raf;
+  const place = () => {
+    held.style.left = Math.max(0, Math.min(360 - CW, p.x - CW / 2)) + 'px';
+    held.style.top = Math.max(0, Math.min(780 - CH, p.y - 14)) + 'px';
+    trash.classList.toggle('hot', p.x > 300 && p.y < 84);
+    if (p.y < top) return;
+    const col = Math.max(0, Math.min(2, Math.floor((p.x - 8) / PX)));
+    const row = Math.max(0, Math.floor((p.y - top + box.scrollTop - 8) / PY));
+    const s = Math.min(row * 3 + col, o.days.length - 1);
+    if (s !== spot) { spot = s; gridLayout(box, inner, moveTo(o.days, from, spot), startId); }
+  };
+  const tick = () => {
+    const h = box.clientHeight, y = p.y - top;
+    if (y > h - 56 && y < h) box.scrollTop += (y - (h - 56)) / 4;
+    else if (y >= 0 && y < 56 && box.scrollTop > 0) box.scrollTop -= (56 - y) / 4;
+    raf = requestAnimationFrame(tick);
+  };
+  gridLayout(box, inner, o.days, startId); place(); raf = requestAnimationFrame(tick);
+  follow(e => { p = local(phone, e); place(); }, () => {
+    cancelAnimationFrame(raf); held.remove(); trash.classList.remove('show', 'hot');
+    if (p.x > 300 && p.y < 84) { onDrop(null); ask(phone, 'REMOVE THIS DAY?', () => { removeDay(o, startId); o.render(); }); return; }
+    if (p.y >= top) o.days = moveTo(o.days, from, spot);
+    onDrop(true);
+  });
+}
+
+// ---- A. The day grid (now). ----
+function optA(phone, o) {
+  phone.innerHTML = `<div class="scene"></div>${titleRow(o)}${cardsHtml(o)}<div class="trash">${ICON.trash}</div><div class="hint">Hold the day name (400 ms).</div>`;
+  const nm = phone.querySelector('.nm');
+  hold(nm, 400, e => {
+    nm.classList.add('dim'); phone.querySelector('.cards').style.opacity = 0;
+    const box = el('<div class="gridbox" style="top:360px;bottom:0"><div class="gridin"></div></div>');
+    phone.append(box);
+    gridDrag(o, phone, box, box.firstChild, 360, o.open, e, () => o.render());
+  });
+}
+
+// ---- B. ORDER list in the DAY sheet. ----
+const RP = 52;
+function optB(phone, o) {
+  phone.innerHTML = `<div class="scene"></div>${titleRow(o)}${cardsHtml(o)}<div class="hint">Tap the day name.</div>`;
+  phone.querySelector('.nm').onclick = () => openB(phone, o);
+  if (o.sheet) openB(phone, o);
+}
+function openB(phone, o) {
+  o.sheet = true;
+  const open = o.days.findIndex(d => d.id === o.open);
+  const dim = el('<div class="dimlayer"></div>');
+  const sh = el(`<div class="sheet" style="top:250px"><div class="namebtn"><span>${label(o.days[open], open)}</span><div class="ico">${ICON.edit}</div></div><div class="lbl">ORDER</div><div class="list"></div><div class="hint" style="position:static;margin-top:6px;background:none">Hold a row to move it. Tap the trash to remove.</div></div>`);
+  phone.append(dim, sh);
+  dim.onclick = () => { o.sheet = false; o.render(); };
+  const list = sh.querySelector('.list');
+  list.style.height = (780 - 250 - 14 - 52 - 14 - 26 - 30 - 14) + 'px';
+  list.style.overflowY = 'auto'; list.style.touchAction = 'pan-y';
+  const draw = (days, heldId) => {
+    list.innerHTML = `<div style="height:${days.length * RP}px"></div>`;
+    days.forEach((d, i) => {
+      const r = el(`<div class="lrow${d.id === heldId ? ' spot' : ''}${d.id === o.open ? ' open' : ''}" style="top:${i * RP}px"><div class="pl">${i + 1}</div>${i === todayPlace() ? '<span class="tag">TODAY</span>' : ''}<div class="dn">${d.id === heldId ? '' : label(d, i)}</div><div class="ico tr">${ICON.trash}</div></div>`);
+      list.append(r);
+      r.querySelector('.tr').onclick = () => ask(phone, 'REMOVE THIS DAY?', () => { removeDay(o, d.id); o.render(); });
+      if (o.days.length > 1 && heldId == null) hold(r.querySelector('.dn'), 300, e => dragB(phone, o, list, d.id, e, draw));
+    });
+  };
+  draw(o.days);
+}
+function dragB(phone, o, list, id, e0, draw) {
+  const from = o.days.findIndex(d => d.id === id);
+  const lr = list.getBoundingClientRect(), pr = phone.getBoundingClientRect(), s = pr.width / 366;
+  const top = (lr.top - pr.top) / s - 3, left = (lr.left - pr.left) / s - 3, w = lr.width / s;
+  const held = el(`<div class="held flat lrow" style="width:${w}px;left:${left}px;height:48px;display:flex"><div class="pl">${from + 1}</div><div class="dn">${label(o.days[from], from)}</div><div class="ico">${ICON.trash}</div></div>`);
+  phone.append(held);
+  let p = local(phone, e0), spot = from, raf;
+  const place = () => {
+    held.style.top = Math.max(top, Math.min(top + list.clientHeight - 48, p.y - 24)) + 'px';
+    const s2 = Math.max(0, Math.min(o.days.length - 1, Math.floor((p.y - top + list.scrollTop) / RP)));
+    if (s2 !== spot) { spot = s2; draw(moveTo(o.days, from, spot), id); }
+  };
+  const tick = () => {
+    const h = list.clientHeight, y = p.y - top;
+    if (y > h - 48) list.scrollTop += Math.min(8, (y - (h - 48)) / 4);
+    else if (y < 48 && list.scrollTop > 0) list.scrollTop -= Math.min(8, (48 - y) / 4);
+    raf = requestAnimationFrame(tick);
+  };
+  draw(o.days, id); place(); raf = requestAnimationFrame(tick);
+  follow(e => { p = local(phone, e); place(); }, () => {
+    cancelAnimationFrame(raf); held.remove();
+    o.days = moveTo(o.days, from, spot); o.render();
+  });
+}
+
+// ---- C. Drag the day squares, with a big label. ----
+function optC(phone, o) {
+  phone.innerHTML = `<div class="scene"></div>${titleRow(o)}${cardsHtml(o)}<div class="trash">${ICON.trash}</div><div class="hint">Hold a day square (400 ms).</div>`;
+  phone.querySelectorAll('.squares .sq:not(.plus)').forEach((sq, i) => {
+    hold(sq.parentNode, 400, e => dragC(phone, o, o.days[i].id, e), () => { o.open = o.days[i].id; o.render(); });
+  });
+}
+function dragC(phone, o, id, e0) {
+  const from = o.days.findIndex(d => d.id === id);
+  const row = phone.querySelector('.title');
+  row.innerHTML = '<div class="squares" style="left:8px;right:8px;width:auto"><div class="in"></div></div>';
+  const strip = row.querySelector('.in'); let off = 0;
+  const vis = 344;
+  const draw = (days) => {
+    strip.innerHTML = days.map((d, i) => `<div class="slot"><div class="sq${d.id === o.open ? ' on' : ''}${i === todayPlace() ? ' today' : ''}" style="${d.id === id ? 'border-style:dashed;border-color:var(--pink)' : ''}"></div></div>`).join('');
+    strip.style.left = -off + 'px';
+  };
+  const bub = el('<div class="bubble"></div>'); phone.append(bub);
+  const trash = phone.querySelector('.trash'); trash.classList.add('show');
+  let p = local(phone, e0), spot = from, raf;
+  const max = Math.max(0, o.days.length * 28 - vis);
+  off = Math.max(0, Math.min(max, from * 28 - vis / 2));
+  const place = () => {
+    bub.textContent = label(o.days[from], spot);
+    bub.style.left = Math.max(4, Math.min(360 - bub.offsetWidth - 4, p.x - bub.offsetWidth / 2)) + 'px';
+    bub.style.top = Math.max(84, Math.min(316 - 60, p.y - 80)) + 'px';
+    trash.classList.toggle('hot', p.x > 300 && p.y < 84);
+    if (p.y > 280) {
+      const s = Math.max(0, Math.min(o.days.length - 1, Math.floor((p.x - 8 + off) / 28)));
+      if (s !== spot) spot = s;
+    }
+    draw(moveTo(o.days, from, spot));
+  };
+  const tick = () => {
+    if (max > 0 && p.y > 280) {
+      if (p.x > 324) off = Math.min(max, off + 2); else if (p.x < 36) off = Math.max(0, off - 2);
+      place();
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  place(); raf = requestAnimationFrame(tick);
+  follow(e => { p = local(phone, e); place(); }, () => {
+    cancelAnimationFrame(raf); bub.remove(); trash.classList.remove('show', 'hot');
+    if (p.x > 300 && p.y < 84) { o.render(); ask(phone, 'REMOVE THIS DAY?', () => { removeDay(o, id); o.render(); }); return; }
+    o.days = moveTo(o.days, from, spot); o.render();
+  });
+}
+
+// ---- D. ALL DAYS overview. ----
+function optD(phone, o) {
+  if (!o.ov) {
+    phone.innerHTML = `<div class="scene"></div>${titleRow(o)}${cardsHtml(o)}<div class="hint">Tap the day name, then ALL DAYS.</div>`;
+    phone.querySelector('.nm').onclick = () => {
+      const dim = el('<div class="dimlayer"></div>');
+      const open = o.days.findIndex(d => d.id === o.open);
+      const sh = el(`<div class="sheet"><div class="namebtn"><span>${label(o.days[open], open)}</span><div class="ico">${ICON.edit}</div></div><div class="bbtn ink">ALL DAYS</div></div>`);
+      phone.append(dim, sh); dim.onclick = () => o.render();
+      sh.querySelector('.bbtn').onclick = () => { o.ov = true; o.render(); };
+    };
+    return;
+  }
+  phone.innerHTML = `<div class="ovhead"><span>ALL DAYS</span><div class="ico cl">${ICON.close}</div></div><div class="gridbox" style="top:56px;bottom:0;overflow-y:auto;touch-action:pan-y"><div class="gridin"></div></div><div class="trash" style="top:4px;right:56px;width:48px;height:48px">${ICON.trash}</div>`;
+  phone.querySelector('.cl').onclick = () => { o.ov = false; o.render(); };
+  const box = phone.querySelector('.gridbox'), inner = box.firstChild;
+  const bind = () => {
+    gridLayout(box, inner, o.days);
+    inner.querySelectorAll('.cell').forEach(c => {
+      const id = +c.dataset.id;
+      hold(c, 300, e => {
+        const st = box.scrollTop;
+        gridDrag(o, phone, box, inner, 56, id, e, ok => { if (ok) { bind(); box.scrollTop = st; } });
+      }, () => { o.open = id; o.ov = false; o.render(); });
+    });
+  };
+  bind();
+  const t = phone.querySelector('.trash'); t.style.display = 'none';
+  new MutationObserver(() => { t.style.display = t.classList.contains('show') ? 'flex' : 'none'; }).observe(t, { attributes:true });
+}
+
+// ---- E. Move to place. ----
+function optE(phone, o) {
+  phone.innerHTML = `<div class="scene"></div>${titleRow(o)}${cardsHtml(o)}<div class="hint">Tap the day name.</div>`;
+  phone.querySelector('.nm').onclick = () => { o.sheet = true; o.render(); };
+  if (!o.sheet) return;
+  const open = o.days.findIndex(d => d.id === o.open);
+  const dim = el('<div class="dimlayer" style="background:rgba(0,0,0,.35)"></div>');
+  const nums = o.days.map((d, i) => `<div class="pbtn${i === open ? ' on' : ''}${i === todayPlace() ? ' today' : ''}" data-i="${i}">${i + 1}</div>`).join('');
+  const sh = el(`<div class="sheet" style="top:370px"><div class="namebtn"><span>${label(o.days[open], open)}</span><div class="ico">${ICON.edit}</div></div><div class="lbl">PLACE</div><div class="pgrid">${nums}</div><div class="olist">${o.days.map((d, i) => (i === open ? '<b style="color:var(--lime)">' : '') + (i + 1) + ' ' + label(d, i) + (i === open ? '</b>' : '')).join(' · ')}</div><div class="bbtn">${ICON.trash} REMOVE THIS DAY</div></div>`);
+  phone.append(dim, sh);
+  dim.onclick = () => { o.sheet = false; o.render(); };
+  sh.querySelectorAll('.pbtn').forEach(b => b.onclick = () => { o.days = moveTo(o.days, open, +b.dataset.i); o.render(); });
+  sh.querySelector('.bbtn').onclick = () => ask(phone, 'REMOVE THIS DAY?', () => { removeDay(o, o.open); o.render(); });
+}
+
+const DEFS = [
+  { key:'A', name:'A. DAY GRID (NOW)', fn:optA, cap:'Hold the day name. The cards go, the grid comes. Drop in a cell, or on the trash at the top right.' },
+  { key:'B', name:'B. ORDER LIST IN THE DAY SHEET', fn:optB, pick:true, cap:'Tap the day name. In ORDER, hold a row and move it. The place numbers and TODAY stay; the days move past them. The trash is on each row.' },
+  { key:'C', name:'C. DRAG THE DAY SQUARES', fn:optC, cap:'Hold a square. The row opens to the full width and a big label names the held day. Slide and drop. A tap still opens that day.' },
+  { key:'D', name:'D. ALL DAYS OVERVIEW', fn:optD, cap:'Tap the day name, then ALL DAYS. The grid is there before the hold. Hold a tile and move it; tap a tile to open that day.' },
+  { key:'E', name:'E. MOVE TO PLACE', fn:optE, cap:'Tap the day name. Tap a place number: the open day moves there at once. To move another day, open it first.' },
+];
+function build() {
+  const box = document.getElementById('opts'); box.innerHTML = ''; opts.length = 0;
+  for (const d of DEFS) {
+    const wrap = el(`<div class="opt${d.pick ? ' picked' : ''}"><h3>${d.name}${d.pick ? ' (PICK)' : ''}</h3><div class="phone"></div><p class="cap">${d.cap}</p></div>`);
+    box.append(wrap);
+    const o = { days:fresh(N), sheet:false, ov:false };
+    o.open = o.days[todayPlace()].id;
+    o.render = () => { if (!o.days.length) { o.days = fresh(1); o.open = 0; } d.fn(wrap.querySelector('.phone'), o); };
+    o.render(); opts.push(o);
+  }
+}
+document.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+  N = +b.dataset.n; document.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('on', x === b)); build();
+});
+document.getElementById('reset').onclick = build;
+build();
+</script>
+</body>
+</html>

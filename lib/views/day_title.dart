@@ -3,7 +3,6 @@
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../game/exercises.dart';
 import '../game/plan.dart' show dayKindOf;
@@ -12,7 +11,6 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'day_pager.dart' show pagesOf;
-import 'lift.dart';
 
 /// The name of day page [key].
 String dayPageName(LogStore store, String key) {
@@ -57,6 +55,10 @@ List<String> daySquares(LogStore store) {
   return [for (final d in plan.days) d.id, LogStore.newKey];
 }
 
+/// The start of the day squares window (in squares) that keeps the page
+/// position [fill] in view among [whole] squares (D532, 7 at most).
+double squareWindow(double start, double fill, {int whole = 7}) => start.clamp(fill - (whole - 1), fill).toDouble();
+
 /// The 44 dp row between the scene and the list (D474): the day's name and
 /// progress on the left, a tap on them gives [onName] (null: off), and the
 /// day squares on the right, a tap on one gives [onSquare] its page. From the
@@ -68,10 +70,6 @@ class DayTitleRow extends StatelessWidget {
     required this.onName,
     required this.onSquare,
     this.position,
-    this.liftIndex,
-    this.onMoveEarlier,
-    this.onMoveLater,
-    this.onRemove,
   });
 
   final LogStore store;
@@ -81,13 +79,6 @@ class DayTitleRow extends StatelessWidget {
   /// Where the day pages are (D475): the name slides with its page while the
   /// finger moves them; the squares stay. Null: the open day's name only.
   final ValueListenable<double>? position;
-
-  /// The place of the open day among the plan days when it can be lifted
-  /// (D480): a long press on the name lifts it. Null: it cannot (LAST TIME,
-  /// + NEW WORKOUT, a workout that has begun). The same three changes are the
-  /// screen-reader actions of the name (D484); null: no such action.
-  final int? liftIndex;
-  final VoidCallback? onMoveEarlier, onMoveLater, onRemove;
 
   static const height = 44.0;
 
@@ -167,8 +158,6 @@ class DayTitleRow extends StatelessWidget {
     );
   }
 
-  Widget _handle(Widget name) => liftIndex == null ? name : LiftHandle(axis: Axis.horizontal, index: liftIndex!, child: name);
-
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -225,17 +214,13 @@ class DayTitleRow extends StatelessWidget {
                 label: [name, ?progress, if (onName != null) t('day.edit')].join(', '),
                 excludeSemantics: true,
                 onTap: onName,
-                customSemanticsActions: {
-                  if (onMoveEarlier case final earlier?) CustomSemanticsAction(label: t('day.moveEarlier')): earlier,
-                  if (onMoveLater case final later?) CustomSemanticsAction(label: t('day.moveLater')): later,
-                  if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
-                },
-                child: _handle(
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onName,
-                    child: SizedBox(height: height, child: title),
-                  ),
+                // A long press does the same as a tap: the days are ordered
+                // in the DAY sheet (D664, D660).
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onName,
+                  onLongPress: onName,
+                  child: SizedBox(height: height, child: title),
                 ),
               ),
             ),
@@ -268,7 +253,7 @@ class DayTitleRow extends StatelessWidget {
 /// The row of day squares (D475, D532, D537). Up to 7 squares all show. With
 /// more, a window of 7 whole squares shows, with half a square at each cut
 /// edge; its start is kept here and moves with the page position, only when
-/// the open square would leave it, and just enough ([railWindow]). The fill
+/// the open square would leave it, and just enough ([squareWindow]). The fill
 /// sits in the same sliding row, so it and the window move together (D502).
 class _SquareStrip extends StatefulWidget {
   const _SquareStrip({required this.whole, required this.squares, required this.position, required this.fillAt, required this.square, required this.fill});
@@ -307,7 +292,7 @@ class _SquareStripState extends State<_SquareStrip> {
           var start = 0.0;
           if (windowed) {
             final fill = widget.fillAt(pos) ?? _start;
-            _start = start = railWindow(_start, fill, whole: widget.whole).clamp(0.0, (n - widget.whole).toDouble());
+            _start = start = squareWindow(_start, fill, whole: widget.whole).clamp(0.0, (n - widget.whole).toDouble());
           }
           // A half square sits left of the first whole one: the row shifts by it.
           final shift = windowed ? _SquareStrip.half - start * slot : 0.0;
@@ -414,45 +399,4 @@ class _PlusPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PlusPainter old) => old.color != color || old.center != center;
-}
-
-/// A day name in the Day rail (D536): on one or two lines at the title size,
-/// then smaller until it fits. It is never cut: no word is broken and no
-/// line is left out. It takes the width it is given.
-class RailDayName extends StatelessWidget {
-  const RailDayName(this.name, {super.key});
-
-  final String name;
-
-  static const _size = 21.0, _least = 4.0;
-
-  /// The largest size from 21 down at which [name] fits [width] in two lines.
-  static double fit(String name, double width, TextScaler scaler) {
-    for (var size = _size; size > _least; size -= 1) {
-      final painter = TextPainter(
-        text: TextSpan(text: name, style: display(size, const Color(0xFF000000))),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 2,
-      )..layout(maxWidth: width);
-      final fits = !painter.didExceedMaxLines && painter.minIntrinsicWidth <= width;
-      painter.dispose();
-      if (fits) return size;
-    }
-    return _least;
-  }
-
-  @override
-  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: LayoutBuilder(builder: (context, box) {
-          final p = Pal.of(context);
-          final size = fit(name, box.maxWidth, MediaQuery.textScalerOf(context));
-          return Text(
-            name,
-            maxLines: 2,
-            style: display(size, p.ink).copyWith(shadows: [Shadow(offset: const Offset(2, 2), color: p.orange)]),
-          );
-        }),
-      );
 }
