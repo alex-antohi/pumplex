@@ -46,6 +46,7 @@ import 'area_scene.dart';
 import 'chalk.dart';
 import 'coach_bubble.dart';
 import 'day_pager.dart';
+import 'day_rows.dart';
 import 'day_sheet.dart';
 import 'day_title.dart';
 import 'exercise_card.dart';
@@ -453,7 +454,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       setState(() {
         _resetHub();
       });
-      await showDaySheet(context, store, onRemoveDay: _removeDay);
+      await showDaySheet(context, store);
     };
   }
 
@@ -610,6 +611,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       final dayEdit = _dayEdit();
       return LiftLayer(
         cards: _liftCards(),
+        days: _liftDays(),
         child: Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale),
@@ -753,12 +755,62 @@ class _WorkoutViewState extends State<WorkoutView> {
     _keepCards(before);
   }
 
-  Widget _titleRow(VoidCallback? dayEdit) => DayTitleRow(
-        store: _store,
-        onName: dayEdit,
-        onSquare: _openPage,
-        position: _pagePos,
-      );
+  Widget _titleRow(VoidCallback? dayEdit) {
+    final at = _dayLiftIndex();
+    final days = _store.plan?.days ?? const [];
+    return DayTitleRow(
+      store: _store,
+      onName: dayEdit,
+      onSquare: _openPage,
+      position: _pagePos,
+      liftIndex: at,
+      onMoveEarlier: at == null || at == 0 ? null : () => _store.moveDayTo(days[at].id, at - 1),
+      onMoveLater: at == null || at == days.length - 1 ? null : () => _store.moveDayTo(days[at].id, at + 1),
+      onRemove: at == null ? null : () => _removeDay(days[at].id),
+    );
+  }
+
+  /// A day is held: its rows show over the list (owner, 16 Dec 2026).
+  bool _dayHeld = false;
+
+  /// The place of the open day among the plan days, where it can lift: before
+  /// the first set, on a plan day. Not on LAST TIME or + NEW WORKOUT (D457).
+  int? _dayLiftIndex() {
+    final store = _store;
+    if (store.started) return null;
+    final i = store.plan?.days.indexWhere((d) => d.id == store.cardKey) ?? -1;
+    return i < 0 ? null : i;
+  }
+
+  /// The plan days, lifted from the day name: the rows show while it is
+  /// held, a drop on the trash asks REMOVE THIS DAY? (D480), a drop in the
+  /// list moves the day, and the pages jump to it at its new place.
+  LiftList? _liftDays() {
+    if (_dayLiftIndex() == null) return null;
+    final store = _store;
+    final days = store.plan!.days;
+    void down() {
+      if (mounted && _dayHeld) setState(() => _dayHeld = false);
+    }
+
+    return LiftList(
+      count: days.length,
+      outside: true,
+      inset: const EdgeInsets.only(bottom: dayRowGap),
+      view: (context, i) => dayHeldView(store, i),
+      onLifted: (_) => setState(() => _dayHeld = true),
+      onMoved: (_) {},
+      onDropped: (from, to) {
+        down();
+        if (from != to && from < days.length) store.moveDayTo(days[from].id, to);
+      },
+      onTrash: (i) {
+        down();
+        if (i < days.length) _removeDay(days[i].id);
+      },
+      onCancelled: (_) => down(),
+    );
+  }
 
   /// REMOVE THIS DAY? asks every time (D480); the last plan day ends the plan.
   Future<void> _removeDay(String id) async {
@@ -803,10 +855,11 @@ class _WorkoutViewState extends State<WorkoutView> {
     final adding = day == LogStore.newKey;
     // With no plan the end of the list also offers BUILD A PLAN (D389).
     final build = store.plan == null && picking ? () => buildPlanFromGear(context, store) : null;
-    return DayPager(
+    final pager = DayPager(
       key: _pager,
       store: store,
       day: day,
+      hold: _dayHeld,
       onOpened: () => setState(_resetHub),
       position: _pagePos,
       peek: _peek,
@@ -826,6 +879,8 @@ class _WorkoutViewState extends State<WorkoutView> {
         ),
       ],
     );
+    // The day rows cover the list while a day is held.
+    return Stack(children: [Positioned.fill(child: pager), if (_dayHeld) Positioned.fill(child: DayRows(store: store))]);
   }
 
   /// The cards and the end of page [key], as it would open: to peek at while
