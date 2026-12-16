@@ -1,7 +1,7 @@
 # Report: progression 01, Reward ladder module
 
 - **Train:** progression
-- **Branch and commit:** `claude/prog-01-a708c0` at `COMMIT` (pushed)
+- **Branch and commit:** `claude/prog-01-a708c0` at `73a5614b` (pushed)
 - **Checks:** `test/reward_ladder_test.dart` (new), `test/ink_test.dart`, `test/levels_recap_test.dart`, `test/flows/xp_test.dart` pass, unchanged; `flutter analyze lib test`: clean
 
 ## What changed
