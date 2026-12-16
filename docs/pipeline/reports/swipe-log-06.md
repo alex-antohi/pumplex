@@ -68,3 +68,24 @@ The OPPO test data has more than 3 logged sets, so it never nudges there (story 
 - After an app restart, the open set nudges again if fewer than 3 sets are logged (the
   "nudged" memory lives only on the screen, D512 says "no new saved data"). Is that OK?
 - A delete that brings the count below 3 lets the next new sets nudge again. Is that OK?
+
+## RC C.1 fix (16 Dec 2026, branch `claude/swipe-log-c1`)
+
+- **Bug (RC C build 2024, OPPO):** with 0 sets logged, a swipe right on the open set did not
+  log; the day pages moved to the day before (Day 9 -> Day 8; on Day 1 they bounced back).
+- **Where:** not in train C. It was in `swipe-log` before C (5fd29585): ticket 01's `SwipeRow`.
+- **Cause:** `SwipeRow` builds its drag recognizer with `RawGestureDetector`, which does not
+  read `MediaQuery.gestureSettings`. So the row used Flutter's touch slop (18 dp). The day
+  `PageView` (a `Scrollable`) uses the phone's slop: on Android about 8 dp. On a swipe of
+  small moves (a finger, or `adb input swipe`) the day pages passed their slop first and
+  won the drag. With 1+ sets the day pages are locked (D457), so the swipe always logged.
+  Tests had no gesture settings: both sides used 18 dp, and the row (deeper) won.
+- **Fix:** `lib/views/swipe_row.dart`: the recognizer takes
+  `MediaQuery.maybeGestureSettingsOf(context)`, as `GestureDetector` and `Scrollable` do.
+- **Test:** `test/flows/swipe_log_test.dart`: with the phone slop (8 dp, `t.view.gestureSettings`),
+  day 2, 0 sets: a swipe from the set number, 250 dp in 12 and in 60 moves, logs the set and
+  the day stays. The 60-move test was red before the fix (day went to d1, 0 sets).
+- **Phone steps:** as before, on a day with 0 sets logged (Day 9 of the test data): swipe
+  right on the open set with `adb input swipe` 150 -> 900 px, 300-600 ms, at y 1300-1500.
+  The set logs and the day stays. Also swipe beside the open set (above the cards): the day
+  still changes (D448).

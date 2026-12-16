@@ -5,6 +5,7 @@
 // of 36 dp and a bottom one of 24 dp, at 360 x 780 and 360 x 791 dp.
 
 import 'dart:convert';
+import 'dart:ui' show GestureSettings;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -128,6 +129,38 @@ void main() {
     expect(p.store.setsToday(run), 1);
     expect(p.store.setLogs(run).single.reps, isNull);
   });
+
+  // RC C phone bug: Android gives a touch slop smaller than Flutter's 18 dp
+  // (about 8 dp). The day pages used it and took the swipe before the row.
+  for (final steps in const [12, 60]) {
+    testWidgets('with the phone touch slop (8 dp), a swipe on the open set of a later day with 0 sets logs it; the day stays ($steps moves)', (t) async {
+      final p = await phone(t, plan: threeDays());
+      pastWorkout(p, {squat: 1}, day: 'd1'); // today is day 2
+      t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
+      t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
+      t.view.gestureSettings = const GestureSettings(physicalTouchSlop: 24);
+      addTearDown(t.view.resetGestureSettings);
+      await p.open();
+      expect(p.store.cardKey, 'd2');
+      expect(p.store.started, isFalse, reason: 'a draft: no set logged, the day pages still swipe');
+      await setReps(t);
+      final day = dayTitle(t);
+      // The adb swipe: from the set number, 250 dp right, in small moves.
+      if (openSwipe.hitTestable().evaluate().isEmpty) await t.ensureVisible(openSwipe);
+      await frames(t, 4);
+      final from = t.getCenter(find.descendant(of: openSwipe, matching: kPrefix('set-row-')).first);
+      final thumb = await t.startGesture(from);
+      for (var i = 0; i < steps; i++) {
+        await thumb.moveBy(Offset(250 / steps, 0));
+        await t.pump(const Duration(milliseconds: 8));
+      }
+      await thumb.up();
+      await frames(t);
+      expect(p.store.cardKey, 'd2', reason: 'the day does not change');
+      expect(dayTitle(t), day);
+      expect(sets(p), 1, reason: 'the swipe logs the set');
+    });
+  }
 
   testWidgets('a swipe to the left on the open set does nothing and keeps the day (stories 12, 18)', (t) async {
     final p = await open(t);

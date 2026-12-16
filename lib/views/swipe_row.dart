@@ -263,6 +263,10 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
           HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
             () => HorizontalDragGestureRecognizer(debugOwner: this),
             (r) => r
+              // The phone's touch slop, as the day pages use it: Android's
+              // (about 8 dp) is below Flutter's 18 dp. Without it the day
+              // pages took a swipe on the row before the row did.
+              ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
               ..dragStartBehavior = DragStartBehavior.down
               ..onStart = _onStart
               ..onUpdate = _onUpdate
