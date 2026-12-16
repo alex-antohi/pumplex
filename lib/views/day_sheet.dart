@@ -1,24 +1,27 @@
-// The DAY sheet (D390, D481), from the day name: on a plan day its name; on a
-// one-off card only SAVE AS PLAN DAY. Move and remove are the lift (D480).
-// And BUILD A PLAN of the empty card (D389).
+// The DAY sheet (D390, D481), from the day name: on a plan day its name and,
+// before the first set, ORDER: the plan days in order (D660, D662-D664); on a
+// one-off card only SAVE AS PLAN DAY. And BUILD A PLAN of the empty card (D389).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../game/exercises.dart';
-import '../game/plan.dart' show dayKindOf;
+import '../game/plan.dart' show PlanDay, dayKindOf;
 import '../i18n.dart';
 import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'chalk.dart' show GearRack;
+import 'day_title.dart' show dayPageName;
 import 'forge.dart' show ArcadeKeyboard;
 
 /// The most letters in a plan day name.
 const maxDayNameLength = 16;
 
-/// Opens the DAY sheet of the card shown.
-Future<void> showDaySheet(BuildContext context, LogStore store) =>
-    showBrutalSheet(context, (_) => DaySheet(store: store));
+/// Opens the DAY sheet of the card shown. [onRemoveDay] is the day delete with
+/// its REMOVE THIS DAY? question (D480): the ORDER trash calls it.
+Future<void> showDaySheet(BuildContext context, LogStore store, {Future<void> Function(String id)? onRemoveDay}) =>
+    showBrutalSheet(context, (_) => DaySheet(store: store, onRemoveDay: onRemoveDay));
 
 /// BUILD A PLAN (D389): with no gear set the GEAR rack opens first, with its
 /// own BUILD A PLAN; a close without it builds nothing.
@@ -60,9 +63,12 @@ Future<void> buildPlanFromGear(BuildContext context, LogStore store) async {
 }
 
 class DaySheet extends StatelessWidget {
-  const DaySheet({super.key, required this.store});
+  const DaySheet({super.key, required this.store, this.onRemoveDay});
 
   final LogStore store;
+
+  /// The day delete with its question; null: no trash on the ORDER rows.
+  final Future<void> Function(String id)? onRemoveDay;
 
   Widget _action(String key, String label, VoidCallback? onTap, Color color) => BrutalButton(
         key: ValueKey(key),
@@ -70,6 +76,8 @@ class DaySheet extends StatelessWidget {
         onTap: onTap,
         child: Text(label, textAlign: TextAlign.center),
       );
+
+  List<Widget> _order(BuildContext context, Pal p) => _orderRows(context, p, store, onRemoveDay);
 
   /// SAVE AS PLAN DAY: the card's exercises, of the kind they make.
   void _saveAsDay(BuildContext context) {
@@ -135,12 +143,118 @@ class DaySheet extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (!store.started) ..._order(context, p),
                 ],
                 const SizedBox(height: 10),
                 _action('day-done', t('chalk.done'), () => Navigator.of(context).maybePop(), p.sky),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// ORDER (D660): one row for each plan day, before the first set. The place
+/// numbers stay; TODAY stays on today's place (D662, D620). Screen readers:
+/// Move up, Move down, Remove (D664). The drag comes with ticket 02.
+List<Widget> _orderRows(BuildContext context, Pal p, LogStore store, Future<void> Function(String id)? onRemoveDay) {
+  final days = store.plan?.days ?? const <PlanDay>[];
+  final today = store.nextPlanDay?.id;
+  final todayAt = days.indexWhere((d) => d.id == today);
+  return [
+    const SizedBox(height: 14),
+    Text(t('day.order'), key: const ValueKey('day-order'), style: display(14, p.ink.withValues(alpha: 0.7)).copyWith(letterSpacing: 2)),
+    const SizedBox(height: 6),
+    for (final (i, d) in days.indexed)
+      _OrderRow(
+        key: ValueKey('order-row-${d.id}'),
+        place: i + 1,
+        name: dayPageName(store, d.id).toUpperCase(),
+        today: i == todayAt,
+        open: d.id == store.cardKey,
+        onUp: i == 0 ? null : () => store.moveDayTo(d.id, i - 1),
+        onDown: i == days.length - 1 ? null : () => store.moveDayTo(d.id, i + 1),
+        onRemove: onRemoveDay == null ? null : () => onRemoveDay(d.id),
+        trashKey: 'order-trash-${d.id}',
+        nameKey: 'order-name-${d.id}',
+      ),
+  ];
+}
+
+class _OrderRow extends StatelessWidget {
+  const _OrderRow({
+    super.key,
+    required this.place,
+    required this.name,
+    required this.today,
+    required this.open,
+    required this.onUp,
+    required this.onDown,
+    required this.onRemove,
+    required this.trashKey,
+    required this.nameKey,
+  });
+
+  final int place;
+  final String name;
+  final bool today, open;
+  final VoidCallback? onUp, onDown, onRemove;
+  final String trashKey, nameKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    return Semantics(
+      container: true,
+      label: ['$place', if (today) t('day.today'), name].join(', '),
+      excludeSemantics: true,
+      customSemanticsActions: {
+        if (onUp case final up?) CustomSemanticsAction(label: t('today.moveUp')): up,
+        if (onDown case final down?) CustomSemanticsAction(label: t('today.moveDown')): down,
+        if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 4),
+        constraints: const BoxConstraints(minHeight: 48),
+        decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 2)),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 36,
+              child: Text('$place',
+                  key: const ValueKey('order-place'),
+                  textAlign: TextAlign.center,
+                  style: display(16, p.ink.withValues(alpha: 0.75))),
+            ),
+            if (today) ...[
+              Tag(t('day.today'), key: const ValueKey('order-today'), bg: p.lime, fg: p.bg, angle: 0, size: 12),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  name,
+                  key: ValueKey(nameKey),
+                  style: display(17, p.ink).copyWith(
+                    letterSpacing: 1,
+                    height: 1.2,
+                    decoration: open ? TextDecoration.underline : null,
+                    decorationColor: p.ink,
+                    decorationThickness: 2,
+                  ),
+                ),
+              ),
+            ),
+            if (onRemove != null)
+              Pressable(
+                key: ValueKey(trashKey),
+                onTap: onRemove,
+                child: SizedBox(width: 48, height: 48, child: Center(child: PxIcon('trash', size: 22, color: p.ink))),
+              ),
+          ],
         ),
       ),
     );
