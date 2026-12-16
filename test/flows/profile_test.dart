@@ -14,7 +14,7 @@ Future<Phone> onProfile(WidgetTester t) async {
   return p;
 }
 
-bool onHome() => k('dialogue-done').hitTestable().evaluate().isNotEmpty;
+bool onHome() => k('day-title').hitTestable().evaluate().isNotEmpty;
 
 void main() {
   flowSetUp();
@@ -65,7 +65,7 @@ void main() {
     expect(kPrefix('session-row-'), findsOneWidget);
     await tapOn(t, kPrefix('session-row-'));
     expect(k('session-detail'), findsOneWidget);
-    expect(k('dialogue-done').hitTestable(), findsNothing);
+    expect(k('day-title').hitTestable(), findsNothing);
     expect(k('today-edit').hitTestable(), findsNothing);
     await tapText(t, 'BACK');
     expect(k('session-detail'), findsNothing);

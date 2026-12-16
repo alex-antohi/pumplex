@@ -101,8 +101,6 @@
   "menu.open": "MENU",
   "sound.on": "SOUND ON",
   "sound.off": "SOUND OFF",
-  "dialogue.done": "LOG SET",
-  "dialogue.editDone": "DONE",
   "dialogue.tip": "TIP",
   "card.oneMore": "+ ONE MORE SET",
   "card.rowDone": "Set {n} done: {kg} kg, {reps} {unit}",

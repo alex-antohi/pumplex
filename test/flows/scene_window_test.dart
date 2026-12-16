@@ -145,9 +145,9 @@ void main() {
   });
 
   test('a view too short for the window keeps 220 dp for the list', () {
-    const view = Size(360, 500);
+    const view = Size(360, 400);
     final f = workoutFrame(view);
-    expect(f.front.top - f.scene.bottom, 220);
+    expect(view.height - f.scene.bottom, 220);
     expect(f.scene.bottom, lessThan(250));
   });
 }

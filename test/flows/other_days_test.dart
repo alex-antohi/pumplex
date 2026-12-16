@@ -133,14 +133,12 @@ void main() {
           expect(cardOpacity(t), 1);
         });
 
-        testWidgets('another day opens no row until a tap; LOG SET is off; today keeps its open row (D501)', (t) async {
+        testWidgets('another day opens no row until a tap; today keeps its open row (D501)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(k('open-set'), findsOneWidget, reason: 'today: the first row is open');
           await swipeRight(t);
           expect(p.store.cardKey, 'd2');
           expect(k('open-set'), findsNothing);
-          await tapKey(t, 'dialogue-done');
-          expect(p.store.started, isFalse, reason: 'LOG SET is off');
           await tapOn(t, k('set-row-0').first);
           expect(k('open-set'), findsOneWidget);
           await swipeRight(t);

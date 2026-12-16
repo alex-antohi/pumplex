@@ -99,7 +99,8 @@ void main() {
     final p = await setUpNewPlayer(t);
     await p.open();
     expect(find.text('NEXT: CLASS'), findsNothing);
-    expect(k('dialogue-done'), findsOneWidget);
+    expect(k('open-set'), findsOneWidget);
+    expect(k('dialogue-done'), findsNothing);
   });
 
   testWidgets('LOAD BACKUP is not in setup (D404)', (t) async {

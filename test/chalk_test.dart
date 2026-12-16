@@ -924,9 +924,10 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing);
     final id = store.forged.single.id;
     expect(store.todayIds, [id]);
-    // HOME: the draft card of the picked moves; LOG SET starts it (D422).
+    // HOME: the draft card of the picked moves; a swipe on its open set starts it (D422).
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, 'DAY 1'); // no plan, no history (D455)
-    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('open-set')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     // Not the empty card: the move is a section of the list, with its row
     // open (D460).

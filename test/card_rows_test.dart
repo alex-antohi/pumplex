@@ -417,7 +417,7 @@ void main() {
       expect(strip.bottom, lessThanOrEqualTo(list.bottom + 0.01), reason: 'the open row is in view');
       expect(strip.left, greaterThanOrEqualTo(list.left));
       expect(strip.right, lessThanOrEqualTo(list.right));
-      expect(list.bottom, lessThanOrEqualTo(t.getRect(_k('dialogue-done')).top));
+      expect(list.bottom, lessThanOrEqualTo(t.getRect(_k('exercise-part')).bottom));
       final rows = t.getRect(_in('set-rows'));
       expect(rows.top, greaterThan(t.getRect(_in('exercise-title-area')).bottom - 1));
       debugPrint('$w x $h x$scale: list ${list.height}, open ${strip.height}');

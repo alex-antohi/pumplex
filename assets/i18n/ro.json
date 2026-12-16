@@ -101,8 +101,6 @@
   "menu.open": "MENIU",
   "sound.on": "SUNET PORNIT",
   "sound.off": "SUNET OPRIT",
-  "dialogue.done": "NOTEAZĂ SERIA",
-  "dialogue.editDone": "GATA",
   "dialogue.tip": "SFAT",
   "card.oneMore": "+ ÎNCĂ O SERIE",
   "card.rowDone": "Seria {n} făcută: {kg} kg, {reps} {unit}",

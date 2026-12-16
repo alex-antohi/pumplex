@@ -37,8 +37,6 @@ Future<void> typeReps(WidgetTester t, String digits) async {
   await tapKey(t, 'pad-ok');
 }
 
-String barLabel(WidgetTester t) => t.widget<Text>(find.descendant(of: k('dialogue-done'), matching: find.byType(Text)).first).data!;
-
 void main() {
   flowSetUp();
 
@@ -50,7 +48,6 @@ void main() {
       await tapOn(t, setRow(0, squat));
       expect(inOpen('log-strip'), findsOneWidget);
       expect(find.descendant(of: k('open-set'), matching: k('set-row-0')), findsOneWidget);
-      expect(barLabel(t), 'DONE');
       await typeReps(t, '5');
       expect(p.store.setLogs(squat).map((l) => l.reps), [5]);
       expect(p.store.totalXp, xp, reason: 'an edit is no set');
@@ -68,7 +65,6 @@ void main() {
       await swipeDone(t);
       expect(p.store.openSession!.totalSets, 1, reason: 'DONE never logs over a set');
       expect(openExercise(t), bench);
-      expect(barLabel(t), 'LOG SET');
     });
 
     testWidgets('with every planned set logged, DONE still closes the row', (t) async {
@@ -78,7 +74,6 @@ void main() {
       }
       expect(openExercise(t), isNull);
       await tapOn(t, setRow(1, squat));
-      expect(barLabel(t), 'DONE');
       await swipeDone(t);
       expect(openExercise(t), isNull);
       expect(p.store.openSession!.totalSets, 6);
@@ -113,7 +108,6 @@ void main() {
       expect(shownXp(t), barFor(60));
       expect(bubble(t), 'Set 1 taken back.');
       await frames(t);
-      expect(barLabel(t), 'LOG SET');
       expect(find.descendant(of: k('open-set'), matching: k('set-row-1')), findsOneWidget, reason: 'the open row is re-clamped (D457)');
     });
 
@@ -145,7 +139,6 @@ void main() {
       await tapOn(t, inSection('Running_Treadmill', 'set-row-0'));
       await logSet(t);
       await tapOn(t, setRow(0, 'Running_Treadmill'));
-      expect(barLabel(t), 'DONE');
       await swipeOpenSet(t, fraction: -0.6);
       expect(p.store.setsToday('Running_Treadmill'), 0, reason: 'open for edit');
       await tapOn(t, inSection('Running_Treadmill', 'set-row-0'));
@@ -176,7 +169,6 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
       expect(k('complete-quest'), findsNothing);
-      expect(barLabel(t), 'LOG SET');
       expect(t.widget<AreaScene>(find.byType(AreaScene)).count, 0);
     });
 
@@ -236,7 +228,6 @@ void main() {
       await logSet(t);
       await tapOn(t, setRow(0, squat));
       expect(t.takeException(), isNull);
-      expect(barLabel(t), 'GATA');
       final screen = Offset.zero & size;
       for (final (fraction, word) in [(0.4, 'GATA ✓'), (-0.4, 'SCOATE')]) {
         final thumb = await swipeOpenSet(t, fraction: fraction, lift: false);

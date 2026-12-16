@@ -186,7 +186,7 @@ void main() {
     expect(find.byKey(_button), findsNothing);
     expect(find.byKey(_cancel), findsNothing);
     expect(s.questToday, isNull);
-    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
   });
 
   testWidgets('with no set there is no FINISH and nothing is saved; the only set removed goes back to that (Q35, D374, D380)', (t) async {
@@ -309,7 +309,7 @@ void main() {
     for (final gone in ['BACK HOME', 'SEE SESSION', 'WORKOUT COMPLETE!']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
   });
 
   testWidgets('result lines of a LAST TIME workout compare with last time', (t) async {

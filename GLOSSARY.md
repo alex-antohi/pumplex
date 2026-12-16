@@ -9,7 +9,7 @@ The lifter's own created character, shown in the world, who talks through the **
 _Avoid_: Avatar, mascot, lifter sprite, lifter or body (for the character)
 
 **Home**:
-The one workout scene: the **Buddy** in a fixed scene, and under it the day's exercises as one list, with the **Dialogue bar**. Sets are logged here; there is no separate start.
+The one workout scene: the **Buddy** in a fixed scene, and under it the day's exercises as one list that runs to the bottom edge, with no bar. Sets are logged here; there is no separate start.
 _Avoid_: Buddy hub, active workout, workout mode, lobby, dashboard
 
 **Session**:
@@ -29,7 +29,7 @@ The speech bubble over the **Buddy** that shows one coach line at a time.
 _Avoid_: Chat, tooltip, speech box
 
 **Dialogue bar**:
-The row of buttons at the bottom of the screen through which the lifter answers the **Buddy**.
+The row of buttons at the bottom of the screen through which the lifter answers the **Buddy**. Home has none (D508): LOG SET is a swipe on the **Open set**.
 _Avoid_: Toolbar, action bar, menu
 
 **Menu**:
@@ -65,8 +65,12 @@ A long press that picks up an **Exercise card** or a **Day page**. The lifter mo
 _Avoid_: Drag handle, reorder mode
 
 **Log a set**:
-To record one finished set on the **Exercise card**; its button is LOG SET. "Done" and FINISH mean only the end of the whole workout.
+To record one finished set with a swipe to the right on the **Open set** (D506). "Done" and FINISH mean only the end of the whole workout (a logged set open for edit closes with DONE, a swipe to the right).
 _Avoid_: Done (for a set), complete a set
+
+**Delete a set**:
+A swipe to the left on a logged set (D509, D511). A set has no trash icon.
+_Avoid_: Remove set button, trash on a set
 
 **Plan**:
 All of the lifter's **Plan days**, shown as **Day pages** on the **Home**.
