@@ -8,6 +8,7 @@
 // Rule: never reuse or rename an id. Saved data points to it.
 
 import '../i18n.dart';
+import 'reward_ladder.dart';
 
 /// One class per equipment type (docs/app-brief.md §4.1). Names and copy
 /// from docs/moodboard/README.md "Class select". The names are
@@ -190,16 +191,11 @@ String get pathsKicker => t('class.kicker');
 List<String> get levelUpLines => [for (var i = 1; i <= 5; i++) t('levelup.$i')];
 
 /// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.
-const levelTitleLevels = [1, 3, 6, 10, 15, 20, 25, 30, 40, 50];
+/// They come from the Reward ladder (D554).
+final levelTitleLevels = [for (final r in rewardLadder) if (r.titleNo != null) r.level];
 
 /// The title of the highest entry at or under [level].
-String levelTitle(int level) {
-  var i = 1;
-  for (var k = 0; k < levelTitleLevels.length; k++) {
-    if (levelTitleLevels[k] <= level) i = k + 1;
-  }
-  return t('title.$i');
-}
+String levelTitle(int level) => t('title.${titleNoAt(level)}');
 
 /// A level where a new title starts.
-bool isTitleLevel(int level) => levelTitleLevels.contains(level);
+bool isTitleLevel(int level) => isTitleRung(level);
