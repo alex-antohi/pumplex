@@ -188,19 +188,19 @@ void main() {
       expect(dayTitle(t), dayName(p, 'd1'), reason: 'the day before today is on the left');
     });
 
-    testWidgets('a day move changes today and the names of unnamed days; the Home opens on the new today', (t) async {
+    testWidgets('a day move keeps today on its place and renames unnamed days; the Home opens on the new today', (t) async {
       final p = await open(t);
       expect(dayName(p, 'd2'), 'DAY 2');
       p.store.moveDayTo('d2', 0);
       await frames(t);
       expect(p.store.dayPages, ['d2', 'd1', 'd3', 'new']);
-      expect(p.store.nextPlanDay!.id, 'd3', reason: 'D124: the day after the last trained one, in the new order');
+      expect(p.store.nextPlanDay!.id, 'd1', reason: 'D620: today is place 2; the day that lands there is today');
       expect(squares(t), ['d2', 'd1', 'd3', 'new']);
       expect(dayTitle(t), 'DAY 1', reason: 'an unnamed day is named by its place');
       expect(dayName(p, 'd2'), 'DAY 1');
       await p.open();
-      expect(dayTitle(t), dayName(p, 'd3'));
-      expect(dayTitle(t), 'DAY 3');
+      expect(dayTitle(t), dayName(p, 'd1'));
+      expect(dayTitle(t), 'DAY 2');
     });
 
     testWidgets('a day removed changes today\'s page', (t) async {

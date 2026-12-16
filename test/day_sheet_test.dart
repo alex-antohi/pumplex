@@ -348,6 +348,81 @@ void main() {
       await release(t, thumb);
     });
 
+    group('TODAY keeps its place after a move (D620, D662)', () {
+      /// 4 days, the last workout on d2: today is d3, place 3.
+      Future<Phone> fourDaysTodayThird(WidgetTester t) async {
+        final p = await phone(t, plan: manyDays(4));
+        pastWorkout(p, {squat: 1}, day: 'd2');
+        await p.open();
+        expect(p.store.nextPlanDay!.id, 'd3');
+        await openDay(t);
+        expect(todayPlace(t), 3);
+        return p;
+      }
+
+      void todayAtPlace3(WidgetTester t, Phone p, String day) {
+        expect(todayPlace(t), 3, reason: 'TODAY stays on its place');
+        expect(todayRow(t), day, reason: 'the day that lands there is today');
+        expect(p.store.nextPlanDay!.id, day);
+      }
+
+      testWidgets('drag the today day up: the day that lands on its place is today', (t) async {
+        final p = await fourDaysTodayThird(t);
+        await longPressDrag(t, k('order-name-d3'), t.getCenter(k('order-row-d1')) - const Offset(0, 14));
+        expect(orderIds(t), ['d3', 'd1', 'd2', 'd4']);
+        todayAtPlace3(t, p, 'd2');
+      });
+
+      testWidgets('drag another day across today: the day that lands on its place is today', (t) async {
+        final p = await fourDaysTodayThird(t);
+        await longPressDrag(t, k('order-name-d1'), t.getCenter(k('order-row-d4')) + const Offset(0, 14));
+        expect(orderIds(t), ['d2', 'd3', 'd4', 'd1']);
+        todayAtPlace3(t, p, 'd4');
+      });
+
+      testWidgets('screen reader Move up and Move down keep TODAY on its place', (t) async {
+        final p = await fourDaysTodayThird(t);
+        expect(await orderAction(t, 'd3', t_('today.moveUp')), isTrue);
+        expect(orderIds(t), ['d1', 'd3', 'd2', 'd4']);
+        todayAtPlace3(t, p, 'd2');
+        expect(await orderAction(t, 'd4', t_('today.moveUp')), isTrue);
+        expect(orderIds(t), ['d1', 'd3', 'd4', 'd2']);
+        todayAtPlace3(t, p, 'd4');
+      });
+
+      testWidgets('12 days, today at place 10: Move up twice on it, TODAY stays at 10 (OPPO)', (t) async {
+        final p = await phone(t, plan: manyDays(12));
+        pastWorkout(p, {squat: 1}, day: 'd9');
+        await p.open();
+        expect(p.store.nextPlanDay!.id, 'd10');
+        p.store.moveDayTo('d10', 8);
+        p.store.moveDayTo('d10', 7);
+        expect(p.store.plan!.days[9].id, 'd9');
+        expect(p.store.nextPlanDay!.id, 'd9', reason: 'place 10 is today');
+        p.store.moveDayTo('d1', 11);
+        expect(p.store.plan!.days[9].id, 'd11');
+        expect(p.store.nextPlanDay!.id, 'd11');
+      });
+
+      testWidgets('the next workout counts again: after a workout on today the day after it is next', (t) async {
+        final p = await phone(t, plan: manyDays(4));
+        pastWorkout(p, {squat: 1}, day: 'd2');
+        p.store.moveDayTo('d3', 0); // d3 d1 d2 d4: today is d2 (place 3)
+        expect(p.store.nextPlanDay!.id, 'd2');
+        pastWorkout(p, {squat: 1}, day: 'd2');
+        expect(p.store.nextPlanDay!.id, 'd4');
+      });
+
+      testWidgets('TODAY stays on its place after the app restarts', (t) async {
+        final p = await phone(t, plan: manyDays(4));
+        pastWorkout(p, {squat: 1}, day: 'd2');
+        p.store.moveDayTo('d3', 0);
+        expect(p.store.nextPlanDay!.id, 'd2');
+        final again = LogStore(p.prefs, clock: () => p.now);
+        expect(again.nextPlanDay!.id, 'd2');
+      });
+    });
+
     testWidgets('15 days: the sheet scrolls to the last row and DONE', (t) async {
       final p = await phone(t, plan: manyDays(15));
       await p.open();

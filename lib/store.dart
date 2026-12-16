@@ -651,7 +651,14 @@ class LogStore extends ChangeNotifier {
     if (i < 0) return;
     final k = index.clamp(0, days.length - 1);
     if (k == i) return;
+    // The page shown stays (read before today moves). Today is a place, not
+    // a day (D620): the day that lands on today's place is today.
+    if (!started) _rowKey = cardKey;
+    final todayAt = days.indexWhere((d) => d.id == nextPlanDay?.id);
     days.insert(k, days.removeAt(i));
+    if (todayAt >= 0) {
+      _prefs.setString(todayPinKey, jsonEncode({'day': days[todayAt].id, 'after': _lastPlanSession?.id}));
+    }
     _changeDays(days);
   }
 
@@ -971,6 +978,11 @@ class LogStore extends ChangeNotifier {
   /// backup. Null: no plan.
   static const planKey = 'plan_v1';
 
+  /// Today's day after a move of the plan days (D620): `{"day": id, "after":
+  /// session id or null}`. It counts while the last plan workout is still
+  /// `after`; a new plan workout makes the cycle count from it again.
+  static const todayPinKey = 'plan_today_pin_v1';
+
   /// Set once the plan setup question was answered (yes or no).
   static const planAskedKey = 'plan_asked_v1';
 
@@ -1042,6 +1054,7 @@ class LogStore extends ChangeNotifier {
     final dayId = _open?.from?.planDayId;
     if (dayId != null && _cardDay != null && p?.dayById(dayId) == null) _put(_card!.copyWith(moves: todayIds));
     _plan = p == null || p.days.isEmpty ? null : p;
+    _prefs.remove(todayPinKey);
     _savePlan();
     _dropDraft();
     notifyListeners();
@@ -1067,14 +1080,36 @@ class LogStore extends ChangeNotifier {
   PlanDay? get nextPlanDay {
     final p = _plan;
     if (p == null) return null;
+    final last = _lastPlanSession;
+    // A move of the days set today's day (D620) and no plan workout came since.
+    if (_todayPin case {'day': final String day, 'after': final after} when after == last?.id) {
+      if (p.dayById(day) case final d?) return d;
+    }
+    if (last == null) return p.days.first;
+    final i = p.days.indexWhere((x) => x.id == last.from!.planDayId);
+    return p.days[(i + 1) % p.days.length];
+  }
+
+  /// The last workout with sets on a day of the plan now.
+  Session? get _lastPlanSession {
+    final p = _plan;
+    if (p == null) return null;
     for (final s in history) {
       if (s.totalSets == 0) continue;
       final id = s.from?.planDayId;
-      if (id == null) continue;
-      final i = p.days.indexWhere((x) => x.id == id);
-      if (i >= 0) return p.days[(i + 1) % p.days.length];
+      if (id != null && p.dayById(id) != null) return s;
     }
-    return p.days.first;
+    return null;
+  }
+
+  Map<String, Object?>? get _todayPin {
+    final raw = _prefs.getString(todayPinKey);
+    if (raw == null) return null;
+    try {
+      return (jsonDecode(raw) as Map).cast<String, Object?>();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The plan days in cycle order, [nextPlanDay] first.
@@ -1597,7 +1632,7 @@ class LogStore extends ChangeNotifier {
   /// What a load replaces: the backup's keys, and the phone's picks that
   /// belong to the data that goes.
   static const _restoredKeys = [
-    profileKey, bodyKey, sessionsKey, openSessionKey, favoritesKey, myGearKey, forgedKey, madeKey, planKey,
+    profileKey, bodyKey, sessionsKey, openSessionKey, favoritesKey, myGearKey, forgedKey, madeKey, planKey, todayPinKey,
     pickedVariantsKey, pickedCardKey,
   ];
 
