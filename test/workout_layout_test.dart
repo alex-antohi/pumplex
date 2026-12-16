@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
-import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,7 +16,7 @@ import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/rules.dart' show spriteWidth;
 import 'package:gym_app/main.dart';
-import 'package:gym_app/pumplex.dart' show MegaText, PickChip;
+import 'package:gym_app/pumplex.dart' show PickChip;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/mod_chips.dart';
 import 'package:gym_app/views/workout.dart';
@@ -248,75 +247,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  /// The owner's phone, 360 x 790 dp, 40 dp inset, with [cuts] as cut-outs (dp).
-  Future<double> cutPhone(WidgetTester t, List<Rect> cuts) async {
-    await _openApp(t);
-    t.view.physicalSize = const Size(1080, 2370);
-    t.view.devicePixelRatio = 3;
-    t.view.padding = const FakeViewPadding(top: 120, bottom: 144);
-    t.view.displayFeatures = [
-      for (final c in cuts)
-        DisplayFeature(
-          bounds: Rect.fromLTRB(c.left * 3, c.top * 3, c.right * 3, c.bottom * 3),
-          type: DisplayFeatureType.cutout,
-          state: DisplayFeatureState.unknown,
-        ),
-    ];
-    await _frames(t, 6);
-    return t.getRect(find.byType(WorkoutView)).top - 6; // the bar's height
-  }
-
-  testWidgets('top bar: a centre camera hole: the content sits in the inset, clear of the hole', (t) async {
-    final bar = await cutPhone(t, [const Rect.fromLTRB(168, 0, 192, 40)]);
-    const gap = Rect.fromLTRB(160, -100, 200, 200);
-    final logo = t.getRect(find.byType(MegaText).first);
-    final level = t.getRect(find.byKey(const ValueKey('top-level')));
-    final burger = t.getRect(find.byKey(const ValueKey('menu-open')));
-    for (final r in [logo, level, burger]) {
-      expect(r.overlaps(gap), isFalse, reason: '$r');
-      expect(r.left, greaterThanOrEqualTo(0));
-      expect(r.right, lessThanOrEqualTo(360));
-    }
-    expect(logo.top, lessThan(40)); // in the inset height
-    expect(level.top, lessThan(40));
-    expect(level.height, greaterThanOrEqualTo(44));
-    expect(bar, greaterThanOrEqualTo(42));
-    // ignore: avoid_print
-    print('hole bar height: $bar dp');
-    expect(t.takeException(), isNull);
-  });
-
-  for (final (name, cuts) in [
-    ('a wide notch', [const Rect.fromLTRB(110, 0, 250, 40)]),
-    ('no cut-out', <Rect>[]),
-    ('a corner hole', [const Rect.fromLTRB(10, 0, 40, 40)]),
-  ]) {
-    testWidgets('top bar: $name: the content stays below the inset', (t) async {
-      final bar = await cutPhone(t, cuts);
-      expect(t.getRect(find.byType(MegaText).first).top, greaterThanOrEqualTo(40));
-      expect(t.getRect(find.byKey(const ValueKey('menu-open'))).top, greaterThanOrEqualTo(40));
-      // ignore: avoid_print
-      print('$name bar height: $bar dp');
-      expect(t.takeException(), isNull);
-    });
-  }
-
-  for (final (name, cuts) in [
-    ('a centre hole', [const Rect.fromLTRB(168, 0, 192, 40)]),
-    ('no cut-out', <Rect>[]),
-  ]) {
-    testWidgets('top bar: $name: at text scale 1.6 nothing is clipped', (t) async {
-      t.platformDispatcher.textScaleFactorTestValue = 1.6;
-      addTearDown(t.platformDispatcher.clearAllTestValues);
-      final bar = await cutPhone(t, cuts);
-      final level = t.getRect(find.byKey(const ValueKey('top-level')));
-      expect(level.bottom, lessThanOrEqualTo(bar - 5 + 0.01), reason: 'inside the bar, above its 5 dp border');
-      expect(level.right, lessThanOrEqualTo(360));
-      final lvl = t.getRect(find.byKey(const ValueKey('level-button-lvl')));
-      expect(lvl.bottom, lessThanOrEqualTo(level.bottom + 0.01), reason: 'the level text is not cut at the bottom');
-      expect(t.takeException(), isNull);
-    });
-  }
+  // The top bar tests (camera hole, insets, text scale) are in flows/top_bar_test.dart (D676).
 
   test('chip lines: oneGroupPerLine puts every group on its own line', () {
     final lines = packChipLines(const [
@@ -534,15 +465,13 @@ Future<LogStore> _openAppKeepView(WidgetTester t) async {
   return store;
 }
 
-/// The real 360 x 790.67 dp phone: dpr 3, immersive (no bottom inset), a top
-/// cut-out inset of 40 dp with a centre camera hole (the top bar is 57 dp).
+/// The real 360 x 790.67 dp phone: dpr 3, the navigation bar hidden (no
+/// bottom inset), a 40 dp status bar with the camera hole in it (D675). The
+/// top bar is 40 + 57 dp (D676; it was 57 dp in the hole's height, D115).
 void _phone360(WidgetTester t) {
   t.view.physicalSize = const Size(1080, 2372);
   t.view.devicePixelRatio = 3;
   t.view.padding = const FakeViewPadding(top: 120);
-  t.view.displayFeatures = [
-    const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
-  ];
   addTearDown(t.view.reset);
 }
 

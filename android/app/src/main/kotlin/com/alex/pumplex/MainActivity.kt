@@ -2,6 +2,10 @@ package com.alex.pumplex
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Build
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,6 +15,40 @@ import io.flutter.plugin.common.MethodChannel
  * screens (Storage Access Framework). No permissions, no plugins.
  */
 class MainActivity : FlutterActivity() {
+    /**
+     * The phone's bars (D675): the status bar (clock, network, battery)
+     * shows; the navigation bar stays hidden and a swipe from the edge shows
+     * it for a moment (the swipe still reaches the app, as before). Flutter's
+     * SystemUiMode cannot hide only one bar this way, so Dart sets no mode and
+     * this runs after Flutter's own resume and on every focus.
+     */
+    private fun statusBarOnly() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.apply {
+                show(WindowInsets.Type.statusBars())
+                hide(WindowInsets.Type.navigationBars())
+                systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        }
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        statusBarOnly()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) statusBarOnly()
+    }
     private var pending: MethodChannel.Result? = null
     private var pendingContent: String = ""
 

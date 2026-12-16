@@ -2050,22 +2050,25 @@ void main() {
     expect(left(), isTrue);
   });
 
-  testWidgets('the phone bars are hidden (D81): immersive sticky at start and again on resume', (t) async {
+  testWidgets('the status bar shows (D675): Dart sets no bar mode, the icons are light on the bar colour', (t) async {
+    // MainActivity shows the status bar and hides the navigation bar (a swipe
+    // shows it for a moment). A Dart mode would undo that, so none is sent.
     final modes = <Object?>[];
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'SystemChrome.setEnabledSystemUIMode') modes.add(call.arguments);
+      if (call.method.startsWith('SystemChrome.setEnabledSystemUI')) modes.add(call.arguments);
       return null;
     });
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    hideSystemBars();
-    await t.pump();
-    expect(modes, ['SystemUiMode.immersiveSticky']);
     await _openApp(t);
-    modes.clear();
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pump();
-    expect(modes, ['SystemUiMode.immersiveSticky']);
+    expect(modes, isEmpty);
+    final style = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first).value;
+    expect(style.statusBarIconBrightness, Brightness.light);
+    expect(style.statusBarBrightness, Brightness.dark); // iOS: light text
+    // Transparent: the top bar's own colour fills the status bar height.
+    expect(style.statusBarColor, const Color(0x00000000));
   });
 
   testWidgets('the BODY editor shows the saved body', (t) async {

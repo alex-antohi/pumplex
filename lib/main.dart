@@ -1,5 +1,3 @@
-import 'dart:ui' show DisplayFeatureType;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,18 +37,25 @@ export 'views/stage.dart' show Scene, stageRect;
 /// Right of the top bar's info line, so it does not touch the screen edge.
 const _infoMargin = 12.0;
 
-/// The phone's bars are hidden (D81): immersive sticky, so a swipe from an
-/// edge shows them for a moment and the back gesture still works. Both the
-/// navigation bar and the status bar go (Android has no sticky mode for one
-/// bar only). Set at start and again on every resume.
-void hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+/// The phone's bars (D675): the status bar (clock, network, battery) shows;
+/// the navigation bar stays hidden and a swipe from the edge shows it for a
+/// moment. MainActivity sets this at every resume and focus. Flutter's modes
+/// cannot hide one bar with a swipe to show it (manual mode shows it on any
+/// tap and takes the tap), so Dart sets no mode. The icons are light, on the
+/// top bar's colour: the status bar itself is transparent.
+const systemBarStyle = SystemUiOverlayStyle(
+  statusBarColor: Color(0x00000000),
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: Color(0xFF000000),
+  systemNavigationBarIconBrightness: Brightness.light,
+);
 
 /// Portrait only (D438); the Android activity says so too.
 Future<void> lockPortrait() => SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  hideSystemBars();
   await lockPortrait();
   final prefs = await SharedPreferences.getInstance();
   await I18n.instance.load(prefs);
@@ -111,7 +116,6 @@ class GameShellState extends State<GameShell> {
     _resetDraft();
     _autoSave(); // at app open (D377, D430)
     _life = AppLifecycleListener(onResume: () {
-      hideSystemBars(); // the phone may show its bars again while away (D81)
       _autoSave();
       _onStore(); // the open session stays open on a new day (D150); HOME texts may change
     });
@@ -643,7 +647,7 @@ class GameShellState extends State<GameShell> {
     final char = _inSetup || profile == null ? _char : profile.character;
     final classId = _inSetup || profile == null ? _classId : profile.classId;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: systemBarStyle,
       child: Scaffold(
         body: DotBackground(
           child: Column(
@@ -654,13 +658,12 @@ class GameShellState extends State<GameShell> {
                 // a tap opens the Level menu (D562).
                 // Not in the profile: its tall bar would take room from the tabs.
                 level: _scene == Scene.workout && !_lifter
-                    ? (compact) => LevelButton(
-                          xp: _store.totalXp,
-                          highest: _store.highestLevel,
-                          newArea: _store.newArea != null,
-                          compact: compact,
-                          onTap: _openLevelMenu,
-                        )
+                    ? LevelButton(
+                        xp: _store.totalXp,
+                        highest: _store.highestLevel,
+                        newArea: _store.newArea != null,
+                        onTap: _openLevelMenu,
+                      )
                     : null,
                 // The burger (D585) on Home only, before and during a workout
                 // (D541); not on the profile. The level title left the bar (D586).
@@ -710,6 +713,10 @@ class GameShellState extends State<GameShell> {
   }
 }
 
+/// The one top bar of every phone (D676): it sits under the phone's status
+/// bar (D675), so a camera hole never covers it. The bar colour fills the
+/// status bar height; below it one 44 dp row: the burger and the logo at the
+/// left, the level button (or the info line) at the right of the logo.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.info, this.level, this.onMenu});
 
@@ -740,151 +747,65 @@ class _TopBar extends StatelessWidget {
 
   final String info;
 
-  /// Shown in place of [info] (the workout's level and XP bar).
-  final Widget Function(bool compact)? level;
+  /// Shown in place of [info] (the workout's level button, D560).
+  final Widget? level;
 
-  /// The one centre camera hole at the top, if the phone has exactly that:
-  /// narrow, and with room for the content on both sides. Null otherwise.
-  static Rect? _hole(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final cuts = MediaQuery.displayFeaturesOf(context).where((f) => f.type == DisplayFeatureType.cutout).toList();
-    if (cuts.length != 1) return null;
-    // The docs say logical pixels, but some engines report physical ones. A
-    // hole cannot reach past the right edge in dp, so scale those down.
-    var r = cuts.single.bounds;
-    if (r.right > w) {
-      final k = MediaQuery.devicePixelRatioOf(context);
-      r = Rect.fromLTRB(r.left / k, r.top / k, r.right / k, r.bottom / k);
-    }
-    if (r.top > 0 || r.width >= w / 3 || r.left < 120 || w - r.right < 120) return null;
-    return r;
-  }
-
-  /// With a centre hole the content sits in the inset height: the logo and
-  /// the burger left of the hole, the level (or info) right of it.
-  Widget _holeBar(BuildContext context, Rect hole) {
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
     final p = Pal.of(context);
-    final w = MediaQuery.sizeOf(context).width;
-    final left = hole.left - 8 - _left; // the left part, inside the bar's padding
-    final gap = hole.width + 16;
-    return Container(
-      constraints: BoxConstraints(minHeight: hole.bottom + 2),
-      decoration: BoxDecoration(
-        color: p.panel,
-        border: Border(bottom: BorderSide(color: p.ink, width: 5)),
-      ),
-      padding: EdgeInsets.fromLTRB(_left, 2, 2, 6),
-      child: SizedBox(
-        height: 44,
-        width: w - _left - 2, // the bar's width inside its padding
-        child: Row(
-          children: [
-            SizedBox(
-              width: left,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  if (onMenu != null) _burger(context),
-                  // 4 dp at the right: the logo's shadow stays clear of the hole.
-                  const Flexible(
-                    child: Padding(
-                      padding: EdgeInsets.only(right: 4),
-                      child: FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: gap),
-            Expanded(
-              child: level?.call(false) ??
-                  Padding(
-                    padding: const EdgeInsets.only(right: _infoMargin),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
-                    ),
-                  ),
-            ),
-          ],
+    // The bar has fixed heights: its text grows to 1.3 times at most.
+    return MediaQuery(
+      data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)),
+      child: Container(
+        key: const ValueKey('top-bar'),
+        decoration: BoxDecoration(
+          color: p.panel,
+          border: Border(bottom: BorderSide(color: p.ink, width: 5)),
+        ),
+        // The bar colour fills the status bar; the row starts 2 dp below it.
+        padding: EdgeInsets.fromLTRB(_left, mq.padding.top + 2, 2, 6),
+        child: SizedBox(
+          height: 44,
+          child: LayoutBuilder(builder: (context, box) {
+            // The logo keeps its size; it gets smaller only when the right
+            // part would have less than 120 dp (very large text).
+            final logoMax = (box.maxWidth - (onMenu != null ? 44 : 0) - 10 - 120).clamp(0.0, double.infinity);
+            return Row(
+              children: [
+                if (onMenu != null) _burger(context),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: logoMax),
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)), // no ™ (D75)
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: level ??
+                      // Always one line (shrinks instead of wrapping),
+                      // cross-fades when the scene changes.
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: Alignment.centerLeft,
+                          children: [...previous, if (current != null) current],
+                        ),
+                        child: Padding(
+                          key: ValueKey(info),
+                          // The bar has only 2 dp of its own at the right.
+                          padding: const EdgeInsets.only(right: _infoMargin),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(info, key: const ValueKey('top-info'), maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
+                          ),
+                        ),
+                      ),
+                ),
+              ],
+            );
+          }),
         ),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) {
-    final hole = _hole(context);
-    final mq = MediaQuery.of(context);
-    // The bar has fixed heights: its text grows to 1.3 times at most.
-    Widget capped(Widget w) =>
-        MediaQuery(data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.3)), child: w);
-    if (hole != null) return capped(Builder(builder: (context) => _holeBar(context, hole)));
-    final p = Pal.of(context);
-    return capped(Container(
-      decoration: BoxDecoration(
-        color: p.panel,
-        border: Border(bottom: BorderSide(color: p.ink, width: 5)),
-      ),
-      // The bar colour fills the top inset (cut-out); the content starts
-      // below it, with only 2 dp of its own top padding.
-      // With the level button the bar's 10 dp at the bottom belong to its row (D680).
-      padding: EdgeInsets.fromLTRB(_left, MediaQuery.paddingOf(context).top + 2, 2, level != null ? 0 : 10),
-      child: Row(
-        children: [
-          // The burger sits left of the logo and the level row, so the bar
-          // keeps its height (D585).
-          if (onMenu != null) _burger(context),
-          Expanded(
-            // The level row keeps the height it had before the level button
-            // (5 + 18 + the bar's 10 dp): a compact button inside a 44 dp tap
-            // area that reaches up beside the logo (D680).
-            child: level != null
-                ? Stack(
-                    children: [
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [MegaText('PUMPLEX', size: 30), SizedBox(height: 33)], // no ™ (D75)
-                      ),
-                      Positioned(left: 0, right: 0, bottom: 0, height: 44, child: level!(true)),
-                    ],
-                  )
-                : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const MegaText('PUMPLEX', size: 30), // no ™ (D75)
-                const SizedBox(height: 5),
-                // Always one line (shrinks instead of wrapping), cross-fades
-                // when the scene changes.
-                SizedBox(
-                  height: 18,
-                  width: double.infinity,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
-                    layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.centerLeft,
-                      children: [...previous, if (current != null) current],
-                    ),
-                    child: Padding(
-                      key: ValueKey(info),
-                      // The bar has only 2 dp of its own at the right.
-                      padding: const EdgeInsets.only(right: _infoMargin),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(info, maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12, height: 48),
-        ],
-      ),
-    ));
-  }
 }
-
