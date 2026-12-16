@@ -423,6 +423,104 @@ void main() {
       });
     });
 
+    group('a real drag and drop sticks (OPPO build 2028)', () {
+      /// 12 unnamed days, the last workout on d10: today is place 11 (d11).
+      /// The page shown is [open].
+      Future<Phone> twelve(WidgetTester t, String open) async {
+        final p = await phone(t, plan: manyDays(12));
+        pastWorkout(p, {squat: 1}, day: 'd10');
+        await p.open();
+        expect(p.store.nextPlanDay!.id, 'd11');
+        // As on the phone: Home opens on today (d11); a swipe goes back a day.
+        while (p.store.cardKey != open) {
+          final before = p.store.cardKey;
+          await t.dragFrom(dayPoint(t), const Offset(220, 0));
+          await frames(t, 20);
+          expect(p.store.cardKey, isNot(before), reason: 'the swipe changes the day');
+        }
+        await openDay(t);
+        await scrollTo(t, 'order-row-d12');
+        return p;
+      }
+
+      Future<void> dropOn(WidgetTester t, String id, String target) async {
+        final to = t.getCenter(k('order-row-$target'));
+        final from = t.getCenter(k('order-name-$id'));
+        await longPressDrag(t, k('order-name-$id'), Offset(from.dx, to.dy - 14));
+      }
+
+      List<String> ids(Phone p) => [for (final d in p.store.plan!.days) d.id];
+
+      testWidgets('another day: d11 up onto place 9; the open day d10 stays open', (t) async {
+        final p = await twelve(t, 'd10');
+        await dropOn(t, 'd11', 'd9');
+        expect(ids(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd11', 'd9', 'd10', 'd12']);
+        expect(p.store.cardKey, 'd10', reason: 'the open day stays open');
+        expect(orderIds(t).contains('d10'), isTrue);
+        expect(t.widget<Text>(k('day-name-text')).data, 'DAY 11', reason: 'd10 is now at place 11');
+        await frames(t, 20);
+        expect(ids(p)[8], 'd11', reason: 'the order sticks');
+        expect(p.store.cardKey, 'd10');
+        expect(todayPlace(t), 11);
+        expect(p.store.nextPlanDay!.id, 'd10', reason: 'the day at place 11 is today');
+      });
+
+      testWidgets('the open day: d10 up onto place 8; it stays open', (t) async {
+        final p = await twelve(t, 'd10');
+        await dropOn(t, 'd10', 'd8');
+        expect(ids(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd10', 'd8', 'd9', 'd11', 'd12']);
+        await frames(t, 20);
+        expect(p.store.cardKey, 'd10');
+        expect(todayPlace(t), 11);
+        expect(p.store.nextPlanDay!.id, 'd11');
+      });
+
+      testWidgets('two drags in a row (today already moved once): the order and the open day stick', (t) async {
+        final p = await twelve(t, 'd10');
+        await dropOn(t, 'd12', 'd11'); // d12 onto place 11: d12 is today now
+        expect(p.store.nextPlanDay!.id, 'd12');
+        expect(p.store.cardKey, 'd10');
+        await dropOn(t, 'd11', 'd9');
+        await frames(t, 20);
+        expect(ids(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd11', 'd9', 'd10', 'd12']);
+        expect(p.store.cardKey, 'd10');
+        expect(todayPlace(t), 11);
+        expect(p.store.nextPlanDay!.id, 'd10');
+        await scrollTo(t, 'day-done');
+        await tapKey(t, 'day-done');
+        await frames(t, 20);
+        expect(p.store.cardKey, 'd10');
+        expect(ids(p)[8], 'd11');
+        await p.open();
+        expect(ids(p)[8], 'd11', reason: 'saved');
+      });
+
+      testWidgets('the OPPO steps: open today d11 up one place, then the new today up two; the open day stays open', (t) async {
+        final p = await twelve(t, 'd11'); // Home opens on today
+        await dropOn(t, 'd11', 'd10'); // d11 to place 10: d10 lands on place 11 and is today
+        expect(ids(p).sublist(8), ['d9', 'd11', 'd10', 'd12']);
+        expect(p.store.cardKey, 'd11');
+        expect(p.store.nextPlanDay!.id, 'd10');
+        await dropOn(t, 'd10', 'd9'); // today's day d10 up to place 9
+        await frames(t, 20);
+        expect(ids(p).sublist(8), ['d10', 'd9', 'd11', 'd12']);
+        expect(p.store.cardKey, 'd11', reason: 'the open day stays open, not the day dropped');
+        expect(t.widget<Text>(k('day-name-text')).data, 'DAY 11');
+        expect(p.store.nextPlanDay!.id, 'd11', reason: 'the day on place 11 is today');
+      });
+
+      testWidgets('after DONE the Home shows the open day and the new order', (t) async {
+        final p = await twelve(t, 'd10');
+        await dropOn(t, 'd11', 'd9');
+        await scrollTo(t, 'day-done');
+        await tapKey(t, 'day-done');
+        await frames(t, 20);
+        expect(ids(p)[8], 'd11');
+        expect(p.store.cardKey, 'd10');
+        expect(dayTitle(t), 'DAY 11');
+      });
+    });
+
     testWidgets('15 days: the sheet scrolls to the last row and DONE', (t) async {
       final p = await phone(t, plan: manyDays(15));
       await p.open();
