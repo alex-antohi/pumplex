@@ -1,0 +1,153 @@
+{
+ "body": "F04",
+ "frames": 24,
+ "skeleton_file_matches_body": true,
+ "weight": 0.262,
+ "grip_width_sw": 0.875,
+ "seconds": 20.6,
+ "checks": [
+  {
+   "check": "hands on their goal (px)",
+   "value": 0.003,
+   "limit": "< 0.05",
+   "pass": true
+  },
+  {
+   "check": "joint ranges, engine (flags)",
+   "value": 0,
+   "limit": "0",
+   "pass": true
+  },
+  {
+   "check": "joint ranges, old (flags)",
+   "value": 0,
+   "limit": "0",
+   "pass": true
+  },
+  {
+   "check": "bar through the body (faces)",
+   "value": 0,
+   "limit": "0",
+   "pass": true
+  },
+  {
+   "check": "arm inside the body (cubes)",
+   "value": 0.0,
+   "limit": "<= 0.5",
+   "pass": true
+  },
+  {
+   "check": "gear inside, solver clearance (px)",
+   "value": 0.0,
+   "limit": "<= 0.1",
+   "pass": true
+  },
+  {
+   "check": "bar hand distance change (px)",
+   "value": 0.01,
+   "limit": "< 0.1",
+   "pass": true
+  },
+  {
+   "check": "bar tilt (deg)",
+   "value": 0.0,
+   "limit": "< 0.5",
+   "pass": true
+  },
+  {
+   "check": "elbow drift (px)",
+   "value": 1.73,
+   "limit": "<= 4",
+   "pass": true
+  },
+  {
+   "check": "smooth loop (speed jump ratio)",
+   "value": 0.68,
+   "limit": "< 0.7",
+   "pass": true
+  },
+  {
+   "check": "biggest hand step per frame (px)",
+   "value": 7.8,
+   "limit": "<= 5",
+   "pass": false
+  },
+  {
+   "check": "grip roll error (deg)",
+   "value": 0,
+   "limit": "<= 30",
+   "pass": true
+  },
+  {
+   "check": "face readable from the side (frames of 24)",
+   "value": 24,
+   "limit": ">= 75 % of frames",
+   "pass": true
+  },
+  {
+   "check": "balance (frames off the feet)",
+   "value": 0,
+   "limit": "0",
+   "pass": true
+  },
+  {
+   "check": "body lean (deg, biggest)",
+   "value": 3.85,
+   "limit": "<= 6",
+   "pass": true
+  },
+  {
+   "check": "body lean step per frame (deg)",
+   "value": 1.1,
+   "limit": "<= 1",
+   "pass": false
+  },
+  {
+   "check": "toe slide (px)",
+   "value": 0.0,
+   "limit": "< 0.000001",
+   "pass": true
+  },
+  {
+   "check": "left mirrors right (px)",
+   "value": 0.0,
+   "limit": "< 0.01",
+   "pass": true
+  },
+  {
+   "check": "inside the picture at 4 angles",
+   "value": "yes",
+   "limit": "yes",
+   "pass": true
+  },
+  {
+   "check": "gear to top edge (px)",
+   "value": 46.0,
+   "limit": ">= 4",
+   "pass": true
+  },
+  {
+   "check": "gear to side edge (px)",
+   "value": 23.3,
+   "limit": ">= 4",
+   "pass": true
+  },
+  {
+   "check": "reach (things the solver relaxed)",
+   "value": 0,
+   "limit": "0",
+   "pass": true
+  }
+ ],
+ "more": {
+  "elbow_flex_start_top": [
+   10,
+   134
+  ],
+  "overlap_with": {},
+  "overlap_frames": [],
+  "resting_contacts": [],
+  "relaxed": [],
+  "range_flags": []
+ }
+}

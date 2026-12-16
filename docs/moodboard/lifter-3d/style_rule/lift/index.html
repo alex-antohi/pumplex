@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket 14: barbell curl on the new bodies</title>
+<style>
+  body { margin: 0; padding: 16px; background: #14141c; color: #e8e8f0; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 18px 0 6px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  button { font: inherit; padding: 6px 14px; cursor: pointer; }
+  input[type=range] { width: 320px; max-width: 100%; }
+  .bodies { display: flex; flex-wrap: wrap; gap: 14px; }
+  figure { margin: 0; background: #262634; padding: 8px; border-radius: 6px; }
+  figcaption { margin-bottom: 4px; }
+  .views { display: flex; gap: 6px; }
+  img { width: 320px; max-width: 44vw; image-rendering: pixelated; display: block; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 13px; }
+  th, td { border: 1px solid #3a3a4c; padding: 3px 8px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  td.pass { color: #7fe08a; }
+  td.fail { background: #5a1f27; color: #ffd2d6; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Ticket 14: barbell curl on the rule-built bodies</h1>
+<div>One repetition, up and down. Front and side (90). Engine: elbow formula fixed. Open: arm inside the body on 5 bodies, hand step, lean step (ticket page 14).</div>
+<div style="color:#ffd27f">The moving pictures are OLD: made before the final 50 bodies and before the calm picture step (lines on face and chest still flicker). M04 is not shown until it is rendered again. The table below is new (final bodies).</div>
+<div class="bar">
+  <button id="play">Pause</button>
+  <input id="slider" type="range" min="0" max="13" value="0" aria-label="frame">
+  <label>Speed <select id="speed"><option value="180">slow (180 ms)</option><option value="120" selected>normal (120 ms)</option><option value="90">fast (90 ms)</option></select></label>
+  <span id="label"></span>
+</div>
+<div class="bodies" id="bodies"></div>
+<h2>Checks on every frame (red = fail)</h2>
+<div class="scroll"><table id="table"></table></div>
+<script>
+const CODES = ['F44', 'M44', 'F00'], VIEWS = [['000', 'front'], ['090', 'side']];
+const $ = id => document.getElementById(id);
+const get = url => fetch(url, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
+let sets = [], frame = 0, playing = true;
+function show(i) {
+  frame = i;
+  $('slider').value = i;
+  for (const s of sets) {
+    const k = s.info.picks[i];
+    s.imgs.forEach((img, v) => { img.src = s.srcs[k + '_' + VIEWS[v][0]].src; });
+  }
+  const a = sets[0].info;
+  $('label').textContent = 'picture ' + (i + 1) + ' of ' + a.picks.length + ' (bar ' + Math.round(a.u[i] * 100) + ' % up)';
+}
+async function start() {
+  for (const code of CODES) {
+    const info = await get('frames/' + code + '/frames.json'), srcs = {};
+    const fig = document.createElement('figure');
+    fig.innerHTML = '<figcaption>' + code + '</figcaption><div class="views"></div>';
+    const imgs = VIEWS.map(([ang, name]) => {
+      for (const k of info.picks) { const p = new Image(); p.src = 'frames/' + code + '/f' + String(k).padStart(2, '0') + '_' + ang + '.png'; srcs[k + '_' + ang] = p; }
+      const img = new Image(); img.alt = code + ' ' + name; fig.lastChild.appendChild(img); return img;
+    });
+    $('bodies').appendChild(fig);
+    sets.push({ info, srcs, imgs });
+  }
+  const count = sets[0].info.picks.length;
+  $('slider').max = count - 1;
+  $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; };
+  $('slider').oninput = e => { playing = false; $('play').textContent = 'Play'; show(+e.target.value); };
+  show(0);
+  let timer;
+  const run = () => { clearInterval(timer); timer = setInterval(() => { if (playing) show((frame + 1) % count); }, +$('speed').value); };
+  $('speed').onchange = run;
+  run();
+}
+async function table() {
+  const d = await get('results.json');
+  const cell = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+  const row = cells => { const tr = document.createElement('tr'); cells.forEach(c => tr.appendChild(c)); $('table').appendChild(tr); };
+  row([cell('th', 'Check'), cell('th', 'Limit'), ...d.bodies.map(b => cell('th', b.body))]);
+  d.bodies[0].checks.forEach((c, i) => row([cell('td', c.check), cell('td', c.limit), ...d.bodies.map(b => { const x = b.checks[i]; return cell('td', String(x.value), x.pass === null ? '' : x.pass ? 'pass' : 'fail'); })]));
+  row([cell('td', 'failed checks'), cell('td', ''), ...d.bodies.map(b => { const n = b.checks.filter(x => x.pass === false).length; return cell('td', String(n), n ? 'fail' : 'pass'); })]);
+}
+start().catch(e => { $('label').textContent = 'Pictures not loaded: ' + e.message; });
+table().catch(e => { $('table').textContent = 'Table not loaded: ' + e.message; });
+</script>
+</body>
+</html>

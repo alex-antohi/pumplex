@@ -16,15 +16,20 @@ def euler_both(R):
     A = (-d(b), d(a), d(c)); w = lambda x: (x + 180.0) % 360.0 - 180.0
     B = (w(-(180.0 - d(b))), w(d(a) + 180.0), w(d(c) + 180.0))
     return A, B
+def _elbow_law(u, v, e_min):
+    """|u + Rx(-e) v|^2 = c0 + R cos(e - ph): the reach as a function of the elbow bend e, with the depth (y) terms of the rest bones (a skeleton may hold its elbow behind the shoulder).
+    u.u + v.v + 2 u0 v0 + 2 (u1 v1 + u2 v2) cos e + 2 (u1 v2 - u2 v1) sin e. -> (c0, R, ph, dmax = the longest reach for e >= e_min). The bend of a distance d is e = ph + acos((d^2 - c0) / R)."""
+    c0 = (u @ u) + (v @ v) + 2 * u[0] * v[0]; A = 2 * (u[1] * v[1] + u[2] * v[2]); B = 2 * (u[1] * v[2] - u[2] * v[1]); R = math.hypot(A, B); ph = math.atan2(B, A)
+    return c0, R, ph, math.sqrt(c0 + R * math.cos(max(math.radians(e_min), ph) - ph))
 def arm_ik(sk, F, a, phi, elev=0.0, prot=0.0, zh=None, hang=0.0, iters=8, e_min=0.0):
     """-> see the header. F fist goal (world), a handle axis (world), phi swivel (rad), elev / prot the scapula slide (px), zh = hand z axis given (instead of hang), hang 0..1, e_min = smallest elbow bend allowed (deg: the reach is shortened by it)"""
     J = sk['J']; S = J['shoulder_L'] + np.array([0.0, -prot, elev]); u = J['elbow_L'] - J['shoulder_L']; v = J['wrist_L'] - J['elbow_L']
     a = unit(np.asarray(a, float)); up = np.array([0.0, 0.0, 1.0])
     z = unit(up - (up @ a) * a) if zh is None else unit(zh - (zh @ a) * a)                     # first guess: the hand hangs straight down from the wrist
-    c0 = (u @ u) + (v @ v) + 2 * u[0] * v[0]; c1 = 2 * u[2] * v[2]; dmax = math.sqrt(c0 + c1 * math.cos(math.radians(e_min)))
+    c0, R_, ph_, dmax = _elbow_law(u, v, e_min)
     for it in range(iters):
         Rh = np.column_stack([a, np.cross(z, a), z]); W = F - Rh @ GRIP; n = W - S; d = float(np.linalg.norm(n)); short = d > dmax
-        dd = min(d, dmax); ce = max(-1.0, min(1.0, (dd * dd - c0) / c1)); e = math.acos(ce); n1 = n / d
+        dd = min(d, dmax); ce = max(-1.0, min(1.0, (dd * dd - c0) / R_)); e = ph_ + math.acos(ce); n1 = n / d
         w = u + fk.rx(-e) @ v; l1 = unit(w); x = np.array([1.0, 0, 0]); l2 = unit(x - (x @ l1) * l1); l3 = np.cross(l1, l2)
         b1 = x - (x @ n1) * n1
         if np.linalg.norm(b1) < 1e-6: b1 = np.array([0.0, 1.0, 0.0]) - n1[1] * n1
@@ -60,10 +65,10 @@ def arm_ik_batch(sk, F, a, phis, elev=0.0, prot=0.0, hang=0.0, iters=8, e_min=0.
     """arm_ik for K swivel values phis (rad) at once -> dict of arrays: q (K,7), alt (K,3), wrist (K,2), E, W (K,3), reach (K), short (K) bool, Rs, Rf, Rfb (forearm block: half the twist), Rh (K,3,3)"""
     J = sk['J']; S = J['shoulder_L'] + np.array([0.0, -prot, elev]); u = J['elbow_L'] - J['shoulder_L']; v = J['wrist_L'] - J['elbow_L']; K = len(phis); phis = np.asarray(phis, float)
     a = unit(np.asarray(a, float)); up = np.array([0.0, 0.0, 1.0]); zg = unit(up - (up @ a) * a); z = np.tile(zg, (K, 1)); x = np.array([1.0, 0.0, 0.0])
-    c0 = (u @ u) + (v @ v) + 2 * u[0] * v[0]; c1 = 2 * u[2] * v[2]; dmax = math.sqrt(c0 + c1 * math.cos(math.radians(e_min))); cph, sph = np.cos(phis), np.sin(phis)
+    c0, R_, ph_, dmax = _elbow_law(u, v, e_min); cph, sph = np.cos(phis), np.sin(phis)
     for it in range(iters):
         Rh = np.stack([np.tile(a, (K, 1)), np.cross(z, a), z], axis=2); W = F - Rh @ GRIP; n = W - S; d = np.linalg.norm(n, axis=1); short = d > dmax
-        dd = np.minimum(d, dmax); e = np.arccos(np.clip((dd * dd - c0) / c1, -1.0, 1.0)); n1 = n / d[:, None]
+        dd = np.minimum(d, dmax); e = ph_ + np.arccos(np.clip((dd * dd - c0) / R_, -1.0, 1.0)); n1 = n / d[:, None]
         w = u + _rx_b(-e) @ v; l1 = _unit_b(w); l2 = _unit_b(x - (l1 @ x)[:, None] * l1); l3 = np.cross(l1, l2)
         b1 = x - (n1 @ x)[:, None] * n1; small = np.linalg.norm(b1, axis=1) < 1e-6
         if small.any(): b1[small] = (np.array([0.0, 1.0, 0.0]) - n1[small][:, 1:2] * n1[small])
