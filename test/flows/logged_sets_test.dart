@@ -230,7 +230,7 @@ void main() {
   });
 
   for (final size in const [Size(360, 780), Size(360, 791)]) {
-    testWidgets('a logged set opens, GATA ✓ and ȘTERGE fit ${size.height.toInt()} dp in Romanian at 1.6', (t) async {
+    testWidgets('a logged set opens, GATA ✓ and SCOATE fit ${size.height.toInt()} dp in Romanian at 1.6', (t) async {
       bigRomanian(t);
       final p = await open(t, size: size);
       await logSet(t);
@@ -238,7 +238,7 @@ void main() {
       expect(t.takeException(), isNull);
       expect(barLabel(t), 'GATA');
       final screen = Offset.zero & size;
-      for (final (fraction, word) in [(0.4, 'GATA ✓'), (-0.4, 'ȘTERGE')]) {
+      for (final (fraction, word) in [(0.4, 'GATA ✓'), (-0.4, 'SCOATE')]) {
         final thumb = await swipeOpenSet(t, fraction: fraction, lift: false);
         final label = find.descendant(of: openSwipe, matching: find.text(word));
         expect(label, findsOneWidget, reason: word);

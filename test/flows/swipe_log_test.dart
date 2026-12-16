@@ -295,11 +295,11 @@ void main() {
       expect(sets(p), 1);
     });
 
-    testWidgets('an open logged set: left shows a pink DELETE and past half deletes it (stories 30, 33)', (t) async {
+    testWidgets('an open logged set: left shows a pink REMOVE and past half deletes it (stories 30, 33)', (t) async {
       final p = await editing(t);
       final thumb = await swipeOpenSet(t, fraction: -0.3, lift: false);
       expect(under(t), Pal.dark.pink);
-      expect(find.descendant(of: openSwipe, matching: find.text('DELETE')), findsOneWidget);
+      expect(find.descendant(of: openSwipe, matching: find.text('REMOVE')), findsOneWidget);
       await release(t, thumb);
       expect(sets(p), 1, reason: 'before half: nothing goes');
       await swipeOpenSet(t, fraction: -0.6);
@@ -307,7 +307,7 @@ void main() {
       expect(openExercise(t), bench, reason: 'the row open before opens again (D459)');
     });
 
-    testWidgets('a closed logged row: left moves it with a pink DELETE; let go before half and it springs back (stories 29-32)', (t) async {
+    testWidgets('a closed logged row: left moves it with a pink REMOVE (D635); let go before half and it springs back (stories 29-32)', (t) async {
       final p = await open(t);
       await logSet(t);
       final row = setSwipe(0, id: squat);
@@ -315,7 +315,7 @@ void main() {
       final thumb = await swipeRow(t, row, fraction: -0.3, lift: false);
       expect(left(t, 0), lessThan(x - 60), reason: 'the row follows the finger');
       expect(under(t, row), Pal.dark.pink);
-      expect(find.descendant(of: row, matching: find.text('DELETE')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('REMOVE')), findsOneWidget);
       await release(t, thumb);
       expect(left(t, 0), x);
       expect(p.store.setsToday(squat), 1);
@@ -352,30 +352,30 @@ void main() {
       expect(find.byWidgetPredicate((w) => w is PxIcon && w.id == 'trash'), findsNothing);
     });
 
-    testWidgets('screen reader: a closed logged set has Delete set; open for edit it has Done too (D516; story 51)', (t) async {
+    testWidgets('screen reader: a closed logged set has Remove set; open for edit it has Done too (D516; story 51)', (t) async {
       final p = await open(t);
       await logSet(t);
       await logSet(t);
       final handle = t.ensureSemantics();
       int id(String label) => CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
       var node = t.getSemantics(setSwipe(0, id: squat));
-      expect(node.getSemanticsData().customSemanticsActionIds, contains(id('Delete set')));
+      expect(node.getSemanticsData().customSemanticsActionIds, contains(id('Remove set')));
       expect(node.getSemanticsData().customSemanticsActionIds, isNot(contains(id('Done'))));
       await tapOn(t, inSection(squat, 'set-row-1'));
       node = t.getSemantics(openSwipe);
-      expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Done'), id('Delete set')]));
+      expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Done'), id('Remove set')]));
       node.owner!.performAction(node.id, SemanticsAction.customAction, id('Done'));
       await frames(t);
       expect(sets(p), 2);
       expect(find.descendant(of: k('open-set'), matching: k('set-row-2')), findsOneWidget, reason: 'DONE closed the edit');
       node = t.getSemantics(setSwipe(1, id: squat));
-      node.owner!.performAction(node.id, SemanticsAction.customAction, id('Delete set'));
+      node.owner!.performAction(node.id, SemanticsAction.customAction, id('Remove set'));
       await frames(t);
       handle.dispose();
       expect(p.store.setsToday(squat), 1);
     });
 
-    testWidgets('Romanian: the actions read Gata and Șterge seria', (t) async {
+    testWidgets('Romanian: the actions read Gata and Scoate seria', (t) async {
       bigRomanian(t);
       await open(t, size: const Size(360, 791));
       await logSet(t);
@@ -383,7 +383,7 @@ void main() {
       final handle = t.ensureSemantics();
       int id(String label) => CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
       final node = t.getSemantics(openSwipe);
-      expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Gata'), id('Șterge seria')]));
+      expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Gata'), id('Scoate seria')]));
       handle.dispose();
     });
   });

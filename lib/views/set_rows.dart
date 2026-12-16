@@ -204,7 +204,7 @@ class SetLadder extends StatelessWidget {
   }
 
   /// The swipes of logged set [i] (D509, D511): left deletes it, with pink
-  /// and DELETE under it; [open] for edit, right is DONE (D507), with blue
+  /// and REMOVE under it (D414, D635); [open] for edit, right is DONE (D507), with blue
   /// and DONE ✓. Each action is also a screen-reader action (D516).
   Widget _logged(BuildContext context, int i, Widget row, {required bool open}) {
     final delete = onDelete;
@@ -219,8 +219,8 @@ class SetLadder extends StatelessWidget {
       rightAction: done == null ? null : t('a11y.done'),
       onLeft: () => delete(i),
       leftColor: p.pink,
-      leftLabel: t('swipe.delete'),
-      leftAction: t('a11y.deleteSet'),
+      leftLabel: t('today.removeYes'), // the REMOVE word of D414 (D635)
+      leftAction: t('a11y.removeSet'),
       child: row,
     );
   }

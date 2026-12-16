@@ -26,9 +26,9 @@
 
 ## Built
 
-- `SetLadder` (lib/views/set_rows.dart): `onTrash` and the set trash (key `set-trash`, text `card.trash`) are gone. New `onDelete` / `onDone`. A logged row, closed or open for edit, is a `SwipeRow` (key per exercise and set): left = delete (pink, DELETE / ȘTERGE); open for edit, right = DONE (sky blue, DONE ✓ / GATA ✓). A closed row does not move right; a tap still opens it. Copies (held card, peek, Day rail) pass no `onDelete`: no swipe.
+- `SetLadder` (lib/views/set_rows.dart): `onTrash` and the set trash (key `set-trash`, text `card.trash`) are gone. New `onDelete` / `onDone`. A logged row, closed or open for edit, is a `SwipeRow` (key per exercise and set): left = delete (pink, REMOVE / SCOATE: the existing `today.removeYes`, D414 kept, D635); open for edit, right = DONE (sky blue, DONE ✓ / GATA ✓). A closed row does not move right; a tap still opens it. Copies (held card, peek, Day rail) pass no `onDelete`: no swipe.
 - `ExerciseCard` passes `onDelete` / `onDone`; `WorkoutView._plainCard` wires them to the existing `_delete` and `_done` (no new handler).
 - `SwipeRow`: a drag cancelled while the row leaves the tree (a held + closes the edited set) now acts on nothing; it read the size of an inactive element before (found by number_inputs_test).
-- Texts: `swipe.done`, `swipe.delete`, `a11y.done`, `a11y.deleteSet` (en, ro). `card.trash` removed.
+- Texts: `swipe.done`, `a11y.done`, `a11y.removeSet` (en, ro). `card.trash` removed.
 - Tests: helpers `swipeDone` (was `tapDone`), `deleteSet` (was `trashSet`: now a swipe left on the closed row), `setSwipe`, `swipeRow` in test/flows/support.dart. logged_sets_test rewritten; ticket 05 group in swipe_log_test (stories 22-38, 51, Romanian). 10 other files moved from the trash to the swipe.
 - Not done here (pipeline rules): no merge into `swipe-log`; the bar's DONE button stays until ticket 07. Report: docs/pipeline/reports/swipe-log-05.md.

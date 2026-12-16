@@ -80,14 +80,14 @@ void main() {
     // ONE MORE SET is one per section: the open one's has the label.
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
     // A logged set open (D445, D516): DONE has a label; the row has Done and
-    // Delete set actions.
+    // Remove set actions.
     final row = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-row-0')));
     await t.ensureVisible(row);
     await t.pump();
     await t.tap(row);
     await _frames(t);
     final actions = t.getSemantics(openSwipe).getSemanticsData().customSemanticsActionIds;
-    for (final k in ['a11y.done', 'a11y.deleteSet']) {
+    for (final k in ['a11y.done', 'a11y.removeSet']) {
       expect(actions, contains(CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: tr(k)))), reason: k);
     }
     expect(find.bySemanticsLabel(tr('dialogue.editDone')), findsOneWidget);

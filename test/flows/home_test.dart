@@ -512,7 +512,7 @@ void main() {
     });
   });
 
-  testWidgets('HOME uses one word for one thing: DELETE only under a set swiped left, no session or move nouns (D413-D415, D509)', (t) async {
+  testWidgets('HOME uses one word for one thing: REMOVE under a set swiped left, no DELETE, session or move nouns (D413-D415, D635)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
@@ -520,10 +520,10 @@ void main() {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
     await tapOn(t, inSection(squat, 'set-row-0'));
-    expect(find.textContaining('DELETE'), findsNothing, reason: 'only while the row moves left');
-    expect(find.textContaining('REMOVE SET'), findsNothing, reason: 'no trash (D511)');
+    expect(find.textContaining('REMOVE'), findsNothing, reason: 'only while the row moves left; no trash (D511)');
     final thumb = await swipeOpenSet(t, fraction: -0.3, lift: false);
-    expect(find.text('DELETE'), findsOneWidget);
+    expect(find.descendant(of: openSwipe, matching: find.text('REMOVE')), findsOneWidget);
+    expect(find.textContaining('DELETE'), findsNothing, reason: 'DELETE is only for the character (D414)');
     await release(t, thumb);
     expect(find.text('DONE'), findsOneWidget);
     await swipeDone(t);
