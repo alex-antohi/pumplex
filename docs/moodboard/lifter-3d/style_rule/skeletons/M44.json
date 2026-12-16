@@ -1,0 +1,500 @@
+{
+ "id": "M44",
+ "sex": "M",
+ "fat": 4,
+ "muscle": 4,
+ "cell": [
+  4,
+  4
+ ],
+ "height_cm": 175,
+ "source": "style_rule.skeleton_file from build('M', 175, 4, 4)",
+ "frame": "X right (L = -X), Y back (face -Y), Z up, 1 unit = 1 cube; sole at z = -142",
+ "joints": {
+  "pelvis": [
+   0.0,
+   5.6816,
+   -85.7628
+  ],
+  "j_belt": [
+   0.0,
+   5.1171,
+   -67.8465
+  ],
+  "j_chest": [
+   0.0,
+   4.2654,
+   -57.3953
+  ],
+  "neck": [
+   0.0,
+   0.4113,
+   -35.0
+  ],
+  "shoulder_L": [
+   -39.5,
+   0.5,
+   -44.4558
+  ],
+  "elbow_L": [
+   -39.5,
+   1.7911,
+   -63.3674
+  ],
+  "wrist_L": [
+   -39.5,
+   0.1494,
+   -82.2791
+  ],
+  "hip_L": [
+   -18.4656,
+   5.7967,
+   -85.7628
+  ],
+  "knee_L": [
+   -19.6719,
+   -1.4872,
+   -104.6744
+  ],
+  "ankle_L": [
+   -17.7571,
+   1.2857,
+   -123.586
+  ],
+  "shoulder_R": [
+   39.5,
+   0.5,
+   -44.4558
+  ],
+  "elbow_R": [
+   39.5,
+   1.7911,
+   -63.3674
+  ],
+  "wrist_R": [
+   39.5,
+   0.1494,
+   -82.2791
+  ],
+  "hip_R": [
+   18.4656,
+   5.7967,
+   -85.7628
+  ],
+  "knee_R": [
+   19.6719,
+   -1.4875,
+   -104.6744
+  ],
+  "ankle_R": [
+   17.7571,
+   1.2857,
+   -123.586
+  ],
+  "arms_root": [
+   0.0,
+   0.5,
+   -44.4558
+  ],
+  "scapula_L": [
+   -39.5,
+   0.5,
+   -44.4558
+  ],
+  "forearm_twist_L": [
+   -39.5,
+   1.7911,
+   -63.3674
+  ],
+  "scapula_R": [
+   39.5,
+   0.5,
+   -44.4558
+  ],
+  "forearm_twist_R": [
+   39.5,
+   1.7911,
+   -63.3674
+  ],
+  "head": [
+   0.0,
+   1.4904,
+   -23.1836
+  ]
+ },
+ "landmarks": {
+  "toe_L": [
+   -18.422,
+   -20.5,
+   -141.0
+  ],
+  "fingertip_L": [
+   -39.5,
+   0.1494,
+   -91.0
+  ],
+  "head_top": [
+   0.0,
+   -1.0,
+   -5.0
+  ],
+  "toe_R": [
+   18.422,
+   -20.5,
+   -141.0
+  ],
+  "fingertip_R": [
+   39.5,
+   0.1494,
+   -91.0
+  ]
+ },
+ "bones": {
+  "spine_belt": {
+   "from": "pelvis",
+   "to": "j_belt",
+   "length": 17.9252
+  },
+  "spine_chest": {
+   "from": "j_belt",
+   "to": "j_chest",
+   "length": 10.4858
+  },
+  "neck": {
+   "from": "j_chest",
+   "to": "neck",
+   "length": 22.7246
+  },
+  "head": {
+   "from": "neck",
+   "to": "head_top",
+   "length": 30.0332
+  },
+  "pelvis_half_L": {
+   "from": "pelvis",
+   "to": "hip_L",
+   "length": 18.466
+  },
+  "clavicle_L": {
+   "from": "j_chest",
+   "to": "scapula_L",
+   "length": 41.7356
+  },
+  "upper_arm_L": {
+   "from": "shoulder_L",
+   "to": "elbow_L",
+   "length": 18.9556
+  },
+  "forearm_L": {
+   "from": "elbow_L",
+   "to": "wrist_L",
+   "length": 18.9827
+  },
+  "thigh_L": {
+   "from": "hip_L",
+   "to": "knee_L",
+   "length": 20.3017
+  },
+  "shin_L": {
+   "from": "knee_L",
+   "to": "ankle_L",
+   "length": 19.2095
+  },
+  "hand_L": {
+   "from": "wrist_L",
+   "to": "fingertip_L",
+   "length": 8.7209
+  },
+  "foot_L": {
+   "from": "ankle_L",
+   "to": "toe_L",
+   "length": 27.8981
+  },
+  "pelvis_half_R": {
+   "from": "pelvis",
+   "to": "hip_R",
+   "length": 18.466
+  },
+  "clavicle_R": {
+   "from": "j_chest",
+   "to": "scapula_R",
+   "length": 41.7356
+  },
+  "upper_arm_R": {
+   "from": "shoulder_R",
+   "to": "elbow_R",
+   "length": 18.9556
+  },
+  "forearm_R": {
+   "from": "elbow_R",
+   "to": "wrist_R",
+   "length": 18.9827
+  },
+  "thigh_R": {
+   "from": "hip_R",
+   "to": "knee_R",
+   "length": 20.3018
+  },
+  "shin_R": {
+   "from": "knee_R",
+   "to": "ankle_R",
+   "length": 19.2095
+  },
+  "hand_R": {
+   "from": "wrist_R",
+   "to": "fingertip_R",
+   "length": 8.7209
+  },
+  "foot_R": {
+   "from": "ankle_R",
+   "to": "toe_R",
+   "length": 27.8981
+  }
+ },
+ "parts": {
+  "head": {
+   "box": {
+    "x": [
+     -13.0,
+     13.0
+    ],
+    "y": [
+     -13.0,
+     11.0
+    ],
+    "z": [
+     -35.0,
+     -5.0
+    ]
+   },
+   "voxels": 12300,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 1
+  },
+  "chest": {
+   "box": {
+    "x": [
+     -31.0,
+     31.0
+    ],
+    "y": [
+     -21.0,
+     14.0
+    ],
+    "z": [
+     -57.0,
+     -35.0
+    ]
+   },
+   "voxels": 33478,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 1
+  },
+  "belly": {
+   "box": {
+    "x": [
+     -32.0,
+     32.0
+    ],
+    "y": [
+     -21.0,
+     14.0
+    ],
+    "z": [
+     -68.0,
+     -57.0
+    ]
+   },
+   "voxels": 19678,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 1
+  },
+  "pelvis": {
+   "box": {
+    "x": [
+     -36.0,
+     36.0
+    ],
+    "y": [
+     -19.0,
+     21.0
+    ],
+    "z": [
+     -83.0,
+     -68.0
+    ]
+   },
+   "voxels": 29632,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 1
+  },
+  "shoulder_cap": {
+   "box": {
+    "x": [
+     -46.0,
+     -33.0
+    ],
+    "y": [
+     -6.0,
+     7.0
+    ],
+    "z": [
+     -51.0,
+     -38.0
+    ]
+   },
+   "voxels": 1363,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2,
+   "note": "ball shared with upper_arm: not counted in the total"
+  },
+  "upper_arm": {
+   "box": {
+    "x": [
+     -50.0,
+     -29.0
+    ],
+    "y": [
+     -8.0,
+     10.0
+    ],
+    "z": [
+     -63.0,
+     -37.0
+    ]
+   },
+   "voxels": 5946,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2
+  },
+  "forearm": {
+   "box": {
+    "x": [
+     -48.0,
+     -32.0
+    ],
+    "y": [
+     -7.0,
+     7.0
+    ],
+    "z": [
+     -83.0,
+     -63.0
+    ]
+   },
+   "voxels": 3285,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2
+  },
+  "hand": {
+   "box": {
+    "x": [
+     -49.0,
+     -33.0
+    ],
+    "y": [
+     -8.0,
+     6.0
+    ],
+    "z": [
+     -91.0,
+     -83.0
+    ]
+   },
+   "voxels": 992,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2
+  },
+  "thigh": {
+   "box": {
+    "x": [
+     -36.0,
+     -1.0
+    ],
+    "y": [
+     -12.0,
+     20.0
+    ],
+    "z": [
+     -105.0,
+     -83.0
+    ]
+   },
+   "voxels": 15707,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2
+  },
+  "shin": {
+   "box": {
+    "x": [
+     -34.0,
+     -5.0
+    ],
+    "y": [
+     -11.0,
+     12.0
+    ],
+    "z": [
+     -121.0,
+     -105.0
+    ]
+   },
+   "voxels": 7592,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2
+  },
+  "shoe": {
+   "box": {
+    "x": [
+     -30.0,
+     -5.0
+    ],
+    "y": [
+     -20.0,
+     9.0
+    ],
+    "z": [
+     -142.0,
+     -121.0
+    ]
+   },
+   "voxels": 10654,
+   "voxel_source": "cube count of the style rule body",
+   "sides": 2
+  }
+ },
+ "total_voxels": 183431,
+ "com": [
+  -0.0,
+  -0.81,
+  -76.29
+ ],
+ "metrics": {
+  "height": 136.0,
+  "head_px": 24,
+  "head_w": 26,
+  "shoulder_joint_width": 79.0,
+  "upper_arm": 18.96,
+  "forearm": 18.98,
+  "hand": 8.72,
+  "hip_to_hip": 36.93,
+  "thigh": 20.3,
+  "shin": 19.21,
+  "foot": 27.9,
+  "arm_reach": 46.55,
+  "arm_to_wrist": 37.94,
+  "torso_chest_rows": 22,
+  "torso_belly_rows": 11,
+  "cut_row": 21,
+  "chest_width": 62
+ },
+ "rules_used": {
+  "trunk_cut": "chest = trunk cubes with centre over j_chest, belly = between j_belt and j_chest, pelvis = under j_belt",
+  "shoulder_cap": "upper arm cubes within 7 of the shoulder joint",
+  "hand": "the fist part",
+  "shoe": "the boot part",
+  "head_px": "head rows - 6",
+  "sides": "L side stored; R = mirror (x -> -x)"
+ },
+ "flags": []
+}

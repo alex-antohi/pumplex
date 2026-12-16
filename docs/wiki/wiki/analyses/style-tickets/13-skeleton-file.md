@@ -3,9 +3,9 @@ title: "13: Skeleton file in today's full format"
 aliases: [style ticket 13]
 type: analysis
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-15
 tags: [body-engine, style-rule, ticket]
-status: ready-for-agent
+status: done
 sources: [grill_style_rule_2026-12-14.md]
 ---
 
@@ -15,10 +15,15 @@ sources: [grill_style_rule_2026-12-14.md]
 
 **Blocked by:** 05, 09
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The lift engine's skeleton loader and its prepare step accept the file for the 8 corners.
-- [ ] Test: every joint lies inside its body part; the part boxes contain their cubes.
+- [x] The lift engine's skeleton loader and its prepare step accept the file for the 8 corners.
+- [x] Test: every joint lies inside its body part; the part boxes contain their cubes.
+
+## Result
+
+- `style_rule/skeleton_file.py` writes the 8 files to `style_rule/skeletons/`. Test: `style_rule/tests/test_skeleton_file.py`. See STYLE-RULE.md, "The skeleton file".
+- The engine reads the files unchanged (`fk.load_skeleton`, `fk.prepare`, `fk.fk` at rest: no limit hit).
 
 ## Related
 

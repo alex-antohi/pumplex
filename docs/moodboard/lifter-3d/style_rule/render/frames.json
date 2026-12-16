@@ -43,6 +43,28 @@
    }
   }
  },
+ "F22_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-14 16:27",
+    "sha": "ff72633baf655e41393b0132812c883e60a2f910"
+   },
+   "stand_090.png": {
+    "date": "2026-12-14 16:27",
+    "sha": "8e14872c51c3f9bdadbaf6abd49e2ecd5fabcadd"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-15 23:23",
+    "sha": "6a769581bf8760a62d71831fb846cf7277481265"
+   },
+   "stand_090.png": {
+    "date": "2026-12-15 23:23",
+    "sha": "4c22e8939d7e78ae9dac404f7b04dea63350f050"
+   }
+  }
+ },
  "F40_175": {
   "method1": {
    "stand_000.png": {
@@ -128,6 +150,28 @@
    "stand_090.png": {
     "date": "2026-12-15 18:36",
     "sha": "358ce251636084d02e3f4ea8e8f2b8481d08c6cd"
+   }
+  }
+ },
+ "M22_175": {
+  "method1": {
+   "stand_000.png": {
+    "date": "2026-12-14 16:22",
+    "sha": "7fb4bf82dd14c7da9cfa19f2954f724ba0733c25"
+   },
+   "stand_090.png": {
+    "date": "2026-12-14 16:22",
+    "sha": "6871506226baa69ca2fe15ef3f9f0791ae86839b"
+   }
+  },
+  "new": {
+   "stand_000.png": {
+    "date": "2026-12-16 08:24",
+    "sha": "a707bd4688eaa54bc7aef9313d02e4e4e9fd9b90"
+   },
+   "stand_090.png": {
+    "date": "2026-12-16 08:24",
+    "sha": "e5180ca54cb1a169e594a3cb3f3760c7633222cc"
    }
   }
  },

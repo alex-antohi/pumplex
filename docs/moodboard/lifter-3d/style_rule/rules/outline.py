@@ -3,7 +3,7 @@ Numbers: outline.json (method 1's edges row by row, smoothed; measure/freeze_out
 import numpy as np
 from scipy.ndimage import median_filter
 
-from . import corners, numbers
+from . import belly_fat, corners, numbers
 from .proportions import JOINTS_M1, NECK_M1
 
 TOP = 100               # method 1 row: the table ends here (the top of the shoulder block); above it the neck rules of rule 7 are blended in
@@ -25,7 +25,8 @@ def reach(ctx, z):
     h = np.clip(m1_height(ctx, np.asarray(z, float)), t['heights'][0], TOP)
     out = []
     for edge in ('front', 'back'):
-        table = np.array([corners({c: t[ctx.sex][c][edge][i] for c in t[ctx.sex]}, ctx.muscle, ctx.fat) for i in range(len(t['heights']))])
+        table = np.array([corners({c: t[ctx.sex][c][edge][i] for c in t[ctx.sex]}, ctx.muscle, belly_fat(ctx.sex, ctx.fat, row))
+                          for i, row in enumerate(t['heights'])])           # rule 28: the fast belly
         edge = np.interp(h, t['heights'], table) * ctx.scale
         if edge.size > 2:      # whole cubes, and no tooth: a dent or a spike of up to 2 rows takes the value of the rows around it
             edge = median_filter(np.round(edge), size=5, mode="nearest")

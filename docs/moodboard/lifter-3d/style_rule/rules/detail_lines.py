@@ -19,6 +19,8 @@ SEAM_DARK_ROWS = 2                      # the dark rows of the seam at the crotc
 SEAM_TOP = 69                           # method 1's last row of the seam (the upper hem of the shorts is at 74)
 SIDE_LINE_ROW, SPINE_TOP, BLADES = 97, 104, (-6, 5)      # method 1's rows (the row of the chest line on the side, the top row of the spine line) and the x of the blade marks
 WAISTBAND_ROWS = 3                      # the light rows of the waistband (method 1's rows)
+ABS_GONE = 2                            # the fat number that covers the abs (method 1: M22 and F22 have none)
+BELLY_FROM = 0.6                        # the belly fold is drawn from this weight: not yet at fat 2 (method 1: M22 and F22 have none), yes at fat 3
 PRESENT = 0.5                           # a line that has less weight than this is not drawn
 # side ab lines: method 1's front pictures show them on M04 only (lean and strong man); F04 and the fat bodies have none
 SIDE_ABS = {'M': dict(m0f0=0, m4f0=1, m0f4=0, m4f4=0), 'F': dict(m0f0=0, m4f0=0, m0f4=0, m4f4=0)}
@@ -28,6 +30,8 @@ SIDE_ABS_ROWS, SIDE_ABS_AT, SIDE_ABS_DARK = 14, (0.65, 0.45), 4     # method 1's
 BELLY_OUTER, BELLY_RISE = 0.45, 8
 # the pec line of a woman turns up a little at its outer end (method 1, F40 F44; the men's is straight): rise in rows over the last PEC_BEND cubes
 WOMEN_RISE, MEN_RISE, MEN_RUN = 5, 3, 3          # the rise of the pec line at its outer end, in rows (method 1's)
+PEC_FULL = 2                            # men: from this muscle number the pec line has its full length, almost to the side (method 1, M22)
+MEN_RISE_FROM = 0.65                    # a shorter line of a man stays straight: with a rise in the middle of the chest it looks like a breast (owner, 16 December 2026, M22)
 LEG_PARTS = {'L': (colours.THIGH_L, colours.SHIN_L), 'R': (colours.THIGH_R, colours.SHIN_R)}
 
 
@@ -170,7 +174,7 @@ def trunk(ctx):
     # each side; a woman's line starts at |x| 3 and 4 one row up, is lowest over the breast (|x| 5 to the end of the flat part) and rises at the outer end up
     # to the side of the trunk, WOMEN_RISE rows over about a fifth of the half width; a man's line is straight from |x| 3 and rises MEN_RISE rows over its last 3 cubes.
     # The lowest row is pec_z (rule 20). The painted light bars over the line are not drawn (owner, 15 December 2026: shadows and light come from the lighting).
-    cover = t('pec_cover')
+    cover = float(corners(_T['trunk'][sex]['pec_cover'], min(4.0, ctx.muscle * 4.0 / PEC_FULL) if sex == 'M' else ctx.muscle, ctx.fat))
     ext = c.extent(pec)
     if ext and cover > 0:
         hw = (ext[1] - ext[0] + 1) / 2.0
@@ -179,12 +183,12 @@ def trunk(ctx):
             run, top, lift = max(3, int(round(0.2 * hw))), WOMEN_RISE, 2
         else:
             length = min(int(round(cover * (hw - 2))), int(hw) - 3)
-            run, top, lift = MEN_RUN, MEN_RISE, 0
+            run, top, lift = MEN_RUN, MEN_RISE if cover >= MEN_RISE_FROM else 0, 0
         ups = [_rise(i, length - run, run, top, ctx.scale) + (1 if i < lift else 0) for i in range(length)]
         for d, x0 in SIDES:
             _curve_by(c, pec, x0, d, ups, _line(outer_dark=True))
     # abs: rows under the pec line, each a short dark-ended bar on both sides of the middle line
-    rows = int(round(t('abs_n')))
+    rows = int(round(float(corners(_T['trunk'][sex]['abs_n'], ctx.muscle, min(4.0, ctx.fat * 4.0 / ABS_GONE)))))
     if rows:
         first = pec - int(round(t('abs_first_below_pec') * ctx.scale))
         length = int(round(t('abs_len')))
@@ -225,13 +229,13 @@ def trunk(ctx):
                 c.g.code[at[0], at[1], k, 1] = 1
     # belly line: a long bar over the belt on fat bodies: flat half way out, then curving up along the sides of the belly (rule 18)
     cover = t('belly_cover')
-    if cover >= 0.25:
+    if cover >= BELLY_FROM:
         k = _k(ctx, t('belly_z'))
         ext = c.extent(k)
         if ext:
             hw = (ext[1] - ext[0] + 1) / 2.0
             inner = int(round(cover * 0.5 * hw))
-            length = inner + (int(round(BELLY_OUTER * hw)) if cover >= 0.5 else 0)
+            length = inner + int(round(BELLY_OUTER * hw))
             run = length - inner
             for d, x0 in SIDES:
                 _curve(c, k, x0, d, length, inner, run, BELLY_RISE, ctx.scale, lambda i, n: 0 if i in (0, inner - 1) else 1)

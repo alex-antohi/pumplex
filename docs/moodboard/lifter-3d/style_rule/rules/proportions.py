@@ -12,6 +12,13 @@ SHOULDER_M1 = {'M': dict(m0f0=103, m4f0=98, m0f4=102, m4f4=98), 'F': dict(m0f0=1
 CROTCH = (59.0 - JOINTS_M1['hip']) / (JOINTS_M1['belt'] - JOINTS_M1['hip'])
 
 
+def joints_mm(mesh):
+    """the heights of the joints of a MakeHuman mesh, mm"""
+    J = mesh['joints']
+    return dict(ankle=J['ankle_L'][2], knee=J['knee_L'][2], hip=J['hip_L'][2], belt=J['j_belt'][2], chest=J['j_chest'][2], shoulder=J['shoulder_L'][2],
+                neck=J['neck'][2])
+
+
 def apply(ctx):
     """sets ctx.top, ctx.neck_row, ctx.scale (body size against method 1), ctx.lm (cubes), ctx.mm (MakeHuman, mm), ctx.s_leg, ctx.s_trunk"""
     ctx.top = cubes.rows(ctx.height_cm)
@@ -20,9 +27,7 @@ def apply(ctx):
     lm = {k: v * ctx.scale for k, v in JOINTS_M1.items()}
     lm['shoulder'] = float(corners(SHOULDER_M1[ctx.sex], ctx.muscle, ctx.fat)) * ctx.scale
     lm['neck'] = float(ctx.neck_row)
-    J = ctx.mesh['joints']
-    mm = dict(ankle=J['ankle_L'][2], knee=J['knee_L'][2], hip=J['hip_L'][2], belt=J['j_belt'][2], chest=J['j_chest'][2], shoulder=J['shoulder_L'][2],
-              neck=J['neck'][2])
+    mm = joints_mm(ctx.mesh)
     mm['top'] = float(ctx.mesh['v'][:, 2].max())
     mm['crotch'] = mm['hip'] + CROTCH * (mm['belt'] - mm['hip'])
     ctx.lm, ctx.mm = lm, mm

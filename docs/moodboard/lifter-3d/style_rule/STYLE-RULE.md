@@ -196,7 +196,16 @@ uv run python -B style_rule/page/save_marks.py
 - **Why:** each joint moves with the body around it, so it stays inside.
 - **Numbers:** `rules/skeleton.py`.
 - **Test:** `tests/test_skeleton.py`: 17 joints and parents; every joint lies inside a part that meets there.
-- **Not yet:** balance is the engine's job, so the body has no lean. The full skeleton file is ticket 13.
+- **Not yet:** balance is the engine's job, so the body has no lean. The full skeleton file is below (ticket 13).
+
+### The skeleton file (ticket 13)
+
+- **What:** `skeleton_file.py` writes a finished body in the full format of the lift engine (`blender/engine/skeletons/<code>.json`): joints, landmarks, bones, parts with box and voxels, centre of mass, metrics. The engine reads it unchanged (`fk.load_skeleton`, `fk.prepare`). The 8 corners are in `style_rule/skeletons/` (`M00 M04 M40 M44 F00 F04 F40 F44`: sex, fat, muscle). The old files are not touched. Make them again: `uv run --with numpy --with scipy --with pillow python -B -m style_rule.skeleton_file`.
+- **Units:** 1 unit = 1 cube (old files: 1 px = 1 voxel). X right (L = -X), Y back, Z up, sole at -142. Only the L side is stored for parts with 2 sides.
+- **Parts:** the engine names. `chest`, `belly`, `pelvis` are the trunk cut at the height of `j_chest` and `j_belt` (by the cube centre). `hand` = fist, `shoe` = boot. `shoulder_cap` = the upper arm cubes within 7 of the shoulder joint. Box = exact cube box. Voxels = cube count. `total_voxels` and `com` come from all the cubes.
+- **Extra joints:** `arms_root` (shoulder height, centre), `scapula_*` (= shoulder), `forearm_twist_*` (= elbow). Landmarks: `toe` (sole + 1, 0.5 in front of the boot), `fingertip` (bottom of the fist, under the wrist), `head_top`.
+- **Guesses:** `head_px` = head rows - 6 (as in the old files). The pelvis joint lies under the pelvis box (the crotch gap, up to 3 cubes), as in rule 12.
+- **Test:** `tests/test_skeleton_file.py`.
 
 ## Rule 13. Legs and hips
 
@@ -231,7 +240,7 @@ uv run python -B style_rule/page/save_marks.py
 - **What:** the trunk above the belly has its own width factors, per sex, between the 4 corner bodies (muscle 0 and 4, fat 0 and 4). They change with muscle and fat together, in the way of rule 13.
   - Widths: factors for 5 regions at method 1's heights (cubes above the floor, placed between the belt, chest and shoulder joints): waist 74.5, 80, 86, 92, 97. The region at the shoulder joint has its own value on bodies whose shoulder joint is 100 or higher (fitted on the row under the joint); on the others it equals the region at 97.
   - The female shape comes from the same numbers per sex: the waist (rows 80 to 92) of a lean woman is 22 wide, the hips 36, the shoulders 28 (method 1), and the bust is deeper than the waist (rule 20).
-  - The V shape: on men the muscle step of the chest and shoulder regions grows as `muscle ** 0.25` (`widths.V_POWER`), so that muscle 3 is already wide at the shoulders. The corners do not change. On muscle 4 the shoulder rows are wider than the hips (method 1: 50 and 48).
+  - The V shape: the widths are mixed by size (rule 28), so a man gets wider at the chest in even steps of muscle. Only at the shoulders (row 97 and the shoulder joint) the muscle step grows as `muscle ** 0.25` (`widths.V_POWER`), so that muscle 3 is widest at the shoulders. On muscle 4 the shoulder rows are wider than the hips (method 1: 50 and 48). Before rule 28 this correction started at row 86: it hid the fault of the mix by factors.
 - **Why:** with width factors by muscle only (rule 3) fat bodies had a waist 41 cubes deep (method 1: 28), a top that was too narrow, and no female waist.
 - **Numbers:** `rules/trunk_arm.json` (widths). `measure/freeze_trunk.py` fits them: it builds each corner and changes the numbers (8 rounds, damped) until the finished body has method 1's sizes. Method 1's cubes are in `measure/m1_rows.json` (`measure/dump_m1.py`, Blender); the measured sizes are in `tests/m1_trunk_arms.json`.
 - **Limit:** each width is within 2 cubes (26 mm) of method 1 at the 5 heights and the top row; rows between the samples within 4 cubes. In the last run the corners are on the method 1 widths at the sample rows.
@@ -362,6 +371,13 @@ uv run python -B style_rule/page/save_marks.py
 - **Decision:** the owner, 15 December 2026: "the thighs are touching but fat 0 muscle 0, so there is no reason for that" (F00 and F04). Before, the gap was 2 cubes on F00 from row 59 to row 38, on F04 from row 59 to row 43, on M00 from row 58 to row 47 and on M04 from row 58 to row 52; a gap of 2 is black in the picture (1 pixel of outline on each leg).
 - **Numbers:** `rules/leg_gap.py` (`OPEN_ABOVE`, `LOWER`, `INNER_LEAN`, `INNER_FAT`), called from `rules/legs.py`. 2.1 and not 2.0, because a cube centre on the edge counts out.
 - **Test:** `tests/test_leg_gap.py` on the 8 corners and 7 bodies between them (150 to 200 cm): the gap of 4 on fat 0 from the opening row down; the legs come together with fat; the gap does not get narrower going down; no dent in the outer and inner edge; the outer line moves by 1 cube at most. On the old build the first test failed on 39 checks (4 bodies), the dent test on 5 and the "not narrower going down" test on 2.
+
+## Rule 28. The trunk between the corners (the fast belly)
+
+- **What:** (1) the trunk widths between the belt and the armpit (rows 74.5, 80, 86, 92) are mixed between the 4 corners by the size they give, as rule 25 does for the hips, not by their factors. (2) On women, in the soft part of the trunk (rows 78 to 93, with a ramp of 5 to 6 rows at each end), the belly grows fast with the first fat: at fat 2 it has 67 percent of the way from lean to fat, for the width, the front and the back. At the hips and the chest, and on men everywhere, it is 50 percent. Method 1's M22 has the fast belly too (waist 50), but the owner wants him slimmer (16 December 2026: "looks more fat than muscle 2 fat 2"), so his waist is 46, as wide as his chest, and his belly is up to 3 cubes less deep at the front. (3) Painted lines: fat 2 covers the abs, and the belly fold starts after fat 2. (4) The men's pec line has its full length, almost to the side, from muscle 2 (method 1's M22). A shorter line stays straight: with its end turned up in the middle of the chest it looked like a breast (owner, 16 December 2026).
+- **Why:** M22's waist was 6 to 8 cubes too narrow and F22 had a dip of 6 cubes under the armpits (ticket 12). The MakeHuman middle body is slimmer than the mix of the corners, and method 1's middle bodies are fuller than the mix: the share of the way from lean to fat is 0.65 to 0.70 in the soft rows of M22 and F22, in width, front and back.
+- **Numbers:** `BELLY_FAST`, `BELLY_ROWS` in `rules/__init__.py`, `SOFT_ROWS` in `rules/widths.py`, `ABS_GONE`, `BELLY_FROM` in `rules/detail_lines.py`. `BELLY_FAST` and `BELLY_ROWS` come from M22 and F22, so these two bodies do not test this rule any more at the belly. The 8 corners do not change (checked cube by cube at 160 and 175 cm).
+- **Test:** `tests/test_middle_bodies.py` (M22, F22 against method 1) and `tests/test_belly.py` (all 50 steps of muscle and fat: more fat never gives a smaller belly, and no step jumps).
 
 ## Checks on all parts
 
