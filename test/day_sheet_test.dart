@@ -39,9 +39,33 @@ List<String> orderIds(WidgetTester t) {
 /// The name shown on day [id]'s ORDER row.
 String orderName(WidgetTester t, String id) => t.widget<Text>(k('order-name-$id')).data!;
 
-/// The day id of the row that carries the TODAY tag (D662).
-String todayRow(WidgetTester t) => orderIds(t).firstWhere(
-    (id) => find.descendant(of: k('order-row-$id'), matching: k('order-today')).evaluate().isNotEmpty);
+/// The place (1 = the first) that carries the TODAY tag (D662).
+int todayPlace(WidgetTester t) {
+  for (var n = 1; k('order-place-$n').evaluate().isNotEmpty; n++) {
+    if (find.descendant(of: k('order-place-$n'), matching: k('order-today')).evaluate().isNotEmpty) return n;
+  }
+  return 0;
+}
+
+/// The day id of the row at the TODAY place (D662).
+String todayRow(WidgetTester t) => orderIds(t)[todayPlace(t) - 1];
+
+/// The number shown at place [n].
+String placeText(WidgetTester t, int n) => t.widget<Text>(k('order-number-$n')).data!;
+
+/// Scrolls the DAY sheet until [key] is built and in view (the rows are built
+/// lazily).
+Future<void> scrollTo(WidgetTester t, String key) async {
+  await t.scrollUntilVisible(k(key), 100, scrollable: find.descendant(of: k('day-sheet'), matching: find.byType(Scrollable)).first);
+  await frames(t);
+}
+
+/// The phone at [height] dp with real insets: 36 dp on top, 24 dp at the bottom.
+void phoneSize(WidgetTester t, double height) {
+  t.view.physicalSize = Size(1080, height * 3);
+  t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
+  t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
+}
 
 /// The screen-reader action [label] of day [id]'s ORDER row; false: it has none.
 Future<bool> orderAction(WidgetTester t, String id, String label) async {
@@ -126,7 +150,7 @@ void main() {
       expect(k('day-order'), findsOneWidget);
       expect(orderIds(t), ['d1', 'd2', 'd3']);
       expect([for (final id in orderIds(t)) orderName(t, id)], [for (final id in ['d1', 'd2', 'd3']) dayName(p, id)]);
-      expect(t.widget<Text>(find.descendant(of: k('order-row-d2'), matching: k('order-place'))).data, '2');
+      expect([placeText(t, 1), placeText(t, 2), placeText(t, 3)], ['1', '2', '3']);
       expect(k('order-trash-d3'), findsOneWidget);
       expect(k('order-today'), findsOneWidget);
       expect(todayRow(t), p.store.nextPlanDay!.id);
@@ -202,16 +226,99 @@ void main() {
       expect(kPrefix('order-row-'), findsNothing);
     });
 
+    for (final h in const [780.0, 791.0]) {
+      testWidgets('360 x $h with insets: three days fit, a drag moves a day', (t) async {
+        final p = await phone(t, plan: threeDays());
+        phoneSize(t, h);
+        await p.open();
+        await openDay(t);
+        expect(t.takeException(), isNull);
+        final screen = Offset.zero & Size(360, h);
+        expect(screen.contains(t.getRect(k('order-trash-d3')).center), isTrue);
+        await longPressDrag(t, k('order-name-d1'), t.getCenter(k('order-row-d3')) + const Offset(0, 14));
+        expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3', 'd1']);
+        await t.ensureVisible(k('day-done'));
+        await frames(t);
+        expect(screen.contains(t.getRect(k('day-done')).center), isTrue);
+      });
+
+      testWidgets('360 x $h with insets: 15 days, a held row at the bottom edge scrolls the list', (t) async {
+        final p = await phone(t, plan: manyDays(15));
+        phoneSize(t, h);
+        await p.open();
+        await openDay(t);
+        final from = t.getCenter(k('order-name-d1'));
+        final thumb = await longPress(t, k('order-name-d1'));
+        await dragTo(t, thumb, Offset(from.dx, h - 30), from: from);
+        await frames(t, 60); // 3 s at the edge
+        final held = t.getRect(k('order-held'));
+        expect(held.bottom, lessThanOrEqualTo(h), reason: 'the held row is not cut by the screen edge');
+        await release(t, thumb);
+        expect(p.store.plan!.days.indexWhere((d) => d.id == 'd1'), greaterThanOrEqualTo(9));
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a long press on a row lifts it; a drop sets the order; the open day stays open (D661)', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      final open = p.store.cardKey;
+      await openDay(t);
+      final today = todayPlace(t);
+      final places = [for (var n = 1; n <= 3; n++) t.getRect(k('order-place-$n'))];
+      final from = t.getCenter(k('order-name-d1'));
+      final thumb = await longPress(t, k('order-name-d1'));
+      expect(k('order-held'), findsOneWidget);
+      await dragTo(t, thumb, t.getCenter(k('order-row-d3')) + const Offset(0, 14), from: from);
+      // The place numbers and TODAY stay while the row is held.
+      expect([for (var n = 1; n <= 3; n++) t.getRect(k('order-place-$n'))], places);
+      expect([placeText(t, 1), placeText(t, 2), placeText(t, 3)], ['1', '2', '3']);
+      expect(todayPlace(t), today);
+      await release(t, thumb);
+      expect(k('order-held'), findsNothing);
+      expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3', 'd1']);
+      expect(orderIds(t), ['d2', 'd3', 'd1']);
+      expect(todayPlace(t), today);
+      expect(todayRow(t), p.store.nextPlanDay!.id);
+      expect(p.store.cardKey, open);
+    });
+
+    testWidgets('a drag up moves a day earlier', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      await openDay(t);
+      await longPressDrag(t, k('order-name-d3'), t.getCenter(k('order-row-d1')) - const Offset(0, 14));
+      expect(p.store.plan!.days.map((d) => d.id), ['d3', 'd1', 'd2']);
+    });
+
+    testWidgets('a long press on the trash lifts nothing', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      await openDay(t);
+      final from = t.getCenter(k('order-trash-d1'));
+      final thumb = await longPress(t, k('order-trash-d1'));
+      expect(k('order-held'), findsNothing);
+      await dragTo(t, thumb, t.getCenter(k('order-row-d3')), from: from);
+      await release(t, thumb);
+      expect(p.store.plan!.days.map((d) => d.id), ['d1', 'd2', 'd3']);
+    });
+
+    testWidgets('1 plan day: a long press lifts nothing', (t) async {
+      final p = await phone(t, plan: manyDays(1));
+      await p.open();
+      await openDay(t);
+      final thumb = await longPress(t, k('order-name-d1'));
+      expect(k('order-held'), findsNothing);
+      await release(t, thumb);
+    });
+
     testWidgets('15 days: the sheet scrolls to the last row and DONE', (t) async {
       final p = await phone(t, plan: manyDays(15));
       await p.open();
       await openDay(t);
-      expect(orderIds(t).length, 15);
-      await t.ensureVisible(k('order-row-d15'));
-      await frames(t);
+      await scrollTo(t, 'order-row-d15');
       expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('order-trash-d15')).center), isTrue);
-      await t.ensureVisible(k('day-done'));
-      await frames(t);
+      await scrollTo(t, 'day-done');
       expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('day-done')).center), isTrue);
       expect(t.takeException(), isNull);
     });
@@ -286,8 +393,7 @@ void main() {
       await p.open();
       await openDay(t);
       expect(t.takeException(), isNull);
-      await t.ensureVisible(k('order-row-d15'));
-      await frames(t);
+      await scrollTo(t, 'order-row-d15');
       expect(t.takeException(), isNull);
       expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('order-trash-d15')).center), isTrue);
     });
