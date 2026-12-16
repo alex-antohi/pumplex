@@ -362,15 +362,6 @@ class _ForgeScreenState extends State<ForgeScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [back, main]),
                   );
                 }),
-                // What FORGE IT still needs, under the button (D83).
-                if (!_ready)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 24, 10),
-                    child: Text(t('forge.needMove'),
-                        key: const ValueKey('forge-need-move'),
-                        textAlign: TextAlign.right,
-                        style: display(15, p.accentText(p.pink))),
-                  ),
                 if (_typing != null)
                   ArcadeKeyboard(
                     onKey: _type,

@@ -32,12 +32,12 @@ void main() {
     expect(p.store.openSession!.totalSets, 1);
   });
 
-  testWidgets('CHARACTER shows only sex, the head, HEIGHT and MUSCLE (D401)', (t) async {
+  testWidgets('CHARACTER shows sex, the head, HEIGHT, WEIGHT and MUSCLE', (t) async {
     await newPlayer(t);
     expect(k('creator-head'), findsOneWidget);
     expect(k('slider-HEIGHT'), findsOneWidget);
     expect(k('slider-MUSCLE'), findsOneWidget);
-    expect(find.textContaining('WEIGHT'), findsNothing);
+    expect(k('slider-WEIGHT'), findsOneWidget);
     expect(find.text('EN'), findsNothing);
     expect(find.text('RO'), findsNothing);
     expect(find.textContaining('SOUND'), findsNothing);
