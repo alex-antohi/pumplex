@@ -446,7 +446,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       setState(() {
         _resetHub();
       });
-      await showDaySheet(context, store);
+      await showDaySheet(context, store, onRemoveDay: _removeDay);
     };
   }
 

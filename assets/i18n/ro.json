@@ -87,6 +87,7 @@
   "summary.planNone": "NICIUNUL",
   "plan.removeDay": "ȘTERGI ZIUA?",
   "day.today": "AZI",
+  "day.order": "ORDINE",
   "day.edit": "Editează ziua",
   "day.saveAs": "SALVEAZĂ CA ZI DE PLAN",
   "plan.dayN": "ZIUA {n}",
