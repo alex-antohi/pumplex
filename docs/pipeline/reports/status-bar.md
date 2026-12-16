@@ -84,7 +84,19 @@ world goes to the status bar. That is the price of D675.
   battery); the navigation bar is hidden and a swipe shows it for a moment.
   The top bar's colour fills the status bar. (D675)"
 
-## Phone steps (not done: no adb in this ticket)
+## Phone check (OPPO CPH2781, 16 Dec 2026)
+
+Mno asked for it after the build. Release arm64 build with the upload key,
+`--build-number 2030` (the phone had version code 4029), `adb install -r`.
+Shots: [docs/moodboard/status-bar/phone/](../../moodboard/status-bar/phone/).
+
+- Open: clock, Wi-Fi, signal and battery show, light on the top bar colour; the burger, the logo and the level button sit in one row under them; no navigation bar.
+- A tap on the card works at once; no navigation bar comes up.
+- The level button opens the Level menu; the status bar stays.
+- A swipe up from the bottom edge shows the navigation bar over the app; 5 s later it is hidden again.
+- Home key, then open the app again: the status bar shows, the navigation bar is hidden.
+
+## Phone steps (for the next phone check)
 
 1. Install the TEST app (`com.alex.pumplex`) and open Home: the clock,
    network and battery show at the top, light on the dark top bar; the

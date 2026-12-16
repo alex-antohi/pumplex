@@ -428,6 +428,11 @@ const _classCardGap = 6.0;
 /// equipment, with room around them).
 const classTextHeight = 112.0;
 
+/// The room above the lifter that the difficulty card keeps: its longest
+/// line in Romanian on 3 lines at 1.3 times the font needs about 139 dp.
+/// The lifter takes a bigger scale only when this room stays.
+const _classDifficultyRoom = 144.0;
+
 /// The class card and, inside it, where the shell draws the lifter, in a
 /// view of [area] with [bottomInset] (the phone's navigation bar).
 /// The card starts under the difficulty card; the dots sit under it.
@@ -443,9 +448,15 @@ const classTextHeight = 112.0;
   const perScale = spriteHeight * maxHeightScale / 0.945;
   final avail = card.height - 12 - classTextHeight;
   final byWidth = (card.width - 24) / spriteWidth;
-  final scale = max(2, min(byWidth, avail / perScale).floor());
+  var scale = max(2, min(byWidth, avail / perScale).floor());
   // The lifter stands right on the class info at the bottom (D64).
-  final h = min(avail, perScale * scale + 2);
+  double height(int s) => min(avail, perScale * s + 2);
+  // The difficulty card above keeps its room (see [_classDifficultyRoom]).
+  double room(int s) => card.top + 8 + avail - height(s) - 4 - (_classCardGap + 8) - _setupCardTop;
+  while (scale > 2 && room(scale) < _classDifficultyRoom) {
+    scale--;
+  }
+  final h = height(scale);
   final stage = Rect.fromLTWH(card.left + 12, card.top + 8 + avail - h, card.width - 24, h);
   return (card: card, stage: stage);
 }
