@@ -548,8 +548,6 @@
   "today.moveUp": "Mută mai sus",
   "today.moveDown": "Mută mai jos",
   "today.edit": "Editează exercițiul",
-  "day.moveEarlier": "Mută mai devreme",
-  "day.moveLater": "Mută mai târziu",
   "today.quest.noPlan": "FĂRĂ PLAN",
   "today.quest.last": "DATA TRECUTĂ",
   "buddy.hub.todayLast": "Azi: {day}. {moves}. Ultima oară: {ago}.",

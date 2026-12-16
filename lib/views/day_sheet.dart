@@ -268,7 +268,13 @@ class _OrderList extends StatelessWidget {
                 canDrag: days.length > 1,
                 onUp: i == 0 ? null : () => store.moveDayTo(d.id, i - 1),
                 onDown: i == days.length - 1 ? null : () => store.moveDayTo(d.id, i + 1),
-                onRemove: onRemoveDay == null ? null : () => onRemoveDay!(d.id),
+                onRemove: onRemoveDay == null
+                    ? null
+                    : () async {
+                        await onRemoveDay!(d.id);
+                        // The last day gone: no plan, nothing left to order.
+                        if (store.plan == null && context.mounted) Navigator.of(context).maybePop();
+                      },
                 trashKey: 'order-trash-${d.id}',
                 nameKey: 'order-name-${d.id}',
               );

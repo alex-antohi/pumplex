@@ -1,5 +1,5 @@
 // The lift engine (lib/views/lift.dart) on a plain screen: a trash place at
-// the top, a day name, and a list of cards. The Home does not use it yet.
+// the top and a list of cards.
 
 import 'dart:io';
 import 'dart:ui' show PointerDeviceKind;
@@ -21,11 +21,10 @@ final seen = <String>[];
 var taps = 0;
 
 LiftList _list(String name, int count, Widget Function(BuildContext, int)? view,
-        {EdgeInsets inset = EdgeInsets.zero, bool Function(int)? canTrash, Widget Function(BuildContext, int, int)? railView}) =>
+        {EdgeInsets inset = EdgeInsets.zero, bool Function(int)? canTrash}) =>
     LiftList(
       count: count,
       view: view,
-      railView: railView,
       inset: inset,
       canTrash: canTrash,
       onLifted: (i) => seen.add('$name lifted $i'),
@@ -35,7 +34,7 @@ LiftList _list(String name, int count, Widget Function(BuildContext, int)? view,
       onCancelled: (i) => seen.add('$name cancelled $i'),
     );
 
-Future<void> open(WidgetTester t, {int cards = 4, int days = 3, List<double>? heights, bool Function(int)? canTrash, bool still = false, bool neighbour = false, int day = 0, Size size = const Size(360, 780), FakeViewPadding? insets, String lang = 'en'}) async {
+Future<void> open(WidgetTester t, {int cards = 4, List<double>? heights, bool Function(int)? canTrash, bool still = false, bool neighbour = false, Size size = const Size(360, 780), FakeViewPadding? insets, String lang = 'en'}) async {
   seen.clear();
   taps = 0;
   t.view.devicePixelRatio = 1;
@@ -56,7 +55,6 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, List<double>? he
           inset: const EdgeInsets.only(bottom: 8),
           canTrash: canTrash,
         ),
-        days: _list('day', days, null, railView: (_, i, place) => Center(child: Text('page $i at $place'))),
         child: Column(
           children: [
             if (neighbour)
@@ -68,47 +66,37 @@ Future<void> open(WidgetTester t, {int cards = 4, int days = 3, List<double>? he
               height: 100,
               child: Align(alignment: Alignment.topRight, child: LiftTrash()),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: LiftHandle(
-                axis: Axis.horizontal,
-                index: day,
-                child: const SizedBox(key: ValueKey('day-name'), height: 44, width: 200, child: Text('DAY 1')),
-              ),
-            ),
+            const SizedBox(height: 44), // where the day name stood
             Expanded(
-              child: LiftViewport(
-                child: SingleChildScrollView(
-                  key: const ValueKey('list'),
-                  physics: const ClampingScrollPhysics(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < cards; i++)
-                        LiftSlot(
-                          key: ValueKey('slot-$i'),
-                          index: i,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: SizedBox(
-                              key: ValueKey('card-$i'),
-                              height: heights?[i] ?? 120,
-                              child: Align(
-                                alignment: Alignment.topLeft,
-                                child: LiftHandle(
-                                  axis: Axis.vertical,
-                                  index: i,
-                                  child: GestureDetector(
-                                    onTap: () => taps++,
-                                    child: SizedBox(key: ValueKey('title-$i'), height: 40, width: 200, child: Text('card $i')),
-                                  ),
+              child: SingleChildScrollView(
+                key: const ValueKey('list'),
+                physics: const ClampingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < cards; i++)
+                      LiftSlot(
+                        key: ValueKey('slot-$i'),
+                        index: i,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: SizedBox(
+                            key: ValueKey('card-$i'),
+                            height: heights?[i] ?? 120,
+                            child: Align(
+                              alignment: Alignment.topLeft,
+                              child: LiftHandle(
+                                index: i,
+                                child: GestureDetector(
+                                  onTap: () => taps++,
+                                  child: SizedBox(key: ValueKey('title-$i'), height: 40, width: 200, child: Text('card $i')),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -355,35 +343,6 @@ void main() {
     expect(seen.last, 'card dropped 0>1', reason: 'no settle to wait for');
   });
 
-  testWidgets('a long press on the day name lifts the day into the Day rail, not a row of pages (D528)', (t) async {
-    await open(t);
-    final thumb = await longPress(t, k('day-name'));
-    expect(seen, ['day lifted 0']);
-    expect(k('day-rail'), findsOneWidget);
-    expect(k('lift-row'), findsNothing);
-    expect(find.text('page 0 at 0'), findsOneWidget, reason: 'the held day');
-    expect(find.text('page 1 at 1'), findsOneWidget);
-    await release(t, thumb);
-    expect(seen.last, 'day dropped 0>0');
-    expect(k('day-rail'), findsNothing);
-  });
-
-  testWidgets('a day taken at the left edge stays inside the screen; a still finger moves nothing', (t) async {
-    await open(t, days: 5, day: 2);
-    const at = Offset(2, 122);
-    final thumb = await t.startGesture(at);
-    await frames(t, 12);
-    await thumb.moveTo(at + const Offset(1, 1));
-    await frames(t, 20);
-    final f = k('lifted-cut');
-    for (final c in [t.getTopLeft(f), t.getBottomLeft(f), t.getTopRight(f), t.getBottomRight(f)]) {
-      expect(c.dx, greaterThanOrEqualTo(0));
-    }
-    expect(seen, ['day lifted 2']);
-    await release(t, thumb);
-    expect(seen.last, 'day dropped 2>2');
-  });
-
   testWidgets('a card taken near the top of a scrolled list does not scroll it by itself', (t) async {
     await open(t, cards: 9);
     await t.drag(k('list'), const Offset(0, -slot));
@@ -435,14 +394,4 @@ void main() {
       expect(seen.last, 'card trash 1');
     });
   }
-
-  testWidgets('a day dropped on the trash', (t) async {
-    await open(t);
-    final thumb = await longPress(t, k('day-name'));
-    await dragTo(t, thumb, t.getCenter(k('lift-trash')), from: t.getCenter(k('day-name')));
-    expect(k('lift-trash-hot'), findsOneWidget);
-    seen.clear();
-    await release(t, thumb);
-    expect(seen, ['day trash 0']);
-  });
 }

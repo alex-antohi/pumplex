@@ -125,7 +125,7 @@ class SetLadder extends StatelessWidget {
   final ValueChanged<int>? onTapDone, onTapGhost;
 
   /// The swipe to the left on logged set i: it deletes it (D509, D511).
-  /// Null: logged rows do not swipe (a copy of the list, D621).
+  /// Null: logged rows do not swipe (a copy of the list).
   final ValueChanged<int>? onDelete;
 
   /// The swipe to the right on the logged set open for edit: DONE (D507).
@@ -141,7 +141,7 @@ class SetLadder extends StatelessWidget {
   final String? id;
 
   /// The swipe to the right on the open coming set (D506): it logs the set.
-  /// Null: the row does not swipe (a copy of the list, D621). [canLog] false:
+  /// Null: the row does not swipe (a copy of the list). [canLog] false:
   /// the swipe resists (no reps, D468, D514).
   final VoidCallback? onLog;
   final bool Function()? canLog;

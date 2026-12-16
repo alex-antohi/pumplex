@@ -107,7 +107,7 @@ void main() {
       expect(p.store.plan!.days.first.name, isNull);
     });
 
-    testWidgets('no MOVE EARLIER, MOVE LATER or REMOVE DAY: the lift does them (D481; test/flows/lift_day_test.dart)', (t) async {
+    testWidgets('no MOVE EARLIER, MOVE LATER or REMOVE DAY buttons: ORDER does them (D481, D660)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
@@ -115,6 +115,42 @@ void main() {
       expect(k('day-earlier'), findsNothing);
       expect(k('day-later'), findsNothing);
       expect(k('day-remove'), findsNothing);
+    });
+
+    testWidgets('a long press on the day name opens the DAY sheet, as a tap; nothing lifts (D664)', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      final thumb = await longPress(t, k('day-edit'));
+      expect(k('lift-float'), findsNothing);
+      expect(k('lift-trash'), findsNothing);
+      await release(t, thumb);
+      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-order'), findsOneWidget);
+      expect(p.store.plan!.days.map((d) => d.id), ['d1', 'd2', 'd3']);
+    });
+
+    testWidgets('the day name has no move or remove action for screen readers: the ORDER rows have them (D664)', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      final handle = t.ensureSemantics();
+      final data = t.getSemantics(k('day-edit')).getSemanticsData();
+      for (final label in ['Move earlier', 'Move later', t_('today.removeYes')]) {
+        final id = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+        expect(data.customSemanticsActionIds?.contains(id) ?? false, isFalse, reason: label);
+      }
+      expect(data.hasAction(SemanticsAction.tap), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('after the first set a long press on the day name opens the sheet with no ORDER', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      await logSet(t);
+      final thumb = await longPress(t, k('day-edit'));
+      expect(k('lift-float'), findsNothing);
+      await release(t, thumb);
+      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-order'), findsNothing);
     });
 
     testWidgets('a LAST TIME card: the sign opens the sheet; SAVE AS PLAN DAY opens the new day', (t) async {
