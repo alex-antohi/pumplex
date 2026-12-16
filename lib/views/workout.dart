@@ -1030,10 +1030,19 @@ class _WorkoutViewState extends State<WorkoutView> {
       );
 
   /// The open sets that nudged, or that opened again after DONE or a delete:
-  /// they do not nudge again (D517).
+  /// they do not nudge again (D517). Per workout: a set of the next workout
+  /// is new. Cleared when a workout ends.
   final _nudged = <String>{};
+  int? _nudgedAt;
 
-  String _nudgeKey(String id, int at) => '$id/$at';
+  String _nudgeKey(String id, int at) {
+    final workout = _store.savedCount;
+    if (workout != _nudgedAt) {
+      _nudged.clear();
+      _nudgedAt = workout;
+    }
+    return '$id/$at';
+  }
 
   /// The coming open set opens again (after DONE or a delete): it does not
   /// nudge (D517).

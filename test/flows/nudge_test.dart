@@ -156,4 +156,20 @@ void main() {
     expect(p.store.openSet, (id: squat, at: 0));
     expect((await watch(t)).dx, 0);
   });
+
+  testWidgets('the same set of the next workout is new: it nudges again (D512)', (t) async {
+    final p = await start(t);
+    await watch(t); // squat set 1 nudged
+    await logAndWatch(t);
+    await finishAndSave(t);
+    expect(p.store.setsInApp, 1);
+    // The next workout, on the same screen: day 1 again, a tap opens squat
+    // set 1 (a greyed day, D501).
+    p.store.openCard('d1');
+    await p.show();
+    await t.tap(inSection(squat, 'set-row-0'));
+    await t.pump();
+    expect(p.store.openSet, (id: squat, at: 0));
+    expect((await watch(t)).dx, greaterThan(8));
+  });
 }
