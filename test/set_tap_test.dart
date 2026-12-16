@@ -17,7 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, setReps;
+import 'flows/support.dart' show inSection, setReps, swipeOpenSet;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -45,7 +45,6 @@ Future<(LogStore, String)> _open(WidgetTester t) async {
 }
 
 Finder get _obj => find.byKey(const ValueKey('world-object'));
-Finder get _done => find.byKey(const ValueKey('dialogue-done'));
 Finder get _undoText => find.byKey(const ValueKey('undo-text'));
 
 Future<void> _wait(WidgetTester t) async {
@@ -70,8 +69,9 @@ Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String
   store.addPlannedSet(id);
   await _wait(t);
   await setReps(t);
+  final thumb = await swipeOpenSet(t, lift: false);
   haptics?.clear(); // the keypad's own clicks
-  await t.tap(_done);
+  await thumb.up();
   await _wait(t);
   expect(store.setsToday(id), 4);
   if (haptics != null) {

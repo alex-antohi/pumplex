@@ -17,7 +17,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'flows/support.dart' show setReps;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -125,8 +125,7 @@ void main() {
     final ids = store.questTemplate(store.plan!.days.first);
     store.addPlannedSet(ids.first); // one planned row would move the open row on (D505)
     await _frames(t, 4);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 20);
     expect(store.todayIds, ids);
     expect(store.questToday?.id, 'd1');
@@ -161,8 +160,7 @@ void main() {
     // Only in the end block, with ADD EXERCISE.
     expect(find.text('BUILD A PLAN'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('list-end')), matching: find.text('BUILD A PLAN')), findsOneWidget);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 20);
     expect(store.todayIds, hasLength(1));
     expect(store.openSession?.from?.kind, 'last');
@@ -197,8 +195,7 @@ void main() {
       expect(r.right, lessThanOrEqualTo(view.right + 0.5), reason: 'row $i');
     }
     expect(button.height, greaterThanOrEqualTo(44));
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 20);
     expect(store.started, isTrue);
     expect(t.takeException(), isNull);
@@ -218,8 +215,7 @@ void main() {
   testWidgets('no dots on HOME or in a workout; the title says "n / m" (D277)', (t) async {
     final store = await open(t);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
     expect(find.byKey(const ValueKey('exercise-title')), findsWidgets); // no counter (D527)
@@ -237,8 +233,7 @@ void main() {
     t.view.physicalSize = const Size(990, 2172);
     await _frames(t);
     expect(t.takeException(), isNull);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 20);
     logSet(store, store.todayIds.first);
     await _frames(t, 10);

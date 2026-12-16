@@ -26,7 +26,7 @@ import 'package:gym_app/views/workout_layout.dart';
 import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
-import 'flows/support.dart' show setReps;
+import 'swipe_log.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -599,8 +599,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   expect(open.bottom, lessThanOrEqualTo(list.bottom + 0.01));
   final before = band();
   expect(t.takeException(), isNull);
-  await setReps(t);
-  await t.tap(find.byKey(const ValueKey('dialogue-done')));
+  await swipeLog(t, settle: false);
   await _frames(t, 100);
   expect(find.byKey(const ValueKey('day-title-row')), findsOneWidget);
   expect(t.takeException(), isNull);

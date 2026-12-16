@@ -15,7 +15,8 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'flows/support.dart' show trashSet, setReps;
+import 'flows/support.dart' show trashSet;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -32,8 +33,13 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
+/// LOG SET by a swipe on the open set (D506).
+Future<void> _log(WidgetTester t) async {
+  await swipeLog(t, settle: false);
+  await _frames(t);
+}
+
 Future<void> _tap(WidgetTester t, String key) async {
-  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
@@ -110,7 +116,7 @@ void main() {
     expect(again.started, isFalse);
 
     // Day 2 has no history: the reps are 8 (D471).
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(again.started, isTrue);
     expect(again.openSession!.totalSets, 1);
     expect(again.openSession!.from?.planDayId, 'd2');
@@ -123,7 +129,7 @@ void main() {
     expect(_text(t, 'day-title'), 'LAST TIME');
     final id = store.todayIds.single;
     expect(store.nextSetLog(id).kg, 40);
-    await t.tap(_k('dialogue-done')); // one tap: history gives the reps
+    await swipeLog(t, settle: false); // one swipe: history gives the reps
     await _frames(t);
     expect(store.openSession!.from?.kind, 'last');
     expect(store.setLogs(id).single.kg, 40);
@@ -163,7 +169,7 @@ void main() {
 
     await t.tap(find.descendant(of: _k('section-${store.todayIds.first}'), matching: _k('set-row-0'))); // not today: a tap opens the row (D501)
     await _frames(t);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(store.openSession!.from?.planDayId, 'd3');
     // The squares stay as the map, and take no tap.
     for (final k in ['day-sq-d1', 'day-sq-d2', 'day-sq-new']) {
@@ -184,7 +190,7 @@ void main() {
   testWidgets('the trash on the only set leaves no workout, gives the XP back, and the dots come back', (t) async {
     final store = await open(t, past: true);
     final xp = store.totalXp;
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(store.totalXp, greaterThan(xp));
     await trashSet(t, 0, id: store.todayIds.first);
     expect(store.started, isFalse);
@@ -197,12 +203,12 @@ void main() {
 
   testWidgets('the trash, then LOG SET again: the same critical roll (no re-roll)', (t) async {
     final store = await open(t, past: true);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     final id = store.openSession!.id;
     await trashSet(t, 0, id: store.todayIds.first);
     expect(store.started, isFalse);
     now = DateTime(2026, 11, 23, 10, 5);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(store.openSession!.id, id);
   });
 

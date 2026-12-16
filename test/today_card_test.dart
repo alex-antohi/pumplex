@@ -10,7 +10,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixtures/started.dart';
 import 'flows/support.dart' as flows show bubble;
-import 'flows/support.dart' show trashSet, setReps;
+import 'swipe_log.dart';
+import 'flows/support.dart' show trashSet;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -212,16 +213,14 @@ void main() {
     // Before the first set the dots show the other days; they go with it
     // (D448).
     expect(find.byKey(const ValueKey('day-sq-new')), findsOneWidget);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     expect(store.setsToday(id), 1);
     await t.tap(find.byKey(const ValueKey('day-sq-new')));
     await _frames(t);
     expect(find.byKey(const ValueKey('day-new')), findsNothing, reason: 'the squares take no tap in a workout');
     final box = t.getRect(find.byKey(const ValueKey('mod-area')));
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     expect(store.setsToday(id), 2);
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
@@ -263,8 +262,7 @@ void main() {
       store.addToToday(id);
       await openPhone(t, store, scale);
       expect(find.byKey(const ValueKey('last-best')), findsNothing);
-      await setReps(t);
-      await t.tap(find.byKey(const ValueKey('dialogue-done')));
+      await swipeLog(t, settle: false);
       await _frames(t, 70);
       expect(store.setsToday(id), 1);
       await ask(t, 'Last time');
@@ -321,8 +319,7 @@ void main() {
     store.addToToday(id);
     await openPhone(t, store, 1.6);
     expect(find.byKey(const ValueKey('last-best')), findsNothing);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     await ask(t, 'Data trecută');
     expect(find.byKey(const ValueKey('coach-bubble')), findsOneWidget);
