@@ -23,6 +23,7 @@ import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show bubble, trashSet, setReps;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -103,8 +104,7 @@ void main() {
     final (store, ids) = await _open(t);
     store.addPlannedSet(ids.first); // ONE MORE SET: its row is the open one
     await _settle(t);
-    await setReps(t);
-    await t.tap(_k('dialogue-done'));
+    await swipeLog(t, settle: false);
     await _settle(t);
     expect(store.setsToday(ids.first), 4);
   });
@@ -114,8 +114,7 @@ void main() {
     final before = LifterFx.lift.value;
     store.addPlannedSet(ids.first);
     await _settle(t);
-    await setReps(t);
-    await t.tap(_k('dialogue-done'));
+    await swipeLog(t, settle: false);
     await _settle(t);
     expect(LifterFx.lift.value, before + 1);
     await trashSet(t, 3, id: ids.first);

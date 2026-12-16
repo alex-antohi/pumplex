@@ -23,7 +23,8 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show setReps;
+import 'flows/support.dart' show openSwipe;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -93,9 +94,16 @@ Future<void> _ask(WidgetTester t, String start) async {
   fail('no "$start" line, the bubble says "${_bubble(t)}"');
 }
 
+/// LOG SET by a swipe on the open set (D506), then time for a level-up card.
+Future<void> _log(WidgetTester t) async {
+  await swipeLog(t, settle: false);
+  await t.pump(const Duration(seconds: 5));
+  await t.pump(const Duration(seconds: 5));
+  await _settle(t);
+}
+
 /// A tap on [key], then time for a level-up card (it holds a few seconds).
 Future<void> _press(WidgetTester t, String key) async {
-  if (key == 'dialogue-done') await setReps(t);
   // A row of the ladder may be below the view.
   if (key.startsWith('set-')) {
     await t.ensureVisible(_f(key));
@@ -161,8 +169,8 @@ void main() {
   testWidgets('2 DONE: 2 filled rows and the rest ghost; ONE MORE SET: one more ghost row; the trash: the row is a ghost again', (t) async {
     final store = await _open(t, past: true);
     expect(_rows(t), [false, false, false], reason: 'the last day had 3 sets: 3 planned rows (D111)');
-    await _press(t, 'dialogue-done');
-    await _press(t, 'dialogue-done');
+    await _log(t);
+    await _log(t);
     expect(store.setsToday(_bench), 2);
     expect(_rows(t), [true, true, false]);
     await _press(t, 'set-more');
@@ -184,13 +192,14 @@ void main() {
     final store = await _open(t, past: true);
     expect(_text(t, 'set-row-kg-1'), '62.5');
     expect(_text(t, 'set-row-reps-2'), '5');
-    for (var i = 0; i < 4; i++) {
-      await _press(t, 'dialogue-done');
+    for (var i = 0; i < 3; i++) {
+      await _log(t);
     }
     expect(store.setsToday(_bench), 3, reason: 'every planned row is logged');
+    expect(openSwipe, findsNothing, reason: 'no open set to swipe: nothing more to log');
     expect(_rows(t), [true, true, true]);
     await _press(t, 'set-more');
-    await _press(t, 'dialogue-done');
+    await _log(t);
     expect(store.setsToday(_bench), 4);
     expect(_rows(t), [true, true, true, true]);
     final ghost = await _open(t, past: true);
@@ -279,7 +288,7 @@ void main() {
   testWidgets('the open row sets the next set (D236); a tap on a done row opens it, a tap on its number lets it go', (t) async {
     final store = await _open(t, past: true);
     for (var i = 0; i < 2; i++) {
-      await _press(t, 'dialogue-done');
+      await _log(t);
     }
     // The coming set 3 is the open row and takes the buttons' value (D463).
     await _press(t, 'kg-up');
@@ -290,7 +299,7 @@ void main() {
     await _press(t, 'kg-up');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
     await _press(t, 'set-row-0');
-    await _press(t, 'dialogue-done');
+    await _log(t);
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5, 65], reason: 'DONE logged the coming set');
   });
 
@@ -303,13 +312,13 @@ void main() {
     expect((store.setsToday(_bench), store.totalXp), (0, xp));
     expect(find.descendant(of: _k('log-kg-value'), matching: find.text('62.5')), findsOneWidget);
     expect(find.descendant(of: _k('log-strip'), matching: find.text('5')), findsOneWidget);
-    await _press(t, 'dialogue-done');
+    await _log(t);
     expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(62.5, 5)]);
   });
 
   testWidgets('a ghost tap while a done row is open goes back to the coming set; the done set does not change', (t) async {
     final store = await _open(t, past: true);
-    await _press(t, 'dialogue-done');
+    await _log(t);
     await _press(t, 'set-row-0');
     await _press(t, 'set-row-2');
     expect(find.descendant(of: _k('log-strip'), matching: _k('set-row-1')), findsOneWidget);
@@ -319,9 +328,9 @@ void main() {
 
   testWidgets('the trash on an open done row takes that set and its XP at once (D446, D136)', (t) async {
     final store = await _open(t, past: true);
-    await _press(t, 'dialogue-done');
+    await _log(t);
     final oneXp = store.totalXp;
-    await _press(t, 'dialogue-done');
+    await _log(t);
     await _press(t, 'set-row-0');
     await _press(t, 'set-trash');
     expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(62.5, 6)], reason: 'the first set went, not the last');
@@ -332,7 +341,7 @@ void main() {
 
   testWidgets('a ghost row has no trash; the trash of the only set leaves ghost rows', (t) async {
     final store = await _open(t, past: true);
-    await _press(t, 'dialogue-done');
+    await _log(t);
     expect(_k('set-trash'), findsNothing);
     await _press(t, 'set-row-2');
     expect(_k('set-trash'), findsNothing);
@@ -365,7 +374,7 @@ void main() {
 
   testWidgets('one ladder (D277): done rows above, the current set open with its controls, ghost rows below', (t) async {
     await _open(t, past: true);
-    await _press(t, 'dialogue-done');
+    await _log(t);
     Rect rect(String k) => t.getRect(_f(k));
     expect(_k('log-strip'), findsOneWidget);
     expect(find.descendant(of: _in('set-rows'), matching: _k('log-strip')), findsOneWidget);

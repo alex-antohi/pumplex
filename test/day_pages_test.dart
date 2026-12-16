@@ -12,6 +12,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show ChalkSheet;
 
 import 'flows/support.dart';
+import 'swipe_log.dart';
 
 /// A sideways drag on [on] (default: the list, off the open set, D506):
 /// left is the next day.
@@ -189,7 +190,7 @@ void main() {
       expect(find.text('BUILD A PLAN'), findsOneWidget);
       await swipeDay(t, back: true);
       expect(dayTitle(t), 'LAST TIME');
-      await tapKey(t, 'dialogue-done'); // one tap: history gives the reps
+      await swipeLog(t); // one swipe: history gives the reps
       expect(p.store.openSession!.from!.kind, 'last');
       expect(p.store.plan, isNull);
     });

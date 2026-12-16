@@ -16,7 +16,8 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
-import 'flows/support.dart' show cardName, setReps;
+import 'flows/support.dart' show cardName;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -72,8 +73,8 @@ void main() {
 
   /// LOG SET on the card shown: the workout starts on the first one.
   Future<void> logSet(WidgetTester t) async {
-    await setReps(t);
-    await _tap(t, 'dialogue-done');
+    await swipeLog(t, settle: false);
+    await _frames(t);
   }
 
 

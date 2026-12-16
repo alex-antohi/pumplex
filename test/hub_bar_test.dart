@@ -19,7 +19,8 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, setReps, tapOn;
+import 'flows/support.dart' show inSection, tapOn;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -46,8 +47,13 @@ Future<void> _loadMono() async {
       .load();
 }
 
+/// LOG SET by a swipe on the open set (D506).
+Future<void> _log(WidgetTester t) async {
+  await swipeLog(t, settle: false);
+  await _frames(t);
+}
+
 Future<void> _tap(WidgetTester t, String key) async {
-  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
@@ -165,7 +171,7 @@ void main() {
     expect(_line(t), startsWith('Set 1.'));
     // A greyed page has no open row until a tap on a row (D501).
     await tapOn(t, inSection(store.plan!.dayById('d3')!.exercises!.first, 'set-row-0'));
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(store.questToday!.id, 'd3');
     expect(_k('dialogue-done'), findsOneWidget);
     expect(_k('complete-quest'), findsOneWidget);

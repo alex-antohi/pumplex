@@ -18,7 +18,8 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, titleAction, trashSet, setReps;
+import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, titleAction, trashSet;
+import 'swipe_log.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
 import 'package:gym_app/views/scene.dart';
@@ -523,15 +524,13 @@ void main() {
     await _frames(t);
     expect(find.text('SCRATCH THE WALL'), findsNothing); // the coach bubble took the hint's place (D231)
     await _tapIn(t, first, 'set-more'); // the 3 planned rows are logged (D454)
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // 4th set
+    await swipeLog(t, settle: false); // 4th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining(RegExp(r'[+][0-9]+ XP')), findsWidgets); // the burst shows the XP (D95)
     expect(find.text('CRUSHED!'), findsNothing);
     await _frames(t, 40);
     await _tapIn(t, first, 'set-more');
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // 5th set
+    await swipeLog(t, settle: false); // 5th set
     await t.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('SLASHED!'), findsOneWidget);
     expect(store.setsToday(first), 5);
@@ -1080,9 +1079,7 @@ void main() {
     final first = store.variantFor(firstCard).id;
     expect(find.text('NO SETS YET'), findsNothing); // no sets on the card (D74): they show in the world
 
-    final card = find.byKey(const ValueKey('dialogue-done'));
-    await setReps(t);
-    await t.tap(card);
+    await swipeLog(t, settle: false);
     await _frames(t, 70); // level-up intro card
     // A tap on a level-up card only closes it; let it close by itself.
     Future<void> closeCard() async {
@@ -1096,8 +1093,7 @@ void main() {
       await closeCard();
       // Past the planned rows the open row is on the next exercise (D454).
       if (openExercise(t) != first) await _tapIn(t, first, 'set-more');
-      await setReps(t);
-      await t.tap(card);
+      await swipeLog(t, settle: false);
       await t.pump(const Duration(milliseconds: 80));
     }
     await closeCard();
@@ -1172,8 +1168,7 @@ void main() {
     await _tapIn(t, ids[1], 'set-row-0'); // the second one is open (D443)
     store.addPlannedSet(ids[1]); // its only planned row would move the open row on when logged (D505)
     await _frames(t, 10);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
       await t.pump(const Duration(milliseconds: 4100)); // a tap would go through it: wait
@@ -1209,8 +1204,7 @@ void main() {
     expect(openExercise(t), picked.id);
     expect(find.descendant(of: openSection, matching: find.text(picked.name.toUpperCase())), findsOneWidget); // the picked exercise is the title (D75)
     // The world adds the set to the exercise picked.
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     expect(store.setsToday(picked.id), 1);
     expect(store.groupSetsToday('move:bench press'), 1);
@@ -1694,17 +1688,13 @@ void main() {
     }
     await _frames(t, 100); // the list is still, no burst
     expect(openExercise(t), id);
-    final log = find.byKey(const ValueKey('dialogue-done'));
-    await setReps(t);
-    await t.tap(log); // no level-up
+    await swipeLog(t, settle: false); // no level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, level);
-    await setReps(t);
-    await t.tap(log); // the level-up
+    await swipeLog(t, settle: false); // the level-up
     await t.pump(const Duration(milliseconds: 80));
     expect(levelFor(store.totalXp).level, greaterThan(level));
-    await setReps(t);
-    await t.tap(log);
+    await swipeLog(t, settle: false);
     await t.pump(const Duration(milliseconds: 80));
     expect(store.setsToday(id), sets + 3);
     await _frames(t, 100);
@@ -1714,8 +1704,7 @@ void main() {
 
   testWidgets('a level-up shows the LEVEL burst, which goes by itself', (t) async {
     final (store, _) = await _openApp(t);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done'))); // first set: +50 and more
+    await swipeLog(t, settle: false); // first set: +50 and more
     await _frames(t, 30);
     final level = levelFor(store.totalXp).level;
     expect(level, greaterThan(1));

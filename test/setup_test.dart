@@ -17,6 +17,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
 import 'package:gym_app/store.dart';
+import 'swipe_log.dart';
 
 final _langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
 
@@ -97,7 +98,7 @@ void main() {
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
     await _frames(t, 60);
     expect(store.started, isFalse); // nothing is saved before the first set
-    await t.tap(_key('dialogue-done'));
+    await swipeLog(t, settle: false);
     await _frames(t);
     expect(store.started, isTrue);
     expect(store.openSession!.totalSets, 1);
