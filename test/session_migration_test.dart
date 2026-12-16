@@ -56,7 +56,20 @@ void main() {
     expect(store.started, isFalse);
     expect(store.todayIds, isEmpty);
     expect(store.totalXp, 0);
-    expect(_all(prefs), {'profile_v1': jsonEncode(_profile.toJson()), ...old});
+    // Every other key stays exactly as it was.
+    final now = _all(prefs);
+    final profile = jsonDecode(now.remove('profile_v1') as String) as Map<String, dynamic>;
+    expect(now, old);
+    // The profile keeps every old field. Only the Highest level and the kept
+    // area are new (D558, D572): the level counts from sessions_v4 only, so the
+    // legacy XP and sessions by day give level 1, and Gainsgard (level 8) is kept.
+    final wasProfile = _profile.toJson();
+    expect(profile.keys.toSet(), {...wasProfile.keys, 'highestLevel', 'keptAreaId'});
+    for (final key in ['classId', 'difficultyId', 'areaId', 'createdAt', 'ink', 'character', 'schemaVersion']) {
+      expect(profile[key], wasProfile[key], reason: key);
+    }
+    expect(profile['highestLevel'], 1);
+    expect(profile['keptAreaId'], 'gainsgard');
   });
 
   test('backup version 9: two sessions on one day and an open session go and come back', () async {
