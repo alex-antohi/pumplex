@@ -654,7 +654,13 @@ class GameShellState extends State<GameShell> {
                 // a tap opens the Level menu (D562).
                 // Not in the profile: its tall bar would take room from the tabs.
                 level: _scene == Scene.workout && !_lifter
-                    ? LevelButton(xp: _store.totalXp, highest: _store.highestLevel, newArea: _store.newArea != null, onTap: _openLevelMenu)
+                    ? (compact) => LevelButton(
+                          xp: _store.totalXp,
+                          highest: _store.highestLevel,
+                          newArea: _store.newArea != null,
+                          compact: compact,
+                          onTap: _openLevelMenu,
+                        )
                     : null,
                 // The burger (D585) on Home only, before and during a workout
                 // (D541); not on the profile. The level title left the bar (D586).
@@ -735,7 +741,7 @@ class _TopBar extends StatelessWidget {
   final String info;
 
   /// Shown in place of [info] (the workout's level and XP bar).
-  final Widget? level;
+  final Widget Function(bool compact)? level;
 
   /// The one centre camera hole at the top, if the phone has exactly that:
   /// narrow, and with room for the content on both sides. Null otherwise.
@@ -791,7 +797,7 @@ class _TopBar extends StatelessWidget {
             ),
             SizedBox(width: gap),
             Expanded(
-              child: level ??
+              child: level?.call(false) ??
                   Padding(
                     padding: const EdgeInsets.only(right: _infoMargin),
                     child: FittedBox(
@@ -823,29 +829,28 @@ class _TopBar extends StatelessWidget {
       ),
       // The bar colour fills the top inset (cut-out); the content starts
       // below it, with only 2 dp of its own top padding.
-      padding: EdgeInsets.fromLTRB(_left, MediaQuery.paddingOf(context).top + 2, 2, 10),
-      // The level button has its own row under the logo, full width (D563).
-      child: level != null
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    if (onMenu != null) _burger(context),
-                    const Flexible(child: Align(alignment: Alignment.centerLeft, child: MegaText('PUMPLEX', size: 30))), // no ™ (D75)
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Padding(padding: EdgeInsets.only(left: 14 - _left, right: 8), child: level!),
-              ],
-            )
-          : Row(
+      // With the level button the bar's 10 dp at the bottom belong to its row (D680).
+      padding: EdgeInsets.fromLTRB(_left, MediaQuery.paddingOf(context).top + 2, 2, level != null ? 0 : 10),
+      child: Row(
         children: [
           // The burger sits left of the logo and the level row, so the bar
           // keeps its height (D585).
           if (onMenu != null) _burger(context),
           Expanded(
-            child: Column(
+            // The level row keeps the height it had before the level button
+            // (5 + 18 + the bar's 10 dp): a compact button inside a 44 dp tap
+            // area that reaches up beside the logo (D680).
+            child: level != null
+                ? Stack(
+                    children: [
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [MegaText('PUMPLEX', size: 30), SizedBox(height: 33)], // no ™ (D75)
+                      ),
+                      Positioned(left: 0, right: 0, bottom: 0, height: 44, child: level!(true)),
+                    ],
+                  )
+                : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const MegaText('PUMPLEX', size: 30), // no ™ (D75)
@@ -855,7 +860,7 @@ class _TopBar extends StatelessWidget {
                 SizedBox(
                   height: 18,
                   width: double.infinity,
-                  child: level ?? AnimatedSwitcher(
+                  child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 180),
                     layoutBuilder: (current, previous) => Stack(
                       alignment: Alignment.centerLeft,
