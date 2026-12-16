@@ -8,11 +8,13 @@ Only the orchestrator edits this page. Rules: [README.md](README.md).
 | B | swipe-log 03 + 04 (tests log by swipe) | PROMOTED 16 Dec (in main with C, D) | main 6c025e87 | – | – | OK |
 | C | swipe-log 05 (DONE and REMOVE swipes, D635) + 06 (the nudge) + C.1 fix (the day pager stole the swipe on a 0-set day) | PROMOTED 16 Dec | main 6c025e87 | 2025 | phone pass | owner: merge to main |
 | D | swipe-log 07 (the bar goes, D636) | PROMOTED 16 Dec | main 6c025e87 | 2025 | phone pass | owner: merge to main |
-| E | progression 01 (reward ladder module) | Merged into `progression` | `progression` effae6f8 | – | none (no visible change) | – |
-| F | progression 02 (highest level in the store; data change: stronger review) | Implement | `claude/prog-02` | | | |
-| G+ | progression 03–07, then tutorial build 01–09 | Queue | | | | |
-| side | day reorder options (mockups), UI polish audit | Owner choice | `claude/day-drag-explore-a806be`, ui-polish branch | | | |
 
-Phone: OPPO `LRV4L7TSW8T4BECU`. Lock: none. The OPPO has the main build after 6c025e87.
+| E | progression 01–06 + 05b (D579, D680) | PROMOTED 16 Dec | main | 2029 | phone pass | owner OK |
+| F | day reorder 01–04 (ORDER list, D660–D665) | PROMOTED 16 Dec | main | 2029 | phone pass | owner OK |
+| G | UI polish (48 dp taps, D670, D671) | PROMOTED 16 Dec | main | 2029 | phone pass | owner OK |
+| H | status bar back (D675, D676) | Implement | `claude/status-bar` | | | |
+| I+ | progression 07 with the tutorial build 01–09 | Queue | | | | |
+
+Phone: OPPO `LRV4L7TSW8T4BECU`. Lock: none. The OPPO has build 2029 (main).
 
 Owner, 16 Dec: the train ceremony was overkill for the end of an effort. Batch the last tickets: one full suite, one RC, one phone pass, then one OK for main.
