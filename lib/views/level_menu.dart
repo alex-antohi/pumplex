@@ -30,9 +30,12 @@ String _titleOf(int highest) => levelTitle(highest).toUpperCase();
 /// lines and the arrow. [xp] gives LVL n and the bar (the level now); [highest]
 /// gives the title (D574). At least 44 dp high.
 class LevelButton extends StatelessWidget {
-  const LevelButton({super.key, required this.xp, required this.highest, required this.onTap});
+  const LevelButton({super.key, required this.xp, required this.highest, required this.onTap, this.newArea = false});
 
   final int xp, highest;
+
+  /// A set opened an area and the lifter has not looked yet: a lime dot (D567).
+  final bool newArea;
   final VoidCallback onTap;
 
   @override
@@ -43,7 +46,7 @@ class LevelButton extends StatelessWidget {
     return Semantics(
       button: true,
       excludeSemantics: true,
-      label: t('a11y.levelBar', {'n': l.level, 'title': title, 'into': l.into, 'need': l.need}),
+      label: t('a11y.levelBar', {'n': l.level, 'title': title, 'into': l.into, 'need': l.need}) + (newArea ? ' ${t('a11y.levelNewArea')}' : ''),
       onTap: onTap,
       child: Pressable(
         shift: 2,
@@ -52,7 +55,11 @@ class LevelButton extends StatelessWidget {
         onTap: onTap,
         child: SizedBox(
           height: 44,
-          child: Padding(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Padding(
             // Room for the hard shadow inside the 44 dp tap area.
             padding: const EdgeInsets.only(right: 3, bottom: 3),
             child: Brutal(
@@ -95,6 +102,21 @@ class LevelButton extends StatelessWidget {
               ),
             ),
           ),
+              ),
+              // The new-area dot (D567): lime, on the box's top right corner.
+              if (newArea)
+                Positioned(
+                  top: -2,
+                  right: 0,
+                  child: Container(
+                    key: const ValueKey('level-dot'),
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(color: p.lime, border: Border.all(color: p.ink, width: 2)),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -115,6 +137,7 @@ String rungText(Rung r, {String sep = ' · '}) => [
 Future<void> showLevelMenu(
   BuildContext context, {
   required Listenable store,
+  VoidCallback? onOpen,
   required int Function() xp,
   required int Function() highest,
   required VoidCallback onProfile,
@@ -122,6 +145,7 @@ Future<void> showLevelMenu(
 }) async {
   String? area;
   var profile = false;
+  onOpen?.call(); // the new-area dot goes (D567)
   await showBrutalSheet(
     context,
     (sheet) => ListenableBuilder(

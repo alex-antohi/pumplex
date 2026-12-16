@@ -163,6 +163,9 @@ class LogStore extends ChangeNotifier {
     }
     _loadPlan();
     _syncHighest();
+    final area = _prefs.getString(newAreaKey);
+    _newArea = area != null && areaOpenLevel(area) != null ? area : null;
+    _areaLine = null;
   }
 
   String get _now => isoNow(_clock());
@@ -251,6 +254,47 @@ class LogStore extends ChangeNotifier {
       keptAreaId: stored == null && p.keptAreaId == null && area != null && area > now ? p.areaId : p.keptAreaId,
     );
     _prefs.setString(profileKey, jsonEncode(_profile!.toJson()));
+  }
+
+  // ----------------------------------------------- the new area (D567, D576, D577)
+
+  /// The phone key of the new-area dot: the id of the area a set opened and the
+  /// lifter has not looked at yet. LOAD BACKUP and DELETE CHARACTER clear it.
+  static const newAreaKey = 'new_area_v1';
+
+  String? _newArea;
+
+  /// The area behind the lime dot on the level button; null: no dot.
+  String? get newArea => _newArea;
+
+  /// The coach line waits for this area (memory only): after the LEVEL burst
+  /// and until the next set or a Buddy tap.
+  String? _areaLine;
+  String? get areaLine => _areaLine;
+
+  /// A set opened area [id] (the higher one, when two): the dot and the coach
+  /// line wait for the lifter (D567, D576).
+  void announceNewArea(String id) {
+    if (areaOpenLevel(id) == null) return;
+    _newArea = id;
+    _areaLine = id;
+    _prefs.setString(newAreaKey, id);
+    notifyListeners();
+  }
+
+  /// The Level menu opened: the dot goes (D567).
+  void clearNewAreaDot() {
+    if (_newArea == null) return;
+    _newArea = null;
+    _prefs.remove(newAreaKey);
+    notifyListeners();
+  }
+
+  /// The next set or a Buddy tap: the coach line goes.
+  void clearAreaLine() {
+    if (_areaLine == null) return;
+    _areaLine = null;
+    notifyListeners();
   }
 
   /// The areas that are open: the ones the Highest level opens on the Reward
@@ -1277,6 +1321,7 @@ class LogStore extends ChangeNotifier {
   }
 
   void _addSet(String id) {
+    _areaLine = null; // the next set ends the new-area line (D567)
     // A weighted move logs the set's weight and reps (D84), carried from
     // the set before (this session, else the last session with this exercise).
     // The first set takes what the strip set before it (D85).
@@ -1636,7 +1681,7 @@ class LogStore extends ChangeNotifier {
   /// belong to the data that goes.
   static const _restoredKeys = [
     profileKey, bodyKey, sessionsKey, openSessionKey, favoritesKey, myGearKey, forgedKey, madeKey, planKey,
-    pickedVariantsKey, pickedCardKey,
+    pickedVariantsKey, pickedCardKey, newAreaKey,
   ];
 
   /// Puts checked [values] in place of the data. Every write starts before
