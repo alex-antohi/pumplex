@@ -758,7 +758,7 @@ class LogStore extends ChangeNotifier {
       }
     }
     if (persist) _saveCard();
-    if (next.totalSets != was0) _syncHighest();
+    if (persist && next.totalSets != was0) _syncHighest();
   }
 
   /// The draft [s] with its first set: it starts now. A card whose only set was taken back today keeps

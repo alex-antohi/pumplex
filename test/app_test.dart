@@ -273,6 +273,9 @@ void main() {
     expect(kept['difficultyId'], 'sweat');
     expect(kept['areaId'], 'beach');
     expect(kept['highestLevel'], 1);
+    expect(kept['character'], Character.fromJson(const {}).toJson());
+    expect(kept['createdAt'], '');
+    expect(kept['ink'], 'natural');
     expect(kept.containsKey('keptAreaId'), isFalse); // 'beach' is no area of the ladder
     for (final MapEntry(:key, :value) in old.entries) {
       expect(prefs.getString(key), value, reason: key);

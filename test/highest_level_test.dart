@@ -79,6 +79,10 @@ void main() {
         expect(Profile.fromJson({..._profile().toJson(), 'highestLevel': bad}).highestLevel, isNull, reason: '$bad');
       }
       expect(Profile.fromJson({..._profile().toJson(), 'highestLevel': 12.0}).highestLevel, 12);
+      // A damaged huge value must not open the whole ladder for good.
+      expect(Profile.fromJson({..._profile().toJson(), 'highestLevel': 99999999}).highestLevel, isNull);
+      expect(Profile.fromJson({..._profile().toJson(), 'highestLevel': 10000}).highestLevel, isNull);
+      expect(Profile.fromJson({..._profile().toJson(), 'highestLevel': 9999}).highestLevel, 9999);
       expect(Profile.fromJson({..._profile().toJson(), 'keptAreaId': 'nowhere'}).keptAreaId, isNull);
     });
 
@@ -114,6 +118,16 @@ void main() {
       final first = await open(saved(_profile(area: 'riptide')));
       expect(first.profile!.keptAreaId, isNull);
       expect(first.highestLevel, 1);
+    });
+
+    test('the quiet write keeps the body, createdAt and ink', () async {
+      final old = _profile(ink: 'sky', area: 'rustbelt').copyWith(createdAt: '2026-10-01T09:00:00');
+      final s = await open(saved(old, pastTo(10)));
+      final j = await stored();
+      expect(j['character'], old.toJson()['character']);
+      expect(j['createdAt'], '2026-10-01T09:00:00');
+      expect(j['ink'], 'sky');
+      expect(s.profile!.highestLevel, isNotNull);
     });
 
     test('with no sets it is level 1', () async {

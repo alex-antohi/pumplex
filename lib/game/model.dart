@@ -227,7 +227,8 @@ class Profile {
 
 /// A whole number from 1 up, else null (a bad field is ignored, D571).
 int? _wholeFrom1(Object? v) {
-  if (v is! num || !v.isFinite || v != v.truncate() || v < 1) return null;
+  // Above 9999 is a damaged value: it would open the whole ladder for good.
+  if (v is! num || !v.isFinite || v != v.truncate() || v < 1 || v > 9999) return null;
   return v.toInt();
 }
 
