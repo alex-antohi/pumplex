@@ -58,7 +58,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The scene marks and the Buddy follow the exercise of the open row. (D461)
 - Set marks: after the last mark spot, the marks start again in a new colour for each lap. The set count shows near them. (D74)
 - The day title row is 44 dp, under the scene. It shows the day name and its progress. A tap on the name opens the DAY sheet. There is no sign in the scene. (D474)
-- The level button sits at the top right: right of a centre camera hole, or on the level row (full width) on other phones. It is a pressable box: LVL n and the title on line 1, the XP bar on line 2, a small arrow at the right. (D560, D563, D564)
+- The level button sits at the top right: right of a centre camera hole, or on the level row (full width) on other phones. It is a pressable box: LVL n and the title on line 1, the XP bar on line 2, a small arrow at the right. On phones with no centre camera hole the level row keeps its old height: the button is one compact line (LVL n, title, XP bar, arrow) and its tap area is 44 dp. (D560, D563, D564, D680)
 - A tap on the level button opens the Level menu, a bottom sheet with no title row: level, title, XP, NEXT and the whole Reward ladder. (D561, D565)
 - The profile opens from PROFILE in the Level menu (on BODY), from an AREA button there (on AREA), and from the Buddy tap where D279 keeps it. The level button opens only the Level menu. (D562, D569, D578)
 
