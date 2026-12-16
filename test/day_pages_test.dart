@@ -59,7 +59,7 @@ void main() {
       expect(cardName(t), nameOf(deadlift));
       await swipeDay(t);
       expect(dayTitle(t), 'NEW WORKOUT');
-      expect(k('day-new'), findsOneWidget);
+      expect(k('day-reorder'), findsOneWidget, reason: 'REORDER DAYS takes the place of the add card');
       expect(k('today-open-chalk'), findsNothing);
       expect(bubble(t), 'A new plan day.');
       await swipeDay(t);
@@ -84,7 +84,7 @@ void main() {
       expect(todayShown, findsOneWidget);
     });
 
-    testWidgets('the swipe works on a title, on a thin row and on the end block, not on the open set (D506)', (t) async {
+    testWidgets('the swipe works on a title, on a thin row, on the end block and on the open set', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await swipeDay(t, on: inSection(squat, 'exercise-title'));
@@ -96,16 +96,16 @@ void main() {
       await swipeDay(t, on: k('today-open-chalk'));
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(find.byType(ChalkSheet), findsNothing);
-      // The open set's swipe is its own (D506, story 18): a sideways swipe on
-      // its buttons keeps the day; to the left it does nothing.
+      // No set row swipes now (owner, 16 Dec 2026): a sideways swipe on the open
+      // set's buttons changes the day and logs nothing.
       await tapOn(t, inSection(row, 'set-row-0')); // not today: a tap opens a row, then the buttons show (D501)
       final kg = p.store.nextSetLog(row).kg;
       await swipeDay(t, on: k('kg-up'));
-      expect(dayTitle(t), dayName(p, 'd2'));
+      expect(dayTitle(t), dayName(p, 'd3'));
       expect(p.store.nextSetLog(row).kg, kg, reason: 'a swipe is no step');
-      expect(p.store.openSession?.totalSets ?? 0, 0, reason: 'a left swipe logs nothing');
+      expect(p.store.openSession?.totalSets ?? 0, 0, reason: 'a swipe logs nothing');
       await swipeDay(t, back: true);
-      expect(dayTitle(t), dayName(p, 'd1'));
+      expect(dayTitle(t), dayName(p, 'd2'));
     });
 
     testWidgets('the new day\'s list starts at the top', (t) async {
@@ -200,7 +200,7 @@ void main() {
       pastWorkout(p, {curl: 1});
       await p.open();
       await swipeDay(t);
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(find.byType(ChalkSheet), findsOneWidget);
       expect(p.store.plan, isNull);
       p.store.addToToday(squat);
@@ -247,7 +247,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'day-sq-new');
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(find.byType(ChalkSheet), findsOneWidget);
       expect(p.store.plan!.days.length, 3);
       p.store.addToToday(squat);
@@ -268,7 +268,7 @@ void main() {
       // The squares show 7 at a time (D532): at the end the + square is in the window.
       expect(k('day-sq-new'), findsOneWidget, reason: 'a day can always be added');
       expect(bubble(t), isNot('PLAN IS FULL.'));
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(find.byType(ChalkSheet), findsOneWidget);
     });
   });

@@ -4,6 +4,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 
 import '../game/exercises.dart';
 import '../game/plan.dart' show dayKindOf;
@@ -12,6 +13,7 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'day_pager.dart' show pagesOf;
+import 'day_sheet.dart' show maxDayNameLength;
 import 'lift.dart' show LiftHandle, LiftKind;
 
 /// The name of day page [key].
@@ -61,6 +63,7 @@ class DayTitleRow extends StatelessWidget {
     super.key,
     required this.store,
     required this.onName,
+    this.onRename,
     required this.onSquare,
     this.position,
     this.liftIndex,
@@ -71,6 +74,11 @@ class DayTitleRow extends StatelessWidget {
 
   final LogStore store;
   final VoidCallback? onName;
+
+  /// A tap on the name of a plan day edits it in place (owner, 16 Dec 2026):
+  /// the text field saves on done or when it loses focus; empty goes back to
+  /// DAY n. Null: a tap does [onName].
+  final ValueChanged<String>? onRename;
   final ValueChanged<String> onSquare;
 
   /// The place of the open day among the plan days, where it can lift (before
@@ -228,28 +236,35 @@ class DayTitleRow extends StatelessWidget {
                   if (onMoveLater case final down?) CustomSemanticsAction(label: t('day.moveLater')): down,
                   if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
                 },
-                child: _lift(
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: onName,
-                    // Where the day cannot lift, a long press is a tap.
-                    onLongPress: liftIndex == null ? onName : null,
-                    // The name sits in a box larger than itself, so it reads as a
-                    // field that can be edited (owner, 16 Dec 2026).
-                    child: SizedBox(
-                      height: height,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: Container(
-                          key: const ValueKey('day-title-box'),
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          alignment: Alignment.centerLeft,
-                          decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 2)),
-                          child: title,
+                child: _NameField(
+                  rename: onRename,
+                  start: store.plan?.dayById(store.cardKey)?.name?.trim() ?? '',
+                  hint: name,
+                  builder: (context, editing, begin, field) {
+                    final tap = onRename == null ? onName : begin;
+                    final box = GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: editing ? null : tap,
+                      // Where the day cannot lift, a long press is a tap.
+                      onLongPress: editing || liftIndex != null ? null : tap,
+                      // The name sits in a box larger than itself, so it reads as a
+                      // field that can be edited (owner, 16 Dec 2026).
+                      child: SizedBox(
+                        height: height,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Container(
+                            key: const ValueKey('day-title-box'),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.centerLeft,
+                            decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 2)),
+                            child: editing ? field : title,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                    return editing ? box : _lift(box);
+                  },
                 ),
               ),
             ),
@@ -278,6 +293,81 @@ class DayTitleRow extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// The day name as a text field in its box, while it is edited (owner, 16 Dec
+/// 2026): a tap on the name ([begin]) opens it with the keyboard; done or a
+/// lost focus saves it through [rename].
+class _NameField extends StatefulWidget {
+  const _NameField({required this.rename, required this.start, required this.hint, required this.builder});
+
+  final ValueChanged<String>? rename;
+  final String start, hint;
+  final Widget Function(BuildContext context, bool editing, VoidCallback begin, Widget field) builder;
+
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  final _focus = FocusNode();
+  final _text = TextEditingController();
+  bool _editing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _finish();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _begin() {
+    HapticFeedback.selectionClick();
+    final start = widget.start.length > maxDayNameLength ? widget.start.substring(0, maxDayNameLength) : widget.start;
+    _text.value = TextEditingValue(text: start, selection: TextSelection(baseOffset: 0, extentOffset: start.length));
+    setState(() => _editing = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _editing) _focus.requestFocus();
+    });
+  }
+
+  void _finish() {
+    if (!_editing) return;
+    final name = _text.text.trim();
+    setState(() => _editing = false);
+    widget.rename?.call(name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final field = TextField(
+      key: const ValueKey('day-name-input'),
+      controller: _text,
+      focusNode: _focus,
+      maxLines: 1,
+      textCapitalization: TextCapitalization.characters,
+      textInputAction: TextInputAction.done,
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(maxDayNameLength),
+        TextInputFormatter.withFunction((old, v) => v.copyWith(text: v.text.toUpperCase())),
+      ],
+      style: display(21, p.ink),
+      cursorColor: p.orange,
+      decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: display(21, p.inkSoft)),
+      onSubmitted: (_) => _finish(),
+      onTapOutside: (_) => _focus.unfocus(),
+    );
+    return widget.builder(context, _editing, _begin, field);
   }
 }
 

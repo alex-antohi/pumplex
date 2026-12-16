@@ -142,10 +142,11 @@ void main() {
       expect(find.byKey(const ValueKey('day-progress-check')), findsNothing);
     });
 
-    testWidgets('a tap on the name opens the DAY sheet', (t) async {
+    testWidgets('a tap on the name edits it in place', (t) async {
       await open(t);
       await tapKey(t, 'day-title');
-      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
+      expect(k('day-sheet'), findsNothing);
     });
 
     testWidgets('no sign, no dots, no TODAY tag: the scene is only the scene', (t) async {
@@ -175,7 +176,7 @@ void main() {
       await tapKey(t, 'day-sq-new');
       expect(dayTitle(t), 'NEW WORKOUT');
       expect(filled(t), 'new');
-      expect(k('day-new'), findsOneWidget);
+      expect(k('day-reorder'), findsOneWidget);
       expect(p.savedWorkoutOpen, isFalse, reason: 'looking saves nothing');
     });
 

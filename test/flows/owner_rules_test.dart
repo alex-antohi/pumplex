@@ -103,7 +103,8 @@ void main() {
       // The only planned row was logged, so the open row went to the next card (D505).
       await tapOn(t, inSection(squat, 'set-row-0'));
       expect(text(t, 'log-reps-number'), '—');
-      await swipeOpenSet(t);
+      await t.tap(openSwipe, warnIfMissed: false);
+      await frames(t);
       expect(p.store.started, isFalse, reason: 'no log without reps');
       expect(text(t, 'log-reps-number'), '—');
       expect(p.store.setsToday(squat), 0, reason: 'no set was logged');

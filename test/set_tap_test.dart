@@ -17,7 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, setReps, swipeOpenSet;
+import 'flows/support.dart' show inSection, openSwipe, setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -69,9 +69,8 @@ Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String
   store.addPlannedSet(id);
   await _wait(t);
   await setReps(t);
-  final thumb = await swipeOpenSet(t, lift: false);
   haptics?.clear(); // the keypad's own clicks
-  await thumb.up();
+  await t.tap(openSwipe);
   await _wait(t);
   expect(store.setsToday(id), 4);
   if (haptics != null) {
@@ -88,12 +87,10 @@ Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String
   haptics?.clear();
 }
 
-/// A swipe to the left on the open logged set: it goes (D511). The tick at
-/// half (D513) is dropped from [haptics].
+/// The trash on the open logged set: it goes (owner, 16 Dec 2026).
 Future<void> _swipeDelete(WidgetTester t, [List<String>? haptics]) async {
-  final thumb = await swipeOpenSet(t, fraction: -0.6, lift: false);
   haptics?.clear();
-  await thumb.up();
+  await t.tap(find.byKey(const ValueKey('set-delete')));
 }
 
 void main() {

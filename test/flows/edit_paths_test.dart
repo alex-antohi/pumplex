@@ -86,7 +86,7 @@ void main() {
       await tapKey(t, 'today-remove-confirm');
       expect(p.store.plan!.dayById('d3'), isNull);
       expect(p.store.cardKey, LogStore.newKey);
-      expect(k('day-new'), findsOneWidget);
+      expect(k('day-reorder'), findsOneWidget);
     });
 
     testWidgets('the only exercise with a set: one question for both', (t) async {
@@ -219,7 +219,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'day-sq-new');
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(k('chalk-sheet'), findsOneWidget);
       expect(p.store.plan!.days.length, 3, reason: 'no day yet');
       await tapKey(t, 'chalk-back-today');
@@ -231,7 +231,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'day-sq-new');
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       final picked = <String>[];
       Future<void> pickOne() async {
         final add = kPrefix('chalk-result-add-').first;
@@ -252,7 +252,7 @@ void main() {
       pastWorkout(p, {bench: 1});
       await p.open();
       await tapKey(t, 'day-sq-new');
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       await tapKey(t, 'chalk-back-today');
       expect(p.store.plan, isNull);
     });

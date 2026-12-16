@@ -19,7 +19,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, tapOn;
+import 'flows/support.dart' show inSection, openNewDay, tapOn;
 import 'swipe_log.dart';
 
 const _profile = Profile(
@@ -180,12 +180,12 @@ void main() {
     expect(_line(t), 'A new plan day.');
     // A tap on the Buddy says the same.
     expect(await _fact(t), 'A new plan day.');
-    await _tap(t, 'day-new');
+    await openNewDay(t);
     expect(_k('chalk-sheet'), findsOneWidget);
     expect(store.plan!.days.length, 3);
     await _tap(t, 'chalk-back-today');
     expect(store.plan!.days.length, 3);
-    expect(_k('day-new'), findsOneWidget); // still on the + NEW WORKOUT page
+    expect(_k('day-reorder'), findsOneWidget); // still on the + NEW WORKOUT page
   });
 
   testWidgets('no plan: the no-plan line; no open set until a move is picked; BUILD A PLAN builds (D389)', (t) async {
@@ -225,6 +225,6 @@ void main() {
     }
     await _tap(t, 'day-sq-new');
     whole('the + NEW WORKOUT line');
-    expect(t.getRect(_k('day-new')).bottom, lessThanOrEqualTo(780));
+    expect(t.getRect(_k('day-reorder')).bottom, lessThanOrEqualTo(780));
   });
 }

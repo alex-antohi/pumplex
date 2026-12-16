@@ -56,12 +56,20 @@ SetLog? lastSetOf(LogStore store, String id, int k) {
 /// DONE logs it, D236), or the done set [editing] (0 = the first) picked on
 /// the card's set rows (D235). Empty on cardio.
 class LogStrip extends StatefulWidget {
-  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading});
+  const LogStrip({super.key, required this.store, required this.id, this.editing, this.leading, this.onLog, this.canLog, this.onDone, this.onDelete});
 
   final LogStore store;
   final String id;
   final int? editing;
   final Widget? leading;
+
+  /// LOG SET on the coming set (the only way to log it), and its reps check
+  /// (D468). Null: no button (a copy of the list).
+  final VoidCallback? onLog;
+  final bool Function()? canLog;
+
+  /// On a done set open for edit: DONE closes it, the trash deletes it.
+  final VoidCallback? onDone, onDelete;
 
   /// The done set the strip edits for [editing] when there are [sets] sets
   /// today; null: the coming set.
@@ -75,6 +83,52 @@ class LogStrip extends StatefulWidget {
 /// over it, the open row stays on the screen. Over 88 dp: the set number and
 /// the trash (D446) have 44 dp each.
 const stripRowHeight = 2 * inputHeight + 3 * inputGap;
+
+/// The width of a step button in the open row, and of its right column.
+const _stepW = 40.0, _actW = 52.0;
+
+/// A button of the open row's right column: LOG SET, DONE, the trash. [onTap]
+/// null: greyed and off.
+class ActionButton extends StatelessWidget {
+  const ActionButton({super.key, required this.label, required this.fill, this.onTap, this.height, this.icon});
+
+  final String label;
+  final Color fill;
+  final VoidCallback? onTap;
+  final double? height;
+  final Widget? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final on = onTap != null;
+    return Semantics(
+      button: true,
+      enabled: on,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap, // each action plays its own haptic
+        child: Opacity(
+          opacity: on ? 1 : 0.35,
+          child: Container(
+            width: _actW,
+            height: height,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: fill, border: Border.all(color: p.ink, width: 2), boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))]),
+            child: icon ??
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(label.replaceFirst(' ', '\n'), textAlign: TextAlign.center, maxLines: 2, style: display(13, p.on).copyWith(height: 1)),
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _LogStripState extends State<LogStrip> {
   @override
@@ -108,7 +162,7 @@ class _LogStripState extends State<LogStrip> {
     final weight = hasWeight(store, id);
 
     Widget kgButton(String key, double step) => SizedBox(
-          width: stepWidth,
+          width: _stepW,
           child: StepButton(
             key: ValueKey(key),
             label: '${step > 0 ? '+' : '−'}${kgText(step.abs())}',
@@ -126,7 +180,7 @@ class _LogStripState extends State<LogStrip> {
           ),
         );
     Widget repsButton(String key, int step) => SizedBox(
-          width: 2 * stepWidth + inputGap,
+          width: 2 * _stepW + inputGap,
           child: StepButton(
             key: ValueKey(key),
             label: step > 0 ? '+' : '−',
@@ -177,8 +231,6 @@ class _LogStripState extends State<LogStrip> {
                 ),
               ),
               gap,
-              kgButton('kg-up', stepSmallKg),
-              gap,
               kgButton('kg-up-big', 10),
             ],
           ),
@@ -202,8 +254,6 @@ class _LogStripState extends State<LogStrip> {
                 }),
               ),
             ),
-            gap,
-            repsButton('reps-up', 1),
           ],
         ),
       ],
@@ -216,12 +266,59 @@ class _LogStripState extends State<LogStrip> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ?widget.leading,
-            Expanded(
-              child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: inputs),
+            // The add buttons sit where the set number was (owner, 16 Dec 2026).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(inputGap, inputGap, 0, inputGap),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Opacity(opacity: weight ? 1 : 0.35, child: kgButton('kg-up', stepSmallKg)),
+                  const SizedBox(height: inputGap),
+                  SizedBox(width: _stepW, child: repsButton('reps-up', 1)),
+                ],
+              ),
             ),
+            Expanded(
+              child: Padding(padding: const EdgeInsets.fromLTRB(inputGap, inputGap, inputGap, inputGap), child: inputs),
+            ),
+            Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: _actions(context, picked)),
           ],
         ),
       ),
+    );
+  }
+
+  /// The right end of the open row: LOG SET on the coming set; DONE and the
+  /// trash on a done set open for edit.
+  Widget _actions(BuildContext context, int? picked) {
+    final p = Pal.of(context);
+    final log = widget.onLog;
+    if (picked == null) {
+      if (log == null) return const SizedBox(width: _actW);
+      final can = widget.canLog?.call() ?? true;
+      return ActionButton(
+        key: const ValueKey('log-set'),
+        label: t('log.logSet'),
+        fill: p.lime,
+        onTap: can ? log : null,
+      );
+    }
+    final done = widget.onDone, del = widget.onDelete;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ActionButton(key: const ValueKey('set-done'), label: t('swipe.done'), fill: p.sky, height: inputHeight, onTap: done),
+        const SizedBox(height: inputGap),
+        ActionButton(
+          key: const ValueKey('set-delete'),
+          label: t('a11y.removeSet'),
+          fill: p.pink,
+          height: inputHeight,
+          icon: PxIcon('trash', size: 22, color: p.on),
+          onTap: del,
+        ),
+      ],
     );
   }
 

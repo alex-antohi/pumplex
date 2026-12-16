@@ -71,6 +71,7 @@ class LiftList {
     this.onTrash,
     this.onCancelled,
     this.outside = false,
+    this.immediate = false,
   });
 
   final int count;
@@ -79,6 +80,10 @@ class LiftList {
   /// [onLifted]: the engine measures them in the next frame. The place changes
   /// only while the finger is inside the list's area (the day list).
   final bool outside;
+
+  /// No hold: a drag on a handle lifts it at once (the REORDER DAYS screen,
+  /// owner, 16 Dec 2026). False: a hold of 400 ms first.
+  final bool immediate;
 
   /// What floats under the finger for card i: its collapsed form, as wide as
   /// the slot less [inset]. Use no GlobalKey inside (cards only).
@@ -289,7 +294,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   late final Ticker _scroller;
   Duration _lastTick = Duration.zero;
 
-  DelayedMultiDragGestureRecognizer? _recognizer;
+  MultiDragGestureRecognizer? _recognizer;
   final _down = <int>{};
   _Held? _held;
 
@@ -343,9 +348,17 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   void _press(PointerDownEvent event, LiftKind kind, int index, BuildContext handle) {
     if (_held != null) return;
     _recognizer?.dispose();
-    _recognizer = DelayedMultiDragGestureRecognizer(delay: _holdTime, debugOwner: this)
-      ..gestureSettings = _holdSettings(MediaQuery.maybeGestureSettingsOf(context))
-      ..onStart = (at) => _lift(kind, index, handle, event.pointer, at);
+    final settings = _holdSettings(MediaQuery.maybeGestureSettingsOf(context));
+    Drag? start(Offset at) => _lift(kind, index, handle, event.pointer, at);
+    if (_listOf(kind)?.immediate ?? false) {
+      _recognizer = ImmediateMultiDragGestureRecognizer(debugOwner: this)
+        ..gestureSettings = settings
+        ..onStart = start;
+    } else {
+      _recognizer = DelayedMultiDragGestureRecognizer(delay: _holdTime, debugOwner: this)
+        ..gestureSettings = settings
+        ..onStart = start;
+    }
     _recognizer!.addPointer(event);
   }
 

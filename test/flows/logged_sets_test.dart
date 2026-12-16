@@ -112,12 +112,12 @@ void main() {
       expect(find.descendant(of: k('open-set'), matching: k('set-row-1')), findsOneWidget, reason: 'the open row is re-clamped (D457)');
     });
 
-    testWidgets('a set open for edit: the left swipe deletes it too (D511)', (t) async {
+    testWidgets('a set open for edit: the trash deletes it', (t) async {
       final p = await open(t);
       await logSet(t);
       await logSet(t);
       await tapOn(t, setRow(1, squat));
-      await (await swipeOpenSet(t, fraction: -0.6, lift: false)).up();
+      await t.tap(inOpen('set-delete'));
       await frames(t, 4);
       expect(p.store.setsToday(squat), 1);
       expect(k('undo-text'), findsOneWidget);
@@ -128,24 +128,20 @@ void main() {
       await logSet(t);
       await tapOn(t, inSection(bench, 'set-row-0'));
       await tapOn(t, setRow(0, squat));
-      await swipeOpenSet(t, fraction: -0.6);
+      await tapKey(t, 'set-delete');
+      await frames(t);
       expect(openExercise(t), bench);
       expect(p.store.setsToday(squat), 0);
     });
 
-    testWidgets('a done row with no dials deletes by a swipe too', (t) async {
+    testWidgets('a done row with no dials deletes by the trash too', (t) async {
       final p = await open(t);
       p.store.addToToday('Running_Treadmill');
       await p.show();
       await tapOn(t, inSection('Running_Treadmill', 'set-row-0'));
       await logSet(t);
-      await tapOn(t, setRow(0, 'Running_Treadmill'));
-      await swipeOpenSet(t, fraction: -0.6);
-      expect(p.store.setsToday('Running_Treadmill'), 0, reason: 'open for edit');
-      await tapOn(t, inSection('Running_Treadmill', 'set-row-0'));
-      await logSet(t);
       await deleteSet(t, 0, id: 'Running_Treadmill');
-      expect(p.store.setsToday('Running_Treadmill'), 0, reason: 'closed');
+      expect(p.store.setsToday('Running_Treadmill'), 0, reason: 'deleted from its open row');
     });
 
     testWidgets('the UNDO plate and the hold to remove are gone', (t) async {
@@ -230,18 +226,15 @@ void main() {
       await tapOn(t, setRow(0, squat));
       expect(t.takeException(), isNull);
       final screen = Offset.zero & size;
-      for (final (fraction, word) in [(0.4, 'GATA ✓'), (-0.4, 'SCOATE')]) {
-        final thumb = await swipeOpenSet(t, fraction: fraction, lift: false);
-        final label = find.descendant(of: openSwipe, matching: find.text(word));
-        expect(label, findsOneWidget, reason: word);
-        final r = t.getRect(label);
-        expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight - const Offset(0.5, 0.5)), isTrue, reason: word);
-        expect(t.getRect(openSwipe).contains(r.center), isTrue, reason: '$word under the row');
-        await release(t, thumb); // under half: it springs back
-        expect(t.takeException(), isNull);
+      for (final key in ['set-done', 'set-delete', 'log-reps-value']) {
+        final r = t.getRect(inOpen(key));
+        expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight - const Offset(0.5, 0.5)), isTrue, reason: key);
       }
-      expect(p.store.setsToday(squat), 1);
-      await swipeOpenSet(t, fraction: -0.6);
+      await swipeDone(t);
+      expect(t.takeException(), isNull);
+      await tapOn(t, setRow(0, squat));
+      await tapKey(t, 'set-delete');
+      await frames(t);
       expect(t.takeException(), isNull);
       expect(p.store.started, isFalse);
     });

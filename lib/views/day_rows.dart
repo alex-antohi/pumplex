@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../game/plan.dart' show PlanDay;
 import '../i18n.dart';
@@ -98,11 +99,14 @@ Widget dayHeldView(LogStore store, int i) {
 /// place has a lime box with the word TODAY in its top line (owner, 16 Dec
 /// 2026); the box belongs to the place, so it never moves.
 class DayRows extends StatelessWidget {
-  const DayRows({super.key, required this.store, this.reorder = false, this.onDone, this.onMove, this.onRemove});
+  const DayRows({super.key, required this.store, this.reorder = false, this.onDone, this.onNew, this.onMove, this.onRemove});
 
   final LogStore store;
   final bool reorder;
   final VoidCallback? onDone;
+
+  /// NEW DAY at the end of the rows in [reorder]: it adds a day.
+  final VoidCallback? onNew;
 
   /// Screen readers in [reorder]: move day `id` by `by` places, remove it.
   final void Function(String id, int by)? onMove;
@@ -140,7 +144,9 @@ class DayRows extends StatelessWidget {
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-              child: Stack(
+              child: Column(
+                children: [
+                  Stack(
                 clipBehavior: Clip.none,
                 children: [
                   Row(
@@ -176,6 +182,14 @@ class DayRows extends StatelessWidget {
                     ),
                 ],
               ),
+                  // NEW DAY: a box like the day rows, after the last one.
+                  if (reorder && onNew != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: dayPlaceWidth),
+                      child: _NewDay(onTap: onNew!),
+                    ),
+                ],
+              ),
             ),
           ),
           if (reorder)
@@ -193,6 +207,40 @@ class DayRows extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// NEW DAY: the box of a day row with one line, "+ NEW DAY".
+class _NewDay extends StatelessWidget {
+  const _NewDay({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final label = '+ ${t('day.newDay')}';
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        key: const ValueKey('day-new'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Container(
+          height: dayRowPitch - dayRowGap,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 2)),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: display(17, p.ink).copyWith(letterSpacing: 1, height: 1.2))),
+        ),
       ),
     );
   }

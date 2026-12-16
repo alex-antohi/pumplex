@@ -171,11 +171,11 @@ void main() {
       expect(find.text('LAST TIME'), findsNothing);
     });
 
-    testWidgets('+ NEW WORKOUT is a page with its button; no PLAN DAY, JUST TODAY or BACK (D455)', (t) async {
+    testWidgets('+ NEW WORKOUT is a page with REORDER DAYS; no PLAN DAY, JUST TODAY or BACK (D455)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'day-sq-new');
-      expect(find.text('+ NEW WORKOUT'), findsOneWidget);
+      expect(find.text('REORDER DAYS'), findsOneWidget);
       for (final gone in ['PLAN DAY', 'JUST TODAY', 'BACK']) {
         expect(find.text(gone), findsNothing, reason: gone);
       }
@@ -414,19 +414,20 @@ void main() {
       expect(p.store.plan!.dayById('d1')!.exercises, [squat, bench, curl]);
     });
 
-    testWidgets('the sign names the day; a tap opens the DAY sheet', (t) async {
+    testWidgets('the sign names the day; a tap edits it in place', (t) async {
       await loadRealFonts(); // the test font is much wider than Anton; the TODAY button stays on today (D503)
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(k('day-progress'), findsNothing, reason: 'no x/x (D690)');
       await tapKey(t, 'day-edit');
-      expect(k('day-sheet'), findsOneWidget);
-      await phoneBack(t);
+      expect(k('day-name-input'), findsOneWidget);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await frames(t);
       await logSet(t);
       expect(k('day-progress'), findsNothing);
       await tapKey(t, 'day-edit');
-      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
     });
 
     testWidgets('a plan day removed in a workout keeps every exercise of the list', (t) async {
@@ -513,7 +514,7 @@ void main() {
     });
   });
 
-  testWidgets('HOME uses one word for one thing: REMOVE under a set swiped left, no DELETE, session or move nouns (D413-D415, D635)', (t) async {
+  testWidgets('HOME uses one word for one thing: no REMOVE word on a set row, no DELETE, session or move nouns (D413-D415, D635)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
@@ -521,12 +522,9 @@ void main() {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
     await tapOn(t, inSection(squat, 'set-row-0'));
-    expect(find.textContaining('REMOVE'), findsNothing, reason: 'only while the row moves left; no trash (D511)');
-    final thumb = await swipeOpenSet(t, fraction: -0.3, lift: false);
-    expect(find.descendant(of: openSwipe, matching: find.text('REMOVE')), findsOneWidget);
+    expect(find.textContaining('REMOVE'), findsNothing, reason: 'the trash is an icon');
     expect(find.textContaining('DELETE'), findsNothing, reason: 'DELETE is only for the character (D414)');
-    await release(t, thumb);
-    expect(find.text('DONE'), findsNothing, reason: 'DONE is a swipe, no bar button');
+    expect(find.text('DONE'), findsNothing, reason: 'DONE ✓ is a button of the open row, no bar button');
     expect(inOpen('log-strip'), findsOneWidget, reason: 'the logged set is open for edit');
     await swipeDone(t);
     expect(p.store.openSession!.totalSets, 1);

@@ -251,7 +251,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// A swipe left on logged set [at] of card [e] (D509, D511): it goes with
+  /// The trash on logged set [at] of card [e] (open for edit): it goes with
   /// no question, the XP is counted again (D428), and the row open before
   /// opens again (D459).
   void _delete(TodayEntry e, int at) {
@@ -263,7 +263,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     widget.onRemove(e.id, at);
     _wasStarted = false;
     _tell(e, BuddyEvent.undo, undone: at + 1);
-    _quietOpenSet();
     _lineFor = _openEntry?.id ?? e.id; // the line stays over another open card
     setState(() {
       _burst = null; // no burst, only the −1 SET sign
@@ -274,7 +273,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// DONE (D445): the logged set closes; the row open before is open again.
   void _done() {
     HapticFeedback.selectionClick();
-    _quietOpenSet();
     setState(() => _edit = null);
   }
 
@@ -768,6 +766,13 @@ class _WorkoutViewState extends State<WorkoutView> {
     return DayTitleRow(
       store: _store,
       onName: dayEdit,
+      // A plan day's name is edited in place; other pages keep the DAY sheet.
+      onRename: _store.plan?.dayById(_store.cardKey) == null
+          ? null
+          : (name) {
+              final id = _store.cardKey;
+              if (_store.plan?.dayById(id) != null) _store.renameDay(id, name);
+            },
       onSquare: _openPage,
       position: _pagePos,
       liftIndex: at,
@@ -818,6 +823,9 @@ class _WorkoutViewState extends State<WorkoutView> {
       count: days.length,
       // From the name (outside the rows), or from a row in REORDER DAYS.
       outside: !_reorder,
+      // On the REORDER DAYS screen a drag lifts a row at once; from the day name
+      // a hold does.
+      immediate: _reorder,
       inset: const EdgeInsets.only(bottom: dayRowGap),
       view: (context, i) => dayHeldView(store, i),
       onLifted: (_) => setState(() => _dayHeld = true),
@@ -915,6 +923,10 @@ class _WorkoutViewState extends State<WorkoutView> {
         store: store,
         reorder: _reorder,
         onDone: _closeReorder,
+        onNew: () {
+          _closeReorder();
+          _newWorkout();
+        },
         onMove: (id, by) {
           final at = store.plan!.days.indexWhere((d) => d.id == id);
           if (at >= 0) store.moveDayTo(id, at + by);
@@ -1006,41 +1018,13 @@ class _WorkoutViewState extends State<WorkoutView> {
           _edit = _editingOf(x.id, sets) == i ? null : (id: x.id, sets: sets, at: i);
         }),
         onTapGhost: (i) => _tapRow(x.id, i),
-        // A swipe to the left deletes a logged set (D509, D511); a swipe to
-        // the right on the one open for edit is DONE (D507).
+        // The trash and DONE of the logged set open for edit.
         onDelete: (i) => _delete(x, i),
         onDone: _done,
-        // The swipe on the open set logs it, as LOG SET does (D506).
+        // LOG SET logs the open set.
         onLog: _hit,
         canLog: _ready,
-        // Until 3 sets are logged in the app, a newly opened set nudges once
-        // (D512, D517).
-        // Only the coming set (not a logged set open to edit) nudges.
-        nudge: open != null && open >= _store.setsToday(x.id) && _store.setsInApp < 3 && !_nudged.contains(_nudgeKey(x.id, open)),
-        onNudged: open == null ? null : () => _nudged.add(_nudgeKey(x.id, open)),
       );
-
-  /// The open sets that nudged, or that opened again after DONE or a delete:
-  /// they do not nudge again (D517). Per workout: a set of the next workout
-  /// is new. Cleared when a workout ends.
-  final _nudged = <String>{};
-  int? _nudgedAt;
-
-  String _nudgeKey(String id, int at) {
-    final workout = _store.savedCount;
-    if (workout != _nudgedAt) {
-      _nudged.clear();
-      _nudgedAt = workout;
-    }
-    return '$id/$at';
-  }
-
-  /// The coming open set opens again (after DONE or a delete): it does not
-  /// nudge (D517).
-  void _quietOpenSet() {
-    final o = _store.openSet;
-    if (o != null) _nudged.add(_nudgeKey(o.id, o.at));
-  }
 }
 
 /// The world behind the scene (D75): the area's sky fills the view, with

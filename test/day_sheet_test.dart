@@ -11,15 +11,21 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart' as i18n;
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/forge.dart' show ArcadeKeyboard;
 
 import 'flows/support.dart';
 
 Plan twoDays() => Plan(threeDays().days.take(2).toList());
 
-String nameText(WidgetTester t) => t.widget<Text>(k('day-name-text')).data!;
-
 Future<void> openDay(WidgetTester t) => tapKey(t, 'day-edit');
+
+/// A tap on a plan day's name edits it in place: type [text], then done.
+Future<void> typeName(WidgetTester t, String text) async {
+  await tapKey(t, 'day-edit');
+  expect(k('day-name-input'), findsOneWidget);
+  await t.enterText(k('day-name-input'), text);
+  await t.testTextInput.receiveAction(TextInputAction.done);
+  await frames(t);
+}
 
 bool off(WidgetTester t, String key) => t.widget<BrutalButton>(k(key)).onTap == null;
 
@@ -36,32 +42,33 @@ void main() {
   flowSetUp();
 
   group('the DAY sheet (D390)', () {
-    testWidgets('the name: the app keyboard; OK saves; empty goes back to DAY n', (t) async {
+    testWidgets('the name edits in place: done saves; empty goes back to DAY n', (t) async {
       final p = await phone(t, plan: twoDays());
       await p.open();
-      await openDay(t);
-      expect(nameText(t), 'DAY 1');
-      await tapKey(t, 'day-name');
-      expect(find.byType(ArcadeKeyboard), findsOneWidget);
-      await tapKey(t, 'key-A');
-      await tapKey(t, 'key-B');
-      await tapKey(t, 'key-ok');
-      expect(find.byType(ArcadeKeyboard), findsNothing);
-      expect(nameText(t), 'AB');
+      expect(dayTitle(t), 'DAY 1');
+      await typeName(t, 'ab');
+      expect(k('day-name-input'), findsNothing);
+      expect(k('day-sheet'), findsNothing);
       expect(dayTitle(t), 'AB');
-      await tapKey(t, 'day-name');
-      await tapKey(t, 'key-del');
-      await tapKey(t, 'key-del');
-      await tapKey(t, 'key-ok');
-      expect(nameText(t), 'DAY 1');
+      expect(p.store.plan!.days.first.name, 'AB');
+      await typeName(t, '');
+      expect(dayTitle(t), 'DAY 1');
       expect(p.store.plan!.days.first.name, isNull);
+    });
+
+    testWidgets('the name is 16 letters at most', (t) async {
+      final p = await phone(t, plan: twoDays());
+      await p.open();
+      await typeName(t, 'abcdefghijklmnopqrst');
+      expect(p.store.plan!.days.first.name, 'ABCDEFGHIJKLMNOP');
     });
 
     testWidgets('no MOVE EARLIER, MOVE LATER, REMOVE DAY or ORDER: the Home drag does them (D481)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
-      expect(k('day-name'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
+      expect(k('day-sheet'), findsNothing);
       expect(k('day-order'), findsNothing);
       expect(kPrefix('order-row-'), findsNothing);
       expect(k('day-save'), findsNothing, reason: 'a plan day has no SAVE AS PLAN DAY');
@@ -70,14 +77,14 @@ void main() {
       expect(k('day-remove'), findsNothing);
     });
 
-    testWidgets('a tap on the day name opens the DAY sheet: the name, DONE and no ORDER', (t) async {
+    testWidgets('a tap on a plan day\'s name edits it in place: no sheet, no ORDER', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
-      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
+      expect(k('day-sheet'), findsNothing);
       expect(k('day-order'), findsNothing);
       expect(kPrefix('order-row-'), findsNothing);
-      expect(k('day-done'), findsOneWidget);
       expect(p.store.plan!.days.map((d) => d.id), ['d1', 'd2', 'd3']);
     });
 
@@ -95,15 +102,15 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('after the first set a long press on the day name opens the sheet with no ORDER', (t) async {
+    testWidgets('after the first set a long press on the day name edits it, nothing lifts', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
       final thumb = await longPress(t, k('day-edit'));
       expect(k('lift-float'), findsNothing);
       await release(t, thumb);
-      expect(k('day-sheet'), findsOneWidget);
-      expect(k('day-order'), findsNothing);
+      expect(k('day-name-input'), findsOneWidget);
+      expect(k('day-sheet'), findsNothing);
     });
 
     testWidgets('a LAST TIME card: the sign opens the sheet; SAVE AS PLAN DAY opens the new day', (t) async {
@@ -214,17 +221,13 @@ void main() {
   });
 
   group('360 x 780 dp at text scale 1.6 in Romanian', () {
-    testWidgets('the DAY sheet of a plan day and its keyboard fit', (t) async {
+    testWidgets('the day name field of a plan day fits', (t) async {
       bigRomanian(t);
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
       expect(t.takeException(), isNull);
-      await t.ensureVisible(k('day-done'));
-      await frames(t);
-      expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('day-done')).center), isTrue);
-      await tapKey(t, 'day-name');
-      expect(t.takeException(), isNull);
+      expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('day-name-input')).center), isTrue);
     });
 
     testWidgets('SAVE AS PLAN DAY, the list end with no plan and the gear rack fit', (t) async {

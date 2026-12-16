@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'exercise_card.dart' show AddExerciseCard;
+import 'exercise_card.dart' show AddExerciseCard, EntryCard;
 import 'grow_in.dart';
 import 'number_inputs.dart' show StepButton;
 
@@ -343,12 +343,13 @@ class DayEndBlock extends StatelessWidget {
           // A card of the list (D504), at the cards' own place.
           if (add != null)
             KeyedSubtree(key: const ValueKey('today-open-chalk'), child: grow ? GrowIn(child: AddExerciseCard(onTap: add)) : AddExerciseCard(onTap: add)),
-          if (onNew != null) Padding(padding: sides, child: button('day-new', '+ ${t('dialogue.new')}', p.lime, onNew)),
-          // REORDER DAYS: the day rows as a screen of their own (owner, 16 Dec 2026).
-          if (onNew != null && onReorder != null) ...[
-            const SizedBox(height: 10),
-            Padding(padding: sides, child: button('day-reorder', t('day.reorder'), p.sky, onReorder)),
-          ],
+          // The + NEW WORKOUT page: a boxed card, like the day cards. With days,
+          // REORDER DAYS takes its place (owner, 16 Dec 2026): the day rows as a
+          // screen of their own, and NEW DAY on it adds a day.
+          if (onNew != null && onReorder != null)
+            KeyedSubtree(key: const ValueKey('day-reorder'), child: EntryCard(label: t('day.reorder'), onTap: onReorder!))
+          else if (onNew != null)
+            KeyedSubtree(key: const ValueKey('day-new'), child: EntryCard(label: '+ ${t('dialogue.new')}', onTap: onNew!)),
           if (showFinish || onFinish != null) ...[
             const SizedBox(height: 10),
             // With the room of its shadow: the list shows FINISH whole.

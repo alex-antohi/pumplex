@@ -137,17 +137,17 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(k('plan-sheet'), findsNothing);
     });
   });
 
   group('the DAY sheet (D390)', () {
-    testWidgets('on a plan day: the name only; no MOVE EARLIER / LATER and no REMOVE DAY (D481)', (t) async {
+    testWidgets('on a plan day: the name edits in place; no MOVE EARLIER / LATER and no REMOVE DAY (D481)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDaySheet(t);
-      expect(k('day-name'), findsOneWidget, reason: 'the day-name field');
+      expect(k('day-name-input'), findsOneWidget, reason: 'the day-name field');
       expect(find.text('MOVE EARLIER'), findsNothing);
       expect(find.text('MOVE LATER'), findsNothing);
       expect(find.text('REMOVE DAY'), findsNothing);
@@ -163,12 +163,12 @@ void main() {
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
     });
 
-    testWidgets('the sign opens the DAY sheet on a plan day, also during a workout (D449)', (t) async {
+    testWidgets('the sign edits the name of a plan day, also during a workout (D449)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
       await openDaySheet(t);
-      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
       expect(p.store.openSession!.totalSets, 1);
     });
 
@@ -193,7 +193,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await newWorkout(t);
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(p.store.plan!.days.length, 3);
       expect(k('chalk-sheet'), findsOneWidget);
       final id = await addFromChalk(t);
@@ -254,7 +254,7 @@ void main() {
       await swipeToNew(t);
       expect(dayTitle(t), 'NEW WORKOUT');
       expect(bubble(t), isNot(contains('PLAN IS FULL')));
-      await tapKey(t, 'day-new');
+      await openNewDay(t);
       expect(k('chalk-sheet'), findsOneWidget);
       p.store.addToToday(squat);
       await phoneBack(t);

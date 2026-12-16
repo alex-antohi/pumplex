@@ -37,8 +37,6 @@ class ExerciseCard extends StatelessWidget {
     this.onMoveDown,
     this.onLog,
     this.canLog,
-    this.nudge = false,
-    this.onNudged,
   }) : super(key: ValueKey('section-${entry.id}'));
 
   final LogStore store;
@@ -62,9 +60,8 @@ class ExerciseCard extends StatelessWidget {
   /// A tap on done row i, on ghost row i.
   final ValueChanged<int> onTapDone, onTapGhost;
 
-  /// The swipe to the left on logged set i (D509, D511) and the swipe to the
-  /// right on the logged set open for edit (DONE, D507). Null: logged rows
-  /// do not swipe (a copy: held card, peek).
+  /// The trash and DONE of the logged set open for edit (no swipes, owner,
+  /// 16 Dec 2026). Null: the buttons are off (a copy: held card, peek).
   final ValueChanged<int>? onDelete;
   final VoidCallback? onDone;
 
@@ -75,14 +72,10 @@ class ExerciseCard extends StatelessWidget {
   /// Move up / Move down for screen readers (D484); null: there is no place.
   final VoidCallback? onMoveUp, onMoveDown;
 
-  /// The swipe that logs the open set (D506) and its reps check (D468).
-  /// Null: the open row does not swipe (a copy: held card, peek).
+  /// LOG SET of the open set and its reps check (D468). Null: no button
+  /// (a copy: held card, peek).
   final VoidCallback? onLog;
   final bool Function()? canLog;
-
-  /// The open coming set nudges right once (D512, D517); [onNudged]: it did.
-  final bool nudge;
-  final VoidCallback? onNudged;
 
   static const titleHeight = 44.0;
 
@@ -150,7 +143,7 @@ class ExerciseCard extends StatelessWidget {
     // ONE MORE SET (D447): with a logged set, the open set on the last planned
     // row or every planned row logged.
     final next = store.openSet;
-    final more = sets > 0 && (sets >= rows.length || (next?.id == id && next!.at == rows.length - 1));
+    final more = (sets > 0 || rows.length == 1) && (sets >= rows.length || (next?.id == id && next!.at == rows.length - 1));
     final open = this.open;
     final editing = open != null && open < sets ? open : null;
     return SetLadder(
@@ -160,17 +153,26 @@ class ExerciseCard extends StatelessWidget {
       openKey: open == null ? null : openKey,
       addedKey: addedKey,
       weighted: hasWeight(store, id),
-      controls: !logs ? null : (number) => LogStrip(key: ValueKey('log-$id'), store: store, id: id, editing: editing, leading: number),
+      controls: !logs
+          ? null
+          : (number) => LogStrip(
+                key: ValueKey('log-$id'),
+                store: store,
+                id: id,
+                editing: editing,
+                leading: number,
+                onLog: onLog,
+                canLog: canLog,
+                onDone: onDone,
+                onDelete: editing == null || onDelete == null ? null : () => onDelete!(editing),
+              ),
       onMore: more ? onMore : null,
       onTapDone: onTapDone,
       onTapGhost: onTapGhost,
-      onDelete: onDelete,
-      onDone: onDone,
-      id: id,
       onLog: onLog,
       canLog: canLog,
-      nudge: nudge,
-      onNudged: onNudged,
+      onDelete: onDelete,
+      onDone: onDone,
     );
   }
 }
@@ -216,9 +218,21 @@ class AddExerciseCard extends StatelessWidget {
   static const height = ExerciseCard.titleHeight + 52;
 
   @override
+  Widget build(BuildContext context) => EntryCard(label: t('today.addCard'), onTap: onTap);
+}
+
+/// A card of the list with one line, [label]; a tap gives [onTap]. The add
+/// card, and the + NEW WORKOUT and REORDER DAYS entries of the end page.
+class EntryCard extends StatelessWidget {
+  const EntryCard({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final label = t('today.addCard');
+    const height = AddExerciseCard.height;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: CardFrame(

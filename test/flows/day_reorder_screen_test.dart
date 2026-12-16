@@ -9,6 +9,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart' as i18n;
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/chalk.dart' show ChalkSheet;
 
 import 'support.dart';
 
@@ -56,14 +57,14 @@ void main() {
   flowSetUp();
 
   group('REORDER DAYS', () {
-    testWidgets('the + NEW WORKOUT card has the button; it is not on the day pages', (t) async {
+    testWidgets('the + NEW WORKOUT page has REORDER DAYS in place of the add card; it is not on the day pages', (t) async {
       await open(t);
       expect(k('day-reorder'), findsNothing);
       await tapKey(t, 'day-sq-${LogStore.newKey}');
       await frames(t, 12);
       expect(k('day-reorder'), findsOneWidget);
       expect(find.descendant(of: k('day-reorder'), matching: find.text('REORDER DAYS')), findsOneWidget);
-      expect(t.getRect(k('day-reorder')).top, greaterThan(t.getRect(k('day-new')).bottom));
+      expect(k('day-new'), findsNothing, reason: 'NEW DAY is on the REORDER DAYS screen');
     });
 
     testWidgets('Romanian: ORDINEA ZILELOR', (t) async {
@@ -144,13 +145,38 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('DONE closes it; the + NEW WORKOUT card shows again', (t) async {
+    testWidgets('NEW DAY on the screen opens CHALK and closes the screen', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      expect(find.descendant(of: k('day-new'), matching: find.text('+ NEW DAY')), findsOneWidget);
+      expect(k('day-new').evaluate().length, 1);
+      await tapKey(t, 'day-new');
+      expect(find.byType(ChalkSheet), findsOneWidget);
+      expect(k('day-rows'), findsNothing);
+    });
+
+    testWidgets('a drag lifts a row at once, with no hold; it tilts; a drop moves the day', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final from = t.getCenter(k('day-row-d1'));
+      final thumb = await t.startGesture(from);
+      await frames(t, 2); // far under the 400 ms hold
+      expect(k('lift-float'), findsOneWidget, reason: 'it lifts at once, with no hold');
+      final tilt = t.widget<Transform>(k('lift-float')).transform;
+      expect(tilt.storage[1].abs(), greaterThan(0), reason: 'the row tilts');
+      final to = Offset(from.dx, t.getCenter(k('day-place-2')).dy + 8);
+      await dragTo(t, thumb, to, from: from);
+      await release(t, thumb);
+      expect(ids(p), ['d2', 'd1', 'd3']);
+    });
+
+    testWidgets('DONE closes it; the REORDER DAYS card shows again', (t) async {
       final p = await open(t);
       await openReorder(t, p);
       await tapKey(t, 'day-reorder-done');
       await frames(t, 12);
       expect(k('day-rows'), findsNothing);
-      expect(k('day-new'), findsOneWidget);
+      expect(k('day-reorder'), findsOneWidget);
     });
 
     testWidgets('the back button closes it; with a row held it only puts the row down', (t) async {
@@ -282,11 +308,14 @@ void main() {
       });
     }
 
-    testWidgets('a tap on the box opens the DAY sheet; a hold lifts the day', (t) async {
+    testWidgets('a tap on the box edits the name in place; a hold lifts the day', (t) async {
       await open(t);
       await tapOn(t, k('day-title-box'));
-      expect(k('day-sheet'), findsOneWidget);
-      await phoneBack(t);
+      expect(k('day-name-input'), findsOneWidget);
+      expect(k('day-sheet'), findsNothing);
+      await t.testTextInput.receiveAction(TextInputAction.done);
+      await frames(t);
+      expect(k('day-name-input'), findsNothing);
       final thumb = await longPress(t, k('day-title-box'));
       expect(k('day-rows'), findsOneWidget);
       expect(k('lift-float'), findsOneWidget);

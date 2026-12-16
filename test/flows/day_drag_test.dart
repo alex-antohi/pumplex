@@ -442,7 +442,7 @@ void main() {
   });
 
   group('the other pages and moments', () {
-    testWidgets('after the first set a long press opens the DAY sheet; nothing lifts (D664)', (t) async {
+    testWidgets('after the first set a long press edits the name; nothing lifts (D664)', (t) async {
       final p = await open(t);
       await logSet(t);
       expect(p.store.started, isTrue);
@@ -450,7 +450,7 @@ void main() {
       expect(k('lift-float'), findsNothing);
       expect(k('day-rows'), findsNothing);
       await release(t, thumb);
-      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
       expect(await dayAction(t, t_('today.removeYes')), isFalse);
       expect(ids(p), ['d1', 'd2', 'd3']);
     });
@@ -481,10 +481,11 @@ void main() {
       expect(await dayAction(t, t_('today.removeYes')), isFalse);
     });
 
-    testWidgets('a tap on the day name still opens the DAY sheet', (t) async {
+    testWidgets('a tap on the day name edits it in place', (t) async {
       final p = await open(t);
       await tapKey(t, 'day-edit');
-      expect(k('day-sheet'), findsOneWidget);
+      expect(k('day-name-input'), findsOneWidget);
+      expect(k('day-sheet'), findsNothing);
       expect(k('day-rows'), findsNothing);
       expect(k('day-order'), findsNothing);
       expect(ids(p), ['d1', 'd2', 'd3']);

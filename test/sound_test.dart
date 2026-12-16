@@ -15,7 +15,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, setSwipe, swipeRow;
+import 'flows/support.dart' show inSection;
 import 'swipe_log.dart';
 
 /// Keeps the ids it is asked to play.
@@ -55,14 +55,16 @@ Future<void> _wait(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
-/// Deletes set 4 of [id]: a swipe to the left on its row (D509). The
+/// Deletes set 4 of [id]: a tap on its row, then the trash. The
 /// sounds before it are dropped from [rec].
 Future<void> _trash(WidgetTester t, String id, _Recorder rec) async {
   await t.ensureVisible(inSection(id, 'set-row-3'));
   await t.pump();
   rec.ids.clear();
-  final thumb = await swipeRow(t, setSwipe(3, id: id), fraction: -0.6, lift: false);
-  await thumb.up();
+  await t.tap(inSection(id, 'set-row-3'));
+  await t.pump(const Duration(milliseconds: 100));
+  rec.ids.clear();
+  await t.tap(find.byKey(const ValueKey('set-delete')));
   await _wait(t);
 }
 

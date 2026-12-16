@@ -557,14 +557,15 @@ void main() {
     expect(inOpen('card-counter'), findsNothing);
     expect(inOpen('today-edit'), findsNothing);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-    // The number of an open logged set is a full target too; no trash (D511).
+    // The open logged set closes with DONE and goes with the trash: full targets.
     final first = store.todayIds.first;
     logSet(store, first);
     await _frames(t, 100); // the level-up card goes by itself
     await _tapIn(t, first, 'set-row-0');
     await _frames(t, 10);
-    expect(find.byKey(const ValueKey('set-trash')), findsNothing);
-    expect(t.getSize(inOpen('set-row-0')).shortestSide, greaterThanOrEqualTo(44));
+    expect(t.getSize(inOpen('set-done')).shortestSide, greaterThanOrEqualTo(44));
+    expect(t.getSize(inOpen('set-delete')).shortestSide, greaterThanOrEqualTo(44));
+    expect(t.getSize(inOpen('log-strip')).height, greaterThanOrEqualTo(44));
     // The minimised arena tile has no bubble: its square crop would cut it.
     await openProfileDoor(t);
     await _frames(t, 30);
