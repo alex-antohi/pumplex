@@ -1021,7 +1021,9 @@ const kChalkSheetFraction = 0.82;
 /// A bottom sheet in the PUMPLEX look: the page colour (or [color]), a thick
 /// ink line on top, as tall as it needs. Every sheet of the app opens here.
 /// [scrollControlled] false keeps the sheet to Flutter's default height cap.
-Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Color? barrierColor, Color? color, bool scrollControlled = true}) {
+/// [shellFraction] (a heavy sheet of that screen fraction) builds its content
+/// only after the slide in.
+Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Color? barrierColor, Color? color, bool scrollControlled = true, double? shellFraction}) {
   final p = Pal.of(context);
   return showModalBottomSheet<T>(
     context: context,
@@ -1035,8 +1037,59 @@ Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Colo
     sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
         ? AnimationStyle.noAnimation
         : const AnimationStyle(duration: Duration(milliseconds: 280), reverseDuration: Duration(milliseconds: 200), curve: Curves.easeOutCubic),
-    builder: (context) => SheetDrag(color: color ?? p.bg, ink: p.ink, child: builder(context)),
+    builder: (context) => SheetDrag(
+      color: color ?? p.bg,
+      ink: p.ink,
+      child: shellFraction == null ? builder(context) : _ShellUntilOpen(fraction: shellFraction, builder: builder),
+    ),
   );
+}
+
+/// A heavy sheet (CHALK) shows an empty shell of its height while the route
+/// slides in, and builds its content when the slide is done. Else the first
+/// heavy frame eats the slide and the sheet just appears.
+class _ShellUntilOpen extends StatefulWidget {
+  const _ShellUntilOpen({required this.fraction, required this.builder});
+
+  final double fraction;
+  final WidgetBuilder builder;
+
+  @override
+  State<_ShellUntilOpen> createState() => _ShellUntilOpenState();
+}
+
+class _ShellUntilOpenState extends State<_ShellUntilOpen> {
+  Animation<double>? _anim;
+  bool _open = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_anim != null) return;
+    final a = ModalRoute.of(context)?.animation;
+    if (a == null || a.status == AnimationStatus.completed) {
+      _open = true;
+    } else {
+      _anim = a..addStatusListener(_status);
+    }
+  }
+
+  void _status(AnimationStatus s) {
+    if (s == AnimationStatus.completed && mounted) {
+      _anim?.removeStatusListener(_status);
+      setState(() => _open = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim?.removeStatusListener(_status);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _open ? widget.builder(context) : SizedBox(height: MediaQuery.sizeOf(context).height * widget.fraction);
 }
 
 

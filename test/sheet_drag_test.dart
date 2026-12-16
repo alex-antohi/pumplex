@@ -104,4 +104,43 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('probe')), findsNothing);
   });
+
+  testWidgets('drag down then up a little: the sheet follows both ways (list shape)', (t) async {
+    await _open(
+      t,
+      (_) => SizedBox(
+        key: const ValueKey('probe'),
+        height: 400,
+        child: SingleChildScrollView(child: Column(children: [for (var i = 0; i < 30; i++) SizedBox(height: 50, width: double.infinity, child: Text("row $i"))])),
+      ),
+    );
+    final rest = _top(t);
+    final g = await t.startGesture(const Offset(200, 500));
+    await _pull(t, g, 80);
+    final down = _top(t) - rest;
+    expect(down, closeTo(80, 12));
+    for (var i = 0; i < 3; i++) {
+      await g.moveBy(const Offset(0, -8));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(_top(t) - rest, closeTo(down - 24, 8), reason: 'up a little: the sheet comes up a little');
+    await g.up();
+    await t.pumpAndSettle();
+    expect(_top(t), rest);
+  });
+
+  testWidgets('drag down then up on a plain sheet follows both ways', (t) async {
+    await _open(t, (_) => const SizedBox(key: ValueKey('probe'), height: 200, child: Center(child: Text('x'))));
+    final rest = _top(t);
+    final g = await t.startGesture(t.getCenter(find.byKey(const ValueKey('probe'))));
+    await _pull(t, g, 48);
+    final down = _top(t) - rest;
+    for (var i = 0; i < 2; i++) {
+      await g.moveBy(const Offset(0, -8));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(_top(t) - rest, closeTo(down - 16, 6));
+    await g.up();
+    await t.pumpAndSettle();
+  });
 }
