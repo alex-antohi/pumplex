@@ -1,5 +1,5 @@
-// Aiming in the Day rail (D622, D623, D624): the days under a still finger
-// stay still, the rail steps only on a push to the screen edge, a finger that
+// Aiming in the Day rail (D622, D623, D624, D650): the days under a still
+// finger stay still, the rail scrolls only at a screen edge, a finger that
 // drifts a little above the rail keeps its spot, and the drop lands where the
 // finger is. Expected values come from the owner's words (OPPO, build 4015),
 // not from the code.
@@ -92,16 +92,16 @@ void main() {
     });
   }
 
-  testWidgets('7 days: a push to the right screen edge steps the window, one place each 450 ms (D622)', (t) async {
+  testWidgets('7 days: a finger held at the right screen edge takes the day to the last place (D650)', (t) async {
     final p = await open(t, 7);
     final thumb = await liftTo(t, () => across(t, 0.5));
     final rail = t.getRect(k('day-rail'));
     await thumb.moveTo(Offset(rail.right - 10, rail.center.dy));
-    await t.pump(const Duration(milliseconds: 300));
     final first = lefts(t, 7);
-    expect(first[1], isNotNull, reason: 'no step before one full period');
-    await t.pump(const Duration(milliseconds: 200));
-    expect(lefts(t, 7), isNot(first), reason: 'a step after 450 ms');
+    for (var i = 0; i < 15; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(lefts(t, 7), isNot(first), reason: 'the spot moves on as the rail scrolls');
     await t.pump(const Duration(milliseconds: 2000));
     await release(t, thumb);
     expect(order(p).last, 'd1', reason: 'held at the edge, the day goes to the last place');
@@ -144,4 +144,96 @@ void main() {
       await release(t, thumb);
     });
   }
+
+  // The rail scrolls like the card list at its edges (D650): by pixels, faster
+  // nearer the edge, and it stops when the finger leaves the edge.
+  double leftOf(WidgetTester t, [int? i]) => t.getRect(k(i == null ? 'rail-row' : 'rail-day-$i')).left;
+
+  testWidgets('7 days: at the right edge the rail scrolls by pixels at once, not in steps (D650)', (t) async {
+    await open(t, 7);
+    final thumb = await liftTo(t, () => across(t, 0.5));
+    await t.pump(const Duration(milliseconds: 200));
+    final rail = t.getRect(k('day-rail'));
+    final x0 = leftOf(t);
+    await thumb.moveTo(Offset(rail.right - 10, rail.center.dy));
+    final xs = <double>[];
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      xs.add(leftOf(t));
+    }
+    final slot = (rail.width - 28) / 3 + 6;
+    expect(x0 - xs.last, greaterThan(20), reason: 'moving within 100 ms');
+    for (var i = 1; i < xs.length; i++) {
+      final d = xs[i - 1] - xs[i];
+      expect(d, greaterThan(0), reason: 'it moves each frame');
+      expect(d, lessThan(slot / 4), reason: 'by pixels, not a jump of a place');
+    }
+    await release(t, thumb);
+  });
+
+  testWidgets('7 days: the rail scrolls faster nearer the edge (D650)', (t) async {
+    Future<double> moved(double fromEdge) async {
+      final thumb = await liftTo(t, () => across(t, 0.5));
+      await t.pump(const Duration(milliseconds: 200));
+      final rail = t.getRect(k('day-rail'));
+      final x0 = leftOf(t);
+      await thumb.moveTo(Offset(rail.right - fromEdge, rail.center.dy));
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      final d = x0 - leftOf(t);
+      await thumb.moveTo(Offset(t.getCenter(k('day-edit')).dx, t.getCenter(k('day-edit')).dy));
+      await release(t, thumb);
+      await t.pump(const Duration(milliseconds: 600));
+      return d;
+    }
+
+    await open(t, 7);
+    final slow = await moved(45);
+    final fast = await moved(5);
+    expect(slow, greaterThan(0));
+    expect(fast, greaterThan(slow * 1.5));
+  });
+
+  testWidgets('7 days: off the edge the rail stops and the days under the finger stay still (D650, D622)', (t) async {
+    final p = await open(t, 7);
+    final thumb = await liftTo(t, () => across(t, 0.5));
+    await t.pump(const Duration(milliseconds: 200));
+    final rail = t.getRect(k('day-rail'));
+    await thumb.moveTo(Offset(rail.right - 10, rail.center.dy));
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await thumb.moveTo(across(t, 0.5));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(milliseconds: 300));
+    Map<int, Rect> rects() => {
+      for (var i = 1; i < 7; i++)
+        if (find.byKey(ValueKey('rail-day-$i')).evaluate().isNotEmpty) i: t.getRect(k('rail-day-$i')),
+    };
+    final at = rects();
+    await t.pump(const Duration(milliseconds: 1500));
+    expect(rects(), at);
+    // The drop goes to the place under the finger.
+    final spot = t.getRect(k('rail-spot'));
+    expect(spot.left, lessThan(rail.center.dx));
+    expect(spot.right, greaterThan(rail.center.dx));
+    await release(t, thumb);
+    expect(order(p).indexOf('d1'), isNot(0));
+  });
+
+  testWidgets('7 days: a lift that starts at the left edge does not scroll until the finger has left that edge (D650)', (t) async {
+    await open(t, 7);
+    await tapKey(t, 'day-sq-d4');
+    final thumb = await longPress(t, k('day-edit'));
+    final rail = t.getRect(k('day-rail'));
+    await thumb.moveTo(Offset(rail.left + 15, rail.center.dy));
+    await t.pump(const Duration(milliseconds: 16));
+    final x0 = leftOf(t, 4);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(leftOf(t, 4), x0, reason: 'not armed yet');
+    await release(t, thumb);
+  });
 }

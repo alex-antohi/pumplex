@@ -57,7 +57,7 @@ void main() {
       expect(lines.single, contains('boom'));
     });
 
-    testWidgets('the profile button shows the line as the Home snack', (t) async {
+    testWidgets('the Menu row shows the line under it (D591)', (t) async {
       Files(t);
       final p = await phone(t, plan: threeDays());
       await p.open();
@@ -117,7 +117,7 @@ void main() {
       expect(lines, ['NOT A PUMPLEX BACKUP. NOTHING CHANGED.']);
     });
 
-    testWidgets('the profile button shows a failed load as the Home snack', (t) async {
+    testWidgets('the Menu row shows a failed load under it (D591)', (t) async {
       final files = Files(t);
       final p = await phone(t, plan: threeDays());
       await p.open();

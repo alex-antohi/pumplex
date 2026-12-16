@@ -1,6 +1,6 @@
 // The pages of the profile's WORKOUTS tab (D395, D396): the past workouts,
-// one workout in full, the data buttons under the list and the question
-// before a backup file replaces the data.
+// one workout in full, and the question before a backup file replaces the
+// data (asked from the Menu's LOAD BACKUP, D594).
 
 import 'package:flutter/material.dart';
 
@@ -134,38 +134,6 @@ class SessionDetail extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER, under the past workouts
-/// (D396). The backup buttons look quiet (panel fill): rare actions, and LOAD
-/// replaces all data.
-class DataButtons extends StatelessWidget {
-  const DataButtons({super.key, required this.onSave, required this.onLoad, required this.onDelete});
-
-  final VoidCallback onSave, onLoad, onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    Widget button(String key, String text, Color color, VoidCallback onTap) => BrutalButton(
-          key: ValueKey(key),
-          small: true,
-          color: color,
-          onTap: onTap,
-          child: Center(
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, textAlign: TextAlign.center)),
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: [
-        button('backup-save', t('backup.save'), p.panel, onSave),
-        button('backup-load', t('backup.load'), p.panel, onLoad),
-        button('delete-character', t('profile.deleteCharacter'), p.pink, onDelete),
-      ],
     );
   }
 }

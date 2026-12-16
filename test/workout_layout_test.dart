@@ -273,8 +273,8 @@ void main() {
     const gap = Rect.fromLTRB(160, -100, 200, 200);
     final logo = t.getRect(find.byType(MegaText).first);
     final level = t.getRect(find.byKey(const ValueKey('top-level')));
-    final title = find.byKey(const ValueKey('top-title'));
-    for (final r in [logo, level, if (title.evaluate().isNotEmpty) t.getRect(title)]) {
+    final burger = t.getRect(find.byKey(const ValueKey('menu-open')));
+    for (final r in [logo, level, burger]) {
       expect(r.overlaps(gap), isFalse, reason: '$r');
       expect(r.left, greaterThanOrEqualTo(0));
       expect(r.right, lessThanOrEqualTo(360));
@@ -296,7 +296,7 @@ void main() {
     testWidgets('top bar: $name: the content stays below the inset', (t) async {
       final bar = await cutPhone(t, cuts);
       expect(t.getRect(find.byType(MegaText).first).top, greaterThanOrEqualTo(40));
-      expect(t.getRect(find.byKey(const ValueKey('top-title'))).top, greaterThanOrEqualTo(40));
+      expect(t.getRect(find.byKey(const ValueKey('menu-open'))).top, greaterThanOrEqualTo(40));
       // ignore: avoid_print
       print('$name bar height: $bar dp');
       expect(t.takeException(), isNull);

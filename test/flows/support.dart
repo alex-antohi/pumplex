@@ -377,6 +377,7 @@ class Files {
     const channel = MethodChannel('pumplex/files');
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'saveText') {
+        if (!saveOk) return false;
         saved = (call.arguments as Map)['content'] as String;
         return true;
       }
@@ -393,6 +394,9 @@ class Files {
   String? saved;
   String? open;
 
+  /// False: the player backs out of the save screen.
+  bool saveOk = true;
+
   /// Links the app asked to open; [canOpenLinks] false = no app for them.
   final links = <String>[];
   bool canOpenLinks = true;
@@ -404,11 +408,6 @@ class Files {
 /// The profile: a tap on the level bar (D394).
 Future<void> openProfile(WidgetTester t) => tapKey(t, 'top-level');
 
-/// SAVE BACKUP and LOAD BACKUP sit under the workout list from ticket 07 (D396);
-/// before it, they are on the profile's first screen.
-Future<void> openBackupButtons(WidgetTester t) async {
-  await openProfile(t);
-  if (k('backup-load').evaluate().isEmpty && find.text('WORKOUTS').evaluate().isNotEmpty) {
-    await tapText(t, 'WORKOUTS');
-  }
-}
+/// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are rows of the Menu, from
+/// the burger on Home (D594).
+Future<void> openBackupButtons(WidgetTester t) => tapKey(t, 'menu-open');

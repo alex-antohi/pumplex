@@ -1,30 +1,30 @@
-// The Day rail (D528, D622, D623, D624): the state of the spot while a day is held.
-// The lift engine hands it only the finger point, the drop and the cancel
-// ([DayRail.finger], [DayRail.stop], [DayRail.dispose]); the rail says where
-// the spot is and where its window of 3 places starts.
+// The Day rail (D528, D622, D623, D624, D650): the state of the spot while a
+// day is held. The lift engine hands it the finger point, the drop and the
+// cancel ([DayRail.finger], [DayRail.stop], [DayRail.dispose]), asks it how
+// hard the finger pulls at a screen edge ([DayRail.pull]) and scrolls it by
+// pixels with the card list's edge scroll ([DayRail.scrollBy]).
 //
-// The spot is the place of the slot under the finger, with a dead zone at the
-// line between two slots ([railHold]): the days under a still finger stay
-// still. With more than 3 days the window steps one place each
-// [railStepPeriod] only while the finger stays in the strip at a screen edge
-// ([railPush]); the first step comes after one full period. Once in the zone
-// (from [zoneAbove] over the rail's top), the finger leaves it only at
-// [zoneLeave] over the rail's top; out of the zone the spot is the day's own
-// place again.
-
-import 'dart:async';
+// The spot is the place under the finger, with a dead zone at the line
+// between two places ([railHold]): the days under a still finger stay still.
+// With more than 3 days the rail scrolls while the finger is in the
+// [edgeZone] at a screen edge, faster nearer the edge ([edgePull],
+// [edgeSpeed]); an edge pulls only once the finger has been outside its zone.
+// Once in the zone (from [zoneAbove] over the rail's top), the finger leaves
+// it only at [zoneLeave] over the rail's top; out of the zone the spot is the
+// day's own place again and the rail is back where it was at the lift.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../pumplex.dart' show Pal;
-import 'lift.dart' show railAim, railGap, railPush, railSlotCount, railSlots, railStart, railStepPeriod;
+import 'lift.dart' show edgePull, edgeZone, railAim, railGap, railMaxOffset, railPad, railSlotCount, railSlots, railStart;
 
 class DayRail extends ChangeNotifier {
   DayRail({required this.count, required this.from, required this.rect, this.onStep})
       : spot = from,
-        start = railStart(from, count),
-        _at = Offset.zero;
+        _at = Offset.zero {
+    offset = _home;
+  }
 
   /// How far above the rail the zone starts, and how far above the rail a
   /// finger in the zone must go to leave it (D622).
@@ -41,24 +41,43 @@ class DayRail extends ChangeNotifier {
   /// The place the held day goes to if it is let go now (in the zone).
   int spot;
 
-  /// The place in the first slot of the rail (D624).
-  int start;
+  /// How far the rail is scrolled, in dp: place `p` stands at
+  /// `railPad + p * step - offset` from the rail's left edge.
+  late double offset;
 
   Offset _at;
-  Timer? _timer;
+  bool _in = false, _live = true, _stopped = false;
 
-  /// The side of the running step timer.
-  int _pushing = 0;
-
-  bool _in = false, _live = true;
+  /// Each edge pulls only once the finger has been outside its zone (as the
+  /// card list's edges, D650).
+  bool _leftArmed = false, _rightArmed = false;
 
   bool get inZone => _in;
 
-  /// 3 days or fewer: all days fit, the window never steps.
+  /// 3 days or fewer: all days fit, the rail never scrolls.
   bool get direct => count <= railSlotCount;
 
-  /// Where the spot sits across the rail: in the slot of its place.
-  double get spotX => railSlots(count, rect.width).xs[spot - start];
+  double get _step => railSlots(count, rect.width).placeWidth + railGap;
+
+  /// The scroll at the lift: the held day's spot in its real slot (D624).
+  double get _home => railStart(from, count) * _step;
+
+  /// The place in the first slot, with a fraction while the rail scrolls.
+  double get start => offset / _step;
+
+  /// Where the spot sits across the rail.
+  double get spotX => railPad + spot * _step - offset;
+
+  /// How hard the finger pulls the rail: -1 (to the first day) to 1 (to the
+  /// last day), 0 when it does not scroll.
+  double get pull {
+    if (!_live || _stopped || !_in || direct) return 0;
+    final x = _at.dx - rect.left;
+    final p = edgePull(x, 0, rect.width, zone: edgeZone);
+    if (p < 0 && (!_leftArmed || offset <= 0)) return 0;
+    if (p > 0 && (!_rightArmed || offset >= railMaxOffset(count, rect.width))) return 0;
+    return p;
+  }
 
   /// The finger point moved (or the app came back).
   void finger(Offset at) {
@@ -66,63 +85,57 @@ class DayRail extends ChangeNotifier {
     _at = at;
     _in = at.dy >= rect.top - (_in ? zoneLeave : zoneAbove);
     if (!_in) {
-      _halt();
-      _set(from, railStart(from, count));
+      _leftArmed = _rightArmed = false;
+      _set(from, _home);
       return;
     }
     final x = at.dx - rect.left;
-    _set(railAim(x, spot: spot, start: start, count: count, width: rect.width), start);
-    final side = direct ? 0 : railPush(x, rect.width);
-    if (side == _pushing) return;
-    _halt();
-    if (side == 0) return;
-    _pushing = side;
-    _timer = Timer.periodic(railStepPeriod, (_) => _step(side));
+    _leftArmed |= x >= edgeZone;
+    _rightArmed |= x <= rect.width - edgeZone;
+    _aim(offset);
   }
 
-  void _step(int side) {
-    final next = (start + side).clamp(0, count - railSlotCount);
-    if (next == start) return;
-    // The finger stays at the edge: the spot is the place under it.
-    _set(railAim(_at.dx - rect.left, spot: spot - start + next, start: next, count: count, width: rect.width), next);
+  /// The edge scroll moved the rail by [dx] dp; the spot follows the finger.
+  void scrollBy(double dx) {
+    if (!_live || !_in) return;
+    _aim((offset + dx).clamp(0.0, railMaxOffset(count, rect.width)));
   }
 
-  void _set(int nextSpot, int nextStart) {
-    if (nextSpot == spot && nextStart == start) return;
+  void _aim(double nextOffset) =>
+      _set(railAim(_at.dx - rect.left, spot: spot, count: count, width: rect.width, offset: nextOffset), nextOffset);
+
+  void _set(int nextSpot, double nextOffset) {
+    if (nextSpot == spot && nextOffset == offset) return;
     final moved = nextSpot != spot;
     spot = nextSpot;
-    start = nextStart;
-    HapticFeedback.lightImpact();
+    offset = nextOffset;
+    if (moved) HapticFeedback.lightImpact();
     notifyListeners();
     if (moved) onStep?.call(nextSpot);
   }
 
-  void _halt() {
-    _timer?.cancel();
-    _timer = null;
-    _pushing = 0;
-  }
-
-  /// Let go, cancel, back, the app in the background: no more steps.
-  void stop() => _halt();
+  /// Let go, cancel, back, the app in the background: no more scroll.
+  void stop() => _stopped = true;
 
   /// The app came back with the finger still down.
-  void resume() => finger(_at);
+  void resume() {
+    _stopped = false;
+    finger(_at);
+  }
 
   @override
   void dispose() {
     _live = false;
-    _halt();
     super.dispose();
   }
 }
 
 /// The rail's look: the lower half of the free space, a top border, the days
-/// filling its height with 6 dp margins, 3 slots and the empty spot in the
-/// slot of its place (D623, D624). Place `p` of the order shows at slot
-/// `p - start`; the held day's own place is the spot. [rise] (0..1) slides the
-/// rail up from below. Only the days on the screen and the one beside each
-/// end are built.
+/// filling its height with 6 dp margins, 3 slots and the empty spot at its
+/// place (D623, D624). The days stand in a row scrolled by [DayRail.offset]:
+/// a scroll moves them at once, a change of spot slides them (150 ms). [rise]
+/// (0..1) slides the rail up from below. Only the days on the screen and the
+/// one beside each end are built.
 class DayRailView extends StatelessWidget {
   const DayRailView({super.key, required this.rail, required this.rise, required this.still, required this.day});
 
@@ -157,7 +170,7 @@ class DayRailView extends StatelessWidget {
               final children = <Widget>[
                 Positioned(
                   key: const ValueKey('rail-spot'),
-                  left: rail.spotX,
+                  left: railPad + rail.spot * step,
                   top: border + margin,
                   width: slots.placeWidth,
                   height: height,
@@ -170,12 +183,12 @@ class DayRailView extends StatelessWidget {
                 final place = other < rail.spot ? other : other + 1;
                 final slot = place - rail.start;
                 // Only the slots on the screen and the one beside each end.
-                if (slot >= -1 && slot <= railSlotCount) {
+                if (slot > -2 && slot < railSlotCount + 1) {
                   children.add(AnimatedPositioned(
                     key: ValueKey('rail-day-$i'),
                     duration: still ? Duration.zero : _slide,
                     curve: Curves.easeOut,
-                    left: slots.xs[0] + slot * step,
+                    left: railPad + place * step,
                     top: border + margin,
                     width: slots.placeWidth,
                     height: height,
@@ -184,7 +197,10 @@ class DayRailView extends StatelessWidget {
                 }
                 other++;
               }
-              return Stack(clipBehavior: Clip.none, children: children);
+              return Transform.translate(
+                offset: Offset(-rail.offset, 0),
+                child: Stack(key: const ValueKey('rail-row'), clipBehavior: Clip.none, children: children),
+              );
             },
           ),
         ),

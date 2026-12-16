@@ -136,8 +136,8 @@ class LifterEditor extends StatelessWidget {
 }
 
 /// The profile page: BACK on top; the tabs; the tab's page. [prop] 0-2 is the
-/// lifter editor ([editor]), 3 is WORKOUTS: the past workouts and, under them,
-/// [data]. A workout open in full ([detail]) takes the tabs' place too.
+/// lifter editor ([editor]), 3 is WORKOUTS: only the past workouts (D594). A
+/// workout open in full ([detail]) takes the tabs' place too.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
@@ -149,7 +149,6 @@ class ProfilePage extends StatelessWidget {
     required this.onProp,
     required this.inset,
     required this.editor,
-    required this.data,
   });
 
   final LogStore store;
@@ -161,9 +160,6 @@ class ProfilePage extends StatelessWidget {
   final VoidCallback onBack;
   final double inset;
   final Widget Function(int prop) editor;
-
-  /// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER.
-  final Widget data;
 
   @override
   Widget build(BuildContext context) {
@@ -204,14 +200,7 @@ class ProfilePage extends StatelessWidget {
       // A PageStorageKey: the list keeps its place while a workout is open.
       key: const PageStorageKey('sessions-list'),
       padding: pad,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 18,
-        children: [
-          SessionsCard(store: store, onOpen: onOpenSession),
-          data,
-        ],
-      ),
+      child: SessionsCard(store: store, onOpen: onOpenSession),
     );
   }
 }

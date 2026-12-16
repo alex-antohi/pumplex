@@ -139,7 +139,7 @@ void main() {
     expect(_k('profile'), findsNothing);
   });
 
-  testWidgets('no past workouts: only NOTHING HERE YET. The data buttons are under the list, not on BODY', (t) async {
+  testWidgets('no past workouts: only NOTHING HERE YET. No data buttons in the profile (D594)', (t) async {
     await open(t);
     await _tap(t, 'top-level');
     for (final k in ['backup-save', 'backup-load', 'delete-character']) {
@@ -149,10 +149,8 @@ void main() {
     final list = _k('profile-sessions');
     expect(find.descendant(of: list, matching: find.textContaining('NOTHING HERE YET.')), findsOneWidget);
     expect(find.textContaining('HUNGRY'), findsNothing);
-    var above = t.getRect(list).bottom;
     for (final k in ['backup-save', 'backup-load', 'delete-character']) {
-      expect(t.getRect(_k(k)).top, greaterThanOrEqualTo(above), reason: k);
-      above = t.getRect(_k(k)).bottom;
+      expect(_k(k), findsNothing, reason: k);
     }
   });
 
@@ -161,8 +159,8 @@ void main() {
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         const MethodChannel('pumplex/files'), (call) async => call.method == 'openText' ? store.backupJson() : true);
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('pumplex/files'), null));
-    await _tap(t, 'top-level');
-    await _tap(t, 'editor-tab-3');
+    // From the Menu now (D594).
+    await _tap(t, 'menu-open');
     await _tap(t, 'backup-load');
     expect(_k('backup-replace-dialog'), findsOneWidget);
     await _tap(t, 'backup-replace-cancel');
@@ -170,7 +168,7 @@ void main() {
     expect(find.text('DELETE EVERYTHING?'), findsOneWidget);
     await _tap(t, 'delete-character-cancel');
     expect(store.profile, isNotNull);
-    expect(_k('profile'), findsOneWidget);
+    expect(_k('menu-sheet'), findsOneWidget);
   });
 
   testWidgets('Romanian at text size 1.6 on 360 x 780: every tab and one workout fit', (t) async {

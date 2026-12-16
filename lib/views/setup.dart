@@ -18,7 +18,6 @@ import 'area_scene.dart';
 import 'carousel.dart';
 import 'head_editor.dart';
 import 'sprite.dart';
-import '../sound.dart';
 
 /// The body card's last laid-out height: the head editor's card grows from it
 /// as the editor zooms in, and shrinks back to it as it zooms out (D219).
@@ -324,41 +323,7 @@ class CreateView extends StatelessWidget {
                     ),
                 ])),
               ),
-                          // The language and the sound are in the lifter editor only (D401).
-              if (!buttons)
-              Positioned(
-                right: 10,
-                top: 10,
-                // The language (D68): EN / RO on the right, like the sex
-                // buttons on the left.
-                child: _FadeIn(on: fade, child: Column(children: [
-                  Semantics(
-                    label: t('lang.label'),
-                    child: Column(children: [
-                      for (final l in I18n.languages)
-                        _SideToggle(
-                          id: 'lang-$l',
-                          on: I18n.instance.language == l,
-                          onColor: p.lime,
-                          onTap: () => switchLanguage(l),
-                          child: Text(l.toUpperCase(), style: display(17, I18n.instance.language == l ? p.on : p.ink)),
-                        ),
-                    ]),
-                  ),
-                  // The SOUND switch (D188), under EN / RO: lime when on.
-                  ValueListenableBuilder<bool>(
-                    valueListenable: Sfx.on,
-                    builder: (context, on, _) => _SideToggle(
-                      id: 'sound',
-                      label: t(on ? 'sound.on' : 'sound.off'),
-                      on: on,
-                      onColor: p.lime,
-                      onTap: () => Sfx.setOn(!on),
-                      child: PxIcon('sound', size: 22, color: on ? p.on : p.ink),
-                    ),
-                  ),
-                ])),
-              ),
+              // The language and the sound live in the Menu (D539).
             // An outline box marks the head: tap it for the head editor.
               Positioned.fromRect(
                 // Ends at the chin, so the shoulders do not hide its bottom edge.

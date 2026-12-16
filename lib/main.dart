@@ -20,6 +20,7 @@ import 'views/area_life.dart';
 import 'views/ink_row.dart';
 import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
+import 'views/menu.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
 import 'views/quest_done.dart';
@@ -178,7 +179,10 @@ class GameShellState extends State<GameShell> {
   /// [LogStore.importBackup] replaces the data (D421). A failed load says its
   /// line to [say] (default: the Home snack, D591). Returns done when the data
   /// is replaced, cancelled for a failure, no file or a "no" (D592).
-  Future<HandlerResult> loadBackup({void Function(String line)? say}) async {
+  ///
+  /// [close] runs once the data is replaced, before Home shows it: the Menu
+  /// closes itself there (D592).
+  Future<HandlerResult> loadBackup({void Function(String line)? say, VoidCallback? close}) async {
     void out(String line) => (say ?? _snack)(line);
     String? raw;
     try {
@@ -205,6 +209,7 @@ class GameShellState extends State<GameShell> {
       return HandlerResult.cancelled;
     }
     if (!mounted) return HandlerResult.done;
+    close?.call();
     _snack(t('backup.loaded'));
     setState(() {
       _resetDraft();
@@ -217,8 +222,9 @@ class GameShellState extends State<GameShell> {
 
   /// DELETE CHARACTER (D139): asks first, then wipes everything and opens
   /// the setup, like a new install. Returns done after the wipe, cancelled
-  /// when the player keeps the data (D592).
-  Future<HandlerResult> deleteCharacter() async {
+  /// when the player keeps the data (D592). [close] runs after the wipe,
+  /// before setup opens: the Menu closes itself there.
+  Future<HandlerResult> deleteCharacter({VoidCallback? close}) async {
     final ok = await confirmRemove(context,
         title: t('profile.deleteTitle'),
         detail: t('profile.deleteDetail'),
@@ -228,6 +234,7 @@ class GameShellState extends State<GameShell> {
     if (!ok || !mounted) return HandlerResult.cancelled;
     await _store.deleteEverything();
     if (!mounted) return HandlerResult.done;
+    close?.call();
     setState(() {
       _resetDraft();
       _sessionId = null;
@@ -338,7 +345,6 @@ class GameShellState extends State<GameShell> {
         }),
         inset: inset,
         editor: (i) => _editor(inset, i),
-        data: DataButtons(onSave: saveBackup, onLoad: loadBackup, onDelete: deleteCharacter),
       );
 
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
@@ -611,7 +617,19 @@ class GameShellState extends State<GameShell> {
                 level: _scene == Scene.workout
                     ? _TopLevel(xp: _store.totalXp, onTap: _openProfile)
                     : null,
-                title: _scene == Scene.workout ? levelTitle(levelFor(_store.totalXp).level) : null,
+                // The burger (D585) on Home only, before and during a workout
+                // (D541); not on the profile. The level title left the bar (D586).
+                onMenu: _scene == Scene.workout && !_lifter
+                    ? () => showMenuSheet(context, [
+                          settingsGroup(),
+                          backupGroup(
+                            save: (say, _) => saveBackup(say: say),
+                            load: (say, close) => loadBackup(say: say, close: close),
+                          ),
+                          linksGroup(),
+                          deleteGroup((_, close) => deleteCharacter(close: close)),
+                        ])
+                    : null,
               ),
               Container(height: 6, color: p.violet),
               Expanded(
@@ -649,10 +667,32 @@ class GameShellState extends State<GameShell> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.info, this.level, this.title});
+  const _TopBar({required this.info, this.level, this.onMenu});
 
-  /// The level title (D96), right of the logo. Null = none (setup scenes).
-  final String? title;
+  /// Opens the Menu from the burger left of the logo (D585). Null = no
+  /// burger (setup, the profile).
+  final VoidCallback? onMenu;
+
+  /// The bar's left padding: the burger's tap area starts near the edge so
+  /// its icon lines up with the logo's old place.
+  double get _left => onMenu == null ? 14 : 4;
+
+  /// The burger (D585, D587): a bare menu icon in ink, 44 dp tap area.
+  Widget _burger(BuildContext context) => Semantics(
+        button: true,
+        label: t('menu.open'),
+        excludeSemantics: true,
+        onTap: onMenu,
+        child: Pressable(
+          key: const ValueKey('menu-open'),
+          onTap: onMenu,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(child: PxIcon('menu', size: 24, color: Pal.of(context).ink)),
+          ),
+        ),
+      );
 
   final String info;
 
@@ -677,11 +717,11 @@ class _TopBar extends StatelessWidget {
   }
 
   /// With a centre hole the content sits in the inset height: the logo and
-  /// the title left of the hole, the level (or info) right of it.
+  /// the burger left of the hole, the level (or info) right of it.
   Widget _holeBar(BuildContext context, Rect hole) {
     final p = Pal.of(context);
     final w = MediaQuery.sizeOf(context).width;
-    final left = hole.left - 8 - 14; // the left part, inside the 14 dp padding
+    final left = hole.left - 8 - _left; // the left part, inside the bar's padding
     final gap = hole.width + 16;
     return Container(
       constraints: BoxConstraints(minHeight: hole.bottom + 2),
@@ -689,10 +729,10 @@ class _TopBar extends StatelessWidget {
         color: p.panel,
         border: Border(bottom: BorderSide(color: p.ink, width: 5)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 2, 2, 6),
+      padding: EdgeInsets.fromLTRB(_left, 2, 2, 6),
       child: SizedBox(
         height: 44,
-        width: w - 16,
+        width: w - _left - 2, // the bar's width inside its padding
         child: Row(
           children: [
             SizedBox(
@@ -700,28 +740,14 @@ class _TopBar extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: left),
-                    child: const FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
-                  ),
-                  if (title != null)
-                    Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, box) => box.maxWidth < 40
-                            ? const SizedBox.shrink()
-                            : Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: Text(
-                                  title!.toUpperCase(),
-                                  key: const ValueKey('top-title'),
-                                  textAlign: TextAlign.right,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: mono(11, p.ink),
-                                ),
-                              ),
-                      ),
+                  if (onMenu != null) _burger(context),
+                  // 4 dp at the right: the logo's shadow stays clear of the hole.
+                  const Flexible(
+                    child: Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -759,35 +785,17 @@ class _TopBar extends StatelessWidget {
       ),
       // The bar colour fills the top inset (cut-out); the content starts
       // below it, with only 2 dp of its own top padding.
-      padding: EdgeInsets.fromLTRB(14, MediaQuery.paddingOf(context).top + 2, 2, 10),
+      padding: EdgeInsets.fromLTRB(_left, MediaQuery.paddingOf(context).top + 2, 2, 10),
       child: Row(
         children: [
+          // The burger sits left of the logo and the level row, so the bar
+          // keeps its height (D585).
+          if (onMenu != null) _burger(context),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    const MegaText('PUMPLEX', size: 30), // no ™ (D75)
-                    // The level title (D96) sits right of the logo, so the
-                    // XP bar under it keeps its whole width.
-                    if (title != null)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 10, bottom: 2),
-                          child: Text(
-                            title!.toUpperCase(),
-                            key: const ValueKey('top-title'),
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: mono(11, p.ink),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                const MegaText('PUMPLEX', size: 30), // no ™ (D75)
                 const SizedBox(height: 5),
                 // Always one line (shrinks instead of wrapping), cross-fades
                 // when the scene changes.

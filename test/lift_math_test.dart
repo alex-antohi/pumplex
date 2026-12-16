@@ -79,12 +79,13 @@ void railMathTests() {
     // 3 slots on 360 dp: the lines between slots at 121.67 and 238.33; the
     // dead zone is a fifth of a slot (22.13 dp).
     const line0 = 8 + w3 + 3, line1 = 8 + 2 * w3 + 6 + 3, hold = w3 / 5;
-    int at(double x, int spot, {int start = 0, int count = 7}) => railAim(x, spot: spot, start: start, count: count, width: 360);
+    int at(double x, int spot, {int start = 0, int count = 7}) =>
+        railAim(x, spot: spot, count: count, width: 360, offset: start * (w3 + 6));
     test('the dead zone is a fifth of a slot, at least 12 dp', () {
       expect(railHold(w3), closeTo(hold, 1e-9));
       expect(railHold(40), 12);
     });
-    test('the place of the slot under the finger, from the window start', () {
+    test('the place under the finger, with the rail scrolled by whole places', () {
       expect(at(60, 0), 0);
       expect(at(180, 1), 1);
       expect(at(300, 2), 2);
@@ -106,24 +107,26 @@ void railMathTests() {
       expect(at(0, 2), 0);
     });
     test('1 and 2 days', () {
-      expect(railAim(300, spot: 0, start: 0, count: 1, width: 360), 0);
-      expect(railAim(300, spot: 0, start: 0, count: 2, width: 360), 1);
-      expect(railAim(10, spot: 1, start: 0, count: 2, width: 360), 0);
+      expect(railAim(300, spot: 0, count: 1, width: 360), 0);
+      expect(railAim(300, spot: 0, count: 2, width: 360), 1);
+      expect(railAim(10, spot: 1, count: 2, width: 360), 0);
+    });
+    test('a rail scrolled by part of a place (D650)', () {
+      // Scrolled by 60 dp: place 1 spans 64.67..175.33 on the screen.
+      expect(railAim(70, spot: 1, count: 7, width: 360, offset: 60), 1);
+      expect(railAim(120, spot: 0, count: 7, width: 360, offset: 60), 1);
     });
   });
 
-  group('railPush (D622)', () {
-    test('only the 28 dp strip at each screen edge pushes', () {
-      expect(railPush(0, 360), -1);
-      expect(railPush(27.9, 360), -1);
-      expect(railPush(28, 360), 0);
-      expect(railPush(180, 360), 0);
-      expect(railPush(332, 360), 0);
-      expect(railPush(332.1, 360), 1);
-      expect(railPush(360, 360), 1);
+  group('rail scroll (D650)', () {
+    test('the rail scrolls until its last place stands in the last slot', () {
+      expect(railMaxOffset(7, 360), closeTo(4 * (w3 + 6), 1e-9));
+      expect(railMaxOffset(3, 360), 0);
+      expect(railMaxOffset(2, 360), 0);
     });
-    test('one step each 450 ms', () {
-      expect(railStepPeriod, const Duration(milliseconds: 450));
+    test('the rail uses the edge zone and speed of the card list', () {
+      expect(edgeZone, 56);
+      expect(edgeSpeed, 840);
     });
   });
 

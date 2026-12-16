@@ -1,9 +1,9 @@
 // The sliding Day rail with more than 3 plan days (day rail ticket 02; D528,
 // D535, D622, D623, D624): a long press on the day name lifts a narrow cut
-// page (one slot wide), the rail slides up with 3 slots, the window steps one
-// place each 450 ms only while the finger is in the strip at a screen edge,
-// and the drop puts the day in the spot. Expected values come from the rules
-// (D622 to D624), not from the code.
+// page (one slot wide), the rail slides up with 3 slots, it scrolls by pixels
+// while the finger is in the 56 dp zone at a screen edge (faster nearer the
+// edge, D650), and the drop puts the day in the spot. Expected values come
+// from the rules (D622 to D624, D650), not from the code.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,19 +43,35 @@ Offset slotAt(WidgetTester t, int slot) {
   return Offset(rail.left + s.xs[slot] + s.placeWidth / 2, rail.center.dy);
 }
 
-/// A point inside the strip at the right (or left) screen edge, on the rail's
-/// middle line (D622: the strip is 28 dp wide).
+/// A point 10 dp from the right (or left) screen edge, on the rail's middle
+/// line: inside the 56 dp edge zone, where the rail scrolls (D650).
 Offset edgeAt(WidgetTester t, {bool right = true}) {
   final rail = t.getRect(k('day-rail'));
   return Offset(right ? rail.right - 10 : rail.left + 10, rail.center.dy);
 }
 
-/// The slot (-1..3) that the rail's day number [index] is sliding to: its
-/// place minus the first place of the window.
+/// How far the rail is scrolled, in dp (D650).
+double scrolled(WidgetTester t) => t.getRect(k('day-rail')).left - t.getRect(k('rail-row')).left;
+
+/// One place of the rail: a slot and a gap.
+double placeStep(WidgetTester t) {
+  final xs = railSlots(6, t.getSize(k('day-rail')).width).xs;
+  return xs[1] - xs[0];
+}
+
+/// The slot (-1..3, rounded) that the rail's day number [index] is sliding
+/// to on the screen: its place in the row, less the scroll.
 int slotOf(WidgetTester t, int index) {
   final left = t.widget<AnimatedPositioned>(k('rail-day-$index')).left!;
   final xs = railSlots(6, t.getSize(k('day-rail')).width).xs;
-  return ((left - xs.first) / (xs[1] - xs[0])).round();
+  return ((left - xs.first - scrolled(t)) / placeStep(t)).round();
+}
+
+/// [ms] of frames, 16 ms each: the edge scroll moves on each frame.
+Future<void> run(WidgetTester t, int ms) async {
+  for (var i = 0; i < ms ~/ 16; i++) {
+    await t.pump(const Duration(milliseconds: 16));
+  }
 }
 
 /// Lifts the open day and moves the thumb to the point [to].
@@ -131,24 +147,25 @@ void main() {
           await release(t, thumb);
         });
 
-        testWidgets('a push to the right edge: the first step waits 450 ms, then one place each 450 ms; the drop moves the day (D622)', (t) async {
+        testWidgets('a push to the right edge scrolls the rail by pixels; the drop goes to the place under the finger (D650)', (t) async {
           final p = await open(t, height: height, ro: ro);
           final thumb = await lift(t, 2);
-          expect(slotOf(t, 3), 3, reason: 'd4 waits right of the screen; the finger took place 2');
+          expect(scrolled(t), 0);
           await thumb.moveTo(edgeAt(t));
-          await wait(t, 440);
-          expect(slotOf(t, 3), 3, reason: 'no step before one full period');
-          await wait(t, 20);
-          expect(slotOf(t, 3), 1, reason: 'one step after 450 ms: the window starts at place 1, the spot is place 3');
-          await wait(t, 450);
-          expect(slotOf(t, 3), 0, reason: 'one more place after 900 ms');
-          // Back to the middle slot: the window stays, the spot goes under the finger.
+          await run(t, 96);
+          final part = scrolled(t);
+          expect(part, greaterThan(0), reason: 'the rail scrolls at once');
+          expect(part % placeStep(t), greaterThan(1), reason: 'by pixels, not by whole places');
+          await run(t, 1500);
+          expect(scrolled(t), closeTo(3 * placeStep(t), 0.01), reason: 'it stops with the last place in the last slot');
+          // Back over the middle slot: the rail stays, the spot goes under the finger.
           await thumb.moveTo(slotAt(t, 1));
           await frames(t);
+          expect(scrolled(t), closeTo(3 * placeStep(t), 0.01));
           await release(t, thumb);
           expect(k('lift-float'), findsNothing);
           expect(k('day-rail'), findsNothing);
-          expect(order(p), ['d2', 'd3', 'd4', 'd1', 'd5', 'd6']);
+          expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd1', 'd6']);
           expect(p.store.cardKey, 'd1', reason: 'the moved day is the open day');
         });
       });
@@ -156,78 +173,86 @@ void main() {
   }
 
   group('EN, 360 x 780', () {
-    testWidgets('a finger that rests over a day, away from the edge strip, steps nothing (D622)', (t) async {
+    testWidgets('a finger that rests over a day, away from the edge zone, scrolls nothing (D622, D650)', (t) async {
       await open(t);
       final thumb = await lift(t, 2);
       final before = slotOf(t, 3);
-      await wait(t, 2000);
-      expect(slotOf(t, 3), before, reason: 'no timer runs over a day');
+      await run(t, 2000);
+      expect(scrolled(t), 0);
+      expect(slotOf(t, 3), before, reason: 'nothing moves under a still finger');
       await release(t, thumb);
     });
 
-    testWidgets('a step runs only in the edge strip: leaving it stops the steps, the strip is 28 dp (D622)', (t) async {
+    testWidgets('the rail scrolls only in the 56 dp edge zone, faster nearer the edge (D650)', (t) async {
       await open(t);
       final thumb = await lift(t, 2);
       final rail = t.getRect(k('day-rail'));
-      // 30 dp from the edge: outside the strip.
-      await thumb.moveTo(Offset(rail.right - 30, rail.center.dy));
-      await wait(t, 1000);
-      expect(slotOf(t, 3), 3, reason: 'no step 30 dp from the edge');
-      // 20 dp from the edge: inside the strip.
-      await thumb.moveTo(Offset(rail.right - 20, rail.center.dy));
-      await wait(t, 460);
-      expect(slotOf(t, 3), 1, reason: 'one step in the strip');
-      // Out of the strip again: no more steps.
+      await thumb.moveTo(Offset(rail.right - 60, rail.center.dy));
+      await run(t, 500);
+      expect(scrolled(t), 0, reason: 'no scroll 60 dp from the edge');
       await thumb.moveTo(Offset(rail.right - 40, rail.center.dy));
-      await wait(t, 1000);
-      expect(slotOf(t, 3), 1);
+      await run(t, 96);
+      final slow = scrolled(t);
+      expect(slow, greaterThan(0), reason: 'a scroll 40 dp from the edge');
+      await thumb.moveTo(Offset(rail.right - 5, rail.center.dy));
+      await run(t, 96);
+      final fast = scrolled(t) - slow;
+      expect(fast, greaterThan(2 * slow), reason: 'faster near the edge');
+      await thumb.moveTo(Offset(rail.right - 70, rail.center.dy));
+      await run(t, 32);
+      final stopped = scrolled(t);
+      await run(t, 500);
+      expect(scrolled(t), stopped, reason: 'out of the zone the rail stops');
       await release(t, thumb);
     });
 
-    testWidgets('the spot stops at the last place (D622)', (t) async {
+    testWidgets('the spot stops at the last place (D650)', (t) async {
       final p = await open(t);
       final thumb = await lift(t, 2);
       await thumb.moveTo(edgeAt(t));
-      await wait(t, 450 * 3 + 20);
-      expect(slotOf(t, 3), -1, reason: 'd4 stands left of the spot: the window starts at place 3');
+      await run(t, 1500);
+      expect(slotOf(t, 3), -1, reason: 'd4 stands left of the spot: the rail starts at place 3');
       expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 2).dx, 1), reason: 'the spot is in the last slot');
-      await wait(t, 450 * 3);
-      expect(slotOf(t, 3), -1, reason: 'no step past the last place');
+      await run(t, 500);
+      expect(slotOf(t, 3), -1, reason: 'no scroll past the last place');
       await release(t, thumb);
       expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd6', 'd1']);
     });
 
-    testWidgets('the spot stops at the first place: d6 lifted, a push to the left edge (D622, D624)', (t) async {
+    testWidgets('the spot stops at the first place: d6 lifted, a push to the left edge (D650, D624)', (t) async {
       final p = await open(t);
       await tapKey(t, 'day-sq-d6');
       final thumb = await longPress(t, k('day-edit'));
       expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 2).dx, 1), reason: 'the last day: its spot is in the last slot (D624)');
+      // The finger crosses the rail to the left edge.
+      await thumb.moveTo(slotAt(t, 1));
+      await frames(t);
       await thumb.moveTo(edgeAt(t, right: false));
-      await wait(t, 450 * 3 + 20);
-      expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 0).dx, 1), reason: 'the window is at place 0 and the spot is under the finger');
-      await wait(t, 450 * 3);
-      expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 0).dx, 1), reason: 'no step past the first place');
+      await run(t, 1500);
+      expect(scrolled(t), 0);
+      expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 0).dx, 1), reason: 'the spot is the first place, under the finger');
       await release(t, thumb);
       expect(order(p), ['d6', 'd1', 'd2', 'd3', 'd4', 'd5']);
     });
 
-    testWidgets('a drop above the rail changes nothing; the zone is left at 90 dp over the rail and the window comes back (D622)', (t) async {
+    testWidgets('a drop above the rail changes nothing; the zone is left at 90 dp over the rail and the rail comes back (D622, D650)', (t) async {
       final p = await open(t);
       final thumb = await lift(t, 2);
       final rail = t.getRect(k('day-rail'));
       await thumb.moveTo(edgeAt(t));
-      await wait(t, 460);
-      expect(slotOf(t, 3), 1);
-      // 89 dp over the rail: still in the zone, the spot and the window stay.
+      await run(t, 200);
+      final part = scrolled(t);
+      expect(part, greaterThan(0));
+      // 89 dp over the rail: still in the zone; the rail does not come back.
       await thumb.moveTo(Offset(rail.right - 10, rail.top - 89));
-      await wait(t, 100);
-      expect(slotOf(t, 3), 1);
-      // 91 dp over the rail: out of the zone, the own place and the first window.
+      await run(t, 48);
+      expect(scrolled(t), greaterThanOrEqualTo(part));
+      // 91 dp over the rail: out of the zone, the own place and the first places.
       await thumb.moveTo(Offset(rail.right - 10, rail.top - 91));
-      await wait(t, 60);
-      await wait(t, 300);
-      expect(slotOf(t, 3), 3, reason: 'out of the zone the spot is the own place again');
+      await run(t, 300);
+      expect(scrolled(t), 0, reason: 'out of the zone the rail is back where it was at the lift');
       expect(slotOf(t, 1), 1);
+      expect(slotOf(t, 3), 3);
       await release(t, thumb);
       expect(k('lift-float'), findsNothing);
       expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
@@ -243,7 +268,7 @@ void main() {
       expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd6']);
     });
 
-    testWidgets('back puts the day down and leaves no step timer', (t) async {
+    testWidgets('back puts the day down and leaves no scroll running', (t) async {
       final p = await open(t);
       final thumb = await lift(t, 2);
       await thumb.moveTo(edgeAt(t));
@@ -256,16 +281,17 @@ void main() {
       expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
     });
 
-    testWidgets('the app going to the background stops the step timer', (t) async {
+    testWidgets('the app going to the background stops the scroll (D650)', (t) async {
       await open(t);
       final thumb = await lift(t, 2);
       await thumb.moveTo(edgeAt(t));
-      await wait(t, 100);
+      await run(t, 64);
       for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
         t.binding.handleAppLifecycleStateChanged(s);
       }
-      await wait(t, 600);
-      expect(slotOf(t, 3), 3, reason: 'no step while paused');
+      final paused = scrolled(t);
+      await run(t, 600);
+      expect(scrolled(t), paused, reason: 'no scroll while paused');
       for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
         t.binding.handleAppLifecycleStateChanged(s);
       }
