@@ -147,7 +147,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The mode decides the exercises per day: 3, 3, 4, 5, 6, 8 from Sofa to Nightmare. (D33, D409)
 - The mode decides the split. Sofa and Warm-up: full body A / B. Sweat and Pain: upper / lower. Brutal and Nightmare: push / pull / legs. Scrapper: full body A / B. (D123, D402)
 - GEAR is "my gear". It is in the backup. FOCUS is one value for the whole app. It stays on the phone only. (D170, D419)
-- The plan pointer moves only when a plan day gets sets. A missed week changes nothing. (D124, D4)
+- The plan pointer moves only when a plan day gets sets. A missed week changes nothing. After a day move, today stays on its place: the day that lands there is today until the next plan workout is logged. (D124, D4, D620)
 - There is no PASTE MY LIST, no plan screen and no preset plans. (D166, D386, D133)
 
 ## CHALK and exercises
