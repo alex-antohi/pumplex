@@ -1,7 +1,7 @@
 # Report: progression 02, Highest level in the store
 
 - **Train:** progression
-- **Branch and commit:** `claude/prog-02` at `COMMIT` (pushed)
+- **Branch and commit:** `claude/prog-02` at `809dda16` (pushed)
 - **Checks:** pass: `test/highest_level_test.dart` (new, 19), `test/reward_ladder_test.dart`, `test/ink_test.dart`, `test/levels_recap_test.dart`, `test/flows/xp_test.dart`, `test/backup_safety_test.dart`, `test/flows/backup_test.dart`, `test/delete_character_test.dart`, `test/profile_test.dart`, `test/flows/profile_test.dart`, `test/setup_test.dart`, `test/app_test.dart` (one assert moved, see below). `flutter analyze lib test`: clean. Whole suite not run.
 
 ## What changed
