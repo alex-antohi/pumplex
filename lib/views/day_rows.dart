@@ -5,6 +5,7 @@
 // ([LiftKind.days]): the held row is the same [DayRow], lifted.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../game/plan.dart' show PlanDay;
 import '../i18n.dart';
@@ -14,13 +15,13 @@ import 'day_title.dart' show dayPageName;
 import 'lift.dart';
 
 /// The height of one day row, its 4 dp gap included.
-const dayRowPitch = 64.0;
+const dayRowPitch = 66.0;
 
 /// The gap under a row; the engine takes it off the held view.
-const dayRowGap = 4.0;
+const dayRowGap = 8.0;
 
-/// The width of the place column: the number and the TODAY tag.
-const dayPlaceWidth = 80.0;
+/// The width of the place column: the number.
+const dayPlaceWidth = 44.0;
 
 /// The day's exercises as its cards name them, in one line.
 String dayMovesLine(LogStore store, String id) =>
@@ -91,12 +92,39 @@ Widget dayHeldView(LogStore store, int i) {
   );
 }
 
-/// The list of day rows over the exercise list while a day is held. One scroll
-/// view: a row held at its top or bottom edge scrolls it.
+/// The list of day rows over the exercise list while a day is held, or in
+/// the REORDER DAYS mode ([reorder]: a hold on a row lifts it, DONE closes).
+/// One scroll view: a row held at its top or bottom edge scrolls it. Today's
+/// place has a lime box with the word TODAY in its top line (owner, 16 Dec
+/// 2026); the box belongs to the place, so it never moves.
 class DayRows extends StatelessWidget {
-  const DayRows({super.key, required this.store});
+  const DayRows({super.key, required this.store, this.reorder = false, this.onDone, this.onMove, this.onRemove});
 
   final LogStore store;
+  final bool reorder;
+  final VoidCallback? onDone;
+
+  /// Screen readers in [reorder]: move day `id` by `by` places, remove it.
+  final void Function(String id, int by)? onMove;
+  final void Function(String id)? onRemove;
+
+  Widget _row(BuildContext context, List<PlanDay> days, int i) {
+    final d = days[i];
+    final name = dayPageName(store, d.id).toUpperCase(), moves = dayMovesLine(store, d.id);
+    final row = DayRow(key: ValueKey('day-row-${d.id}'), id: d.id, name: name, moves: moves, open: d.id == store.cardKey);
+    if (!reorder) return ExcludeSemantics(child: row);
+    return Semantics(
+      container: true,
+      label: ['${i + 1}', name, if (moves.isNotEmpty) moves].join(', '),
+      excludeSemantics: true,
+      customSemanticsActions: {
+        if (i > 0 && onMove != null) CustomSemanticsAction(label: t('day.moveEarlier')): () => onMove!(d.id, -1),
+        if (i < days.length - 1 && onMove != null) CustomSemanticsAction(label: t('day.moveLater')): () => onMove!(d.id, 1),
+        if (onRemove != null) CustomSemanticsAction(label: t('today.removeYes')): () => onRemove!(d.id),
+      },
+      child: LiftHandle(kind: LiftKind.days, index: i, child: row),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,54 +134,102 @@ class DayRows extends StatelessWidget {
     return ColoredBox(
       key: const ValueKey('day-rows'),
       color: p.bg,
-      child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: dayPlaceWidth,
-              child: Column(
-                children: [for (var i = 0; i < days.length; i++) _Place(place: i + 1, today: i == todayAt)],
-              ),
-            ),
-            Expanded(
-              child: Column(
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              physics: const ClampingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  for (var i = 0; i < days.length; i++)
-                    LiftSlot(
-                      key: ValueKey('day-slot-${days[i].id}'),
-                      kind: LiftKind.days,
-                      index: i,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: dayRowGap),
-                        child: ExcludeSemantics(
-                          child: DayRow(
-                            key: ValueKey('day-row-${days[i].id}'),
-                            id: days[i].id,
-                            name: dayPageName(store, days[i].id).toUpperCase(),
-                            moves: dayMovesLine(store, days[i].id),
-                            open: days[i].id == store.cardKey,
-                          ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: dayPlaceWidth,
+                        child: Column(children: [for (var i = 0; i < days.length; i++) _Place(place: i + 1)]),
+                      ),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < days.length; i++)
+                              LiftSlot(
+                                key: ValueKey('day-slot-${days[i].id}'),
+                                kind: LiftKind.days,
+                                index: i,
+                                child: Padding(padding: const EdgeInsets.only(bottom: dayRowGap), child: _row(context, days, i)),
+                              ),
+                          ],
                         ),
                       ),
+                    ],
+                  ),
+                  // Today's place: a box that stays while the days move.
+                  if (todayAt >= 0)
+                    Positioned(
+                      left: -4,
+                      right: -4,
+                      top: todayAt * dayRowPitch - 4,
+                      height: dayRowPitch - dayRowGap + 8,
+                      child: const IgnorePointer(child: _TodayBox()),
                     ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          if (reorder)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+              child: SizedBox(
+                height: 44,
+                child: BrutalButton(
+                  key: const ValueKey('day-reorder-done'),
+                  small: true,
+                  color: p.sky,
+                  onTap: onDone,
+                  child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('chalk.done'), maxLines: 1))),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
+/// The lime box around today's place; the word TODAY (ro AZI) breaks its top
+/// line at the right, like the title of a form box.
+class _TodayBox extends StatelessWidget {
+  const _TodayBox();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final color = p.accentText(p.lime);
+    return Stack(
+      key: const ValueKey('day-today-box'),
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: color, width: 3)))),
+        Positioned(
+          top: -8,
+          right: 12,
+          child: Container(
+            color: p.bg,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Text(t('day.today'), key: const ValueKey('day-today-word'), maxLines: 1, textScaler: TextScaler.noScaling, style: display(11, color).copyWith(height: 1.1)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Place extends StatelessWidget {
-  const _Place({required this.place, required this.today});
+  const _Place({required this.place});
 
   final int place;
-  final bool today;
 
   @override
   Widget build(BuildContext context) {
@@ -164,25 +240,12 @@ class _Place extends StatelessWidget {
       child: ExcludeSemantics(
         child: Padding(
           padding: const EdgeInsets.only(bottom: dayRowGap, right: 6),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 30,
-                child: Text('$place',
-                    key: ValueKey('day-place-number-$place'),
-                    textAlign: TextAlign.center,
-                    textScaler: TextScaler.noScaling,
-                    style: display(16, p.ink.withValues(alpha: 0.75))),
-              ),
-              if (today)
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Tag(t('day.today'), key: const ValueKey('day-place-today'), bg: p.lime, fg: p.bg, angle: 0, size: 12),
-                  ),
-                ),
-            ],
+          child: Center(
+            child: Text('$place',
+                key: ValueKey('day-place-number-$place'),
+                textAlign: TextAlign.center,
+                textScaler: TextScaler.noScaling,
+                style: display(16, p.ink.withValues(alpha: 0.75))),
           ),
         ),
       ),

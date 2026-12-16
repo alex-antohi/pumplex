@@ -98,6 +98,7 @@
   "day.today": "AZI",
   "day.moveEarlier": "Mută mai devreme",
   "day.moveLater": "Mută mai târziu",
+  "day.reorder": "ORDINEA ZILELOR",
   "day.edit": "Editează ziua",
   "day.saveAs": "SALVEAZĂ CA ZI DE PLAN",
   "plan.dayN": "ZIUA {n}",

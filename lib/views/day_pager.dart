@@ -296,9 +296,9 @@ class DayPagerState extends State<DayPager> {
 /// FINISH after the first set ([onFinish]; lime when every exercise has a
 /// set).
 class DayEndBlock extends StatelessWidget {
-  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onBuildPlan, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
+  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onReorder, this.onBuildPlan, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
 
-  final VoidCallback? onAdd, onNew, onBuildPlan, onFinish;
+  final VoidCallback? onAdd, onNew, onReorder, onBuildPlan, onFinish;
   final Key? finishKey;
   final bool loud;
 
@@ -344,6 +344,11 @@ class DayEndBlock extends StatelessWidget {
           if (add != null)
             KeyedSubtree(key: const ValueKey('today-open-chalk'), child: grow ? GrowIn(child: AddExerciseCard(onTap: add)) : AddExerciseCard(onTap: add)),
           if (onNew != null) Padding(padding: sides, child: button('day-new', '+ ${t('dialogue.new')}', p.lime, onNew)),
+          // REORDER DAYS: the day rows as a screen of their own (owner, 16 Dec 2026).
+          if (onNew != null && onReorder != null) ...[
+            const SizedBox(height: 10),
+            Padding(padding: sides, child: button('day-reorder', t('day.reorder'), p.sky, onReorder)),
+          ],
           if (showFinish || onFinish != null) ...[
             const SizedBox(height: 10),
             // With the room of its shadow: the list shows FINISH whole.

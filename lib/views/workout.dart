@@ -609,7 +609,14 @@ class _WorkoutViewState extends State<WorkoutView> {
       final bubbleTop = led == null ? coachBubbleTop : max(coachBubbleTop, scene.top + led.bottom * scale + 6);
       final bubble = coachBubbleRect(world: world, top: bubbleTop, lifter: widget.stage);
       final dayEdit = _dayEdit();
-      return LiftLayer(
+      return PopScope(
+        // Back closes REORDER DAYS; while a row is held it only puts the row
+        // down (the lift engine does that).
+        canPop: !_reorder,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !_dayHeld && !_dayJustDown) _closeReorder();
+        },
+        child: LiftLayer(
         cards: _liftCards(),
         days: _liftDays(),
         child: Stack(
@@ -691,7 +698,7 @@ class _WorkoutViewState extends State<WorkoutView> {
               ),
             ),
         ],
-      ));
+      )));
     });
   }
 
@@ -773,6 +780,17 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// A day is held: its rows show over the list (owner, 16 Dec 2026).
   bool _dayHeld = false;
 
+  /// REORDER DAYS: the same rows as a screen of their own, on the + NEW
+  /// WORKOUT card; a hold on a row lifts it, DONE or back closes it.
+  bool _reorder = false;
+
+  /// A held day was put down in this frame: a back press that did it closes no screen.
+  bool _dayJustDown = false;
+
+  void _closeReorder() {
+    if (_reorder && mounted) setState(() => _reorder = false);
+  }
+
   /// The place of the open day among the plan days, where it can lift: before
   /// the first set, on a plan day. Not on LAST TIME or + NEW WORKOUT (D457).
   int? _dayLiftIndex() {
@@ -786,16 +804,20 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// held, a drop on the trash asks REMOVE THIS DAY? (D480), a drop in the
   /// list moves the day, and the pages jump to it at its new place.
   LiftList? _liftDays() {
-    if (_dayLiftIndex() == null) return null;
+    if (_dayLiftIndex() == null && !(_reorder && _store.plan != null)) return null;
     final store = _store;
     final days = store.plan!.days;
     void down() {
+      _dayJustDown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _dayJustDown = false);
+      WidgetsBinding.instance.scheduleFrame();
       if (mounted && _dayHeld) setState(() => _dayHeld = false);
     }
 
     return LiftList(
       count: days.length,
-      outside: true,
+      // From the name (outside the rows), or from a row in REORDER DAYS.
+      outside: !_reorder,
       inset: const EdgeInsets.only(bottom: dayRowGap),
       view: (context, i) => dayHeldView(store, i),
       onLifted: (_) => setState(() => _dayHeld = true),
@@ -804,9 +826,12 @@ class _WorkoutViewState extends State<WorkoutView> {
         down();
         if (from != to && from < days.length) store.moveDayTo(days[from].id, to);
       },
-      onTrash: (i) {
+      onTrash: (i) async {
         down();
-        if (i < days.length) _removeDay(days[i].id);
+        if (i >= days.length) return;
+        await _removeDay(days[i].id);
+        // The last day gone: no plan, nothing left to order.
+        if (_store.plan == null) _closeReorder();
       },
       onCancelled: (_) => down(),
     );
@@ -843,6 +868,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     final at = pagesOf(_store).indexOf(key);
     if (at < 0 || key == _store.cardKey) return;
     HapticFeedback.selectionClick();
+    _closeReorder();
     _pager.currentState?.jump(at);
   }
 
@@ -870,6 +896,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: build,
           onAdd: adding ? null : () => _openChalk(context),
           onNew: adding ? _newWorkout : null,
+          onReorder: adding && (store.plan?.days.isNotEmpty ?? false) ? () => setState(() => _reorder = true) : null,
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
           // Shown before the first set too, greyed and off (D692).
@@ -879,8 +906,25 @@ class _WorkoutViewState extends State<WorkoutView> {
         ),
       ],
     );
-    // The day rows come in over the list while a day is held (180 ms).
-    return DayLayers(held: _dayHeld, pager: pager, rows: DayRows(store: store));
+    // The day rows come in over the list while a day is held (180 ms), or
+    // as the REORDER DAYS screen.
+    return DayLayers(
+      held: _dayHeld || _reorder,
+      pager: pager,
+      rows: DayRows(
+        store: store,
+        reorder: _reorder,
+        onDone: _closeReorder,
+        onMove: (id, by) {
+          final at = store.plan!.days.indexWhere((d) => d.id == id);
+          if (at >= 0) store.moveDayTo(id, at + by);
+        },
+        onRemove: (id) async {
+          await _removeDay(id);
+          if (_store.plan == null) _closeReorder();
+        },
+      ),
+    );
   }
 
   /// The cards and the end of page [key], as it would open: to peek at while
@@ -912,6 +956,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: _store.plan == null ? () {} : null,
           onAdd: key == LogStore.newKey ? null : () {},
           onNew: key == LogStore.newKey ? () {} : null,
+          onReorder: key == LogStore.newKey && (_store.plan?.days.isNotEmpty ?? false) ? () {} : null,
         ),
       ],
     );

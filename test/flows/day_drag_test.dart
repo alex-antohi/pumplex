@@ -54,10 +54,12 @@ String rowName(WidgetTester t, String id) => t.widget<Text>(k('day-row-name-$id'
 /// The exercise line of day [id]'s row.
 String rowMoves(WidgetTester t, String id) => t.widget<Text>(k('day-row-moves-$id')).data!;
 
-/// The place (1 = the first) that carries the TODAY tag; 0: none.
+/// The place (1 = the first) inside the lime TODAY box; 0: no box.
 int todayPlace(WidgetTester t) {
+  if (k('day-today-box').evaluate().isEmpty) return 0;
+  final box = t.getRect(k('day-today-box'));
   for (var n = 1; k('day-place-$n').evaluate().isNotEmpty; n++) {
-    if (find.descendant(of: k('day-place-$n'), matching: k('day-place-today')).evaluate().isNotEmpty) return n;
+    if (box.contains(t.getCenter(k('day-place-$n')))) return n;
   }
   return 0;
 }
@@ -168,7 +170,11 @@ void main() {
       expect(t.widget<Text>(k('day-held-name')).data, dayName(p, 'd1'));
       expect([for (final id in rowIds(t)) rowName(t, id)], [for (final id in ['d2', 'd3']) dayName(p, id)]);
       expect([placeText(t, 1), placeText(t, 2), placeText(t, 3)], ['1', '2', '3']);
-      expect(k('day-place-today'), findsOneWidget);
+      expect(k('day-today-box'), findsOneWidget);
+      expect(find.descendant(of: k('day-today-box'), matching: find.text(i18n.t('day.today'))), findsOneWidget, reason: 'the word TODAY breaks the top line');
+      expect(t.getRect(k('day-today-word')).center.dy, closeTo(t.getRect(k('day-today-box')).top + 1.5, 6), reason: 'on the top line');
+      expect(t.getRect(k('day-today-word')).right, lessThan(t.getRect(k('day-today-box')).right), reason: 'at the right');
+      expect(t.getRect(k('day-today-word')).left, greaterThan(t.getRect(k('day-today-box')).center.dx), reason: 'in the right half');
       expect(todayRow(t, p), p.store.nextPlanDay!.id);
       expect(kPrefix('day-row-${LogStore.lastKey}'), findsNothing);
       expect(kPrefix('day-row-${LogStore.newKey}'), findsNothing);

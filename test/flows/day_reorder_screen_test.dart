@@ -1,0 +1,296 @@
+// REORDER DAYS on the + NEW WORKOUT card, the lime TODAY box on the day rows
+// and the boxed day name (owner, 16 Dec 2026, after build 2031).
+
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/i18n.dart' as i18n;
+import 'package:gym_app/pumplex.dart';
+import 'package:gym_app/store.dart';
+
+import 'support.dart';
+
+Plan manyDays(int n) => Plan([for (var i = 1; i <= n; i++) PlanDay(id: 'd$i', kind: 'push', exercises: const [squat])]);
+
+Future<Phone> open(WidgetTester t, {double height = 780, bool ro = false, Plan? plan}) async {
+  if (ro) bigRomanian(t);
+  final p = await phone(t, plan: plan ?? threeDays());
+  t.view.physicalSize = Size(1080, height * 3);
+  t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
+  t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
+  await p.open();
+  await frames(t);
+  return p;
+}
+
+/// The + NEW WORKOUT card, and REORDER DAYS opened.
+Future<void> openReorder(WidgetTester t, Phone p) async {
+  // With many days the + square is out of the window: open the card itself.
+  p.store.openCard(LogStore.newKey);
+  await p.show();
+  await frames(t, 12);
+  await tapKey(t, 'day-reorder');
+  await frames(t, 12);
+}
+
+List<String> ids(Phone p) => [for (final d in p.store.plan!.days) d.id];
+
+/// The day ids of the rows on view, top to bottom.
+List<String> rowIds(WidgetTester t) {
+  final found = kPrefix('day-row-').evaluate().map((e) => (e.widget.key! as ValueKey<String>).value.substring('day-row-'.length)).where((s) => !s.startsWith('name-') && !s.startsWith('moves-')).toList();
+  found.sort((a, b) => t.getTopLeft(k('day-row-$a')).dy.compareTo(t.getTopLeft(k('day-row-$b')).dy));
+  return found;
+}
+
+Future<void> holdRowTo(WidgetTester t, String id, int place) async {
+  final from = t.getCenter(k('day-row-$id'));
+  final to = Offset(from.dx, t.getCenter(k('day-place-$place')).dy + 8);
+  final thumb = await longPress(t, k('day-row-$id'));
+  await dragTo(t, thumb, to, from: from);
+  await release(t, thumb);
+}
+
+void main() {
+  flowSetUp();
+
+  group('REORDER DAYS', () {
+    testWidgets('the + NEW WORKOUT card has the button; it is not on the day pages', (t) async {
+      await open(t);
+      expect(k('day-reorder'), findsNothing);
+      await tapKey(t, 'day-sq-${LogStore.newKey}');
+      await frames(t, 12);
+      expect(k('day-reorder'), findsOneWidget);
+      expect(find.descendant(of: k('day-reorder'), matching: find.text('REORDER DAYS')), findsOneWidget);
+      expect(t.getRect(k('day-reorder')).top, greaterThan(t.getRect(k('day-new')).bottom));
+    });
+
+    testWidgets('Romanian: ORDINEA ZILELOR', (t) async {
+      await open(t, ro: true);
+      await tapKey(t, 'day-sq-${LogStore.newKey}');
+      await frames(t, 12);
+      expect(find.descendant(of: k('day-reorder'), matching: find.text('ORDINEA ZILELOR')), findsOneWidget);
+    });
+
+    testWidgets('it opens the day rows: every day, in its current order, with the TODAY box and DONE', (t) async {
+      final p = await open(t);
+      p.store.moveDayTo('d3', 0);
+      await frames(t);
+      await openReorder(t, p);
+      expect(k('day-rows'), findsOneWidget);
+      expect(rowIds(t), ['d3', 'd1', 'd2']);
+      expect(k('day-today-box'), findsOneWidget);
+      expect(k('day-reorder-done'), findsOneWidget);
+      expect(k('lift-float'), findsNothing);
+    });
+
+    testWidgets('a hold on a row lifts it; a drop on another place moves it', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      await holdRowTo(t, 'd1', 3);
+      expect(ids(p), ['d2', 'd3', 'd1']);
+      expect(k('day-rows'), findsOneWidget, reason: 'the screen stays until DONE');
+      expect(rowIds(t), ['d2', 'd3', 'd1']);
+      await holdRowTo(t, 'd1', 1);
+      expect(ids(p), ['d1', 'd2', 'd3']);
+    });
+
+    testWidgets('a still hold moves nothing', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final thumb = await longPress(t, k('day-row-d2'));
+      expect(k('lift-float'), findsOneWidget);
+      await release(t, thumb);
+      expect(ids(p), ['d1', 'd2', 'd3']);
+    });
+
+    testWidgets('a drop on the trash asks REMOVE THIS DAY?; REMOVE removes; the screen stays', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final from = t.getCenter(k('day-row-d2'));
+      final thumb = await longPress(t, k('day-row-d2'));
+      expect(k('lift-trash-place'), findsOneWidget);
+      await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
+      await release(t, thumb);
+      expect(k('day-remove-confirm'), findsOneWidget);
+      await tapKey(t, 'day-remove-confirm');
+      expect(ids(p), ['d1', 'd3']);
+      expect(k('day-rows'), findsOneWidget);
+      expect(rowIds(t), ['d1', 'd3']);
+    });
+
+    testWidgets('KEEP keeps the day', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final from = t.getCenter(k('day-row-d2'));
+      final thumb = await longPress(t, k('day-row-d2'));
+      await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
+      await release(t, thumb);
+      await tapKey(t, 'day-remove-cancel');
+      expect(ids(p), ['d1', 'd2', 'd3']);
+    });
+
+    testWidgets('removing the last day ends the plan and closes the screen', (t) async {
+      final p = await open(t, plan: manyDays(1));
+      await openReorder(t, p);
+      final from = t.getCenter(k('day-row-d1'));
+      final thumb = await longPress(t, k('day-row-d1'));
+      await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
+      await release(t, thumb);
+      await tapKey(t, 'day-remove-confirm');
+      expect(p.store.plan, isNull);
+      expect(k('day-rows'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('DONE closes it; the + NEW WORKOUT card shows again', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      await tapKey(t, 'day-reorder-done');
+      await frames(t, 12);
+      expect(k('day-rows'), findsNothing);
+      expect(k('day-new'), findsOneWidget);
+    });
+
+    testWidgets('the back button closes it; with a row held it only puts the row down', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final thumb = await longPress(t, k('day-row-d2'));
+      expect(k('lift-float'), findsOneWidget);
+      await phoneBack(t);
+      expect(k('lift-float'), findsNothing);
+      expect(k('day-rows'), findsOneWidget, reason: 'the screen stays');
+      await release(t, thumb);
+      await phoneBack(t);
+      await frames(t, 12);
+      expect(k('day-rows'), findsNothing);
+      expect(ids(p), ['d1', 'd2', 'd3']);
+    });
+
+    testWidgets('the pages take no swipe while it shows', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      await t.drag(k('day-rows'), const Offset(-200, 0));
+      await frames(t);
+      expect(p.store.cardKey, LogStore.newKey);
+    });
+
+    testWidgets('screen reader: each row has Move earlier, Move later and Remove', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final handle = t.ensureSemantics();
+      Future<bool> action(String id, String label) async {
+        final node = t.getSemantics(find.ancestor(of: k('day-row-$id'), matching: find.byType(Semantics)).first);
+        final a = CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+        final has = node.getSemanticsData().customSemanticsActionIds?.contains(a) ?? false;
+        if (has) node.owner!.performAction(node.id, SemanticsAction.customAction, a);
+        await frames(t);
+        return has;
+      }
+
+      expect(await action('d1', i18n.t('day.moveEarlier')), isFalse, reason: 'the first day cannot go earlier');
+      expect(await action('d1', i18n.t('day.moveLater')), isTrue);
+      expect(ids(p), ['d2', 'd1', 'd3']);
+      expect(await action('d1', i18n.t('today.removeYes')), isTrue);
+      handle.dispose();
+    });
+
+    for (final h in [780.0, 791.0]) {
+      for (final ro in [false, true]) {
+        for (final n in [1, 7, 15]) {
+          testWidgets('360 x ${h.round()}${ro ? ' RO 1.6' : ''}, $n days: the screen fits; the last row can be reached and DONE shows', (t) async {
+            final p = await open(t, height: h, ro: ro, plan: manyDays(n));
+            await openReorder(t, p);
+            expect(t.takeException(), isNull);
+            final screen = Offset.zero & Size(360, h);
+            expect(screen.contains(t.getCenter(k('day-reorder-done'))), isTrue);
+            // The lowest row can be lifted and dropped on the first place.
+            if (n > 1) {
+              await t.ensureVisible(k('day-row-d$n'));
+              await frames(t);
+              final from = t.getCenter(k('day-row-d$n'));
+              final thumb = await longPress(t, k('day-row-d$n'));
+              final top = t.getRect(k('day-rows')).top;
+              await dragTo(t, thumb, Offset(from.dx, top + 60), from: from, steps: 4);
+              for (var i = 0; i < 30 && ids(p).first != 'd$n'; i++) {
+                await t.pump(const Duration(milliseconds: 100));
+                await thumb.moveBy(const Offset(0, -1));
+              }
+              await release(t, thumb);
+              expect(ids(p).toSet(), {for (var i = 1; i <= n; i++) 'd$i'});
+            }
+            expect(t.takeException(), isNull);
+          });
+        }
+      }
+    }
+  });
+
+  group('the TODAY box on the day rows', () {
+    testWidgets('no tag: a lime box around today\'s place, the word TODAY (AZI) breaks its top line at the right', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      expect(find.descendant(of: k('day-rows'), matching: find.byType(Tag)), findsNothing);
+      final box = t.getRect(k('day-today-box'));
+      final word = t.getRect(k('day-today-word'));
+      final today = ids(p).indexOf(p.store.nextPlanDay!.id) + 1;
+      expect(box.contains(t.getCenter(k('day-place-$today'))), isTrue);
+      expect(box.contains(t.getCenter(k('day-row-${p.store.nextPlanDay!.id}'))), isTrue, reason: 'it holds the row too');
+      expect(word.center.dy, closeTo(box.top + 1.5, 6));
+      expect(word.left, greaterThan(box.center.dx));
+      expect(word.right, lessThan(box.right));
+      expect(find.descendant(of: k('day-today-box'), matching: find.text('TODAY')), findsOneWidget);
+      final pal = Pal.of(t.element(k('day-today-box')));
+      final line = t.widget<DecoratedBox>(find.descendant(of: k('day-today-box'), matching: find.byType(DecoratedBox)).first).decoration as BoxDecoration;
+      expect(line.border!.top.color, pal.accentText(pal.lime));
+    });
+
+    testWidgets('Romanian: AZI', (t) async {
+      final p = await open(t, ro: true);
+      await openReorder(t, p);
+      expect(find.descendant(of: k('day-today-box'), matching: find.text('AZI')), findsOneWidget);
+    });
+
+    testWidgets('the box stays on its place while a row is held over it', (t) async {
+      final p = await open(t);
+      await openReorder(t, p);
+      final before = t.getRect(k('day-today-box'));
+      final from = t.getCenter(k('day-row-d1'));
+      final thumb = await longPress(t, k('day-row-d1'));
+      await dragTo(t, thumb, Offset(from.dx, t.getCenter(k('day-place-3')).dy + 8), from: from);
+      expect(t.getRect(k('day-today-box')), before);
+      await release(t, thumb);
+      expect(t.getRect(k('day-today-box')), before);
+      expect(ids(p).length, 3);
+    });
+  });
+
+  group('the day name in a box', () {
+    for (final ro in [false, true]) {
+      testWidgets('${ro ? 'RO 1.6: ' : ''}the name sits in a box larger than itself, in the title row', (t) async {
+        await open(t, ro: ro);
+        final box = t.getRect(k('day-title-box'));
+        final name = t.getRect(k('day-title'));
+        final row = t.getRect(k('day-title-row'));
+        expect(box.left, lessThanOrEqualTo(name.left - 6));
+        expect(box.right, greaterThan(name.right + 6));
+        expect(box.top, lessThan(name.top));
+        expect(box.bottom, greaterThan(name.bottom));
+        expect(row.contains(box.topLeft) && row.contains(box.bottomRight), isTrue);
+        expect(t.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a tap on the box opens the DAY sheet; a hold lifts the day', (t) async {
+      await open(t);
+      await tapOn(t, k('day-title-box'));
+      expect(k('day-sheet'), findsOneWidget);
+      await phoneBack(t);
+      final thumb = await longPress(t, k('day-title-box'));
+      expect(k('day-rows'), findsOneWidget);
+      expect(k('lift-float'), findsOneWidget);
+      await release(t, thumb);
+    });
+  });
+}
