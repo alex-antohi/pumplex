@@ -513,6 +513,50 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
+    group('the in and out motion (owner, 16 Dec 2026)', () {
+      double opacityOf(WidgetTester t, String key) =>
+          t.widget<Opacity>(find.ancestor(of: k(key), matching: find.byType(Opacity)).first).opacity;
+
+      testWidgets('the rows fade in over 180 ms while the cards fade out and shrink', (t) async {
+        await open(t);
+        final cards = t.getRect(k('day-swipe'));
+        final thumb = await t.startGesture(t.getCenter(k('day-edit')));
+        await t.pump(const Duration(milliseconds: 410)); // the lift starts
+        await t.pump(const Duration(milliseconds: 60));
+        final mid = opacityOf(t, 'day-rows');
+        expect(mid, inExclusiveRange(0.0, 1.0), reason: 'the rows are coming in');
+        expect(opacityOf(t, 'day-swipe'), closeTo(1 - mid, 0.001));
+        expect(t.getRect(k('day-swipe')).width, lessThan(cards.width), reason: 'the cards shrink');
+        await frames(t);
+        expect(opacityOf(t, 'day-rows'), 1);
+        expect(opacityOf(t, 'day-swipe'), 0);
+        // The cards take no touch under the rows.
+        expect(find.ancestor(of: k('day-swipe'), matching: find.byType(IgnorePointer)).evaluate().any((e) => (e.widget as IgnorePointer).ignoring), isTrue);
+        await thumb.up();
+        await t.pump(const Duration(milliseconds: 100));
+        expect(k('day-rows'), findsOneWidget, reason: 'the rows are still going out');
+        await frames(t);
+        expect(k('day-rows'), findsNothing);
+        expect(opacityOf(t, 'day-swipe'), 1);
+        expect(t.getRect(k('day-swipe')).width, cards.width);
+      });
+
+      testWidgets('reduced motion: the layers change at once', (t) async {
+        t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+        await open(t);
+        final thumb = await t.startGesture(t.getCenter(k('day-edit')));
+        await t.pump(const Duration(milliseconds: 410));
+        await t.pump(const Duration(milliseconds: 16));
+        expect(opacityOf(t, 'day-rows'), 1);
+        expect(opacityOf(t, 'day-swipe'), 0);
+        await thumb.up();
+        await t.pump(const Duration(milliseconds: 16));
+        await t.pump(const Duration(milliseconds: 16));
+        expect(k('day-rows'), findsNothing);
+      });
+    });
+
     testWidgets('the held look: pink border, 1.03 scale, the cut view', (t) async {
       final p = await open(t);
       final h = await lift(t);

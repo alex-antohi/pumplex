@@ -189,3 +189,82 @@ class _Place extends StatelessWidget {
     );
   }
 }
+
+/// The two layers of the Home list while a day is held (owner, 16 Dec 2026):
+/// layer A, the open page's cards, fades out and shrinks toward the title;
+/// layer B, the day rows, stands in their final places from the first frame
+/// and only fades in. 180 ms each way, ease out; with reduced motion all at
+/// once. The cards take no touch while the rows show. No transform sits on a
+/// slot of the rows, so the engine measures them true.
+class DayLayers extends StatefulWidget {
+  const DayLayers({super.key, required this.held, required this.pager, required this.rows});
+
+  /// A day is held: the rows come in. False: they go out.
+  final bool held;
+
+  /// The cards' layer, told whether the pages are locked (the rows show).
+  final Widget Function(bool locked) pager;
+  final Widget rows;
+
+  static const duration = Duration(milliseconds: 180);
+
+  /// How far the cards shrink as they fade out.
+  static const shrink = 0.08;
+
+  @override
+  State<DayLayers> createState() => _DayLayersState();
+}
+
+class _DayLayersState extends State<DayLayers> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: DayLayers.duration);
+  late final Animation<double> _v = CurvedAnimation(parent: _c, curve: Curves.easeOut);
+
+  bool get _still => MediaQuery.disableAnimationsOf(context);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.held) _c.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(DayLayers old) {
+    super.didUpdateWidget(old);
+    if (widget.held == old.held) return;
+    if (_still) {
+      _c.value = widget.held ? 1 : 0;
+    } else {
+      widget.held ? _c.forward() : _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _v.value;
+          // The rows stay while they fade out.
+          final shown = widget.held || _c.value > 0;
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: shown,
+                  child: Opacity(
+                    opacity: 1 - t,
+                    child: Transform.scale(scale: 1 - DayLayers.shrink * t, alignment: Alignment.topCenter, child: widget.pager(shown)),
+                  ),
+                ),
+              ),
+              if (shown) Positioned.fill(child: IgnorePointer(ignoring: !widget.held, child: Opacity(opacity: t, child: widget.rows))),
+            ],
+          );
+        },
+      );
+}

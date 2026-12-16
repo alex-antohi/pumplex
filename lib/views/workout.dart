@@ -855,11 +855,11 @@ class _WorkoutViewState extends State<WorkoutView> {
     final adding = day == LogStore.newKey;
     // With no plan the end of the list also offers BUILD A PLAN (D389).
     final build = store.plan == null && picking ? () => buildPlanFromGear(context, store) : null;
-    final pager = DayPager(
+    Widget pager(bool locked) => DayPager(
       key: _pager,
       store: store,
       day: day,
-      hold: _dayHeld,
+      hold: locked,
       onOpened: () => setState(_resetHub),
       position: _pagePos,
       peek: _peek,
@@ -879,8 +879,8 @@ class _WorkoutViewState extends State<WorkoutView> {
         ),
       ],
     );
-    // The day rows cover the list while a day is held.
-    return Stack(children: [Positioned.fill(child: pager), if (_dayHeld) Positioned.fill(child: DayRows(store: store))]);
+    // The day rows come in over the list while a day is held (180 ms).
+    return DayLayers(held: _dayHeld, pager: pager, rows: DayRows(store: store));
   }
 
   /// The cards and the end of page [key], as it would open: to peek at while
