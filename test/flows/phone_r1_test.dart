@@ -46,6 +46,8 @@ Future<Phone> squats(WidgetTester t, List<List<(double, int)>> days, {bool big =
   p.now = DateTime(2026, 12, 20, 10);
   await p.open();
   await tapKey(t, 'day-sq-d1');
+  // Another day opens no row until a tap (D501); a swipe needs the open row.
+  await tapOn(t, inSection(squat, 'set-row-0'));
   await logSet(t);
   await frames(t, 40);
   return p;
@@ -174,8 +176,8 @@ void main() {
   testWidgets('a deleted set line follows a language change too', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
-    await logSet(t);
-    await logSet(t);
+    await logSet(t); // squat's one planned set
+    await logSet(t); // then the open row is bench's (D505)
     await trashSet(t, 0, id: squat);
     expect(bubble(t), 'Set 1 taken back.');
     switchLanguage('ro');
@@ -183,7 +185,8 @@ void main() {
     await frames(t);
     expect(bubble(t), contains('1'));
     expect(bubble(t), isNot('Set 1 taken back.'));
-    expect(p.store.setsToday(squat), 1);
+    expect(p.store.setsToday(squat), 0);
+    expect(p.store.setsToday(bench), 1);
   });
 
   testWidgets('with every set logged FINISH shows whole, with its shadow', (t) async {
