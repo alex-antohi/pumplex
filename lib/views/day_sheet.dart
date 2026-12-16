@@ -1,5 +1,6 @@
 // The DAY sheet (D390, D481), from the day name: on a plan day its name and,
-// before the first set, ORDER: the plan days in order (D660, D662-D664); on a
+// before the first set, ORDER: the plan days in order, dragged by a long press
+// (D660-D664); on a
 // one-off card only SAVE AS PLAN DAY. And BUILD A PLAN of the empty card (D389).
 
 import 'package:flutter/material.dart';
@@ -77,8 +78,6 @@ class DaySheet extends StatelessWidget {
         child: Text(label, textAlign: TextAlign.center),
       );
 
-  List<Widget> _order(BuildContext context, Pal p) => _orderRows(context, p, store, onRemoveDay);
-
   /// SAVE AS PLAN DAY: the card's exercises, of the kind they make.
   void _saveAsDay(BuildContext context) {
     store.saveTodayAsDay(dayKindOf([
@@ -105,91 +104,191 @@ class DaySheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     return SafeArea(
-      child: SingleChildScrollView(
-        key: const ValueKey('day-sheet'),
-        padding: const EdgeInsets.all(14),
-        child: ListenableBuilder(
-          listenable: store,
-          builder: (context, _) {
-            final day = store.plan?.dayById(store.cardKey);
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (day == null)
-                  _action('day-save', t('day.saveAs'),
-                      store.todayIds.isEmpty ? null : () => _saveAsDay(context), p.lime)
-                else ...[
-                  Semantics(
-                    button: true,
-                    label: t('today.edit'),
-                    child: Pressable(
-                      key: const ValueKey('day-name'),
-                      onTap: () => _rename(context, day.id, day.name?.trim() ?? ''),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 3)),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(planDayLabel(day, store.plan).toUpperCase(),
-                                  key: const ValueKey('day-name-text'), style: display(18, p.ink).copyWith(height: 1.3)),
+      child: ListenableBuilder(
+        listenable: store,
+        builder: (context, _) {
+          final day = store.plan?.dayById(store.cardKey);
+          final order = day != null && !store.started;
+          // One scroll view: a row held at its top or bottom edge scrolls it (D661).
+          return CustomScrollView(
+            key: const ValueKey('day-sheet'),
+            shrinkWrap: true,
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (day == null)
+                        _action('day-save', t('day.saveAs'),
+                            store.todayIds.isEmpty ? null : () => _saveAsDay(context), p.lime)
+                      else
+                        Semantics(
+                          button: true,
+                          label: t('today.edit'),
+                          child: Pressable(
+                            key: const ValueKey('day-name'),
+                            onTap: () => _rename(context, day.id, day.name?.trim() ?? ''),
+                            child: Container(
+                              constraints: const BoxConstraints(minHeight: 48),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 3)),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(planDayLabel(day, store.plan).toUpperCase(),
+                                        key: const ValueKey('day-name-text'), style: display(18, p.ink).copyWith(height: 1.3)),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  PxIcon('edit', size: 22, color: p.ink),
+                                ],
+                              ),
                             ),
-                            const SizedBox(width: 8),
-                            PxIcon('edit', size: 22, color: p.ink),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
+                      if (order) ...[
+                        const SizedBox(height: 14),
+                        Text(t('day.order'),
+                            key: const ValueKey('day-order'),
+                            style: display(14, p.ink.withValues(alpha: 0.7)).copyWith(letterSpacing: 2)),
+                        const SizedBox(height: 6),
+                      ],
+                    ],
                   ),
-                  if (!store.started) ..._order(context, p),
-                ],
-                const SizedBox(height: 10),
-                _action('day-done', t('chalk.done'), () => Navigator.of(context).maybePop(), p.sky),
-              ],
-            );
-          },
-        ),
+                ),
+              ),
+              if (order)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  sliver: _OrderList(store: store, onRemoveDay: onRemoveDay),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+                sliver: SliverToBoxAdapter(
+                  child: _action('day-done', t('chalk.done'), () => Navigator.of(context).maybePop(), p.sky),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// ORDER (D660): one row for each plan day, before the first set. The place
-/// numbers stay; TODAY stays on today's place (D662, D620). Screen readers:
-/// Move up, Move down, Remove (D664). The drag comes with ticket 02.
-List<Widget> _orderRows(BuildContext context, Pal p, LogStore store, Future<void> Function(String id)? onRemoveDay) {
-  final days = store.plan?.days ?? const <PlanDay>[];
-  final today = store.nextPlanDay?.id;
-  final todayAt = days.indexWhere((d) => d.id == today);
-  return [
-    const SizedBox(height: 14),
-    Text(t('day.order'), key: const ValueKey('day-order'), style: display(14, p.ink.withValues(alpha: 0.7)).copyWith(letterSpacing: 2)),
-    const SizedBox(height: 6),
-    for (final (i, d) in days.indexed)
-      _OrderRow(
-        key: ValueKey('order-row-${d.id}'),
-        place: i + 1,
-        name: dayPageName(store, d.id).toUpperCase(),
-        today: i == todayAt,
-        open: d.id == store.cardKey,
-        onUp: i == 0 ? null : () => store.moveDayTo(d.id, i - 1),
-        onDown: i == days.length - 1 ? null : () => store.moveDayTo(d.id, i + 1),
-        onRemove: onRemoveDay == null ? null : () => onRemoveDay(d.id),
-        trashKey: 'order-trash-${d.id}',
-        nameKey: 'order-name-${d.id}',
-      ),
-  ];
+/// The height of one ORDER row, its 4 dp gap included.
+const _orderPitch = 52.0;
+
+/// The width of the place column: the number and the TODAY tag.
+const _placeWidth = 80.0;
+
+/// ORDER (D660, D661): one row for each plan day, before the first set. The
+/// place numbers and TODAY are a column of their own, so they stay while the
+/// rows move (D662, D620). A long press on a row's name lifts it with the
+/// held-card look; the drop sets the order. Screen readers: Move up, Move
+/// down, Remove (D664).
+class _OrderList extends StatelessWidget {
+  const _OrderList({required this.store, required this.onRemoveDay});
+
+  final LogStore store;
+  final Future<void> Function(String id)? onRemoveDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final days = store.plan?.days ?? const <PlanDay>[];
+    final todayAt = days.indexWhere((d) => d.id == store.nextPlanDay?.id);
+    return SliverCrossAxisGroup(
+      slivers: [
+        SliverConstrainedCrossAxis(
+          maxExtent: _placeWidth,
+          sliver: SliverList.builder(
+            itemCount: days.length,
+            itemBuilder: (context, i) => SizedBox(
+              key: ValueKey('order-place-${i + 1}'),
+              height: _orderPitch,
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4, right: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 30,
+                        child: Text('${i + 1}',
+                            key: ValueKey('order-number-${i + 1}'),
+                            textAlign: TextAlign.center,
+                            textScaler: TextScaler.noScaling,
+                            style: display(16, p.ink.withValues(alpha: 0.75))),
+                      ),
+                      if (i == todayAt)
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Tag(t('day.today'), key: const ValueKey('order-today'), bg: p.lime, fg: p.bg, angle: 0, size: 12),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        SliverCrossAxisExpanded(
+          flex: 1,
+          sliver: SliverReorderableList(
+            itemCount: days.length,
+            itemExtent: _orderPitch,
+            onReorder: (from, to) => store.moveDayTo(days[from].id, to > from ? to - 1 : to),
+            proxyDecorator: (child, index, animation) => KeyedSubtree(
+              key: const ValueKey('order-held'),
+              // The held card's look (D518): pink 3 dp border, 1.03, the hard shadow, no tilt.
+              child: Transform.scale(
+                scale: 1.03,
+                child: Container(
+                  decoration: const BoxDecoration(boxShadow: [BoxShadow(color: Color(0xAA000000), offset: Offset(10, 14))]),
+                  foregroundDecoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
+                  margin: const EdgeInsets.only(bottom: 4),
+                  child: child,
+                ),
+              ),
+            ),
+            itemBuilder: (context, i) {
+              final d = days[i];
+              return _OrderRow(
+                key: ValueKey('order-row-${d.id}'),
+                index: i,
+                place: i + 1,
+                name: dayPageName(store, d.id).toUpperCase(),
+                today: i == todayAt,
+                open: d.id == store.cardKey,
+                canDrag: days.length > 1,
+                onUp: i == 0 ? null : () => store.moveDayTo(d.id, i - 1),
+                onDown: i == days.length - 1 ? null : () => store.moveDayTo(d.id, i + 1),
+                onRemove: onRemoveDay == null ? null : () => onRemoveDay!(d.id),
+                trashKey: 'order-trash-${d.id}',
+                nameKey: 'order-name-${d.id}',
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _OrderRow extends StatelessWidget {
   const _OrderRow({
     super.key,
+    required this.index,
     required this.place,
     required this.name,
     required this.today,
     required this.open,
+    required this.canDrag,
     required this.onUp,
     required this.onDown,
     required this.onRemove,
@@ -197,9 +296,9 @@ class _OrderRow extends StatelessWidget {
     required this.nameKey,
   });
 
-  final int place;
+  final int index, place;
   final String name;
-  final bool today, open;
+  final bool today, open, canDrag;
   final VoidCallback? onUp, onDown, onRemove;
   final String trashKey, nameKey;
 
@@ -215,46 +314,48 @@ class _OrderRow extends StatelessWidget {
         if (onDown case final down?) CustomSemanticsAction(label: t('today.moveDown')): down,
         if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
       },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 4),
-        constraints: const BoxConstraints(minHeight: 48),
-        decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 2)),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 36,
-              child: Text('$place',
-                  key: const ValueKey('order-place'),
-                  textAlign: TextAlign.center,
-                  style: display(16, p.ink.withValues(alpha: 0.75))),
-            ),
-            if (today) ...[
-              Tag(t('day.today'), key: const ValueKey('order-today'), bg: p.lime, fg: p.bg, angle: 0, size: 12),
-              const SizedBox(width: 8),
-            ],
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  name,
-                  key: ValueKey(nameKey),
-                  style: display(17, p.ink).copyWith(
-                    letterSpacing: 1,
-                    height: 1.2,
-                    decoration: open ? TextDecoration.underline : null,
-                    decorationColor: p.ink,
-                    decorationThickness: 2,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Container(
+          decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 2)),
+          child: Row(
+            children: [
+              // Only the name lifts the row: the trash takes taps (D661).
+              Expanded(
+                child: ReorderableDelayedDragStartListener(
+                  index: index,
+                  enabled: canDrag,
+                  child: Container(
+                    color: p.bg,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: 10, right: 4),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        name,
+                        key: ValueKey(nameKey),
+                        maxLines: 1,
+                        style: display(17, p.ink).copyWith(
+                          letterSpacing: 1,
+                          height: 1.2,
+                          decoration: open ? TextDecoration.underline : null,
+                          decorationColor: p.ink,
+                          decorationThickness: 2,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (onRemove != null)
-              Pressable(
-                key: ValueKey(trashKey),
-                onTap: onRemove,
-                child: SizedBox(width: 48, height: 48, child: Center(child: PxIcon('trash', size: 22, color: p.ink))),
-              ),
-          ],
+              if (onRemove != null)
+                Pressable(
+                  key: ValueKey(trashKey),
+                  onTap: onRemove,
+                  child: SizedBox(width: 44, height: 44, child: Center(child: PxIcon('trash', size: 22, color: p.ink))),
+                ),
+            ],
+          ),
         ),
       ),
     );
