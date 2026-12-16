@@ -258,6 +258,17 @@ Future<void> logSet(WidgetTester t, {int settle = 20}) async {
   await frames(t, settle);
 }
 
+/// Logs each open set in turn until no row is open (D505), at most 12 swipes.
+/// Returns how many it logged.
+Future<int> logEveryOpenSet(WidgetTester t) async {
+  var n = 0;
+  for (; n < 12 && openSwipe.evaluate().isNotEmpty; n++) {
+    await logSet(t);
+  }
+  expect(openSwipe, findsNothing, reason: 'no open set after $n swipes');
+  return n;
+}
+
 /// The DONE of the bottom bar (an exercise with all its sets logged, or an
 /// edit). It goes with ticket 05 (swipe right = DONE, D507).
 Future<void> tapDone(WidgetTester t) => tapKey(t, 'dialogue-done');
@@ -421,4 +432,3 @@ Future<void> openProfile(WidgetTester t) => tapKey(t, 'top-level');
 /// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are rows of the Menu, from
 /// the burger on Home (D594).
 Future<void> openBackupButtons(WidgetTester t) => tapKey(t, 'menu-open');
-

@@ -105,6 +105,8 @@ void main() {
       expect(text(t, 'log-reps-number'), '—');
       await swipeOpenSet(t);
       expect(p.store.started, isFalse, reason: 'no log without reps');
+      expect(text(t, 'log-reps-number'), '—');
+      expect(p.store.setsToday(squat), 0, reason: 'no set was logged');
     });
 
     testWidgets('an exercise with no reps input (cardio) logs as before, with no reps', (t) async {
