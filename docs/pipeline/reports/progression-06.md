@@ -1,7 +1,7 @@
 # Report: progression 06, the unlock moment
 
 - **Train:** progression
-- **Branch and commit:** `claude/prog-06` at `COMMIT` (pushed), from `origin/progression` (05 in)
+- **Branch and commit:** `claude/prog-06` at `d6c35014` (pushed), from `origin/progression` (05 in)
 - **Checks:** pass: `test/flows/unlock_test.dart` (new, 11), `test/flows/level_menu_test.dart`, `test/flows/xp_test.dart`, `test/flows/finish_test.dart`, `test/flows/forge_test.dart`, `test/flows/home_test.dart`, `test/flows/logged_sets_test.dart`, `test/flows/backup_test.dart`, `test/highest_level_test.dart`, `test/semantics_labels_test.dart`, `test/workout_layout_test.dart`, `test/rules_bursts_test.dart`, `test/burst_text_test.dart`. `flutter analyze lib test`: clean. I also ran all of `test/flows` once: 657 pass, 19 fail. All 19 fail the same way on `origin/progression` without my change (see Open questions).
 
 ## What changed
