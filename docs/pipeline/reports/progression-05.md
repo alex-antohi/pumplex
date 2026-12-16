@@ -1,7 +1,7 @@
 # Report: progression 05, level button, Level menu and the profile doors
 
 - **Train:** progression
-- **Branch and commit:** `claude/prog-05` at `COMMIT` (pushed), from `origin/progression` (02 and 04 in)
+- **Branch and commit:** `claude/prog-05` at `9677c9b6` (pushed), from `origin/progression` (02 and 04 in)
 - **Checks:** pass: `test/flows/level_menu_test.dart` (new, 13), `test/flows/areas_test.dart`, `test/flows/profile_test.dart`, `test/flows/menu_test.dart`, `test/flows/menu_backup_test.dart`, `test/flows/lift_exercise_test.dart`, `test/highest_level_test.dart`, `test/app_test.dart`, `test/profile_test.dart`, `test/setup_test.dart`, `test/class_screen_test.dart`, `test/area_lifter_test.dart`, `test/body_card_scale_test.dart`, `test/body_slider_steps_test.dart`, `test/loops_test.dart`, `test/a11y_text_test.dart`, `test/semantics_labels_test.dart`, `test/phone_bugs_test.dart`, `test/phone_bugs_r4_test.dart`, `test/workout_layout_test.dart`. `flutter analyze lib test`: clean. Whole suite not run.
 
 ## What changed
