@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/store.dart';
 
 import 'support.dart';
@@ -185,5 +186,92 @@ void main() {
     await tapKey(t, 'backup-load');
     await tapKey(t, 'backup-replace-cancel');
     expect(p.dump(), before);
+  });
+
+  // ---------------------------------------------- the Highest level (D557, D571, D572)
+
+  /// A saved file of a phone with [sets] squat sets; [edit] changes its profile.
+  Future<String> fileWith(WidgetTester t, Files files, int sets, {void Function(Map profile)? edit}) async {
+    final old = await phone(t, plan: threeDays());
+    pastWorkout(old, {squat: sets}, day: 'd1');
+    final file = jsonDecode(await saveBackup(t, old, files)) as Map;
+    if (edit != null) edit(file[LogStore.profileKey] as Map);
+    return jsonEncode(file);
+  }
+
+  /// LOAD [file] on a new phone: the phone, after the load.
+  Future<Phone> loadOnNew(WidgetTester t, Files files, String file) async {
+    final p = await phone(t);
+    await p.open();
+    await openBackupButtons(t);
+    await loadBackup(t, files, file);
+    expect(find.text('BACKUP LOADED.'), findsOneWidget);
+    return p;
+  }
+
+  testWidgets('the Highest level rides in the backup, and LOAD opens quietly', (t) async {
+    final files = Files(t);
+    final file = await fileWith(t, files, 60);
+    final profile = (jsonDecode(file) as Map)[LogStore.profileKey] as Map;
+    expect(profile['highestLevel'], greaterThanOrEqualTo(6));
+    expect((jsonDecode(file) as Map)['version'], 9);
+    final p = await loadOnNew(t, files, file);
+    expect(p.store.highestLevel, profile['highestLevel']);
+    expect(p.store.profile!.highestLevel, profile['highestLevel']);
+    expect(k('level-burst'), findsNothing);
+  });
+
+  testWidgets('a file with a higher field than its sets keeps the field', (t) async {
+    final files = Files(t);
+    final file = await fileWith(t, files, 2, edit: (pr) => pr['highestLevel'] = 20);
+    final p = await loadOnNew(t, files, file);
+    expect(levelFor(p.store.totalXp).level, lessThan(20));
+    expect(p.store.highestLevel, 20);
+    expect(k('level-burst'), findsNothing);
+  });
+
+  testWidgets('a file with no field: the level counted from its sets; the old phone number goes', (t) async {
+    final files = Files(t);
+    final file = await fileWith(t, files, 30, edit: (pr) => pr.remove('highestLevel'));
+    final old = await phone(t, profile: paladin.copyWith(highestLevel: 40));
+    await old.open();
+    await openBackupButtons(t);
+    await loadBackup(t, files, file);
+    expect(old.store.highestLevel, levelFor(old.store.totalXp).level);
+    expect(old.store.profile!.highestLevel, levelFor(old.store.totalXp).level);
+  });
+
+  for (final bad in <Object?>['ten', 0, -2, 4.5, 99999999, null]) {
+    testWidgets('a bad field $bad is ignored: counted from the sets, the file loads', (t) async {
+      final files = Files(t);
+      final file = await fileWith(t, files, 30, edit: (pr) => pr['highestLevel'] = bad);
+      final p = await loadOnNew(t, files, file);
+      expect(p.store.highestLevel, levelFor(p.store.totalXp).level);
+    });
+  }
+
+  testWidgets('an old file whose area is above its level keeps that area open', (t) async {
+    final files = Files(t);
+    final file = await fileWith(t, files, 2, edit: (pr) {
+      pr..remove('highestLevel')..remove('keptAreaId');
+      pr['areaId'] = 'rustbelt';
+    });
+    final p = await loadOnNew(t, files, file);
+    expect(p.store.profile!.keptAreaId, 'rustbelt');
+    expect(p.store.profile!.areaId, 'rustbelt');
+  });
+
+  testWidgets('DELETE CHARACTER wipes the Highest level and the kept area', (t) async {
+    final p = await phone(t, profile: paladin.copyWith(highestLevel: 20, keptAreaId: 'rustbelt'));
+    await p.open();
+    expect(p.store.highestLevel, 20);
+    await openBackupButtons(t);
+    await tapKey(t, 'delete-character');
+    await tapKey(t, 'delete-character-confirm');
+    expect(p.store.profile, isNull);
+    expect(p.store.highestLevel, 1);
+    p.store.setProfile(paladin);
+    expect(p.store.profile!.highestLevel, 1);
+    expect(p.store.profile!.keptAreaId, isNull);
   });
 }
