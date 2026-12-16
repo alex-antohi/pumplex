@@ -59,11 +59,11 @@ void main() {
   });
 
   group('reps start at 8 (D471), no LOG SET without reps (D468)', () {
-    testWidgets('with no history the reps are 8 and LOG SET is on: one tap', (t) async {
+    testWidgets('with no history the reps are 8 and a set logs in one swipe', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(text(t, 'log-reps-number'), '8');
-      await tapKey(t, 'dialogue-done');
+      await logSet(t);
       expect(p.store.setLogs(squat).single.reps, 8);
     });
 
@@ -89,7 +89,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'kg-up-big');
-      await tapKey(t, 'dialogue-done');
+      await logSet(t);
       // A set saved by a build from before D468: no reps.
       final saved = p.prefs.getString(LogStore.openSessionKey)!;
       final old = jsonEncode(jsonDecode(saved, reviver: (key, value) {
@@ -103,8 +103,8 @@ void main() {
       // The only planned row was logged, so the open row went to the next card (D505).
       await tapOn(t, inSection(squat, 'set-row-0'));
       expect(text(t, 'log-reps-number'), '—');
-      await tapKey(t, 'dialogue-done');
-      expect(p.store.started, isFalse, reason: 'LOG SET is off');
+      await swipeOpenSet(t);
+      expect(p.store.started, isFalse, reason: 'no log without reps');
     });
 
     testWidgets('an exercise with no reps input (cardio) logs as before, with no reps', (t) async {
@@ -114,7 +114,7 @@ void main() {
       p.store.setPickedCard(run);
       await p.open();
       await tapOn(t, inSection(run, 'set-row-0'));
-      await tapKey(t, 'dialogue-done');
+      await logSet(t);
       expect(p.store.setsToday(run), 1);
       expect(p.store.setLogs(run).single.reps, isNull);
     });

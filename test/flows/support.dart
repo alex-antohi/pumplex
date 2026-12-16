@@ -246,11 +246,21 @@ Future<void> setReps(WidgetTester t, [int reps = 8]) async {
   await tapKey(t, 'pad-ok');
 }
 
-/// LOG SET, after the reps when the open row has none.
-Future<void> logSet(WidgetTester t) async {
+/// Logs the open set the lifter's way (D506): the reps first when the open
+/// row has none, then a swipe to the right of 60% of the row width on the
+/// open set, scrolled into view when it is out of it. After the lift the app
+/// runs [settle] frames of 50 ms (a small number: to see a burst start).
+Future<void> logSet(WidgetTester t, {int settle = 20}) async {
   await setReps(t);
-  await tapKey(t, 'dialogue-done');
+  expect(openSwipe, findsOneWidget, reason: 'logSet needs an open set to swipe');
+  final thumb = await swipeOpenSet(t, lift: false);
+  await thumb.up();
+  await frames(t, settle);
 }
+
+/// The DONE of the bottom bar (an exercise with all its sets logged, or an
+/// edit). It goes with ticket 05 (swipe right = DONE, D507).
+Future<void> tapDone(WidgetTester t) => tapKey(t, 'dialogue-done');
 
 /// A point of the day pages off the open set, near the top of the list: a
 /// sideways swipe there changes the day before the first set (D448). A swipe
@@ -411,3 +421,4 @@ Future<void> openProfile(WidgetTester t) => tapKey(t, 'top-level');
 /// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are rows of the Menu, from
 /// the burger on Home (D594).
 Future<void> openBackupButtons(WidgetTester t) => tapKey(t, 'menu-open');
+

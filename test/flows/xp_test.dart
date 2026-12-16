@@ -82,18 +82,15 @@ void main() {
   testWidgets('FIRST SET! comes once in a workout, not again for a second exercise', (t) async {
     await freeCard(t, [squat, bench]);
     await setReps(t);
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), startsWith('FIRST SET!'));
     await frames(t, 40);
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     await frames(t, 40);
     await tapOn(t, inSection(bench, 'set-row-0'));
     await setReps(t);
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     expect(shownXp(t), barFor(80));
   });
@@ -103,8 +100,7 @@ void main() {
     await logSet(t);
     await logSet(t);
     await trashSet(t, 0);
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     expect(p.store.totalXp, 70);
   });
@@ -113,8 +109,7 @@ void main() {
     final p = await freeCard(t, [squat]);
     await logSet(t);
     await trashSet(t, 0);
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), startsWith('FIRST SET!'));
     expect(p.store.totalXp, 60);
   });
@@ -124,8 +119,7 @@ void main() {
     await logSet(t);
     await finishAndSave(t);
     p.now = p.now.add(const Duration(days: 1));
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), anyOf(startsWith('FIRST SET!'), startsWith('CRITICAL!')));
     expect(p.store.totalXp, greaterThanOrEqualTo(120));
   });
@@ -138,16 +132,14 @@ void main() {
     }
     final p = await freeCard(t, [squat], at: at);
     await logSet(t);
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), startsWith('CRITICAL!'));
     expect(p.store.totalXp, 90);
     await frames(t);
     await trashSet(t, 1, id: squat);
     expect(p.store.totalXp, 60);
     expect(shownXp(t), barFor(60));
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), startsWith('CRITICAL!'), reason: 'the roll is the same again (D416)');
     expect(p.store.totalXp, 90);
   });
@@ -160,13 +152,11 @@ void main() {
     }
     await frames(t);
     await tapOn(t, inSection(squat, 'set-more'));
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(p.store.totalXp, 150);
     await frames(t, 40);
     await tapOn(t, inSection(squat, 'set-more'));
-    await t.tap(k('dialogue-done'));
-    await frames(t, 4);
+    await logSet(t, settle: 4);
     expect(burst(t), contains('+10 XP'));
     expect(find.text('+1 SET'), findsNothing);
     expect(p.store.totalXp, 160);
@@ -243,15 +233,14 @@ void main() {
       final p = await oneSetBelow(t);
       final level = shownLevel(t);
       final sets = p.store.openSession!.totalSets;
-      await t.tap(k('dialogue-done'));
+      await logSet(t, settle: 0);
       for (var i = 0; i < 100 && find.text('LEVEL ${level + 1}').evaluate().isEmpty; i++) {
         await t.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('LEVEL ${level + 1}'), findsOneWidget);
       expect(find.text('SEE IT'), findsNothing);
       expect(shownLevel(t), level + 1);
-      await t.tap(k('dialogue-done'));
-      await frames(t, 4);
+      await logSet(t, settle: 4);
       expect(p.store.openSession!.totalSets, sets + 2, reason: 'LOG SET works under the burst');
       await frames(t, 120);
       expect(k('level-burst'), findsNothing);
@@ -280,11 +269,10 @@ void main() {
       expect(p.store.totalXp, 0);
     });
 
-    testWidgets('on one tap the set burst plays first, then LEVEL (D431)', (t) async {
+    testWidgets('on one swipe the set burst plays first, then LEVEL (D431)', (t) async {
       final p = await oneSetBelow(t);
       final level = shownLevel(t);
-      await t.tap(k('dialogue-done'));
-      await frames(t, 2);
+      await logSet(t, settle: 2);
       expect(find.text('LEVEL ${level + 1}'), findsNothing, reason: "the set's own burst comes first");
       expect(burst(t), isNotEmpty);
       expect(p.store.started, isTrue);
@@ -317,7 +305,7 @@ void main() {
       p.store.addSet(squat);
     }
     await frames(t);
-    await t.tap(k('dialogue-done'));
+    await logSet(t, settle: 0);
     for (var i = 0; i < 120 && k('level-burst').evaluate().isEmpty; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }

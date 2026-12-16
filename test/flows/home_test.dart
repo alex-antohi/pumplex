@@ -55,8 +55,8 @@ void main() {
       expect(dayTitle(t), 'LAST TIME');
       expect(cardName(t), nameOf(bench));
       expect(find.textContaining('47.5'), findsWidgets);
-      await tapKey(t, 'dialogue-done');
-      expect(p.store.started, isTrue, reason: '1 tap (D375)');
+      await logSet(t);
+      expect(p.store.started, isTrue, reason: '1 swipe (D375, D506)');
       expect(p.store.openSession!.exercises.single.log.first.kg, 47.5);
     });
 
@@ -77,12 +77,12 @@ void main() {
   });
 
   group('the first LOG SET starts the workout (D374)', () {
-    testWidgets('a returning player logs a set in 1 tap from app open', (t) async {
+    testWidgets('a returning player logs a set in 1 swipe from app open', (t) async {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {squat: 2}, day: 'd3'); // history gives the reps (D468)
       await p.open();
       expect(find.text('START WORKOUT'), findsNothing);
-      await tapKey(t, 'dialogue-done');
+      await logSet(t);
       expect(p.store.started, isTrue);
       expect(p.store.openSession!.totalSets, 1);
       expect(k('complete-quest'), findsOneWidget);
@@ -281,9 +281,7 @@ void main() {
       final at = plainXpTime([squat]);
       final p = await phone(t, plan: threeDays(), at: at);
       await p.open();
-      await setReps(t);
-      await t.tap(k('dialogue-done'));
-      await frames(t, 4);
+      await logSet(t, settle: 4);
       expect(burst(t), startsWith('FIRST SET!'));
       expect(find.textContaining('WORKOUT STARTED'), findsNothing);
       expect(find.textContaining('WORKOUT\nSTARTED'), findsNothing);
@@ -462,12 +460,13 @@ void main() {
       expect(offset(t), 0);
     });
 
-    testWidgets('LOG SET on a row out of view logs it, then the list shows the next open row', (t) async {
+    testWidgets('an open row scrolled out of view comes back to be swiped (D506), then the list shows the next open row', (t) async {
       final p = await phone(t, plan: long());
       await p.open();
       await setReps(t);
       await t.drag(k('exercise-list'), const Offset(0, -900));
       await frames(t);
+      expect(openSwipe.hitTestable(), findsNothing, reason: 'out of view');
       await logSet(t);
       expect(p.store.setsToday(squat), 1);
       final view = t.getRect(k('exercise-list'));
@@ -492,8 +491,8 @@ void main() {
       await p.open();
       final scene = t.getRect(find.byType(AreaScene));
       final lifter = t.getRect(find.byType(CharacterSprite));
-      for (var i = 0; i < 3; i++) {
-        await logSet(t);
+      while (openSwipe.evaluate().isNotEmpty) {
+        await logSet(t); // each planned set
       }
       for (var i = 0; i < 3; i++) {
         await tapOn(t, inSection(squat, 'set-more'));
@@ -524,7 +523,7 @@ void main() {
     expect(find.bySemanticsLabel('REMOVE SET 1'), findsOneWidget);
     expect(find.textContaining('DELETE'), findsNothing);
     expect(find.text('DONE'), findsOneWidget);
-    await logSet(t); // DONE
+    await tapDone(t);
     expect(p.store.openSession!.totalSets, 1);
   });
 

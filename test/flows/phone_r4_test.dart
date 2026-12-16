@@ -26,7 +26,7 @@ void main() {
       await p.show();
       await frames(t);
       expect(find.descendant(of: inOpen('log-reps-value'), matching: find.text(one)), findsOneWidget);
-      await tapKey(t, 'dialogue-done'); // set 1; set 2 opens
+      await logSet(t); // set 1; set 2 opens
       final thin = inSection(pushups, 'set-row-0');
       expect(find.descendant(of: thin, matching: find.text(' $one')), findsOneWidget);
       expect(find.descendant(of: thin, matching: find.text(' $many')), findsNothing);

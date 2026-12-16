@@ -64,7 +64,7 @@ void main() {
       expect(openExercise(t), bench);
       await tapOn(t, setRow(0, squat));
       expect(openExercise(t), squat);
-      await logSet(t); // DONE
+      await tapDone(t);
       expect(p.store.openSession!.totalSets, 1, reason: 'DONE never logs over a set');
       expect(openExercise(t), bench);
       expect(barLabel(t), 'LOG SET');
@@ -78,7 +78,7 @@ void main() {
       expect(openExercise(t), isNull);
       await tapOn(t, setRow(1, squat));
       expect(barLabel(t), 'DONE');
-      await logSet(t);
+      await tapDone(t);
       expect(openExercise(t), isNull);
       expect(p.store.openSession!.totalSets, 6);
     });
@@ -103,7 +103,7 @@ void main() {
       expect(p.store.totalXp, 70);
       await tapOn(t, setRow(0, squat));
       await typeReps(t, '5');
-      await logSet(t); // DONE
+      await tapDone(t);
       await tapOn(t, setRow(0, squat));
       await t.tap(k('set-trash'));
       await frames(t, 4);
