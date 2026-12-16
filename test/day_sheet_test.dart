@@ -509,6 +509,20 @@ void main() {
         expect(p.store.nextPlanDay!.id, 'd11', reason: 'the day on place 11 is today');
       });
 
+      testWidgets('the store changes while a row is held (a rebuild mid-drag): the drop still sticks', (t) async {
+        final p = await twelve(t, 'd10');
+        final from = t.getCenter(k('order-name-d11'));
+        final to = t.getCenter(k('order-row-d9'));
+        final thumb = await longPress(t, k('order-name-d11'));
+        await dragTo(t, thumb, Offset(from.dx, to.dy - 14), from: from);
+        p.store.setPlanAsked(); // any change of the store rebuilds the sheet
+        await frames(t, 4);
+        await release(t, thumb);
+        await frames(t, 20);
+        expect(ids(p).sublist(8), ['d11', 'd9', 'd10', 'd12']);
+        expect(p.store.cardKey, 'd10');
+      });
+
       testWidgets('after DONE the Home shows the open day and the new order', (t) async {
         final p = await twelve(t, 'd10');
         await dropOn(t, 'd11', 'd9');
