@@ -2,6 +2,13 @@
 
 > Newest first.
 
+## [2026-12-16] ingest | Project memory notes and reports
+- Added raw/memory-*.md (14 files) and raw/report-*.md (7 files)
+- New sources: 21 pages in sources/ (one for each raw file)
+- New concepts: build-pipeline, cross-map-order, d-number-blocks, play-release, bug-fix-reports, set-feedback, exercise-variations
+- New entities: buddy-hub, lifting-buddy, burger-menu, progression, tutorial, workout-buddy, simplify-effort
+- Updated: concepts/decision-log.md, concepts/phone-check.md, concepts/flow-tests.md, concepts/parallel-build-sessions.md, sources/simplify-lessons.md, sources/home-list-lessons.md, index.md, overview.md
+
 ## [2026-12-14] ingest | Home list lessons
 - Added raw/home-list-lessons.md
 - New: sources/home-list-lessons.md, concepts/decision-log.md

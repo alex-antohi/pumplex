@@ -3,7 +3,7 @@ title: Decision log
 aliases: [D-numbers, Product rules]
 type: concept
 created: 2026-12-14
-updated: 2026-12-14
+updated: 2026-12-16
 tags: [process, decisions]
 sources: [home-list-lessons]
 ---
@@ -33,3 +33,8 @@ briefs, code and tests, so every session uses the same exact rule.
 
 - [[home-list-lessons]] — why product-rules.md exists
 - [[parallel-build-sessions]] — the sessions that write decisions
+- [[bug-fix-reports]]
+- [[d-number-blocks]]
+- [[exercise-variations]]
+- [[set-feedback]]
+- [[simplify-effort]]

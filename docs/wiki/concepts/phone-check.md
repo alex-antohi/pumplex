@@ -3,7 +3,7 @@ title: Phone check
 aliases: [OPPO tester]
 type: concept
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-16
 tags: [testing, phone, adb]
 sources: [simplify-lessons, home-list-lessons]
 ---
@@ -48,3 +48,7 @@ tests, then merge; the phone check follows.
 - [[simplify-lessons]]
 - [[home-list-lessons]]
 - [[parallel-build-sessions]]
+- [[build-pipeline]]
+- [[cross-map-order]]
+- [[play-release]]
+- [[set-feedback]]

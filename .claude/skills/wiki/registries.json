@@ -1,0 +1,11 @@
+{
+  "registries": {
+    "pumplex": {
+      "name": "PUMPLEX",
+      "path": "docs",
+      "language": "en",
+      "created": "2026-12-13"
+    }
+  },
+  "default": "pumplex"
+}
