@@ -1,7 +1,7 @@
 # Report: swipe-log-07 (the bottom bar goes)
 
 - **Train:** D
-- **Branch and commit:** `claude/swipe-log-07-4c7495` at `COMMIT` (pushed)
+- **Branch and commit:** `claude/swipe-log-07-4c7495` at `a02dd3bb` (pushed)
 - **Checks:** touched test files pass, one at a time (list below); `flutter analyze lib test`: clean. The whole suite was not run.
 
 Tests run: `test/flows/bar_goes_test.dart` (17, new), `test/world_buttons_test.dart` (28), `test/workout_layout_test.dart` (32), `test/flows/scene_window_test.dart` (17), `test/card_fits_test.dart`, `test/card_rows_test.dart`, `test/chalk_test.dart`, `test/home_finish_test.dart`, `test/hub_bar_test.dart`, `test/quest_cards_test.dart`, `test/quest_done_test.dart`, `test/rules_bursts_test.dart`, `test/today_test.dart`, `test/trash_test.dart`, `test/semantics_labels_test.dart`, `test/app_test.dart` (64), and the flows `home`, `finish`, `setup`, `profile`, `title_row`, `day_rail`, `day_rail_polish`, `day_rail_aim`, `day_rail_direct`, `day_swipe`, `lift_day`, `lift_exercise`, `swipe_log`, `logged_sets`, `other_days`, `owner_rules`, `nudge`, `phone_r1`.
