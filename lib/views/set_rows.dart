@@ -1,8 +1,9 @@
 // The set rows of one exercise of the list (D277, D441): done rows lime above,
 // ghost rows dashed below, 44 dp each (D442), and the one open row of the list
 // in place with the controls in it (D443). A tap on a ghost row opens or
-// copies it (D453); a tap on a done row opens it to edit (D445), with the
-// trash (D446). A row fills only
+// copies it (D453); a tap on a done row opens it to edit (D445). A logged
+// set swipes: left deletes it (D509, D511), right on the open one is DONE
+// (D507). A row fills only
 // on LOG SET; the planned rows (up to the target, or past it after ONE MORE
 // SET) are ghost rows with the planned values in grey. The open row has no
 // LAST line (D527); ONE MORE SET ends the rows when it helps
@@ -105,11 +106,13 @@ class _RowTouch extends StatelessWidget {
 /// is on: with [controls] it is open in place (they get the row's number, their
 /// left end). A tap on a done row opens it ([onTapDone]); a tap on the number
 /// of an open done row lets it go. A tap on a ghost row opens or copies it
-/// ([onTapGhost]); an open done row has the trash ([onTrash], D446).
+/// ([onTapGhost]). A swipe to the left on a done row, closed or open, deletes
+/// it ([onDelete], D509, D511); a swipe to the right on the open one is DONE
+/// ([onDone], D507).
 /// ONE MORE SET ([onMore]) ends the rows. No scroll of its own:
 /// the whole list scrolls (D441).
 class SetLadder extends StatelessWidget {
-  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onTrash, this.onMore, this.openKey, this.addedKey, this.id, this.onLog, this.canLog});
+  const SetLadder({super.key, required this.rows, this.open, this.weighted = true, this.controls, this.onTapDone, this.onTapGhost, this.onDelete, this.onDone, this.onMore, this.openKey, this.addedKey, this.id, this.onLog, this.canLog});
 
   final List<SetRow> rows;
   final int? open;
@@ -121,8 +124,12 @@ class SetLadder extends StatelessWidget {
   final Widget Function(Widget number)? controls;
   final ValueChanged<int>? onTapDone, onTapGhost;
 
-  /// The trash of an open logged set (D446).
-  final ValueChanged<int>? onTrash;
+  /// The swipe to the left on logged set i: it deletes it (D509, D511).
+  /// Null: logged rows do not swipe (a copy of the list, D621).
+  final ValueChanged<int>? onDelete;
+
+  /// The swipe to the right on the logged set open for edit: DONE (D507).
+  final VoidCallback? onDone;
   final VoidCallback? onMore;
 
   /// The open row, and the last row right after ONE MORE SET added it, for
@@ -165,11 +172,14 @@ class SetLadder extends StatelessWidget {
 
   /// The open row. A vertical drag scrolls the list under it (D463); a
   /// swipe to the right on the coming set logs it (D506), lime under it and
-  /// no word. A swipe to the left does nothing.
+  /// no word. A swipe to the left does nothing. On a logged set open for
+  /// edit, right is DONE (D507) and left deletes it (D511).
   Widget _openRow(BuildContext context, int i) {
     Widget row = controls?.call(_number(context, i)) ?? _thin(context, i);
     final log = onLog;
-    if (log != null && !rows[i].done) {
+    if (rows[i].done) {
+      row = _logged(context, i, row, open: true);
+    } else if (log != null) {
       row = SwipeRow(
         key: SwipeRow.keyOf(id ?? '', i),
         onRight: log,
@@ -193,20 +203,27 @@ class SetLadder extends StatelessWidget {
     return f == null ? null : () => f(i);
   }
 
-  /// The trash on the open logged row [i] (D446).
-  Widget _trash(BuildContext context, int i) => Semantics(
-        container: true,
-        button: true,
-        label: t('card.trash', {'n': i + 1}),
-        excludeSemantics: true,
-        onTap: () => onTrash!(i),
-        child: GestureDetector(
-          key: const ValueKey('set-trash'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => onTrash!(i),
-          child: SizedBox(width: 44, height: 44, child: Center(child: PxIcon('trash', size: 20, color: Pal.of(context).ink))),
-        ),
-      );
+  /// The swipes of logged set [i] (D509, D511): left deletes it, with pink
+  /// and DELETE under it; [open] for edit, right is DONE (D507), with blue
+  /// and DONE ✓. Each action is also a screen-reader action (D516).
+  Widget _logged(BuildContext context, int i, Widget row, {required bool open}) {
+    final delete = onDelete;
+    if (delete == null) return row;
+    final p = Pal.of(context);
+    final done = open ? onDone : null;
+    return SwipeRow(
+      key: SwipeRow.keyOf(id ?? '', i),
+      onRight: done,
+      rightColor: p.sky,
+      rightLabel: done == null ? null : t('swipe.done'),
+      rightAction: done == null ? null : t('a11y.done'),
+      onLeft: () => delete(i),
+      leftColor: p.pink,
+      leftLabel: t('swipe.delete'),
+      leftAction: t('a11y.deleteSet'),
+      child: row,
+    );
+  }
 
   /// The number at the left of the open row: lime on a done set (a tap lets
   /// the set go), pink on the coming one.
@@ -222,10 +239,7 @@ class SetLadder extends StatelessWidget {
       decoration: BoxDecoration(color: done ? p.lime : null),
       child: FittedBox(fit: BoxFit.scaleDown, child: Text('${i + 1}', style: display(22, done ? p.on : p.pink))),
     );
-    final number = _RowTouch(label: _label(i), selected: true, onTap: tap, child: box);
-    if (!done || onTrash == null) return number;
-    // The number over the trash, one 44 dp target each.
-    return SizedBox(width: 44, child: Column(children: [Expanded(child: number), _trash(context, i)]));
+    return _RowTouch(label: _label(i), selected: true, onTap: tap, child: box);
   }
 
   /// "+ ONE MORE SET" (D230, D277): one more ghost row; nothing is logged.
@@ -284,14 +298,13 @@ class SetLadder extends StatelessWidget {
         ],
       ),
     );
-    // The current set with nothing to set (cardio): a pink frame, and on a
-    // logged set the trash at the right of the row.
-    if (i != open) return row;
-    final line = r.done && onTrash != null ? Row(children: [Expanded(child: row), _trash(context, i)]) : row;
+    // A closed logged set swipes left to delete (D509).
+    if (i != open) return r.done ? _logged(context, i, row, open: false) : row;
+    // The current set with nothing to set (cardio): a pink frame.
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(border: Border.all(color: p.pink, width: 3)),
-      child: line,
+      child: row,
     );
   }
 }

@@ -63,8 +63,8 @@ List<String> _haptics(WidgetTester t) {
   return log;
 }
 
-/// LOG SET on the 4th planned set of [id], then a tap on its row: the logged
-/// set is open, with the trash (D445, D446).
+/// A swipe log of the 4th planned set of [id], then a tap on its row: the
+/// logged set is open for edit (D445).
 Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String>? haptics}) async {
   store.addPlannedSet(id);
   await _wait(t);
@@ -85,9 +85,15 @@ Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String
   await t.pump();
   await t.tap(row);
   await _wait(t);
-  await t.ensureVisible(find.byKey(const ValueKey('set-trash')));
-  await t.pump();
   haptics?.clear();
+}
+
+/// A swipe to the left on the open logged set: it goes (D511). The tick at
+/// half (D513) is dropped from [haptics].
+Future<void> _swipeDelete(WidgetTester t, [List<String>? haptics]) async {
+  final thumb = await swipeOpenSet(t, fraction: -0.6, lift: false);
+  haptics?.clear();
+  await thumb.up();
 }
 
 void main() {
@@ -134,7 +140,7 @@ void main() {
     final (store, id) = await _open(t);
     final log = _haptics(t);
     await _logAndOpen(t, store, id, haptics: log);
-    await t.tap(find.byKey(const ValueKey('set-trash')));
+    await _swipeDelete(t, log);
     await _wait(t);
     expect(log, ['HapticFeedbackType.lightImpact']);
   });
@@ -142,7 +148,7 @@ void main() {
   testWidgets('a delete shows −1 SET for a short time; a set does not (ticket 04, D446)', (t) async {
     final (store, id) = await _open(t);
     await _logAndOpen(t, store, id);
-    await t.tap(find.byKey(const ValueKey('set-trash')));
+    await _swipeDelete(t);
     await t.pump(const Duration(milliseconds: 100));
     expect(store.setsToday(id), 3);
     expect(_undoText, findsOneWidget);

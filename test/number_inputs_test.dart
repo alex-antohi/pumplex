@@ -342,7 +342,7 @@ void main() {
     h.dispose();
   });
 
-  testWidgets('an open done set of a bodyweight move: its number and its trash are full targets (D446)', (t) async {
+  testWidgets('an open done set of a bodyweight move: its number is a full target, with no trash (D511)', (t) async {
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     await _open(t, first: id);
     await _log(t);
@@ -352,9 +352,8 @@ void main() {
     await t.pump();
     await t.tap(inSection(id, 'set-row-0'));
     await _settle(t);
-    for (final target in [inSection(id, 'set-row-0'), _k('set-trash')]) {
-      expect(t.getSize(target).height, greaterThanOrEqualTo(44), reason: '$target');
-    }
+    expect(t.getSize(inSection(id, 'set-row-0')).height, greaterThanOrEqualTo(44));
+    expect(_k('set-trash'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

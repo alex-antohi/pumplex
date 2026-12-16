@@ -11,7 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' as flows show bubble;
 import 'swipe_log.dart';
-import 'flows/support.dart' show trashSet;
+import 'flows/support.dart' show deleteSet;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
@@ -226,7 +226,7 @@ void main() {
     expect(t.getRect(find.byKey(const ValueKey('mod-area'))), box, reason: 'the card does not jump');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing); // no count plate since D229
     // The trash on an open logged set takes it back (D446).
-    await trashSet(t, 1, id: id);
+    await deleteSet(t, 1, id: id);
     expect(store.setsToday(id), 1);
     // A Buddy tap says the last session's sets (D452).
     await ask(t, 'Last time');

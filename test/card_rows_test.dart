@@ -23,7 +23,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show openSwipe;
+import 'flows/support.dart' show deleteSet, openSwipe;
 import 'swipe_log.dart';
 
 const _profile = Profile(
@@ -180,8 +180,7 @@ void main() {
     final box = t.getRect(_k('exercise-list')), added = t.getRect(_in('set-row-3'));
     expect(added.top, greaterThanOrEqualTo(box.top));
     expect(added.bottom, lessThanOrEqualTo(box.bottom));
-    await _press(t, 'set-row-1'); // the newest set
-    await _press(t, 'set-trash');
+    await deleteSet(t, 1, id: _bench); // the newest set (D509)
     expect(_rows(t), [true, false, false, false]);
     // The other exercise keeps its own rows.
     expect(_rows(t, _squat), [true, true, true], reason: 'the squat: 3 planned, 3 done');
@@ -326,28 +325,27 @@ void main() {
     expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(60, 8)]);
   });
 
-  testWidgets('the trash on an open done row takes that set and its XP at once (D446, D136)', (t) async {
+  testWidgets('a swipe to the left on a done row takes that set and its XP at once (D509, D446, D136)', (t) async {
     final store = await _open(t, past: true);
     await _log(t);
     final oneXp = store.totalXp;
     await _log(t);
-    await _press(t, 'set-row-0');
-    await _press(t, 'set-trash');
+    await deleteSet(t, 0, id: _bench);
     expect(store.setLogs(_bench).map((l) => (l.kg, l.reps)), [(62.5, 6)], reason: 'the first set went, not the last');
     expect(store.totalXp, oneXp);
     expect(_rows(t), [true, false, false]);
     expect(_bubble(t), 'Set 1 taken back.');
   });
 
-  testWidgets('a ghost row has no trash; the trash of the only set leaves ghost rows', (t) async {
+  testWidgets('no row has a trash (D511); a delete of the only set leaves ghost rows', (t) async {
     final store = await _open(t, past: true);
     await _log(t);
     expect(_k('set-trash'), findsNothing);
     await _press(t, 'set-row-2');
     expect(_k('set-trash'), findsNothing);
     await _press(t, 'set-row-0');
-    expect(_k('set-trash'), findsOneWidget);
-    await _press(t, 'set-trash');
+    expect(_k('set-trash'), findsNothing, reason: 'a set open for edit');
+    await deleteSet(t, 0, id: _bench);
     expect(store.setsToday(_bench), 0);
     expect(_rows(t), [false, false, false]);
     expect(t.takeException(), isNull);
