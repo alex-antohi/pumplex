@@ -30,7 +30,11 @@ String _titleOf(int highest) => levelTitle(highest).toUpperCase();
 /// lines and the arrow. [xp] gives LVL n and the bar (the level now); [highest]
 /// gives the title (D574). At least 44 dp high.
 class LevelButton extends StatelessWidget {
-  const LevelButton({super.key, required this.xp, required this.highest, required this.onTap, this.newArea = false});
+  const LevelButton({super.key, required this.xp, required this.highest, required this.onTap, this.newArea = false, this.compact = false});
+
+  /// The no-hole top bar (D680): one 18 dp line (LVL n, the title, the XP bar)
+  /// inside a 44 dp tap area. False: the box of two lines (D560).
+  final bool compact;
 
   final int xp, highest;
 
@@ -53,7 +57,7 @@ class LevelButton extends StatelessWidget {
         key: const ValueKey('top-level'),
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: SizedBox(
+        child: compact ? _compactFace(p, l, title) : SizedBox(
           height: 44,
           child: Stack(
             clipBehavior: Clip.none,
@@ -121,6 +125,68 @@ class LevelButton extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on LevelButton {
+  /// The compact button of the no-hole bar (D680): a 18 dp box with one line
+  /// (LVL n, the title, the XP bar, the arrow) that shrinks to fit, in a 44 dp
+  /// tap box: 16 dp above it and 10 below belong to the tap.
+  Widget _compactFace(Pal p, ({int level, int into, int need}) l, String title) => SizedBox(
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 16, bottom: 10, right: 2),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Brutal(
+                  color: p.panel2,
+                  shadow: p.ink,
+                  offset: 2,
+                  border: 2,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    children: [
+                      // Gets smaller to fit: the title is never cut.
+                      Flexible(
+                        flex: 5,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(t('level.short', {'n': l.level}), key: const ValueKey('level-button-lvl'), style: display(12, p.accentText(p.pink))),
+                              const SizedBox(width: 4),
+                              Text(title, key: const ValueKey('level-button-title'), maxLines: 1, softWrap: false, style: mono(8, p.ink)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(flex: 4, child: Center(child: _xpBar(p.ink, p.lime, l.into, l.need, height: 6, key: const ValueKey('level-bar')))),
+                      const SizedBox(width: 4),
+                      PxIcon('next', size: 9, color: p.ink),
+                    ],
+                  ),
+                ),
+              ),
+              if (newArea)
+                Positioned(
+                  top: -6,
+                  right: -2,
+                  child: Container(
+                    key: const ValueKey('level-dot'),
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(color: p.lime, border: Border.all(color: p.ink, width: 2)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
 }
 
 /// What a rung opens, in words: the area, the title and the mark colour
