@@ -331,13 +331,20 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  /// A hold may drift: Android's touch slop is about 8 dp, and a thumb that
+  /// holds for 400 ms moves more than that. Where nothing else claims the
+  /// touch (the day name) a drift past the slop ended the hold and nothing
+  /// happened (owner, build 2031). The hold takes Flutter's own 18 dp.
+  static DeviceGestureSettings _holdSettings(DeviceGestureSettings? phone) =>
+      DeviceGestureSettings(touchSlop: max(phone?.touchSlop ?? 0, kTouchSlop));
+
   LiftList? _listOf(LiftKind kind) => kind == LiftKind.cards ? widget.cards : widget.days;
 
   void _press(PointerDownEvent event, LiftKind kind, int index, BuildContext handle) {
     if (_held != null) return;
     _recognizer?.dispose();
     _recognizer = DelayedMultiDragGestureRecognizer(delay: _holdTime, debugOwner: this)
-      ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
+      ..gestureSettings = _holdSettings(MediaQuery.maybeGestureSettingsOf(context))
       ..onStart = (at) => _lift(kind, index, handle, event.pointer, at);
     _recognizer!.addPointer(event);
   }

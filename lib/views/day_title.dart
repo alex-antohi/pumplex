@@ -234,7 +234,21 @@ class DayTitleRow extends StatelessWidget {
                     onTap: onName,
                     // Where the day cannot lift, a long press is a tap.
                     onLongPress: liftIndex == null ? onName : null,
-                    child: SizedBox(height: height, child: title),
+                    // The name sits in a box larger than itself, so it reads as a
+                    // field that can be edited (owner, 16 Dec 2026).
+                    child: SizedBox(
+                      height: height,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Container(
+                          key: const ValueKey('day-title-box'),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          alignment: Alignment.centerLeft,
+                          decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 2)),
+                          child: title,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

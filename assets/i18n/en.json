@@ -98,6 +98,7 @@
   "day.today": "TODAY",
   "day.moveEarlier": "Move earlier",
   "day.moveLater": "Move later",
+  "day.reorder": "REORDER DAYS",
   "day.edit": "Edit day",
   "day.saveAs": "SAVE AS PLAN DAY",
   "plan.dayN": "DAY {n}",
