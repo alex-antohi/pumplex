@@ -1,6 +1,6 @@
 # PUMPLEX game moodboard (v0.2)
 
-Owner decisions win over this document: read [docs/decisions.md](../decisions.md) first.
+The code and its tests win over this document.
 
 Visual direction for the PUMPLEX game side: pixel-art characters, cel-shaded,
 on the app's dark theme. The classes are decided: one per equipment type (D8, D9).
@@ -290,7 +290,7 @@ one session per calendar day that closes by itself, no I WORKED, no clock, no se
 swiped both ways, round and round) in place of the strip and the header. Tapping the world adds to the exercise shown.
 **Since D50–D53** the carousel runs over every exercise the filter tags (class, difficulty, body part, star) show, with a
 counter (`12 / 437`) in place of the dots and a star button on the card. There are **no targets** (D52): no target slots,
-no "SET n OF t", no CRUSHED, no moving on. The board below still shows the old strip and targets; follow `docs/decisions.md`.
+no "SET n OF t", no CRUSHED, no moving on. The board below still shows the old strip and targets; follow the code and its tests.
 
 Screen, top to bottom (390×844 dp):
 

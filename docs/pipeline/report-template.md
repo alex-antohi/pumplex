@@ -8,13 +8,11 @@
 
 <short list, by file>
 
-## Decision rows (the orchestrator adds them)
+## Behaviour changes and the tests that pin them
 
-| D | Decision | Date | Source |
-|---|---|---|---|
-| D<n> | **<rule>.** <detail> | <date> | Owner / <session> |
-
-product-rules.md line(s): <the line(s) to add or change>
+| Behaviour change | Test file and test name |
+|---|---|
+| <what the user sees now> | <test that pins it> |
 
 ## Phone steps (the orchestrator runs them)
 

@@ -1,6 +1,6 @@
 # Handoff: branch `design-fixes`
 
-Date: 24 Nov 2026. For the next agent picking up the design work on PUMPLEX (Flutter, Android). Read this first, then `docs/decisions.md` (the source of truth; newest rows at the bottom).
+Date: 24 Nov 2026. For the next agent picking up the design work on PUMPLEX (Flutter, Android). Read this first, then the code and its tests (the source of truth). Old decisions are in git history: `git show 35f1695a:docs/decisions.md`.
 
 ## Where things stand
 
@@ -32,7 +32,7 @@ Date: 24 Nov 2026. For the next agent picking up the design work on PUMPLEX (Flu
 - Ask if unsure. Use few screenshots, scaled down; read text instead where possible.
 - Design work ships real app files: assets plus Dart code, not just a mockup.
 - Commit messages end with a blank line and `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Push only when the owner says so.
-- New decisions get the next D-number, one table row in `docs/decisions.md`. Every text goes in both `assets/i18n/en.json` and `ro.json`, with the same keys (a test checks this).
+- No decision rows or D-numbers any more: the tests are the rules. Every text goes in both `assets/i18n/en.json` and `ro.json`, with the same keys (a test checks this).
 - Install on the phone, keeping the data: `flutter build apk --release`, then `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r build\app\outputs\flutter-apk\app-release.apk` (package com.alex.pumplex). Leave the other app, com.alex.gym_app.anca, alone. `adb` is not on PATH in bash; use the full path from PowerShell.
 - Looking at a screen without the phone: write a throwaway widget test that pumps `GymApp` at 1080×2340, dpr 2.75. Load the Anton and Space Mono fonts with `FontLoader` from `assets/fonts`, and precache `allSpriteAssets` plus the icons inside `t.runAsync`. Then use `matchesGoldenFile` with `--update-goldens`, read the PNG, and delete the test, the PNGs and `test/failures` afterwards. Without the real fonts, tests use a wide box font, so layout checks in normal tests over-report overflow.
 - Anton and Space Mono lack ▸ ◂ ✓ × ⚒ ↻. Use `PxIcon('next' / 'back' / 'check' / 'close' / 'restore')` and the hammer asset; '×' works in Space Mono.

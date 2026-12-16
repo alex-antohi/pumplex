@@ -1,6 +1,6 @@
 # PUMPLEX features
 
-The full feature list, moved out of the README. Owner decisions (D-numbers) are in [decisions.md](decisions.md) and win over this list.
+The full feature list, moved out of the README. The code and its tests win over this list.
 
 - **First launch:** a WoW-style character screen (sex; HEIGHT 1.50–2.00 m,
   WEIGHT 50–200 kg and MUSCLE sliders; tap the head for skin, hair and facial

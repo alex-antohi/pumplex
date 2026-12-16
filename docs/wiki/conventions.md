@@ -14,7 +14,7 @@ tags: [meta]
 ## General
 
 - Write in English, about 80% ASD-STE100 Simplified Technical English (owner rule).
-- Decisions live in docs/decisions.md. Cite D-numbers here; do not copy decision text.
+- The tests are the rules. There is no decisions.md or product-rules.md (deleted 16 Dec 2026); old D-numbers are labels only.
 
 ## Ingest
 

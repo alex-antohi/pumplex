@@ -16,7 +16,7 @@ How the owner and the orchestrator session ship builds. State facts are dated 16
 
 - A train is 1-3 tickets. The rules are in docs/pipeline/README.md. Only the orchestrator edits docs/pipeline/STATUS.md.
 - Stages: Implement, Review, merge, Test, Promote.
-- Implement: at most 2 sessions. Each writes a report in docs/pipeline/reports/. It never edits decisions.md or product-rules.md, never uses adb, and pushes a branch without a merge.
+- Implement: at most 2 sessions. Each writes a report in docs/pipeline/reports/. It writes no decision rows (none exist any more), never uses adb, and pushes a branch without a merge.
 - Review: a Sonnet session runs /code-review medium and the full suite once.
 - Test: the orchestrator runs tools/phone/rc.ps1 and the phone steps of the report. Then the owner tries the build.
 - Promote on the owner verdict: OK, blocker (small: RC X.1; large: revert) or follow-up (later train).

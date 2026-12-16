@@ -18,13 +18,11 @@ is reviewed, and train N+2 is built.
    from the newest train tip (the orchestrator fetches the base branch first).
    Done when touched tests and `flutter analyze lib test` pass, the branch is
    pushed, and `docs/pipeline/reports/<ticket>.md` exists (see
-   [report-template.md](report-template.md)). Sessions do NOT edit
-   `docs/decisions.md` or `docs/product-rules.md`: they write their decision rows
-   in the report. Sessions never run adb.
+   [report-template.md](report-template.md)). Sessions write no decision rows
+   and no rules file: the report lists behaviour changes and the tests that pin them. Sessions never run adb.
 2. **Review.** A Sonnet reviewer runs `/code-review` (low or medium; high only for
    auth, payments, migrations, or a diff above 400 lines) on the train's diff.
-   The implement session fixes the findings. The orchestrator merges the train,
-   adds the decision rows to `docs/decisions.md` and `docs/product-rules.md`, and
+   The implement session fixes the findings. The orchestrator merges the train and
    runs the full `flutter test` once.
 3. **Test.** The orchestrator only: `powershell -File tools/phone/rc.ps1 -Train <X>`
    builds, installs on the OPPO, tags, and takes a shot; then the adb checks from

@@ -2,7 +2,7 @@
 
 Date: 21 November 2026, updated 22 November 2026 (D32–D37, D50–D54). Status: draft v2.3.
 Sources: `pumplex.drawio` (the 7 systems), [docs/moodboard/](moodboard/README.md) (game look),
-and the owner's decisions in [decisions.md](decisions.md). The decisions win over this brief.
+and the code and its tests. The code and its tests win over this brief.
 
 ## 1. Purpose
 
@@ -140,6 +140,6 @@ The class names come from the design team (D9). The final names are still open (
 1. App flow: [app-flow.md](app-flow.md).
 2. Data schema: [data-schema.md](data-schema.md).
 3. Rules table: [rules.md](rules.md).
-4. Owner decisions: [decisions.md](decisions.md).
+4. The code and its tests (the source of truth).
 5. Class and workout list: the exercises per class (later, D27).
 6. Implementation plan: the build order (later).

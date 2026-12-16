@@ -37,8 +37,7 @@
 
 ## Work style
 - Design changes: a mockup page in docs/moodboard/ first, when asked.
-- Decisions go in docs/decisions.md (next free D number, same table style).
-- When you add a decision to docs/decisions.md, update docs/product-rules.md (the rules in force) in the same commit.
+- The tests are the rules. Change a behaviour only when the owner asks, and move its test with it. There is no decision log and no rules file (owner, 16 Dec 2026): put lessons in docs/raw/ and run /wiki ingest.
 - Reuse the app's existing screens and controls. Never build look-alikes.
   Pick an exercise = CHALK (`showChalkSheet`), edit a forged exercise = FORGE
   (from the pencil on its CHALK card; D488), remove = `PxIcon('trash')`,

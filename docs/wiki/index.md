@@ -6,7 +6,6 @@
 
 - [Overview](overview.md) — what this wiki holds
 - [Conventions](conventions.md) — the owner's rules for this wiki
-- [Product rules in force](../product-rules.md) — short list of the rules in force now; decisions.md is the history
 
 ## Sources
 
@@ -49,10 +48,10 @@
 - [Phone check](concepts/phone-check.md) — the OPPO tester session after each merge; no emulator
 - [Flow tests](concepts/flow-tests.md) — widget tests from the spec in test/flows, how to run them
 - [Parallel build sessions](concepts/parallel-build-sessions.md) — tickets on an integration branch, one worktree each
-- [Decision log](concepts/decision-log.md) — decisions.md as history, product-rules.md as the rules in force, D-number rules
+- [Decision log](concepts/decision-log.md) — RETIRED 16 Dec 2026: decisions.md and product-rules.md deleted
 - [Build pipeline](concepts/build-pipeline.md) — train stages, the lighter flow, clean-up rules
 - [Cross-map order](concepts/cross-map-order.md) — which map builds first, and why
-- [D-number blocks](concepts/d-number-blocks.md) — the D block of each map and the history ledger
+- [D-number blocks](concepts/d-number-blocks.md) — RETIRED 16 Dec 2026: old D blocks, history only
 - [Play release](concepts/play-release.md) — closed testing uploads and version rules
 - [Bug fix reports](concepts/bug-fix-reports.md) — failing test first; what four fixes found
 - [Set feedback](concepts/set-feedback.md) — set tap, haptics and sound

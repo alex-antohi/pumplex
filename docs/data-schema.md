@@ -1,7 +1,7 @@
 # PUMPLEX data schema
 
 Date: 22 November 2026. Status: draft v1.3 (matches the code on `main`, with D50–D54).
-Read with [decisions.md](decisions.md) (it wins), [app-brief.md](app-brief.md) and [app-flow.md](app-flow.md).
+Read with [app-brief.md](app-brief.md) and [app-flow.md](app-flow.md).
 The code is in `lib/game/model.dart` and `lib/store.dart`.
 
 All data stays on the phone (`shared_preferences`, JSON values). One user, one character.
@@ -301,7 +301,7 @@ History shows these days in the main list as OLD EXERCISE LIST. The streak freez
 ## 7. Workout sessions that are not tied to the day (proposed, 1 Dec 2026, NOT built)
 
 Status: a design for the build of work items 5, 8, 12, 14, 15, 21, 22 and 23 (`screenmap/flowchart.md`, "The workout state model").
-It follows D150 to D162 (`docs/decisions.md`). Nothing here is in the code yet.
+It follows D150 to D162 (old decision log: `git show 35f1695a:docs/decisions.md`). Nothing here is in the code yet.
 The section is in two kinds of text:
 
 - **Verified:** read in the code on 1 Dec 2026 (branch `flow-handoff`). Each line has its file and line number.

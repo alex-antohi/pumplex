@@ -3,13 +3,13 @@
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B)](https://flutter.dev)
 [![Android](https://img.shields.io/badge/Android-offline%20game-3DDC84)](#quick-start)
 [![Tests](https://img.shields.io/badge/tests-38%20test%20files-brightgreen)](#tests)
-[![Offline](https://img.shields.io/badge/offline-no%20network-blue)](docs/decisions.md)
+[![Offline](https://img.shields.io/badge/offline-no%20network-blue)](docs/wiki/index.md)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)](LICENSE)
 [![CI](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml/badge.svg)](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml)
 
 Train, not track. A single-player, fully offline pixel-art gym RPG for Android, built with Flutter. You count only your working sets, and the app turns them into XP, levels and worlds. All data stays on the phone.
 
-Owner decisions win over this document: read [docs/decisions.md](docs/decisions.md) first.
+The code and its tests are the source of truth. [docs/wiki](docs/wiki/index.md) holds the background.
 
 ## Screenshots
 
@@ -34,7 +34,7 @@ Owner decisions win over this document: read [docs/decisions.md](docs/decisions.
 - **One screen, fully offline:** no hub, no menu, no account. All data stays on the phone (D3).
 - **English and Romanian**, with a backup file for the save data.
 
-The full list, with the decision numbers, is in [docs/features.md](docs/features.md).
+The full list is in [docs/features.md](docs/features.md).
 
 ## How a set tap works
 
@@ -68,7 +68,7 @@ Level curve: levels 1 to 4 need 25 × L XP. Level 5 needs 150 XP. Level 6 and up
 
 ## Design decisions
 
-The owner's decisions are in [docs/decisions.md](docs/decisions.md). They win over every other doc. Five that shape the app:
+The code and its tests are the source of truth; [docs/wiki](docs/wiki/index.md) holds the background. Five rules that shape the app:
 
 - **D1:** PUMPLEX makes you train, not track. Count only working sets.
 - **D4:** Rest never punishes. No HP loss, no lost XP.
@@ -148,7 +148,6 @@ data and its migrations, the setup, the workout and the lifter profile.
 
 | File | What it holds |
 |---|---|
-| [docs/decisions.md](docs/decisions.md) | The owner's decisions (D1, D2 …). They win over every other doc. |
 | [docs/app-brief.md](docs/app-brief.md) | Purpose, product rules, scope and the 7 systems. |
 | [docs/app-flow.md](docs/app-flow.md) | Screens, setup steps, play, the session rule, history and special cases. |
 | [docs/data-schema.md](docs/data-schema.md) | Saved data: keys, fields, ids and the migrations. |

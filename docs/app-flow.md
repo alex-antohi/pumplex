@@ -1,7 +1,7 @@
 # PUMPLEX app flow
 
 > **NOTE (1 Dec 2026): this document is version 11. It is from before 1 Dec 2026.**
-> Where it differs from [screenmap/flowchart.md](../screenmap/flowchart.md), the flowchart and [decisions.md](decisions.md) D143 to D162 win.
+> Where it differs from [screenmap/flowchart.md](../screenmap/flowchart.md), the flowchart, the code and its tests win.
 > These places are now wrong:
 > - §4.4 and §4.2 (last bullet), "one session per calendar day": a workout is a session (D150).
 > - §3 step 4 (Summary) and §2 row 5: the rows have no pencils (D158); LET'S GO!!! needs a plan choice (D147).
@@ -16,7 +16,7 @@
 > - §4.2 "Over the sky": the UNDO chip stays visible next to the set (D155).
 
 Date: 28 November 2026. Status: draft v11 (matches the code, with D50–D54, D84, D93–D110).
-Read with [decisions.md](decisions.md) (it wins), [app-brief.md](app-brief.md), [data-schema.md](data-schema.md),
+Read with [app-brief.md](app-brief.md), [data-schema.md](data-schema.md),
 `pumplex.drawio` and [docs/moodboard/](moodboard/README.md).
 
 Status key: **exists** = in the app now. **later** = waits for the design team or the rules table.
@@ -198,7 +198,7 @@ There is no hub screen (D49), no bottom bar and no menu (D59). The app opens on 
 ### 4.2 Workout
 
 Design: `docs/moodboard/README.md` "Workout screen", with the
-owner's rules ([decisions.md](decisions.md)).
+owner's rules (the code and its tests).
 
 - The exercises come from free-exercise-db (D50). The app keeps only the common ones (D67, D69), in
   `assets/exercises/exercises.json`. There are no targets (D52).
@@ -315,7 +315,7 @@ owner's rules ([decisions.md](decisions.md)).
 - Reduced motion: no scene animation.
 - The workout is home: Android back leaves the app from here. Tap the lifter for the body sliders.
 - Not used from the design board: the I WORKED button, the running clock and "SESSION n"
-  (owner decisions D6 and D7 in [decisions.md](decisions.md)). There is one session per calendar day (§4.4).
+  (owner decisions D6 and D7, now pinned by tests). There is one session per calendar day (§4.4).
 
 ### 4.3 XP and level
 

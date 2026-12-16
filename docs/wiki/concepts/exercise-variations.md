@@ -28,7 +28,7 @@ How exercise cards, tools and variants work after the variation fixes (3 Dec 202
 
 ## Open
 
-The report lists 26 calls that the plan did not cover. The owner may have answered them since; check docs/decisions.md.
+The report lists 26 calls that the plan did not cover. The owner may have answered them since; check the tests.
 
 ## Related
 

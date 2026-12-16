@@ -9,8 +9,8 @@ tags: [overview]
 
 # Overview
 
-The PUMPLEX project wiki: lessons and know-how that the code and docs/decisions.md do not hold.
-Decisions stay in docs/decisions.md (D-numbers); this wiki links to them. See [[conventions]].
+The PUMPLEX project wiki: lessons and know-how that the code and its tests do not hold.
+The tests are the rules; there is no decision log any more. See [[conventions]].
 
 ## Stats
 
@@ -29,7 +29,7 @@ Decisions stay in docs/decisions.md (D-numbers); this wiki links to them. See [[
 - How the spec-driven tests work: [[flow-tests]].
 - How to run many build tickets at once: [[parallel-build-sessions]].
 - How the Home list effort ran: [[home-list-lessons]].
-- How decisions and D-numbers work: [[decision-log]] and [[d-number-blocks]].
+- Retired decision log and D-numbers (history): [[decision-log]] and [[d-number-blocks]].
 - How builds ship: [[build-pipeline]], in the order of [[cross-map-order]].
 - How the Play release works: [[play-release]].
 - How to fix a small bug: [[bug-fix-reports]]. How a set feels: [[set-feedback]]. How exercise cards work: [[exercise-variations]].
