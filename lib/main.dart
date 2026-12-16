@@ -153,7 +153,7 @@ class GameShellState extends State<GameShell> {
     _char = p?.character ?? const Character();
     _classId = classById(p?.classId).id;
     _difficultyId = difficulties[difficultyIndex(p?.difficultyId)].id;
-    _areaId = p == null ? defaultAreaFor(_classId).id : areaById(p.areaId).id;
+    _areaId = p == null ? startArea.id : areaById(p.areaId).id;
   }
 
   /// SAVE BACKUP: the backup file (every key of docs/data-schema.md §4).
@@ -308,6 +308,7 @@ class GameShellState extends State<GameShell> {
           setState(() => _areaId = id);
           _saveDraft();
         },
+        openAreas: _store.openAreaIds,
         inkRow: InkRow(
           level: _store.highestLevel, // the Highest level opens the colours (D556)
           ink: _store.profile?.ink ?? 'natural',
@@ -385,10 +386,7 @@ class GameShellState extends State<GameShell> {
     );
   }
 
-  void _pickClass(String id) => setState(() {
-        _classId = id;
-        _areaId = defaultAreaFor(id).id; // the class's home area (D400)
-      });
+  void _pickClass(String id) => setState(() => _classId = id); // the class picks no area (D568)
   // No freeze-frame intro card on the class carousel (D46).
 
   /// The mode slider on the class step (D47): no freeze-frame card.

@@ -76,7 +76,6 @@ class Area {
     required this.sky,
     required this.floor,
     required this.accent,
-    this.defaultFor,
   });
 
   final String id;
@@ -94,9 +93,6 @@ class Area {
   /// Scene colours (ARGB): dark sky above, light floor behind the lifter
   /// (so the ink outline reads), and the neon accent.
   final int sky, floor, accent;
-
-  /// The class whose default area this is (null = neutral).
-  final String? defaultFor;
 }
 
 const areas = <Area>[
@@ -115,7 +111,6 @@ const areas = <Area>[
     sky: 0xFF3A2A52,
     floor: 0xFF8672A5,
     accent: 0xFFFFA033,
-    defaultFor: 'paladin',
   ),
   Area(
     id: 'rustbelt',
@@ -124,7 +119,6 @@ const areas = <Area>[
     sky: 0xFF1F0D36,
     floor: 0xFFA6643C,
     accent: 0xFFFFA033,
-    defaultFor: 'scrapper',
   ),
   Area(
     id: 'arcade',
@@ -133,7 +127,6 @@ const areas = <Area>[
     sky: 0xFF12061F,
     floor: 0xFF724EB2,
     accent: 0xFFC6FF3D,
-    defaultFor: 'bruiser',
   ),
   Area(
     id: 'frostbite',
@@ -142,15 +135,13 @@ const areas = <Area>[
     sky: 0xFF1A0B3B,
     floor: 0xFFC9B8E8,
     accent: 0xFF3FD2FF,
-    defaultFor: 'cablemancer',
   ),
 ];
 
 Area areaById(String? id) => areas.firstWhere((a) => a.id == id, orElse: () => areas.first);
 
-/// The default area of class [classId] (the drawio's "Background changes").
-Area defaultAreaFor(String classId) =>
-    areas.firstWhere((a) => a.defaultFor == classId, orElse: () => areas.first);
+/// Every lifter starts in the first area, Riptide Shore (D568).
+final startArea = areas.first;
 
 /// A head look in the creator: kind (skin, hair, facial), id (rules.dart),
 /// name and swatch colour.

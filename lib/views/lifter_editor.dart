@@ -38,8 +38,12 @@ class LifterEditor extends StatelessWidget {
     required this.onClass,
     required this.onDifficulty,
     required this.onArea,
+    this.openAreas = const {},
     this.inkRow,
   });
+
+  /// The ids of the areas that are open (the others show locked).
+  final Set<String> openAreas;
 
   /// The mark colour picker on the AREA card (D110).
   final Widget? inkRow;
@@ -98,7 +102,7 @@ class LifterEditor extends StatelessWidget {
       _ => AreaView(
           stage: stage,
           areaId: areaId,
-          classId: classId,
+          openAreas: openAreas,
           onPick: (id) {
             // The lifter jumps out of the old area and lands in the new one
             // (D62).
@@ -118,15 +122,19 @@ class LifterEditor extends StatelessWidget {
           duration: const Duration(milliseconds: 420),
           curve: Curves.easeInOutCubic,
           child: IgnorePointer(
-            child: Opacity(
-              opacity: scene == Scene.create && headOpen ? 0 : 1,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: LifterFx.areaLocked,
+              builder: (context, locked, child) => Opacity(
+                opacity: (scene == Scene.create && headOpen) || (scene == Scene.area && locked) ? 0 : 1,
+                child: child,
+              ),
               child: CharacterSprite(
-              key: const ValueKey('edit-lifter'),
-              character: character,
-              classId: classId,
-              pedestal: scene != Scene.area,
-              pixelScale: scene == Scene.area ? areaLayout(size, inset).scale : null,
-            ),
+                key: const ValueKey('edit-lifter'),
+                character: character,
+                classId: classId,
+                pedestal: scene != Scene.area,
+                pixelScale: scene == Scene.area ? areaLayout(size, inset).scale : null,
+              ),
             ),
           ),
         ),

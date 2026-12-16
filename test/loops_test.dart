@@ -142,6 +142,7 @@ void main() {
       classId: 'paladin',
       difficultyId: 'sweat',
       areaId: 'gainsgard',
+      highestLevel: 20, // Arcade (18) is open: a locked card picks nothing (D575)
     );
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(profile.toJson())});
     final prefs = await SharedPreferences.getInstance();

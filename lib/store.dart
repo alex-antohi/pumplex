@@ -253,6 +253,10 @@ class LogStore extends ChangeNotifier {
     _prefs.setString(profileKey, jsonEncode(_profile!.toJson()));
   }
 
+  /// The areas that are open: the ones the Highest level opens on the Reward
+  /// ladder, and the kept area of an old character (D570, D572).
+  Set<String> get openAreaIds => {...openAt(highestLevel).areas, ?_profile?.keptAreaId};
+
   /// The mark colour (D110): only one the Highest level opens. A saved ink
   /// stays if the level later drops.
   void setInk(String id) {
