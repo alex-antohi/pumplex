@@ -1,7 +1,7 @@
 # Report: progression 05b, the no-hole level row keeps its old height
 
 - **Train:** progression
-- **Branch and commit:** `claude/prog-05b` at `COMMIT` (pushed), from `origin/progression` (06 in, d11d7f94)
+- **Branch and commit:** `claude/prog-05b` at `fba9208d` (pushed), from `origin/progression` (06 in, d11d7f94)
 - **Checks:** pass, with no test number changed: `test/flows/scene_window_test.dart` (17), `test/flows/title_row_test.dart` (28), `test/flows/level_menu_test.dart`, `test/flows/unlock_test.dart`, `test/a11y_text_test.dart`, `test/semantics_labels_test.dart`, `test/workout_layout_test.dart`. `flutter analyze lib test`: clean. All of `test/flows` once: **676 pass, 0 fail**.
 
 ## What changed
