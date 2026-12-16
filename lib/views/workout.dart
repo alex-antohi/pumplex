@@ -246,9 +246,9 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// The trash on open logged set [at] of card [e] (D446): the set goes with
-  /// no question, and the XP is counted again from the sets left (D428). The
-  /// row open before is open again (D459).
+  /// A swipe left on logged set [at] of card [e] (D509, D511): it goes with
+  /// no question, the XP is counted again (D428), and the row open before
+  /// opens again (D459).
   void _delete(TodayEntry e, int at) {
     if (at >= _store.setsToday(e.id)) return; // nothing to take back
     HapticFeedback.lightImpact(); // a set is medium or heavy: a delete feels different
@@ -736,7 +736,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               onMore: () {},
               onTapDone: (_) {},
               onTapGhost: (_) {},
-              onTrash: (_) {},
             ),
           ),
         );
@@ -982,7 +981,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               onMore: () {},
               onTapDone: (_) {},
               onTapGhost: (_) {},
-              onTrash: (_) {},
             ),
           ),
         DayEndBlock(
@@ -1018,7 +1016,10 @@ class _WorkoutViewState extends State<WorkoutView> {
           _edit = _editingOf(x.id, sets) == i ? null : (id: x.id, sets: sets, at: i);
         }),
         onTapGhost: (i) => _tapRow(x.id, i),
-        onTrash: (i) => _delete(x, i),
+        // A swipe to the left deletes a logged set (D509, D511); a swipe to
+        // the right on the one open for edit is DONE (D507).
+        onDelete: (i) => _delete(x, i),
+        onDone: _done,
         // The swipe on the open set logs it, as LOG SET does (D506).
         onLog: _hit,
         canLog: _ready,

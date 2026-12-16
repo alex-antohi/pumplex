@@ -22,7 +22,7 @@ import 'package:gym_app/views/area_life.dart' show LifterFx;
 import 'package:gym_app/views/dialogue_bar.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show bubble, trashSet, setReps;
+import 'flows/support.dart' show bubble, deleteSet, setReps;
 import 'swipe_log.dart';
 
 const _profile = Profile(
@@ -117,14 +117,14 @@ void main() {
     await swipeLog(t, settle: false);
     await _settle(t);
     expect(LifterFx.lift.value, before + 1);
-    await trashSet(t, 3, id: ids.first);
+    await deleteSet(t, 3, id: ids.first);
     expect(store.setsToday(ids.first), 3);
     expect(LifterFx.lift.value, before + 1);
   });
 
-  testWidgets('the trash takes one set back; at 0 sets there is no trash (D446)', (t) async {
+  testWidgets('a swipe takes one set back; no row has a trash (D446, D511)', (t) async {
     final (store, ids) = await _open(t, sets: 1);
-    await trashSet(t, 0, id: ids.first);
+    await deleteSet(t, 0, id: ids.first);
     expect(store.setsToday(ids.first), 0);
     expect(_k('set-trash'), findsNothing);
     await _openRow(t, ids.first, 0); // a ghost row has none
@@ -185,7 +185,7 @@ void main() {
     String line() => bubble(t);
     Future<void> tap(String k) async {
       if (k == 'trash') {
-        await trashSet(t, 1, id: ids.first); // the newest set
+        await deleteSet(t, 1, id: ids.first); // the newest set
       } else {
         final key = k == 'more' ? _in(ids.first, 'set-more') : _k('dialogue-$k');
         if (k == 'done') await setReps(t);

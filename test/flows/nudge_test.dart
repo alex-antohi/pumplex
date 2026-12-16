@@ -136,7 +136,7 @@ void main() {
     expect(p.store.openSet?.id, bench);
     // DONE: the squat set opens to edit, DONE closes it, bench opens again.
     await tapOn(t, inSection(squat, 'set-row-0'));
-    await tapDone(t);
+    await swipeDone(t);
     expect(p.store.openSet?.id, bench);
     expect(find.descendant(of: section(bench), matching: openSwipe), findsOneWidget);
     expect((await watch(t)).dx, 0);
@@ -151,7 +151,7 @@ void main() {
     await p.open();
     await t.pump(const Duration(seconds: 2));
     // The delete brings the sets in the app below 3, and squat set 1 opens again.
-    await trashSet(t, 0, id: squat);
+    await deleteSet(t, 0, id: squat);
     expect(p.store.setsInApp, 2);
     expect(p.store.openSet, (id: squat, at: 0));
     expect((await watch(t)).dx, 0);

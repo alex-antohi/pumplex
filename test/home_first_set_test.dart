@@ -15,7 +15,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'flows/support.dart' show trashSet;
+import 'flows/support.dart' show deleteSet;
 import 'swipe_log.dart';
 
 const _profile = Profile(
@@ -192,7 +192,7 @@ void main() {
     final xp = store.totalXp;
     await _log(t);
     expect(store.totalXp, greaterThan(xp));
-    await trashSet(t, 0, id: store.todayIds.first);
+    await deleteSet(t, 0, id: store.todayIds.first);
     expect(store.started, isFalse);
     expect(store.totalXp, xp);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
@@ -205,7 +205,7 @@ void main() {
     final store = await open(t, past: true);
     await _log(t);
     final id = store.openSession!.id;
-    await trashSet(t, 0, id: store.todayIds.first);
+    await deleteSet(t, 0, id: store.todayIds.first);
     expect(store.started, isFalse);
     now = DateTime(2026, 11, 23, 10, 5);
     await _log(t);

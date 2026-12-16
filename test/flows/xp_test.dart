@@ -99,7 +99,7 @@ void main() {
     final p = await freeCard(t, [squat]);
     await logSet(t);
     await logSet(t);
-    await trashSet(t, 0);
+    await deleteSet(t, 0);
     await logSet(t, settle: 4);
     expect(burst(t), isNot(contains('FIRST SET!')));
     expect(p.store.totalXp, 70);
@@ -108,7 +108,7 @@ void main() {
   testWidgets('after the trash of the only set the next set is a first set again (D457)', (t) async {
     final p = await freeCard(t, [squat]);
     await logSet(t);
-    await trashSet(t, 0);
+    await deleteSet(t, 0);
     await logSet(t, settle: 4);
     expect(burst(t), startsWith('FIRST SET!'));
     expect(p.store.totalXp, 60);
@@ -136,7 +136,7 @@ void main() {
     expect(burst(t), startsWith('CRITICAL!'));
     expect(p.store.totalXp, 90);
     await frames(t);
-    await trashSet(t, 1, id: squat);
+    await deleteSet(t, 1, id: squat);
     expect(p.store.totalXp, 60);
     expect(shownXp(t), barFor(60));
     await logSet(t, settle: 4);
@@ -180,13 +180,13 @@ void main() {
     }
     await frames(t);
     expect(p.store.totalXp, 160);
-    await trashSet(t, 10, id: squat);
+    await deleteSet(t, 10, id: squat);
     expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150);
     await tapOn(t, inSection(squat, 'set-more'));
     await logSet(t);
     expect(p.store.totalXp, 160);
-    await trashSet(t, 2, id: squat);
+    await deleteSet(t, 2, id: squat);
     expect(p.store.openSession!.totalSets, 10);
     expect(p.store.totalXp, 150, reason: 'a fresh count of the 10 sets left');
   });
@@ -199,7 +199,7 @@ void main() {
       await logSet(t);
     }
     expect(p.store.totalXp, xpOf(at, List.filled(4, squat)));
-    await trashSet(t, 1, id: squat);
+    await deleteSet(t, 1, id: squat);
     expect(p.store.openSession!.totalSets, 3);
     expect(p.store.totalXp, xpOf(at, List.filled(3, squat)));
     expect(shownXp(t), barFor(p.store.totalXp));
@@ -254,7 +254,7 @@ void main() {
       expect(shownLevel(t), level + 1);
       final id = p.store.openSession!.setOrder.last;
       await frames(t, 120); // the LEVEL burst goes
-      await trashSet(t, p.store.setsToday(id) - 1, id: id);
+      await deleteSet(t, p.store.setsToday(id) - 1, id: id);
       expect(shownLevel(t), level);
       expect(p.store.totalXp, xp);
       expect(shownXp(t), barFor(xp));

@@ -1,6 +1,7 @@
 // Swipe to log, ticket 02 (docs/tickets/swipe-log, D506, D513, D514, D516):
 // a swipe to the right on the open set logs it, through the same path as
-// LOG SET. LOG SET still works until ticket 07. Real phone insets: a top one
+// LOG SET. Ticket 05 (D507, D509, D511): on a logged set, right = DONE and
+// left = delete. LOG SET still works until ticket 07. Real phone insets: a top one
 // of 36 dp and a bottom one of 24 dp, at 360 x 780 and 360 x 791 dp.
 
 import 'dart:convert';
@@ -38,7 +39,7 @@ Future<Phone> openNoReps(WidgetTester t) async {
     return value;
   })));
   await p.open();
-  await trashSet(t, 0, id: squat);
+  await deleteSet(t, 0, id: squat);
   await tapOn(t, inSection(squat, 'set-row-0'));
   expect(t.widget<Text>(k('log-reps-number')).data, '—');
   return p;
@@ -49,9 +50,10 @@ int sets(Phone p) => p.store.openSession?.totalSets ?? 0;
 /// The paint offset of the open set's row (its log strip or its thin row).
 double rowLeft(WidgetTester t) => t.getTopLeft(find.descendant(of: openSwipe, matching: kPrefix('set-row-')).first).dx;
 
-/// The colour painted under the open set while it moves.
-Color? under(WidgetTester t) {
-  final boxes = t.widgetList<ColoredBox>(find.descendant(of: openSwipe, matching: find.byType(ColoredBox)));
+/// The colour painted under swipe row [row] (null: the open set) while it
+/// moves.
+Color? under(WidgetTester t, [Finder? row]) {
+  final boxes = t.widgetList<ColoredBox>(find.descendant(of: row ?? openSwipe, matching: find.byType(ColoredBox)));
   return boxes.isEmpty ? null : boxes.first.color;
 }
 
@@ -249,5 +251,140 @@ void main() {
     await swipeOpenSet(t);
     expect(sets(p), 1);
     expect(t.takeException(), isNull);
+  });
+
+  group('DONE and delete on a logged set (ticket 05: D507, D509, D511, D516)', () {
+    /// The paint offset of set row [at] of squat.
+    double left(WidgetTester t, int at) => t.getTopLeft(inSection(squat, 'set-row-$at')).dx;
+
+    /// Bench open, then squat's logged set 0 open for edit.
+    Future<Phone> editing(WidgetTester t) async {
+      final p = await open(t);
+      await logSet(t);
+      await tapOn(t, inSection(bench, 'set-row-0'));
+      expect(openExercise(t), bench);
+      await tapOn(t, inSection(squat, 'set-row-0'));
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-0')), findsOneWidget);
+      return p;
+    }
+
+    testWidgets('an open logged set: right shows a blue DONE ✓; before half it stays open (stories 24, 25)', (t) async {
+      final p = await editing(t);
+      final thumb = await swipeOpenSet(t, fraction: 0.3, lift: false);
+      expect(under(t), Pal.dark.sky);
+      expect(find.descendant(of: openSwipe, matching: find.text('DONE ✓')), findsOneWidget);
+      await release(t, thumb);
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-0')), findsOneWidget, reason: 'it springs back, still open');
+      expect(sets(p), 1);
+    });
+
+    testWidgets('an open logged set: DONE past half logs nothing, gives no XP and opens the row open before (stories 24, 27, 28)', (t) async {
+      final p = await editing(t);
+      final xp = p.store.totalXp;
+      await swipeDone(t);
+      expect(sets(p), 1, reason: 'DONE never logs');
+      expect(p.store.totalXp, xp);
+      expect(openExercise(t), bench, reason: 'the row open before opens again (D459)');
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-0')), findsOneWidget);
+    });
+
+    testWidgets('an open logged set: a tap on another row still closes it (story 26)', (t) async {
+      final p = await editing(t);
+      await tapOn(t, inSection(bench, 'set-row-1'));
+      expect(openExercise(t), bench);
+      expect(sets(p), 1);
+    });
+
+    testWidgets('an open logged set: left shows a pink REMOVE and past half deletes it (stories 30, 33)', (t) async {
+      final p = await editing(t);
+      final thumb = await swipeOpenSet(t, fraction: -0.3, lift: false);
+      expect(under(t), Pal.dark.pink);
+      expect(find.descendant(of: openSwipe, matching: find.text('REMOVE')), findsOneWidget);
+      await release(t, thumb);
+      expect(sets(p), 1, reason: 'before half: nothing goes');
+      await swipeOpenSet(t, fraction: -0.6);
+      expect(sets(p), 0);
+      expect(openExercise(t), bench, reason: 'the row open before opens again (D459)');
+    });
+
+    testWidgets('a closed logged row: left moves it with a pink REMOVE (D635); let go before half and it springs back (stories 29-32)', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      final row = setSwipe(0, id: squat);
+      final x = left(t, 0);
+      final thumb = await swipeRow(t, row, fraction: -0.3, lift: false);
+      expect(left(t, 0), lessThan(x - 60), reason: 'the row follows the finger');
+      expect(under(t, row), Pal.dark.pink);
+      expect(find.descendant(of: row, matching: find.text('REMOVE')), findsOneWidget);
+      await release(t, thumb);
+      expect(left(t, 0), x);
+      expect(p.store.setsToday(squat), 1);
+    });
+
+    testWidgets('a closed logged row: past half it goes with no question, −1 SET and the XP counted again (stories 31, 34, 35)', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await logSet(t);
+      final xp = p.store.totalXp;
+      await deleteSet(t, 0, id: squat, settle: 4);
+      expect(k('set-remove-dialog'), findsNothing);
+      expect(t.widget<Text>(k('undo-text')).data, '−1 SET');
+      expect(p.store.setsToday(squat), 1);
+      expect(p.store.totalXp, lessThan(xp));
+    });
+
+    testWidgets('a closed logged row does not move right; a tap still opens it (D445; story 22)', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      final x = left(t, 0);
+      final thumb = await swipeRow(t, setSwipe(0, id: squat), fraction: 0.6, lift: false);
+      expect(left(t, 0), x);
+      await release(t, thumb);
+      expect(sets(p), 1);
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-1')), findsOneWidget, reason: 'nothing opened or closed');
+      await tapOn(t, inSection(squat, 'set-row-0'));
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-0')), findsOneWidget);
+    });
+
+    testWidgets('no trash on a set, closed or open for edit (story 37; the card trash: lift_test)', (t) async {
+      await editing(t);
+      expect(k('set-trash'), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is PxIcon && w.id == 'trash'), findsNothing);
+    });
+
+    testWidgets('screen reader: a closed logged set has Remove set; open for edit it has Done too (D516; story 51)', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await logSet(t);
+      final handle = t.ensureSemantics();
+      int id(String label) => CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+      var node = t.getSemantics(setSwipe(0, id: squat));
+      expect(node.getSemanticsData().customSemanticsActionIds, contains(id('Remove set')));
+      expect(node.getSemanticsData().customSemanticsActionIds, isNot(contains(id('Done'))));
+      await tapOn(t, inSection(squat, 'set-row-1'));
+      node = t.getSemantics(openSwipe);
+      expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Done'), id('Remove set')]));
+      node.owner!.performAction(node.id, SemanticsAction.customAction, id('Done'));
+      await frames(t);
+      expect(sets(p), 2);
+      expect(find.descendant(of: k('open-set'), matching: k('set-row-2')), findsOneWidget, reason: 'DONE closed the edit');
+      node = t.getSemantics(setSwipe(1, id: squat));
+      node.owner!.performAction(node.id, SemanticsAction.customAction, id('Remove set'));
+      await frames(t);
+      handle.dispose();
+      expect(p.store.setsToday(squat), 1);
+    });
+
+    testWidgets('Romanian: the actions read Gata and Scoate seria', (t) async {
+      bigRomanian(t);
+      await open(t, size: const Size(360, 791));
+      await logSet(t);
+      await tapOn(t, inSection(squat, 'set-row-0'));
+      final handle = t.ensureSemantics();
+      int id(String label) => CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: label));
+      final node = t.getSemantics(openSwipe);
+      expect(node.getSemanticsData().customSemanticsActionIds, containsAll([id('Gata'), id('Scoate seria')]));
+      handle.dispose();
+    });
   });
 }

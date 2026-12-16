@@ -135,7 +135,7 @@ void main() {
       await swipeDay(t, back: true);
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(p.store.openSession!.totalSets, 1);
-      await trashSet(t, 0, id: squat);
+      await deleteSet(t, 0, id: squat);
       expect(dots(t), ['d1', 'd2', 'd3', 'new']);
       await swipeDay(t);
       expect(dayTitle(t), dayName(p, 'd2'));
@@ -160,7 +160,7 @@ void main() {
       await logSet(t);
       p.store.removePlanDay('d1'); // the lift is off in a workout; the store rule stays
       await frames(t);
-      await trashSet(t, 0, id: squat);
+      await deleteSet(t, 0, id: squat);
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(dots(t), ['d2', 'd3', 'new']);
     });

@@ -18,7 +18,7 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, titleAction, trashSet;
+import 'flows/support.dart' show inOpen, inSection, openExercise, openSection, section, titleAction, deleteSet;
 import 'swipe_log.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/play.dart' show groupSets, setRunLabel;
@@ -551,13 +551,14 @@ void main() {
     expect(inOpen('card-counter'), findsNothing);
     expect(inOpen('today-edit'), findsNothing);
     expect(find.byKey(const ValueKey('today-remove')), findsNothing);
-    // The trash of an open logged set is a full target too (D446).
+    // The number of an open logged set is a full target too; no trash (D511).
     final first = store.todayIds.first;
     logSet(store, first);
     await _frames(t, 100); // the level-up card goes by itself
     await _tapIn(t, first, 'set-row-0');
     await _frames(t, 10);
-    expect(t.getSize(find.byKey(const ValueKey('set-trash'))).shortestSide, greaterThanOrEqualTo(44));
+    expect(find.byKey(const ValueKey('set-trash')), findsNothing);
+    expect(t.getSize(inOpen('set-row-0')).shortestSide, greaterThanOrEqualTo(44));
     // The minimised arena tile has no bubble: its square crop would cut it.
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 30);
@@ -1100,7 +1101,7 @@ void main() {
     await _frames(t, 20);
     expect(store.setsToday(first), 6);
     expect(section(first), findsOneWidget); // no targets: it stays
-    await trashSet(t, 5, id: first); // the newest set
+    await deleteSet(t, 5, id: first); // the newest set
     await _frames(t, 70);
     expect(store.setsToday(first), 5);
     expect(find.textContaining('SETS · +'), findsNothing); // no set line on the card (D74)

@@ -135,6 +135,22 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
     if (_down && StepButton.held.value) _latched = true;
   }
 
+  /// False while the row is out of the tree: a drag cancelled then (a held
+  /// step button closes an edited set) acts on nothing and reads no size.
+  bool _active = true;
+
+  @override
+  void deactivate() {
+    _active = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _active = true;
+  }
+
   @override
   void dispose() {
     StepButton.held.removeListener(_held);
@@ -168,6 +184,11 @@ class _SwipeRowState extends State<SwipeRow> with TickerProviderStateMixin {
   }
 
   void _onEnd() {
+    if (!_active) {
+      _dx = 0;
+      _past = _resisting = false;
+      return;
+    }
     final dx = _dx;
     final act = !_latched && !_resisting && dx.abs() >= _width / 2;
     if (_resisting && !_latched) HapticFeedback.heavyImpact();

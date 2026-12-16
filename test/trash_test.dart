@@ -10,7 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, trashSet;
+import 'flows/support.dart' show inSection, deleteSet;
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
@@ -71,7 +71,7 @@ void main() {
     Rect part() => t.getRect(find.byKey(const ValueKey('exercise-part')));
     final title = rect('exercise-title-area'), rows = rect('set-rows');
     final list = part();
-    await trashSet(t, 0, id: open);
+    await deleteSet(t, 0, id: open);
     expect(store.setsToday(open), 0);
     // The list may scroll to the open row (D444): the title and the rows keep
     // their size and their places to each other, the list its place.
@@ -82,7 +82,7 @@ void main() {
 
   testWidgets('with animations off the trash still works', (t) async {
     final (store, id) = await _open(t, still: true);
-    await trashSet(t, 2, id: id);
+    await deleteSet(t, 2, id: id);
     expect(store.setsToday(id), 2);
   });
 }
