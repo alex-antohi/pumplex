@@ -214,17 +214,16 @@ void main() {
     expect(s.questOptions.first.id, d.id);
     s.openCard(s.nextPlanDay!.id);
     expect(s.todayIds, s.plan!.days.first.exercises);
-    // 8 saves on one day (max 7 days).
+    // 8 saves on one day: no limit on plan days (D531).
     s = sim.day(7);
     openSideQuest(s);
     var ok = 0;
     for (var i = 0; i < 8; i++) {
       if (s.saveTodayAsDay('full') != null) ok++;
     }
-    expect(ok, 6); // 1 existing + 6 = 7
-    expect(s.plan!.days.length, 7);
-    expect({for (final x in s.plan!.days) x.id}.length, 7);
-    expect(s.saveTodayAsDay('full'), isNull);
+    expect(ok, 8);
+    expect(s.plan!.days.length, 9); // 1 existing + 8
+    expect({for (final x in s.plan!.days) x.id}.length, 9);
   });
 
   group('Edge', () {

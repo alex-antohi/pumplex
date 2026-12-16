@@ -67,8 +67,6 @@ class DayTitleRow extends StatelessWidget {
     required this.store,
     required this.onName,
     required this.onSquare,
-    this.onToday,
-    this.showToday = false,
     this.position,
     this.liftIndex,
     this.onMoveEarlier,
@@ -79,12 +77,6 @@ class DayTitleRow extends StatelessWidget {
   final LogStore store;
   final VoidCallback? onName;
   final ValueChanged<String> onSquare;
-
-  /// The TODAY button (D497, D503): [showToday] has it on the row (a plan,
-  /// not in a workout); a tap goes to today's page ([onToday]). Null on
-  /// today's page: the button stays, greyed, and takes no tap.
-  final VoidCallback? onToday;
-  final bool showToday;
 
   /// Where the day pages are (D475): the name slides with its page while the
   /// finger moves them; the squares stay. Null: the open day's name only.
@@ -104,25 +96,6 @@ class DayTitleRow extends StatelessWidget {
     final n = store.cardsOf(key).length;
     return n == 0 ? null : '0/$n';
   }
-
-  /// [nameBlock], with the progress left out when [tight] and the name and
-  /// the progress do not both fit the width they get.
-  static Widget _block(Pal p, String name, String? progress,
-          {required bool tight, required bool live, required Color progressColor}) =>
-      !tight || progress == null
-          ? nameBlock(p, name, progress, live: live, progressColor: progressColor)
-          : LayoutBuilder(builder: (context, box) {
-              final scaler = MediaQuery.textScalerOf(context);
-              double width(String text, double size) => (TextPainter(
-                    text: TextSpan(text: text, style: display(size, p.ink)),
-                    textDirection: TextDirection.ltr,
-                    textScaler: scaler,
-                    maxLines: 1,
-                  )..layout())
-                      .width;
-              final fits = width(name, 21) + 8 + width(progress, 14) <= box.maxWidth;
-              return nameBlock(p, name, fits ? progress : null, live: live, progressColor: progressColor);
-            });
 
   /// A name with its progress; only the open page's one has keys.
   static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
@@ -200,11 +173,8 @@ class DayTitleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final name = openDayName(store);
-    // The TODAY button takes room: the progress goes only when the name and
-    // the progress do not both fit the width the name has (measured).
     final progress = openDayProgress(store);
-    final tight = showToday;
-    final open = _block(p, name, progress, tight: tight, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    final open = nameBlock(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
     final note = position;
     final title = note == null
         ? open
@@ -228,8 +198,7 @@ class DayTitleRow extends StatelessWidget {
                             bottom: 0,
                             child: i == at
                                 ? open
-                                : _block(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]),
-                                    tight: tight, live: false, progressColor: p.ink),
+                                : nameBlock(p, dayPageName(store, pages[i]).toUpperCase(), _peekProgress(pages[i]), live: false, progressColor: p.ink),
                           ),
                     ],
                   ),
@@ -271,33 +240,9 @@ class DayTitleRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            if (showToday)
-              Semantics(
-                key: const ValueKey('today-button'),
-                container: true,
-                button: true,
-                enabled: onToday != null,
-                label: t('day.goToday'),
-                excludeSemantics: true,
-                onTap: onToday,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  // Never taller than the row, at any text size.
-                  child: SizedBox(
-                    height: height - 8,
-                    child: MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1,
-                      // Greyed on today's page (D503): BrutalButton's own off look.
-                      child: FittedBox(fit: BoxFit.scaleDown, child: BrutalButton(small: true, onTap: onToday, child: Text(t('day.today')))),
-                    ),
-                  ),
-                ),
-              ),
             if (squares.isNotEmpty)
               _SquareStrip(
-                // The TODAY button takes room: fewer whole squares then (5, a window no wider than 7 squares), so
-                // the name keeps a readable width (D532).
-                whole: showToday ? _SquareStrip.tightWhole : _SquareStrip.maxWhole,
+                whole: _SquareStrip.maxWhole,
                 squares: squares,
                 position: position ?? _still,
                 fillAt: (pos) => _fillAt(squares, pos),
@@ -336,7 +281,7 @@ class _SquareStrip extends StatefulWidget {
   final Widget Function(double pos) fill;
 
   /// Squares that show whole at once, and the half of a square at each end.
-  static const maxWhole = 7, tightWhole = 5;
+  static const maxWhole = 7;
   static const half = _DaySquare.slot / 2;
 
   @override
@@ -395,7 +340,8 @@ class _SquareStripState extends State<_SquareStrip> {
 }
 
 /// One day square (D475): filled when its page shows, a lime outline on
-/// today's, "+" for + NEW WORKOUT. Its tap zone is the row's height; it is
+/// today's (the quiet today mark that replaces the TODAY button, D657; a tap
+/// on it goes to today's page, D658), "+" for + NEW WORKOUT. Its tap zone is the row's height; it is
 /// narrower than 44 dp so that seven fit (D486).
 class _DaySquare extends StatelessWidget {
   const _DaySquare({super.key, required this.label, required this.plus, required this.on, required this.today, required this.onTap});
@@ -423,7 +369,8 @@ class _DaySquare extends StatelessWidget {
       container: true,
       button: onTap != null,
       selected: on,
-      label: label,
+      // No TODAY button (D657): today's square says it.
+      label: today ? '$label, ${t('day.today')}' : label,
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(

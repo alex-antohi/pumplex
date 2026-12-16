@@ -40,11 +40,14 @@ List<String> wholeSquares(WidgetTester t) {
   return [for (final id in squares(t)) if (win.inflate(0.01).contains(t.getRect(k('day-sq-$id')).topLeft) && t.getRect(k('day-sq-$id')).right <= win.right + 0.01) id];
 }
 
-/// How many squares show whole: 5 while the TODAY button takes room, else 7.
-int wholeCount(WidgetTester t) => k('today-button').evaluate().isEmpty ? 7 : 5;
+/// How many squares show whole: 7 (there is no TODAY button, D657).
+int wholeCount(WidgetTester t) {
+  expect(k('today-button'), findsNothing);
+  return 7;
+}
 
-/// The least room the name keeps: what 7 squares and TODAY leave it.
-double minName(WidgetTester t) => 360 - 10 - 4 - 6 - 7 * 28 - t.getRect(k('today-button')).width - 6;
+/// The least room the name keeps: what 7 whole squares and two halves leave it.
+double minName(WidgetTester t) => 360 - 10 - 4 - 6 - 8 * 28;
 
 /// The squares cut by the window's edge: a half square shows.
 List<String> cutSquares(WidgetTester t) {
@@ -121,7 +124,7 @@ void main() {
       for (final height in [780.0, 791.0]) {
         testWidgets('${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}: name and progress left of the squares, between scene and list', (t) async {
           if (ro) bigRomanian(t);
-          await loadRealFonts(); // the test font is much wider than Anton; TODAY shows on today too (D503)
+          await loadRealFonts(); // the test font is much wider than Anton; no TODAY button (D657)
           final p = await open(t, height: height);
           expect(dayTitle(t), dayName(p, 'd1'));
           expect(progress(t), '0/2');
@@ -188,7 +191,7 @@ void main() {
       await open(t, plan: daysOf(7));
       final whole = wholeCount(t);
       expect(wholeSquares(t), [for (var i = 1; i <= whole; i++) 'd$i']);
-      expect(cutSquares(t), ['d${whole + 1}']);
+      expect(cutSquares(t), ['new'], reason: 'the + square is the 8th: half of it shows');
       await tapSquare(t, 'new');
       expect(filled(t), 'new');
       expect(wholeSquares(t).last, 'new');

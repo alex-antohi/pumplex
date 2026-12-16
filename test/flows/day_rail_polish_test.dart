@@ -1,4 +1,4 @@
-// Day rail polish (day rail ticket 04; D536, D621, D622, D623): the rail days and
+// Day grid polish (day rail ticket 04; D536, D621, D622, D655): the rail days and
 // the held day are cut copies of the real day page, DAY n names follow the
 // spot, long names are never cut, today keeps its lime outline, the held day
 // stays inside the screen, the drop slides the day into the spot before the
@@ -12,8 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/views/exercise_card.dart' show ExerciseCard;
-import 'package:gym_app/views/lift.dart' show railSlots;
-
+import 'rail_grid.dart';
 import 'support.dart';
 
 /// [n] plan days d1..dn with no name; day [named] gets [name].
@@ -38,12 +37,8 @@ Future<Phone> open(WidgetTester t, {int n = 6, double height = 780, bool ro = fa
 
 List<String> order(Phone p) => [for (final d in p.store.plan!.days) d.id];
 
-/// The middle of slot [slot] (0..2) of a sliding rail, on its middle line.
-Offset slotAt(WidgetTester t, int slot) {
-  final rail = t.getRect(k('day-rail'));
-  final s = railSlots(6, rail.width);
-  return Offset(rail.left + s.xs[slot] + s.placeWidth / 2, rail.center.dy);
-}
+/// The middle of place [place] of the grid (D655).
+Offset slotAt(WidgetTester t, int place) => cellAt(t, place);
 
 Finder inRail(int i, Finder f) => find.descendant(of: k('rail-day-$i'), matching: f);
 Finder inHeld(Finder f) => find.descendant(of: k('lift-float'), matching: f);
@@ -87,7 +82,7 @@ void main() {
           for (final c in corners(t)) {
             expect(c.dx, greaterThanOrEqualTo(0), reason: 'not past the left edge at the lift');
           }
-          // Down to the bottom right corner of the rail, over LOG SET's top.
+          // Down to the bottom right corner of the grid, over LOG SET's top.
           final rail = t.getRect(k('day-rail'));
           await dragTo(t, thumb, Offset(rail.right - 2, rail.bottom - 2), from: at);
           for (final c in corners(t)) {
@@ -106,7 +101,7 @@ void main() {
       final thumb = await longPress(t, k('day-edit'));
       expect(inHeld(find.text('DAY 1')), findsOneWidget);
       expect(inRail(1, find.text('DAY 2')), findsOneWidget);
-      // The finger over the second slot: the spot is place 2 at once (D622).
+      // The finger over the second cell: the spot is place 2 at once (D622).
       await thumb.moveTo(slotAt(t, 1));
       await t.pump(const Duration(milliseconds: 50));
       await t.pump();
