@@ -3,7 +3,7 @@ title: Parallel build sessions
 aliases: [Integration branch]
 type: concept
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-16
 tags: [process, git, sessions]
 sources: [simplify-lessons, home-list-lessons]
 ---
@@ -38,3 +38,5 @@ Many build tickets run at once in separate sessions. They meet on one integratio
 - [[simplify-lessons]]
 - [[home-list-lessons]]
 - [[decision-log]]
+- [[build-pipeline]]
+- [[lifting-buddy]]

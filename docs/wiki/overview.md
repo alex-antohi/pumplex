@@ -3,7 +3,7 @@ title: Overview
 aliases: [Overview]
 type: overview
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-16
 tags: [overview]
 ---
 
@@ -16,10 +16,10 @@ Decisions stay in docs/decisions.md (D-numbers); this wiki links to them. See [[
 
 | Item | Count |
 |------|------|
-| Raw sources | 2 |
-| Source pages | 2 |
-| Entity pages | 0 |
-| Concept pages | 4 |
+| Raw sources | 23 |
+| Source pages | 23 |
+| Entity pages | 7 |
+| Concept pages | 11 |
 | Analysis pages | 0 |
 
 ## Map
@@ -29,9 +29,14 @@ Decisions stay in docs/decisions.md (D-numbers); this wiki links to them. See [[
 - How the spec-driven tests work: [[flow-tests]].
 - How to run many build tickets at once: [[parallel-build-sessions]].
 - How the Home list effort ran: [[home-list-lessons]].
-- How decisions and D-numbers work: [[decision-log]].
+- How decisions and D-numbers work: [[decision-log]] and [[d-number-blocks]].
+- How builds ship: [[build-pipeline]], in the order of [[cross-map-order]].
+- How the Play release works: [[play-release]].
+- How to fix a small bug: [[bug-fix-reports]]. How a set feels: [[set-feedback]]. How exercise cards work: [[exercise-variations]].
+- Feature and map efforts: [[buddy-hub]], [[lifting-buddy]], [[burger-menu]], [[progression]], [[tutorial]], [[workout-buddy]], [[simplify-effort]].
 
 ## Recent
 
+- [2026-12-16] Project memory notes and fix reports ingested: 14 maps and process notes, 7 reports.
 - [2026-12-14] Home list lessons ingested; decision-log page added.
 - [2026-12-13] Wiki created; simplify lessons ingested.

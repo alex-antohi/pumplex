@@ -58,3 +58,6 @@
 - `outline` can pick a file with the same name: check the path in the output.
 - After you change code, run `graphify.exe update .` (free, no LLM).
 - If graphify-out/ is missing, run `graphify.exe update .` once (about 1 minute).
+
+## Project knowledge
+- Project knowledge goes in docs/wiki, not in auto-memory. At the end of each ticket, add its lessons to docs/raw/ and run /wiki ingest. (The wiki skill reads raw files from docs/raw/, next to docs/wiki.)

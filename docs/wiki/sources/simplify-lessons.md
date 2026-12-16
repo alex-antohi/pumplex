@@ -3,7 +3,7 @@ title: Simplify lessons
 aliases: [Simplify effort]
 type: source
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-16
 tags: [simplify, process, testing]
 raw_file: raw/simplify-lessons.md
 ---
@@ -48,3 +48,4 @@ missed. During the build the owner added D436–D439.
 - [[flow-tests]]
 - [[parallel-build-sessions]]
 - [[home-list-lessons]] — the next effort
+- [[simplify-effort]]

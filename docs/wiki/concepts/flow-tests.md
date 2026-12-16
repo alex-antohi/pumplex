@@ -3,7 +3,7 @@ title: Flow tests
 aliases: [Spec tests]
 type: concept
 created: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-16
 tags: [testing, flutter]
 sources: [simplify-lessons, home-list-lessons]
 ---
@@ -33,3 +33,5 @@ does not match the decisions.
 - [[simplify-lessons]]
 - [[home-list-lessons]]
 - [[parallel-build-sessions]]
+- [[bug-fix-reports]]
+- [[exercise-variations]]
