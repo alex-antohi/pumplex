@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Progression: level button and Level menu (ticket 05)</title>
+<style>
+@font-face { font-family: Anton; src: url(../../../assets/fonts/Anton-Regular.ttf); }
+@font-face { font-family: SpaceMono; src: url(../../../assets/fonts/SpaceMono-Bold.ttf); }
+/* Pal.dark (D526: one dark theme) */
+:root { --bg:#12061F; --ink:#F6EEFF; --pink:#FF5FB0; --lime:#C6FF3D; --violet:#A77BFF; --sky:#3FD2FF; --panel:#1F0D36; --panel2:#2A1148; --night:#0B0420; --orange:#FF9A3D; }
+body { margin:0; padding:24px; background:#05020a; font-family:SpaceMono, monospace; color:#eee; }
+h1 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:0 0 4px; }
+h2 { font-family:Anton; font-weight:400; letter-spacing:1px; margin:36px 0 4px; color:var(--lime); }
+p.note { max-width:960px; color:#d9cdf2; font-size:13px; line-height:1.5; margin:0 0 16px; }
+.row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:12px; color:#d9cdf2; margin:8px 0 0; max-width:360px; line-height:1.45; }
+.cap b { color:var(--lime); }
+.rec { color:#000; background:var(--lime); padding:0 4px; font-size:10px; }
+.phone { width:360px; height:780px; background:var(--bg); position:relative; overflow:hidden; border:4px solid #000; border-radius:22px; color:var(--ink); box-shadow:0 0 0 2px #333; }
+.ico { display:inline-block; background:currentColor; image-rendering:pixelated; flex:none;
+  -webkit-mask:var(--m) center/contain no-repeat; mask:var(--m) center/contain no-repeat; }
+/* top bar, centre camera hole (D115, D585) */
+.head { height:52px; background:var(--panel); border-bottom:5px solid var(--ink); position:relative; }
+.head.nohole { height:auto; padding:8px 2px 10px 14px; }
+.hole { position:absolute; left:170px; top:12px; width:20px; height:20px; border-radius:50%; background:#000; box-shadow:0 0 0 2px #222; z-index:3; }
+.left { position:absolute; left:14px; top:2px; width:148px; height:44px; display:flex; align-items:center; gap:6px; }
+.right { position:absolute; left:196px; right:6px; top:2px; height:44px; display:flex; align-items:center; }
+.logo { font-family:Anton; font-size:27px; line-height:1; color:var(--pink); text-shadow:2px 2px 0 var(--violet); letter-spacing:.5px; }
+.burger { width:44px; height:44px; margin-left:-10px; flex:none; display:flex; align-items:center; justify-content:center; color:var(--ink); }
+.violetline { height:6px; background:var(--violet); }
+.lvl { font-family:Anton; color:var(--pink); font-size:16px; line-height:1; white-space:nowrap; }
+.ttl { font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bar { height:8px; border:2px solid var(--ink); background:var(--night); flex:1; }
+.bar span { display:block; height:100%; background:var(--lime); }
+.xp { font-size:9px; white-space:nowrap; }
+/* level button looks */
+.lb { display:flex; align-items:center; gap:6px; width:100%; box-sizing:border-box; }
+.lb.box { background:var(--panel2); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:3px 6px; height:40px; }
+.lb .col { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.lb .col > .bar { flex:none; }
+.lb .top {display:flex; align-items:baseline; gap:6px; min-width:0; }
+.tapbox { outline:2px dashed var(--lime); outline-offset:2px; }
+/* scene + Home (D508 no LOG SET bar, D527 no counter, D532 squares) */
+.scene { height:222px; background:url(../home-cards/emu2/31-arcade-home.png) 0 -64px / 360px auto no-repeat; position:relative; border-bottom:4px solid var(--night); }
+.dayrow { display:flex; align-items:center; gap:6px; padding:10px 12px 6px; }
+.dayname { font-family:Anton; font-size:24px; color:var(--ink); text-shadow:2px 2px 0 var(--pink); flex:1; }
+.today { font-family:Anton; font-size:14px; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:2px 8px; box-shadow:3px 3px 0 var(--ink); }
+.sq { width:18px; height:18px; border:2px solid var(--ink); box-sizing:border-box; }
+.sq.on { outline:2px solid var(--lime); outline-offset:1px; }
+.sq.done { background:var(--ink); }
+.sq.plus { display:flex; align-items:center; justify-content:center; font-size:14px; line-height:1; }
+.card { margin:8px 12px; border:4px solid var(--violet); background:var(--panel); box-shadow:5px 5px 0 var(--night); padding:10px; }
+.card h3 { font-family:Anton; font-weight:400; font-size:22px; margin:0 0 8px; color:var(--ink); text-shadow:2px 2px 0 var(--pink); }
+.set { display:flex; gap:12px; font-size:12px; padding:9px 6px; border-top:2px dashed #554477; color:#cbbbe6; }
+.set b { font-family:Anton; font-weight:400; font-size:16px; color:var(--ink); }
+.open { border:3px solid var(--pink); padding:8px; display:flex; gap:8px; align-items:center; background:var(--panel2); }
+.open .n { font-family:Anton; font-size:26px; color:var(--pink); width:20px; }
+.box2 { flex:1; text-align:center; border:3px solid var(--ink); padding:6px 0; font-family:Anton; font-size:22px; }
+.box2 small { font-family:SpaceMono; font-size:9px; margin-left:3px; }
+.box2.w { background:#173a4a; } .box2.r { background:#5a3a12; }
+.add { margin:14px 12px; font-family:Anton; font-size:18px; text-align:center; background:var(--lime); color:var(--night); border:3px solid var(--night); padding:10px; box-shadow:5px 5px 0 var(--ink); }
+/* day rail (D528–D536), only while a day is held */
+.railwrap { position:absolute; left:0; right:0; top:330px; height:180px; z-index:4; }
+.rail { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:center; gap:8px; }
+.rd { width:64px; height:120px; border:3px solid var(--violet); background:var(--panel); box-sizing:border-box; padding:4px; font-family:Anton; font-size:11px; -webkit-mask:linear-gradient(#000 70%, transparent); mask:linear-gradient(#000 70%, transparent); }
+.rd i { display:block; height:16px; margin-top:4px; border:2px solid #554477; }
+.rd.spot { border:3px dashed var(--lime); background:none; }
+.held { position:absolute; left:150px; top:0; width:64px; height:140px; border:3px solid var(--pink); background:var(--panel); transform:rotate(3deg) scale(1.03); padding:4px; box-sizing:border-box; font-family:Anton; font-size:11px; z-index:5; }
+.fade { opacity:.15; }
+/* sheet (showBrutalSheet) */
+.dim { position:absolute; inset:0; background:rgba(5,2,12,.6); z-index:5; }
+.sheet { position:absolute; left:0; right:0; bottom:0; max-height:86%; overflow:hidden; background:var(--bg); border-top:4px solid var(--ink); padding:14px 14px 12px; z-index:6; box-sizing:border-box; }
+.page { position:absolute; left:0; right:0; top:57px; bottom:0; background:var(--bg); padding:10px 14px 12px; z-index:6; overflow:hidden; }
+.back { display:inline-block; font-family:Anton; font-size:16px; border:3px solid var(--ink); padding:4px 12px; background:var(--sky); color:var(--night); box-shadow:4px 4px 0 var(--ink); margin-bottom:10px; }
+.tabs { display:flex; border:3px solid var(--ink); margin:0 0 10px; }
+.tabs span { flex:1; text-align:center; font-family:Anton; font-size:13px; padding:5px 0; border-right:3px solid var(--ink); }
+.tabs span:last-child { border-right:0; }
+.tabs .sel { background:var(--lime); color:var(--night); }
+.mhead { display:flex; align-items:center; gap:10px; }
+.big, .mt { white-space:nowrap; }
+.big { font-family:Anton; font-size:34px; color:var(--pink); line-height:1; }
+.mt { font-family:Anton; font-size:18px; letter-spacing:.5px; }
+.prof { margin-left:auto; display:flex; align-items:center; gap:6px; font-family:Anton; font-size:15px; background:var(--sky); color:var(--night); border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:4px 10px; }
+.mbar { display:flex; align-items:center; gap:8px; margin:10px 0 4px; }
+.mbar .bar { height:12px; }
+.next { border:3px solid var(--lime); background:var(--panel2); padding:8px; margin:10px 0; display:flex; align-items:center; gap:10px; }
+.next .k { font-size:10px; color:var(--lime); }
+.next .v { font-family:Anton; font-size:17px; }
+.lad { font-size:12px; }
+.lr { display:flex; align-items:center; gap:10px; min-height:30px; border-top:2px dashed #3a2a5a; }
+.lr .l { font-family:Anton; font-size:15px; width:28px; text-align:right; }
+.lr .t { flex:1; }
+.lr.done { color:#cbbbe6; }
+.lr.lock { color:#7d6ca0; }
+.lr.nx { color:var(--lime); }
+.dot { width:12px; height:12px; border:2px solid var(--ink); display:inline-block; vertical-align:-2px; margin-left:4px; }
+.hand { position:absolute; font-size:10px; background:var(--lime); color:#000; padding:1px 4px; z-index:7; }
+</style>
+</head>
+<body>
+<h1>Level button and Level menu</h1>
+<p class="note" style="color:var(--lime)">Owner picks, 15 Dec 2026: button A (box, two lines, arrow kept), Level menu 1 (bottom sheet), PROFILE in the Level menu, no-hole phones i (level row, full width). D560–D565. The other options stay below for the record.</p>
+<p class="note">Progression map, ticket 05. Home as it will be: one dark theme (D526), the burger top left (D585, D587), the day title row with sliding squares (D532), the swipe-log open row with no LOG SET bar (D508) and no card counter (D527). The level title is out of the top bar (D586). The level button uses the free part right of the camera hole: about 156 × 44 dp (D589). Example lifter: level 5, GYM ROOKIE, 70 / 150 XP; next open is level 6 (REP GOBLIN + SKY). Widgets: the button reuses <code>Pressable</code> with a <code>Brutal</code> box, the icons are <code>PxIcon</code>, the Level menu is <code>showBrutalSheet</code>.</p>
+
+<h2>Question 1: how does the level button look, and what does it show?</h2>
+<div class="row" id="buttons"></div>
+
+<h2>Question 2: where does the Level menu open?</h2>
+<p class="note">Shown with button A. The content is the same in all three.</p>
+<div class="row" id="menus"></div>
+
+<h2>Question 3: phones without a centre camera hole</h2>
+<p class="note">D589: the level row under the logo row is free, full width, and the logo row right of the logo is free.</p>
+<div class="row" id="nohole"></div>
+
+<h2>Day rail with the new top bar</h2>
+<p class="note">The day rail shows only while a day is held (D528–D536). The level button does not change while the rail is up.</p>
+<div class="row" id="rail"></div>
+
+<script>
+const icon = (n, s = 14) => `<i class="ico" style="--m:url(../../../assets/icons/${n}.png);width:${s}px;height:${s}px"></i>`;
+const BURGER = `<div class="burger" aria-label="MENU">${icon('menu', 24)}</div>`;
+const BAR = (w = 46) => `<div class="bar"><span style="width:${w}%"></span></div>`;
+
+const BUTTONS = {
+  A: `<div class="lb box"><div class="col"><div class="top"><span class="lvl">LVL 5</span><span class="ttl">GYM ROOKIE</span></div>${BAR()}</div><span style="color:var(--ink)">${icon('next', 12)}</span></div>`,
+  B: `<div class="lb box"><span class="lvl">LVL 5</span>${BAR()}<span class="xp">70/150</span><span>${icon('next', 12)}</span></div>`,
+  C: `<div class="lb"><div class="col"><div class="top"><span class="lvl">LVL 5</span>${BAR()}<span class="xp">70/150 XP</span>${icon('next', 12)}</div><span class="ttl" style="text-align:right">GYM ROOKIE</span></div></div>`,
+};
+
+function head(b = 'A') {
+  return `<div class="head"><div class="hole"></div><div class="left">${BURGER}<span class="logo">PUMPLEX</span></div><div class="right">${BUTTONS[b]}</div></div><div class="violetline"></div>`;
+}
+const BODY = `<div class="scene"></div>
+  <div class="dayrow"><span class="dayname">DAY 3</span><span class="today">TODAY</span><span class="sq done"></span><span class="sq on"></span><span class="sq"></span><span class="sq plus">+</span></div>
+  <div class="card"><h3>BENCH PRESS</h3>
+    <div class="set"><b>1</b> 60 KG &times; 8</div>
+    <div class="open"><span class="n">2</span><div class="box2 w">60<small>KG</small></div><div class="box2 r">8<small>REPS</small></div></div>
+    <div class="set"><b>3</b> 8 REPS</div>
+  </div>
+  <div class="card"><h3>DIP</h3><div class="set"><b>1</b> 10 REPS</div></div>
+  <div class="add">+ ADD EXERCISE</div>`;
+
+const LADDER = [
+  [1, 'RIPTIDE SHORE · FRESH SPAWN · NATURAL', 'done'],
+  [3, 'GYM ROOKIE', 'done'],
+  [6, 'REP GOBLIN · SKY', 'nx'],
+  [8, 'GAINSGARD KEEP', 'lock'],
+  [10, 'PUMP RAIDER · ORANGE', 'lock'],
+  [13, 'RUSTBELT FLATS', 'lock'],
+  [15, 'IRON RONIN · VIOLET', 'lock'],
+  [18, 'ARCADE UNDERPASS', 'lock'],
+  [20, 'GAIN LORD · PINK', 'lock'],
+  [25, 'RACK TYRANT', 'lock'],
+  [28, 'FROSTBITE SUMMIT', 'lock'],
+  [30, 'CHALK BARON', 'lock'],
+  [40, 'GRAVITY BULLY', 'lock'],
+  [50, 'MYTHIC MEATHEAD', 'lock'],
+];
+const LEVELMENU = (withProfile = true) => `
+  <div class="mhead"><span class="big">LVL 5</span><span class="mt">GYM ROOKIE</span>${withProfile ? `<span class="prof">${icon('user', 14)}PROFILE</span>` : ''}</div>
+  <div class="mbar">${BAR()}<span class="xp" style="font-size:11px">70 / 150 XP</span></div>
+  <div class="next"><span style="color:var(--lime)">${icon('star', 22)}</span><div><div class="k">LEVEL 6</div><div class="v">REP GOBLIN + SKY <span class="dot" style="background:var(--sky)"></span></div></div></div>
+  <div class="lad">${LADDER.map(([l, t, s]) => `<div class="lr ${s}"><span class="l">${l}</span><span class="t">${t}</span>${s === 'done' ? icon('check', 14) : s === 'lock' ? icon('lock', 14) : icon('next', 12)}</div>`).join('')}</div>`;
+
+const BCAPS = {
+  A: '<span class="rec">RECOMMENDED</span><br><b>A. A box with two lines.</b> A <code>Brutal</code> box (ink border and hard shadow, like the app’s buttons) that presses in. Line 1: LVL 5 and the title. Line 2: the XP bar, full width. The XP numbers move to the Level menu. The title gets its new place here (D586), on every phone.',
+  B: '<b>B. A box with one line.</b> The same box, but today’s content: LVL 5, bar, 70/150, arrow. The bar is short (about 40 dp). The title shows only in the Level menu.',
+  C: '<b>C. Today’s look, no box.</b> LVL 5, bar, XP and the arrow, with the title under it in small text. Least change, but it still does not look like a button; the ticket asks for a clear button.',
+};
+document.getElementById('buttons').innerHTML = ['A', 'B', 'C'].map(k =>
+  `<div><div class="phone">${head(k)}${BODY}<div class="hand" style="left:200px;top:52px">TAP = LEVEL MENU</div></div><p class="cap">${BCAPS[k]}</p></div>`).join('');
+
+const MENUS = [
+  [`<div class="dim"></div><div class="sheet">${LEVELMENU()}</div>`, '<span class="rec">RECOMMENDED</span><br><b>1. Bottom sheet</b> (<code>showBrutalSheet</code>, the same sheet as the Menu, D588, and the DAY sheet). No title row: it starts with LVL 5. Tap outside, back or a swipe down closes it. The ladder list scrolls. PROFILE (sky, <code>PxIcon(\'user\')</code>) is the new door to the profile.'],
+  [`<div class="page"><div style="display:flex;justify-content:space-between"><span class="back">&lsaquo; BACK</span></div><div class="tabs"><span>BODY</span><span>CLASS</span><span>AREA</span><span>SESSIONS</span><span class="sel">LEVEL</span></div>${LEVELMENU(false)}</div>`, '<b>2. A fifth profile tab, LEVEL.</b> The button opens the profile on LEVEL. No new door needed: BODY is one tab away. But the profile opened on BODY until now (D394), and the tab row gets tight at 5 tabs (RO text).'],
+  [`<div class="page"><span class="back">&lsaquo; BACK</span>${LEVELMENU()}</div>`, '<b>3. A full-height page</b> with BACK at the top, like the profile (D394). The world hides behind it. More room, but a second full page next to the profile.'],
+];
+document.getElementById('menus').innerHTML = MENUS.map(([layer, cap]) =>
+  `<div><div class="phone">${head('A')}${BODY}${layer}</div><p class="cap">${cap}</p></div>`).join('');
+
+const NOHOLE = [
+  [`<div class="head nohole"><div style="display:flex;align-items:center;gap:6px">${BURGER}<span class="logo">PUMPLEX</span></div><div style="margin-top:6px">${BUTTONS.A.replace('height:40px', 'height:40px')}</div></div><div class="violetline"></div>`, '<span class="rec">RECOMMENDED</span><br><b>i. Button on the level row, full width.</b> The same box A, under the logo row. Wider, so the bar is long. The bar grows by about 14 dp.'],
+  [`<div class="head nohole" style="padding-top:8px"><div style="display:flex;align-items:center;gap:6px">${BURGER}<span class="logo">PUMPLEX</span><div style="flex:1;margin-left:6px">${BUTTONS.A}</div></div></div><div class="violetline"></div>`, '<b>ii. Button on the logo row, right of the logo.</b> One row, the same place as with a camera hole. The top bar is lower and the world gets the height (D115). The button is about 150 dp wide on a 360 dp phone.'],
+];
+document.getElementById('nohole').innerHTML = NOHOLE.map(([h, cap]) =>
+  `<div><div class="phone">${h}${BODY}</div><p class="cap">${cap}</p></div>`).join('');
+
+const RAIL = `<div class="railwrap"><div class="held">DAY 3<i></i><i></i></div><div class="rail"><div class="rd">DAY 1<i></i><i></i></div><div class="rd">DAY 2<i></i><i></i></div><div class="rd spot"></div><div class="rd">DAY 4<i></i></div></div></div>`;
+const BODYHELD = BODY.replace('<span class="dayname">', '<span class="dayname" style="opacity:.35">').replace(/<div class="card">/g, '<div class="card fade">').replace('<div class="add">', '<div class="add fade">');
+document.getElementById('rail').innerHTML = `<div><div class="phone">${head('A')}${BODYHELD}${RAIL}</div><p class="cap">A day held: the title row stays with the name dimmed (D535), the cards fade, the rail slides up. The top bar and the level button stay.</p></div>`;
+</script>
+</body>
+</html>
