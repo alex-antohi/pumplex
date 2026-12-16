@@ -674,18 +674,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               ),
             ),
           ),
-          // The day grid (D655, D656): at the right end of the title row, rising
-          // over the scene with many days; never above the scene's top in view.
-          Positioned(
-            right: 0,
-            bottom: box.maxHeight - (below + 3 + DayTitleRow.height),
-            child: DayGrid(
-              store: store,
-              onSquare: _openPage,
-              position: _pagePos,
-              maxHeight: below + 3 + DayTitleRow.height - max(0.0, scene.top) - 6,
-            ),
-          ),
           // The coach bubble (D231). It lets taps through.
           if (line != null)
             Positioned(
@@ -779,6 +767,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     return DayTitleRow(
       store: _store,
       onName: dayEdit,
+      onSquare: _openPage,
       position: _pagePos,
       liftIndex: at,
       onMoveEarlier: at == null || at == 0 ? null : () => _store.moveDayTo(id, at - 1),
@@ -912,8 +901,8 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// A card of page [key]: at 60% when the day is greyed (D496). It still takes taps.
   Widget _greyed(String key, Widget card) => _dim(key) ? Opacity(opacity: 0.6, child: card) : card;
 
-  /// A tap on a day square (D475): its page opens; on today's square, today's
-  /// page (D658).
+  /// A tap on a day square (D475): its page opens; on today's square,
+  /// today's page (D658).
   void _openPage(String key) {
     final at = pagesOf(_store).indexOf(key);
     if (at < 0 || key == _store.cardKey) return;

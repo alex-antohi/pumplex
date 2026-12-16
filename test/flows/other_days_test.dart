@@ -54,10 +54,11 @@ double cardOpacity(WidgetTester t) {
   return t.widget<Opacity>(o.first).opacity;
 }
 
-/// The border colour of square [id]'s own box.
+/// The colour of the today outline around square [id]; null: none.
 Color? borderOf(WidgetTester t, String id) {
-  final box = t.widget<Container>(find.descendant(of: k('day-sq-$id'), matching: find.byType(Container)).last);
-  return ((box.decoration! as BoxDecoration).border! as Border).top.color;
+  final mark = find.descendant(of: k('day-sq-$id'), matching: k('square-today'));
+  if (mark.evaluate().isEmpty) return null;
+  return ((t.widget<Container>(mark).decoration! as BoxDecoration).border! as Border).top.color;
 }
 
 Future<void> swipeRight(WidgetTester t) async {
@@ -74,7 +75,7 @@ void main() {
       final label = ro ? 'AZI' : 'TODAY';
 
       group(where, () {
-        testWidgets('today shows in full colour; no TODAY button; today\'s square has a quiet lime border (D496, D657)', (t) async {
+        testWidgets('today shows in full colour; no TODAY button; today\'s square has a quiet lime outline (D496, D657)', (t) async {
           final p = await open(t, height: height, ro: ro);
           expect(p.store.cardKey, 'd3');
           expect(cardOpacity(t), 1);
@@ -83,7 +84,7 @@ void main() {
           expect(find.descendant(of: k('day-sq-d3'), matching: k('square-today')), findsOneWidget);
           expect(find.descendant(of: k('day-sq-d3'), matching: find.byType(BrutalButton)), findsNothing, reason: 'a mark, not a button');
           expect(borderOf(t, 'd3'), Pal.dark.lime);
-          expect(borderOf(t, 'd2'), Pal.dark.ink);
+          expect(borderOf(t, 'd2'), isNull);
           await tapKey(t, 'day-sq-d3');
           expect(p.store.cardKey, 'd3');
           expect(t.takeException(), isNull);
@@ -189,7 +190,9 @@ void main() {
     }
   }
 
-  // The fill (D502): its left edge against the squares' own boxes.
+  // The fill (D502): its left edge against the squares' (a square's own box is
+  // 2 dp inside its 3 dp today outline or not; the fill is compared to the
+  // square's inner container).
   Finder boxOf(String id) => find.descendant(of: k('day-sq-$id'), matching: find.byType(Container)).last;
 
   testWidgets('the square fill follows the finger between two squares (D502)', (t) async {
