@@ -20,6 +20,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_life.dart';
 import 'package:gym_app/views/area_loops.dart';
 import 'package:gym_app/views/area_scene.dart';
+import 'level_door.dart';
 
 Widget _scene(String area, {bool live = false, bool still = false, bool loops = false}) => MaterialApp(
       theme: pumplexTheme(),
@@ -151,7 +152,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
-    await t.tap(find.byKey(const ValueKey('top-level')));
+    await openProfileDoor(t);
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }

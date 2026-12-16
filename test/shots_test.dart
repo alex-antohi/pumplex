@@ -283,7 +283,8 @@ Future<void> _app(WidgetTester t) async {
   await _frames(t, 30);
   await shot(t, 'workout-bench');
   // The lifter profile.
-  await _tap(t, _k('top-level'), 30); // the level bar opens the profile (D279)
+  await _tap(t, _k('top-level'), 30); // the level button opens the Level menu (D562)
+  await _tap(t, _k('level-menu-profile'), 30); // PROFILE opens the profile
   for (var i = 0; i < 4; i++) {
     await _tap(t, _k('editor-tab-$i'), 20);
     await shot(t, 'lifter-tab$i');

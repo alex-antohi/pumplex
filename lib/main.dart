@@ -21,6 +21,7 @@ import 'views/area_life.dart';
 import 'views/ink_row.dart';
 import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
+import 'views/level_menu.dart';
 import 'views/menu.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
@@ -270,6 +271,32 @@ class GameShellState extends State<GameShell> {
         _sessionId = null;
         _head = false;
       });
+
+  /// AREA on an open row of the Level menu (D569): picks that area and opens
+  /// the profile on the AREA tab, on it (D575).
+  void _openProfileArea(String id) {
+    final profile = _store.profile;
+    if (profile == null || !_store.openAreaIds.contains(id)) return;
+    _store.setProfile(profile.copyWith(areaId: id));
+    setState(() {
+      _level = null;
+      _resetDraft();
+      _lifter = true;
+      _prop = 2;
+      _sessionId = null;
+      _head = false;
+    });
+  }
+
+  /// The level button opens only the Level menu (D562).
+  void _openLevelMenu() => showLevelMenu(
+        context,
+        store: _store,
+        xp: () => _store.totalXp,
+        highest: () => _store.highestLevel,
+        onProfile: _openProfile,
+        onArea: _openProfileArea,
+      );
 
   void _closeProfile() => setState(() {
         _lifter = false;
@@ -612,10 +639,11 @@ class GameShellState extends State<GameShell> {
             children: [
               _TopBar(
                 info: _info,
-                // On the workout (home) the bar shows the level and XP (D49).
-                // Tap it for the profile (D394).
-                level: _scene == Scene.workout
-                    ? _TopLevel(xp: _store.totalXp, onTap: _openProfile)
+                // On the workout (home) the bar shows the level button (D560);
+                // a tap opens the Level menu (D562).
+                // Not in the profile: its tall bar would take room from the tabs.
+                level: _scene == Scene.workout && !_lifter
+                    ? LevelButton(xp: _store.totalXp, highest: _store.highestLevel, onTap: _openLevelMenu)
                     : null,
                 // The burger (D585) on Home only, before and during a workout
                 // (D541); not on the profile. The level title left the bar (D586).
@@ -785,7 +813,22 @@ class _TopBar extends StatelessWidget {
       // The bar colour fills the top inset (cut-out); the content starts
       // below it, with only 2 dp of its own top padding.
       padding: EdgeInsets.fromLTRB(_left, MediaQuery.paddingOf(context).top + 2, 2, 10),
-      child: Row(
+      // The level button has its own row under the logo, full width (D563).
+      child: level != null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (onMenu != null) _burger(context),
+                    const Flexible(child: Align(alignment: Alignment.centerLeft, child: MegaText('PUMPLEX', size: 30))), // no ™ (D75)
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Padding(padding: EdgeInsets.only(left: 14 - _left, right: 8), child: level!),
+              ],
+            )
+          : Row(
         children: [
           // The burger sits left of the logo and the level row, so the bar
           // keeps its height (D585).
@@ -829,85 +872,3 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// The level and XP bar in the PUMPLEX bar on the workout (D49). Tap it to
-/// open the profile.
-class _TopLevel extends StatelessWidget {
-  const _TopLevel({required this.xp, required this.onTap});
-
-  final int xp;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final l = levelFor(xp);
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: t('a11y.levelBar', {'n': l.level, 'into': l.into, 'need': l.need}),
-      onTap: onTap,
-      child: Pressable(
-      shift: 2,
-      key: const ValueKey('top-level'),
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      // 44 dp tall when the bar gives room (centre-hole bar); 18 dp when the
-      // bar's tight box says so.
-      child: SizedBox(height: 44, child: LayoutBuilder(builder: (context, box) {
-        final level = Text(t('level.short', {'n': l.level}), style: display(16, p.accentText(p.pink)));
-        final points = Text('${l.into}/${l.need} XP', style: mono(11, p.ink));
-        final arrow = PxIcon('next', size: 12, color: p.ink);
-        final bar = Container(
-          key: const ValueKey('level-bar'),
-          height: 12,
-          decoration: BoxDecoration(color: kNight, border: Border.all(color: p.ink, width: 2)),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: (l.into / l.need).clamp(0.0, 1.0),
-            child: Container(color: p.lime),
-          ),
-        );
-        double widthOf(Text text) => (TextPainter(
-              text: TextSpan(text: text.data, style: text.style),
-              textDirection: TextDirection.ltr,
-              textScaler: MediaQuery.textScalerOf(context),
-            )..layout())
-                .width;
-        // One line: the level, the bar (at least 20 dp), the XP and the arrow.
-        if (widthOf(level) + widthOf(points) + 20 + 36 <= box.maxWidth) {
-          return Row(children: [
-            level,
-            const SizedBox(width: 8),
-            Expanded(child: bar),
-            const SizedBox(width: 8),
-            points,
-            const SizedBox(width: 4),
-            arrow,
-            const SizedBox(width: 4),
-          ]);
-        }
-        // Big text beside a camera hole: the bar goes under the texts.
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(children: [
-                  level,
-                  const SizedBox(width: 8),
-                  points,
-                  const SizedBox(width: 4),
-                  arrow,
-                ]),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Padding(padding: const EdgeInsets.only(right: 4), child: bar),
-          ],
-        );
-      })),
-    ));
-  }
-}
