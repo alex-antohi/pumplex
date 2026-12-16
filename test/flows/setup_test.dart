@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gym_app/game/content.dart';
 
 import 'support.dart';
 
@@ -66,10 +65,9 @@ void main() {
     expect(find.textContaining('OF 4'), findsNothing);
   });
 
-  testWidgets('LET\'S GO!!! builds the plan and opens plan day 1 with the class home area (D400, D402)', (t) async {
+  testWidgets('LET\'S GO!!! builds the plan and opens plan day 1 in Riptide Shore (D568, D402)', (t) async {
     final p = await setUpNewPlayer(t);
-    final classId = p.store.profile!.classId;
-    expect(p.store.profile!.areaId, defaultAreaFor(classId).id);
+    expect(p.store.profile!.areaId, 'riptide');
     expect(p.store.plan, isNotNull);
     expect(p.store.plan!.days, isNotEmpty);
     expect(p.store.plan!.days.every((d) => d.exercises!.isNotEmpty), isTrue);

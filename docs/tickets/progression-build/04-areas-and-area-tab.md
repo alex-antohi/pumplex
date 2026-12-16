@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done (branch claude/prog-04)
 
 **Spec:** [SPEC.md](../progression/SPEC.md)
 

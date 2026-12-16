@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -94,7 +93,7 @@ void main() {
     await _frames(t, 30);
     await t.tap(find.text("LET'S GO!!!"));
     await _frames(t, 80); // past the welcome burst
-    expect(store.profile!.areaId, defaultAreaFor(store.profile!.classId).id);
+    expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
     await t.tap(find.byKey(const ValueKey('top-level')));
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-2')));

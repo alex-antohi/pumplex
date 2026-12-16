@@ -41,6 +41,10 @@ class LifterFx {
   static final flex = ValueNotifier<int>(0);
   static final jump = ValueNotifier<int>(0);
 
+  /// The AREA tab shows a locked card: its scene is grey, so the lifter is
+  /// not drawn (D575).
+  static final areaLocked = ValueNotifier<bool>(false);
+
   /// The move of the card in front on the workout (D225, lifterMoveOf): 'press', 'curl', 'curl-db' or null.
   /// The workout sets it; [CharacterSprite] plays it.
   static final move = ValueNotifier<String?>(null);

@@ -509,15 +509,11 @@ void main() {
     }
   });
 
-  test('design data: 6 difficulty modes, 5 areas, one default area per class', () {
+  test('design data: 6 difficulty modes, 5 areas, every lifter starts in Riptide Shore (D568)', () {
     expect(difficulties.map((d) => d.id), ['sofa', 'warmup', 'sweat', 'pain', 'brutal', 'nightmare']);
     expect(difficulties.every((d) => d.name.endsWith('Mode')), isTrue);
     expect(areas.length, 5);
-    for (final c in gameClasses) {
-      expect(areas.where((a) => a.defaultFor == c.id).length, 1, reason: c.id);
-      expect(defaultAreaFor(c.id).defaultFor, c.id);
-    }
-    expect(defaultAreaFor('paladin').id, 'gainsgard');
+    expect(startArea.id, 'riptide');
     expect(areaById('nope').id, areas.first.id);
   });
 
@@ -1066,7 +1062,7 @@ void main() {
     final saved = Profile.fromJson(jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>);
     expect(saved.character,
         const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk')); // one swipe in the head editor
-    expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'gainsgard', 1));
+    expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'riptide', 1));
     // The workout is home (D49). LET'S GO!!! built the plan (D402): HOME shows
     // plan day 1 and nothing is started.
     expect(store.started, isFalse);
@@ -2120,7 +2116,7 @@ void main() {
       await _frames(t);
       semantics.dispose();
       await tapAndSettle(find.byKey(const ValueKey('today-remove-cancel')));
-      expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'arcade'));
+      expect((store.profile!.classId, store.profile!.areaId), ('bruiser', 'gainsgard')); // Arcade is locked: its dot picks nothing (D575)
       expect(find.byKey(const ValueKey('world-object')), findsOneWidget); // the workout is home (D49)
       await t.pumpWidget(const SizedBox());
     });

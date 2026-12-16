@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
@@ -122,19 +121,19 @@ void main() {
     for (final id in days.first.exercises!) {
       expect(store.fitsMyGear(exerciseCatalog.byId[id]!), isTrue, reason: id);
     }
-    expect(store.profile!.areaId, defaultAreaFor('paladin').id);
+    expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
     expect(store.cardKey, days.first.id);
     expect(store.todayIds, days.first.exercises);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Scrapper starts in Rustbelt with full body A / B', (t) async {
+  testWidgets('Scrapper starts in Riptide Shore with full body A / B (D568)', (t) async {
     final (store, _) = await _open(t);
     await _toClass(t);
     await t.tap(_key('class-dot-scrapper'));
     await _frames(t);
     await _go(t);
-    expect(store.profile!.areaId, 'rustbelt');
+    expect(store.profile!.areaId, 'riptide');
     expect([for (final d in store.plan!.days) d.kind], ['fullA', 'fullB']);
   });
 
