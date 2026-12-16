@@ -55,7 +55,7 @@ _Config _cfg(String name) {
 }
 
 const _setupConfigs = ['setup-en-dark', 'setup-ro-dark', 'setup-en-dark-x1.3'];
-const _appConfigs = ['dark-en', 'dark-ro', 'dark-en-x1.3', 'dark-en-x1.6'];
+const _appConfigs = ['dark-en', 'dark-ro', 'dark-en-x1.3', 'dark-en-x1.6', 'dark-ro-x1.6'];
 
 final _key = GlobalKey();
 final _errorLog = <String>[];
@@ -261,6 +261,12 @@ Future<void> _app(WidgetTester t) async {
   await _pumpApp(t, store);
   await _frames(t, 40);
   await shot(t, 'home-lasttime');
+  // The Menu sheet from the burger (D585).
+  if (await _tap(t, _k('menu-open'), 30)) {
+    await shot(t, 'menu');
+    await t.binding.handlePopRoute();
+    await _frames(t, 30);
+  }
 
   addCard(store, _squat);
   store.addToToday(_squat);

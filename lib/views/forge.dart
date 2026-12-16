@@ -330,7 +330,6 @@ class _ForgeScreenState extends State<ForgeScreen> {
                 children: [
                   BrutalButton(
                     key: const ValueKey('forge-back'),
-                    small: true,
                     color: p.sky,
                     onTap: _close,
                     child: Text(t('nav.back')),
@@ -338,7 +337,6 @@ class _ForgeScreenState extends State<ForgeScreen> {
                   if (_editing)
                     BrutalButton(
                       key: const ValueKey('forge-melt'),
-                      small: true,
                       color: p.pink,
                       onTap: _melt,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
