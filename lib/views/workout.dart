@@ -775,8 +775,6 @@ class _WorkoutViewState extends State<WorkoutView> {
       store: _store,
       onName: dayEdit,
       onSquare: _openPage,
-      showToday: _store.plan != null && !_store.started,
-      onToday: _store.cardKey == _store.nextPlanDay?.id ? null : _goToday,
       position: _pagePos,
       liftIndex: at,
       onMoveEarlier: at == null || at == 0 ? null : () => _store.moveDayTo(id, at - 1),
@@ -910,15 +908,8 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// A card of page [key]: at 60% when the day is greyed (D496). It still takes taps.
   Widget _greyed(String key, Widget card) => _dim(key) ? Opacity(opacity: 0.6, child: card) : card;
 
-  /// The TODAY button (D497): the pages slide to today's.
-  void _goToday() {
-    final at = pagesOf(_store).indexOf(_store.nextPlanDay?.id ?? '');
-    if (at < 0) return;
-    HapticFeedback.selectionClick();
-    _pager.currentState?.jump(at);
-  }
-
-  /// A tap on a day square (D475): its page opens.
+  /// A tap on a day square (D475): its page opens; on today's square,
+  /// today's page (D658).
   void _openPage(String key) {
     final at = pagesOf(_store).indexOf(key);
     if (at < 0 || key == _store.cardKey) return;

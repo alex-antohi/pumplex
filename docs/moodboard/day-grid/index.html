@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PUMPLEX: the today square and the day grid when a day is dragged</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: Anton; src: url(../fonts/Anton-Regular.ttf); }
+@font-face { font-family: "Space Mono"; src: url(../fonts/SpaceMono-Regular.ttf); }
+@font-face { font-family: "Space Mono"; font-weight: 700; src: url(../fonts/SpaceMono-Bold.ttf); }
+:root { --bg:#12061f; --ink:#f6eeff; --lime:#c6ff3d; --orange:#ffa033; --pink:#ff5fb0; --violet:#a77bff; --panel:#1f0d36; }
+body { margin:0; padding:24px; background:#0a0312; color:var(--ink); font-family:"Space Mono", monospace; }
+h1, h2 { font-family:Anton, Impact, sans-serif; letter-spacing:1px; font-weight:400; }
+h1 { font-size:34px; margin:0 0 6px; }
+h2 { font-size:24px; margin:28px 0 4px; }
+p { max-width:900px; line-height:1.45; margin:6px 0; }
+.pick { color:var(--lime); }
+.row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+.cap { font-size:13px; margin:8px 0 0; max-width:360px; }
+/* A 360 dp phone: the OPPO screenshot as the scene. */
+.phone { position:relative; width:360px; overflow:hidden; border:3px solid var(--ink);
+  background:url(oppo-before.png) 0 0 / 360px auto no-repeat; }
+.phone.short { height:380px; }
+.phone.tall { height:727px; }
+/* The title row (44 dp) over the old one. */
+.title { position:absolute; left:0; right:0; top:316px; height:44px; background:var(--bg); display:flex; align-items:center; padding-left:10px; }
+.title b { font-family:Anton, Impact, sans-serif; font-weight:400; font-size:21px; letter-spacing:1px; text-shadow:2px 2px 0 var(--orange); }
+.title i { font-family:Anton, Impact, sans-serif; font-style:normal; font-size:14px; margin-left:8px; }
+.title .dim { opacity:.4; }
+/* The square row: 7 whole squares and a half (D532, D537). 28 dp slots. */
+.squares { position:absolute; right:4px; top:0; height:44px; width:210px; overflow:hidden; }
+.squares .in { position:absolute; left:14px; top:0; height:44px; display:flex; }
+.slot { width:28px; height:44px; display:flex; align-items:center; justify-content:center; }
+.sq { width:20px; height:20px; box-sizing:border-box; border:2px solid var(--ink); position:relative; }
+.sq.on { background:var(--ink); }
+.sq.plus::before, .sq.plus::after { content:""; position:absolute; background:var(--ink); left:50%; top:50%; transform:translate(-50%,-50%); }
+.sq.plus::before { width:10px; height:2px; } .sq.plus::after { width:2px; height:10px; }
+/* Look A: a lime outline around today's square (as now, D475). */
+.A .today { outline:3px solid var(--lime); outline-offset:1px; }
+/* Look B: today's square has a lime border instead of an ink one. */
+.B .sq.today { border-color:var(--lime); }
+/* Look C: a lime bar under today's square. */
+.C .sq.today { box-shadow:0 5px 0 -1px var(--lime); }
+/* The day grid while a day is held (D655). */
+.grid { position:absolute; left:0; right:0; top:360px; bottom:0; background:var(--bg); border-top:3px solid var(--ink); overflow:hidden; }
+.cell { position:absolute; width:110.67px; height:140px; box-sizing:border-box; border:2px solid var(--ink); background:var(--bg); overflow:hidden; }
+.cell.today { border:3px solid var(--lime); }
+.cell .nm { font-family:Anton, Impact, sans-serif; font-size:15px; margin:6px 0 4px 6px; text-shadow:1px 1px 0 var(--orange); }
+.cell .card { margin:0 5px 4px; height:26px; border:2px solid var(--violet); }
+.cell .card:nth-child(3) { opacity:.6; } .cell .card:nth-child(4) { opacity:.3; }
+.spot { position:absolute; width:110.67px; height:140px; box-sizing:border-box; border:2px solid rgba(255,95,176,.6); }
+.held { position:absolute; width:110.67px; height:140px; box-sizing:border-box; border:3px solid var(--pink); background:var(--bg); transform:rotate(3deg) scale(1.03); box-shadow:10px 14px 0 rgba(0,0,0,.67); z-index:2; overflow:hidden; }
+.held .nm { font-family:Anton, Impact, sans-serif; font-size:15px; margin:6px 0 4px 6px; text-shadow:1px 1px 0 var(--orange); }
+.held .card { margin:0 5px 4px; height:26px; border:2px solid var(--violet); }
+.finger { position:absolute; width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.35); border:2px solid #fff; z-index:3; }
+.scroll { position:absolute; right:2px; width:4px; background:var(--ink); opacity:.5; }
+.edge { position:absolute; left:0; right:0; height:56px; background:repeating-linear-gradient(45deg, rgba(255,95,176,.12) 0 6px, transparent 6px 12px); border-top:1px dashed var(--pink); }
+</style>
+</head>
+<body>
+<h1>TODAY SQUARE AND DAY GRID</h1>
+<p>Two changes. 1: The TODAY button goes; today's square in the row of day squares shows that it is today, and a tap on it goes to today's page. The squares stay a row (7 whole and a half at a cut edge, as now). 2: While a day is held (the drag), the days stand in a grid 3 wide: 1 2 3, then 4 5 6, and so on. It replaces the sideways Day rail of 3 slots.</p>
+
+<div id="today"></div>
+<div id="grid"></div>
+
+<script>
+// The OPPO's day: DAY 3 open, today is DAY 1.
+const todayLooks = [
+  { id:'A', name:'A. LIME OUTLINE (AS NOW)', note:"Today's square keeps its lime outline, 1 dp out from the square. It is already the today mark on Home, so it needs no new shape: the TODAY button only goes.", pick:true },
+  { id:'B', name:'B. LIME BORDER', note:"Today's square has a lime border instead of an ink one, no outline. Quieter, but a 2 dp lime line is hard to see on a small square." },
+  { id:'C', name:'C. LIME BAR UNDER', note:"A lime bar under today's square. Clear, but it reads as an underline of the open page, not as today." },
+];
+function squareRow(look, n, open) {
+  let h = '';
+  for (let i = 0; i < Math.min(n + 1, 8); i++) {
+    const plus = i === n, on = i === open, today = i === 0;
+    const sq = `<div class="sq${plus ? ' plus' : ''}${on ? ' on' : ''}${today ? ' today' : ''}"></div>`;
+    h += `<div class="slot">${look === 'A' && today ? `<div class="today" style="display:flex">${sq.replace(' today','')}</div>` : sq}</div>`;
+  }
+  return `<div class="squares"><div class="in">${h}</div></div>`;
+}
+let t = '<h2>1. THE TODAY SQUARE</h2><p>No TODAY button. The name keeps more room: the row always shows 7 whole squares.</p>';
+for (const l of todayLooks) {
+  t += `<h2 class="${l.pick ? 'pick' : ''}">${l.name}${l.pick ? ' (PICKED)' : ''}</h2><p>${l.note}</p>
+  <div class="row"><div><div class="phone short ${l.id}"><div class="title"><b>DAY 3</b><i>0/4</i>${squareRow(l.id, 7, 2)}</div></div>
+  <p class="cap">7 plan days, DAY 3 open, today is DAY 1.</p></div></div>`;
+}
+document.getElementById('today').innerHTML = t;
+
+// The grid: 360 dp wide, 8 dp margins, 6 dp gaps; cells 110.67 x 140 dp.
+const W = (360 - 16 - 12) / 3, STEP_X = W + 6, STEP_Y = 146, TOP = 9 - 3; // inside the 3 dp border
+const room = 727 - 363; // the grid's room on the OPPO, under the title row
+function cell(i) { return { x: 8 + (i % 3) * STEP_X, y: TOP + Math.floor(i / 3) * STEP_Y }; }
+function grid(n, from, spot, scroll, finger) {
+  let h = '';
+  let other = 0;
+  for (let i = 0; i < n; i++) {
+    if (i === from) continue;
+    const place = other < spot ? other : other + 1;
+    const c = cell(place);
+    h += `<div class="cell${i === 0 ? ' today' : ''}" style="left:${c.x}px;top:${c.y - scroll}px"><div class="nm">DAY ${place + 1}</div><div class="card"></div><div class="card"></div><div class="card"></div></div>`;
+    other++;
+  }
+  const s = cell(spot);
+  h += `<div class="spot" style="left:${s.x}px;top:${s.y - scroll}px"></div>`;
+  const rows = Math.ceil(n / 3), content = 9 + rows * STEP_Y - 6 + 6;
+  if (content > room) {
+    const bar = room * room / content;
+    h += `<div class="scroll" style="top:${scroll / (content - room) * (room - bar)}px;height:${bar}px"></div>`;
+    h += `<div class="edge" style="bottom:0"></div>`;
+  }
+  const f = finger;
+  return `<div class="grid">${h}</div>
+    <div class="held" style="left:${f.x - W / 2}px;top:${f.y}px"><div class="nm">DAY ${spot + 1}</div><div class="card"></div><div class="card"></div><div class="card"></div></div>
+    <div class="finger" style="left:${f.x - 17}px;top:${f.y - 17}px"></div>`;
+}
+const cases = [
+  { n:5, from:1, spot:4, scroll:0, finger:{ x: 8 + STEP_X + W / 2 + 4, y: 363 + 160 }, cap:"5 days, DAY 2 held over the 5th place (row 2, middle). All rows fit: no scroll." },
+  { n:7, from:6, spot:2, scroll:0, finger:{ x: 8 + 2 * STEP_X + W / 2, y: 363 + 20 }, cap:"7 days, DAY 7 held over the 3rd place. 3 rows are 438 dp: the grid scrolls when the finger is in the 56 dp zone at its bottom or top edge." },
+  { n:12, from:2, spot:10, scroll:250, finger:{ x: 8 + STEP_X + W / 2, y: 363 + 300 }, cap:"12 days, DAY 3 held near the bottom edge: the grid scrolls down (faster nearer the edge), the spot follows the finger." },
+];
+let g = `<h2>2. THE DAY GRID WHILE A DAY IS HELD</h2>
+<p>A long press on the day name lifts the day. The cards fade and the grid slides up under the title row: every plan day is a cut copy of its real page (D621), 3 to a row, a third of the width each with 8 dp margins (110 dp on a 360 dp phone), 140 dp high like the held day. The empty pink spot is at the held day's own place at the lift; the own row is in view.</p>
+<p>The spot is the cell under the finger, with a dead zone of a fifth of a cell at each line between two columns or two rows: the days under a still finger never move. Let go in the grid: the day goes to the spot. Up over the title row (60 dp over the grid's top): the spot goes back to the own place and a drop changes nothing. A grid taller than its room scrolls smoothly, by pixels, when the finger is in the 56 dp zone at its top or bottom edge, as the card list does.</p><div class="row">`;
+for (const c of cases) {
+  g += `<div><div class="phone tall"><div class="title"><b class="dim">DAY ${c.from + 1}</b></div>${grid(c.n, c.from, c.spot, c.scroll, c.finger)}</div><p class="cap">${c.cap}</p></div>`;
+}
+g += '</div>';
+document.getElementById('grid').innerHTML = g;
+</script>
+</body>
+</html>

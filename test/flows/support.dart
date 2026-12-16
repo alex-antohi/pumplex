@@ -265,6 +265,17 @@ Future<void> swipeDone(WidgetTester t) async {
   await swipeOpenSet(t);
 }
 
+/// Logs each open set in turn until no row is open (D505), at most 12 swipes.
+/// Returns how many it logged.
+Future<int> logEveryOpenSet(WidgetTester t) async {
+  var n = 0;
+  for (; n < 12 && openSwipe.evaluate().isNotEmpty; n++) {
+    await logSet(t);
+  }
+  expect(openSwipe, findsNothing, reason: 'no open set after $n swipes');
+  return n;
+}
+
 /// A point of the day pages off the open set and the logged rows, near the
 /// top of the list: a sideways swipe there changes the day before the first
 /// set (D448). A swipe that starts on the open set logs it (D506), one on a
@@ -442,4 +453,3 @@ Future<void> openProfile(WidgetTester t) => tapKey(t, 'top-level');
 /// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are rows of the Menu, from
 /// the burger on Home (D594).
 Future<void> openBackupButtons(WidgetTester t) => tapKey(t, 'menu-open');
-

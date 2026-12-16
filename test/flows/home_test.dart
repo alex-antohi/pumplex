@@ -491,9 +491,8 @@ void main() {
       await p.open();
       final scene = t.getRect(find.byType(AreaScene));
       final lifter = t.getRect(find.byType(CharacterSprite));
-      while (openSwipe.evaluate().isNotEmpty) {
-        await logSet(t); // each planned set
-      }
+      expect(await logEveryOpenSet(t), 2, reason: 'squat and bench: one planned set each');
+      expect(p.store.openSession!.totalSets, 2);
       for (var i = 0; i < 3; i++) {
         await tapOn(t, inSection(squat, 'set-more'));
         await logSet(t);

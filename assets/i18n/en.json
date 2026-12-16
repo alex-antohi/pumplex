@@ -87,7 +87,6 @@
   "summary.planNone": "NONE",
   "plan.removeDay": "REMOVE THIS DAY?",
   "day.today": "TODAY",
-  "day.goToday": "Go to today",
   "day.edit": "Edit day",
   "day.saveAs": "SAVE AS PLAN DAY",
   "plan.dayN": "DAY {n}",

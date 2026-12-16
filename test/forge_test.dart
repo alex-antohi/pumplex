@@ -273,7 +273,8 @@ void main() {
       expect(find.byKey(const ValueKey('chalk-sheet')), findsNothing); // CHALK does not stay (D385)
       // The Today card: the Romanian name; no info chips (D189).
       final id = store.forged.single.id;
-      expect(openExercise(t), id, reason: 'the pick joins the list with its row open (D460)');
+      expect(inSection(id, 'set-row-0'), findsOneWidget, reason: 'the pick joins the list (D460)');
+      expect(openExercise(t), 'Barbell_Squat', reason: 'no set yet: the first card keeps the open set (D500)');
       expect(t.widget<Text>(inSection(id, 'exercise-title')).data, 'HELCOMETRU CU KETTLEBELL');
       expect(find.byKey(const ValueKey('card-info')), findsNothing);
       expect(find.byKey(const ValueKey('card-info-tool')), findsNothing);

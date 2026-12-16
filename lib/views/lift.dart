@@ -46,62 +46,83 @@ double edgePull(double at, double start, double end, {required double zone, bool
   return 0;
 }
 
-// ---------- the Day rail ----------
+// ---------- the Day grid ----------
 
-/// Where the slots of a Day rail sit across a width (D623): 3 slots that fill
-/// the rail, fewer and wider with 1 or 2 days. With more than 3 days the rail
-/// is a window of 3 places of the order.
-class RailSlots {
-  const RailSlots(this.placeWidth, this.xs);
-  final double placeWidth;
-  final List<double> xs;
-}
+// While a day is held, the plan days stand in a grid 3 wide (D655): place
+// `i` is in row `i ~/ 3`, column `i % 3`. The cells fill the width with the
+// app's margins; each is as high as the held day (D534). Coordinates are in
+// the grid's content, from its top-left, before the vertical scroll.
 
 const double railPad = 8, railGap = 6;
-const int railSlotCount = 3;
+const int railCols = 3;
 
-RailSlots railSlots(int count, double width) {
-  final n = count.clamp(1, railSlotCount);
-  final w = (width - 2 * railPad - (n - 1) * railGap) / n;
-  return RailSlots(w, [for (var i = 0; i < n; i++) railPad + i * (w + railGap)]);
+/// The height of a cell and of the held day (D534).
+const double railCellHeight = 140;
+
+/// The room over the first row and under the last: the grid's top border
+/// and its margin.
+const double railTop = 3 + 6, railBottom = 6;
+
+/// The width of a cell: 3 fit [width] with the margins.
+double railCellWidth(double width) => (width - 2 * railPad - (railCols - 1) * railGap) / railCols;
+
+/// The step from one row to the next.
+const double railRowStep = railCellHeight + railGap;
+
+/// The top-left of place [i] in a grid [width] wide.
+Offset railCell(int i, double width) =>
+    Offset(railPad + (i % railCols) * (railCellWidth(width) + railGap), railTop + (i ~/ railCols) * railRowStep);
+
+int railRows(int count) => max(1, (count + railCols - 1) ~/ railCols);
+
+/// The height of the grid's content with [count] days.
+double railContentHeight(int count) => railTop + railRows(count) * railRowStep - railGap + railBottom;
+
+/// How far a grid [height] high can scroll down.
+double railMaxOffset(int count, double height) => max(0, railContentHeight(count) - height);
+
+/// The scroll at the lift (D624, D656): the least that shows the held day's
+/// own row whole.
+double railHome(int from, int count, double height) {
+  final bottom = railTop + (from ~/ railCols) * railRowStep + railCellHeight + railBottom;
+  return (bottom - height).clamp(0.0, railMaxOffset(count, height)).toDouble();
 }
 
-/// The first place in view when day [from] is lifted: the held
-/// day's spot is in its real slot: the first day in the first slot, the last
-/// day in the last slot, any other day in the middle slot (D624).
-int railStart(int from, int count) => (from - 1).clamp(0, max(0, count - railSlotCount));
+/// How far the finger must go past the line between two cells before the
+/// spot moves (D622): a fifth of the cell, at least 12 dp.
+double railHold(double size) => max(12, size / 5);
 
-/// How far the finger must go past the line between two places before the
-/// spot moves (D622): a fifth of a slot, at least 12 dp.
-double railHold(double placeWidth) => max(12, placeWidth / 5);
-
-/// The spot under the finger at [x] (from the rail's left edge), with the
-/// rail scrolled by [offset] dp: the place under the finger, moving on only
-/// when the finger is [railHold] past the line between two places (D622).
-int railAim(double x, {required int spot, required int count, required double width, double offset = 0}) {
-  final s = railSlots(count, width);
-  final hold = railHold(s.placeWidth);
-  final step = s.placeWidth + railGap;
-  final at0 = x + offset;
-  double line(int i) => railPad + i * step + s.placeWidth + railGap / 2;
-  var at = spot.clamp(0, count - 1);
-  while (at < count - 1 && at0 >= line(at) + hold) {
-    at++;
+/// The spot under the finger at [at] (from the grid's top-left on the
+/// screen), with the grid scrolled down by [offset]: the cell under the
+/// finger, moving on across a line between two columns or two rows only when
+/// the finger is [railHold] past it (D622). A cell past the last day aims at
+/// the last day.
+int railAim(Offset at, {required int spot, required int count, required double width, double offset = 0}) {
+  final w = railCellWidth(width);
+  final x = at.dx, y = at.dy + offset;
+  int along(double pos, int from, int last, double start, double size, double step) {
+    final hold = railHold(size);
+    double line(int i) => start + i * step + size + railGap / 2;
+    var i = from.clamp(0, last);
+    while (i < last && pos >= line(i) + hold) {
+      i++;
+    }
+    while (i > 0 && pos <= line(i - 1) - hold) {
+      i--;
+    }
+    return i;
   }
-  while (at > 0 && at0 <= line(at - 1) - hold) {
-    at--;
-  }
-  return at;
+
+  final last = count - 1;
+  final s = spot.clamp(0, last);
+  final col = along(x, s % railCols, railCols - 1, railPad, w, w + railGap);
+  final row = along(y, s ~/ railCols, railRows(count) - 1, railTop, railCellHeight, railRowStep);
+  return min(row * railCols + col, last);
 }
 
-/// How far the rail can scroll: until its last place stands in the last slot.
-double railMaxOffset(int count, double width) {
-  final s = railSlots(count, width);
-  return max(0, count - railSlotCount) * (s.placeWidth + railGap);
-}
-
-/// The edge scroll of the card list and of the Day rail (D650): the zone at
-/// each edge where the held finger scrolls, and the speed at its outer end.
+/// The edge scroll of the card list and of the day grid (D650, D657): the
+/// zone at each edge where the held finger scrolls, and the speed at its
+/// outer end.
 const double edgeZone = 56, edgeSpeed = 840;
 
 /// The start of the day squares window (in squares) that keeps the page
@@ -143,9 +164,9 @@ class LiftList {
   /// Day `index` (its place in the order at the lift) as one narrow place of
   /// the Day rail, standing at `place` of the order with the held day in the
   /// spot: it fills the size it is given (D528, D621). The held day shows as
-  /// this too. The rail shows 3 places; with more than 3 days it scrolls when
-  /// the finger nears a screen edge (D623, D650) (days only: a list of days
-  /// needs it).
+  /// this too. The days stand in a grid 3 wide (D655); a grid taller than its
+  /// room scrolls when the finger nears its top or bottom edge (D657) (days
+  /// only: a list of days needs it).
   final Widget Function(BuildContext context, int index, int place)? railView;
 
   /// False: no trash for that item (D486). Null: every item.
@@ -214,8 +235,8 @@ class LiftSlot extends StatefulWidget {
   State<LiftSlot> createState() => _LiftSlotState();
 }
 
-/// The area of the day pages: the Day rail takes its lower half while a day
-/// is held.
+/// The area of the day pages: the day grid takes its place under the day
+/// title row while a day is held (D655).
 class LiftViewport extends StatefulWidget {
   const LiftViewport({super.key, required this.child});
 
@@ -241,9 +262,11 @@ class LiftTrash extends StatefulWidget {
 const _cardScale = 1.03;
 const _tilt = 3 * pi / 180;
 
-/// The held day of the Day rail is 64 dp wide and 140 dp high (D534).
-const _railHeld = 140.0;
 const _armSlop = 12.0;
+
+/// The top of the day pages' area that stays while a day is held: the panel's
+/// 3 dp border and the 44 dp day title row.
+const _titleBand = 3 + 44.0;
 const _holdTime = Duration(milliseconds: 400);
 const _liftTime = Duration(milliseconds: 150);
 
@@ -524,10 +547,10 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     final viewport = _viewport;
     final area = viewport == null ? null : _rectOf(viewport.context);
     if (area == null || list.railView == null) return null;
-    // The Day rail (D528): the held day is a narrow cut page, held at its top
-    // edge, centred, so that the name shows below the finger (D534). It is
-    // one slot wide (D623). It stays inside the screen and above LOG SET.
-    final place = railSlots(list.count, area.width).placeWidth;
+    // The day grid (D528, D655): the held day is a narrow cut page, held at
+    // its top edge, centred, so that the name shows below the finger (D534).
+    // It is one cell big. It stays inside the screen and above LOG SET.
+    final place = railCellWidth(area.width);
     final held = _Held(
       axis: Axis.horizontal,
       list: list,
@@ -535,7 +558,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
       finger: at,
       grab: Offset(place / 2, 0),
       rest: at - Offset(place / 2, 0),
-      size: Size(place, _railHeld),
+      size: Size(place, railCellHeight),
     )
       ..area = area
       ..tilt = _still ? 0 : _tilt
@@ -545,7 +568,8 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     held.rail = DayRail(
       count: list.count,
       from: from,
-      rect: Rect.fromLTRB(area.left, area.top + area.height / 2, area.right, area.bottom),
+      // The grid takes the place of the cards, under the day title row (D655).
+      rect: Rect.fromLTRB(area.left, area.top + _titleBand, area.right, area.bottom),
       onStep: list.onMoved,
     );
     return held;
@@ -638,7 +662,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
           // The day slides into the spot and lies flat (150 ms); then the
           // rail goes down with it and the cards come back (150 ms).
           held.settleFrom = held.held;
-          held.rest = Offset(rail.rect.left + rail.spotX, rail.rect.top + DayRailView.border + DayRailView.margin);
+          held.rest = rail.rect.topLeft + rail.spotAt;
           await _settle.forward(from: 0).orCancel.catchError((_) {});
           if (!mounted || _held != held) return;
         }
@@ -717,14 +741,12 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     );
   }
 
-  /// The Day rail (D528): the cards of the page fade out, the day name in the
-  /// title row dims (D535), and the rail slides up under the held day.
+  /// The day grid (D528, D655): the cards of the page fade out, the day name
+  /// in the title row dims (D535), and the grid slides up under the held day.
   List<Widget> _rail(_Held held) {
     final rail = held.rail!;
     final bg = Pal.of(context).bg;
-    // Under the day title row: 3 dp border and the row.
-    const above = 3 + 44.0;
-    final cards = Rect.fromLTRB(held.area.left, held.area.top + above, held.area.right, held.area.bottom);
+    final cards = Rect.fromLTRB(held.area.left, held.area.top + _titleBand, held.area.right, held.area.bottom);
     final name = held.nameRect;
     return [
       Positioned.fromRect(

@@ -1,32 +1,29 @@
-// The sliding Day rail with more than 3 plan days (day rail ticket 02; D528,
-// D535, D622, D623, D624): a long press on the day name lifts a narrow cut
-// page (one slot wide), the rail slides up with 3 slots, it scrolls by pixels
-// while the finger is in the 56 dp zone at a screen edge (faster nearer the
-// edge, D650), and the drop puts the day in the spot. Expected values come
-// from the rules (D622 to D624, D650), not from the code.
+// The Day grid (day rail ticket 02; D528, D535, D622, D655, D656, D657): a
+// long press on the day name lifts a narrow cut page (one cell), the grid of
+// all plan days slides up under the title row in rows of 3, it scrolls by
+// pixels while the finger is in the 56 dp zone at its top or bottom edge
+// (faster nearer the edge), and the drop puts the day in the spot. Expected
+// values come from the rules (D622, D655 to D657), not from the code.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/views/day_title.dart' show DayTitleRow;
-import 'package:gym_app/views/lift.dart' show railSlots;
+import 'package:gym_app/views/lift.dart' show edgeZone, railHome, railRowStep;
 
+import 'rail_grid.dart';
 import 'support.dart';
 
-/// Six plan days d1..d6: the least that gives the sliding rail (7 squares fit the title row; 8 wait for ticket 06).
-Plan sixDays() => Plan([
-      const PlanDay(id: 'd1', kind: 'push', exercises: [squat]),
-      const PlanDay(id: 'd2', kind: 'pull', exercises: [bench]),
-      const PlanDay(id: 'd3', kind: 'legs', exercises: [row]),
-      const PlanDay(id: 'd4', kind: 'push', exercises: [curl]),
-      const PlanDay(id: 'd5', kind: 'pull', exercises: [deadlift]),
-      const PlanDay(id: 'd6', kind: 'legs', exercises: [squat, bench]),
+/// [n] plan days d1..dn.
+Plan days(int n) => Plan([
+      for (var i = 1; i <= n; i++)
+        PlanDay(id: 'd$i', kind: const ['push', 'pull', 'legs'][i % 3], exercises: [[squat, bench, row, curl, deadlift][(i - 1) % 5]]),
     ]);
 
-Future<Phone> open(WidgetTester t, {double height = 780, bool ro = false, Plan? plan}) async {
+Future<Phone> open(WidgetTester t, {int n = 7, double height = 780, bool ro = false}) async {
   if (ro) bigRomanian(t);
-  final p = await phone(t, plan: plan ?? sixDays());
+  final p = await phone(t, plan: days(n));
   t.view.physicalSize = Size(1080, height * 3);
   t.view.padding = const FakeViewPadding(top: 108, bottom: 72);
   t.view.viewPadding = const FakeViewPadding(top: 108, bottom: 72);
@@ -36,65 +33,42 @@ Future<Phone> open(WidgetTester t, {double height = 780, bool ro = false, Plan? 
 
 List<String> order(Phone p) => [for (final d in p.store.plan!.days) d.id];
 
-/// The middle of slot [slot] (0..2) of the rail, on the rail's middle line.
-Offset slotAt(WidgetTester t, int slot) {
-  final rail = t.getRect(k('day-rail'));
-  final s = railSlots(6, rail.width);
-  return Offset(rail.left + s.xs[slot] + s.placeWidth / 2, rail.center.dy);
-}
+List<String> inOrder(int n) => [for (var i = 1; i <= n; i++) 'd$i'];
 
-/// A point 10 dp from the right (or left) screen edge, on the rail's middle
-/// line: inside the 56 dp edge zone, where the rail scrolls (D650).
-Offset edgeAt(WidgetTester t, {bool right = true}) {
-  final rail = t.getRect(k('day-rail'));
-  return Offset(right ? rail.right - 10 : rail.left + 10, rail.center.dy);
-}
+/// A point [fromEdge] dp from the grid's bottom (top) edge, in column 1.
+Offset bottomAt(WidgetTester t, [double fromEdge = 10]) => Offset(gridRect(t).center.dx, gridRect(t).bottom - fromEdge);
+Offset topAt(WidgetTester t, [double fromEdge = 10]) => Offset(gridRect(t).center.dx, gridRect(t).top + fromEdge);
 
-/// How far the rail is scrolled, in dp (D650).
-double scrolled(WidgetTester t) => t.getRect(k('day-rail')).left - t.getRect(k('rail-row')).left;
-
-/// One place of the rail: a slot and a gap.
-double placeStep(WidgetTester t) {
-  final xs = railSlots(6, t.getSize(k('day-rail')).width).xs;
-  return xs[1] - xs[0];
-}
-
-/// The slot (-1..3, rounded) that the rail's day number [index] is sliding
-/// to on the screen: its place in the row, less the scroll.
-int slotOf(WidgetTester t, int index) {
-  final left = t.widget<AnimatedPositioned>(k('rail-day-$index')).left!;
-  final xs = railSlots(6, t.getSize(k('day-rail')).width).xs;
-  return ((left - xs.first - scrolled(t)) / placeStep(t)).round();
-}
-
-/// [ms] of frames, 16 ms each: the edge scroll moves on each frame.
-Future<void> run(WidgetTester t, int ms) async {
-  for (var i = 0; i < ms ~/ 16; i++) {
-    await t.pump(const Duration(milliseconds: 16));
-  }
-}
-
-/// Lifts the open day and moves the thumb to the point [to].
-Future<TestGesture> liftTo(WidgetTester t, Offset to) async {
-  final from = t.getCenter(k('day-edit'));
+/// Lifts the open day and moves the thumb in one jump to [to] (the finger
+/// enters the grid there; no edge has been left yet).
+Future<TestGesture> liftJump(WidgetTester t, Offset Function() to) async {
   final thumb = await longPress(t, k('day-edit'));
-  await moveThumb(t, thumb, from, to);
-  return thumb;
-}
-
-Future<void> moveThumb(WidgetTester t, TestGesture thumb, Offset from, Offset to) async {
-  for (var i = 1; i <= 10; i++) {
-    await thumb.moveTo(Offset.lerp(from, to, i / 10)!);
-    await t.pump(const Duration(milliseconds: 10));
-  }
-}
-
-/// Lifts the open day and moves the thumb to the middle of rail slot [slot].
-Future<TestGesture> lift(WidgetTester t, int slot) async {
-  final thumb = await longPress(t, k('day-edit'));
-  await thumb.moveTo(slotAt(t, slot));
+  await thumb.moveTo(to());
   await t.pump();
   return thumb;
+}
+
+/// Lifts the open day and walks the thumb over the middle of the grid to [to]:
+/// the edges it has left are armed.
+Future<TestGesture> liftWalk(WidgetTester t, Offset Function() to) async {
+  final thumb = await longPress(t, k('day-edit'));
+  await thumb.moveTo(gridRect(t).center);
+  await t.pump();
+  await thumb.moveTo(to());
+  await t.pump();
+  return thumb;
+}
+
+/// Opens the page of day [id] (the squares show 7 at most).
+Future<void> openDay(WidgetTester t, Phone p, String id) async {
+  p.store.openCard(id);
+  await frames(t);
+  expect(p.store.cardKey, id);
+}
+
+void expectSize(Size s, double w) {
+  expect(s.width, closeTo(w, 0.01));
+  expect(s.height, closeTo(140, 0.01));
 }
 
 Future<void> wait(WidgetTester t, int ms) => t.pump(Duration(milliseconds: ms));
@@ -106,185 +80,247 @@ void main() {
     for (final ro in [false, true]) {
       final where = '${ro ? 'RO at 1.6' : 'EN'}, 360 x ${height.round()}';
       group(where, () {
-        testWidgets('a lifted day shows the rail: a narrow cut page, the spot in the first slot, 2 days on its right (D528, D535, D623, D624)', (t) async {
-          final p = await open(t, height: height, ro: ro);
-          final from = t.getCenter(k('day-edit'));
-          final thumb = await longPress(t, k('day-edit'));
-          expect(k('lift-float'), findsOneWidget);
-          expect(k('day-rail'), findsOneWidget);
-          expect(k('lift-row'), findsNothing, reason: 'no row of pages at 80 %');
-          // The rail: the lower half of the exercise part, full width.
-          final part = t.getRect(k('exercise-part'));
-          final rail = t.getRect(k('day-rail'));
-          expect(rail.bottom, closeTo(part.bottom, 1));
-          expect(rail.height, closeTo(part.height / 2, 1.5));
-          expect(rail.width, 360);
-          // The held day: one slot wide, 140 high (D623).
-          final slotWidth = (360 - 16 - 12) / 3;
-          expect(t.getSize(k('lifted-cut')), Size(slotWidth, 140));
-          expect(t.getSize(k('rail-spot')).width, closeTo(slotWidth, 0.01));
-          // Centred under the finger, but never past the left edge (ticket 04).
-          final f = k('lifted-cut');
-          final left = [t.getTopLeft(f).dx, t.getBottomLeft(f).dx, t.getTopRight(f).dx, t.getBottomRight(f).dx].reduce((a, b) => a < b ? a : b);
-          expect(left, greaterThanOrEqualTo(0));
-          expect((t.getCenter(f).dx - from.dx).abs() < 6 || left < 4, isTrue, reason: 'centred, unless the screen edge holds it');
-          expect((t.getTopLeft(k('lifted-cut')).dy - from.dy).abs(), lessThan(8));
-          // The title row stays; its name is dimmed; the cards are covered (D535).
-          expect(find.byType(DayTitleRow), findsOneWidget);
-          expect(k('day-name-dim'), findsOneWidget);
-          expect(t.getRect(k('day-name-dim')).overlaps(t.getRect(k('day-edit'))), isTrue);
-          expect(t.getTopLeft(k('rail-cover')).dy, closeTo(t.getBottomLeft(find.byType(DayTitleRow)).dy, 1.5));
-          expect(k('lift-trash'), findsOneWidget);
-          // The first day is lifted: its spot is in slot 0 (D624), d2 and d3
-          // stand in slots 1 and 2, d4 waits outside the screen, d5 is not built.
-          expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 0).dx, 1));
-          expect(t.getCenter(k('rail-day-1')).dx, closeTo(slotAt(t, 1).dx, 1));
-          expect(t.getCenter(k('rail-day-2')).dx, closeTo(slotAt(t, 2).dx, 1));
-          expect(t.getCenter(k('rail-day-3')).dx, greaterThan(360), reason: 'd4 waits outside the screen');
-          expect(k('rail-day-4'), findsNothing);
-          expect(k('rail-day-0'), findsNothing, reason: 'the held day is the spot');
-          expect(find.descendant(of: k('rail-day-1'), matching: find.text(dayName(p, 'd2'))), findsOneWidget);
+        for (final n in [5, 7, 12]) {
+          testWidgets('$n days: a lifted day shows the grid: rows of 3 under the title row, the spot at its own place, cells a third wide (D528, D535, D655, D656)', (t) async {
+            final p = await open(t, n: n, height: height, ro: ro);
+            final from = t.getCenter(k('day-edit'));
+            final thumb = await longPress(t, k('day-edit'));
+            await frames(t);
+            expect(k('lift-float'), findsOneWidget);
+            expect(k('day-rail'), findsOneWidget);
+            expect(k('lift-row'), findsNothing, reason: 'no row of pages at 80 %');
+            // The grid takes the whole cards area under the title row (D655).
+            final part = t.getRect(k('exercise-part'));
+            final grid = gridRect(t);
+            expect(grid.bottom, closeTo(part.bottom, 1));
+            expect(grid.top, closeTo(t.getBottomLeft(find.byType(DayTitleRow)).dy, 1.5));
+            expect(grid.height, greaterThan(part.height / 2 + 20), reason: 'the whole cards area, not the lower half');
+            expect(grid.width, 360);
+            expect((t.getRect(k('rail-cover')).topLeft - grid.topLeft).distance, lessThan(0.01), reason: 'the grid is as big as the cover of the cards');
+            expect(t.getRect(k('rail-cover')).size.height, closeTo(grid.height, 0.01));
+            // The held day: one cell, a third of the width less the margins, 140 high.
+            final w = (360 - 16 - 12) / 3;
+            expectSize(t.getSize(k('lifted-cut')), w);
+            expectSize(t.getSize(k('rail-spot')), w);
+            // Centred under the finger, but never past the left edge (ticket 04).
+            final f = k('lifted-cut');
+            final left = [t.getTopLeft(f).dx, t.getBottomLeft(f).dx, t.getTopRight(f).dx, t.getBottomRight(f).dx].reduce((a, b) => a < b ? a : b);
+            expect(left, greaterThanOrEqualTo(0));
+            expect((t.getCenter(f).dx - from.dx).abs() < 6 || left < 4, isTrue, reason: 'centred, unless the screen edge holds it');
+            // The title row stays; its name is dimmed; the cards are covered (D535).
+            expect(find.byType(DayTitleRow), findsOneWidget);
+            expect(k('day-name-dim'), findsOneWidget);
+            expect(k('lift-trash'), findsOneWidget);
+            // The first day is lifted: its spot is place 0, the other days
+            // stand at their places, each cell a third wide, inside the screen.
+            expect(scrolled(t), 0);
+            expect((t.getTopLeft(k('rail-spot')) - cellTopLeft(t, 0)).distance, lessThan(0.01));
+            expect(k('rail-day-0'), findsNothing, reason: 'the held day is the spot');
+            var built = 0;
+            for (var i = 1; i < n; i++) {
+              if (find.byKey(ValueKey('rail-day-$i')).evaluate().isEmpty) continue;
+              built++;
+              final r = t.getRect(k('rail-day-$i'));
+              expect((r.topLeft - cellTopLeft(t, i)).distance, lessThan(0.01), reason: 'd${i + 1} stands at place $i: row ${i ~/ 3}, column ${i % 3}');
+              expectSize(r.size, w);
+              expect(r.left, greaterThanOrEqualTo(0));
+              expect(r.right, lessThanOrEqualTo(360));
+            }
+            expect(built, greaterThanOrEqualTo(n < 6 ? n - 1 : 5), reason: 'at least the first two rows stand there');
+            for (final i in [1, 2, 3]) {
+              expect(find.descendant(of: k('rail-day-$i'), matching: find.text(dayName(p, 'd${i + 1}'))), findsOneWidget);
+            }
+            await release(t, thumb);
+          });
+        }
+
+        testWidgets('7 days: the drop lands in the row and column under the finger (D655)', (t) async {
+          final p = await open(t, n: 7, height: height, ro: ro);
+          // Place 4: the second row, the middle column.
+          final thumb = await liftJump(t, () => cellAt(t, 4));
+          await frames(t, 4);
+          expect((t.getTopLeft(k('rail-spot')) - cellTopLeft(t, 4)).distance, lessThan(0.01));
           await release(t, thumb);
+          expect(k('day-rail'), findsNothing);
+          expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd1', 'd6', 'd7']);
+          expect(p.store.cardKey, 'd1', reason: 'the moved day is the open day');
         });
 
-        testWidgets('a push to the right edge scrolls the rail by pixels; the drop goes to the place under the finger (D650)', (t) async {
-          final p = await open(t, height: height, ro: ro);
-          final thumb = await lift(t, 2);
+        testWidgets('12 days: a push to the bottom edge scrolls the grid by pixels; the drop goes to the place under the finger (D657)', (t) async {
+          final p = await open(t, n: 12, height: height, ro: ro);
+          final thumb = await liftWalk(t, () => bottomAt(t));
           expect(scrolled(t), 0);
-          await thumb.moveTo(edgeAt(t));
           await run(t, 96);
           final part = scrolled(t);
-          expect(part, greaterThan(0), reason: 'the rail scrolls at once');
-          expect(part % placeStep(t), greaterThan(1), reason: 'by pixels, not by whole places');
-          await run(t, 1500);
-          expect(scrolled(t), closeTo(3 * placeStep(t), 0.01), reason: 'it stops with the last place in the last slot');
-          // Back over the middle slot: the rail stays, the spot goes under the finger.
-          await thumb.moveTo(slotAt(t, 1));
-          await frames(t);
-          expect(scrolled(t), closeTo(3 * placeStep(t), 0.01));
+          expect(part, greaterThan(0), reason: 'the grid scrolls at once');
+          expect(part % railRowStep, greaterThan(1), reason: 'by pixels, not by whole rows');
+          await run(t, 2000);
+          expect(scrolled(t), closeTo(maxScroll(t, 12), 0.01), reason: 'it stops with the last row in view');
           await release(t, thumb);
           expect(k('lift-float'), findsNothing);
           expect(k('day-rail'), findsNothing);
-          expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd1', 'd6']);
-          expect(p.store.cardKey, 'd1', reason: 'the moved day is the open day');
+          // Column 1 of the last row is place 10.
+          expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10', 'd11', 'd1', 'd12']);
+          expect(p.store.cardKey, 'd1');
         });
       });
     }
   }
 
   group('EN, 360 x 780', () {
-    testWidgets('a finger that rests over a day, away from the edge zone, scrolls nothing (D622, D650)', (t) async {
-      await open(t);
-      final thumb = await lift(t, 2);
-      final before = slotOf(t, 3);
+    testWidgets('12 days: a finger that rests over a day, away from the edge zones, scrolls nothing and moves no day (D622, D657)', (t) async {
+      await open(t, n: 12);
+      final thumb = await liftJump(t, () => cellAt(t, 4));
+      await frames(t, 4);
+      final before = t.getTopLeft(k('rail-day-3'));
+      final spot = t.getTopLeft(k('rail-spot'));
       await run(t, 2000);
       expect(scrolled(t), 0);
-      expect(slotOf(t, 3), before, reason: 'nothing moves under a still finger');
+      expect(t.getTopLeft(k('rail-day-3')), before, reason: 'nothing moves under a still finger');
+      expect(t.getTopLeft(k('rail-spot')), spot);
       await release(t, thumb);
     });
 
-    testWidgets('the rail scrolls only in the 56 dp edge zone, faster nearer the edge (D650)', (t) async {
-      await open(t);
-      final thumb = await lift(t, 2);
-      final rail = t.getRect(k('day-rail'));
-      await thumb.moveTo(Offset(rail.right - 60, rail.center.dy));
+    testWidgets('12 days: the grid scrolls only in the 56 dp zone at its edge, faster nearer the edge (D657)', (t) async {
+      await open(t, n: 12);
+      final thumb = await liftWalk(t, () => bottomAt(t, edgeZone + 4));
       await run(t, 500);
       expect(scrolled(t), 0, reason: 'no scroll 60 dp from the edge');
-      await thumb.moveTo(Offset(rail.right - 40, rail.center.dy));
+      await thumb.moveTo(bottomAt(t, 40));
       await run(t, 96);
       final slow = scrolled(t);
       expect(slow, greaterThan(0), reason: 'a scroll 40 dp from the edge');
-      await thumb.moveTo(Offset(rail.right - 5, rail.center.dy));
+      await thumb.moveTo(bottomAt(t, 5));
       await run(t, 96);
       final fast = scrolled(t) - slow;
       expect(fast, greaterThan(2 * slow), reason: 'faster near the edge');
-      await thumb.moveTo(Offset(rail.right - 70, rail.center.dy));
+      await thumb.moveTo(bottomAt(t, 70));
       await run(t, 32);
       final stopped = scrolled(t);
       await run(t, 500);
-      expect(scrolled(t), stopped, reason: 'out of the zone the rail stops');
+      expect(scrolled(t), stopped, reason: 'out of the zone the grid stops');
       await release(t, thumb);
     });
 
-    testWidgets('the spot stops at the last place (D650)', (t) async {
-      final p = await open(t);
-      final thumb = await lift(t, 2);
-      await thumb.moveTo(edgeAt(t));
-      await run(t, 1500);
-      expect(slotOf(t, 3), -1, reason: 'd4 stands left of the spot: the rail starts at place 3');
-      expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 2).dx, 1), reason: 'the spot is in the last slot');
-      await run(t, 500);
-      expect(slotOf(t, 3), -1, reason: 'no scroll past the last place');
-      await release(t, thumb);
-      expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd6', 'd1']);
-    });
-
-    testWidgets('the spot stops at the first place: d6 lifted, a push to the left edge (D650, D624)', (t) async {
-      final p = await open(t);
-      await tapKey(t, 'day-sq-d6');
+    testWidgets('12 days: the top edge scrolls the grid back up, and stops at the first row (D657)', (t) async {
+      final p = await open(t, n: 12);
+      await openDay(t, p, 'd12');
       final thumb = await longPress(t, k('day-edit'));
-      expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 2).dx, 1), reason: 'the last day: its spot is in the last slot (D624)');
-      // The finger crosses the rail to the left edge.
-      await thumb.moveTo(slotAt(t, 1));
       await frames(t);
-      await thumb.moveTo(edgeAt(t, right: false));
-      await run(t, 1500);
+      expect(scrolled(t), closeTo(railHome(11, 12, gridRect(t).height), 0.01), reason: 'the own row is in view at the lift (D656)');
+      expect(scrolled(t), closeTo(maxScroll(t, 12), 0.01));
+      await thumb.moveTo(gridRect(t).center);
+      await frames(t, 4);
+      await thumb.moveTo(topAt(t));
+      await run(t, 3000);
+      expect(scrolled(t), 0, reason: 'no scroll past the first row');
+      await run(t, 300);
       expect(scrolled(t), 0);
-      expect(t.getCenter(k('rail-spot')).dx, closeTo(slotAt(t, 0).dx, 1), reason: 'the spot is the first place, under the finger');
       await release(t, thumb);
-      expect(order(p), ['d6', 'd1', 'd2', 'd3', 'd4', 'd5']);
+      expect(order(p).indexOf('d12'), 1, reason: 'held at the top edge in column 1, the day goes to the first row');
     });
 
-    testWidgets('a drop above the rail changes nothing; the zone is left at 90 dp over the rail and the rail comes back (D622, D650)', (t) async {
-      final p = await open(t);
-      final thumb = await lift(t, 2);
-      final rail = t.getRect(k('day-rail'));
-      await thumb.moveTo(edgeAt(t));
-      await run(t, 200);
+    testWidgets('12 days: the spot stops at the last place (D657)', (t) async {
+      final p = await open(t, n: 12);
+      final thumb = await liftWalk(t, () => Offset(gridRect(t).right - 10, gridRect(t).bottom - 10));
+      await run(t, 3000);
+      expect(scrolled(t), closeTo(maxScroll(t, 12), 0.01));
+      expect(spotPlace(t, 12), 11, reason: 'the spot is the last place, under the finger');
+      await run(t, 500);
+      expect(scrolled(t), closeTo(maxScroll(t, 12), 0.01), reason: 'no scroll past the last row');
+      await release(t, thumb);
+      expect(order(p), [for (var i = 2; i <= 12; i++) 'd$i', 'd1']);
+    });
+
+    testWidgets('12 days: an edge scrolls only after the finger has been outside its zone (D657)', (t) async {
+      await open(t, n: 12);
+      // In one jump from the title row into the bottom zone: not armed.
+      final thumb = await liftJump(t, () => bottomAt(t));
+      await run(t, 800);
+      expect(scrolled(t), 0, reason: 'the finger has not been out of the bottom zone yet');
+      await thumb.moveTo(gridRect(t).center);
+      await frames(t, 3);
+      await thumb.moveTo(bottomAt(t));
+      await run(t, 96);
+      expect(scrolled(t), greaterThan(0), reason: 'armed: it scrolls now');
+      await release(t, thumb);
+    });
+
+    testWidgets('12 days: the top edge does not scroll at the lift of the last day until the finger has left it (D657)', (t) async {
+      final p = await open(t, n: 12);
+      await openDay(t, p, 'd12');
+      final thumb = await liftJump(t, () => topAt(t));
+      await run(t, 800);
+      expect(scrolled(t), closeTo(maxScroll(t, 12), 0.01), reason: 'not armed yet');
+      await release(t, thumb);
+    });
+
+    testWidgets('a drop above the grid changes nothing; the zone is left only 60 dp over the grid top and the grid comes back (D622, D655)', (t) async {
+      final p = await open(t, n: 12);
+      final thumb = await liftWalk(t, () => bottomAt(t));
+      await run(t, 300);
       final part = scrolled(t);
       expect(part, greaterThan(0));
-      // 89 dp over the rail: still in the zone; the rail does not come back.
-      await thumb.moveTo(Offset(rail.right - 10, rail.top - 89));
+      final x = gridRect(t).right - 10;
+      // 59 dp over the grid: still in the zone; the grid does not come back.
+      await thumb.moveTo(Offset(x, gridRect(t).top - 59));
       await run(t, 48);
-      expect(scrolled(t), greaterThanOrEqualTo(part));
-      // 91 dp over the rail: out of the zone, the own place and the first places.
-      await thumb.moveTo(Offset(rail.right - 10, rail.top - 91));
+      expect(scrolled(t), greaterThan(0));
+      expect(spotPlace(t, 12), isNot(0), reason: 'still aiming');
+      // 61 dp over the grid: out of the zone, the own place and the first rows.
+      await thumb.moveTo(Offset(x, gridRect(t).top - 61));
       await run(t, 300);
-      expect(scrolled(t), 0, reason: 'out of the zone the rail is back where it was at the lift');
-      expect(slotOf(t, 1), 1);
-      expect(slotOf(t, 3), 3);
+      expect(scrolled(t), 0, reason: 'out of the zone the grid is back where it was at the lift');
+      expect(spotPlace(t, 12), 0);
+      expect((t.getTopLeft(k('rail-day-1')) - cellTopLeft(t, 1)).distance, lessThan(0.01));
       await release(t, thumb);
       expect(k('lift-float'), findsNothing);
-      expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
+      expect(order(p), inOrder(12));
+    });
+
+    testWidgets('a finger that has not entered the grid has the own place; 1 dp inside it aims (D655)', (t) async {
+      await open(t, n: 7);
+      final thumb = await longPress(t, k('day-edit'));
+      await frames(t);
+      await thumb.moveTo(Offset(gridRect(t).right - 10, gridRect(t).top - 1));
+      await frames(t, 3);
+      expect(spotPlace(t, 7), 0, reason: 'the zone starts at the grid top');
+      await thumb.moveTo(Offset(gridRect(t).right - 10, gridRect(t).top + 1));
+      await frames(t, 3);
+      expect(spotPlace(t, 7), 2, reason: 'the cell under the finger: row 0, column 2');
+      await release(t, thumb);
     });
 
     testWidgets('a drop on the trash asks REMOVE THIS DAY?; REMOVE takes the day (D480)', (t) async {
-      final p = await open(t);
-      final thumb = await liftTo(t, t.getCenter(k('lift-trash-place')));
+      final p = await open(t, n: 7);
+      final from = t.getCenter(k('day-edit'));
+      final thumb = await longPress(t, k('day-edit'));
+      await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
       await release(t, thumb);
       expect(k('day-remove-confirm'), findsOneWidget);
-      expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
+      expect(order(p), inOrder(7));
       await tapKey(t, 'day-remove-confirm');
-      expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd6']);
+      expect(order(p), ['d2', 'd3', 'd4', 'd5', 'd6', 'd7']);
     });
 
     testWidgets('back puts the day down and leaves no scroll running', (t) async {
-      final p = await open(t);
-      final thumb = await lift(t, 2);
-      await thumb.moveTo(edgeAt(t));
+      final p = await open(t, n: 12);
+      final thumb = await liftWalk(t, () => bottomAt(t));
       await wait(t, 250);
+      final top = scrolled(t);
+      expect(top, greaterThan(0));
       await phoneBack(t);
       expect(k('lift-float'), findsNothing);
       expect(k('day-rail'), findsNothing);
       await thumb.up();
       await frames(t);
-      expect(order(p), ['d1', 'd2', 'd3', 'd4', 'd5', 'd6']);
+      expect(order(p), inOrder(12));
+      expect(t.takeException(), isNull);
     });
 
-    testWidgets('the app going to the background stops the scroll (D650)', (t) async {
-      await open(t);
-      final thumb = await lift(t, 2);
-      await thumb.moveTo(edgeAt(t));
+    testWidgets('the app going to the background stops the scroll (D657)', (t) async {
+      await open(t, n: 12);
+      final thumb = await liftWalk(t, () => bottomAt(t));
       await run(t, 64);
       for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
         t.binding.handleAppLifecycleStateChanged(s);
@@ -295,9 +331,12 @@ void main() {
       for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
         t.binding.handleAppLifecycleStateChanged(s);
       }
+      await run(t, 200);
+      expect(scrolled(t), greaterThan(paused), reason: 'back in the app the scroll goes on');
       await phoneBack(t);
       await thumb.up();
       await frames(t);
     });
   });
 }
+
