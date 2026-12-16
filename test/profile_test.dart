@@ -61,6 +61,7 @@ void main() {
     await _tap(t, 'workout-character');
     expect(_k('profile'), findsNothing); // a Buddy tap is a tip
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     expect(_k('profile'), findsOneWidget);
     expect(_k('profile-back'), findsOneWidget);
     for (var i = 0; i < 4; i++) {
@@ -82,6 +83,7 @@ void main() {
   testWidgets('the tabs are the only switch (no flick); the profile always opens on BODY', (t) async {
     await open(t);
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     await t.flingFrom(const Offset(180, 600), const Offset(0, -300), 1000);
     await _frames(t);
     expect(_k('body-card'), findsOneWidget);
@@ -95,6 +97,7 @@ void main() {
     expect(_k('area-card'), findsOneWidget);
     await _tap(t, 'profile-back');
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     expect(_k('body-card'), findsOneWidget);
     expect(_k('area-card'), findsNothing);
   });
@@ -103,6 +106,7 @@ void main() {
     final store = await open(t, past: true);
     final id = store.history.first.id;
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     await _tap(t, 'editor-tab-3');
     expect(find.text('PAST WORKOUTS'), findsOneWidget);
     await _tap(t, 'session-row-$id');
@@ -125,6 +129,7 @@ void main() {
   testWidgets('BACK from the head editor goes to BODY; from a tab to the home', (t) async {
     await open(t);
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     for (final back in [() => t.binding.handlePopRoute(), () => t.tap(_k('profile-back'))]) {
       await _tap(t, 'creator-head');
       expect(_k('head-back'), findsOneWidget);
@@ -142,6 +147,7 @@ void main() {
   testWidgets('no past workouts: only NOTHING HERE YET. No data buttons in the profile (D594)', (t) async {
     await open(t);
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     for (final k in ['backup-save', 'backup-load', 'delete-character']) {
       expect(_k(k), findsNothing, reason: k);
     }
@@ -177,6 +183,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     final store = await open(t, past: true);
     await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
     for (var i = 0; i < 4; i++) {
       await _tap(t, 'editor-tab-$i');
       expect(t.takeException(), isNull, reason: 'tab $i');

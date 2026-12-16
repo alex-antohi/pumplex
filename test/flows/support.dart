@@ -447,8 +447,11 @@ class Files {
   String version = '1.0.2';
 }
 
-/// The profile: a tap on the level bar (D394).
-Future<void> openProfile(WidgetTester t) => tapKey(t, 'top-level');
+/// The profile: the level button, then PROFILE in the Level menu (D394, D562).
+Future<void> openProfile(WidgetTester t) async {
+  await tapKey(t, 'top-level');
+  await tapKey(t, 'level-menu-profile');
+}
 
 /// SAVE BACKUP, LOAD BACKUP and DELETE CHARACTER are rows of the Menu, from
 /// the burger on Home (D594).

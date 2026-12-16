@@ -35,6 +35,7 @@ void main() {
       final p = await phone(tester);
       await p.open();
       await tapKey(tester, 'top-level');
+      await tapKey(tester, 'level-menu-profile');
       await tapKey(tester, 'editor-tab-2');
       final line = find.textContaining('URM\u0102TOAREA');
       expect(line, findsOneWidget);

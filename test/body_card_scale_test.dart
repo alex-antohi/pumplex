@@ -19,6 +19,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/setup.dart';
 import 'package:gym_app/views/sprite.dart';
 import 'fixtures/started.dart';
+import 'level_door.dart';
 
 Profile _profile(Character c) => Profile(character: c, classId: 'paladin', difficultyId: 'sweat', areaId: 'gainsgard');
 
@@ -69,7 +70,7 @@ Future<void> _openEdit(WidgetTester t, Character c) async {
   startWorkout(store, [for (final g in store.chalkCards(const {}).take(3)) store.variantFor(g).id]);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
-  await t.tap(find.byKey(const ValueKey('top-level')));
+  await openProfileDoor(t);
   await _frames(t);
   expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
   expect(find.byKey(const ValueKey('delete-character')), findsNothing); // on WORKOUTS (D396)

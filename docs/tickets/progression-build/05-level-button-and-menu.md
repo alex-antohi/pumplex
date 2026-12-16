@@ -4,7 +4,7 @@
 
 **Blocked by:** 02, 04
 
-**Status:** ready-for-agent
+**Status:** done (branch claude/prog-05)
 
 **Spec:** [SPEC.md](../progression/SPEC.md) · Mockup `docs/moodboard/progression/level-button.html`
 

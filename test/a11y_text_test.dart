@@ -24,6 +24,7 @@ import 'package:gym_app/views/set_log.dart';
 import 'package:gym_app/views/set_rows.dart';
 import 'package:gym_app/views/setup.dart';
 import 'package:gym_app/views/sprite.dart';
+import 'level_door.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -174,7 +175,7 @@ void main() {
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store(setUp: true)));
       await _frames(t);
-      await t.tap(find.byKey(const ValueKey('top-level')));
+      await openProfileDoor(t);
       await _frames(t, 20);
       await t.tap(find.byKey(const ValueKey('editor-tab-1')));
       await _frames(t, 20);

@@ -154,6 +154,8 @@ void main() {
     await _go(t);
     await t.tap(_key('top-level'));
     await _frames(t);
+    await t.tap(_key('level-menu-profile'));
+    await _frames(t);
     expect(_key('slider-WEIGHT'), findsOneWidget);
     for (final k in ['lang-en', 'lang-ro', 'sound']) {
       expect(_key(k), findsNothing, reason: k);
