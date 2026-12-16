@@ -5,6 +5,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 
@@ -270,8 +271,21 @@ class BrutalButton extends StatefulWidget {
   State<BrutalButton> createState() => _BrutalButtonState();
 }
 
-class _BrutalButtonState extends State<BrutalButton> {
+class _BrutalButtonState extends State<BrutalButton> with SingleTickerProviderStateMixin {
   bool _down = false;
+
+  /// The press pulse (D670): 1.05 and back after a tap.
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 140));
+  late final Animation<double> _scale = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.05).chain(CurveTween(curve: Curves.easeOut)), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0).chain(CurveTween(curve: Curves.easeIn)), weight: 1),
+  ]).animate(_pulse);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -279,44 +293,86 @@ class _BrutalButtonState extends State<BrutalButton> {
     final enabled = widget.onTap != null;
     final shadow = widget.small ? 4.0 : 6.0;
     final fill = widget.color ?? p.lime;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapUp: enabled ? (_) => setState(() => _down = false) : null,
-        onTapCancel: enabled ? () => setState(() => _down = false) : null,
-        onTap: enabled
-            ? () {
-                HapticFeedback.selectionClick();
-                widget.onTap!();
-              }
-            : null,
-        child: Opacity(
-          opacity: enabled ? 1 : 0.5,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 90),
-            transform: Matrix4.translationValues(
-                _down ? shadow - 1 : 0, _down ? shadow - 1 : 0, 0),
-            padding: EdgeInsets.symmetric(
-              horizontal: widget.small ? 10 : 16,
-              vertical: widget.small ? 6 : 10,
-            ),
-            decoration: BoxDecoration(
-              color: fill,
-              border: Border.all(color: p.ink, width: widget.small ? 3 : 4),
-              boxShadow: [
-                BoxShadow(color: p.ink, offset: Offset(_down ? 1 : shadow, _down ? 1 : shadow)),
-              ],
-            ),
-            child: DefaultTextStyle(
-              style: display(widget.small ? 15 : 18, buttonText(p, fill)).copyWith(letterSpacing: 1),
-              child: widget.child,
+    // The tap area is outside the Semantics box, whose hit test stops at its edge.
+    return TapPad(
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        child: GestureDetector(
+          onTapDown: enabled ? (_) => setState(() => _down = true) : null,
+          onTapUp: enabled ? (_) => setState(() => _down = false) : null,
+          onTapCancel: enabled ? () => setState(() => _down = false) : null,
+          onTap: enabled
+              ? () {
+                  HapticFeedback.selectionClick();
+                  if (!MediaQuery.disableAnimationsOf(context)) _pulse.forward(from: 0);
+                  widget.onTap!();
+                }
+              : null,
+          child: Opacity(
+            opacity: enabled ? 1 : 0.5,
+            child: ScaleTransition(
+              scale: _scale,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 90),
+                transform: Matrix4.translationValues(
+                    _down ? shadow - 1 : 0, _down ? shadow - 1 : 0, 0),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.small ? 10 : 16,
+                  vertical: widget.small ? 6 : 10,
+                ),
+                decoration: BoxDecoration(
+                  color: fill,
+                  border: Border.all(color: p.ink, width: widget.small ? 3 : 4),
+                  boxShadow: [
+                    BoxShadow(color: p.ink, offset: Offset(_down ? 1 : shadow, _down ? 1 : shadow)),
+                  ],
+                ),
+                child: DefaultTextStyle(
+                  style: display(widget.small ? 15 : 18, buttonText(p, fill)).copyWith(letterSpacing: 1),
+                  child: widget.child,
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// A tap area of at least [min] dp a side around [child], with no change to
+/// the layout or the look: a touch in the margin goes to the nearest point of
+/// the child. The margin only works where the parents have room for it (a
+/// gap between buttons, the padding of a dialog).
+class TapPad extends SingleChildRenderObjectWidget {
+  const TapPad({super.key, this.min = 48, super.child});
+
+  final double min;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderTapPad(min);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderTapPad renderObject) => renderObject.min = min;
+}
+
+/// The render box of [TapPad].
+class RenderTapPad extends RenderProxyBox {
+  RenderTapPad(this.min);
+
+  double min;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final dx = max(0.0, (min - size.width) / 2), dy = max(0.0, (min - size.height) / 2);
+    if (!Rect.fromLTRB(-dx, -dy, size.width + dx, size.height + dy).contains(position)) return false;
+    final inside = Offset(position.dx.clamp(0.0, max(0.0, size.width - 0.01)), position.dy.clamp(0.0, max(0.0, size.height - 0.01)));
+    if (hitTestChildren(result, position: inside)) {
+      result.add(BoxHitTestEntry(this, position));
+      return true;
+    }
+    return false;
   }
 }
 
@@ -960,14 +1016,15 @@ class ActionBar extends StatelessWidget {
 /// fixed part of the screen (D81 follow-up).
 const kChalkSheetFraction = 0.82;
 
-/// A bottom sheet in the PUMPLEX look: the page colour, a thick ink line
-/// on top, as tall as it needs.
-Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder, {Color? barrierColor}) {
+/// A bottom sheet in the PUMPLEX look: the page colour (or [color]), a thick
+/// ink line on top, as tall as it needs. Every sheet of the app opens here.
+/// [scrollControlled] false keeps the sheet to Flutter's default height cap.
+Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Color? barrierColor, Color? color, bool scrollControlled = true}) {
   final p = Pal.of(context);
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<T>(
     context: context,
-    isScrollControlled: true,
-    backgroundColor: p.bg,
+    isScrollControlled: scrollControlled,
+    backgroundColor: color ?? p.bg,
     barrierColor: barrierColor,
     shape: Border(top: BorderSide(color: p.ink, width: 4)),
     // Slides up from the bottom (D524); at once with reduced motion.
@@ -987,9 +1044,24 @@ Future<void> showBrutalSheet(BuildContext context, WidgetBuilder builder, {Color
 /// them. Its key is `[keyPrefix]-dialog`. Null: dismissed.
 Future<T?> askDialog<T>(BuildContext context,
         {required String title, String? detail, required String keyPrefix, required Widget Function(BuildContext context) actions}) =>
-    showDialog<T>(
+    showGeneralDialog<T>(
       context: context,
-      builder: (context) {
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      // Drops in from 16 dp above with a fade (D671); at once with reduced motion.
+      transitionDuration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+      transitionBuilder: (context, animation, _, child) => AnimatedBuilder(
+        animation: animation,
+        child: child,
+        builder: (_, child) {
+          // The way out is a quicker fade, done in the first 120 ms of the 180.
+          final out = animation.status == AnimationStatus.reverse;
+          final v = (out ? const Interval(1 / 3, 1, curve: Curves.easeIn) : Curves.easeOutCubic).transform(animation.value);
+          return Opacity(opacity: v, child: Transform.translate(offset: Offset(0, out ? 0 : -16 * (1 - v)), child: child));
+        },
+      ),
+      pageBuilder: (context, _, _) {
         final p = Pal.of(context);
         return Dialog(
           key: ValueKey('$keyPrefix-dialog'),

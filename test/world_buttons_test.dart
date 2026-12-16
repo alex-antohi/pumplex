@@ -183,7 +183,7 @@ void main() {
           if (store.setsToday(x) == 0) logSet(store, x);
         }
         await _frames(t);
-        expect(t.widget<Text>(find.byKey(const ValueKey('day-progress'))).data, endsWith('✓'));
+        expect(find.byKey(const ValueKey('day-progress-check')), findsOneWidget); // drawn, not a ✓ glyph
         // FINISH ends the list (D451): whole when scrolled to.
         await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
         await _frames(t, 4);

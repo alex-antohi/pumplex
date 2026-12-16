@@ -339,3 +339,4 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - Decisions go in decisions.md with the next free D number. (decisions.md header)
 - Reuse the app's screens and controls. Never build a look-alike. (D133, CLAUDE.md)
 - New design proposals go in `docs/moodboard/`. (D42)
+- Motion: a button pulses (1.05, 140 ms) after a tap; a question dialog drops in from 16 dp above with a fade (180 ms) and fades out (120 ms). Small buttons and tags take a tap up to 48 dp without a change in look. Reduced motion: no pulse, the dialog shows at once. (D670, D671)

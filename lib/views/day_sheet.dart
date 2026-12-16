@@ -90,13 +90,7 @@ class DaySheet extends StatelessWidget {
   /// A tap on the name: the app keyboard. OK saves; an empty name goes back
   /// to DAY n.
   Future<void> _rename(BuildContext context, String id, String start) async {
-    final p = Pal.of(context);
-    final name = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: p.bg,
-      shape: Border(top: BorderSide(color: p.ink, width: 4)),
-      builder: (_) => _NameSheet(start: start),
-    );
+    final name = await showBrutalSheet<String>(context, (_) => _NameSheet(start: start), scrollControlled: false);
     if (name != null) store.renameDay(id, name);
   }
 

@@ -140,7 +140,8 @@ void main() {
       expect(progress(t), '1/2');
       await tapOn(t, inSection(bench, 'set-row-0'));
       await logSet(t);
-      expect(progress(t), '2/2 ✓');
+      expect(progress(t), '2/2');
+      expect(find.byKey(const ValueKey('day-progress-check')), findsOneWidget); // the tick is drawn
     });
 
     testWidgets('a tap on the name opens the DAY sheet', (t) async {

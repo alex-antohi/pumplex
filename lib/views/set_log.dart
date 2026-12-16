@@ -232,11 +232,11 @@ class _LogStripState extends State<LogStrip> {
     required bool decimal,
     required String unit,
   }) async {
-    final s = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: kNight,
-      shape: Border(top: BorderSide(color: Pal.of(context).ink, width: 4)),
-      builder: (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
+    final s = await showBrutalSheet<String>(
+      context,
+      (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
+      color: kNight,
+      scrollControlled: false,
     );
     if (s != null && s.isNotEmpty) done(s);
   }
