@@ -186,8 +186,7 @@ void main() {
     await _wait(t, 1400);
     expect(_k('level-burst'), findsOneWidget);
     expect(find.descendant(of: _k('level-burst'), matching: find.text('LEVEL $level')), findsOneWidget);
-    expect(
-        t.getRect(_k('level-burst')).bottom, lessThan(t.getRect(_k('dialogue-done')).top), reason: 'does not cover LOG SET');
+    expect(t.getRect(_k('level-burst')).bottom, lessThan(t.getRect(_k('exercise-part')).bottom), reason: 'inside the view');
     expect(t.getRect(_k('level-burst')).overlaps(_openSet(t)), isFalse, reason: 'does not cover the open set (D506)');
 
     await _log(t); // a swipe while it shows: the open set takes it
@@ -243,7 +242,7 @@ void main() {
       expect(r.left, greaterThanOrEqualTo(0), reason: (e.widget as Text).data);
       expect(r.right, lessThanOrEqualTo(360), reason: (e.widget as Text).data);
     }
-    expect(t.getRect(burst).bottom, lessThan(t.getRect(_k('dialogue-done')).top));
+    expect(t.getRect(burst).bottom, lessThan(t.getRect(_k('exercise-part')).bottom));
     // The open row moved on to the next exercise, below the view: nothing to cover.
     final open = _k('open-set').hitTestable();
     if (open.evaluate().isNotEmpty) {

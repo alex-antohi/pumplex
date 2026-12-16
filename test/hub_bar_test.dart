@@ -67,9 +67,6 @@ Future<String> _fact(WidgetTester t) async {
   return _line(t);
 }
 
-bool _on(WidgetTester t, String key) =>
-    t.widget<Semantics>(find.descendant(of: _k(key), matching: find.byType(Semantics)).first).properties.enabled!;
-
 void main() {
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() {
@@ -111,17 +108,15 @@ void main() {
     return store;
   }
 
-  testWidgets('HOME bar: a wide LOG SET; no NEXT, no hub buttons; the world is not grey; no LAST TIME button in the bar', (t) async {
+  testWidgets('HOME: no bar, no LOG SET; no NEXT, no hub buttons; the world is not grey', (t) async {
     await open(t, past: true);
-    final log = t.getRect(_k('dialogue-done'));
-    expect(log.width, greaterThan(360 - 24), reason: 'the whole bar');
-    expect(log.height, greaterThanOrEqualTo(48));
-    // Day 2 has no history: the reps are 8, so it is on (D471).
-    expect(_on(t, 'dialogue-done'), isTrue);
+    expect(_k('dialogue-done'), findsNothing, reason: 'the bar is gone (D508)');
+    expect(_k('stage-front'), findsNothing);
+    expect(_k('open-set'), findsOneWidget, reason: 'day 2 has no history: the reps are 8, so the swipe is on (D471)');
     for (final k in ['dialogue-next', 'dialogue-start', 'dialogue-new', 'dialogue-edit', 'dialogue-history', 'dialogue-undo', 'quest-accept', 'quest-edit-plan', 'day-new', 'scene-dim']) {
       expect(_k(k), findsNothing, reason: k);
     }
-    expect(find.descendant(of: _k('stage-front'), matching: find.text('LAST TIME')), findsNothing);
+    
   });
 
   testWidgets('the bubble says the set plan; a Buddy tap steps through the facts of the open day, today and another one', (t) async {
@@ -173,7 +168,7 @@ void main() {
     await tapOn(t, inSection(store.plan!.dayById('d3')!.exercises!.first, 'set-row-0'));
     await _log(t);
     expect(store.questToday!.id, 'd3');
-    expect(_k('dialogue-done'), findsOneWidget);
+    expect(_k('open-set'), findsOneWidget);
     expect(_k('complete-quest'), findsOneWidget);
     await _tap(t, 'day-sq-d1');
     expect(store.questToday!.id, 'd3', reason: 'the squares take no tap in a workout');
@@ -193,22 +188,21 @@ void main() {
     expect(_k('day-new'), findsOneWidget); // still on the + NEW WORKOUT page
   });
 
-  testWidgets('no plan: the no-plan line; LOG SET off until a move is picked; BUILD A PLAN builds (D389)', (t) async {
+  testWidgets('no plan: the no-plan line; no open set until a move is picked; BUILD A PLAN builds (D389)', (t) async {
     final store = await open(t, plan: false);
     expect(_line(t), 'No plan yet. Build one, or add an exercise.');
-    expect(_on(t, 'dialogue-done'), isFalse);
-    await t.tap(_k('dialogue-done'), warnIfMissed: false);
+    expect(_k('open-set'), findsNothing, reason: 'no move: no open set to swipe');
     await _frames(t);
     expect(store.started, isFalse);
     store.addToToday(exerciseCatalog.all.first.id);
     await _frames(t);
     // A picked move with no history starts at 8 reps (D471).
-    expect(_on(t, 'dialogue-done'), isTrue);
+    expect(_k('open-set'), findsOneWidget);
     await _tap(t, 'today-build-plan'); // at the end of the list
     expect(store.plan, isNotNull);
     // The open row is now a move of the new plan day.
     expect(t.widget<Text>(_k('log-reps-number')).data, '8');
-    expect(_on(t, 'dialogue-done'), isTrue);
+    expect(_k('open-set'), findsOneWidget);
   });
 
   testWidgets('360 x 780 dp, text scale 1.6, Romanian: the bar fits and no line of the bubble is cut', (t) async {

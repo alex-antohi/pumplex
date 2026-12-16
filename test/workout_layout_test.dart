@@ -210,7 +210,7 @@ void main() {
     });
   }
 
-  testWidgets('workout layout: the list fills the exercise part down to the stage front; the scene stays put', (t) async {
+  testWidgets('workout layout: the list fills the exercise part down to the bottom edge, ending above the inset; the scene stays put', (t) async {
     final store = await _openApp(t);
     final view = _view(t);
     final inset = 146 / 2.75;
@@ -219,7 +219,6 @@ void main() {
     expect(workoutStage(view.size, inset).shift(view.topLeft).top, greaterThanOrEqualTo(scene.top + view.top));
     expect(scene.shift(view.topLeft).contains(workoutArena(view.size, inset).shift(view.topLeft).center), isTrue);
     final object = t.getRect(find.byKey(const ValueKey('world-object')));
-    final front = workoutFrame(view.size, inset).front.shift(view.topLeft);
     final ids = [for (final e in store.carousel) e.id];
     for (var i = 0; i < 8 && i < ids.length; i++) {
       await _showExercise(t, store, ids[i]);
@@ -227,13 +226,12 @@ void main() {
       final list = t.getRect(find.byKey(const ValueKey('exercise-list')));
       final rows = t.getRect(_in(ids[i], 'set-rows'));
       final title = t.getRect(_in(ids[i], 'exercise-title'));
-      // Between the scene and the stage front, which is at the bottom of the view (D238).
+      // Between the scene and the bottom edge of the view (D508, D515).
       expect(part.top, moreOrLessEquals(sceneShown(view.size, inset).bottom + view.top));
-      expect(part.bottom, moreOrLessEquals(front.top));
-      expect(front.bottom, moreOrLessEquals(view.bottom - inset));
-      // No dots (D277): the list reaches down to the stage front.
+      expect(part.bottom, moreOrLessEquals(view.bottom));
+      // No dots (D277): the list reaches down to the system bar, with a small margin.
       expect(find.byKey(const ValueKey('exercise-counter')), findsNothing);
-      expect(front.top - list.bottom, inInclusiveRange(0, 12));
+      expect(view.bottom - inset - list.bottom, inInclusiveRange(0, 12));
       // No tag row (D82), no dead band: the section starts right at the top.
       expect(find.byKey(const ValueKey('workout-filters')), findsNothing);
       // The list starts under the border and the 44 dp title row (D474).
@@ -405,13 +403,13 @@ void main() {
         expect(find.byKey(const ValueKey('card-info')), findsNothing);
         // One panel height for every card (no jump between cards): the
         // card starts under the 63 dp top bar, the 48 dp sign strip, the 300 dp
-        // scene and the 54 dp the one-row bar gave to the world (D276), and
-        // ends at the 63 dp stage front with the bar at the bottom of the view
-        // (D163, D164, D238). The scene keeps one height (D440).
+        // scene, and
+        // ends at the bottom edge of the view, with no bar
+        // (D163, D508). The scene keeps one height (D440).
         final view = t.getRect(find.byType(WorkoutView));
         final inset = MediaQuery.paddingOf(t.element(find.byKey(const ValueKey('exercise-part')))).bottom;
         expect(rect('exercise-part').top, moreOrLessEquals(sceneShown(view.size, inset).bottom + view.top, epsilon: 4));
-        expect(rect('exercise-part').bottom, lessThanOrEqualTo(rect('dialogue-done').top));
+        expect(rect('exercise-part').bottom, moreOrLessEquals(view.bottom), reason: 'the list runs to the bottom edge (D508)');
         expect(t.takeException(), isNull);
       });
     }
@@ -583,8 +581,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   final part = find.byKey(const ValueKey('exercise-part'));
   double band() {
     final box = t.getRect(find.byType(WorkoutView));
-    final inset = MediaQuery.paddingOf(t.element(part)).bottom;
-    return box.top + workoutFrame(box.size, inset).front.top - t.getRect(part).bottom;
+    return box.bottom - t.getRect(part).bottom;
   }
 
   // Before the first set the days end the list (D375): the whole open row is
@@ -608,7 +605,7 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
 }
 
 void _pastDaysTests() {
-  testWidgets('card on the 360 x 790 dp phone: no gap to the stage front, no history box (D239), one body height for 1 and 5 past days', (t) async {
+  testWidgets('card on the 360 x 790 dp phone: no gap to the bottom edge, no history box (D239), one body height for 1 and 5 past days', (t) async {
     final (h0, band0) = await _pastDaysCard(t, 0);
     final (h1, band1) = await _pastDaysCard(t, 1);
     final (h5, band5) = await _pastDaysCard(t, 5);

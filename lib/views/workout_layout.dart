@@ -1,5 +1,5 @@
 // The workout's layout maths (D75, D163, D164): where the
-// world, the scene, the stage front, the arena, the lifter and the
+// world, the scene, the arena, the lifter and the
 // set-count badge go for a view size, and how the modifier chips flow in
 // lines (D106). No widgets here.
 
@@ -9,7 +9,6 @@ import 'package:flutter/widgets.dart';
 
 import '../game/area_art.dart';
 import 'area_scene.dart';
-import 'dialogue_bar.dart' show dialogueOneRowHeight;
 
 /// The top of the coach bubble (D231) over the scene.
 const coachBubbleTop = 54.0;
@@ -22,14 +21,7 @@ const coachBubbleTop = 54.0;
 /// so the character stays whole.
 const sceneWindowHeight = 250.0;
 
-/// The stage front (D164) at the bottom of the view, over the bottom inset
-/// (D238): the dialogue bar sits on it, LOG SET at the right (D276). The bar
-/// reports its height (`BarSet.height`) as `front` to the functions below;
-/// this is the one-row height of the workout, their default (the shell's
-/// lifter and arena use it too).
-const stageFrontHeight = dialogueOneRowHeight;
-
-/// The least room the exercise part between the scene and the stage front keeps: the
+/// The least room the exercise part between the scene and the bottom keeps: the
 /// exercise (title, history lines, tags).
 const _exerciseMin = 220.0;
 
@@ -49,51 +41,50 @@ int workoutScale(Size area, [double bottomInset = 0]) {
 
 /// Where the parts of the workout go in a view of [area], top to bottom:
 /// [scene] the scene at whole-number [scale], its top cut off above the view
-/// so that [sceneWindowHeight] of it shows (D473), and [front] the stage
-/// front at the bottom, right above the bottom inset (D238). The exercise
+/// so that [sceneWindowHeight] of it shows (D473). There is no bar under the list (D508):
+/// the exercise
 /// part (the day title row and the list) takes the room between them, at
 /// least 220 dp: on a view too short for that, less of the scene shows (D75).
 /// It depends on the size only, so the scene (and the lifter the shell draws
 /// in it) never moves.
-({Rect scene, int scale, Rect front}) workoutFrame(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
+({Rect scene, int scale}) workoutFrame(Size area, [double bottomInset = 0]) {
   final scale = workoutScale(area, bottomInset);
   final w = sceneSize.width * scale, h = sceneSize.height * scale;
   final window = sceneWindowHeight * max(1, scale / 2);
-  final bottom = min(window, area.height - bottomInset - _exerciseMin - front);
+  final bottom = min(window, area.height - bottomInset - _exerciseMin);
   final scene = Rect.fromLTWH(area.width / 2 - w / 2, bottom - h, w, h);
   return (
     scene: scene,
     scale: scale,
-    front: Rect.fromLTWH(0, area.height - bottomInset - front, area.width, front),
   );
 }
 
 /// The world in a workout view of [area] (D75, D473): the whole width, from
-/// the top down to the bottom of the scene. The exercise part is under it, then the stage front at
+/// the top down to the bottom of the scene. The exercise part is under it, down to
 /// the bottom (D238). The workout is no
 /// card (only when minimised).
-Rect workoutWorld(Size area, [double bottomInset = 0, double front = stageFrontHeight]) =>
-    Rect.fromLTRB(0, 0, area.width, workoutFrame(area, bottomInset, front).scene.bottom);
+Rect workoutWorld(Size area, [double bottomInset = 0]) =>
+    Rect.fromLTRB(0, 0, area.width, workoutFrame(area, bottomInset).scene.bottom);
 
 /// The scene's rect and whole-number scale in a workout view of [area]
 /// ([workoutFrame]). Its top may be above the view: only sky is there (D473).
-(Rect, int) workoutLayout(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
-  final f = workoutFrame(area, bottomInset, front);
+(Rect, int) workoutLayout(Size area, [double bottomInset = 0]) {
+  final f = workoutFrame(area, bottomInset);
   return (f.scene, f.scale);
 }
 
 /// The arena only (D61): the scene cut to a square around its middle. The
 /// minimised workout shows this.
-Rect workoutArena(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
-  final (scene, _) = workoutLayout(area, bottomInset, front);
+Rect workoutArena(Size area, [double bottomInset = 0]) {
+  final (scene, _) = workoutLayout(area, bottomInset);
   final side = min(scene.width, scene.height);
   return Rect.fromCenter(center: scene.center, width: side, height: side);
 }
 
 /// The lifter's place in the scene: the design's lifter position (the same
 /// in every area), feet on the shadow.
-Rect workoutStage(Size area, [double bottomInset = 0, double front = stageFrontHeight]) {
-  final (scene, scale) = workoutLayout(area, bottomInset, front);
+Rect workoutStage(Size area, [double bottomInset = 0]) {
+  final (scene, scale) = workoutLayout(area, bottomInset);
   return workoutLifterRect(areaArt.values.first, scene, scale);
 }
 

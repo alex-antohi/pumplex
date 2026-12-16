@@ -86,8 +86,7 @@ void main() {
     expect(store.questOptions.map((d) => d.id), ['d1', 'd2', 'd3']);
     expect(find.ancestor(of: find.byKey(const ValueKey('square-on')), matching: find.byKey(const ValueKey('square-today'))), findsOneWidget);
     expect(_title(t), 'DAY 1');
-    expect(find.byKey(const ValueKey('dialogue-done')), findsOneWidget);
-    expect(t.getSize(find.byKey(const ValueKey('dialogue-done'))).height, greaterThanOrEqualTo(44));
+    expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
     for (final k in ['day-sq-d1', 'day-sq-d2', 'day-sq-d3', 'day-sq-new']) {
       expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
     }
@@ -176,10 +175,9 @@ void main() {
     await _frames(t);
     expect(find.ancestor(of: find.byKey(const ValueKey('square-on')), matching: find.byKey(const ValueKey('square-today'))), findsOneWidget);
     final part = t.getRect(find.byKey(const ValueKey('exercise-part')));
-    final button = t.getRect(find.byKey(const ValueKey('dialogue-done')));
     final list = find.byKey(const ValueKey('exercise-list'));
     expect(t.getRect(list).bottom, lessThanOrEqualTo(part.bottom + 0.5));
-    expect(button.top, greaterThanOrEqualTo(part.bottom - 0.5), reason: 'LOG SET is on the bar, under the list');
+    expect(part.bottom, moreOrLessEquals(t.view.physicalSize.height / t.view.devicePixelRatio, epsilon: 0.5), reason: 'the list runs to the bottom edge (D508)');
     // Each row of the first exercise shows whole when scrolled to.
     final first = find.byKey(ValueKey('section-${store.todayIds.first}'));
     for (var i = 0; i < store.plannedSets(store.todayIds.first); i++) {
@@ -194,7 +192,6 @@ void main() {
       expect(r.left, greaterThanOrEqualTo(view.left - 0.5), reason: 'row $i');
       expect(r.right, lessThanOrEqualTo(view.right + 0.5), reason: 'row $i');
     }
-    expect(button.height, greaterThanOrEqualTo(44));
     await swipeLog(t, settle: false);
     await _frames(t, 20);
     expect(store.started, isTrue);

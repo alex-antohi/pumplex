@@ -17,11 +17,10 @@
 //   (D231) hangs over the scene, next to the buddy.
 // - The list (D441): every exercise of the day, each title with its set rows,
 //   the next one directly below, scrolling freely. One row in the whole list
-//   is open with its dials (D443); LOG SET logs it. At the end + ADD EXERCISE
+//   is open with its dials (D443); a swipe to the right on it logs it (D506). At the end + ADD EXERCISE
 //   and FINISH after the first set (D451). Before it a sideways swipe on the
 //   list changes the day (D448).
-// - The stage front (D164) at the very bottom (D238): the dialogue bar
-//   (D229, D230), one row: LOG SET (D276, D379).
+//   The list runs to the bottom edge, under the system bar (D508, D515); there is no bar.
 // - CHALK is the only way to the catalog, and the only way an exercise gets
 //   on the list (D493).
 
@@ -50,7 +49,6 @@ import 'coach_bubble.dart';
 import 'day_pager.dart';
 import 'day_sheet.dart';
 import 'day_title.dart';
-import 'dialogue_bar.dart';
 import 'exercise_card.dart';
 import 'lift.dart';
 import 'remove_exercise.dart';
@@ -569,8 +567,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     }
     // The open row (D443). A new one, or new rows, moves the list to show it.
     // A greyed page opens no row before a tap (D501).
-    final idle = _dim(day) && _tappedDay != day;
-    final open = idle ? null : store.openSet;
     final openEntry = _openEntry;
     final openAt = _openAt(openEntry);
     // The order and the rows of every exercise too: a move or REMOVE can take
@@ -583,13 +579,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     }
     return LayoutBuilder(builder: (context, box) {
       final inset = MediaQuery.paddingOf(context).bottom;
-      // The bar's button (D379): LOG SET, before and in a workout; its
-      // height goes into the layout. It is off while the open set has no
-      // reps (D468); a set with no inputs (cardio) needs none.
-      final bar = _editId != null
-                  ? BarSet.editDone(onDone: _done)
-                  : BarSet.workout(onDone: open != null && _ready() ? _hit : null);
-      final frame = workoutFrame(box.biggest, inset, bar.height);
+      final frame = workoutFrame(box.biggest, inset);
       final (scene, scale) = (frame.scene, frame.scale);
       final below = scene.bottom; // where the world ends
       final world = Rect.fromLTRB(0, 0, box.maxWidth, below);
@@ -609,20 +599,11 @@ class _WorkoutViewState extends State<WorkoutView> {
         child: Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale),
-          // The stage front (D164) with the dialogue bar on it (D229, D230), at
-          // the bottom of the view (D238): DONE in the thumb zone, over the
-          // bottom inset. The bar is always there, so nothing moves; with no
-          // exercise card its buttons are off.
-          _StageFront(
-            rect: Rect.fromLTRB(frame.front.left, frame.front.top, frame.front.right, frame.front.bottom + inset),
-            inset: inset,
-            floor: Color(area.floor),
-            child: DialogueBar(set: bar),
-          ),
-          // The list between the world and the bar (D238, D441).
+          // The list from the world down to the bottom edge (D508, D515): its
+          // background runs under the bottom inset; the rows end above it.
           _ExercisePanel(
-            maxHeight: max(0.0, frame.front.top - below),
-            bottom: box.maxHeight - frame.front.top,
+            maxHeight: max(0.0, box.maxHeight - below),
+            inset: inset,
             title: _titleRow(dayEdit),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
@@ -1044,66 +1025,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 }
 
-/// The stage front (D164): the face the dialogue bar sits on, at the
-/// bottom of the view (D238), full width. The area's [floor] colour at about half its lightness, a
-/// 3 dp lighter top edge and faint vertical seams. Null [child]: an empty band.
-class _StageFront extends StatelessWidget {
-  const _StageFront({required this.rect, this.inset = 0, required this.floor, this.child});
-
-  /// The face, over the bottom [inset] too (the gesture bar): the bar stays above it.
-  final Rect rect;
-  final double inset;
-  final Color floor;
-  final Widget? child;
-
-  /// The face colour: [floor] at half its lightness.
-  static Color face(Color floor) {
-    final h = HSLColor.fromColor(floor);
-    return h.withLightness(h.lightness * 0.5).toColor();
-  }
-
-  /// The top edge: lighter than [floor].
-  static Color edge(Color floor) {
-    final h = HSLColor.fromColor(floor);
-    return h.withLightness(min(0.9, h.lightness + 0.15)).toColor();
-  }
-
-  @override
-  Widget build(BuildContext context) => Positioned.fromRect(
-        rect: rect,
-        child: Stack(
-          key: const ValueKey('stage-front'),
-          fit: StackFit.expand,
-          children: [
-            CustomPaint(painter: _StageFrontPainter(face(floor), edge(floor))),
-            Padding(
-              padding: EdgeInsets.fromLTRB(10, 3, 10, inset), // the top edge; the bottom inset
-              child: child,
-            ),
-          ],
-        ),
-      );
-}
-
-class _StageFrontPainter extends CustomPainter {
-  _StageFrontPainter(this.face, this.edge);
-
-  final Color face, edge;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = face);
-    final seam = Paint()..color = const Color(0x2E000000);
-    for (var x = 0.0; x < size.width; x += 60) {
-      canvas.drawRect(Rect.fromLTWH(x, 3, 2, size.height - 3), seam);
-    }
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 3), Paint()..color = edge);
-  }
-
-  @override
-  bool shouldRepaint(_StageFrontPainter old) => old.face != face || old.edge != edge;
-}
-
 /// The world behind the scene (D75): the area's sky fills the view, with
 /// the area's sky art (`sky.png`, 175 x 160 art px) right above the [scene]
 /// as on the area card, so it shows in the sign strip; its floor goes from
@@ -1143,15 +1064,19 @@ class _WorldBackdrop extends StatelessWidget {
       );
 }
 
-/// The exercise part: between the scene and the stage front at the bottom
-/// (D238), [maxHeight] tall, [bottom] over the view's bottom, so an empty
-/// Today has no floor band above it.
+/// The exercise part: from the scene down to the bottom edge of the view
+/// (D508, D515), [maxHeight] tall: its background runs under the bottom
+/// [inset] (the gesture bar), and the list ends above it with a small margin,
+/// so the last row and the open set are never under the system bar.
 /// No tag row (D82): the class shows in the outfit and the lifter profile.
 /// [title]: the day title row (D474); [child]: the list of the day under it.
 class _ExercisePanel extends StatelessWidget {
-  const _ExercisePanel({required this.maxHeight, required this.bottom, required this.title, required this.child});
+  const _ExercisePanel({required this.maxHeight, required this.inset, required this.title, required this.child});
 
-  final double maxHeight, bottom;
+  /// The room between the list's last row and the system bar.
+  static const margin = 8.0;
+
+  final double maxHeight, inset;
   final Widget title, child;
 
   @override
@@ -1160,8 +1085,7 @@ class _ExercisePanel extends StatelessWidget {
     return Positioned(
       left: 0,
       right: 0,
-      bottom: bottom,
-      // All the room between the scene and the stage front.
+      bottom: 0,
       child: SizedBox(
         height: maxHeight,
         // The area a lifted day takes its size from (D480).
@@ -1173,7 +1097,7 @@ class _ExercisePanel extends StatelessWidget {
               padding: const EdgeInsets.only(top: 3), // the border
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [title, Expanded(child: child)],
+                children: [title, Expanded(child: Padding(padding: EdgeInsets.only(bottom: inset + margin), child: child))],
               ),
             ),
           ),

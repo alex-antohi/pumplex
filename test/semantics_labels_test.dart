@@ -52,7 +52,7 @@ void main() {
     }
   });
 
-  testWidgets('workout: the level bar, the exercise list and the dialogue bar have labels', (t) async {
+  testWidgets('workout: the level bar, the exercise list and the Buddy have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
@@ -73,8 +73,8 @@ void main() {
     }
     expect(find.bySemanticsLabel(RegExp(r'^Level \d+, \d+ of \d+ XP\.')), findsOneWidget);
     expect(find.bySemanticsLabel(tr('a11y.exerciseList')), findsOneWidget);
-    // The set button is DONE in the dialogue bar (D229); the world object is no button.
-    for (final k in ['dialogue.done', 'dialogue.tip']) {
+    // TIP is the Buddy; the world object is no button. There is no LOG SET bar (D508).
+    for (final k in ['dialogue.tip']) {
       expect(find.bySemanticsLabel(tr(k)), findsOneWidget, reason: k);
     }
     // ONE MORE SET is one per section: the open one's has the label.
@@ -90,7 +90,6 @@ void main() {
     for (final k in ['a11y.done', 'a11y.removeSet']) {
       expect(actions, contains(CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: tr(k)))), reason: k);
     }
-    expect(find.bySemanticsLabel(tr('dialogue.editDone')), findsOneWidget);
     expect(t.takeException(), isNull);
     handle.dispose();
   });

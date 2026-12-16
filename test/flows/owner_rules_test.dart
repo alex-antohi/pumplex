@@ -54,7 +54,7 @@ void main() {
       expect(words.bottom, lessThanOrEqualTo(button.bottom));
       expect(t.takeException(), isNull);
       await tapOn(t, inSection(squat, 'set-row-0'));
-      expect(find.descendant(of: k('dialogue-done'), matching: find.text('GATA')), findsOneWidget);
+      expect(inOpen('log-strip'), findsOneWidget, reason: 'a logged set is open for edit');
     });
   });
 

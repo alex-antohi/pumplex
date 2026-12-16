@@ -149,7 +149,7 @@ void main() {
         '1 exercise, +$xp XP.\n'
         'New best on $name: 62.5 kg.\n'
         'Next up: ${day(store, 'd2')}.');
-    expect(_k('dialogue-done'), findsOneWidget);
+    expect(_k('dialogue-done'), findsNothing);
     for (final k in ['dialogue-back-home', 'dialogue-see-session', 'quest-card', 'result-title']) {
       expect(_k(k), findsNothing, reason: k);
     }

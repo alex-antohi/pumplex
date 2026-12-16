@@ -1,7 +1,7 @@
 // Swipe to log, ticket 02 (docs/tickets/swipe-log, D506, D513, D514, D516):
 // a swipe to the right on the open set logs it, through the same path as
 // LOG SET. Ticket 05 (D507, D509, D511): on a logged set, right = DONE and
-// left = delete. LOG SET still works until ticket 07. Real phone insets: a top one
+// left = delete. LOG SET is gone (ticket 07, D508). Real phone insets: a top one
 // of 36 dp and a bottom one of 24 dp, at 360 x 780 and 360 x 791 dp.
 
 import 'dart:convert';
@@ -32,7 +32,7 @@ Future<Phone> openNoReps(WidgetTester t) async {
   final p = await phone(t, plan: threeDays());
   await p.open();
   await tapKey(t, 'kg-up-big');
-  await tapKey(t, 'dialogue-done');
+  await swipeOpenSet(t);
   final saved = p.prefs.getString(LogStore.openSessionKey)!;
   await p.prefs.setString(LogStore.openSessionKey, jsonEncode(jsonDecode(saved, reviver: (key, value) {
     if (value is Map) value.remove('reps');
@@ -192,12 +192,6 @@ void main() {
     await setReps(t);
     await swipeOpenSet(t);
     expect(p.store.setsToday(row), 1);
-  });
-
-  testWidgets('LOG SET in the bar still logs (until ticket 07)', (t) async {
-    final p = await open(t);
-    await tapKey(t, 'dialogue-done');
-    expect(sets(p), 1);
   });
 
   testWidgets('copies of the list (held card, Day rail) have no swipe row (D621)', (t) async {
