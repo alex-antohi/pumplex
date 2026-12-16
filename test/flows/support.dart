@@ -390,16 +390,15 @@ int shownLevel(WidgetTester t) {
   return int.parse(t.widget<Text>(text).data!.substring(4));
 }
 
-/// The "into/need XP" text of the top bar.
-String shownXp(WidgetTester t) {
-  final text = find.descendant(of: k('top-level'), matching: find.textContaining(' XP'));
-  return t.widget<Text>(text).data!;
-}
+/// How full the XP bar of the level button is, 0 to 1 (the numbers are in the
+/// Level menu, D560).
+double shownXp(WidgetTester t) =>
+    t.widget<FractionallySizedBox>(find.descendant(of: k('level-bar'), matching: find.byType(FractionallySizedBox))).widthFactor!;
 
-/// What the top bar shows for [xp] points in all.
-String barFor(int xp) {
+/// What the XP bar shows for [xp] points in all.
+double barFor(int xp) {
   final l = levelFor(xp);
-  return '${l.into}/${l.need} XP';
+  return (l.into / l.need).clamp(0.0, 1.0);
 }
 
 /// Deletes logged set [at] of exercise [id] (null: the open one) the

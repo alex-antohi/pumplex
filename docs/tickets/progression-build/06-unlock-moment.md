@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 05
 
-**Status:** ready-for-agent
+**Status:** done (branch claude/prog-06)
 
 **Spec:** [SPEC.md](../progression/SPEC.md) · Mockup `docs/moodboard/progression/unlock-moment.html`
 

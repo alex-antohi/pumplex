@@ -292,6 +292,7 @@ class GameShellState extends State<GameShell> {
   void _openLevelMenu() => showLevelMenu(
         context,
         store: _store,
+        onOpen: _store.clearNewAreaDot,
         xp: () => _store.totalXp,
         highest: () => _store.highestLevel,
         onProfile: _openProfile,
@@ -449,9 +450,14 @@ class GameShellState extends State<GameShell> {
   void _levelUp(int before, int after) {
     final reached = rungsBetween(before, after);
     final ink = reached.map((r) => r.inkId).nonNulls.lastOrNull;
+    // Two areas in one moment: the burst names both, the line and the dot the
+    // higher one (D576).
+    final areaIds = [for (final r in reached) if (r.areaId != null) r.areaId!];
+    if (areaIds.isNotEmpty) _store.announceNewArea(areaIds.last);
     final opened = [
       if (reached.any((r) => r.titleNo != null)) t('level.newTitle', {'title': levelTitle(after)}),
       if (ink != null) t('level.newInk', {'ink': t('ink.$ink')}),
+      for (final id in areaIds) t('level.newArea', {'area': areaById(id).name}),
     ];
     final area = areaById(_store.profile?.areaId);
     _level = (
@@ -562,6 +568,11 @@ class GameShellState extends State<GameShell> {
               onCompleteQuest: _completeQuest,
               resultId: _resultId,
               onResultSeen: () => setState(() => _resultId = null),
+              // After the LEVEL burst; a burst that was dropped leaves it for the
+              // next return to Home (D576).
+              areaLine: _level == null && _store.areaLine != null
+                  ? t('coach.newArea', {'area': areaById(_store.areaLine).name})
+                  : null,
             ),
           ),
       };
@@ -643,7 +654,7 @@ class GameShellState extends State<GameShell> {
                 // a tap opens the Level menu (D562).
                 // Not in the profile: its tall bar would take room from the tabs.
                 level: _scene == Scene.workout && !_lifter
-                    ? LevelButton(xp: _store.totalXp, highest: _store.highestLevel, onTap: _openLevelMenu)
+                    ? LevelButton(xp: _store.totalXp, highest: _store.highestLevel, newArea: _store.newArea != null, onTap: _openLevelMenu)
                     : null,
                 // The burger (D585) on Home only, before and during a workout
                 // (D541); not on the profile. The level title left the bar (D586).

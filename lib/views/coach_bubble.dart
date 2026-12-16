@@ -170,7 +170,11 @@ String _setsText(List<SetLog> sets) {
 /// edge, the tip leaning sideways. A new [run] pops it a little (not with
 /// reduced motion).
 class CoachBubble extends StatelessWidget {
-  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false, this.headY, this.maxHeight});
+  const CoachBubble({super.key, required this.text, required this.width, required this.tail, this.run = 0, this.oneEach = false, this.headY, this.maxHeight, this.announce = true});
+
+  /// A screen reader says the line when it shows. False for the new-area line:
+  /// the LEVEL burst has said it (D567).
+  final bool announce;
 
   final String text;
   final double width;
@@ -282,7 +286,7 @@ class CoachBubble extends StatelessWidget {
       ],
     );
     return Semantics(
-      liveRegion: true,
+      liveRegion: announce,
       label: text,
       excludeSemantics: true,
       child: still
