@@ -237,6 +237,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The level curve is the Habitica curve. (D19)
 - Level titles go up to level 50. 10 titles at levels 1, 3, 6, 10, 15, 20, 25, 30, 40 and 50. (D96, D412)
 - The title shows in the level button and the Level menu, not in the top bar. (D560, D586)
+- The profile has no level button; it shows again when the profile closes. (D579)
 - The Level menu: open ladder rows have a check, the next is lime, locked rows have a lock. Rows follow the Highest level; the head shows the level now. NEXT is the first ladder level above the Highest level, and goes when none is left. (D561, D565)
 - In the Level menu an open area row has an AREA button. It picks that area and opens the profile on the AREA tab, on it. (D569, D575)
 - The LEVEL card is a burst. It takes no tap. It does not cover the open row. (D411, D506)
