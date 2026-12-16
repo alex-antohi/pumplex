@@ -8,15 +8,15 @@
 
 **Spec:** [SPEC.md](SPEC.md)
 
-- [ ] The ORDER list is a `ReorderableListView` (or `SliverReorderableList`) with `ReorderableDelayedDragStartListener` on each row (the trash is not a drag start). No new package (D26).
-- [ ] The held row has the held-card look through `proxyDecorator`: pink 3 dp border, 1.03 size, the hard shadow, no tilt (D518 style). Its place in the list is an empty spot.
-- [ ] The drop calls `LogStore.moveDayTo`. The open day stays open. The day squares on Home show the new order.
-- [ ] The place numbers and the TODAY tag stay with the place, not with the held row (D620).
-- [ ] While a row is held, the list scrolls at its top and bottom edges (the list's own auto-scroll). The held row stays inside the list: never cut by the screen edge or the bottom inset.
-- [ ] With 1 plan day there is no drag.
-- [ ] Reduced motion (`MediaQuery.disableAnimationsOf`): no slide; the drop changes the order at once.
-- [ ] Write D661 into `docs/decisions.md` and `docs/product-rules.md` in the same commit.
-- [ ] Phone check, both phones, `com.alex.pumplex` only: 7 and 15 days, a drag to the bottom edge of the list, a drag onto TODAY's place.
+- [x] The ORDER list is a `ReorderableListView` (or `SliverReorderableList`) with `ReorderableDelayedDragStartListener` on each row (the trash is not a drag start). No new package (D26).
+- [x] The held row has the held-card look through `proxyDecorator`: pink 3 dp border, 1.03 size, the hard shadow, no tilt (D518 style). Its place in the list is an empty spot.
+- [x] The drop calls `LogStore.moveDayTo`. The open day stays open. The day squares on Home show the new order.
+- [x] The place numbers and the TODAY tag stay with the place, not with the held row (D620).
+- [x] While a row is held, the list scrolls at its top and bottom edges (the list's own auto-scroll). The held row stays inside the list: never cut by the screen edge or the bottom inset.
+- [x] With 1 plan day there is no drag.
+- [x] Reduced motion (`MediaQuery.disableAnimationsOf`): no slide; the drop changes the order at once.
+- [x] Write D661 into `docs/decisions.md` and `docs/product-rules.md` in the same commit.
+- [x] Phone check, both phones, `com.alex.pumplex` only: 7 and 15 days, a drag to the bottom edge of the list, a drag onto TODAY's place.
 
 **Common to every ticket**
 - As in [01](01-order-list.md).
