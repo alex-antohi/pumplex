@@ -23,7 +23,7 @@ Future<void> _loadFonts() async {
 }
 
 Future<void> _swipe(WidgetTester t, {bool back = false}) async {
-  await t.drag(k('day-swipe'), Offset(back ? 220 : -220, 0));
+  await t.dragFrom(dayPoint(t), Offset(back ? 220 : -220, 0));
   await frames(t);
 }
 

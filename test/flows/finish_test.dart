@@ -107,7 +107,8 @@ void main() {
     await finishAndSave(t);
     expect(dayTitle(t), dayName(p, 'd2'));
     expect(cardName(t), nameOf(row));
-    expect(k('dialogue-done'), findsOneWidget);
+    expect(k('open-set'), findsOneWidget);
+    expect(k('dialogue-done'), findsNothing);
     expect(bubble(t), contains('1 set'));
     expect(bubble(t), contains('1 exercise, +60 XP.'));
     expect(find.text('BACK HOME'), findsNothing);

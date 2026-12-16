@@ -182,7 +182,7 @@ void main() {
 
     testWidgets('a swipe moves the filled square', (t) async {
       await open(t);
-      await t.drag(k('day-swipe'), const Offset(-220, 0));
+      await t.dragFrom(dayPoint(t), const Offset(-220, 0));
       await frames(t);
       expect(filled(t), 'd2');
     });
@@ -268,7 +268,7 @@ void main() {
       testWidgets('a swipe slides the fill and the window together', (t) async {
         await open(t, plan: daysOf(12));
         for (var i = 0; i < 8; i++) {
-          await t.drag(k('day-swipe'), const Offset(-300, 0));
+          await t.dragFrom(dayPoint(t), const Offset(-300, 0));
           await frames(t);
         }
         expect(filled(t), 'd9');

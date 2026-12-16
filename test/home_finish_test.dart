@@ -8,7 +8,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'flows/support.dart' show bubble, setReps;
+import 'flows/support.dart' show bubble;
+import 'swipe_log.dart';
 
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -33,8 +34,13 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
+/// LOG SET by a swipe on the open set (D506).
+Future<void> _log(WidgetTester t) async {
+  await swipeLog(t, settle: false);
+  await _frames(t);
+}
+
 Future<void> _tap(WidgetTester t, String key) async {
-  if (key == 'dialogue-done') await setReps(t);
   await t.ensureVisible(_k(key));
   await t.tap(_k(key));
   await _frames(t);
@@ -89,7 +95,7 @@ void main() {
     await pump(t, store);
     expect(_k('complete-quest'), findsNothing);
     expect(_k('cancel-workout'), findsNothing);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(_k('complete-quest'), findsOneWidget);
     expect(_k('cancel-workout'), findsNothing);
     await _tap(t, 'complete-quest');
@@ -107,8 +113,8 @@ void main() {
     final store = await newStore(t);
     await pump(t, store);
     final plan = store.plan!.toJson();
-    await _tap(t, 'dialogue-done');
-    await _tap(t, 'dialogue-done');
+    await _log(t);
+    await _log(t);
     expect(store.totalXp, greaterThan(0));
     await _tap(t, 'workout-character'); // a tip in the bubble
     final tip = _bubble(t);
@@ -143,7 +149,7 @@ void main() {
         '1 exercise, +$xp XP.\n'
         'New best on $name: 62.5 kg.\n'
         'Next up: ${day(store, 'd2')}.');
-    expect(_k('dialogue-done'), findsOneWidget);
+    expect(_k('dialogue-done'), findsNothing);
     for (final k in ['dialogue-back-home', 'dialogue-see-session', 'quest-card', 'result-title']) {
       expect(_k(k), findsNothing, reason: k);
     }
@@ -152,7 +158,7 @@ void main() {
   testWidgets('the result lines stay over a row tap, day rows and the profile, until a Buddy tap', (t) async {
     final store = await newStore(t);
     await pump(t, store);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await _tap(t, 'complete-quest');
     await _tap(t, 'finish-save');
     final lines = _bubble(t);
@@ -175,11 +181,11 @@ void main() {
   testWidgets('the next set ends the result lines', (t) async {
     final store = await newStore(t);
     await pump(t, store);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await _tap(t, 'complete-quest');
     await _tap(t, 'finish-save');
     final lines = _bubble(t);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(_bubble(t), isNot(lines));
     await _tap(t, 'complete-quest');
     await _tap(t, 'finish-discard');
@@ -276,7 +282,7 @@ void main() {
     store.setNextSetLog(store.openSet!.id, reps: 8);
     await _frames(t, 2);
     expect(welcome, findsOneWidget);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(store.started, isTrue);
     expect(welcome, findsNothing);
   });

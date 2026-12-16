@@ -20,6 +20,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/swipe_row.dart';
 
 /// Gym exercises of the catalog, one for each of the three plan days and two
 /// spare ones.
@@ -245,10 +246,84 @@ Future<void> setReps(WidgetTester t, [int reps = 8]) async {
   await tapKey(t, 'pad-ok');
 }
 
-/// LOG SET, after the reps when the open row has none.
-Future<void> logSet(WidgetTester t) async {
+/// Logs the open set the lifter's way (D506): the reps first when the open
+/// row has none, then a swipe to the right of 60% of the row width on the
+/// open set, scrolled into view when it is out of it. After the lift the app
+/// runs [settle] frames of 50 ms (a small number: to see a burst start).
+Future<void> logSet(WidgetTester t, {int settle = 20}) async {
   await setReps(t);
-  await tapKey(t, 'dialogue-done');
+  expect(openSwipe, findsOneWidget, reason: 'logSet needs an open set to swipe');
+  final thumb = await swipeOpenSet(t, lift: false);
+  await thumb.up();
+  await frames(t, settle);
+}
+
+/// DONE on a logged set open for edit (D507): a swipe to the right of 60% of
+/// the row width on the open set.
+Future<void> swipeDone(WidgetTester t) async {
+  expect(openSwipe, findsOneWidget, reason: 'swipeDone needs an open set to swipe');
+  await swipeOpenSet(t);
+}
+
+/// Logs each open set in turn until no row is open (D505), at most 12 swipes.
+/// Returns how many it logged.
+Future<int> logEveryOpenSet(WidgetTester t) async {
+  var n = 0;
+  for (; n < 12 && openSwipe.evaluate().isNotEmpty; n++) {
+    await logSet(t);
+  }
+  expect(openSwipe, findsNothing, reason: 'no open set after $n swipes');
+  return n;
+}
+
+/// A point of the day pages off the open set and the logged rows, near the
+/// top of the list: a sideways swipe there changes the day before the first
+/// set (D448). A swipe that starts on the open set logs it (D506), one on a
+/// logged row removes it (D509).
+Offset dayPoint(WidgetTester t) {
+  final pages = t.getRect(k('day-swipe'));
+  final rows = [
+    for (final e in find.descendant(of: k('day-swipe'), matching: find.byType(SwipeRow)).hitTestable().evaluate())
+      if (e.renderObject case final RenderBox box when box.hasSize) box.localToGlobal(Offset.zero) & box.size,
+  ];
+  for (final y in [pages.top + 24, pages.bottom - 24, pages.center.dy]) {
+    final at = Offset(pages.center.dx, y);
+    if (!rows.any((r) => r.contains(at))) return at;
+  }
+  return pages.center;
+}
+
+/// The swipe row of the open set (D506).
+Finder get openSwipe => find.descendant(of: k('open-set'), matching: find.byType(SwipeRow));
+
+/// A swipe on the open set (D506): it starts on the set's number, at the left
+/// of the row, and moves [fraction] of the row width (below 0: to the left)
+/// in 12 steps of 16 ms. [lift] false: the finger stays down; let it go with
+/// [release] or `up()`.
+Future<TestGesture> swipeOpenSet(WidgetTester t, {double fraction = 0.6, bool lift = true}) =>
+    swipeRow(t, openSwipe, fraction: fraction, lift: lift);
+
+/// The swipe row of set row [at] of exercise [id] (null: of the open
+/// exercise): a logged set, closed or open, or the open coming set.
+Finder setSwipe(int at, {String? id}) => find
+    .ancestor(of: find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at')).first, matching: find.byType(SwipeRow))
+    .first;
+
+/// A swipe on swipe row [row], as [swipeOpenSet]: from its first set row
+/// (the number of an open row, the whole of a closed one).
+Future<TestGesture> swipeRow(WidgetTester t, Finder row, {double fraction = 0.6, bool lift = true}) async {
+  // ensureVisible would move a list that already shows the row.
+  if (row.hitTestable().evaluate().isEmpty) await t.ensureVisible(row);
+  await frames(t, 4);
+  final width = t.getSize(row).width;
+  final from = t.getCenter(find.descendant(of: row, matching: kPrefix('set-row-')).first);
+  final thumb = await t.startGesture(from);
+  for (var i = 0; i < 12; i++) {
+    await thumb.moveBy(Offset(width * fraction / 12, 0));
+    await t.pump(const Duration(milliseconds: 16));
+  }
+  if (lift) await release(t, thumb);
+  return thumb;
 }
 
 /// FINISH and SAVE.
@@ -327,11 +402,14 @@ String barFor(int xp) {
   return '${l.into}/${l.need} XP';
 }
 
-/// Opens done row [at] of exercise [id] (null: the open one) and taps its
-/// trash: that set goes, with no question (D445, D446).
-Future<void> trashSet(WidgetTester t, int at, {String? id}) async {
-  await tapOn(t, find.descendant(of: id == null ? openSection : section(id), matching: k('set-row-$at')));
-  await tapKey(t, 'set-trash');
+/// Deletes logged set [at] of exercise [id] (null: the open one) the
+/// lifter's way: a swipe to the left of 60% of the row width (D509, D511).
+/// The set goes, with no question (D446). After the lift the app runs
+/// [settle] frames of 50 ms (a small number: to see the −1 SET sign).
+Future<void> deleteSet(WidgetTester t, int at, {String? id, int settle = 20}) async {
+  final thumb = await swipeRow(t, setSwipe(at, id: id), fraction: -0.6, lift: false);
+  await thumb.up();
+  await frames(t, settle);
 }
 
 /// Answers Android's file screens: SAVE BACKUP writes into [saved], LOAD

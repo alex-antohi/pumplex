@@ -15,7 +15,8 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, setReps;
+import 'flows/support.dart' show inSection, setSwipe, swipeRow;
+import 'swipe_log.dart';
 
 /// Keeps the ids it is asked to play.
 class _Recorder implements SoundOut {
@@ -54,18 +55,14 @@ Future<void> _wait(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
-/// Deletes set 4 of [id]: a tap on its row, then its trash (D446). The
-/// sounds up to the trash are dropped from [rec].
+/// Deletes set 4 of [id]: a swipe to the left on its row (D509). The
+/// sounds before it are dropped from [rec].
 Future<void> _trash(WidgetTester t, String id, _Recorder rec) async {
-  final row = inSection(id, 'set-row-3');
-  await t.ensureVisible(row);
+  await t.ensureVisible(inSection(id, 'set-row-3'));
   await t.pump();
-  await t.tap(row);
-  await _wait(t);
   rec.ids.clear();
-  await t.ensureVisible(find.byKey(const ValueKey('set-trash')));
-  await t.pump();
-  await t.tap(find.byKey(const ValueKey('set-trash')));
+  final thumb = await swipeRow(t, setSwipe(3, id: id), fraction: -0.6, lift: false);
+  await thumb.up();
   await _wait(t);
 }
 
@@ -130,8 +127,7 @@ void main() {
     final (store, id) = await _open(t);
     store.addPlannedSet(id);
     await _wait(t);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _wait(t);
     expect(rec.ids.first, anyOf('set_gainsgard', 'critical'));
     expect(store.setsToday(id), 4);
@@ -144,8 +140,7 @@ void main() {
     final (store, id) = await _open(t, prefs: {Sfx.prefsKey: false});
     store.addPlannedSet(id);
     await _wait(t);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _wait(t);
     expect(store.setsToday(id), 4);
     await _trash(t, id, rec);

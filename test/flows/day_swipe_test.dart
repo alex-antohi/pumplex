@@ -24,7 +24,7 @@ Future<Phone> open(WidgetTester t, {double height = 780, bool ro = false}) async
 }
 
 /// A thumb down in the middle of the day list.
-Future<TestGesture> touch(WidgetTester t) => t.startGesture(t.getCenter(k('day-swipe')));
+Future<TestGesture> touch(WidgetTester t) => t.startGesture(dayPoint(t));
 
 /// [g] moves by [dx] in small steps, and stays.
 Future<void> slide(WidgetTester t, TestGesture g, double dx) async {
@@ -114,10 +114,10 @@ void main() {
 
   testWidgets('a short fast flick goes one page on, a slow short drag does not; back too', (t) async {
     final p = await open(t);
-    await t.fling(k('day-swipe'), const Offset(-60, 0), 1500);
+    await t.flingFrom(dayPoint(t), const Offset(-60, 0), 1500);
     await frames(t);
     expect(dayTitle(t), dayName(p, 'd3'));
-    await t.fling(k('day-swipe'), const Offset(60, 0), 1500);
+    await t.flingFrom(dayPoint(t), const Offset(60, 0), 1500);
     await frames(t);
     expect(dayTitle(t), dayName(p, 'd2'));
     final g = await touch(t);
@@ -134,7 +134,7 @@ void main() {
 
   testWidgets('a slow drag of more than half back to the page before goes back', (t) async {
     final p = await open(t);
-    await t.drag(k('day-swipe'), const Offset(220, 0));
+    await t.dragFrom(dayPoint(t), const Offset(220, 0));
     await frames(t);
     expect(dayTitle(t), dayName(p, 'd1'));
   });
@@ -153,7 +153,7 @@ void main() {
       await frames(t);
       expect(listLeft(t), 0);
       expect(dayTitle(t), dayName(p, 'd1'));
-      await t.drag(k('day-swipe'), const Offset(220, 0));
+      await t.dragFrom(dayPoint(t), const Offset(220, 0));
       await frames(t);
       expect(dayTitle(t), dayName(p, 'd1'));
     });
@@ -169,7 +169,7 @@ void main() {
       await frames(t);
       expect(listLeft(t), 0);
       expect(dayTitle(t), 'NEW WORKOUT');
-      await t.fling(k('day-swipe'), const Offset(-60, 0), 1500);
+      await t.flingFrom(dayPoint(t), const Offset(-60, 0), 1500);
       await frames(t);
       expect(dayTitle(t), 'NEW WORKOUT');
       expect(p.store.dayPages.last, 'new');
@@ -183,7 +183,7 @@ void main() {
       expect(squares(t), ['d1', 'd2', 'd3', 'new']);
       expect(dayTitle(t), dayName(p, 'd2'), reason: 'today is the day after the last trained one');
       expect(find.descendant(of: k('day-sq-d2'), matching: k('square-today')), findsOneWidget);
-      await t.drag(k('day-swipe'), const Offset(220, 0));
+      await t.dragFrom(dayPoint(t), const Offset(220, 0));
       await frames(t);
       expect(dayTitle(t), dayName(p, 'd1'), reason: 'the day before today is on the left');
     });
@@ -219,7 +219,7 @@ void main() {
     p.store.openCard(LogStore.freeKey);
     await p.show();
     expect(find.byKey(const ValueKey('exercise-list')), findsOneWidget);
-    await t.drag(k('day-swipe'), const Offset(-220, 0));
+    await t.dragFrom(dayPoint(t), const Offset(-220, 0));
     await frames(t);
     expect(p.store.cardKey, 'd1');
     expect(dayTitle(t), dayName(p, 'd1'));
@@ -254,6 +254,17 @@ void main() {
       expect(p.store.started, isTrue);
     });
 
+    testWidgets('from the first set a left swipe on a closed logged row removes it and keeps the day (D509)', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      final day = p.store.cardKey;
+      final id = p.store.todayIds.firstWhere((x) => p.store.setsToday(x) > 0);
+      await deleteSet(t, 0, id: id);
+      expect(p.store.openSession?.totalSets ?? 0, 0);
+      expect(p.store.started, isFalse);
+      expect(p.store.cardKey, day);
+    });
+
     testWidgets('a sideways slip on a held +/- button does not drag the page', (t) async {
       final p = await open(t);
       final before = p.store.nextSetLog(row).kg;
@@ -268,7 +279,7 @@ void main() {
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(p.store.nextSetLog(row).kg, isNot(before), reason: 'the hold stepped');
       // The page follows the finger again after the hold.
-      await t.drag(k('day-swipe'), const Offset(-220, 0));
+      await t.dragFrom(dayPoint(t), const Offset(-220, 0));
       await frames(t);
       expect(dayTitle(t), dayName(p, 'd3'));
     });

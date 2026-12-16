@@ -16,7 +16,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
-import 'flows/support.dart' show setReps;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -69,8 +69,7 @@ void main() {
     }
 
     draft();
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t);
     final n = store.todayIds.length;
     expect(n, greaterThan(1));
@@ -105,8 +104,7 @@ void main() {
     expect(t.getRect(find.byKey(const ValueKey('day-title'))).left, greaterThanOrEqualTo(0));
     expect(t.getRect(find.byKey(const ValueKey('square-today'))).right, lessThanOrEqualTo(360));
     expect(t.takeException(), isNull);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t);
     expect(store.started, isTrue);
     for (final key in ['day-edit', 'day-title', 'day-progress']) {

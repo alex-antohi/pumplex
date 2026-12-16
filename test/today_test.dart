@@ -17,7 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, kPrefix, section, setReps, titleAction;
+import 'flows/support.dart' show inSection, kPrefix, section, titleAction;
+import 'swipe_log.dart';
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
@@ -375,8 +376,7 @@ void main() {
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
     expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     // LOG SET: the workout with the picked moves and 1 set.
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     expect(store.started, isTrue);
     expect(store.todayIds, [a, b]);
@@ -484,8 +484,7 @@ void main() {
     await _frames(t, 10);
     expect(store.pickedCard, y);
     // LOG SET adds the set to the open exercise.
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 70);
     expect(store.todayIds, [x, y]);
     expect((store.setsToday(x), store.setsToday(y)), (0, 1));

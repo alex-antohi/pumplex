@@ -330,8 +330,8 @@ class _Held {
   /// The tilt of the held view: none for a day under reduced motion (D207).
   double tilt = _tilt;
 
-  /// Where a held day must stay, in global coordinates: the screen, above
-  /// LOG SET. Null: anywhere (cards).
+  /// Where a held day must stay, in global coordinates: the screen.
+  /// Null: anywhere (cards).
   Rect? keep;
 
   /// A day dropped in the zone: where it was let go. It slides from there
@@ -549,7 +549,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin, Wi
     if (area == null || list.railView == null) return null;
     // The day grid (D528, D655): the held day is a narrow cut page, held at
     // its top edge, centred, so that the name shows below the finger (D534).
-    // It is one cell big. It stays inside the screen and above LOG SET.
+    // It is one cell big. It stays inside the screen.
     final place = railCellWidth(area.width);
     final held = _Held(
       axis: Axis.horizontal,

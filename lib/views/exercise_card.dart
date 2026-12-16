@@ -30,10 +30,15 @@ class ExerciseCard extends StatelessWidget {
     required this.onMore,
     required this.onTapDone,
     required this.onTapGhost,
-    required this.onTrash,
+    this.onDelete,
+    this.onDone,
     this.liftIndex,
     this.onMoveUp,
     this.onMoveDown,
+    this.onLog,
+    this.canLog,
+    this.nudge = false,
+    this.onNudged,
   }) : super(key: ValueKey('section-${entry.id}'));
 
   final LogStore store;
@@ -54,8 +59,14 @@ class ExerciseCard extends StatelessWidget {
   /// ONE MORE SET (D447).
   final VoidCallback onMore;
 
-  /// A tap on done row i, on ghost row i, on its trash.
-  final ValueChanged<int> onTapDone, onTapGhost, onTrash;
+  /// A tap on done row i, on ghost row i.
+  final ValueChanged<int> onTapDone, onTapGhost;
+
+  /// The swipe to the left on logged set i (D509, D511) and the swipe to the
+  /// right on the logged set open for edit (DONE, D507). Null: logged rows
+  /// do not swipe (a copy: held card, peek, Day rail).
+  final ValueChanged<int>? onDelete;
+  final VoidCallback? onDone;
 
   /// The place of the card in the list: a long press on its title lifts it
   /// (D477). Null: it cannot be lifted (a peek).
@@ -63,6 +74,15 @@ class ExerciseCard extends StatelessWidget {
 
   /// Move up / Move down for screen readers (D484); null: there is no place.
   final VoidCallback? onMoveUp, onMoveDown;
+
+  /// The swipe that logs the open set (D506) and its reps check (D468).
+  /// Null: the open row does not swipe (a copy: held card, peek, Day rail).
+  final VoidCallback? onLog;
+  final bool Function()? canLog;
+
+  /// The open coming set nudges right once (D512, D517); [onNudged]: it did.
+  final bool nudge;
+  final VoidCallback? onNudged;
 
   static const titleHeight = 44.0;
 
@@ -144,7 +164,13 @@ class ExerciseCard extends StatelessWidget {
       onMore: more ? onMore : null,
       onTapDone: onTapDone,
       onTapGhost: onTapGhost,
-      onTrash: onTrash,
+      onDelete: onDelete,
+      onDone: onDone,
+      id: id,
+      onLog: onLog,
+      canLog: canLog,
+      nudge: nudge,
+      onNudged: onNudged,
     );
   }
 }

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../pumplex.dart';
@@ -153,7 +154,14 @@ class _StepButtonState extends State<StepButton> {
   }
 
   void _stop() {
-    StepButton.held.value = false;
+    // A row that closes under a held finger unmounts the button (the open
+    // row is keyed per set, D506): its tap cancel comes while the tree is
+    // locked, so the listeners hear it after the frame.
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      Future.microtask(() => StepButton.held.value = false);
+    } else {
+      StepButton.held.value = false;
+    }
     _timer?.cancel();
     _timer = null;
     _save?.call();

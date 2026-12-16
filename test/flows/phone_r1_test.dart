@@ -178,7 +178,7 @@ void main() {
     await p.open();
     await logSet(t); // squat's one planned set
     await logSet(t); // then the open row is bench's (D505)
-    await trashSet(t, 0, id: squat);
+    await deleteSet(t, 0, id: squat);
     expect(bubble(t), 'Set 1 taken back.');
     switchLanguage('ro');
     addTearDown(() => switchLanguage('en'));
@@ -193,9 +193,8 @@ void main() {
     final p = await phone(t, plan: threeDays());
     t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
     await p.open();
-    for (var i = 0; i < 6; i++) {
-      await logSet(t);
-    }
+    expect(await logEveryOpenSet(t), 2, reason: 'squat and bench: one planned set each');
+    expect(p.store.openSession!.totalSets, 2);
     await frames(t, 40);
     final view = t.getRect(k('exercise-list')), finish = t.getRect(k('complete-quest'));
     expect(finish.bottom, lessThanOrEqualTo(view.bottom - 4), reason: 'the 4 dp shadow');

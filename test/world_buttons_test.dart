@@ -1,5 +1,5 @@
 // The workout buttons in the world (D163, D164, D165): the sign strip with
-// the day's sign (D449), the stage front with the one-row bar, the trash on an
+// the day's sign (D449), no bar at the bottom, the trash on an
 // open logged set (D446), FINISH at the end of the list (D451), no trash on the
 // list; the layout maths and its fallback.
 
@@ -21,7 +21,8 @@ import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/workout_layout.dart';
 import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show titleAction, trashSet, setReps;
+import 'flows/support.dart' show titleAction, deleteSet;
+import 'swipe_log.dart';
 
 Profile _profile(String areaId) => Profile(
       character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -63,15 +64,15 @@ void main() {
       '412 x 915': Size(412, 814),
     };
     for (final MapEntry(key: name, value: view) in phones.entries) {
-      test('$name: the scale of before, the scene window, the stage front, the exercise part', () {
+      test('$name: the scale of before, the scene window, the exercise part', () {
         final f = workoutFrame(view);
         expect(f.scale, _oldScale(view), reason: 'the scene keeps its scale');
         // D473: the window ends at 250 dp; the scene above the view is cut.
         expect(f.scene.bottom, sceneWindowHeight, reason: 'one window on every phone');
         expect(f.scene.size, sceneSize * f.scale.toDouble());
         expect(f.scene.center.dx, view.width / 2);
-        expect(f.front, Rect.fromLTWH(0, view.height - stageFrontHeight, view.width, stageFrontHeight), reason: 'the bar at the bottom (D238)');
-        expect(f.front.top - f.scene.bottom, greaterThanOrEqualTo(220), reason: 'the exercise part keeps its least room');
+        
+        expect(view.height - f.scene.bottom, greaterThanOrEqualTo(220), reason: 'the exercise part keeps its least room');
         expect(workoutWorld(view), Rect.fromLTRB(0, 0, view.width, f.scene.bottom));
         expect(workoutLayout(view), (f.scene, f.scale));
       });
@@ -79,11 +80,10 @@ void main() {
 
     test('the scales and the exercise part of the four phones', () {
       expect([for (final v in phones.values) workoutScale(v)], [1, 2, 2, 2]);
-      expect([for (final v in phones.values) workoutFrame(v).front.top - workoutFrame(v).scene.bottom], [226, 306, 366, 501]);
+      expect([for (final v in phones.values) v.height - workoutFrame(v).scene.bottom], [289, 369, 429, 564]);
     });
 
     test('at scale 2 the top of the scene is cut off above the view (D473)', () {
-      expect(stageFrontHeight, 63);
       const view = Size(360, 679);
       final f = workoutFrame(view);
       expect(f.scale, 2);
@@ -91,25 +91,22 @@ void main() {
     });
 
     test('fallback: too short for the window, the scale stays and the exercise part keeps 220 dp', () {
-      for (final view in const [Size(360, 500), Size(360, 400)]) {
+      for (final view in const [Size(360, 440), Size(360, 400)]) {
         final f = workoutFrame(view);
         expect(f.scale, _oldScale(view));
-        expect(f.front.top - f.scene.bottom, 220);
+        expect(view.height - f.scene.bottom, 220);
         expect(f.scene.bottom, lessThan(sceneWindowHeight));
-        expect(f.front.bottom, view.height);
-        expect(f.front.height, stageFrontHeight);
       }
     });
 
-    test('every view from 400 to 1000 dp high: the old scale, the stage front at the bottom (D238), 220 dp for the exercise part', () {
+    test('every view from 400 to 1000 dp high: the old scale, 220 dp for the exercise part', () {
       for (final w in [320.0, 360.0, 412.0]) {
         for (var h = 400.0; h <= 1000; h += 7) {
           final view = Size(w, h);
           final f = workoutFrame(view);
           expect(f.scale, _oldScale(view), reason: '$view');
-          expect(f.front.bottom, view.height, reason: '$view');
-          expect(f.front.top - f.scene.bottom, greaterThanOrEqualTo(220 - 0.001), reason: '$view');
-          expect(f.scene.bottom, min(sceneWindowHeight, view.height - stageFrontHeight - 220), reason: '$view');
+          expect(view.height - f.scene.bottom, greaterThanOrEqualTo(220 - 0.001), reason: '$view');
+          expect(f.scene.bottom, min(sceneWindowHeight, view.height - 220), reason: '$view');
           expect(workoutStage(view).bottom, lessThanOrEqualTo(f.scene.bottom), reason: 'the lifter stands in the scene');
           expect(f.scene.contains(workoutArena(view).center), isTrue, reason: '$view');
         }
@@ -158,11 +155,11 @@ void main() {
 
   for (final id in ['arcade', 'riptide', 'gainsgard', 'rustbelt', 'frostbite']) {
     for (final scale in [1.0, 1.6]) {
-      testWidgets('$id at 360 x 780, text scale $scale: the day title row under the scene, the coach bubble over it; the list, then the bar at the bottom (D238); FINISH ends the list; no overflow', (t) async {
+      testWidgets('$id at 360 x 780, text scale $scale: the day title row under the scene, the coach bubble over it; the list to the bottom edge (D508); FINISH ends the list; no overflow', (t) async {
         final store = await open(t, areaId: id, sets: 2, scale: scale);
         final view = t.getRect(find.byType(WorkoutView));
-        final f = workoutFrame(view.size);
-        final front = f.front.shift(view.topLeft);
+        expect(find.byKey(const ValueKey('stage-front')), findsNothing, reason: 'no bar (D508)');
+        expect(find.byKey(const ValueKey('dialogue-done')), findsNothing, reason: 'no LOG SET (D508)');
         expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
         final row = rect(t, 'day-title-row'), bubble = rect(t, 'coach-bubble'), part = rect(t, 'exercise-part');
         expect(row.height, 44);
@@ -175,22 +172,12 @@ void main() {
         expect(bubble.right, lessThanOrEqualTo(view.right - 8));
         expect(bubble.bottom, lessThanOrEqualTo(part.top));
         expect(find.byKey(const ValueKey('sky-hint')), findsNothing);
-        // The stage front and the dialogue bar on it (D229, D230), at the bottom (D238).
-        expect(rect(t, 'stage-front'), front);
-        expect(front.bottom, moreOrLessEquals(view.bottom));
-        for (final k in ['dialogue-done']) {
-          final r = rect(t, k);
-          expect(r.top, greaterThanOrEqualTo(front.top - 0.01), reason: k);
-          expect(r.bottom, lessThanOrEqualTo(front.bottom + 0.01), reason: k);
-          expect(r.left, greaterThanOrEqualTo(view.left), reason: k);
-          expect(r.right, lessThanOrEqualTo(view.right), reason: k);
-        }
         expect(find.byKey(const ValueKey('favorite-star')), findsNothing); // D190
         // The card has no pencil and no other buttons (the ticket: no EDIT sheet).
         expect(find.byKey(const ValueKey('today-edit')), findsNothing);
         expect(find.byKey(const ValueKey('today-remove')), findsNothing);
         expect(rect(t, 'exercise-part').top, moreOrLessEquals(sceneShown(view.size).shift(view.topLeft).bottom));
-        expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(front.top));
+        expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(view.bottom), reason: 'the list runs to the bottom edge (D515)');
         // Every card done: the progress ticks; still no overflow.
         for (final x in store.todayIds) {
           if (store.setsToday(x) == 0) logSet(store, x);
@@ -210,7 +197,7 @@ void main() {
     }
   }
 
-  testWidgets('short screen: the title row and the list under the scene, the stage front at the bottom', (t) async {
+  testWidgets('short screen: the title row and the list under the scene, down to the bottom edge', (t) async {
     await open(t, sets: 1);
     t.view.physicalSize = const Size(1080, 1980); // 360 x 660 dp
     await _frames(t);
@@ -218,7 +205,7 @@ void main() {
     final scene = sceneShown(view.size).shift(view.topLeft);
     expect(rect(t, 'exercise-part').top, moreOrLessEquals(scene.bottom));
     expect(rect(t, 'day-title-row').top, greaterThanOrEqualTo(scene.bottom));
-    expect(rect(t, 'stage-front').bottom, moreOrLessEquals(view.bottom));
+    expect(rect(t, 'exercise-part').bottom, moreOrLessEquals(view.bottom));
     expect(t.takeException(), isNull);
   });
 
@@ -250,14 +237,13 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the trash: not there at 0 sets, takes the set back at 1; no count plate (D229, D446)', (t) async {
+  testWidgets('no set trash (D511): a swipe takes the set back at 1; no count plate (D229, D446)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
     final trash = find.byKey(const ValueKey('set-trash'));
     expect(trash, findsNothing);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 40);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
       // The first set can level up and show an intro card that covers the plates.
@@ -267,7 +253,7 @@ void main() {
     expect(store.setsToday(id), 1);
     expect(trash, findsNothing, reason: 'only on an open logged set');
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
-    await trashSet(t, 0, id: id);
+    await deleteSet(t, 0, id: id);
     expect(store.setsToday(id), 0);
     expect(trash, findsNothing);
     expect(find.byKey(const ValueKey('card-set-count')), findsNothing);
@@ -288,20 +274,19 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the trash on the last set keeps the card; the next set gets the gone values (D193)', (t) async {
+  testWidgets('a delete of the last set keeps the card; the next set gets the gone values (D193)', (t) async {
     final store = await open(t);
     final id = store.todayIds.first;
     store.addPlannedSet(id); // 2 rows: the open row stays on this card after the first set (D505)
     store.setNextSetLog(id, kg: 40, reps: 8);
-    await setReps(t);
-    await t.tap(find.byKey(const ValueKey('dialogue-done')));
+    await swipeLog(t, settle: false);
     await _frames(t, 40);
     if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
       await t.pump(const Duration(milliseconds: 4100));
       await _frames(t, 4);
     }
     store.setSetLog(id, 0, kg: 45, reps: 6);
-    await trashSet(t, 0, id: id);
+    await deleteSet(t, 0, id: id);
     expect(store.setsToday(id), 0);
     expect(store.todayIds.first, id); // the card stays
     expect(find.descendant(of: section(id), matching: find.byKey(const ValueKey('open-set'))), findsOneWidget);

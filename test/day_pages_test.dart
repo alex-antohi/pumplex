@@ -12,10 +12,13 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show ChalkSheet;
 
 import 'flows/support.dart';
+import 'swipe_log.dart';
 
-/// A sideways drag on [on] (default: the list): left is the next day.
+/// A sideways drag on [on] (default: the list, off the open set, D506):
+/// left is the next day.
 Future<void> swipeDay(WidgetTester t, {bool back = false, Finder? on}) async {
-  await t.drag(on ?? k('day-swipe'), Offset(back ? 220 : -220, 0));
+  final by = Offset(back ? 220 : -220, 0);
+  on == null ? await t.dragFrom(dayPoint(t), by) : await t.drag(on, by);
   await frames(t);
 }
 
@@ -81,7 +84,7 @@ void main() {
       expect(todayShown, findsOneWidget);
     });
 
-    testWidgets('the swipe works on a title, on a thin row, on the end block and on the open row\'s buttons', (t) async {
+    testWidgets('the swipe works on a title, on a thin row and on the end block, not on the open set (D506)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await swipeDay(t, on: inSection(squat, 'exercise-title'));
@@ -93,14 +96,16 @@ void main() {
       await swipeDay(t, on: k('today-open-chalk'));
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(find.byType(ChalkSheet), findsNothing);
-      // H5: the open row takes no drag of its own any more.
+      // The open set's swipe is its own (D506, story 18): a sideways swipe on
+      // its buttons keeps the day; to the left it does nothing.
       await tapOn(t, inSection(row, 'set-row-0')); // not today: a tap opens a row, then the buttons show (D501)
-      final kg = p.store.nextSetLog(squat).kg;
-      await swipeDay(t, back: true, on: k('kg-up'));
-      expect(dayTitle(t), dayName(p, 'd1'));
+      final kg = p.store.nextSetLog(row).kg;
       await swipeDay(t, on: k('kg-up'));
+      expect(dayTitle(t), dayName(p, 'd2'));
+      expect(p.store.nextSetLog(row).kg, kg, reason: 'a swipe is no step');
+      expect(p.store.openSession?.totalSets ?? 0, 0, reason: 'a left swipe logs nothing');
       await swipeDay(t, back: true);
-      expect(p.store.nextSetLog(squat).kg, kg, reason: 'a swipe is no step');
+      expect(dayTitle(t), dayName(p, 'd1'));
     });
 
     testWidgets('the new day\'s list starts at the top', (t) async {
@@ -110,7 +115,7 @@ void main() {
             const PlanDay(id: 'd2', kind: 'pull', exercises: [deadlift, squat, bench, row]),
           ]));
       await p.open();
-      await t.drag(k('day-swipe'), const Offset(0, -400));
+      await t.dragFrom(dayPoint(t), const Offset(0, -400));
       await frames(t);
       await swipeDay(t);
       expect(dayTitle(t), dayName(p, 'd2'));
@@ -130,7 +135,7 @@ void main() {
       await swipeDay(t, back: true);
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(p.store.openSession!.totalSets, 1);
-      await trashSet(t, 0, id: squat);
+      await deleteSet(t, 0, id: squat);
       expect(dots(t), ['d1', 'd2', 'd3', 'new']);
       await swipeDay(t);
       expect(dayTitle(t), dayName(p, 'd2'));
@@ -155,7 +160,7 @@ void main() {
       await logSet(t);
       p.store.removePlanDay('d1'); // the lift is off in a workout; the store rule stays
       await frames(t);
-      await trashSet(t, 0, id: squat);
+      await deleteSet(t, 0, id: squat);
       expect(dayTitle(t), dayName(p, 'd2'));
       expect(dots(t), ['d2', 'd3', 'new']);
     });
@@ -185,7 +190,7 @@ void main() {
       expect(find.text('BUILD A PLAN'), findsOneWidget);
       await swipeDay(t, back: true);
       expect(dayTitle(t), 'LAST TIME');
-      await tapKey(t, 'dialogue-done'); // one tap: history gives the reps
+      await swipeLog(t); // one swipe: history gives the reps
       expect(p.store.openSession!.from!.kind, 'last');
       expect(p.store.plan, isNull);
     });

@@ -26,9 +26,9 @@ Future<Phone> setUpNewPlayer(WidgetTester t) async {
 void main() {
   flowSetUp();
 
-  testWidgets('a new player logs the first set after 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D405, D471)', (t) async {
+  testWidgets('a new player logs the first set after 2 taps and a swipe: NEXT: CLASS, LET\'S GO!!!, a swipe (D405, D471, D506)', (t) async {
     final p = await setUpNewPlayer(t);
-    await tapKey(t, 'dialogue-done');
+    await logSet(t);
     expect(p.store.started, isTrue);
     expect(p.store.openSession!.totalSets, 1);
   });
@@ -99,7 +99,8 @@ void main() {
     final p = await setUpNewPlayer(t);
     await p.open();
     expect(find.text('NEXT: CLASS'), findsNothing);
-    expect(k('dialogue-done'), findsOneWidget);
+    expect(k('open-set'), findsOneWidget);
+    expect(k('dialogue-done'), findsNothing);
   });
 
   testWidgets('LOAD BACKUP is not in setup (D404)', (t) async {

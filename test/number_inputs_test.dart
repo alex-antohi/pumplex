@@ -23,7 +23,8 @@ import 'package:gym_app/views/set_rows.dart' show openRowHeight;
 
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show inSection, setReps;
+import 'flows/support.dart' show inSection;
+import 'swipe_log.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -75,8 +76,13 @@ Future<LogStore> _open(
   return store;
 }
 
+/// LOG SET by a swipe on the open set (D506).
+Future<void> _log(WidgetTester t) async {
+  await swipeLog(t, settle: false);
+  await t.pump(const Duration(milliseconds: 100));
+}
+
 Future<void> _tap(WidgetTester t, String key) async {
-  if (key == 'dialogue-done') await setReps(t);
   await t.tap(_k(key));
   await t.pump(const Duration(milliseconds: 100));
 }
@@ -134,7 +140,7 @@ void main() {
     expect(_text(t, 'log-reps-number'), '8');
     expect(_k('log-reps-last'), findsNothing);
     // Set 2 comes: the last day's set 2.
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     expect(store.setsToday(_bench), 1);
@@ -145,7 +151,7 @@ void main() {
     Finder lasts() => find.descendant(of: _k('log-strip'), matching: find.textContaining('LAST'));
     expect(lasts(), findsNothing, reason: 'coming set');
     expect(_k('set-last'), findsNothing);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     await t.ensureVisible(inSection(_bench, 'set-row-0'));
@@ -174,7 +180,7 @@ void main() {
     expect(clicks, List.filled(7, 'HapticFeedbackType.selectionClick'));
     expect(_text(t, 'log-reps-number'), '9');
     expect(store.setsToday(_bench), 0, reason: 'the inputs log nothing');
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     expect(store.setLogs(_bench).single.reps, 9);
   });
 
@@ -285,7 +291,7 @@ void main() {
 
   testWidgets('a done set picked on its row: the buttons fix it, save it, and leave the coming set', (t) async {
     final store = await _open(t);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     final coming = store.nextSetLog(_bench);
@@ -305,7 +311,7 @@ void main() {
 
   testWidgets('a held step on a done set is saved even when the row closes before the finger lifts', (t) async {
     final store = await _open(t);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     Future<void> pickRow() async {
@@ -336,19 +342,18 @@ void main() {
     h.dispose();
   });
 
-  testWidgets('an open done set of a bodyweight move: its number and its trash are full targets (D446)', (t) async {
+  testWidgets('an open done set of a bodyweight move: its number is a full target, with no trash (D511)', (t) async {
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     await _open(t, first: id);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     await t.ensureVisible(inSection(id, 'set-row-0'));
     await t.pump();
     await t.tap(inSection(id, 'set-row-0'));
     await _settle(t);
-    for (final target in [inSection(id, 'set-row-0'), _k('set-trash')]) {
-      expect(t.getSize(target).height, greaterThanOrEqualTo(44), reason: '$target');
-    }
+    expect(t.getSize(inSection(id, 'set-row-0')).height, greaterThanOrEqualTo(44));
+    expect(_k('set-trash'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -379,7 +384,7 @@ void main() {
     expect(t.getSize(_k('log-strip')).height, openRowHeight);
     await _tap(t, 'reps-up');
     expect(store.nextSetLog(id).repsTyped, isTrue);
-    await _tap(t, 'dialogue-done');
+    await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
     expect(store.setLogs(id).single.kg, 0);

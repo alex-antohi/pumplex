@@ -30,7 +30,6 @@ import 'views/setup.dart';
 import 'views/sprite.dart';
 import 'views/stage.dart';
 import 'views/workout.dart';
-import 'views/workout_layout.dart';
 import 'sound.dart';
 
 export 'views/stage.dart' show Scene, stageRect;
@@ -635,8 +634,7 @@ class GameShellState extends State<GameShell> {
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
-                  const front = stageFrontHeight;
-                  final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1), front: front);
+                  final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1));
                   // The profile (D394) takes the whole view; the workout keeps
                   // its state behind it (the card in front, the day).
                   final open = _lifter && _scene == Scene.workout;
@@ -651,7 +649,7 @@ class GameShellState extends State<GameShell> {
                       ),
                       if (open) Positioned.fill(child: _profile(inset)),
                       // The LEVEL burst (D411): in the world, under the bubble and over the
-                      // card and the bar.
+                      // card.
                       if (_level != null && _scene == Scene.workout && !_lifter)
                         Positioned(top: 130, left: 0, right: 0, child: _levelBurst()),
                     ],

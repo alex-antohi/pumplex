@@ -462,6 +462,13 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The sets logged in the app: of every saved session and the open one
+  /// (D512). Below 3, a newly opened set nudges.
+  int get setsInApp => [..._sessions.values, ?_open].fold(0, (a, s) => a + s.totalSets);
+
+  /// How many workouts are saved: it changes when a workout ends.
+  int get savedCount => _sessions.length;
+
   /// All the working sets of exercise [id], in every session (the open one too).
   int allSets(String id) => [..._sessions.values, ?_open]
       .expand((s) => s.exercises)

@@ -16,7 +16,8 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, setReps;
+import 'flows/support.dart' show deleteSet, inSection;
+import 'swipe_log.dart';
 
 const _squat = 'Barbell_Squat';
 final _at = DateTime(2026, 11, 21, 10);
@@ -50,8 +51,7 @@ Future<void> _wait(WidgetTester t, int ms) async {
 
 /// LOG SET in the bar, then time for the set burst to show.
 Future<void> _log(WidgetTester t) async {
-  await setReps(t);
-  await t.tap(_k('dialogue-done'));
+  await swipeLog(t, settle: false);
   await _wait(t, 200);
 }
 
@@ -105,6 +105,9 @@ int _fresh(int sets) {
   return xp;
 }
 
+/// Where the open set is on screen (D506).
+Rect _openSet(WidgetTester t) => t.getRect(_k('open-set').hitTestable().first);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -119,13 +122,7 @@ void main() {
     store.addToToday(_squat);
     await _app(t, store);
 
-    await t.ensureVisible(_k('set-row-3'));
-    await t.pump();
-    await t.tap(_k('set-row-3'));
-    await _settle(t);
-    await t.ensureVisible(_k('set-trash'));
-    await t.pump();
-    await t.tap(_k('set-trash'));
+    await deleteSet(t, 3, id: _squat); // a swipe to the left (D509)
     await _settle(t);
 
     expect(store.setsToday(_squat), 11);
@@ -189,10 +186,10 @@ void main() {
     await _wait(t, 1400);
     expect(_k('level-burst'), findsOneWidget);
     expect(find.descendant(of: _k('level-burst'), matching: find.text('LEVEL $level')), findsOneWidget);
-    expect(
-        t.getRect(_k('level-burst')).bottom, lessThan(t.getRect(_k('dialogue-done')).top), reason: 'does not cover LOG SET');
+    expect(t.getRect(_k('level-burst')).bottom, lessThan(t.getRect(_k('exercise-part')).bottom), reason: 'inside the view');
+    expect(t.getRect(_k('level-burst')).overlaps(_openSet(t)), isFalse, reason: 'does not cover the open set (D506)');
 
-    await _log(t); // a tap while it shows: LOG SET takes it
+    await _log(t); // a swipe while it shows: the open set takes it
     expect(store.setsToday(_squat), 2);
     expect(_k('level-burst'), findsOneWidget);
 
@@ -245,7 +242,12 @@ void main() {
       expect(r.left, greaterThanOrEqualTo(0), reason: (e.widget as Text).data);
       expect(r.right, lessThanOrEqualTo(360), reason: (e.widget as Text).data);
     }
-    expect(t.getRect(burst).bottom, lessThan(t.getRect(_k('dialogue-done')).top));
+    expect(t.getRect(burst).bottom, lessThan(t.getRect(_k('exercise-part')).bottom));
+    // The open row moved on to the next exercise, below the view: nothing to cover.
+    final open = _k('open-set').hitTestable();
+    if (open.evaluate().isNotEmpty) {
+      expect(t.getRect(burst).overlaps(t.getRect(open.first)), isFalse, reason: 'does not cover the open set (D506)');
+    }
     expect(t.takeException(), isNull);
   });
 }

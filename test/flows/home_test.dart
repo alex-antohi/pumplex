@@ -44,7 +44,8 @@ void main() {
       expect(todayShown, findsOneWidget);
       expect(cardName(t), nameOf(row));
       expect(inSection(row, 'set-row-0'), findsOneWidget);
-      expect(k('dialogue-done'), findsOneWidget);
+      expect(k('open-set'), findsOneWidget);
+      expect(k('dialogue-done'), findsNothing);
       expect(k('complete-quest'), findsNothing);
     });
 
@@ -55,8 +56,8 @@ void main() {
       expect(dayTitle(t), 'LAST TIME');
       expect(cardName(t), nameOf(bench));
       expect(find.textContaining('47.5'), findsWidgets);
-      await tapKey(t, 'dialogue-done');
-      expect(p.store.started, isTrue, reason: '1 tap (D375)');
+      await logSet(t);
+      expect(p.store.started, isTrue, reason: '1 swipe (D375, D506)');
       expect(p.store.openSession!.exercises.single.log.first.kg, 47.5);
     });
 
@@ -77,12 +78,12 @@ void main() {
   });
 
   group('the first LOG SET starts the workout (D374)', () {
-    testWidgets('a returning player logs a set in 1 tap from app open', (t) async {
+    testWidgets('a returning player logs a set in 1 swipe from app open', (t) async {
       final p = await phone(t, plan: threeDays());
       pastWorkout(p, {squat: 2}, day: 'd3'); // history gives the reps (D468)
       await p.open();
       expect(find.text('START WORKOUT'), findsNothing);
-      await tapKey(t, 'dialogue-done');
+      await logSet(t);
       expect(p.store.started, isTrue);
       expect(p.store.openSession!.totalSets, 1);
       expect(k('complete-quest'), findsOneWidget);
@@ -177,7 +178,8 @@ void main() {
       for (final gone in ['PLAN DAY', 'JUST TODAY', 'BACK']) {
         expect(find.text(gone), findsNothing, reason: gone);
       }
-      expect(k('dialogue-done'), findsOneWidget);
+      expect(k('exercise-part'), findsOneWidget);
+      expect(k('dialogue-done'), findsNothing);
       await tapKey(t, 'day-sq-d1');
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(p.savedWorkoutOpen, isFalse);
@@ -193,14 +195,14 @@ void main() {
     });
   });
 
-  group('the bar is LOG SET alone (D379, D441)', () {
-    testWidgets('before and during a workout, with no NEXT', (t) async {
+  group('there is no bar (D508)', () {
+    testWidgets('before and during a workout: no LOG SET, no NEXT', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       for (final when in ['before', 'during']) {
         expect(find.text('NEXT'), findsNothing, reason: when);
         expect(k('dialogue-next'), findsNothing, reason: when);
-        expect(find.text('LOG SET'), findsOneWidget, reason: when);
+        expect(find.text('LOG SET'), findsNothing, reason: when);
         expect(find.text('HISTORY'), findsNothing, reason: when);
         expect(find.text('EDIT PLAN'), findsNothing, reason: when);
         if (when == 'before') await logSet(t);
@@ -216,7 +218,7 @@ void main() {
       await tapOn(t, inSection(row, 'set-row-0')); // not today: a tap opens the row (D501)
       await logSet(t);
       expect(p.store.started, isTrue);
-      await trashSet(t, 0, id: row);
+      await deleteSet(t, 0, id: row);
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
@@ -233,7 +235,7 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await logSet(t);
-      await trashSet(t, 0, id: squat); // its only row: the open row moved on (D505)
+      await deleteSet(t, 0, id: squat); // its only row: the open row moved on (D505)
       expect(p.store.started, isFalse);
       expect(p.savedWorkoutOpen, isFalse);
       expect(p.store.totalXp, 0);
@@ -281,9 +283,7 @@ void main() {
       final at = plainXpTime([squat]);
       final p = await phone(t, plan: threeDays(), at: at);
       await p.open();
-      await setReps(t);
-      await t.tap(k('dialogue-done'));
-      await frames(t, 4);
+      await logSet(t, settle: 4);
       expect(burst(t), startsWith('FIRST SET!'));
       expect(find.textContaining('WORKOUT STARTED'), findsNothing);
       expect(find.textContaining('WORKOUT\nSTARTED'), findsNothing);
@@ -358,7 +358,7 @@ void main() {
       expect(openExercise(t), squat);
     });
 
-    testWidgets('after the last unlogged set the open row goes to the next below, then from the top; with none LOG SET is off', (t) async {
+    testWidgets('after the last unlogged set the open row goes to the next below, then from the top; with none there is no open row', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await rows(t, p, bench, 3);
@@ -373,9 +373,8 @@ void main() {
       }
       expect(k('open-set'), findsNothing);
       expect(k('complete-quest'), findsOneWidget);
-      await t.tap(k('dialogue-done'));
-      await frames(t);
-      expect(p.store.openSession!.totalSets, 6, reason: 'LOG SET is off');
+      expect(k('dialogue-done'), findsNothing, reason: 'no LOG SET (D508)');
+      expect(p.store.openSession!.totalSets, 6);
     });
 
     testWidgets('after an app restart the open exercise is kept, its first unlogged row open', (t) async {
@@ -462,12 +461,13 @@ void main() {
       expect(offset(t), 0);
     });
 
-    testWidgets('LOG SET on a row out of view logs it, then the list shows the next open row', (t) async {
+    testWidgets('an open row scrolled out of view comes back to be swiped (D506), then the list shows the next open row', (t) async {
       final p = await phone(t, plan: long());
       await p.open();
       await setReps(t);
       await t.drag(k('exercise-list'), const Offset(0, -900));
       await frames(t);
+      expect(openSwipe.hitTestable(), findsNothing, reason: 'out of view');
       await logSet(t);
       expect(p.store.setsToday(squat), 1);
       final view = t.getRect(k('exercise-list'));
@@ -492,9 +492,8 @@ void main() {
       await p.open();
       final scene = t.getRect(find.byType(AreaScene));
       final lifter = t.getRect(find.byType(CharacterSprite));
-      for (var i = 0; i < 3; i++) {
-        await logSet(t);
-      }
+      expect(await logEveryOpenSet(t), 2, reason: 'squat and bench: one planned set each');
+      expect(p.store.openSession!.totalSets, 2);
       for (var i = 0; i < 3; i++) {
         await tapOn(t, inSection(squat, 'set-more'));
         await logSet(t);
@@ -513,7 +512,7 @@ void main() {
     });
   });
 
-  testWidgets('HOME uses one word for one thing: REMOVE for a set, no session or move nouns (D413-D415)', (t) async {
+  testWidgets('HOME uses one word for one thing: REMOVE under a set swiped left, no DELETE, session or move nouns (D413-D415, D635)', (t) async {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await logSet(t);
@@ -521,10 +520,14 @@ void main() {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
     await tapOn(t, inSection(squat, 'set-row-0'));
-    expect(find.bySemanticsLabel('REMOVE SET 1'), findsOneWidget);
-    expect(find.textContaining('DELETE'), findsNothing);
-    expect(find.text('DONE'), findsOneWidget);
-    await logSet(t); // DONE
+    expect(find.textContaining('REMOVE'), findsNothing, reason: 'only while the row moves left; no trash (D511)');
+    final thumb = await swipeOpenSet(t, fraction: -0.3, lift: false);
+    expect(find.descendant(of: openSwipe, matching: find.text('REMOVE')), findsOneWidget);
+    expect(find.textContaining('DELETE'), findsNothing, reason: 'DELETE is only for the character (D414)');
+    await release(t, thumb);
+    expect(find.text('DONE'), findsNothing, reason: 'DONE is a swipe, no bar button');
+    expect(inOpen('log-strip'), findsOneWidget, reason: 'the logged set is open for edit');
+    await swipeDone(t);
     expect(p.store.openSession!.totalSets, 1);
   });
 
@@ -535,7 +538,7 @@ void main() {
     await p.open();
     expect(t.takeException(), isNull);
     final screen = Offset.zero & const Size(360, 780);
-    for (final key in ['dialogue-done']) {
+    for (final key in ['exercise-part']) {
       final r = t.getRect(k(key));
       expect(screen.contains(r.topLeft) && screen.contains(r.bottomRight - const Offset(0.5, 0.5)), isTrue, reason: key);
     }
@@ -544,7 +547,7 @@ void main() {
     await t.ensureVisible(k('complete-quest'));
     await frames(t);
     expect(screen.contains(t.getRect(k('complete-quest')).center), isTrue);
-    await trashSet(t, 0, id: row);
+    await deleteSet(t, 0, id: row);
     await tapKey(t, 'day-sq-new');
     expect(t.takeException(), isNull);
   });

@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show openSection;
+import 'flows/support.dart' show openSection, openSwipe;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -51,7 +52,7 @@ void main() {
     }
   });
 
-  testWidgets('workout: the level bar, the exercise list and the dialogue bar have labels', (t) async {
+  testWidgets('workout: the level bar, the exercise list and the Buddy have labels', (t) async {
     final handle = t.ensureSemantics();
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
@@ -72,20 +73,23 @@ void main() {
     }
     expect(find.bySemanticsLabel(RegExp(r'^Level \d+, \d+ of \d+ XP\.')), findsOneWidget);
     expect(find.bySemanticsLabel(tr('a11y.exerciseList')), findsOneWidget);
-    // The set button is DONE in the dialogue bar (D229); the world object is no button.
-    for (final k in ['dialogue.done', 'dialogue.tip']) {
+    // TIP is the Buddy; the world object is no button. There is no LOG SET bar (D508).
+    for (final k in ['dialogue.tip']) {
       expect(find.bySemanticsLabel(tr(k)), findsOneWidget, reason: k);
     }
     // ONE MORE SET is one per section: the open one's has the label.
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
-    // A logged set open (D445, D446): the trash and DONE have labels.
+    // A logged set open (D445, D516): DONE has a label; the row has Done and
+    // Remove set actions.
     final row = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-row-0')));
     await t.ensureVisible(row);
     await t.pump();
     await t.tap(row);
     await _frames(t);
-    expect(find.bySemanticsLabel(tr('card.trash', {'n': 1})), findsOneWidget);
-    expect(find.bySemanticsLabel(tr('dialogue.editDone')), findsOneWidget);
+    final actions = t.getSemantics(openSwipe).getSemanticsData().customSemanticsActionIds;
+    for (final k in ['a11y.done', 'a11y.removeSet']) {
+      expect(actions, contains(CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: tr(k)))), reason: k);
+    }
     expect(t.takeException(), isNull);
     handle.dispose();
   });
