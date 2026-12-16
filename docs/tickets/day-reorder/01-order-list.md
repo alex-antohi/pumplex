@@ -8,13 +8,13 @@
 
 **Spec:** [SPEC.md](SPEC.md)
 
-- [ ] `DaySheet` (`lib/views/day_sheet.dart`, opened by `showDaySheet`) shows a label ORDER and one row per plan day, before the first set only. LAST TIME and + NEW WORKOUT are not rows. A one-off card's sheet (SAVE AS PLAN DAY) has no ORDER.
-- [ ] Each row: place number, day name (`dayPageName`, so DAY n follows the place), `PxIcon('trash')`. The open day's name is underlined.
-- [ ] A lime TODAY tag on today's place (`store.nextPlanDay`'s place). The numbers never move; after a move the day at that place is today (D620).
-- [ ] The trash calls the existing remove path (`_removeDay` in `lib/views/workout.dart`, the REMOVE THIS DAY? question, D480). Move or pass it so the sheet reuses it; no copy.
-- [ ] Screen reader: each row reads "place, TODAY (if so), name" and has Move up, Move down (labels `day.moveEarlier` / `day.moveLater` or new Move up / Move down) and Remove (`today.removeYes`). They call `LogStore.moveDayTo` and the remove path.
-- [ ] With 15 days the list scrolls with one finger inside the sheet.
-- [ ] Write D660, D662, D663 and D664 (text in the mockup page) into `docs/decisions.md` and `docs/product-rules.md` in the same commit. D664's "long press does the same as a tap" is built in ticket 03.
+- [x] `DaySheet` (`lib/views/day_sheet.dart`, opened by `showDaySheet`) shows a label ORDER and one row per plan day, before the first set only. LAST TIME and + NEW WORKOUT are not rows. A one-off card's sheet (SAVE AS PLAN DAY) has no ORDER.
+- [x] Each row: place number, day name (`dayPageName`, so DAY n follows the place), `PxIcon('trash')`. The open day's name is underlined.
+- [x] A lime TODAY tag on today's place (`store.nextPlanDay`'s place). The numbers never move; after a move the day at that place is today (D620).
+- [x] The trash calls the existing remove path (`_removeDay` in `lib/views/workout.dart`, the REMOVE THIS DAY? question, D480). Move or pass it so the sheet reuses it; no copy.
+- [x] Screen reader: each row reads "place, TODAY (if so), name" and has Move up, Move down (labels `day.moveEarlier` / `day.moveLater` or new Move up / Move down) and Remove (`today.removeYes`). They call `LogStore.moveDayTo` and the remove path.
+- [x] With 15 days the list scrolls with one finger inside the sheet.
+- [x] Write D660, D662, D663 and D664 (text in the mockup page) into `docs/decisions.md` and `docs/product-rules.md` in the same commit. D664's "long press does the same as a tap" is built in ticket 03.
 
 **Common to every ticket**
 - Tests first (tdd). Flow tests by widget key and visible text at 360 x 780 and 360 x 791 with real insets, EN 1.0 and RO 1.6.
