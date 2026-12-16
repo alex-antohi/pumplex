@@ -39,13 +39,13 @@ String openDayName(LogStore store) {
   return name.toUpperCase();
 }
 
-/// The open day's progress: the exercises with a set, of all, with a check
-/// mark when all have one ("2/5"). Null: no exercise.
+/// The open day's progress: the exercises with a set, of all ("2/5"). The
+/// title row draws a check after it when all have one. Null: no exercise.
 String? openDayProgress(LogStore store) {
   final ids = store.todayIds;
   if (ids.isEmpty) return null;
   final done = ids.where((id) => store.setsToday(id) > 0).length;
-  return '$done/${ids.length}${done == ids.length ? ' ✓' : ''}';
+  return '$done/${ids.length}';
 }
 
 /// The pages that have a square (D475): the plan days in plan order, then
@@ -98,7 +98,7 @@ class DayTitleRow extends StatelessWidget {
   }
 
   /// A name with its progress; only the open page's one has keys.
-  static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor}) => Row(
+  static Widget nameBlock(Pal p, String name, String? progress, {required bool live, required Color progressColor, bool done = false}) => Row(
         children: [
           Flexible(
             child: FittedBox(
@@ -109,6 +109,11 @@ class DayTitleRow extends StatelessWidget {
           const SizedBox(width: 8),
           Text(progress ?? '',
               key: live ? const ValueKey('day-progress') : null, maxLines: 1, style: display(14, progressColor)),
+          // The check is drawn: the display font has no ✓.
+          if (done) ...[
+            const SizedBox(width: 4),
+            PxIcon('check', key: live ? const ValueKey('day-progress-check') : null, size: 14, color: progressColor),
+          ],
         ],
       );
 
@@ -174,7 +179,7 @@ class DayTitleRow extends StatelessWidget {
     final p = Pal.of(context);
     final name = openDayName(store);
     final progress = openDayProgress(store);
-    final open = nameBlock(p, name, progress, live: true, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
+    final open = nameBlock(p, name, progress, live: true, done: store.allTodayCardsHaveSets, progressColor: store.allTodayCardsHaveSets ? p.accentText(p.lime) : p.ink);
     final note = position;
     final title = note == null
         ? open

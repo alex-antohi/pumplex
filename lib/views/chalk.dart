@@ -192,36 +192,38 @@ class _BodyTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final fg = selected ? p.on : p.ink;
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: !off,
-      child: Pressable(
-        key: ValueKey('chalk-${word.key}'),
-        // Dimmed, still tappable: a clash leads to 0 matches (FORGE, drop one).
-        onTap: onTap,
-        child: Opacity(
-          opacity: off ? 0.35 : 1,
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: selected ? p.lime : p.panel,
-              border: Border.all(color: selected ? p.on : p.ink, width: 3),
-              boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(width: 8, height: 8, color: selected ? p.on : p.pink),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(chalkLabel(word).toUpperCase(), style: display(14, fg)),
+    return TapPad(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        enabled: !off,
+        child: Pressable(
+          key: ValueKey('chalk-${word.key}'),
+          // Dimmed, still tappable: a clash leads to 0 matches (FORGE, drop one).
+          onTap: onTap,
+          child: Opacity(
+            opacity: off ? 0.35 : 1,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: selected ? p.lime : p.panel,
+                border: Border.all(color: selected ? p.on : p.ink, width: 3),
+                boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(width: 8, height: 8, color: selected ? p.on : p.pink),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(chalkLabel(word).toUpperCase(), style: display(14, fg)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
