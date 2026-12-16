@@ -224,6 +224,15 @@ Future<bool> titleAction(WidgetTester t, String id, String label) async {
   return has;
 }
 
+/// Lifts the open plan day by its name and drops it on the trash (it asks
+/// REMOVE THIS DAY?).
+Future<void> dropDayOnTrash(WidgetTester t) async {
+  final from = t.getCenter(k('day-edit'));
+  final thumb = await longPress(t, k('day-edit'));
+  await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
+  await release(t, thumb);
+}
+
 /// The phone's back button.
 Future<void> phoneBack(WidgetTester t) async {
   await t.binding.handlePopRoute();

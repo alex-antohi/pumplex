@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../game/exercises.dart';
 import '../game/plan.dart' show dayKindOf;
@@ -11,6 +12,7 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'day_pager.dart' show pagesOf;
+import 'lift.dart' show LiftHandle, LiftKind;
 
 /// The name of day page [key].
 String dayPageName(LogStore store, String key) {
@@ -61,11 +63,23 @@ class DayTitleRow extends StatelessWidget {
     required this.onName,
     required this.onSquare,
     this.position,
+    this.liftIndex,
+    this.onMoveEarlier,
+    this.onMoveLater,
+    this.onRemove,
   });
 
   final LogStore store;
   final VoidCallback? onName;
   final ValueChanged<String> onSquare;
+
+  /// The place of the open day among the plan days, where it can lift (before
+  /// the first set, on a plan day): a long press on the name lifts it (owner,
+  /// 16 Dec 2026). Null: no lift, and a long press does what a tap does.
+  final int? liftIndex;
+
+  /// Screen readers: move the day, remove it (D484). Null: not offered.
+  final VoidCallback? onMoveEarlier, onMoveLater, onRemove;
 
   /// Where the day pages are (D475): the name slides with its page while the
   /// finger moves them; the squares stay. Null: the open day's name only.
@@ -148,6 +162,11 @@ class DayTitleRow extends StatelessWidget {
     );
   }
 
+  Widget _lift(Widget name) {
+    final at = liftIndex;
+    return at == null ? name : LiftHandle(kind: LiftKind.days, index: at, child: name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -204,13 +223,19 @@ class DayTitleRow extends StatelessWidget {
                 label: [name, if (onName != null) t('day.edit')].join(', '),
                 excludeSemantics: true,
                 onTap: onName,
-                // A long press does the same as a tap: the days are ordered
-                // in the DAY sheet (D664, D660).
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onName,
-                  onLongPress: onName,
-                  child: SizedBox(height: height, child: title),
+                customSemanticsActions: {
+                  if (onMoveEarlier case final up?) CustomSemanticsAction(label: t('day.moveEarlier')): up,
+                  if (onMoveLater case final down?) CustomSemanticsAction(label: t('day.moveLater')): down,
+                  if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
+                },
+                child: _lift(
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onName,
+                    // Where the day cannot lift, a long press is a tap.
+                    onLongPress: liftIndex == null ? onName : null,
+                    child: SizedBox(height: height, child: title),
+                  ),
                 ),
               ),
             ),

@@ -154,11 +154,10 @@ void main() {
       expect(find.text('SAVE AS PLAN DAY'), findsNothing);
     });
 
-    testWidgets('the ORDER trash asks first (D480, D663)', (t) async {
+    testWidgets('a drop on the trash asks first (D480, D663)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await openDaySheet(t);
-      await tapKey(t, 'order-trash-d1');
+      await dropDayOnTrash(t);
       expect(p.store.plan!.days.length, 3, reason: 'not before the yes');
       await tapText(t, 'REMOVE');
       expect(p.store.plan!.days.map((d) => d.id), ['d2', 'd3']);
@@ -239,11 +238,10 @@ void main() {
     testWidgets('removing every day brings BUILD A PLAN back; there is no replace question', (t) async {
       final p = await phone(t, plan: Plan([threeDays().days.first]));
       await p.open();
-      await openDaySheet(t);
-      await tapKey(t, 'order-trash-d1');
+      await dropDayOnTrash(t);
       await tapText(t, 'REMOVE');
       expect(p.store.plan, isNull);
-      expect(k('day-sheet'), findsNothing, reason: 'with no plan left the DAY sheet closes');
+      expect(k('day-sheet'), findsNothing);
       expect(find.text('BUILD A PLAN'), findsOneWidget);
     });
   });

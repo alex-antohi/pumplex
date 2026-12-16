@@ -89,6 +89,7 @@ class DayPager extends StatefulWidget {
     required this.children,
     required this.peek,
     this.position,
+    this.hold = false,
   });
 
   final LogStore store;
@@ -103,6 +104,9 @@ class DayPager extends StatefulWidget {
 
   /// Gets the place of the pages (1.5: half way from the second to the third).
   final ValueNotifier<double>? position;
+
+  /// A day is held (the day rows show): the pages take no swipe.
+  final bool hold;
 
   @override
   State<DayPager> createState() => DayPagerState();
@@ -231,7 +235,7 @@ class DayPagerState extends State<DayPager> {
         if (mounted && !_moving && _ready && (_pages.page ?? at).round() != _at) _pages.jumpToPage(_at);
       });
     }
-    final locked = _store.started || pages.length < 2 || StepButton.held.value;
+    final locked = _store.started || pages.length < 2 || StepButton.held.value || widget.hold;
     return Semantics(
       container: true,
       explicitChildNodes: true,

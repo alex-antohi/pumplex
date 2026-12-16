@@ -1,5 +1,5 @@
 // The one lift-and-drag engine of the Home (D477, D478, D486): exercise
-// cards go up and down. Plan days are ordered in the DAY sheet (D660). A long press lifts a view of the
+// cards go up and down, and so do the plan days, from the day name. A long press lifts a view of the
 // item into the overlay; the rest of the screen takes no taps until it is let
 // go. The engine only reports what happened: the caller writes the new order.
 //
@@ -10,6 +10,9 @@
 //  * [LiftSlot] goes around each card of the list, with its spacing inside.
 //    Give it the card's key. Every card of the list must be built.
 //  * [LiftTrash] marks where the trash shows while something is held.
+//  * Two lists: the cards ([LiftKind.cards]) and the plan days
+//    ([LiftKind.days]). The day list has an [LiftList.outside] handle (the day
+//    name is not in the list) and its rows exist only while it is held.
 
 import 'dart:math';
 
@@ -50,6 +53,9 @@ const double edgeZone = 56, edgeSpeed = 840;
 
 // ---------- the interface ----------
 
+/// The two lists that can be lifted.
+enum LiftKind { cards, days }
+
 /// What can be lifted in one direction, and who hears of it. All indexes are
 /// places in the order at the time of the lift.
 class LiftList {
@@ -64,9 +70,15 @@ class LiftList {
     this.onDropped,
     this.onTrash,
     this.onCancelled,
+    this.outside = false,
   });
 
   final int count;
+
+  /// The handle is not in the list and the list's rows do not exist until
+  /// [onLifted]: the engine measures them in the next frame. The place changes
+  /// only while the finger is inside the list's area (the day list).
+  final bool outside;
 
   /// What floats under the finger for card i: its collapsed form, as wide as
   /// the slot less [inset]. Use no GlobalKey inside (cards only).
@@ -99,10 +111,13 @@ class LiftList {
 }
 
 class LiftLayer extends StatefulWidget {
-  const LiftLayer({super.key, this.cards, required this.child});
+  const LiftLayer({super.key, this.cards, this.days, required this.child});
 
   /// The vertical list of cards.
   final LiftList? cards;
+
+  /// The plan days, lifted from the day name.
+  final LiftList? days;
 
   final Widget child;
 
@@ -112,17 +127,18 @@ class LiftLayer extends StatefulWidget {
 
 /// A long press on [child] lifts card [index]. A tap still works.
 class LiftHandle extends StatelessWidget {
-  const LiftHandle({super.key, required this.index, required this.child});
+  const LiftHandle({super.key, required this.index, required this.child, this.kind = LiftKind.cards});
 
   final int index;
   final Widget child;
+  final LiftKind kind;
 
   @override
   Widget build(BuildContext context) {
     final layer = _LiftScope.of(context);
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: layer == null ? null : (e) => layer._press(e, index, context),
+      onPointerDown: layer == null ? null : (e) => layer._press(e, kind, index, context),
       child: child,
     );
   }
@@ -131,10 +147,11 @@ class LiftHandle extends StatelessWidget {
 /// The place of card [index] in the list. It closes up to the lifted card's
 /// size, and slides aside to make room.
 class LiftSlot extends StatefulWidget {
-  const LiftSlot({super.key, required this.index, required this.child});
+  const LiftSlot({super.key, required this.index, required this.child, this.kind = LiftKind.cards});
 
   final int index;
   final Widget child;
+  final LiftKind kind;
 
   @override
   State<LiftSlot> createState() => _LiftSlotState();
@@ -172,13 +189,20 @@ Rect? _rectOf(BuildContext context) {
 
 /// The one thing held. All places are in global coordinates.
 class _Held {
-  _Held({required this.list, required this.from, required this.finger, required this.grab, required this.rest, required this.size})
+  _Held({required this.kind, required this.list, required this.from, required this.finger, required this.grab, required this.rest, required this.size, this.measured = true})
       : to = from,
         start = finger,
         count = list.count;
 
+  final LiftKind kind;
   LiftList list;
   final int from, count;
+
+  /// False for an outside list until its rows are measured (the next frame).
+  bool measured;
+
+  /// Where the settled view ends, left to right, when it is not [rest]'s.
+  double? settleX;
   int to;
   Offset finger;
 
@@ -188,7 +212,7 @@ class _Held {
   bool backArmed = false, onArmed = false;
 
   /// From the finger back to the top left of the held view.
-  final Offset grab;
+  Offset grab;
 
   /// Where the view comes from and, after the release, where it goes.
   Offset rest;
@@ -286,7 +310,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     super.didUpdateWidget(oldWidget);
     final held = _held;
     if (held == null) return;
-    final list = widget.cards;
+    final list = _listOf(held.kind);
     if (list != null && list.count == held.count) {
       held.list = list;
     } else {
@@ -307,19 +331,21 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  void _press(PointerDownEvent event, int index, BuildContext handle) {
+  LiftList? _listOf(LiftKind kind) => kind == LiftKind.cards ? widget.cards : widget.days;
+
+  void _press(PointerDownEvent event, LiftKind kind, int index, BuildContext handle) {
     if (_held != null) return;
     _recognizer?.dispose();
     _recognizer = DelayedMultiDragGestureRecognizer(delay: _holdTime, debugOwner: this)
       ..gestureSettings = MediaQuery.maybeGestureSettingsOf(context)
-      ..onStart = (at) => _lift(index, handle, event.pointer, at);
+      ..onStart = (at) => _lift(kind, index, handle, event.pointer, at);
     _recognizer!.addPointer(event);
   }
 
-  Drag? _lift(int index, BuildContext handle, int pointer, Offset at) {
-    final list = widget.cards;
+  Drag? _lift(LiftKind kind, int index, BuildContext handle, int pointer, Offset at) {
+    final list = _listOf(kind);
     if (_held != null || list == null || index >= list.count) return null;
-    final held = _liftCard(list, index, handle, at);
+    final held = list.outside ? _liftOutside(kind, list, index, handle, at) : _liftCard(kind, list, index, handle, at);
     if (held == null) return null;
     // A second finger already down must not tap or scroll behind the lift.
     for (final other in _down.where((p) => p != pointer).toList()) {
@@ -332,25 +358,77 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     _still ? _rise.value = 1 : _rise.forward(from: 0);
     _order.fire();
     HapticFeedback.lightImpact();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure(held));
+    WidgetsBinding.instance.addPostFrameCallback((_) => held.measured ? _measure(held) : _measureOutside(held));
     list.onLifted?.call(index);
     return _LiftDrag(this, held);
   }
 
-  _Held? _liftCard(LiftList list, int from, BuildContext handle, Offset at) {
+  /// The slots of [kind] that scroll with [own], in order.
+  List<_LiftSlotState> _slotsOf(LiftKind kind, ScrollableState? own) => [
+        for (final s in _slots)
+          if (s.widget.kind == kind && Scrollable.maybeOf(s.context, axis: Axis.vertical) == own) s,
+      ]..sort((a, b) => a.widget.index.compareTo(b.widget.index));
+
+  /// An outside list (the days): the view comes from the handle's rect; the
+  /// rows are built after [LiftList.onLifted] and measured in the next frame.
+  _Held? _liftOutside(LiftKind kind, LiftList list, int from, BuildContext handle, Offset at) {
+    final name = handle.mounted ? _rectOf(handle) : null;
+    if (name == null) return null;
+    return _Held(
+      kind: kind,
+      list: list,
+      from: from,
+      finger: at,
+      grab: Offset(min(max(at.dx - name.left, 0), name.width), min(max(at.dy - name.top, 0), 28)),
+      rest: name.topLeft,
+      size: name.size,
+      measured: false,
+    );
+  }
+
+  void _measureOutside(_Held held) {
+    if (!mounted || _held != held || held.measured) return;
+    final any = _slots.where((s) => s.widget.kind == held.kind).firstOrNull;
+    if (any == null) return _cancel();
+    final own = Scrollable.maybeOf(any.context, axis: Axis.vertical);
+    final slots = _slotsOf(held.kind, own);
+    final rects = [for (final s in slots) _rectOf(s.context)];
+    final i = slots.indexWhere((s) => s.widget.index == held.from);
+    if (i < 0 || rects.contains(null)) return _cancel();
+    final row = held.list.inset.deflateRect(rects[i]!);
+    held
+      ..scroll = own?.position
+      ..scrollArea = own?.context
+      ..gap = rects[i]!.height
+      ..slotTop = rects[i]!.top
+      ..size = row.size
+      ..settleX = row.left
+      ..grab = Offset(min(max(held.start.dx - row.left, 0), row.width), min(max(held.start.dy - held.rest.dy, 0), 28));
+    _fillRects(held, rects, i);
+    held.measured = true;
+    _retarget(held);
+    _order.fire();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure(held));
+  }
+
+  void _fillRects(_Held held, List<Rect?> rects, int i) {
+    final gone = rects[i]!.height;
+    held.tops = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.top + held.pixels - (k > i ? gone : 0)];
+    held.heights = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.height];
+  }
+
+  _Held? _liftCard(LiftKind kind, LiftList list, int from, BuildContext handle, Offset at) {
     // Another page of the pager may hold slots too: only those that scroll
     // with the pressed card count.
     if (!handle.mounted) return null;
     final own = Scrollable.maybeOf(handle, axis: Axis.vertical);
-    final slots = [
-      for (final s in _slots)
-        if (Scrollable.maybeOf(s.context, axis: Axis.vertical) == own) s,
-    ]..sort((a, b) => a.widget.index.compareTo(b.widget.index));
+    final slots = _slotsOf(kind, own);
     final rects = [for (final s in slots) _rectOf(s.context)];
     final i = slots.indexWhere((s) => s.widget.index == from);
     if (i < 0 || rects.contains(null)) return null;
     final card = list.inset.deflateRect(rects[i]!);
     final held = _Held(
+      kind: kind,
       list: list,
       from: from,
       finger: at,
@@ -362,9 +440,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       ..scrollArea = own?.context
       ..gap = rects[i]!.height
       ..slotTop = rects[i]!.top;
-    final gone = rects[i]!.height;
-    held.tops = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.top + held.pixels - (k > i ? gone : 0)];
-    held.heights = [for (var k = 0; k < rects.length; k++) if (k != i) rects[k]!.height];
+    _fillRects(held, rects, i);
     return held;
   }
 
@@ -398,8 +474,18 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   /// A card's place (D519): its top, as a slot top in the content, is its
   /// slot's top at the lift moved with the finger.
   void _retarget(_Held held) {
+    if (!held.measured) return;
+    // The day list: the place changes only while the finger is inside the list.
+    if (held.list.outside) {
+      final area = held.scrollArea;
+      final box = area == null || !area.mounted ? null : _rectOf(area);
+      if (box == null || !box.contains(held.finger)) return;
+    }
     final middles = [for (var i = 0; i < held.tops.length; i++) held.tops[i] + held.heights[i] / 2];
-    final to = liftTarget(middles, held.slotTop + held.finger.dy - held.start.dy + held.pixels);
+    // The day view starts at the name, above the list: its place comes from
+    // where the view's top is, not from how far the finger went.
+    final top = held.list.outside ? held.held.dy + held.pixels : held.slotTop + held.finger.dy - held.start.dy + held.pixels;
+    final to = liftTarget(middles, top);
     if (to == held.to) return;
     held.to = to;
     _order.fire();
@@ -441,6 +527,12 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       held.list.onTrash?.call(held.from);
       return;
     }
+    if (!held.measured) {
+      // Let go before the rows were measured: nothing moved.
+      _finish();
+      held.list.onCancelled?.call(held.from);
+      return;
+    }
     if (!_still) {
       // The card settles into its new place.
       final top = held.to < held.tops.length
@@ -448,7 +540,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
           : held.tops.isEmpty
               ? held.rest.dy - held.list.inset.top + held.pixels
               : held.tops.last + held.heights.last;
-      held.rest = Offset(held.rest.dx, top - held.pixels + held.list.inset.top);
+      held.rest = Offset(held.settleX ?? held.rest.dx, top - held.pixels + held.list.inset.top);
       _finger.fire();
       await _rise.reverse().orCancel.catchError((_) {});
       if (!mounted || _held != held) return;
@@ -645,8 +737,8 @@ class _LiftSlotState extends State<LiftSlot> {
       child: widget.child,
       builder: (context, child) {
         final held = layer._held;
-        final mine = held != null && widget.index == held.from;
-        final shift = held == null || mine ? 0.0 : (liftPlace(widget.index, held.from, held.to) - widget.index) * held.gap;
+        final mine = held != null && held.measured && held.kind == widget.kind && widget.index == held.from;
+        final shift = held == null || !held.measured || held.kind != widget.kind || mine ? 0.0 : (liftPlace(widget.index, held.from, held.to) - widget.index) * held.gap;
         final slide = held == null || layer._still ? Duration.zero : _slideTime;
         return AnimatedContainer(
           duration: slide,
