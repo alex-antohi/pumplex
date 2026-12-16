@@ -39,92 +39,77 @@ void main() {
   });
 }
 
-// The Day rail maths (D532, D622, D623, D624).
+// The day grid maths (D622, D655-D657) and the day squares window (D532).
 void railMathTests() {
   const w3 = (360 - 16 - 12) / 3;
-  group('railSlots (D623)', () {
-    test('3 days or more: 3 slots that fill 360 dp, 6 dp gaps, 8 dp padding', () {
-      for (final n in [3, 5, 6, 12]) {
-        final s = railSlots(n, 360);
-        expect(s.placeWidth, closeTo(w3, 1e-9));
-        expect(s.xs.length, 3);
-        expect(s.xs.first, 8);
-        expect(s.xs.last + s.placeWidth, closeTo(352, 1e-9));
-      }
+
+  group('the day grid, 3 wide (D655)', () {
+    test('3 cells fill 360 dp with 8 dp margins and 6 dp gaps; a cell is as high as the held day', () {
+      expect(railCellWidth(360), closeTo(w3, 1e-9));
+      expect(railCellHeight, 140);
+      expect(railCell(0, 360), const Offset(8, 9));
+      expect(railCell(2, 360).dx + w3, closeTo(352, 1e-9));
     });
-    test('2 and 1 days: fewer, wider slots', () {
-      final s2 = railSlots(2, 360);
-      expect(s2.placeWidth, 169);
-      expect(s2.xs, [8, 183]);
-      final s1 = railSlots(1, 360);
-      expect(s1.placeWidth, 344);
-      expect(s1.xs, [8]);
+    test('rows of 3: 1 2 3, then 4 5 6', () {
+      expect([for (var i = 0; i < 7; i++) (railCell(i, 360).dy - 9) / 146], [0, 0, 0, 1, 1, 1, 2]);
+      expect([for (var i = 0; i < 7; i++) ((railCell(i, 360).dx - 8) / (w3 + 6)).round()], [0, 1, 2, 0, 1, 2, 0]);
+      expect([railRows(1), railRows(3), railRows(4), railRows(7), railRows(12)], [1, 1, 2, 3, 4]);
     });
   });
 
-  group('railStart (D624)', () {
-    test('the first day in the first slot, the last in the last, others in the middle', () {
-      expect(railStart(0, 7), 0);
-      expect(railStart(1, 7), 0);
-      expect(railStart(3, 7), 2);
-      expect(railStart(5, 7), 4);
-      expect(railStart(6, 7), 4);
-      expect(railStart(2, 3), 0);
-      expect(railStart(1, 2), 0);
-      expect(railStart(0, 1), 0);
-    });
-  });
-
-  group('railAim (D622)', () {
-    // 3 slots on 360 dp: the lines between slots at 121.67 and 238.33; the
-    // dead zone is a fifth of a slot (22.13 dp).
-    const line0 = 8 + w3 + 3, line1 = 8 + 2 * w3 + 6 + 3, hold = w3 / 5;
-    int at(double x, int spot, {int start = 0, int count = 7}) =>
-        railAim(x, spot: spot, count: count, width: 360, offset: start * (w3 + 6));
-    test('the dead zone is a fifth of a slot, at least 12 dp', () {
-      expect(railHold(w3), closeTo(hold, 1e-9));
+  group('railAim (D622, D655)', () {
+    // Columns: lines at 121.67 and 238.33 dp, dead zone 22.13 dp. Rows: lines
+    // at 9 + 140 + 3 = 152 and 298 dp, dead zone 28 dp.
+    const col0 = 8 + w3 + 3, row0 = 9 + 140 + 3.0;
+    int at(double x, double y, int spot, {int count = 12, double offset = 0}) =>
+        railAim(Offset(x, y), spot: spot, count: count, width: 360, offset: offset);
+    test('the dead zone is a fifth of a cell, at least 12 dp', () {
+      expect(railHold(w3), closeTo(w3 / 5, 1e-9));
+      expect(railHold(140), 28);
       expect(railHold(40), 12);
     });
-    test('the place under the finger, with the rail scrolled by whole places', () {
-      expect(at(60, 0), 0);
-      expect(at(180, 1), 1);
-      expect(at(300, 2), 2);
-      expect(at(180, 4, start: 3), 4);
-      expect(at(300, 4, start: 3), 5);
+    test('the cell under the finger', () {
+      expect(at(60, 60, 0), 0);
+      expect(at(180, 60, 1), 1);
+      expect(at(300, 220, 5), 5);
+      expect(at(60, 370, 6), 6);
     });
-    test('a finger on the line or inside the dead zone keeps the spot', () {
-      expect(at(line0, 0), 0);
-      expect(at(line0 + hold - 0.1, 0), 0);
-      expect(at(line0 - hold + 0.1, 1), 1);
+    test('a finger on a line or inside the dead zone keeps the spot, across and down', () {
+      expect(at(col0 + w3 / 5 - 0.1, 60, 0), 0);
+      expect(at(60, row0 + 28 - 0.1, 0), 0);
+      expect(at(60, row0 - 28 + 0.1, 3), 3);
     });
-    test('past the dead zone the spot moves on, both ways', () {
-      expect(at(line0 + hold, 0), 1);
-      expect(at(line0 - hold, 1), 0);
-      expect(at(line1 + hold, 1), 2);
+    test('past the dead zone the spot moves on, both ways, both axes', () {
+      expect(at(col0 + w3 / 5, 60, 0), 1);
+      expect(at(60, row0 + 28, 0), 3);
+      expect(at(60, row0 - 28, 3), 0);
+      expect(at(300, 400, 0), 8, reason: 'a long jump crosses all lines');
     });
-    test('a long jump crosses both lines', () {
-      expect(at(340, 0), 2);
-      expect(at(0, 2), 0);
+    test('a cell past the last day aims at the last day', () {
+      expect(at(300, 370, 0, count: 7), 6);
+      expect(at(300, 60, 0, count: 2), 1);
+      expect(at(300, 300, 0, count: 1), 0);
     });
-    test('1 and 2 days', () {
-      expect(railAim(300, spot: 0, count: 1, width: 360), 0);
-      expect(railAim(300, spot: 0, count: 2, width: 360), 1);
-      expect(railAim(10, spot: 1, count: 2, width: 360), 0);
-    });
-    test('a rail scrolled by part of a place (D650)', () {
-      // Scrolled by 60 dp: place 1 spans 64.67..175.33 on the screen.
-      expect(railAim(70, spot: 1, count: 7, width: 360, offset: 60), 1);
-      expect(railAim(120, spot: 0, count: 7, width: 360, offset: 60), 1);
+    test('a grid scrolled down by part of a row (D657)', () {
+      expect(at(60, 60, 3, offset: 100), 3);
+      expect(at(60, 30, 3, offset: 100), 3, reason: '130 dp in the content: inside the dead zone over row 1');
+      expect(at(60, 20, 3, offset: 100), 0, reason: '120 dp in the content: past it, row 0');
     });
   });
 
-  group('rail scroll (D650)', () {
-    test('the rail scrolls until its last place stands in the last slot', () {
-      expect(railMaxOffset(7, 360), closeTo(4 * (w3 + 6), 1e-9));
-      expect(railMaxOffset(3, 360), 0);
-      expect(railMaxOffset(2, 360), 0);
+  group('grid scroll (D624, D657)', () {
+    test('the grid scrolls until its last row stands whole at the bottom', () {
+      expect(railContentHeight(12), 9 + 4 * 146 - 6 + 6);
+      expect(railMaxOffset(12, 300), railContentHeight(12) - 300);
+      expect(railMaxOffset(5, 400), 0);
     });
-    test('the rail uses the edge zone and speed of the card list', () {
+    test('at the lift the own row of the held day shows whole, with no more scroll than that', () {
+      expect(railHome(0, 12, 300), 0);
+      expect(railHome(5, 12, 300), 1, reason: 'row 1 ends at 301 dp: 1 dp scroll');
+      expect(railHome(5, 12, 400), 0);
+      expect(railHome(11, 12, 300), railMaxOffset(12, 300));
+    });
+    test('the grid uses the edge zone and speed of the card list', () {
       expect(edgeZone, 56);
       expect(edgeSpeed, 840);
     });
