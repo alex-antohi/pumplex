@@ -73,6 +73,15 @@ void main() {
     expect(nextRung(49)!.level, 50);
   });
 
+  test('areaOpenLevel and inkOpenLevel', () {
+    expect(areaOpenLevel('riptide'), 1);
+    expect(areaOpenLevel('rustbelt'), 13);
+    expect(areaOpenLevel('frostbite'), 28);
+    expect(areaOpenLevel('nowhere'), isNull);
+    expect(inkOpenLevel('violet'), 15);
+    expect(inkOpenLevel('nope'), isNull);
+  });
+
   test('the title and mark colour lookups', () {
     expect(titleNoAt(1), 1);
     expect(titleNoAt(2), 1);

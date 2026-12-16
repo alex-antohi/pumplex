@@ -12,6 +12,7 @@ import 'game/exercises.dart';
 import 'game/forge.dart';
 import 'game/model.dart';
 import 'game/plan.dart';
+import 'game/reward_ladder.dart';
 import 'game/rules.dart';
 import 'i18n.dart' show I18n;
 import 'labels.dart' show planDayLabel, planKindLabel;
@@ -161,6 +162,7 @@ class LogStore extends ChangeNotifier {
       // A broken value is only UI state: start without picks.
     }
     _loadPlan();
+    _syncHighest();
   }
 
   String get _now => isoNow(_clock());
@@ -208,24 +210,54 @@ class LogStore extends ChangeNotifier {
   /// them, D406).
   void setProfile(Profile p) {
     final first = _profile;
-    // The editor's draft does not know the ink: keep the saved one.
+    // The editor's draft does not know the ink, the Highest level or the kept
+    // area: keep the saved ones. A new character starts at 1 (D556).
     final saved = p.copyWith(
         createdAt: first?.createdAt.isNotEmpty == true ? first!.createdAt : _now,
-        ink: first != null && p.ink == 'natural' ? first.ink : p.ink);
+        ink: first != null && p.ink == 'natural' ? first.ink : p.ink,
+        highestLevel: first != null ? first.highestLevel ?? p.highestLevel : p.highestLevel ?? 1,
+        keptAreaId: first?.keptAreaId ?? p.keptAreaId);
     _profile = saved;
     _prefs.setString(profileKey, jsonEncode(saved.toJson()));
     if (_body.isEmpty || !_body.last.character.sameBody(p.character)) {
       _body.add(BodyChange(at: _now, character: p.character));
       _prefs.setString(bodyKey, jsonEncode([for (final b in _body) b.toJson()]));
     }
+    _syncHighest();
     notifyListeners();
   }
 
-  /// The mark colour (D110): only an open one. A saved ink stays if the
-  /// level later drops.
+  /// The level now, from the sets that are left (XP is never saved).
+  int get levelNow => levelFor(totalXp).level;
+
+  /// The Highest level (D556): the larger of the saved one and the level now.
+  /// It never goes down: removing sets, UNDO, DISCARD, MELT and a rule change
+  /// only lower the level now. 1 before the setup.
+  int get highestLevel => max(_profile?.highestLevel ?? 1, levelNow);
+
+  /// Saves the Highest level when it is new (D556): on load and after every
+  /// change of the sets. Quiet: it makes no unlock moment, only a set does
+  /// (D559). A profile with no field is an old character (D558): it gets the
+  /// level now, and an area above it is kept for good (D572).
+  void _syncHighest() {
+    final p = _profile;
+    if (p == null) return;
+    final now = levelNow;
+    final stored = p.highestLevel;
+    if (stored != null && stored >= now) return;
+    final area = areaOpenLevel(p.areaId);
+    _profile = p.copyWith(
+      highestLevel: now,
+      keptAreaId: stored == null && p.keptAreaId == null && area != null && area > now ? p.areaId : p.keptAreaId,
+    );
+    _prefs.setString(profileKey, jsonEncode(_profile!.toJson()));
+  }
+
+  /// The mark colour (D110): only one the Highest level opens. A saved ink
+  /// stays if the level later drops.
   void setInk(String id) {
     final p = _profile;
-    if (p == null || p.ink == id || !inkOpen(id, levelFor(totalXp).level)) return;
+    if (p == null || p.ink == id || !inkOpen(id, highestLevel)) return;
     _profile = p.copyWith(ink: id);
     _prefs.setString(profileKey, jsonEncode(_profile!.toJson()));
     notifyListeners();
@@ -713,6 +745,7 @@ class LogStore extends ChangeNotifier {
   /// ([_stamp]); with its last set taken back it is a draft again (D380).
   void _put(Session next, {bool persist = true}) {
     final was = started;
+    final was0 = _card?.totalSets ?? 0;
     _card = !was && next.totalSets > 0 ? _stamp(next) : next;
     if (!was && started) _rowKey = null;
     if (was && !started) {
@@ -725,6 +758,7 @@ class LogStore extends ChangeNotifier {
       }
     }
     if (persist) _saveCard();
+    if (next.totalSets != was0) _syncHighest();
   }
 
   /// The draft [s] with its first set: it starts now. A card whose only set was taken back today keeps
