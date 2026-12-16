@@ -1,7 +1,7 @@
 # Report: progression 04, areas open by level and the AREA tab
 
 - **Train:** progression
-- **Branch and commit:** `claude/prog-04` at `COMMIT` (pushed), from `origin/progression` (02 in; 03 is a separate branch and not needed)
+- **Branch and commit:** `claude/prog-04` at `d8140f7c` (pushed), from `origin/progression` (02 in; 03 is a separate branch and not needed)
 - **Checks:** pass: `test/flows/areas_test.dart` (new, 8), `test/highest_level_test.dart`, `test/app_test.dart`, `test/setup_test.dart`, `test/flows/setup_test.dart`, `test/loops_test.dart`, `test/area_lifter_test.dart`, `test/class_screen_test.dart`, `test/profile_test.dart`, `test/flows/profile_test.dart`, `test/flows/xp_test.dart`, `test/a11y_text_test.dart`, `test/semantics_labels_test.dart`. `flutter analyze lib test`: clean. Whole suite not run.
 
 ## What changed
