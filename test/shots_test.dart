@@ -162,7 +162,7 @@ Future<void> _withConfig(WidgetTester t, String name, Map<String, String> langFi
   I18n.instance.useJson(langFiles, lang: c.lang);
   t.view.physicalSize = const Size(1080, 2372); // the owner's phone
   t.view.devicePixelRatio = 3;
-  t.view.padding = const FakeViewPadding(top: 100); // the phone bars are hidden (D81)
+  t.view.padding = const FakeViewPadding(top: 100); // the status bar (D675); the navigation bar is hidden
   t.platformDispatcher.textScaleFactorTestValue = c.scale;
   addTearDown(() {
     t.view.reset();

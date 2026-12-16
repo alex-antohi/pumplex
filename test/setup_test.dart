@@ -72,7 +72,9 @@ void _onScreen(WidgetTester t, String why) {
   final screen = Offset.zero & t.view.physicalSize / t.view.devicePixelRatio;
   for (final e in find.byType(RichText).evaluate()) {
     final box = e.renderObject! as RenderBox;
-    final r = box.localToGlobal(Offset.zero) & box.size;
+    // The rect as painted: a FittedBox may scale the text down (the top
+    // bar's info line, right of the logo since D676).
+    final r = MatrixUtils.transformRect(box.getTransformTo(null), Offset.zero & box.size);
     expect(r.left >= -0.5 && r.right <= screen.right + 0.5 && r.bottom <= screen.bottom + 0.5, isTrue,
         reason: '$why: "${(e.widget as RichText).text.toPlainText()}" at $r');
   }
