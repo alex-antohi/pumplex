@@ -14,6 +14,7 @@ import 'package:gym_app/game/exercises.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/pumplex.dart' show BrutalButton;
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
@@ -35,6 +36,13 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 }
 
 const _button = ValueKey('complete-quest');
+
+/// No working FINISH: before the first set it shows greyed and takes no tap (owner, 16 Dec 2026).
+void _noFinish(WidgetTester t) {
+  final f = find.byKey(_button);
+  if (f.evaluate().isEmpty) return;
+  expect(t.widget<BrutalButton>(f).onTap, isNull, reason: 'FINISH is greyed with no set');
+}
 const _cancel = ValueKey('cancel-workout'); // the EXIT sign: gone (D376)
 const _card = ValueKey('level-burst');
 const _backHome = ValueKey('dialogue-back-home'); // the results state: gone (D378)
@@ -140,7 +148,7 @@ void main() {
     openSideQuest(s);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
-    expect(find.byKey(_button), findsNothing);
+    _noFinish(t);
     expect(find.byKey(_cancel), findsNothing);
     await swipeLog(t, settle: false);
     await _frames(t);
@@ -183,7 +191,7 @@ void main() {
     expect(find.byKey(_backHome), findsNothing);
     expect(s.history.single.totalSets, ids.length);
     expect(find.byKey(const ValueKey('quest-done-tag')), findsNothing);
-    expect(find.byKey(_button), findsNothing);
+    _noFinish(t);
     expect(find.byKey(_cancel), findsNothing);
     expect(s.questToday, isNull);
     expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
@@ -196,13 +204,13 @@ void main() {
     s.openCard(s.plan!.days.first.id);
     await t.pumpWidget(GymApp(store: s));
     await _frames(t);
-    expect(find.byKey(_button), findsNothing);
+    _noFinish(t);
     await swipeLog(t, settle: false);
     await _frames(t);
     expect(find.byKey(_button), findsOneWidget);
     s.removeSet(s.todayIds.first);
     await _frames(t);
-    expect(find.byKey(_button), findsNothing);
+    _noFinish(t);
     expect(find.byKey(_cancel), findsNothing);
     expect(s.started, isFalse);
     expect(s.history, isEmpty);
@@ -236,7 +244,7 @@ void main() {
     expect(s.history, isEmpty);
     expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, planDayLabel(days[0], s.plan).toUpperCase());
     expect(find.byKey(ValueKey('day-sq-${days[1].id}')), findsOneWidget);
-    expect(find.byKey(_button), findsNothing);
+    _noFinish(t);
   });
 
   testWidgets('SAVE asks nothing about the plan, and a set off the plan day is not taken (D387, D493)', (t) async {
