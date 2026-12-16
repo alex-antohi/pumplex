@@ -267,7 +267,16 @@ void main() {
     final store = LogStore(prefs, clock: () => _now);
     expect(store.history, isEmpty);
     expect(store.totalXp, 0);
-    expect(prefs.getString('profile_v1'), oldProfile);
+    // Only the Highest level is new in the old profile (D558): quiet, and the rest stays.
+    final kept = jsonDecode(prefs.getString('profile_v1')!) as Map<String, dynamic>;
+    expect(kept['classId'], 'warrior');
+    expect(kept['difficultyId'], 'sweat');
+    expect(kept['areaId'], 'beach');
+    expect(kept['highestLevel'], 1);
+    expect(kept['character'], Character.fromJson(const {}).toJson());
+    expect(kept['createdAt'], '');
+    expect(kept['ink'], 'natural');
+    expect(kept.containsKey('keptAreaId'), isFalse); // 'beach' is no area of the ladder
     for (final MapEntry(:key, :value) in old.entries) {
       expect(prefs.getString(key), value, reason: key);
     }

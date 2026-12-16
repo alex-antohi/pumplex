@@ -123,3 +123,11 @@ int? inkOpenLevel(String id) {
   }
   return null;
 }
+
+/// The level that opens area [id]; null for an unknown id.
+int? areaOpenLevel(String id) {
+  for (final r in rewardLadder) {
+    if (r.areaId == id) return r.level;
+  }
+  return null;
+}

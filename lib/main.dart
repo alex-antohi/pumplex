@@ -12,6 +12,7 @@ import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
 import 'game/plan.dart';
+import 'game/reward_ladder.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
@@ -308,7 +309,7 @@ class GameShellState extends State<GameShell> {
           _saveDraft();
         },
         inkRow: InkRow(
-          level: levelFor(_store.totalXp).level,
+          level: _store.highestLevel, // the Highest level opens the colours (D556)
           ink: _store.profile?.ink ?? 'natural',
           areaId: _areaId,
           onPick: _store.setInk,
@@ -400,10 +401,12 @@ class GameShellState extends State<GameShell> {
     _welcomeOff?.call();
     _welcomeOff = null;
     _resultId = null;
-    final before = levelFor(_store.totalXp).level;
+    // The Highest level, not the level now: a level won back after removed
+    // sets opens nothing new (D559).
+    final before = _store.highestLevel;
     _store.addSet(id);
     // The haptic of the set (critical: heavy, D94) is the workout's: setHaptic.
-    final after = levelFor(_store.totalXp).level;
+    final after = _store.highestLevel;
     if (after > before) _levelUp(before, after);
     setState(() {});
   }
@@ -419,10 +422,10 @@ class GameShellState extends State<GameShell> {
   /// What the levels after [before] up to [after] opened: the new title and
   /// the new mark colour, else one level-up line.
   void _levelUp(int before, int after) {
-    final reached = [for (var l = before + 1; l <= after; l++) l];
-    final ink = reached.map(inkAtLevel).nonNulls.lastOrNull;
+    final reached = rungsBetween(before, after);
+    final ink = reached.map((r) => r.inkId).nonNulls.lastOrNull;
     final opened = [
-      if (reached.any(isTitleLevel)) t('level.newTitle', {'title': levelTitle(after)}),
+      if (reached.any((r) => r.titleNo != null)) t('level.newTitle', {'title': levelTitle(after)}),
       if (ink != null) t('level.newInk', {'ink': t('ink.$ink')}),
     ];
     final area = areaById(_store.profile?.areaId);
