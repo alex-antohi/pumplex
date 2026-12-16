@@ -58,7 +58,7 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 - The scene marks and the Buddy follow the exercise of the open row. (D461)
 - Set marks: after the last mark spot, the marks start again in a new colour for each lap. The set count shows near them. (D74)
 - The day title row is 44 dp, under the scene. It shows the day name and its progress. A tap on the name opens the DAY sheet. There is no sign in the scene. (D474)
-- The level button sits at the top right: right of a centre camera hole, or on the level row (full width) on other phones. It is a pressable box: LVL n and the title on line 1, the XP bar on line 2, a small arrow at the right. On phones with no centre camera hole the level row keeps its old height: the button is one compact line (LVL n, title, XP bar, arrow) and its tap area is 44 dp. (D560, D563, D564, D680)
+- The level button sits at the top right, on the logo row right of the logo, on every phone. It is a pressable box: LVL n and the title on line 1, the XP bar on line 2, a small arrow at the right. (D560, D564, D676)
 - A tap on the level button opens the Level menu, a bottom sheet with no title row: level, title, XP, NEXT and the whole Reward ladder. (D561, D565)
 - The profile opens from PROFILE in the Level menu (on BODY), from an AREA button there (on AREA), and from the Buddy tap where D279 keeps it. The level button opens only the Level menu. (D562, D569, D578)
 
@@ -278,10 +278,11 @@ Status: made 14 Dec 2026 from D1–D472 and the code at main (`dbd1a01`). Update
 
 ## Menu
 
-- The burger sits at the top left of the top bar, before the PUMPLEX logo. With a centre camera hole, the burger and the logo sit left of the hole. (D585, D115)
+- The phone's status bar shows (clock, network, battery); the navigation bar is hidden and a swipe shows it for a moment. The top bar's colour fills the status bar. (D675)
+- The burger sits at the top left of the top bar, before the PUMPLEX logo. (D585, D676)
 - The burger is a bare `PxIcon('menu')` in ink, about 24 dp, with a 44 dp tap area and the press. Its a11y label is `menu.open`. (D587)
 - A tap on the burger opens the Menu as a bottom sheet (`showBrutalSheet`, as the DAY sheet). It has no title row. A tap outside, back or a swipe down closes it. (D588, D542)
-- The top bar part right of the camera hole is free for the level button. On other phones, the level row is free. (D589)
+- The top bar is one row under the phone's status bar: the burger and the logo at the left, the level button (or the info line) in the rest. (D589, D676)
 - The burger icon shows on Home only, before and during a workout. It does not show in setup, the profile, CHALK, the DAY sheet, the head editor or a past workout. (D541, D540)
 - A sheet on Home covers the burger. The burger takes taps during the Buddy's lift and during a burst. (D541)
 - One phone back closes the Menu and does nothing else. A second back does what it does on Home. (D542)
