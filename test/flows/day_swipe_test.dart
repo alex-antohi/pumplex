@@ -265,23 +265,17 @@ void main() {
       expect(p.store.cardKey, day);
     });
 
-    testWidgets('a sideways slip on a held +/- button does not drag the page', (t) async {
+    testWidgets('a sideways slip on a held LOG SET cancels the hold and logs nothing', (t) async {
       final p = await open(t);
-      final before = p.store.nextSetLog(row).kg;
-      final g = await t.startGesture(t.getCenter(k('kg-up')));
-      await frames(t, 14); // 700 ms: the hold repeats
+      final g = await t.startGesture(t.getCenter(openSwipe));
+      await frames(t, 14); // 700 ms of the hold
       await slide(t, g, -250);
-      expect(listLeft(t), 0, reason: 'the page stays');
-      expect(section(deadlift), findsNothing);
+      await frames(t, 50); // well past 2 s: nothing commits
       await g.up();
       await frames(t);
-      expect(p.store.cardKey, 'd2');
-      expect(dayTitle(t), dayName(p, 'd2'));
-      expect(p.store.nextSetLog(row).kg, isNot(before), reason: 'the hold stepped');
-      // The page follows the finger again after the hold.
-      await t.dragFrom(dayPoint(t), const Offset(-220, 0));
-      await frames(t);
-      expect(dayTitle(t), dayName(p, 'd3'));
+      expect(p.store.openSession?.totalSets ?? 0, 0);
+      expect(p.store.started, isFalse);
+      expect(t.takeException(), isNull);
     });
   });
 

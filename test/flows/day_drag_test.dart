@@ -450,7 +450,7 @@ void main() {
       expect(k('lift-float'), findsNothing);
       expect(k('day-rows'), findsNothing);
       await release(t, thumb);
-      expect(k('day-name-input'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(await dayAction(t, t_('today.removeYes')), isFalse);
       expect(ids(p), ['d1', 'd2', 'd3']);
     });
@@ -481,10 +481,10 @@ void main() {
       expect(await dayAction(t, t_('today.removeYes')), isFalse);
     });
 
-    testWidgets('a tap on the day name edits it in place', (t) async {
+    testWidgets('a tap on the day name opens the app keyboard', (t) async {
       final p = await open(t);
       await tapKey(t, 'day-edit');
-      expect(k('day-name-input'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(k('day-sheet'), findsNothing);
       expect(k('day-rows'), findsNothing);
       expect(k('day-order'), findsNothing);

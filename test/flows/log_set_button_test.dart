@@ -5,7 +5,7 @@
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart' show Size, Text;
+import 'package:flutter/material.dart' show Size, SizedBox, Text;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/store.dart';
@@ -27,8 +27,8 @@ Future<Phone> open(WidgetTester t, {Size size = const Size(360, 780)}) async {
 Future<Phone> openNoReps(WidgetTester t) async {
   final p = await phone(t, plan: threeDays());
   await p.open();
-  await tapKey(t, 'kg-up-big');
-  await tapOn(t, openSwipe);
+  await typeKg(t, '10');
+  await holdLog(t);
   await frames(t);
   final saved = p.prefs.getString(LogStore.openSessionKey)!;
   await p.prefs.setString(LogStore.openSessionKey, jsonEncode(jsonDecode(saved, reviver: (key, value) {
@@ -79,12 +79,12 @@ void main() {
 
   testWidgets('with no reps LOG SET is off and logs nothing; with reps it logs (D468)', (t) async {
     final p = await openNoReps(t);
-    await t.tap(openSwipe, warnIfMissed: false);
+    await holdLog(t);
     await frames(t);
     expect(sets(p), 0);
     expect(p.store.started, isFalse);
     await setReps(t);
-    await tapOn(t, openSwipe);
+    await holdLog(t);
     await frames(t);
     expect(sets(p), 1);
   });
@@ -101,22 +101,120 @@ void main() {
     expect(p.store.setLogs(run).single.reps, isNull);
   });
 
-  testWidgets('the + and - buttons keep their taps; a tap on the reps opens the keypad', (t) async {
+  testWidgets('no + and - buttons: the numbers are typed on the keypad; the set number is left, LOG SET right', (t) async {
     final p = await open(t);
-    final reps = p.store.nextSetLog(squat).reps!;
-    await tapKey(t, 'reps-up');
-    expect(p.store.nextSetLog(squat).reps, reps + 1);
-    await tapKey(t, 'log-reps-value');
-    expect(k('arcade-keypad'), findsOneWidget);
-    await tapKey(t, 'pad-ok');
+    for (final key in ['kg-up', 'kg-down', 'kg-up-big', 'kg-down-big', 'reps-up', 'reps-down']) {
+      expect(k(key), findsNothing, reason: key);
+    }
+    await typeReps(t, 12);
+    expect(p.store.nextSetLog(squat).reps, 12);
     expect(sets(p), 0);
+    final number = t.getRect(find.descendant(of: k('open-set'), matching: k('set-row-0'))), reps = t.getRect(k('log-reps-value')), log = t.getRect(openSwipe);
+    expect(number.right, lessThanOrEqualTo(reps.left));
+    expect(log.left, greaterThanOrEqualTo(reps.right));
   });
 
-  testWidgets('the add buttons are left of the inputs, LOG SET is at the right', (t) async {
-    await open(t);
-    final up = t.getRect(k('kg-up')), reps = t.getRect(k('log-reps-value')), log = t.getRect(openSwipe);
-    expect(up.right, lessThanOrEqualTo(reps.left));
-    expect(log.left, greaterThanOrEqualTo(reps.right));
+  group('LOG SET is a press and hold (17 Dec 2026)', () {
+    Future<void> wait(WidgetTester t, int ms) async {
+      for (var i = 0; i < ms; i += 50) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('the set is logged when the 2 s end, with the finger still down; the row stays editable', (t) async {
+      final p = await open(t);
+      final g = await t.startGesture(t.getCenter(openSwipe));
+      await wait(t, 1900);
+      expect(sets(p), 0, reason: 'not before 2 s');
+      await wait(t, 200);
+      expect(sets(p), 1, reason: 'logged at 2 s, on the hold, not on the release');
+      await g.up();
+      await frames(t);
+      expect(sets(p), 1, reason: 'the release logs nothing more');
+      // The logged set opens for edit with a tap on its row, as before.
+      await tapOn(t, inSection(squat, 'set-row-0'));
+      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('a release before 2 s logs nothing and the fire drains; a short tap logs nothing', (t) async {
+      final p = await open(t);
+      await holdLog(t, hold: const Duration(milliseconds: 1500));
+      await frames(t, 60);
+      expect(sets(p), 0);
+      expect(p.store.started, isFalse);
+      await t.tap(openSwipe);
+      await frames(t, 60);
+      expect(sets(p), 0, reason: 'a tap does not log');
+      // The button still works after both.
+      await holdLog(t);
+      await frames(t);
+      expect(sets(p), 1);
+    });
+
+    testWidgets('a finger that moves more than 12 dp cancels the hold; so does a drag that scrolls', (t) async {
+      final p = await open(t);
+      final g = await t.startGesture(t.getCenter(openSwipe));
+      await wait(t, 500);
+      await g.moveBy(const Offset(0, -20));
+      await wait(t, 2500);
+      await g.up();
+      await frames(t);
+      expect(sets(p), 0);
+    });
+
+    testWidgets('a screen reader: a double tap on LOG SET logs at once', (t) async {
+      final h = t.ensureSemantics();
+      final p = await open(t);
+      final node = t.getSemantics(openSwipe);
+      expect(node.label, 'LOG SET');
+      expect(node.flagsCollection.isButton, isTrue);
+      t.semantics.tap(find.semantics.byLabel('LOG SET'));
+      await frames(t);
+      expect(sets(p), 1);
+      h.dispose();
+    });
+
+    testWidgets('with animations off a plain tap logs; there is no fire', (t) async {
+      t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      final p = await open(t);
+      await tapOn(t, openSwipe);
+      await frames(t);
+      expect(sets(p), 1);
+    });
+  });
+
+  group('an open set stays open', () {
+    testWidgets('a logged set open for edit is still open after you leave the Home and come back', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await tapOn(t, inSection(squat, 'set-row-0'));
+      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsOneWidget);
+      await t.pumpWidget(const SizedBox()); // the Home goes
+      await p.show(); // and comes back, the same app session
+      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsOneWidget);
+      expect(find.descendant(of: k('open-set'), matching: k('set-delete')), findsOneWidget);
+      // DONE closes it; leaving again brings back the coming set, not the old edit.
+      await tapKey(t, 'set-done');
+      await frames(t);
+      await t.pumpWidget(const SizedBox());
+      await p.show();
+      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsNothing);
+      expect(openSwipe, findsOneWidget);
+    });
+
+    testWidgets('a set that is deleted is not kept open', (t) async {
+      final p = await open(t);
+      await logSet(t);
+      await tapOn(t, inSection(squat, 'set-row-0'));
+      await tapKey(t, 'set-delete');
+      await frames(t);
+      await t.pumpWidget(const SizedBox());
+      await p.show();
+      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsNothing);
+      expect(p.store.setsToday(squat), 0);
+    });
   });
 
   testWidgets('a greyed plan day logs after its row is tapped open (D501)', (t) async {

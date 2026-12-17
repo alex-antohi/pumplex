@@ -308,14 +308,14 @@ void main() {
       });
     }
 
-    testWidgets('a tap on the box edits the name in place; a hold lifts the day', (t) async {
+    testWidgets('a tap on the box opens the app keyboard; a hold lifts the day', (t) async {
       await open(t);
       await tapOn(t, k('day-title-box'));
-      expect(k('day-name-input'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(k('day-sheet'), findsNothing);
-      await t.testTextInput.receiveAction(TextInputAction.done);
+      await tapKey(t, 'key-ok');
       await frames(t);
-      expect(k('day-name-input'), findsNothing);
+      expect(k('arcade-keyboard'), findsNothing);
       final thumb = await longPress(t, k('day-title-box'));
       expect(k('day-rows'), findsOneWidget);
       expect(k('lift-float'), findsOneWidget);

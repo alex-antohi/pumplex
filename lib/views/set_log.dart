@@ -3,9 +3,9 @@
 // they fix that set. Doing nothing is fine: the values carry over from the
 // set before (muted until touched).
 //
-// - W1 weight and R1 reps (D463, number_inputs.dart): the number with LAST
-//   under it, step buttons with hold to repeat; a tap on a number opens the
-//   arcade keypad (digits only, D101). Weight is sky, reps orange (D469).
+// - W1 weight and R1 reps (D463, number_inputs.dart): a tap on a number opens
+//   the arcade keypad (digits only, D101); there are no step buttons (owner,
+//   17 Dec 2026). Weight is sky, reps orange (D469).
 // - A bodyweight move ([hasWeight] false) shows the weight greyed and off
 //   (D466): the row is as high as any other.
 // Log only: weight and reps never change XP.
@@ -21,6 +21,7 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'area_life.dart' show LifeFx;
+import 'log_hold.dart';
 import 'number_inputs.dart';
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
@@ -84,13 +85,13 @@ class LogStrip extends StatefulWidget {
 /// the trash (D446) have 44 dp each.
 const stripRowHeight = 2 * inputHeight + 3 * inputGap;
 
-/// The width of a step button in the open row, and of its right column.
-const _stepW = 40.0, _actW = 52.0;
+/// The width of the open row's right column.
+const _actW = 52.0;
 
 /// A button of the open row's right column: LOG SET, DONE, the trash. [onTap]
 /// null: greyed and off.
 class ActionButton extends StatelessWidget {
-  const ActionButton({super.key, required this.label, required this.fill, this.onTap, this.height, this.icon});
+  const ActionButton({super.key, required this.label, required this.fill, this.onTap, this.height, this.icon, this.enabled, this.behind});
 
   final String label;
   final Color fill;
@@ -98,10 +99,17 @@ class ActionButton extends StatelessWidget {
   final double? height;
   final Widget? icon;
 
+  /// Off or on when it is not [onTap] that says so (the LOG SET hold takes its
+  /// own press); null: on when [onTap] is set.
+  final bool? enabled;
+
+  /// Drawn over the fill and under the label (the fire of the LOG SET hold).
+  final Widget? behind;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final on = onTap != null;
+    final on = enabled ?? onTap != null;
     return Semantics(
       button: true,
       enabled: on,
@@ -118,15 +126,22 @@ class ActionButton extends StatelessWidget {
             height: height,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: fill, border: Border.all(color: p.ink, width: 2), boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))]),
-            child: icon ??
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Text(label.replaceFirst(' ', '\n'), textAlign: TextAlign.center, maxLines: 2, style: display(13, p.on).copyWith(height: 1)),
-                ),
+            child: _face(p),
           ),
         ),
       ),
     );
+  }
+
+  Widget _face(Pal p) {
+    final face = icon ??
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Text(label.replaceFirst(' ', '\n'), textAlign: TextAlign.center, maxLines: 2, style: display(13, p.on).copyWith(height: 1)),
+        );
+    final fire = behind;
+    if (fire == null) return face;
+    return Stack(alignment: Alignment.center, children: [Positioned.fill(child: ClipRect(child: fire)), face]);
   }
 }
 
@@ -139,7 +154,6 @@ class _LogStripState extends State<LogStrip> {
     if (!store.isWeighted(id)) return const SizedBox.shrink();
     // The coming set (D85, D236), else the done set picked on the rows.
     final picked = LogStrip.editedSet(store.setLogs(id).length, widget.editing);
-    final at = picked ?? store.setLogs(id).length;
     // Read from the store on each press: a held button steps many times.
     SetLog now() {
       final logs = store.setLogs(id);
@@ -157,104 +171,43 @@ class _LogStripState extends State<LogStrip> {
     }
 
     final l = now();
-    final last = lastSetOf(store, id, at);
     // A bodyweight move: the weight shows, greyed and off (D466).
     final weight = hasWeight(store, id);
 
-    Widget kgButton(String key, double step) => SizedBox(
-          width: _stepW,
-          child: StepButton(
-            key: ValueKey(key),
-            label: '${step > 0 ? '+' : '−'}${kgText(step.abs())}',
-            semantics: '${step > 0 ? '+' : '−'}${kgText(step.abs())} ${t('log.kg')}',
-            size: 16,
-            fill: p.sky,
-            onStep: !weight
-                ? null
-                : () {
-                    final next = stepKg(now().kg ?? 0, step);
-                    if (next != null) save(kg: next);
-                    return next != null;
-                  },
-            onEnd: end,
-          ),
-        );
-    Widget repsButton(String key, int step) => SizedBox(
-          width: 2 * _stepW + inputGap,
-          child: StepButton(
-            key: ValueKey(key),
-            label: step > 0 ? '+' : '−',
-            semantics: t(step > 0 ? 'log.repsUp' : 'log.repsDown'),
-            size: 26,
-            fill: p.orange,
-            onStep: () {
-              // With no value yet, a press starts from last time, else 8. An
-              // older count over the top comes down into the range.
-              final reps = now().reps ?? last?.reps ?? LogStore.startReps;
-              final next = step < 0 && reps > topReps ? topReps : reps + step;
-              if (next < 1 || next > topReps) return false;
-              save(reps: next);
-              return true;
-            },
-            onEnd: end,
-          ),
-        );
-
-    const gap = SizedBox(width: inputGap);
-    // Each number between its buttons: less on the left, more on the right.
+    // Weight and reps are typed on the keypad only: a tap on the number.
     final inputs = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
         Opacity(
           opacity: weight ? 1 : 0.35,
-          child: Row(
-            children: [
-              kgButton('kg-down-big', -10),
-              gap,
-              kgButton('kg-down', -stepSmallKg),
-              gap,
-              Expanded(
-                child: NumberValue(
-                  key: const ValueKey('log-kg-value'),
-                  numberKey: const ValueKey('log-kg-number'),
-                  value: weight ? kgText(l.kg) : '—',
-                  unit: t('log.kg'),
-                  typed: l.kgTyped,
-                  fill: p.sky,
-                  onTap: !weight
-                      ? null
-                      : () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
-                          final v = parseKg(s);
-                          if (v != null) typed(kg: typedKg(v));
-                        }),
-                ),
-              ),
-              gap,
-              kgButton('kg-up-big', 10),
-            ],
+          child: NumberValue(
+            key: const ValueKey('log-kg-value'),
+            numberKey: const ValueKey('log-kg-number'),
+            value: weight ? kgText(l.kg) : '—',
+            unit: t('log.kg'),
+            typed: l.kgTyped,
+            fill: p.sky,
+            onTap: !weight
+                ? null
+                : () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
+                    final v = parseKg(s);
+                    if (v != null) typed(kg: typedKg(v));
+                  }),
           ),
         ),
         const SizedBox(height: inputGap),
-        Row(
-          children: [
-            repsButton('reps-down', -1),
-            gap,
-            Expanded(
-              child: NumberValue(
-                key: const ValueKey('log-reps-value'),
-                numberKey: const ValueKey('log-reps-number'),
-                value: l.reps == null ? '—' : '${l.reps}',
-                unit: repsUnit(l.reps),
-                typed: l.repsTyped,
-                fill: p.orange,
-                onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
-                  final v = int.tryParse(s);
-                  if (v != null) typed(reps: v.clamp(1, topReps));
-                }),
-              ),
-            ),
-          ],
+        NumberValue(
+          key: const ValueKey('log-reps-value'),
+          numberKey: const ValueKey('log-reps-number'),
+          value: l.reps == null ? '—' : '${l.reps}',
+          unit: repsUnit(l.reps),
+          typed: l.repsTyped,
+          fill: p.orange,
+          onTap: () => _type(context, '${now().reps ?? ''}', decimal: false, unit: t('log.reps'), (s) {
+            final v = int.tryParse(s);
+            if (v != null) typed(reps: v.clamp(1, topReps));
+          }),
         ),
       ],
     );
@@ -266,18 +219,6 @@ class _LogStripState extends State<LogStrip> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ?widget.leading,
-            // The add buttons sit where the set number was (owner, 16 Dec 2026).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(inputGap, inputGap, 0, inputGap),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Opacity(opacity: weight ? 1 : 0.35, child: kgButton('kg-up', stepSmallKg)),
-                  const SizedBox(height: inputGap),
-                  SizedBox(width: _stepW, child: repsButton('reps-up', 1)),
-                ],
-              ),
-            ),
             Expanded(
               child: Padding(padding: const EdgeInsets.fromLTRB(inputGap, inputGap, inputGap, inputGap), child: inputs),
             ),
@@ -296,12 +237,7 @@ class _LogStripState extends State<LogStrip> {
     if (picked == null) {
       if (log == null) return const SizedBox(width: _actW);
       final can = widget.canLog?.call() ?? true;
-      return ActionButton(
-        key: const ValueKey('log-set'),
-        label: t('log.logSet'),
-        fill: p.lime,
-        onTap: can ? log : null,
-      );
+      return HoldLogButton(key: const ValueKey('log-set'), onLog: can ? log : null);
     }
     final done = widget.onDone, del = widget.onDelete;
     return Column(

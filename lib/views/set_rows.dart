@@ -18,6 +18,7 @@ import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
+import 'log_hold.dart';
 import 'set_log.dart' show ActionButton, kgText, stripRowHeight;
 
 /// One row of the card: set [log] (done) or its planned values (a ghost).
@@ -173,7 +174,7 @@ class SetLadder extends StatelessWidget {
         children: [
           Expanded(child: row),
           const SizedBox(width: 4),
-          ActionButton(key: const ValueKey('log-set'), label: t('log.logSet'), fill: p.lime, height: thinRowHeight, onTap: can ? log : null),
+          HoldLogButton(key: const ValueKey('log-set'), height: thinRowHeight, onLog: can ? log : null),
         ],
       );
     } else if (controls == null && rows[i].done) {

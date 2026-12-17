@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection;
+import 'flows/support.dart' show inSection, typeKg;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -75,7 +75,7 @@ void main() {
   }
 
   for (final withSet in [false, true]) {
-    testWidgets('weight buttons (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a tap is one step, both ways', (t) async {
+    testWidgets('weight keypad (${withSet ? 'set 1 done and picked on its row' : 'coming set'}): a typed weight sets it, to 0.5 kg', (t) async {
       final store = await pumpApp(t, [_squat, _bench]);
       if (withSet) {
         store.setNextSetLog(_squat, kg: 60, reps: 8);
@@ -89,11 +89,10 @@ void main() {
       expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);
 
-      final kg0 = now().kg ?? 0;
-      for (final (key, kg) in [('kg-up', 2.5), ('kg-up', 5.0), ('kg-down', 2.5), ('kg-up-big', 12.5), ('kg-down-big', 2.5)]) {
-        await t.tap(find.byKey(ValueKey(key)));
+      for (final (typed, kg) in [('22.5', 22.5), ('30', 30.0), ('12.3', 12.5), ('1000', 999.0)]) {
+        await typeKg(t, typed);
         await _frames(t, 2);
-        expect(now().kg, kg0 + kg, reason: key);
+        expect(now().kg, kg, reason: typed);
       }
       expect(t.takeException(), isNull);
     });

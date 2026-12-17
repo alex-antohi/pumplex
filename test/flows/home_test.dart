@@ -414,20 +414,20 @@ void main() {
       expect(p.store.plan!.dayById('d1')!.exercises, [squat, bench, curl]);
     });
 
-    testWidgets('the sign names the day; a tap edits it in place', (t) async {
+    testWidgets('the sign names the day; a tap opens the app keyboard', (t) async {
       await loadRealFonts(); // the test font is much wider than Anton; the TODAY button stays on today (D503)
       final p = await phone(t, plan: threeDays());
       await p.open();
       expect(dayTitle(t), dayName(p, 'd1'));
       expect(k('day-progress'), findsNothing, reason: 'no x/x (D690)');
       await tapKey(t, 'day-edit');
-      expect(k('day-name-input'), findsOneWidget);
-      await t.testTextInput.receiveAction(TextInputAction.done);
+      expect(k('arcade-keyboard'), findsOneWidget);
+      await tapKey(t, 'key-ok');
       await frames(t);
       await logSet(t);
       expect(k('day-progress'), findsNothing);
       await tapKey(t, 'day-edit');
-      expect(k('day-name-input'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsOneWidget);
     });
 
     testWidgets('a plan day removed in a workout keeps every exercise of the list', (t) async {

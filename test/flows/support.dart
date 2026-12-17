@@ -254,6 +254,22 @@ Future<void> setReps(WidgetTester t, [int reps = 8]) async {
   await tapKey(t, 'pad-ok');
 }
 
+/// Types [text] ("12.5", "8") on the keypad of the open row's [key]
+/// (`log-kg-value` or `log-reps-value`): the first digit replaces the value.
+Future<void> typeOnPad(WidgetTester t, String key, String text) async {
+  if (k(key).hitTestable().evaluate().isEmpty) await t.ensureVisible(k(key));
+  await t.tap(k(key));
+  await frames(t);
+  expect(k('arcade-keypad'), findsOneWidget);
+  for (final c in text.split('')) {
+    await tapKey(t, c == '.' ? 'pad-point' : 'pad-$c');
+  }
+  await tapKey(t, 'pad-ok');
+}
+
+Future<void> typeKg(WidgetTester t, String kg) => typeOnPad(t, 'log-kg-value', kg);
+Future<void> typeReps(WidgetTester t, int reps) => typeOnPad(t, 'log-reps-value', '$reps');
+
 /// Logs the open set the lifter's way: the reps first when the open row has
 /// none, then a tap on LOG SET, scrolled into view when it is out of it.
 /// After the tap the app runs [settle] frames of 50 ms (a small number: to
@@ -263,8 +279,19 @@ Future<void> logSet(WidgetTester t, {int settle = 20}) async {
   expect(openSwipe, findsOneWidget, reason: 'logSet needs an open set with LOG SET');
   if (openSwipe.hitTestable().evaluate().isEmpty) await t.ensureVisible(openSwipe);
   await frames(t, 4);
-  await t.tap(openSwipe);
+  await holdLog(t);
   await frames(t, settle);
+}
+
+/// A press and hold on LOG SET (17 Dec 2026): the finger stays down 2.1 s, so
+/// the set commits at 2 s, then it lifts. [hold] shorter: a release before
+/// the commit, which logs nothing.
+Future<void> holdLog(WidgetTester t, {Duration hold = const Duration(milliseconds: 2100)}) async {
+  final g = await t.startGesture(t.getCenter(openSwipe));
+  for (var ms = 0; ms < hold.inMilliseconds; ms += 50) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+  await g.up();
 }
 
 /// DONE on a logged set open for edit (D507): a tap on its DONE button.

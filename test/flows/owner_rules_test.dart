@@ -88,7 +88,7 @@ void main() {
     testWidgets('an old set with no reps keeps LOG SET off when its trash brings it back', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
-      await tapKey(t, 'kg-up-big');
+      await typeKg(t, '10');
       await logSet(t);
       // A set saved by a build from before D468: no reps.
       final saved = p.prefs.getString(LogStore.openSessionKey)!;
@@ -103,7 +103,7 @@ void main() {
       // The only planned row was logged, so the open row went to the next card (D505).
       await tapOn(t, inSection(squat, 'set-row-0'));
       expect(text(t, 'log-reps-number'), '—');
-      await t.tap(openSwipe, warnIfMissed: false);
+      await holdLog(t);
       await frames(t);
       expect(p.store.started, isFalse, reason: 'no log without reps');
       expect(text(t, 'log-reps-number'), '—');
@@ -124,8 +124,8 @@ void main() {
   });
 
   group('one colour for each input (D469)', () {
-    const weight = ['kg-down-big', 'kg-down', 'log-kg-value', 'kg-up', 'kg-up-big'];
-    const reps = ['reps-down', 'log-reps-value', 'reps-up'];
+    const weight = ['log-kg-value'];
+    const reps = ['log-reps-value'];
 
     testWidgets('the weight group is sky, the reps group orange, the words night ink', (t) async {
       final p = await phone(t, plan: threeDays());

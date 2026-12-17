@@ -82,7 +82,7 @@ class DaySheet extends StatelessWidget {
   /// A tap on the name: the app keyboard. OK saves; an empty name goes back
   /// to DAY n.
   Future<void> _rename(BuildContext context, String id, String start) async {
-    final name = await showBrutalSheet<String>(context, (_) => _NameSheet(start: start), scrollControlled: false);
+    final name = await showBrutalSheet<String>(context, (_) => DayNameSheet(start: start), scrollControlled: false);
     if (name != null) store.renameDay(id, name);
   }
 
@@ -150,18 +150,18 @@ class DaySheet extends StatelessWidget {
   }
 }
 
-/// The day name sheet: the name so far and the app keyboard. OK pops the
+/// The day name sheet (also opened by a tap on the day title): the name so far and the app keyboard. OK pops the
 /// name (empty: back to the default).
-class _NameSheet extends StatefulWidget {
-  const _NameSheet({required this.start});
+class DayNameSheet extends StatefulWidget {
+  const DayNameSheet({super.key, required this.start});
 
   final String start;
 
   @override
-  State<_NameSheet> createState() => _NameSheetState();
+  State<DayNameSheet> createState() => DayNameSheetState();
 }
 
-class _NameSheetState extends State<_NameSheet> {
+class DayNameSheetState extends State<DayNameSheet> {
   late String _text = widget.start.length > maxDayNameLength ? widget.start.substring(0, maxDayNameLength) : widget.start;
 
   @override

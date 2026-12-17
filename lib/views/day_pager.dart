@@ -13,7 +13,6 @@ import '../pumplex.dart';
 import '../store.dart';
 import 'exercise_card.dart' show AddExerciseCard, EntryCard;
 import 'grow_in.dart';
-import 'number_inputs.dart' show StepButton;
 
 /// The pages the swipe goes through: all the day pages before the first set,
 /// only the open one in a workout (D448). A one-off card (no page of the
@@ -78,8 +77,7 @@ class _AtOnce extends Simulation {
 /// [peek] and take no tap. The pages follow the finger and a release snaps to
 /// the page more than half in view, or one on after a flick. There is no
 /// wrap-around: the two ends bounce. A day opens only when the swipe has
-/// settled (D422). The pages are locked from the first set (D457), and while a
-/// +/- button is held (D463).
+/// settled (D422). The pages are locked from the first set (D457).
 class DayPager extends StatefulWidget {
   const DayPager({
     super.key,
@@ -127,7 +125,6 @@ class DayPagerState extends State<DayPager> {
     super.initState();
     _sig = pagesOf(_store).join(',');
     _pages = _make(_at);
-    StepButton.held.addListener(_held);
   }
 
   PageController _make(int at) {
@@ -136,10 +133,6 @@ class DayPagerState extends State<DayPager> {
       if (mounted) widget.position?.value = at.toDouble();
     });
     return PageController(initialPage: at)..addListener(_report);
-  }
-
-  void _held() {
-    if (mounted) setState(() {});
   }
 
   bool get _ready =>
@@ -212,7 +205,6 @@ class DayPagerState extends State<DayPager> {
 
   @override
   void dispose() {
-    StepButton.held.removeListener(_held);
     _pages.dispose();
     _scroll.dispose();
     super.dispose();
@@ -235,7 +227,7 @@ class DayPagerState extends State<DayPager> {
         if (mounted && !_moving && _ready && (_pages.page ?? at).round() != _at) _pages.jumpToPage(_at);
       });
     }
-    final locked = _store.started || pages.length < 2 || StepButton.held.value || widget.hold;
+    final locked = _store.started || pages.length < 2 || widget.hold;
     return Semantics(
       container: true,
       explicitChildNodes: true,

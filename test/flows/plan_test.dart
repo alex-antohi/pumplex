@@ -143,11 +143,11 @@ void main() {
   });
 
   group('the DAY sheet (D390)', () {
-    testWidgets('on a plan day: the name edits in place; no MOVE EARLIER / LATER and no REMOVE DAY (D481)', (t) async {
+    testWidgets('on a plan day: a tap on the name opens the app keyboard; no MOVE EARLIER / LATER and no REMOVE DAY (D481)', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDaySheet(t);
-      expect(k('day-name-input'), findsOneWidget, reason: 'the day-name field');
+      expect(k('arcade-keyboard'), findsOneWidget, reason: 'the day-name field');
       expect(find.text('MOVE EARLIER'), findsNothing);
       expect(find.text('MOVE LATER'), findsNothing);
       expect(find.text('REMOVE DAY'), findsNothing);
@@ -168,7 +168,7 @@ void main() {
       await p.open();
       await logSet(t);
       await openDaySheet(t);
-      expect(k('day-name-input'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(p.store.openSession!.totalSets, 1);
     });
 

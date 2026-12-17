@@ -23,7 +23,7 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_rows.dart';
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
-import 'flows/support.dart' show deleteSet, openSwipe;
+import 'flows/support.dart' show deleteSet, openSwipe, typeKg;
 import 'swipe_log.dart';
 
 const _profile = Profile(
@@ -289,13 +289,13 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await _log(t);
     }
-    // The coming set 3 is the open row and takes the buttons' value (D463).
-    await _press(t, 'kg-up');
+    // The coming set 3 is the open row and takes the keypad's value (D463).
+    await typeKg(t, '65');
     expect(store.setLogs(_bench).map((l) => l.kg), [60, 62.5]);
     expect(store.nextSetLog(_bench).kg, 65);
     expect(find.descendant(of: _k('log-kg-value'), matching: find.text('65')), findsOneWidget);
     await _press(t, 'set-row-0');
-    await _press(t, 'kg-up');
+    await typeKg(t, '62.5');
     expect(store.setLogs(_bench).map((l) => l.kg), [62.5, 62.5]);
     await _press(t, 'set-row-0');
     await _log(t);

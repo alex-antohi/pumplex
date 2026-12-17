@@ -18,12 +18,19 @@ Plan twoDays() => Plan(threeDays().days.take(2).toList());
 
 Future<void> openDay(WidgetTester t) => tapKey(t, 'day-edit');
 
-/// A tap on a plan day's name edits it in place: type [text], then done.
-Future<void> typeName(WidgetTester t, String text) async {
+/// A tap on a plan day's name opens the app keyboard at once: type [text] on
+/// it (letters of the keyboard), then OK.
+Future<void> typeName(WidgetTester t, String text, {int deletes = 0}) async {
   await tapKey(t, 'day-edit');
-  expect(k('day-name-input'), findsOneWidget);
-  await t.enterText(k('day-name-input'), text);
-  await t.testTextInput.receiveAction(TextInputAction.done);
+  await frames(t);
+  expect(k('arcade-keyboard'), findsOneWidget);
+  for (var i = 0; i < deletes; i++) {
+    await tapKey(t, 'key-del');
+  }
+  for (final c in text.toUpperCase().split('')) {
+    await tapKey(t, 'key-$c');
+  }
+  await tapKey(t, 'key-ok');
   await frames(t);
 }
 
@@ -42,16 +49,16 @@ void main() {
   flowSetUp();
 
   group('the DAY sheet (D390)', () {
-    testWidgets('the name edits in place: done saves; empty goes back to DAY n', (t) async {
+    testWidgets('a tap on the name opens the app keyboard: OK saves; empty goes back to DAY n', (t) async {
       final p = await phone(t, plan: twoDays());
       await p.open();
       expect(dayTitle(t), 'DAY 1');
       await typeName(t, 'ab');
-      expect(k('day-name-input'), findsNothing);
+      expect(k('arcade-keyboard'), findsNothing);
       expect(k('day-sheet'), findsNothing);
       expect(dayTitle(t), 'AB');
       expect(p.store.plan!.days.first.name, 'AB');
-      await typeName(t, '');
+      await typeName(t, '', deletes: 2);
       expect(dayTitle(t), 'DAY 1');
       expect(p.store.plan!.days.first.name, isNull);
     });
@@ -59,7 +66,7 @@ void main() {
     testWidgets('the name is 16 letters at most', (t) async {
       final p = await phone(t, plan: twoDays());
       await p.open();
-      await typeName(t, 'abcdefghijklmnopqrst');
+      await typeName(t, 'abcdefghijklmnopqr');
       expect(p.store.plan!.days.first.name, 'ABCDEFGHIJKLMNOP');
     });
 
@@ -67,7 +74,8 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
-      expect(k('day-name-input'), findsOneWidget);
+      await frames(t);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(k('day-sheet'), findsNothing);
       expect(k('day-order'), findsNothing);
       expect(kPrefix('order-row-'), findsNothing);
@@ -77,11 +85,12 @@ void main() {
       expect(k('day-remove'), findsNothing);
     });
 
-    testWidgets('a tap on a plan day\'s name edits it in place: no sheet, no ORDER', (t) async {
+    testWidgets('a tap on a plan day\'s name opens the app keyboard: no DAY sheet, no ORDER', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
-      expect(k('day-name-input'), findsOneWidget);
+      await frames(t);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(k('day-sheet'), findsNothing);
       expect(k('day-order'), findsNothing);
       expect(kPrefix('order-row-'), findsNothing);
@@ -109,7 +118,8 @@ void main() {
       final thumb = await longPress(t, k('day-edit'));
       expect(k('lift-float'), findsNothing);
       await release(t, thumb);
-      expect(k('day-name-input'), findsOneWidget);
+      await frames(t);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(k('day-sheet'), findsNothing);
     });
 
@@ -226,8 +236,10 @@ void main() {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await openDay(t);
+      await frames(t);
       expect(t.takeException(), isNull);
-      expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('day-name-input')).center), isTrue);
+      expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('day-name-field')).center), isTrue);
+      expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('arcade-keyboard')).center), isTrue);
     });
 
     testWidgets('SAVE AS PLAN DAY, the list end with no plan and the gear rack fit', (t) async {

@@ -1,9 +1,8 @@
 // The open row's inputs, W1 and R1 (home list H5, D463): last time's value
-// prefilled and big with "LAST n" under it. Weight: −10 / −2.5 / +2.5 / +10,
-// reps: − / +, all with hold to repeat (faster after about 0.5 s). A tap on a
-// number opens the arcade keypad. The buttons stay on the 2.5 kg grid; the
-// keypad keeps the typed weight, to 0.5 kg; reps are 1 to 99 (D465). They set
-// the coming set, or the done set picked on its row. A drag on the open row
+// prefilled and big. There are no + and - buttons (owner, 17 Dec 2026): a
+// tap on a number opens the arcade keypad, the only way to set it. The keypad
+// keeps the typed weight, to 0.5 kg; reps are 1 to 99 (D465). They set the
+// coming set, or the done set picked on its row. A drag on the open row
 // scrolls the list.
 import 'dart:convert';
 import 'dart:io';
@@ -76,15 +75,22 @@ Future<LogStore> _open(
   return store;
 }
 
-/// LOG SET by a swipe on the open set (D506).
+/// LOG SET by a press and hold on the open set.
 Future<void> _log(WidgetTester t) async {
   await swipeLog(t, settle: false);
   await t.pump(const Duration(milliseconds: 100));
 }
 
-Future<void> _tap(WidgetTester t, String key) async {
+/// A tap on number [key], [digits] on the keypad, OK.
+Future<void> _type(WidgetTester t, String key, List<String> digits) async {
   await t.tap(_k(key));
-  await t.pump(const Duration(milliseconds: 100));
+  await _settle(t);
+  expect(_k('arcade-keypad'), findsOneWidget);
+  for (final d in digits) {
+    await t.tap(_k(d == '.' ? 'pad-point' : 'pad-$d'));
+  }
+  await t.tap(_k('pad-ok'));
+  await _settle(t);
 }
 
 String _text(WidgetTester t, String key) => t.widget<Text>(_k(key)).data!;
@@ -116,17 +122,7 @@ void main() {
         .load();
   });
 
-  test('a weight step goes from the exact value (D472); below 0 and over the top are refused', () {
-    expect(stepKg(40, 2.5), 42.5);
-    expect(stepKg(40, -10), 30);
-    expect(stepKg(22, 10), 32);
-    expect(stepKg(22, -2.5), 19.5);
-    expect(stepKg(61.5, 2.5), 64);
-    expect(stepKg(2.5, -2.5), 0);
-    expect(stepKg(7.5, -10), isNull);
-    expect(stepKg(1, -2.5), isNull);
-    expect(stepKg(0, -2.5), isNull);
-    expect(stepKg(995, 10), isNull);
+  test('a typed weight stays on the 0.5 kg grid, 0 to 999 (D465)', () {
     expect(typedKg(22), 22);
     expect(typedKg(24), 24);
     expect(typedKg(22.3), 22.5);
@@ -162,78 +158,47 @@ void main() {
     expect(_k('set-last'), findsNothing);
   });
 
-  testWidgets('the buttons set the coming set, a click each; LOG SET logs it', (t) async {
+  testWidgets('the keypad sets the coming set and logs nothing; LOG SET (a hold) logs it', (t) async {
     final store = await _open(t);
-    final clicks = _clicks(t);
-    await _tap(t, 'kg-up');
-    expect(store.nextSetLog(_bench).kg, 62.5);
-    await _tap(t, 'kg-up-big');
-    expect(store.nextSetLog(_bench).kg, 72.5);
-    await _tap(t, 'kg-down');
-    expect(store.nextSetLog(_bench).kg, 70);
-    await _tap(t, 'kg-down-big');
-    expect(store.nextSetLog(_bench).kg, 60);
-    await _tap(t, 'reps-up');
-    await _tap(t, 'reps-up');
-    await _tap(t, 'reps-down');
-    expect(store.nextSetLog(_bench), const SetLog(kg: 60, reps: 9, kgTyped: true, repsTyped: true));
-    expect(clicks, List.filled(7, 'HapticFeedbackType.selectionClick'));
+    await _type(t, 'log-kg-value', ['7', '0']);
+    await _type(t, 'log-reps-value', ['9']);
+    expect(store.nextSetLog(_bench), const SetLog(kg: 70, reps: 9, kgTyped: true, repsTyped: true));
     expect(_text(t, 'log-reps-number'), '9');
     expect(store.setsToday(_bench), 0, reason: 'the inputs log nothing');
     await _log(t);
     expect(store.setLogs(_bench).single.reps, 9);
   });
 
-  testWidgets('reps stop at 99; an older, higher count steps down into the range (D465)', (t) async {
+  testWidgets('keypad rules: the start value is selected and the first digit replaces it; weight steps of 0.5, max 999', (t) async {
     final store = await _open(t);
-    store.setNextSetLog(_bench, reps: 98);
+    await t.tap(_k('log-kg-value'));
     await _settle(t);
-    await _tap(t, 'reps-up');
-    await _tap(t, 'reps-up');
-    expect(store.nextSetLog(_bench).reps, 99);
+    expect(t.widget<Text>(_k('pad-value')).data, '60');
+    await t.tap(_k('pad-9'));
+    await t.pump();
+    expect(t.widget<Text>(_k('pad-value')).data, '9', reason: 'the first digit replaces the start value');
+    await t.tap(_k('pad-9'));
+    await t.tap(_k('pad-9'));
+    await t.tap(_k('pad-ok'));
+    await _settle(t);
+    expect(store.nextSetLog(_bench).kg, 999);
+    await _type(t, 'log-kg-value', ['5', '.', '2']);
+    expect(store.nextSetLog(_bench).kg, 5, reason: '5.2 goes to the 0.5 grid');
+    await _type(t, 'log-kg-value', ['1', '2', '3', '4']);
+    expect(store.nextSetLog(_bench).kg, 999, reason: 'max 999');
+  });
+
+  testWidgets('a reps count over the top comes down to 99 on OK; 0 goes to 1 (D465)', (t) async {
+    final store = await _open(t);
     store.setNextSetLog(_bench, reps: 120);
     await _settle(t);
-    await _tap(t, 'reps-down');
-    expect(store.nextSetLog(_bench).reps, 99);
-  });
-
-  testWidgets('reps stop at 1; weight stops at 0', (t) async {
-    final store = await _open(t);
-    store.setNextSetLog(_bench, kg: 2.5, reps: 2);
+    await t.tap(_k('log-reps-value'));
     await _settle(t);
-    for (var i = 0; i < 3; i++) {
-      await _tap(t, 'reps-down');
-      await _tap(t, 'kg-down');
-    }
-    expect((store.nextSetLog(_bench).kg, store.nextSetLog(_bench).reps), (0, 1));
-    await _tap(t, 'kg-down-big');
-    expect(store.nextSetLog(_bench).kg, 0);
-  });
-
-  testWidgets('hold to repeat: nothing extra before 0.5 s, then it repeats and gets faster; release stops', (t) async {
-    final store = await _open(t);
-    int reps() => store.nextSetLog(_bench).reps!;
-    final g = await t.startGesture(t.getCenter(_k('reps-up')));
-    Future<void> wait(int ms) async {
-      for (var i = 0; i < ms; i += 10) {
-        await t.pump(const Duration(milliseconds: 10));
-      }
-    }
-
-    await wait(450);
-    expect(reps(), 8, reason: 'not yet');
-    await wait(150);
-    expect(reps(), 9, reason: 'the hold took hold');
-    await wait(600);
-    final early = reps() - 9;
-    await wait(600);
-    final late = reps() - 9 - early;
-    expect(early, greaterThanOrEqualTo(3));
-    expect(late, greaterThan(early), reason: 'faster');
-    await g.up();
-    final at = reps();
-    await wait(1000);
-    expect(reps(), at, reason: 'release stops, and adds no step');
+    await t.tap(_k('pad-ok'));
+    await _settle(t);
+    expect(store.nextSetLog(_bench).reps, 99);
+    await _type(t, 'log-reps-value', ['0']);
+    expect(store.nextSetLog(_bench).reps, 1);
   });
 
   testWidgets('a drag that starts on the open row scrolls the list and changes nothing', (t) async {
@@ -241,7 +206,7 @@ void main() {
     final before = store.nextSetLog(_bench);
     final position = t.state<ScrollableState>(find.descendant(of: _k('exercise-list'), matching: find.byType(Scrollable)).first).position;
     final start = position.pixels;
-    for (final key in ['kg-up', 'kg-down-big', 'reps-up', 'log-kg-value', 'log-reps-value', 'log-strip']) {
+    for (final key in ['log-kg-value', 'log-reps-value', 'log-strip']) {
       position.jumpTo(start);
       await t.pump();
       await t.drag(_k(key), const Offset(0, -80));
@@ -255,26 +220,15 @@ void main() {
 
   testWidgets('a tap on a number opens the keypad; a typed weight stays as typed, reps go 1 to 99 (D465)', (t) async {
     final store = await _open(t);
-    Future<void> type(String key, List<String> digits) async {
-      await t.tap(_k(key));
-      await _settle(t);
-      expect(_k('arcade-keypad'), findsOneWidget);
-      for (final d in digits) {
-        await t.tap(_k('pad-$d'));
-      }
-      await t.tap(_k('pad-ok'));
-      await _settle(t);
-    }
-
-    await type('log-kg-value', ['2', '2']);
+    await _type(t, 'log-kg-value', ['2', '2']);
     expect(store.nextSetLog(_bench).kg, 22);
-    await type('log-kg-value', ['2', '4']);
+    await _type(t, 'log-kg-value', ['2', '4']);
     expect(store.nextSetLog(_bench).kg, 24);
-    await type('log-reps-value', ['1', '2']);
+    await _type(t, 'log-reps-value', ['1', '2']);
     expect(store.nextSetLog(_bench).reps, 12);
-    await type('log-reps-value', ['1', '5', '0']);
+    await _type(t, 'log-reps-value', ['1', '5', '0']);
     expect(store.nextSetLog(_bench).reps, 99);
-    await type('log-reps-value', ['0']);
+    await _type(t, 'log-reps-value', ['0']);
     expect(store.nextSetLog(_bench).reps, 1);
   });
 
@@ -289,7 +243,7 @@ void main() {
     expect(store.nextSetLog(_bench).kg, 22);
   });
 
-  testWidgets('a done set picked on its row: the buttons fix it, save it, and leave the coming set', (t) async {
+  testWidgets('a done set picked on its row: the keypad fixes it, saves it, and leave the coming set', (t) async {
     final store = await _open(t);
     await _log(t);
     await t.pump(const Duration(seconds: 5));
@@ -300,46 +254,13 @@ void main() {
     await t.tap(inSection(_bench, 'set-row-0'));
     await _settle(t);
     final mark = store.openSession!.lastMarkAt;
-    await _tap(t, 'kg-up-big');
-    await _tap(t, 'reps-down');
+    await _type(t, 'log-kg-value', ['7', '0']);
+    await _type(t, 'log-reps-value', ['7']);
     expect((store.setLogs(_bench).single.kg, store.setLogs(_bench).single.reps), (70, 7));
     expect(store.nextSetLog(_bench), coming);
     expect(store.openSession!.lastMarkAt, mark, reason: 'a log edit is no set mark');
     final again = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     expect((again.setLogs(_bench).single.kg, again.setLogs(_bench).single.reps), (70, 7));
-  });
-
-  testWidgets('a held step on a done set is saved even when the row closes before the finger lifts', (t) async {
-    final store = await _open(t);
-    await _log(t);
-    await t.pump(const Duration(seconds: 5));
-    await _settle(t);
-    Future<void> pickRow() async {
-      await t.ensureVisible(inSection(_bench, 'set-row-0'));
-      await t.pump();
-      await t.tap(inSection(_bench, 'set-row-0'), pointer: 7);
-      await _settle(t);
-    }
-
-    await pickRow();
-    final g = await t.startGesture(t.getCenter(_k('kg-up')), pointer: 1);
-    for (var i = 0; i < 70; i++) {
-      await t.pump(const Duration(milliseconds: 10));
-    }
-    final held = store.setLogs(_bench).single.kg!;
-    expect(held, greaterThan(60));
-    await pickRow(); // closes the row: the buttons set the coming set now
-    await g.up();
-    await _settle(t);
-    final again = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
-    expect(again.setLogs(_bench).single.kg, greaterThanOrEqualTo(held));
-  });
-
-  testWidgets('a screen reader hears the unit of a weight step', (t) async {
-    final h = t.ensureSemantics();
-    await _open(t);
-    expect(t.getSemantics(_k('kg-up-big')).label, '+10 KG');
-    h.dispose();
   });
 
   testWidgets('an open done set of a bodyweight move: its number is a full target, with no trash (D511)', (t) async {
@@ -357,32 +278,24 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a bodyweight move shows the weight greyed: no tap, no hold, no keypad; the reps work (D466)', (t) async {
+  testWidgets('a bodyweight move shows the weight greyed: no tap, no keypad; the reps work (D466)', (t) async {
     final h = t.ensureSemantics();
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     final store = await _open(t, first: id);
     final clicks = _clicks(t);
     expect(_text(t, 'log-kg-number'), '—');
     double dim(String key) => t.widget<Opacity>(find.ancestor(of: _k(key), matching: find.byType(Opacity)).first).opacity;
-    for (final key in ['log-kg-value', 'kg-down-big', 'kg-down', 'kg-up', 'kg-up-big']) {
-      expect(_k(key), findsOneWidget, reason: key);
-      expect(dim(key), lessThan(0.5), reason: key);
-      await t.tap(_k(key));
-      await _settle(t);
-      expect(_k('arcade-keypad'), findsNothing, reason: key);
-    }
-    final g = await t.startGesture(t.getCenter(_k('kg-up')));
-    for (var i = 0; i < 100; i++) {
-      await t.pump(const Duration(milliseconds: 10));
-    }
-    await g.up();
+    expect(_k('log-kg-value'), findsOneWidget);
+    expect(dim('log-kg-value'), lessThan(0.5));
+    await t.tap(_k('log-kg-value'));
     await _settle(t);
+    expect(_k('arcade-keypad'), findsNothing, reason: 'the greyed weight has no keypad');
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
     expect(clicks, isEmpty);
-    expect(t.getSemantics(_k('kg-up')).flagsCollection.isEnabled, isFalse);
+    expect(t.getSemantics(_k('log-kg-value')).flagsCollection.isEnabled, isFalse);
     // The same height as a weighted row: the list does not jump.
     expect(t.getSize(_k('log-strip')).height, openRowHeight);
-    await _tap(t, 'reps-up');
+    await _type(t, 'log-reps-value', ['9']);
     expect(store.nextSetLog(id).repsTyped, isTrue);
     await _log(t);
     await t.pump(const Duration(seconds: 5));
@@ -403,7 +316,7 @@ void main() {
       await _settle(t);
       final strip = t.getRect(_k('log-strip'));
       final rects = <Rect>[];
-      for (final k in ['log-kg-value', 'kg-down-big', 'kg-down', 'kg-up', 'kg-up-big', 'reps-down', 'log-reps-value', 'reps-up']) {
+      for (final k in ['log-kg-value', 'log-reps-value']) {
         final r = t.getRect(_k(k));
         expect(r.width, greaterThanOrEqualTo(48), reason: k);
         expect(r.height, greaterThanOrEqualTo(48), reason: k);
@@ -420,12 +333,11 @@ void main() {
       // With its exercise's title over it: the lifter sees what they log.
       final title = t.getRect(inSection(_bench, 'exercise-title-area'));
       expect(title.top, greaterThanOrEqualTo(list.top - 0.5));
-      // Each number sits between its own buttons.
+      // The set number is left of the numbers, LOG SET right of them.
       final kg = t.getRect(_k('log-kg-value')), reps = t.getRect(_k('log-reps-value'));
-      expect(t.getRect(_k('kg-down')).right, lessThanOrEqualTo(kg.left), reason: 'kg −');
-      expect(t.getRect(_k('kg-up')).left, greaterThanOrEqualTo(kg.right), reason: 'kg +');
-      expect(t.getRect(_k('reps-down')).right, lessThanOrEqualTo(reps.left), reason: 'reps −');
-      expect(t.getRect(_k('reps-up')).left, greaterThanOrEqualTo(reps.right), reason: 'reps +');
+      final number = t.getRect(find.descendant(of: _k('open-set'), matching: _k('set-row-0')));
+      expect(number.right, lessThanOrEqualTo(kg.left));
+      expect(t.getRect(_k('log-set')).left, greaterThanOrEqualTo(reps.right));
       expect(t.takeException(), isNull);
     });
   }

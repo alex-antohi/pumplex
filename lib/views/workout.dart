@@ -504,6 +504,9 @@ class _WorkoutViewState extends State<WorkoutView> {
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
     if (LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
+    // Leaving the Home keeps the open done set for when you come back.
+    final day = _seenDay;
+    if (day != null) _store.keepOpenEdit(day, _editId == null ? null : _edit);
     _pagePos.dispose();
     super.dispose();
   }
@@ -524,12 +527,15 @@ class _WorkoutViewState extends State<WorkoutView> {
     // Another day: its list starts at the top.
     final day = store.cardKey;
     if (_seenDay != null && day != _seenDay) {
-      _edit = null;
+      // The open done set stays open for the day it is on (in memory).
+      _store.keepOpenEdit(_seenDay!, _editId == null ? null : _edit);
+      _edit = _store.openEditOf(day);
       _tappedDay = null;
       _openKey = GlobalKey();
       _addedKey = GlobalKey();
       _finishKey = GlobalKey();
     }
+    if (_seenDay == null) _edit = _store.openEditOf(day);
     _seenDay = day;
     // The workout just saved (D378): its result lines are in the bubble.
     final resultId = widget.resultId;

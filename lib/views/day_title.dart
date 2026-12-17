@@ -13,7 +13,7 @@ import '../labels.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'day_pager.dart' show pagesOf;
-import 'day_sheet.dart' show maxDayNameLength;
+import 'day_sheet.dart' show DayNameSheet, maxDayNameLength;
 import 'lift.dart' show LiftHandle, LiftKind;
 
 /// The name of day page [key].
@@ -75,9 +75,8 @@ class DayTitleRow extends StatelessWidget {
   final LogStore store;
   final VoidCallback? onName;
 
-  /// A tap on the name of a plan day edits it in place (owner, 16 Dec 2026):
-  /// the text field saves on done or when it loses focus; empty goes back to
-  /// DAY n. Null: a tap does [onName].
+  /// A tap on the name of a plan day opens the app keyboard (owner, 17 Dec
+  /// 2026); OK saves; empty goes back to DAY n. Null: a tap does [onName].
   final ValueChanged<String>? onRename;
   final ValueChanged<String> onSquare;
 
@@ -296,9 +295,8 @@ class DayTitleRow extends StatelessWidget {
   }
 }
 
-/// The day name as a text field in its box, while it is edited (owner, 16 Dec
-/// 2026): a tap on the name ([begin]) opens it with the keyboard; done or a
-/// lost focus saves it through [rename].
+/// The day name edit (owner, 17 Dec 2026): a tap on the name ([begin]) opens
+/// the app keyboard ([DayNameSheet]); OK saves it through [rename].
 class _NameField extends StatefulWidget {
   const _NameField({required this.rename, required this.start, required this.hint, required this.builder});
 
@@ -311,64 +309,20 @@ class _NameField extends StatefulWidget {
 }
 
 class _NameFieldState extends State<_NameField> {
-  final _focus = FocusNode();
-  final _text = TextEditingController();
   bool _editing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      if (!_focus.hasFocus) _finish();
-    });
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _begin() {
+  Future<void> _begin() async {
+    if (_editing) return;
     HapticFeedback.selectionClick();
     final start = widget.start.length > maxDayNameLength ? widget.start.substring(0, maxDayNameLength) : widget.start;
-    _text.value = TextEditingValue(text: start, selection: TextSelection(baseOffset: 0, extentOffset: start.length));
-    setState(() => _editing = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _editing) _focus.requestFocus();
-    });
-  }
-
-  void _finish() {
-    if (!_editing) return;
-    final name = _text.text.trim();
-    setState(() => _editing = false);
-    widget.rename?.call(name);
+    _editing = true;
+    final name = await showBrutalSheet<String>(context, (_) => DayNameSheet(start: start), scrollControlled: false);
+    _editing = false;
+    if (name != null) widget.rename?.call(name);
   }
 
   @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final field = TextField(
-      key: const ValueKey('day-name-input'),
-      controller: _text,
-      focusNode: _focus,
-      maxLines: 1,
-      textCapitalization: TextCapitalization.characters,
-      textInputAction: TextInputAction.done,
-      inputFormatters: [
-        LengthLimitingTextInputFormatter(maxDayNameLength),
-        TextInputFormatter.withFunction((old, v) => v.copyWith(text: v.text.toUpperCase())),
-      ],
-      style: display(21, p.ink),
-      cursorColor: p.orange,
-      decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: display(21, p.inkSoft)),
-      onSubmitted: (_) => _finish(),
-      onTapOutside: (_) => _focus.unfocus(),
-    );
-    return widget.builder(context, _editing, _begin, field);
-  }
+  Widget build(BuildContext context) => widget.builder(context, false, _begin, const SizedBox.shrink());
 }
 
 /// The row of day squares (D475, D532, D537). Up to 7 squares all show. With

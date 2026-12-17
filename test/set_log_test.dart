@@ -34,12 +34,16 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-/// [n] taps on button [key].
-Future<void> _taps(WidgetTester t, String key, [int n = 1]) async {
-  for (var i = 0; i < n; i++) {
-    await t.tap(find.byKey(ValueKey(key)));
-    await t.pump(const Duration(milliseconds: 100));
+/// A tap on number [key] (`log-kg-value`, `log-reps-value`), the [digits] on
+/// the keypad ('.' is the point), OK.
+Future<void> _pad(WidgetTester t, String key, String digits) async {
+  await t.tap(find.byKey(ValueKey(key)));
+  await _frames(t, 10);
+  for (final c in digits.split('')) {
+    await t.tap(find.byKey(ValueKey(c == '.' ? 'pad-point' : 'pad-$c')));
   }
+  await t.tap(find.byKey(const ValueKey('pad-ok')));
+  await _frames(t, 10);
 }
 
 void main() {
@@ -109,7 +113,7 @@ void main() {
     expect(SessionExercise.fromJson({'exerciseId': db, 'sets': 2}).log, isEmpty); // old sets stay valid
   });
 
-  testWidgets('the strip: there from the start (D85), sets the coming set (D236), buttons (D463), keypad; the set rows pick a done set (D235)', (t) async {
+  testWidgets('the strip: there from the start (D85), sets the coming set (D236), keypad only (D463); the set rows pick a done set (D235)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -125,16 +129,15 @@ void main() {
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
     expect(find.text('SET 1'), findsNothing); // the set rows show the set (D235)
     expect(find.text('OPTIONAL'), findsNothing); // no text in the corner (D85)
-    await _taps(t, 'kg-up');
+    await _pad(t, 'log-kg-value', '2.5');
     expect(store.nextSetLog(db), const SetLog(kg: 2.5, reps: 8, kgTyped: true));
     logSet(store, db);
     await _frames(t, 4);
     expect(store.setLogs(db).single, const SetLog(kg: 2.5, reps: 8, kgTyped: true)); // the set took it
     // The set rows show the set (D235; the trail of D107 moved there).
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '2.5');
-    // After a set the strip sets the next one (D236): 2.5 kg a tap, typed.
-    await _taps(t, 'kg-up', 3);
-    await t.pump();
+    // After a set the strip sets the next one (D236), typed.
+    await _pad(t, 'log-kg-value', '10');
     expect((store.nextSetLog(db).kg, store.nextSetLog(db).kgTyped), (10.0, true));
     expect(store.setLogs(db).single.kg, 2.5, reason: 'set 1 stays');
     // A tap on the reps number: the arcade keypad.
@@ -146,9 +149,9 @@ void main() {
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
     expect(store.nextSetLog(db).reps, 8);
-    await _taps(t, 'kg-down', 2); // 2.5 kg a tap, down too
+    await _pad(t, 'log-kg-value', '5');
     expect(store.nextSetLog(db).kg, 5);
-    await _taps(t, 'kg-up', 2);
+    await _pad(t, 'log-kg-value', '10');
     expect(store.nextSetLog(db).kg, 10);
     logSet(store, db);
     await _frames(t, 4);
@@ -157,11 +160,11 @@ void main() {
     // A tap on the first row fixes set 1; a second tap lets it go.
     await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    await _taps(t, 'kg-up');
+    await _pad(t, 'log-kg-value', '5');
     expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
     await t.tap(find.byKey(const ValueKey('set-row-0')));
     await t.pump();
-    await _taps(t, 'kg-up');
+    await _pad(t, 'log-kg-value', '12.5');
     expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
     expect(store.nextSetLog(db).kg, 12.5, reason: 'the coming set 3');
     expect(t.takeException(), isNull);
@@ -264,10 +267,12 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
-    await _taps(t, 'kg-up'); // greyed: it does nothing
+    await t.tap(find.byKey(const ValueKey('log-kg-value'))); // greyed: it does nothing
+    await _frames(t, 10);
+    expect(find.byKey(const ValueKey('arcade-keypad')), findsNothing);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
     // Reps work as on a weighted move (they start at 8 with no history).
-    await _taps(t, 'reps-up', 2);
+    await _pad(t, 'log-reps-value', '10');
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 10, repsTyped: true));
     logSet(store, id);
     await _frames(t, 4);

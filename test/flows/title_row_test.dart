@@ -142,10 +142,10 @@ void main() {
       expect(find.byKey(const ValueKey('day-progress-check')), findsNothing);
     });
 
-    testWidgets('a tap on the name edits it in place', (t) async {
+    testWidgets('a tap on the name opens the app keyboard', (t) async {
       await open(t);
       await tapKey(t, 'day-title');
-      expect(k('day-name-input'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsOneWidget);
       expect(k('day-sheet'), findsNothing);
     });
 

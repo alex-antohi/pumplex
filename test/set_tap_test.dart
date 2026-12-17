@@ -17,7 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, openSwipe, setReps;
+import 'flows/support.dart' show holdLog, inSection, setReps;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -70,13 +70,14 @@ Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String
   await _wait(t);
   await setReps(t);
   haptics?.clear(); // the keypad's own clicks
-  await t.tap(openSwipe);
+  await holdLog(t);
   await _wait(t);
   expect(store.setsToday(id), 4);
   if (haptics != null) {
-    expect(haptics, isNotEmpty);
-    expect(haptics.first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
-    expect(haptics, isNot(contains('HapticFeedbackType.lightImpact')));
+    // The hold starts with one light haptic, the commit is medium or heavy.
+    expect(haptics.first, 'HapticFeedbackType.lightImpact');
+    expect(haptics.skip(1).first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
+    expect(haptics.skip(1), isNot(contains('HapticFeedbackType.lightImpact')));
   }
   expect(_undoText, findsNothing);
   final row = inSection(id, 'set-row-3');
