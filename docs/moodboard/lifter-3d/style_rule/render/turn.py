@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.ndimage import median_filter
 
-from ..rules import calm
+from ..rules import calm, corners_turned
 
 ARM = ('upper_arm_', 'forearm_', 'fist_')
 SUB = 3         # sample points per cube, each way
@@ -94,7 +94,9 @@ def smallest_turn(body):
 
 def posed(body):
     """the output of build() with the arms turned out and rest_abduction_deg 0"""
-    return dict(body, parts=_posed(body, body['rest_abduction_deg'])[0], rest_abduction_deg=0.0)
+    parts = _posed(body, body['rest_abduction_deg'])[0]
+    corners_turned.apply(parts, ('upper_arm_L', 'upper_arm_R', 'forearm_L', 'forearm_R'))          # the turn makes new corners
+    return dict(body, parts=parts, rest_abduction_deg=0.0)
 
 
 def _posed(body, deg):

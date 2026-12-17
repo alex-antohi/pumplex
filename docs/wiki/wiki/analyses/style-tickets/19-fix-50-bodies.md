@@ -79,6 +79,14 @@ All 50 were built: no geometry fault, every arm clear of the body, every wrist a
 
 Full test run without the ticket 10 tests (16 December 2026): 183 tests, 1 failure, 1028 s. Open: `test_calf` front view, M44 at 200 cm: one shin row over the boot is 25 cubes wide, 22 before (limit 2). Cause: rule 29 (the shin is never further in than the boot cuff). No 175 cm body is affected. No cube was changed for it.
 
+## Spikes on a turned body (17 December 2026)
+
+- Cause: two rules filled a whole trunk row to one edge, so the row was a box with sharp corners. Now each depth line grows from its own end, and single corner cubes are trimmed (STYLE-RULE rule 30).
+- All 50 bodies changed cubes. Front outlines and colour codes are equal. Some front pixels have a different light shade: `all50/light_front_before_after.png`, accepted by the owner on 17 December 2026.
+- 45 degree picture: `all50/turned45_before_after.png`.
+- Fists and boots keep their small corners. The barbell curl tracks of ticket 14 were solved on the old cubes.
+- The fingerprint of ticket 10 (`tests/approved_175.json`) was saved again after the owner's OK.
+
 ## Related
 
 - [[style-tickets]]: all style rule tickets

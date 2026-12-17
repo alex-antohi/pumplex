@@ -409,6 +409,17 @@ Round 4 (the owner picked variant D of the wrist, "Use D"; this replaces the rou
 
 Test: `tests/test_front_outline.py` checks only these geometry faults on all 50 bodies. It does not measure the owner's taste.
 
+## Rule 30. No spikes on a turned body (17 December 2026)
+
+Owner: "the m44 and f44 hasve some spikes when turned at 45 degreee angle".
+
+- A trunk row that gets wider stays round: every depth line grows from its own end (`rules/arms.py` `widen`). Before, all lines were filled to one edge, and the row was a box with sharp corners. The front picture keeps its colour codes.
+- A corner cube that sticks out over the rows above and below is taken away (`rules/corners_turned.py`): trunk, head, thighs and shins, each alone and then joined (the shorts hem); upper arm and forearm after the turn. Only where the front and both side pictures keep a cube at its place.
+- Outlines and front colour codes do not change. The light shade of some front pixels does, because it follows the 3D shape.
+- Fists and boots are not touched: their small corners are part of their shape.
+
+Test: `tests/test_turned_outline.py`.
+
 ## Checks on all parts
 
 - `tests/test_parts.py`: all 14 parts exist, each part is one connected piece (cube faces touch), and no cube is in two parts (except the arm cubes that lie inside the hip, rule 11).

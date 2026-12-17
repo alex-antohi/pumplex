@@ -137,3 +137,12 @@
 - Owner decisions: the old Blender-engine M04 look is the target (replaces the 4-step 2D-art plan). Blockier version only: old head, forearms, hands and boots; realistic torso, upper arms, legs; total 142 px (body 7 % shorter). Real 3-tone light, no speckles. Lines copied (chest, ab, muscle, between parts). Vest, shorts, boots with white stripe; lilac/violet default, 4 outfits as colour changes. Old head: brown short hair, beard, blue visor. Order: shape, then check each step at front/45/side, then all bodies.
 - Naming: old M04 = fat 0, muscle 4; in option M that body is M40.
 - Built: `pixel_m/m04.py` + `m04/blocky.py` (+ `m04/old_parts.npz` from lifter_base3.blend, hook in blender_id.py), check page `pixel_m/check_m04.html` (marks key px_m04_marks_v1). M40 front/45/side P1-P5 PASS at width 96 px (80 cut a hand at 45 deg). M22 cells unchanged. All uncommitted. Waits for the owner's OK.
+
+## [2026-12-16] pause | body engine session (pixel tickets PX1-PX9)
+- Paused on the owner's word. PX1-PX6 done on M22 (uncommitted at the last check, 2026-12-14). PX7 (owner check page), PX8 (app test) and PX9 not started.
+- 2D-art plan: step 1 (flat shading, `pixel_m/check_2d_art.html`) built; steps 2-4 replaced by the old M04 look (`pixel_m/check_m04.html`, shape step built, no owner OK recorded here).
+- Open question: the 8 corner bodies. A = option M shapes with the old style; B = fit the mesh to the old drawn widths, test on M40 first (would change "sliders only").
+- Before resuming: read what the style rule tickets (`docs/moodboard/lifter-3d/style_rule/`) already settled; they may replace parts of this.
+
+## [2026-12-17] fix | spikes on turned bodies (all 50)
+- Square trunk rows stay round now, and single corner cubes are trimmed (rule 30). The owner accepted the front light picture; the fingerprint is saved.

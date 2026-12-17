@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 from style_rule import build
-from style_rule.rules import calm
+from style_rule.rules import calm, corners_turned
 
 from .body_cache import variant
 from .common import Case, body, cubes
@@ -52,6 +52,17 @@ def total(d):
 
 
 @variant
+def without_corners(sex, height_cm, muscle, fat):
+    """without the trim of corners that stick out on a turned body: it takes single cubes at the corners of the thigh, which are not relief"""
+    real = corners_turned.apply, corners_turned.joined
+    corners_turned.apply = corners_turned.joined = lambda parts, names: None
+    try:
+        return build(sex, height_cm, muscle, fat)
+    finally:
+        corners_turned.apply, corners_turned.joined = real
+
+
+@variant
 def without_calm(sex, height_cm, muscle, fat):
     real = calm.apply
     calm.apply = lambda parts: None
@@ -77,7 +88,7 @@ class LegRelief(Case):
             lean, strong = (sex, 175, 0, 0), (sex, 175, 4, 0)
             top = lambda s: (lambda zs: {z for z in zs[len(zs) // 3:]})(thigh_rows(body(*s)))
             with self.subTest(sex=sex):
-                c0, c4 = carved(body(*lean), lean, 'thigh_L', top(lean)), carved(body(*strong), strong, 'thigh_L', top(strong))
+                c0, c4 = carved(without_corners(*lean), lean, 'thigh_L', top(lean)), carved(without_corners(*strong), strong, 'thigh_L', top(strong))
                 self.assertGreaterEqual(total(c4), 12, 'cubes taken away at the sides of the thigh at muscle 4')
                 self.assertLessEqual(total(c0), 3, 'almost flat at muscle 0')
 

@@ -202,9 +202,43 @@ def level_shoulder(parts, joints, deg):
         calm.armpit(trunk, min(rows) - 1)
 
 
+def widen(c, code, row, sign, by, xs=None):
+    """the row `row` (a mask) grows `by` cubes to the side `sign` and stays round: every depth line grows from its own outer end, so the shape of the edge moves out as it
+    is (lines filled up to one edge made a box, and its corners stuck out as spikes in a turned view). The front view keeps the colours it had with every line filled: in each
+    column the front cube takes the code of the front line that reached it (`code` is changed for a front cube that was there before). xs: the columns that line was filled
+    out to (None: from its own end) -> (new cubes, their codes: copies of each line's outer cube)"""
+    ys, line = np.unique(c[row, 1], return_inverse=True)
+    idx = np.flatnonzero(row)
+    order = np.lexsort((sign * c[idx, 0], line))
+    ends = idx[order][np.r_[line[order][1:] != line[order][:-1], True]]          # the outer cube of each depth line
+    new = np.repeat(c[ends], by, 0)
+    new[:, 0] += sign * np.tile(np.arange(1, by + 1), len(ends))
+    new_code = np.repeat(code[ends], by, 0)
+    front = idx[c[idx, 1] == ys[0]]
+    end = c[ends[0]]                                                             # the outer cube of the front line
+    fill = end[0] + sign * np.arange(1, int((sign * c[ends, 0]).max() - sign * end[0]) + by + 1) if xs is None else xs      # the line, filled to the new edge
+    shown = {int(x): code[ends[0]].copy() for x in fill}                         # column -> the code the front view showed there
+    for x in np.unique(np.r_[c[idx, 0], fill]):
+        on = idx[c[idx, 0] == x]
+        if len(on):
+            first = on[np.argmin(c[on, 1])]
+            if int(x) not in shown or c[first, 1] < ys[0]:
+                shown[int(x)] = code[first].copy()
+    for x, want in shown.items():
+        mine = np.flatnonzero(new[:, 0] == x)
+        old = idx[c[idx, 0] == x]
+        best_new = mine[np.argmin(new[mine, 1])] if len(mine) else None
+        best_old = old[np.argmin(c[old, 1])] if len(old) else None
+        if best_new is not None and (best_old is None or new[best_new, 1] < c[best_old, 1]):
+            new_code[best_new] = want
+        elif best_old is not None:
+            code[best_old] = want
+    return new, new_code
+
+
 def fill_shoulder_gap(trunk, parts, joints, rows):
     """no air column between the inner side of the upper arm and the outer end of the trunk, from the shoulder joint row up to the slope (15 December 2026: a notch of 3 cubes
-    in the shoulder line when the arm is narrower than the trunk's shoulder): trunk cubes are added in the gap (copies of the outer cube of each line)"""
+    in the shoulder line when the arm is narrower than the trunk's shoulder): the row grows by the width of the gap (widen: it stays round)"""
     new_c, new_code = [trunk['cubes']], [trunk['codes']]
     c, code = trunk['cubes'], trunk['codes']
     for (side, sign), top in zip((('L', -1), ('R', 1)), rows):
@@ -218,17 +252,15 @@ def fill_shoulder_gap(trunk, parts, joints, rows):
             xs = np.arange(xi + 1, te) if sign < 0 else np.arange(te + 1, xi)
             if not 0 < len(xs) <= 3:
                 continue
-            for y in np.unique(c[tr, 1]):
-                line = tr & (c[:, 1] == y)
-                i = np.flatnonzero(line)[np.argmin(c[line, 0]) if sign < 0 else np.argmax(c[line, 0])]
-                new_c.append(np.stack([xs, np.full(len(xs), y), np.full(len(xs), z)], 1))
-                new_code.append(np.tile(code[i], (len(xs), 1)))
+            add_c, add_code = widen(c, code, tr, sign, len(xs), xs)
+            new_c.append(add_c)
+            new_code.append(add_code)
     trunk['cubes'], trunk['codes'] = np.concatenate(new_c), np.concatenate(new_code)
 
 
 def even_trunk_sides(trunk, low, high):
     """the side edges of the trunk (rule 9, 15 December 2026): from the belt row `low` to the row `high` under the shoulder slope, the outer x edge of each row is the median
-    of the 7 rows around it, so the shirt edge is one even line (a slope of the waist stays, a lump of 1 to 3 rows goes). Cubes are cut or added at the outer end of each line."""
+    of the 7 rows around it, so the shirt edge is one even line (a slope of the waist stays, a lump of 1 to 3 rows goes). A lump is cut at the edge; a notch grows out (widen)."""
     c, code = trunk['cubes'], trunk['codes']
     zs = np.arange(low, high + 1)
     if len(zs) < 7:
@@ -245,13 +277,10 @@ def even_trunk_sides(trunk, low, high):
             row = c[:, 2] == z
             if sign * (t - e) < 0:                                              # a bump: cut the cubes outside the target
                 drop |= row & ((c[:, 0] < t) if sign < 0 else (c[:, 0] > t))
-            else:                                                               # a notch: add cubes out to the target, in each line's outer end
-                for y in np.unique(c[row, 1]):
-                    line = row & (c[:, 1] == y)
-                    i = np.flatnonzero(line)[np.argmin(c[line, 0]) if sign < 0 else np.argmax(c[line, 0])]
-                    xs = np.arange(t, c[i, 0]) if sign < 0 else np.arange(c[i, 0] + 1, t + 1)
-                    new_c.append(np.stack([xs, np.full(len(xs), y), np.full(len(xs), z)], 1))
-                    new_code.append(np.tile(code[i], (len(xs), 1)))
+            else:                                                               # a notch: the row grows out to the target
+                add_c, add_code = widen(c, code, row, sign, abs(int(t - e)))
+                new_c.append(add_c)
+                new_code.append(add_code)
     out_c, out_code = np.concatenate(new_c), np.concatenate(new_code)
     keep = np.concatenate([~drop, np.ones(len(out_c) - len(c), bool)])
     trunk['cubes'], trunk['codes'] = out_c[keep], out_code[keep]

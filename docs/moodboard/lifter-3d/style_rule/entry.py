@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from . import grid, makehuman
 from .render import turn
-from .rules import arm_lines, arms, calm, clothes, colours, cubes, detail_lines, legs, look_parts, proportions, skeleton, trunk
+from .rules import arm_lines, arms, calm, clothes, colours, corners_turned, cubes, detail_lines, legs, look_parts, proportions, skeleton, trunk
 
 
 def build(sex, height_cm, muscle, fat):
@@ -36,6 +36,8 @@ def build(sex, height_cm, muscle, fat):
     deg = arms.rest_abduction(ctx)
     calm.apply(parts)                                   # the leg edges of the front view (rule 29)
     arms.level_shoulder(parts, joints, deg)          # the shoulder line is level in the turned pose (rule 9)
+    corners_turned.apply(parts, ('trunk', 'head', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R'))      # no spikes on the turned body
+    corners_turned.joined(parts, ('trunk', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R'))                  # nor where the parts meet (the shorts hem)
     body = dict(sex=sex, height_cm=height_cm, muscle=muscle, fat=fat, cube_mm=cubes.CUBE_MM, parts=parts, joints=joints, parents=parents,
                 rest_abduction_deg=deg)
     body['rest_abduction_deg'] = turn.smallest_turn(body)     # the arm a little away from the hip (rule 29)

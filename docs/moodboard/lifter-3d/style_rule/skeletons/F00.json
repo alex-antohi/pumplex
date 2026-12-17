@@ -267,7 +267,7 @@
      -5.0
     ]
    },
-   "voxels": 6701,
+   "voxels": 6665,
    "voxel_source": "cube count of the style rule body",
    "sides": 1
   },
@@ -286,7 +286,7 @@
      -33.0
     ]
    },
-   "voxels": 8176,
+   "voxels": 8134,
    "voxel_source": "cube count of the style rule body",
    "sides": 1
   },
@@ -324,7 +324,7 @@
      -66.0
     ]
    },
-   "voxels": 7060,
+   "voxels": 7056,
    "voxel_source": "cube count of the style rule body",
    "sides": 1
   },
@@ -420,7 +420,7 @@
      -82.0
     ]
    },
-   "voxels": 3862,
+   "voxels": 3858,
    "voxel_source": "cube count of the style rule body",
    "sides": 2
   },
@@ -439,7 +439,7 @@
      -104.0
     ]
    },
-   "voxels": 1979,
+   "voxels": 1976,
    "voxel_source": "cube count of the style rule body",
    "sides": 2
   },
@@ -463,11 +463,11 @@
    "sides": 2
   }
  },
- "total_voxels": 51493,
+ "total_voxels": 51397,
  "com": [
   0.0,
-  -1.46,
-  -78.08
+  -1.45,
+  -78.15
  ],
  "metrics": {
   "height": 136.0,
