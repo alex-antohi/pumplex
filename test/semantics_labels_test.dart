@@ -80,16 +80,19 @@ void main() {
     }
     // ONE MORE SET is one per section: the open one's has the label.
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
-    // A logged set open (D445, D516): DONE has a label; the row has Done and
-    // Remove set actions.
+    // LOG SET is a button with a label; a screen reader's tap logs at once.
+    final log = t.getSemantics(openSwipe);
+    expect(log.label, tr('log.logSet'));
+    expect(log.flagsCollection.isButton, isTrue);
+    expect(log.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    // A logged set open (D445, D516): DONE and the trash are buttons with labels.
     final row = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-row-0')));
     await t.ensureVisible(row);
     await t.pump();
     await t.tap(row);
     await _frames(t);
-    final actions = t.getSemantics(openSwipe).getSemanticsData().customSemanticsActionIds;
-    for (final k in ['a11y.done', 'a11y.removeSet']) {
-      expect(actions, contains(CustomSemanticsAction.getIdentifier(CustomSemanticsAction(label: tr(k)))), reason: k);
+    for (final k in ['swipe.done', 'a11y.removeSet']) {
+      expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr(k))), findsOneWidget, reason: k);
     }
     expect(t.takeException(), isNull);
     handle.dispose();
