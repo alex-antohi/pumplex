@@ -79,7 +79,8 @@ class _HoldLogButtonState extends State<HoldLogButton> with SingleTickerProvider
   }
 
   void _down(PointerDownEvent e) {
-    if (!_on || _pointer != null || _c.isAnimating && _committed) return;
+    // A new hold may start during the afterglow of the last one (quick sets).
+    if (!_on || _pointer != null) return;
     _pointer = e.pointer;
     _from = e.position;
     _committed = false;

@@ -138,16 +138,18 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the pencil on the day line opens the DAY sheet of the open day (D390)', (t) async {
+  testWidgets('a tap on the day name opens the app keyboard of the open day (D390)', (t) async {
     await open(t);
     for (final (day, name) in [('d1', 'DAY 1'), ('d2', 'DAY 2')]) {
       if (day != 'd1') await _openDay(t, day);
       await t.tap(find.byKey(const ValueKey('day-edit')));
       await _frames(t, 20);
-      expect(t.widget<Text>(find.byKey(const ValueKey('day-name-text'))).data, name);
-      await t.tap(find.byKey(const ValueKey('day-done')));
-      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('arcade-keyboard')), findsOneWidget, reason: name);
       expect(find.byKey(const ValueKey('day-sheet')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('key-ok')));
+      await _frames(t, 20);
+      expect(find.byKey(const ValueKey('arcade-keyboard')), findsNothing);
+      expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, name);
     }
     expect(t.takeException(), isNull);
   });
