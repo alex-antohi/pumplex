@@ -28,15 +28,11 @@ def turn(cubes, look, joint, deg):
     dx, dz = x[:, None] + ox - joint[0], z[:, None] + oz - joint[2]
     bx = np.clip(np.floor(dx * c - dz * s + joint[0]).astype(int) - lo[0], 0, index.shape[0] - 1)      # the border of index is empty
     bz = np.clip(np.floor(dx * s + dz * c + joint[2]).astype(int) - lo[2], 0, index.shape[2] - 1)
-    out, pick = [], []
-    for y in range(1, index.shape[1] - 1):
-        hit = index[bx, y, bz]
-        for i in np.nonzero((hit >= 0).sum(1) * 2 > SUB * SUB)[0]:
-            h = hit[i][hit[i] >= 0]
-            kinds, count = np.unique(look[h], axis=0, return_counts=True)
-            out.append((x[i], y + lo[1], z[i]))
-            pick.append(kinds[count.argmax()])
-    return np.array(out), np.array(pick)
+    kinds, kind = np.unique(look, axis=0, return_inverse=True)
+    hit = np.where(index >= 0, kind.ravel()[index], -1)[bx, 1:-1, bz].transpose(2, 0, 1)        # (depth layers, cells, samples) -> kind of cube, -1 empty
+    y, i = np.nonzero((hit >= 0).sum(2) * 2 > SUB * SUB)
+    count = (hit[y, i, :, None] == np.arange(len(kinds))).sum(1)                                  # the most frequent kind; a tie: the first one
+    return np.column_stack([x[i], y + lo[1] + 1, z[i]]), kinds[count.argmax(1)]
 
 
 def even(cubes, look):
@@ -49,10 +45,10 @@ def even(cubes, look):
         left = median_filter([cubes[r, 0].min() for r in rows], ROWS, mode='nearest')
         right = median_filter([cubes[r, 0].max() for r in rows], ROWS, mode='nearest')
         for z, r, a, b in zip(zs, rows, left, right):
-            for x in range(a, b + 1):
-                out.append((x, y, z))
-                pick.append(look[r[np.argmin(abs(cubes[r, 0] - x))]])
-    return np.array(out), np.array(pick)
+            x = np.arange(a, b + 1)
+            out.append(np.column_stack([x, np.full(len(x), y), np.full(len(x), z)]))
+            pick.append(look[r[np.abs(cubes[r, 0] - x[:, None]).argmin(1)]])
+    return np.concatenate(out), np.concatenate(pick)
 
 
 def level(cubes, trunk, sign):
@@ -61,7 +57,9 @@ def level(cubes, trunk, sign):
     ax, tx = cubes[:, 0] * sign, trunk[:, 0] * sign
     stay = np.ones(len(cubes), bool)
     inside = tx == ax.min() - 1                 # the trunk column next to the arm: the line starts there
-    low = trunk[inside, 2].max() if inside.any() else cubes[:, 2].max()
+    low = cubes[:, 2].max()
+    if inside.any() and trunk[inside, 2].max() > (cubes[:, 2].min() + low) / 2:     # not when that column is only belly or hip: there is no shoulder there
+        low = trunk[inside, 2].max()
     for x in range(ax.min(), ax.max() + 1):
         here = ax == x
         stay[here] = cubes[here, 2] <= low
@@ -85,9 +83,10 @@ def touches(cubes, others, sign, elbow):
 def smallest_turn(body):
     """the arms turn out this far: the rest angle of the arms rule, plus the smallest whole number of degrees from 0 to 3 that keeps a gap from the waist to
     the fist and a wrist of two thirds of the fist or more"""
+    fixed = _fixed(body['parts'])
     for more in range(4):
         deg = body['rest_abduction_deg'] + more
-        if _posed(body, deg)[1]:
+        if _posed(body, deg, fixed, stop=True)[1]:
             break
     return deg
 
@@ -99,10 +98,18 @@ def posed(body):
     return dict(body, parts=parts, rest_abduction_deg=0.0)
 
 
-def _posed(body, deg):
-    """-> (parts with the arms turned out by deg, True if both arms are clear of the body and the wrists are thick enough)"""
+def _fixed(parts):
+    """the cells of the parts that are not arms: the same at every angle"""
+    arms = {p + s for p in ARM for s in 'LR'}
+    return {tuple(q) for n, p in parts.items() if n not in arms for q in p['cubes'].tolist()}
+
+
+def _posed(body, deg, fixed=None, stop=False):
+    """-> (parts with the arms turned out by deg, True if both arms are clear of the body and the wrists are thick enough).
+    stop: the parts are not wanted when the answer is False, so the second arm is not posed when the first one fails"""
     good = True
     parts = dict(body['parts'])
+    fixed = _fixed(parts) if fixed is None else fixed
     for side, sign in (('L', 1), ('R', -1)):
         names = [p + side for p in ARM]
         cubes = np.vstack([parts[n]['cubes'] for n in names])
@@ -114,7 +121,7 @@ def _posed(body, deg):
             stay = level(c, parts['trunk']['cubes'], -1 if side == 'L' else 1)
             c, k = c[stay], k[stay]
         cubes, look = np.vstack([c, cubes[fist]]), np.vstack([k, look[fist]])
-        taken = {tuple(q) for n, p in parts.items() if n not in names for q in p['cubes'].tolist()}
+        taken = fixed | {tuple(q) for p in ARM for n in [p + ('R' if side == 'L' else 'L')] if n in parts for q in parts[n]['cubes'].tolist()}
         cubes, look = calm.arm(cubes, look, sign * -1, body['joints']['wrist_' + side][2], body['joints']['elbow_' + side][2], taken)    # rule 29
         others = np.vstack([p['cubes'] for n, p in parts.items() if n not in names])
         cubes, look = calm.holes(cubes, look, others)
@@ -127,4 +134,6 @@ def _posed(body, deg):
         for i, n in enumerate(names):
             m = look[:, -1] == i
             parts[n] = dict(parts[n], cubes=cubes[m], codes=look[m][:, :-1])
+        if stop and not good:
+            break
     return parts, good

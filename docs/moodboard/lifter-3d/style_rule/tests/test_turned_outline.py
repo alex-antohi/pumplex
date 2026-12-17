@@ -5,6 +5,7 @@ import unittest
 import numpy as np
 
 from .common import Case, body
+from .test_hem_cover import without_hem
 from .test_leg_relief import without_corners
 from .turned_outline import ANGLES, PARTS, bumps
 
@@ -75,7 +76,7 @@ class TrimTakesOnlyCorners(Case):
     def test_the_faces_of_a_thigh_without_muscle_do_not_move(self):
         for sex in 'MF':
             self.spec = (sex, 175, 0, 0)
-            now, raw = body(*self.spec), without_corners(*self.spec)
+            now, raw = without_hem(*self.spec), without_corners(*self.spec)      # both without the hem rule: the butt it shapes is checked in test_hem_cover
             for part in ('thigh_L', 'thigh_R'):
                 a, b = middles(raw['parts'][part]['cubes']), middles(now['parts'][part]['cubes'])
                 self.assertEqual([k for k in a if k in b and a[k] != b[k]], [], part)

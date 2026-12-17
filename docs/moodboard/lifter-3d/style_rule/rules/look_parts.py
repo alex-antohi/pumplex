@@ -12,6 +12,7 @@ from . import arms as arm_rule, colours, corners, cubes, head, numbers
 BOOT_TOP = 3                # rows above the ankle joint (method 1: the boot is 21 rows)
 ROW_M1 = 175.0              # method 1's height, cm: the base rows are its rows
 BOOT_ROWS_M1 = 21
+BOOT_GROW = 0.5             # the lower leg of a MakeHuman body grows about half as fast as its height; a boot that grows with the height stands out over the shin
 
 
 class Base:
@@ -243,7 +244,7 @@ def boots(ctx):
     top = int(np.floor(ctx.lm['ankle'])) + BOOT_TOP
     fy = foot_cubes(ctx) * d['length_k'] / d['length_m1']                            # the boot follows the foot length
     w = factors(d, ctx, ('fx',))['fx']
-    grow = ctx.height_cm / ROW_M1                                                      # the boot is as wide as the body is big
+    grow = (ctx.height_cm / ROW_M1) ** BOOT_GROW                                      # as wide as the lower leg grows: slower than the height
     z_of = lambda zc: zc * BOOT_ROWS_M1 / top
     cx = -int(round(ctx.jx['ankle'])) + float(corners(d['ox'], ctx.muscle, ctx.fat))
     for mirror, shin, part in ((False, colours.SHIN_L, colours.BOOT_L), (True, colours.SHIN_R, colours.BOOT_R)):

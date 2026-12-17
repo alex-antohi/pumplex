@@ -27,6 +27,7 @@ RELIEF_MIN = 0.1            # the share of the relief that muscle 0 keeps (fat 4
 TOP_OVERLAP = 2             # cubes: how far the inner side of the arm top goes into the trunk (the arm cubes there are kept in ctx.arm_extra)
 LEVEL_TOLERANCE = 0.5       # cubes: how far the turned top of the arm may be above its inner top cube (the cubes are not on the grid after they turn)
 CURVE_SMOOTH = 0.8          # gaussian along the height, like the calf (rule 22)
+SHOULDER_GAP = 6            # cubes: the widest air column between shoulder and arm that trunk cubes fill (short fat men have the widest one)
 CLEAR_BELOW_SHOULDER = 10   # cubes: the arm above this may touch the trunk (it is the shoulder)
 
 
@@ -250,7 +251,7 @@ def fill_shoulder_gap(trunk, parts, joints, rows):
             xi = a[ar, 0].max() if sign < 0 else a[ar, 0].min()                 # the inner cell of the arm
             te = c[tr, 0].min() if sign < 0 else c[tr, 0].max()                 # the outer cell of the trunk
             xs = np.arange(xi + 1, te) if sign < 0 else np.arange(te + 1, xi)
-            if not 0 < len(xs) <= 3:
+            if not 0 < len(xs) <= SHOULDER_GAP:
                 continue
             add_c, add_code = widen(c, code, tr, sign, len(xs), xs)
             new_c.append(add_c)

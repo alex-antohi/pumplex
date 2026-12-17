@@ -27,16 +27,18 @@ def smooth(cubes, codes):
         for i, key in enumerate(zip(c[:, across].tolist(), c[:, 2].tolist())):
             lines[across].setdefault(key, []).append(i)
 
+    cell, live = c.tolist(), [True] * len(c)                        # the same as plain lists: one value at a time is much faster there
+
     def front(axis, sign, across, i):
         """the cube the eye sees where cube i is"""
-        on = [j for j in lines[across][int(c[i, across]), int(c[i, 2])] if alive[j]]
-        return max(on, key=lambda j: c[j, axis] * sign)
+        on = [j for j in lines[across][cell[i][across], cell[i][2]] if live[j]]
+        return max(on, key=lambda j: cell[j][axis] * sign)
 
     def trim(i):
-        if any(alive[lines[across][int(c[i, across]), int(c[i, 2])]].sum() < 2 for _, _, across in VIEWS):
+        if any(sum(live[j] for j in lines[across][cell[i][across], cell[i][2]]) < 2 for _, _, across in VIEWS):
             return False
         was = [v for v in VIEWS if front(*v, i) == i]
-        alive[i] = False
+        alive[i] = live[i] = False
         for v in was:
             j = front(*v, i)
             if v == VIEWS[0] or front(*VIEWS[0], j) != j:           # a side colour never changes a cube that the front picture shows
@@ -57,8 +59,9 @@ def smooth(cubes, codes):
                     near = max(top[z - 1], top[z + k])
                     if min(top[z:z + k]) - near < LEAST:
                         continue
-                    for i in range(start[z], end[z + k - 1]):
-                        if alive[i] and d[i] - near >= LEAST and trim(i):
+                    a, b = start[z], end[z + k - 1]
+                    for i in (a + np.flatnonzero(alive[a:b] & (d[a:b] - near >= LEAST))).tolist():
+                        if trim(i):
                             changed = True
                     for r in range(z, z + k):
                         top[r] = np.where(alive[start[r]:end[r]], d[start[r]:end[r]], -1e9).max()

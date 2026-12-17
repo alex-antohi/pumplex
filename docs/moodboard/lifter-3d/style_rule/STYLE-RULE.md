@@ -420,6 +420,22 @@ Owner: "the m44 and f44 hasve some spikes when turned at 45 degreee angle".
 
 Test: `tests/test_turned_outline.py`.
 
+## Rule 31. The cloth lies over the leg (17 December 2026)
+
+- **What:** seen from behind at 15 to 75 degrees, on both sides, no row of a thigh is further out than the last row of the shorts on the trunk. The back corners of the thigh that are further out are taken away, down to the row where the thigh is thin enough by itself, so no new step appears lower down. A cube goes only where the front picture and both side pictures keep a cube at its place, and only when the thigh stays in one piece. Where a picture needs the cube, it stays (under 0.75 cube).
+- **Why:** the owner saw a point under the butt of F44 and M44 in the curl ("slight buut spike on f44"), and accepted the new shape.
+- **Not done:** the same rule at the front of the thigh was tried and taken out: it left up to 1.7 cubes on 9 bodies (the colours of the side views), and made 2-piece thighs.
+- **Numbers:** `rules/hem_cover.py`, after rule 30 in `entry.py`.
+- **Test:** `tests/test_hem_cover.py`, all 50 bodies at the 5 heights.
+
+## Heights (ticket 10)
+
+- The app has 5 heights: 150, 162.5, 175, 187.5 and 200 cm. The rules work for any height. Rows = height / 12.8 mm, rounded (117, 127, 137, 146, 156).
+- The boot width grows with the square root of the height (`look_parts.BOOT_GROW`): the lower leg grows about half as fast as the height.
+- The shoulder gap that trunk cubes fill is up to 6 cubes (`arms.SHOULDER_GAP`): short fat men have the widest one.
+- When the arms turn, the shoulder line starts at the trunk column next to the arm only if that column reaches the upper half of the arm (`render/turn.py`): on short fat bodies it held only belly cubes and the upper arm was cut away.
+- **Test:** `tests/heights_checks.py` (run by name) and `tests/test_fingerprint.py`.
+
 ## Checks on all parts
 
 - `tests/test_parts.py`: all 14 parts exist, each part is one connected piece (cube faces touch), and no cube is in two parts (except the arm cubes that lie inside the hip, rule 11).

@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 from style_rule import build
-from style_rule.rules import calm, corners_turned
+from style_rule.rules import calm, corners_turned, hem_cover
 
 from .body_cache import variant
 from .common import Case, body, cubes
@@ -53,13 +53,14 @@ def total(d):
 
 @variant
 def without_corners(sex, height_cm, muscle, fat):
-    """without the trim of corners that stick out on a turned body: it takes single cubes at the corners of the thigh, which are not relief"""
-    real = corners_turned.apply, corners_turned.joined
+    """without the trims of corners that stick out on a turned body (and of the thigh under the shorts): they take cubes at the corners of the thigh, which are not relief"""
+    real = corners_turned.apply, corners_turned.joined, hem_cover.apply
     corners_turned.apply = corners_turned.joined = lambda parts, names: None
+    hem_cover.apply = lambda parts: None
     try:
         return build(sex, height_cm, muscle, fat)
     finally:
-        corners_turned.apply, corners_turned.joined = real
+        corners_turned.apply, corners_turned.joined, hem_cover.apply = real
 
 
 @variant

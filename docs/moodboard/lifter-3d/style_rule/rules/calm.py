@@ -12,6 +12,7 @@ copies of the edge cube are added in the same depth line, so the side view does 
 - the forearm has one straight inner line with the fist, and an outer edge without a waist (ticket 19, round 4: the owner picked this);
 - no dark skin patches of method 1's art on forearm and fist."""
 import numpy as np
+from scipy.ndimage import label
 
 SHORT_RUN = 2               # rows: a tooth or a notch of the arm up to this long goes (the fist keeps its shape: 1 row only)
 CORNER = (4, 2, 1)          # rows that the outer columns of the shoulder lose, the outermost first
@@ -195,32 +196,36 @@ def arm(cubes, extra, sign, wrist, elbow, taken):
 
 def holes(cubes, extra, others):
     """holes of at most HOLE cubes in the front view (x, z) that touch the arm are filled with copies of the arm cube next to them. others: the cubes of the rest"""
-    full = {(int(x), int(z)) for x, z in np.concatenate([cubes[:, [0, 2]], others[:, [0, 2]]])}
-    mine = {}
-    for i, (x, y, z) in enumerate(cubes.tolist()):
-        if (x, z) not in mine or y < cubes[mine[x, z], 1]:
-            mine[x, z] = i                                  # the front cube of the cell
-    seen, new_c, new_e = set(), [cubes], [extra]
-    near = lambda x, z: ((x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1))
-    for cell in mine:
-        for start in near(*cell):
-            if start in full or start in seen:
-                continue
-            hole, todo = {start}, [start]
-            while todo and len(hole) <= HOLE:
-                for q in near(*todo.pop()):
-                    if q not in full and q not in hole:
-                        hole.add(q)
-                        todo.append(q)
-            seen |= hole
-            if len(hole) > HOLE:
-                continue
-            for x, z in sorted(hole):
-                by = [mine[q] for q in near(x, z) if q in mine] or [mine[cell]]
-                c = cubes[by[0]].copy()
-                c[0], c[2] = x, z
-                new_c.append(c[None])
-                new_e.append(extra[by[0]:by[0] + 1])
+    cells = np.concatenate([cubes[:, [0, 2]], others[:, [0, 2]]]).astype(int)
+    lo = cells.min(0) - HOLE - 2                            # an empty border: the space around the body is one big region
+    full = np.zeros(cells.max(0) - lo + HOLE + 3, bool)
+    full[tuple((cells - lo).T)] = True
+    empty = label(~full)[0]                                 # regions joined over the sides, not over the corners
+    size = np.bincount(empty.ravel())
+    near = np.array(((-1, 0), (1, 0), (0, -1), (0, 1)))
+    xz = cubes[:, [0, 2]].astype(int)
+    first = np.sort(np.unique(xz, axis=0, return_index=True)[1])               # the cells of the arm, in the order of their first cube
+    order = np.lexsort((cubes[:, 1], xz[:, 1], xz[:, 0]))                      # per cell the front cube (the first one on a tie)
+    front = order[np.r_[True, (np.diff(xz[order], axis=0) != 0).any(1)]]
+    mine = np.full(full.shape, -1)
+    mine[tuple((xz[front] - lo).T)] = front
+    mine_at = lambda q: mine[tuple((q - lo).T)]
+    start = (xz[first][:, None] + near).reshape(-1, 2)     # the four neighbours of every arm cell
+    of = np.repeat(first, 4)
+    region = empty[tuple((start - lo).T)]
+    small = (region > 0) & (size[region] <= HOLE)
+    start, of, region = start[small], of[small], region[small]
+    new_c, new_e = [cubes], [extra]
+    for k in np.sort(np.unique(region, return_index=True)[1]):                 # each hole once, in the order in which the arm meets it
+        cell = xz[of[k]]
+        for q in np.argwhere(empty == region[k]) + lo:                         # sorted by x, then z
+            by = mine_at(q + near)
+            by = by[by >= 0]
+            i = by[0] if len(by) else mine_at(cell)
+            c = cubes[i].copy()
+            c[0], c[2] = q
+            new_c.append(c[None])
+            new_e.append(extra[i:i + 1])
     return np.concatenate(new_c), np.concatenate(new_e)
 
 
