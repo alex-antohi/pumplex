@@ -19,6 +19,7 @@ Future<Phone> setUpNewPlayer(WidgetTester t) async {
   final p = await newPlayer(t);
   await tapText(t, 'NEXT: CLASS');
   await tapText(t, "LET'S GO!!!");
+  await planAccept(t);
   return p;
 }
 
@@ -44,12 +45,12 @@ void main() {
     expect(find.text('NEXT: CLASS'), findsOneWidget);
   });
 
-  testWidgets('CLASS has the MODE slider and LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {
+  testWidgets('CLASS has the DIFFICULTY slider and LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {
     await newPlayer(t);
     await tapText(t, 'NEXT: CLASS');
     expect(find.text("LET'S GO!!!"), findsOneWidget);
-    expect(find.textContaining('MODE'), findsWidgets);
-    expect(find.textContaining('DIFFICULTY'), findsNothing);
+    expect(find.text('DIFFICULTY'), findsOneWidget);
+    expect(find.textContaining('MODE'), findsNothing, reason: 'it is DIFFICULTY everywhere the lifter reads');
     await tapText(t, 'BACK');
     expect(find.text('NEXT: CLASS'), findsOneWidget);
     await tapText(t, 'NEXT: CLASS');
@@ -82,6 +83,10 @@ void main() {
     final p = await newPlayer(t);
     await tapText(t, 'NEXT: CLASS');
     await t.tap(find.text("LET'S GO!!!"));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(k('plan-message'));
+    await t.pump(const Duration(milliseconds: 500));
     await frames(t, 6);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget);
     // Typed reps would outlast the 2.6 s burst (D403): the store gives them.
@@ -117,6 +122,7 @@ void main() {
       await t.tapAt(Offset(mode == 'easy' ? slider.left + 4 : slider.right - 4, slider.center.dy));
       await frames(t);
       await tapText(t, "LET'S GO!!!");
+      await planAccept(t);
       return p.store.plan!.days.fold<int>(0, (sum, d) => sum + d.exercises!.length);
     }
 

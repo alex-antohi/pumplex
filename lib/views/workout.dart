@@ -826,8 +826,9 @@ class _WorkoutViewState extends State<WorkoutView> {
       // On the REORDER DAYS screen a drag lifts a row at once; from the day name
       // a hold does.
       immediate: _reorder,
-      inset: const EdgeInsets.only(bottom: dayRowGap),
-      view: (context, i) => dayHeldView(store, i),
+      inset: _reorder ? ExerciseCard.spacing : const EdgeInsets.only(bottom: dayRowGap),
+      view: (context, i) => dayHeldView(store, i, card: _reorder),
+      cutAt: _reorder ? (full) => full < 220.0 ? full : 220.0 : null,
       onLifted: (_) => setState(() => _dayHeld = true),
       onMoved: (_) {},
       onDropped: (from, to) {

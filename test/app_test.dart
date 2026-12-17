@@ -510,9 +510,9 @@ void main() {
     }
   });
 
-  test('design data: 6 difficulty modes, 5 areas, every lifter starts in Riptide Shore (D568)', () {
+  test('design data: 6 difficulties, 5 areas, every lifter starts in Riptide Shore (D568)', () {
     expect(difficulties.map((d) => d.id), ['sofa', 'warmup', 'sweat', 'pain', 'brutal', 'nightmare']);
-    expect(difficulties.every((d) => d.name.endsWith('Mode')), isTrue);
+    expect(difficulties.map((d) => d.name), ['Sofa', 'Warm-up', 'Sweat', 'Pain', 'Brutal', 'Nightmare']); // no "Mode" in the names
     expect(areas.length, 5);
     expect(startArea.id, 'riptide');
     expect(areaById('nope').id, areas.first.id);
@@ -1045,7 +1045,7 @@ void main() {
     expect(find.text('HOW HARD DO YOU GO?'), findsNothing);
     t.widget<Slider>(find.byKey(const ValueKey('slider-DIFFICULTY'))).onChanged!(2);
     await _frames(t, 4);
-    expect(find.text('SWEAT MODE'), findsOneWidget);
+    expect(find.text('SWEAT'), findsOneWidget);
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
     // BACK returns to CHARACTER and keeps the class and mode.
     await t.tap(find.text('BACK'));
@@ -1054,8 +1054,9 @@ void main() {
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t);
     expect(shown(), 'PLATE PALADIN');
-    expect(find.text('SWEAT MODE'), findsOneWidget);
+    expect(find.text('SWEAT'), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
+    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)
     expect(find.text('THE BAR IS WAITING.'), findsNothing);
@@ -1074,7 +1075,7 @@ void main() {
     expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
-    expect(pushes.pushes, 1); // the home route
+    expect(pushes.pushes, 2); // the plan message of LET'S GO!!!, and the home route
   });
 
   testWidgets('workout: LOG SET adds a working set, the trash takes one away (D229, D446)', (t) async {

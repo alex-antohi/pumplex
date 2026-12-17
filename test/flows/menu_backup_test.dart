@@ -200,6 +200,7 @@ void main() {
     expect(k('menu-open'), findsNothing);
     await tapText(t, 'NEXT: CLASS');
     await tapText(t, "LET'S GO!!!");
+    await planAccept(t);
     expect(p.store.profile, isNotNull);
     files.open = file;
     await openMenu(t);

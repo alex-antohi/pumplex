@@ -1,4 +1,4 @@
-// Setup in 2 steps (D400-D405, D409): CHARACTER, then CLASS with the MODE
+// Setup in 2 steps (D400-D405, D409): CHARACTER, then CLASS with the DIFFICULTY
 // slider and LET'S GO!!!. LET'S GO!!! builds the first plan and the home
 // opens on plan day 1, so a new lifter logs the first set with 3 taps (D405, D471).
 
@@ -64,6 +64,11 @@ String t_(String key) => I18n.instance.t(key);
 /// LET'S GO!!! and past the welcome burst.
 Future<void> _go(WidgetTester t) async {
   await _tapText(t, t_('nav.go'));
+  // The plan message: the button that builds the plan (BRUTAL, NIGHTMARE), else the default.
+  await t.pump(const Duration(milliseconds: 400));
+  final create = find.byKey(const ValueKey('plan-create'));
+  await t.tap(create.evaluate().isNotEmpty ? create : find.byKey(const ValueKey('plan-message')));
+  await t.pump(const Duration(milliseconds: 400));
   await _frames(t, 60);
 }
 
@@ -96,6 +101,7 @@ void main() {
     final (store, _) = await _open(t);
     await _tapText(t, 'NEXT: CLASS');
     await _tapText(t, "LET'S GO!!!");
+    await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
     await _frames(t, 60);
     expect(store.started, isFalse); // nothing is saved before the first set
@@ -169,7 +175,7 @@ void main() {
     await _toClass(t);
     expect(find.text('CLASS · STEP 2 OF 2'), findsOneWidget);
     expect(_key('difficulty-card'), findsOneWidget);
-    expect(find.text('MODE'), findsOneWidget);
+    expect(find.text('DIFFICULTY'), findsOneWidget);
     expect(find.text("LET'S GO!!!"), findsOneWidget);
     await _tapText(t, 'BACK');
     expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
