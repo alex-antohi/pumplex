@@ -618,7 +618,7 @@ class _WorkoutViewState extends State<WorkoutView> {
         // held it only puts the row down (the lift engine does that).
         canPop: !_reorder,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && !_dayHeld && !_dayJustDown) _leaveReorder();
+          if (!didPop && !_dayLifted && !_dayJustDown) _leaveReorder();
         },
         child: LiftLayer(
         cards: _liftCards(),
@@ -791,6 +791,9 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// A day is held: its rows show over the list (owner, 16 Dec 2026).
   bool _dayHeld = false;
 
+  /// A day is lifted (from its name or on REORDER DAYS): back puts it down.
+  bool _dayLifted = false;
+
   /// REORDER DAYS: the same rows as a screen of their own. It is the + NEW
   /// WORKOUT page of a plan: it shows as soon as that page opens, with no tap
   /// and no DONE (owner, 17 Dec 2026). A drag on a row lifts it; back, or a
@@ -827,6 +830,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       _dayJustDown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _dayJustDown = false);
       WidgetsBinding.instance.scheduleFrame();
+      _dayLifted = false;
       if (mounted && _dayHeld) setState(() => _dayHeld = false);
     }
 
@@ -834,13 +838,17 @@ class _WorkoutViewState extends State<WorkoutView> {
       count: days.length,
       // From the name (outside the rows), or from a row in REORDER DAYS.
       outside: !_reorder,
-      // On the REORDER DAYS screen a drag lifts a row at once; from the day name
-      // a hold does.
-      immediate: _reorder,
+      // A hold lifts a day, from its name or on REORDER DAYS, as it lifts an
+      // exercise card (owner, 17 Dec 2026).
       inset: _reorder ? ExerciseCard.spacing : const EdgeInsets.only(bottom: dayRowGap),
       view: (context, i) => dayHeldView(store, i, card: _reorder),
       cutAt: _reorder ? (full) => full < 220.0 ? full : 220.0 : null,
-      onLifted: (_) => setState(() => _dayHeld = true),
+      // From the day name the day rows come in; on REORDER DAYS the days are
+      // the page already.
+      onLifted: (_) {
+        _dayLifted = true;
+        if (!_reorder) setState(() => _dayHeld = true);
+      },
       onMoved: (_) {},
       onDropped: (from, to) {
         down();
@@ -905,15 +913,24 @@ class _WorkoutViewState extends State<WorkoutView> {
       position: _pagePos,
       peek: _peek,
       children: [
+        // REORDER DAYS: the + page of a plan is its days (owner, 17 Dec 2026).
+        if (_reorder)
+          ReorderDays(
+            store: store,
+            onNew: _newWorkout,
+            onMove: (id, by) {
+              final at = store.plan!.days.indexWhere((d) => d.id == id);
+              if (at >= 0) store.moveDayTo(id, at + by);
+            },
+            onRemove: _removeDay,
+          )
+        else ...[
         for (var i = 0; i < _entries.length; i++) _card(_entries[i], i, open: _entries[i].id == openEntry?.id ? openAt : null),
         DayEndBlock(
           key: ValueKey(_entries.isEmpty ? 'today-empty-card' : 'list-end'),
           onBuildPlan: build,
           onAdd: adding ? null : () => _openChalk(context),
           onNew: adding ? _newWorkout : null,
-          // Under the REORDER DAYS screen, which opens with the page; the card
-          // still shows while the pages slide.
-          onReorder: adding && (store.plan?.days.isNotEmpty ?? false) ? () {} : null,
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
           // Shown before the first set too, greyed and off (D692).
@@ -921,33 +938,31 @@ class _WorkoutViewState extends State<WorkoutView> {
           grow: true,
           onFinish: store.started ? widget.onCompleteQuest : null,
         ),
+        ],
       ],
     );
-    // The day rows come in over the list while a day is held (180 ms), or
-    // as the REORDER DAYS screen.
-    return DayLayers(
-      held: _dayHeld || _reorder,
-      pager: pager,
-      rows: DayRows(
-        store: store,
-        reorder: _reorder,
-        onNew: _newWorkout,
-        onMove: (id, by) {
-          final at = store.plan!.days.indexWhere((d) => d.id == id);
-          if (at >= 0) store.moveDayTo(id, at + by);
-        },
-        onRemove: _removeDay,
-      ),
-    );
+    // The day rows come in over the list while a day is held (180 ms).
+    return DayLayers(held: _dayHeld, pager: pager, rows: DayRows(store: store));
   }
 
   /// The cards and the end of page [key], as it would open: to peek at while
   /// the pages move. It takes no tap.
   Widget _peek(String key) {
+    // REORDER DAYS slides in as its days (owner, 17 Dec 2026).
+    if (key == LogStore.newKey && !_store.started && (_store.plan?.days.isNotEmpty ?? false)) {
+      return ReorderDays(store: _store, live: false);
+    }
     final entries = _store.cardsOf(key);
-    // The page opens with its first row open unless it is greyed (D501), so
-    // it slides in as it will stand (D525).
-    final opens = !_dim(key) && entries.isNotEmpty;
+    // The page slides in as it will stand (D525): its open card (kept for the
+    // day, else the first) with its open row and LOG SET, unless it is greyed
+    // and no row was tapped open there (D501).
+    final opens = entries.isNotEmpty && (!_dim(key) || _store.tappedDays.contains(key));
+    final openId = _store.dayPickOf(key) ?? entries.firstOrNull?.id;
+    int? openAt(String id) {
+      final sets = _store.setsToday(id);
+      return sets < setRowsOf(_store, id).length ? sets : null;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -957,20 +972,22 @@ class _WorkoutViewState extends State<WorkoutView> {
             ExerciseCard(
               store: _store,
               entry: x,
-              open: opens && x.id == entries.first.id ? 0 : null,
+              open: opens && x.id == openId ? openAt(x.id) : null,
               openKey: GlobalKey(),
               addedKey: null,
               onRemove: null,
               onMore: () {},
               onTapDone: (_) {},
               onTapGhost: (_) {},
+              // LOG SET shows as it will on the page, not a moment later.
+              onLog: () {},
+              canLog: () => !_store.isWeighted(x.id) || (_store.nextSetLog(x.id).reps ?? 0) >= 1,
             ),
           ),
         DayEndBlock(
           onBuildPlan: _store.plan == null ? () {} : null,
           onAdd: key == LogStore.newKey ? null : () {},
           onNew: key == LogStore.newKey ? () {} : null,
-          onReorder: key == LogStore.newKey && (_store.plan?.days.isNotEmpty ?? false) ? () {} : null,
         ),
       ],
     );

@@ -185,7 +185,7 @@ void main() {
     expect(store.plan!.days.length, 3);
     await _tap(t, 'chalk-back-today');
     expect(store.plan!.days.length, 3);
-    expect(_k('day-reorder'), findsOneWidget); // still on the + NEW WORKOUT page
+    expect(_k('day-reorder-list'), findsOneWidget); // still on the + page, REORDER DAYS
   });
 
   testWidgets('no plan: the no-plan line; no open set until a move is picked; BUILD A PLAN builds (D389)', (t) async {
@@ -225,6 +225,6 @@ void main() {
     }
     await _tap(t, 'day-sq-new');
     whole('the + NEW WORKOUT line');
-    expect(t.getRect(_k('day-reorder')).bottom, lessThanOrEqualTo(780));
+    expect(t.getRect(_k('day-row-d1')).top, lessThan(780), reason: 'the first day card shows');
   });
 }

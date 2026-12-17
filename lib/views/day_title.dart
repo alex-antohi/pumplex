@@ -22,7 +22,8 @@ String dayPageName(LogStore store, String key) {
   if (d != null) return planDayLabel(d, store.plan);
   return t(switch (key) {
     LogStore.lastKey => 'today.quest.last',
-    LogStore.newKey => 'dialogue.new',
+    // With plan days the + page is REORDER DAYS (owner, 17 Dec 2026).
+    LogStore.newKey => (store.plan?.days.isNotEmpty ?? false) ? 'day.reorder' : 'dialogue.new',
     _ => 'today.quest.noPlan',
   });
 }

@@ -245,6 +245,37 @@ void main() {
       expect(openSwipe, findsOneWidget, reason: 'LOG SET still shows');
     });
 
+    testWidgets('LOG SET of the day you swipe back to shows during the slide, not after it (owner, 17 Dec 2026)', (t) async {
+      final p = await open(t);
+      await swipeDay(t, squat, -220);
+      expect(p.store.cardKey, 'd2');
+      await tapOn(t, inSection(row, 'set-row-0'));
+      final g = await t.startGesture(dayPoint(t));
+      for (var i = 0; i < 9; i++) {
+        await g.moveBy(const Offset(15, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      expect(k('log-set'), findsNWidgets(2), reason: 'the open set of DAY 1 slides in with its LOG SET');
+      await g.up();
+      await frames(t, 12);
+    });
+
+    testWidgets('a greyed day you tapped open slides back in with its open set', (t) async {
+      final p = await open(t);
+      await swipeDay(t, squat, -220);
+      await tapOn(t, inSection(row, 'set-row-0'));
+      await swipeDay(t, row, 220);
+      expect(p.store.cardKey, 'd1');
+      final g = await t.startGesture(dayPoint(t));
+      for (var i = 0; i < 9; i++) {
+        await g.moveBy(const Offset(-15, 0));
+        await t.pump(const Duration(milliseconds: 16));
+      }
+      expect(k('log-set'), findsNWidgets(2), reason: 'DAY 2 slides in with its open set and LOG SET');
+      await g.up();
+      await frames(t, 12);
+    });
+
     testWidgets('each day keeps its own open card when another day opens one', (t) async {
       final p = await open(t);
       await tapOn(t, inSection(bench, 'set-row-0'));
