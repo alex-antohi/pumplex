@@ -351,8 +351,12 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     final settings = _holdSettings(MediaQuery.maybeGestureSettingsOf(context));
     Drag? start(Offset at) => _lift(kind, index, handle, event.pointer, at);
     if (_listOf(kind)?.immediate ?? false) {
+      // A drag in any direction lifts (owner, 17 Dec 2026): the lift passes
+      // its slop before the list's scroll passes its own, so an up or down
+      // drag on a row lifts it too and does not scroll the list.
+      final scroll = MediaQuery.maybeGestureSettingsOf(context)?.touchSlop ?? kTouchSlop;
       _recognizer = ImmediateMultiDragGestureRecognizer(debugOwner: this)
-        ..gestureSettings = settings
+        ..gestureSettings = DeviceGestureSettings(touchSlop: scroll / 2)
         ..onStart = start;
     } else {
       _recognizer = DelayedMultiDragGestureRecognizer(delay: _holdTime, debugOwner: this)

@@ -461,12 +461,10 @@ Future<void> openProfile(WidgetTester t) async {
 /// the burger on Home (D594).
 Future<void> openBackupButtons(WidgetTester t) => tapKey(t, 'menu-open');
 
-/// + NEW DAY the way the lifter reaches it: from the + NEW WORKOUT page of a
-/// plan, REORDER DAYS first (owner, 16 Dec 2026); with no days, its own card.
-Future<void> openNewDay(WidgetTester t) async {
-  if (k('day-reorder').evaluate().isNotEmpty) await tapKey(t, 'day-reorder');
-  await tapKey(t, 'day-new');
-}
+/// + NEW DAY the way the lifter reaches it: on the + NEW WORKOUT page of a
+/// plan it is on the REORDER DAYS screen, which opens with the page (owner,
+/// 17 Dec 2026); with no days, its own card.
+Future<void> openNewDay(WidgetTester t) => tapKey(t, 'day-new');
 
 /// The plan message after LET'S GO!!!: it slides in; a tap on the button that
 /// builds the plan, on YES, or on the message itself (the default) closes it.

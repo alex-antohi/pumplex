@@ -294,7 +294,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       _release();
       _edit = null;
     });
-    _tappedDay = _store.cardKey; // a tap opens a row on a greyed page (D501)
+    _store.tappedDays.add(_store.cardKey); // a tap opens a row on a greyed page (D501)
     _store.setPickedCard(id);
     if (k > _store.setsToday(id) && _store.isWeighted(id)) {
       final l = _store.plannedSetLog(id, k);
@@ -529,8 +529,8 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (_seenDay != null && day != _seenDay) {
       // The open done set stays open for the day it is on (in memory).
       _store.keepOpenEdit(_seenDay!, _editId == null ? null : _edit);
+      // Its open card is kept by the store (openCard).
       _edit = _store.openEditOf(day);
-      _tappedDay = null;
       _openKey = GlobalKey();
       _addedKey = GlobalKey();
       _finishKey = GlobalKey();
@@ -614,11 +614,11 @@ class _WorkoutViewState extends State<WorkoutView> {
       final bubble = coachBubbleRect(world: world, top: bubbleTop, lifter: widget.stage);
       final dayEdit = _dayEdit();
       return PopScope(
-        // Back closes REORDER DAYS; while a row is held it only puts the row
-        // down (the lift engine does that).
+        // Back on REORDER DAYS goes to the page before it; while a row is
+        // held it only puts the row down (the lift engine does that).
         canPop: !_reorder,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && !_dayHeld && !_dayJustDown) _closeReorder();
+          if (!didPop && !_dayHeld && !_dayJustDown) _leaveReorder();
         },
         child: LiftLayer(
         cards: _liftCards(),
@@ -716,7 +716,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// The open row of [openEntry] (D443): null when its page is greyed and no
   /// row was tapped (D501).
   int? _openAt(TodayEntry? openEntry) =>
-      openEntry == null || (_dim(_store.cardKey) && _tappedDay != _store.cardKey)
+      openEntry == null || (_dim(_store.cardKey) && !_store.tappedDays.contains(_store.cardKey))
           ? null
           : _editingOf(openEntry.id, _store.setsToday(openEntry.id)) ?? (_store.openSet?.id == openEntry.id ? _store.openSet?.at : null);
 
@@ -791,15 +791,20 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// A day is held: its rows show over the list (owner, 16 Dec 2026).
   bool _dayHeld = false;
 
-  /// REORDER DAYS: the same rows as a screen of their own, on the + NEW
-  /// WORKOUT card; a hold on a row lifts it, DONE or back closes it.
-  bool _reorder = false;
+  /// REORDER DAYS: the same rows as a screen of their own. It is the + NEW
+  /// WORKOUT page of a plan: it shows as soon as that page opens, with no tap
+  /// and no DONE (owner, 17 Dec 2026). A drag on a row lifts it; back, or a
+  /// day square, goes to another page.
+  bool get _reorder => !_store.started && _store.cardKey == LogStore.newKey && (_store.plan?.days.isNotEmpty ?? false);
 
   /// A held day was put down in this frame: a back press that did it closes no screen.
   bool _dayJustDown = false;
 
-  void _closeReorder() {
-    if (_reorder && mounted) setState(() => _reorder = false);
+  /// Back on REORDER DAYS: the page before it opens.
+  void _leaveReorder() {
+    final pages = pagesOf(_store);
+    final at = pages.indexOf(LogStore.newKey);
+    if (at > 0) _openPage(pages[at - 1]);
   }
 
   /// The place of the open day among the plan days, where it can lift: before
@@ -845,8 +850,6 @@ class _WorkoutViewState extends State<WorkoutView> {
         down();
         if (i >= days.length) return;
         await _removeDay(days[i].id);
-        // The last day gone: no plan, nothing left to order.
-        if (_store.plan == null) _closeReorder();
       },
       onCancelled: (_) => down(),
     );
@@ -868,8 +871,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (i >= 0) _moveCard(ids, i, i + by);
   }
 
-  /// The greyed page where a row was tapped: its open row shows (D501).
-  String? _tappedDay;
 
   /// Plan day [key] is greyed (D496): not today's, and no set logged yet.
   bool _dim(String key) => !_store.started && _store.plan?.dayById(key) != null && key != _store.nextPlanDay?.id;
@@ -883,7 +884,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     final at = pagesOf(_store).indexOf(key);
     if (at < 0 || key == _store.cardKey) return;
     HapticFeedback.selectionClick();
-    _closeReorder();
     _pager.currentState?.jump(at);
   }
 
@@ -911,7 +911,9 @@ class _WorkoutViewState extends State<WorkoutView> {
           onBuildPlan: build,
           onAdd: adding ? null : () => _openChalk(context),
           onNew: adding ? _newWorkout : null,
-          onReorder: adding && (store.plan?.days.isNotEmpty ?? false) ? () => setState(() => _reorder = true) : null,
+          // Under the REORDER DAYS screen, which opens with the page; the card
+          // still shows while the pages slide.
+          onReorder: adding && (store.plan?.days.isNotEmpty ?? false) ? () {} : null,
           finishKey: _finishKey,
           loud: store.allTodayCardsHaveSets,
           // Shown before the first set too, greyed and off (D692).
@@ -929,19 +931,12 @@ class _WorkoutViewState extends State<WorkoutView> {
       rows: DayRows(
         store: store,
         reorder: _reorder,
-        onDone: _closeReorder,
-        onNew: () {
-          _closeReorder();
-          _newWorkout();
-        },
+        onNew: _newWorkout,
         onMove: (id, by) {
           final at = store.plan!.days.indexWhere((d) => d.id == id);
           if (at >= 0) store.moveDayTo(id, at + by);
         },
-        onRemove: (id) async {
-          await _removeDay(id);
-          if (_store.plan == null) _closeReorder();
-        },
+        onRemove: _removeDay,
       ),
     );
   }
@@ -1021,6 +1016,7 @@ class _WorkoutViewState extends State<WorkoutView> {
         onMore: () => _oneMore(x),
         onTapDone: (i) => setState(() {
           final sets = _store.setsToday(x.id);
+          _store.tappedDays.add(_store.cardKey); // a greyed page shows it (D501)
           _release();
           _edit = _editingOf(x.id, sets) == i ? null : (id: x.id, sets: sets, at: i);
         }),

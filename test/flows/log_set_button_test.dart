@@ -5,7 +5,7 @@
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart' show Size, SizedBox, Text;
+import 'package:flutter/material.dart' show ClipRect, Offset, Size, SizedBox, Text;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/store.dart';
@@ -152,6 +152,28 @@ void main() {
       expect(sets(p), 1);
     });
 
+    testWidgets('LOG SET takes half the open row; the weight and reps column the other half (owner, 17 Dec 2026)', (t) async {
+      await open(t);
+      final button = t.getRect(openSwipe), reps = t.getRect(k('log-reps-value'));
+      expect((button.width - reps.width).abs(), lessThan(8), reason: 'LOG SET ${button.width}, reps ${reps.width}');
+      expect(button.left, greaterThan(reps.right));
+      expect(find.descendant(of: openSwipe, matching: find.text('LOG SET')), findsOneWidget, reason: 'one line');
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('the fire fills the whole button, not only its label (owner, 17 Dec 2026)', (t) async {
+      await open(t);
+      final g = await t.startGesture(t.getCenter(openSwipe));
+      await wait(t, 1000);
+      final button = t.getSize(openSwipe);
+      final fire = t.getSize(find.descendant(of: openSwipe, matching: find.byType(ClipRect)).first);
+      // Inside the 2 dp border on each side.
+      expect(fire.width, closeTo(button.width - 4, 0.5));
+      expect(fire.height, closeTo(button.height - 4, 0.5));
+      await g.up();
+      await frames(t, 30);
+    });
+
     testWidgets('a finger that moves more than 12 dp cancels the hold; so does a drag that scrolls', (t) async {
       final p = await open(t);
       final g = await t.startGesture(t.getCenter(openSwipe));
@@ -202,6 +224,37 @@ void main() {
       await p.show();
       expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsNothing);
       expect(openSwipe, findsOneWidget);
+    });
+
+    Future<void> swipeDay(WidgetTester t, String id, double by) async {
+      await t.dragFrom(dayPoint(t), Offset(by, 0));
+      await frames(t);
+    }
+
+    testWidgets('a greyed day keeps its tapped-open set, LOG SET and all, when you leave the day and come back', (t) async {
+      final p = await open(t);
+      await swipeDay(t, squat, -220);
+      expect(p.store.cardKey, 'd2');
+      await tapOn(t, inSection(row, 'set-row-0'));
+      expect(openSwipe, findsOneWidget);
+      await swipeDay(t, row, 220);
+      expect(p.store.cardKey, 'd1');
+      await swipeDay(t, squat, -220);
+      expect(p.store.cardKey, 'd2');
+      expect(openExercise(t), row, reason: 'the set is still open (owner, 17 Dec 2026)');
+      expect(openSwipe, findsOneWidget, reason: 'LOG SET still shows');
+    });
+
+    testWidgets('each day keeps its own open card when another day opens one', (t) async {
+      final p = await open(t);
+      await tapOn(t, inSection(bench, 'set-row-0'));
+      expect(openExercise(t), bench);
+      await swipeDay(t, bench, -220);
+      await tapOn(t, inSection(row, 'set-row-0'));
+      expect(openExercise(t), row);
+      await swipeDay(t, row, 220);
+      expect(p.store.cardKey, 'd1');
+      expect(openExercise(t), bench, reason: 'the card open on this day before');
     });
 
     testWidgets('a set that is deleted is not kept open', (t) async {
@@ -260,6 +313,19 @@ void main() {
     expect(inSection(run, 'set-more'), findsOneWidget);
     await tapOn(t, inSection(run, 'set-row-0'));
     await logSet(t);
+    expect(inSection(run, 'set-more'), findsOneWidget);
+  });
+
+  testWidgets('a first and only set that is not open shows no + ONE MORE SET; open, it does (owner, 17 Dec 2026)', (t) async {
+    const run = 'Running_Treadmill';
+    final p = await phone(t, plan: threeDays());
+    p.store.addToToday(run);
+    p.store.setPickedCard(squat);
+    await p.open();
+    expect(p.store.plannedSets(run), 1);
+    expect(openExercise(t), squat);
+    expect(inSection(run, 'set-more'), findsNothing, reason: 'its row is not open');
+    await tapOn(t, inSection(run, 'set-row-0'));
     expect(inSection(run, 'set-more'), findsOneWidget);
   });
 }

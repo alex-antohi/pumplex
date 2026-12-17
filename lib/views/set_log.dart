@@ -86,14 +86,19 @@ class LogStrip extends StatefulWidget {
 const stripRowHeight = 2 * inputHeight + 3 * inputGap;
 
 /// The width of the open row's right column.
-const _actW = 52.0;
+const actionWidth = 52.0;
+const _actW = actionWidth;
 
 /// A button of the open row's right column: LOG SET, DONE, the trash. [onTap]
 /// null: greyed and off.
 class ActionButton extends StatelessWidget {
-  const ActionButton({super.key, required this.label, required this.fill, this.onTap, this.height, this.icon, this.enabled, this.behind});
+  const ActionButton({super.key, required this.label, required this.fill, this.onTap, this.height, this.width = _actW, this.icon, this.enabled, this.behind});
 
   final String label;
+
+  /// The width: the right column's, or the whole place it is given (LOG SET
+  /// in the open row, half of it).
+  final double width;
   final Color fill;
   final VoidCallback? onTap;
   final double? height;
@@ -122,7 +127,7 @@ class ActionButton extends StatelessWidget {
         child: Opacity(
           opacity: on ? 1 : 0.35,
           child: Container(
-            width: _actW,
+            width: width,
             height: height,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: fill, border: Border.all(color: p.ink, width: 2), boxShadow: [BoxShadow(color: p.ink, offset: const Offset(2, 2))]),
@@ -137,11 +142,15 @@ class ActionButton extends StatelessWidget {
     final face = icon ??
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Text(label.replaceFirst(' ', '\n'), textAlign: TextAlign.center, maxLines: 2, style: display(13, p.on).copyWith(height: 1)),
+          // A wide button (LOG SET at half the row) has its label on one line.
+          child: width > _actW
+              ? FittedBox(fit: BoxFit.scaleDown, child: Text(label, textAlign: TextAlign.center, maxLines: 1, style: display(20, p.on).copyWith(height: 1)))
+              : Text(label.replaceFirst(' ', '\n'), textAlign: TextAlign.center, maxLines: 2, style: display(13, p.on).copyWith(height: 1)),
         );
     final fire = behind;
     if (fire == null) return face;
-    return Stack(alignment: Alignment.center, children: [Positioned.fill(child: ClipRect(child: fire)), face]);
+    // The fire fills the whole button, not only the label (owner, 17 Dec 2026).
+    return Stack(fit: StackFit.expand, children: [ClipRect(child: fire), Center(child: face)]);
   }
 }
 
@@ -222,7 +231,12 @@ class _LogStripState extends State<LogStrip> {
             Expanded(
               child: Padding(padding: const EdgeInsets.fromLTRB(inputGap, inputGap, inputGap, inputGap), child: inputs),
             ),
-            Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: _actions(context, picked)),
+            // LOG SET takes half the row, the weight and reps the other half
+            // (owner, 17 Dec 2026); DONE and the trash keep their column.
+            if (picked == null && widget.onLog != null)
+              Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: _actions(context, picked)))
+            else
+              Padding(padding: const EdgeInsets.fromLTRB(0, inputGap, inputGap, inputGap), child: _actions(context, picked)),
           ],
         ),
       ),
@@ -237,7 +251,7 @@ class _LogStripState extends State<LogStrip> {
     if (picked == null) {
       if (log == null) return const SizedBox(width: _actW);
       final can = widget.canLog?.call() ?? true;
-      return HoldLogButton(key: const ValueKey('log-set'), onLog: can ? log : null);
+      return HoldLogButton(key: const ValueKey('log-set'), width: double.infinity, onLog: can ? log : null);
     }
     final done = widget.onDone, del = widget.onDelete;
     return Column(

@@ -688,6 +688,21 @@ class LogStore extends ChangeNotifier {
     return e;
   }
 
+  /// The card whose set was open on each day page (day -> exercise), kept in
+  /// memory for the app session: back on the day, the same set is open
+  /// (owner, 17 Dec 2026). Not saved.
+  final Map<String, String> _dayPicks = {};
+
+  /// The greyed day pages where a row was tapped open (D501): they keep their
+  /// open row when you leave the day and come back (owner, 17 Dec 2026).
+  final Set<String> tappedDays = {};
+
+  /// The open card kept for day [day], if that day still has it.
+  String? dayPickOf(String day) {
+    final id = _dayPicks[day];
+    return id != null && cardsOf(day).any((e) => e.id == id) ? id : null;
+  }
+
   /// The page of the card shown: a plan day id, [lastKey], [freeKey] or
   /// [newKey].
   String get cardKey {
@@ -805,10 +820,13 @@ class LogStore extends ChangeNotifier {
   /// Nothing happens in a workout.
   void openCard(String key) {
     if (started) return;
+    // The day left keeps its open card; the day opened gets its own back.
+    final pick = pickedCard;
+    if (pick != null && todayIds.contains(pick)) _dayPicks[cardKey] = pick;
     _rowKey = key;
     _card = null;
     _planned.clear();
-    final first = todayIds.firstOrNull;
+    final first = dayPickOf(key) ?? todayIds.firstOrNull;
     if (first != null) {
       setPickedCard(first);
     } else {

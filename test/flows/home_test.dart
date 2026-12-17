@@ -203,7 +203,8 @@ void main() {
       for (final when in ['before', 'during']) {
         expect(find.text('NEXT'), findsNothing, reason: when);
         expect(k('dialogue-next'), findsNothing, reason: when);
-        expect(find.text('LOG SET'), findsNothing, reason: when);
+        // LOG SET is only the button of the open row (D508).
+        expect(find.text('LOG SET').evaluate().length, find.descendant(of: k('log-set'), matching: find.text('LOG SET')).evaluate().length, reason: when);
         expect(find.text('HISTORY'), findsNothing, reason: when);
         expect(find.text('EDIT PLAN'), findsNothing, reason: when);
         if (when == 'before') await logSet(t);

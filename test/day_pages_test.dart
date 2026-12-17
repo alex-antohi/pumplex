@@ -64,7 +64,10 @@ void main() {
       expect(bubble(t), 'A new plan day.');
       await swipeDay(t);
       expect(dayTitle(t), 'NEW WORKOUT', reason: 'the end: no wrap-around');
-      await swipeDay(t, back: true);
+      // REORDER DAYS shows on this page and takes no swipe (owner, 17 Dec
+      // 2026): a day square leaves it.
+      await tapKey(t, 'day-sq-d3');
+      await frames(t, 12);
       expect(dayTitle(t), dayName(p, 'd3'));
       await swipeDay(t, back: true);
       await swipeDay(t, back: true);

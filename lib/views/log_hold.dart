@@ -15,7 +15,7 @@ import 'package:flutter/services.dart';
 
 import '../i18n.dart';
 import '../pumplex.dart';
-import 'set_log.dart' show ActionButton;
+import 'set_log.dart' show ActionButton, actionWidth;
 
 /// How long the finger stays down before the set is logged.
 const logHoldTime = Duration(seconds: 2);
@@ -34,10 +34,13 @@ const _cell = 4.0;
 
 /// LOG SET: [onLog] when the hold ends; null: the button is off.
 class HoldLogButton extends StatefulWidget {
-  const HoldLogButton({super.key, required this.onLog, this.height});
+  const HoldLogButton({super.key, required this.onLog, this.height, this.width});
 
   final VoidCallback? onLog;
   final double? height;
+
+  /// Null: the width of the open row's right column.
+  final double? width;
 
   @override
   State<HoldLogButton> createState() => _HoldLogButtonState();
@@ -120,7 +123,7 @@ class _HoldLogButtonState extends State<HoldLogButton> with SingleTickerProvider
     final label = t('log.logSet');
     final log = widget.onLog;
     final still = MediaQuery.disableAnimationsOf(context);
-    Widget button(Widget? fire) => ActionButton(label: label, fill: p.lime, height: widget.height, enabled: _on, behind: fire);
+    Widget button(Widget? fire) => ActionButton(label: label, fill: p.lime, height: widget.height, width: widget.width ?? actionWidth, enabled: _on, behind: fire);
     if (still) {
       // No fire: a plain tap logs.
       return Semantics(

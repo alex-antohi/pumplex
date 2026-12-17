@@ -121,11 +121,11 @@ class ExerciseCard extends StatelessWidget {
     final sets = store.setsToday(id);
     final logs = store.isWeighted(id);
     final rows = setRowsOf(store, id);
-    // ONE MORE SET (D447): with a logged set, the open set on the last planned
-    // row or every planned row logged.
-    final next = store.openSet;
-    final more = (sets > 0 || rows.length == 1) && (sets >= rows.length || (next?.id == id && next!.at == rows.length - 1));
+    // ONE MORE SET (D447): with a logged set, the last planned row open or
+    // every planned row logged. A first and only set shows it only while that
+    // row is open (owner, 17 Dec 2026).
     final open = this.open;
+    final more = (sets > 0 || rows.length == 1) && (sets >= rows.length || open == rows.length - 1);
     final editing = open != null && open < sets ? open : null;
     return SetLadder(
       key: const ValueKey('mod-area'),

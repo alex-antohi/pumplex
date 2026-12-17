@@ -154,16 +154,16 @@ class DayCard extends StatelessWidget {
 }
 
 /// The list of day rows over the exercise list while a day is held, or in
-/// the REORDER DAYS mode ([reorder]: a hold on a row lifts it, DONE closes).
+/// the REORDER DAYS screen ([reorder]: a drag on a row lifts it; it has no
+/// DONE, it is a page of its own).
 /// One scroll view: a row held at its top or bottom edge scrolls it. Today's
 /// place has a lime box with the word TODAY in its top line (owner, 16 Dec
 /// 2026); the box belongs to the place, so it never moves.
 class DayRows extends StatelessWidget {
-  const DayRows({super.key, required this.store, this.reorder = false, this.onDone, this.onNew, this.onMove, this.onRemove});
+  const DayRows({super.key, required this.store, this.reorder = false, this.onNew, this.onMove, this.onRemove});
 
   final LogStore store;
   final bool reorder;
-  final VoidCallback? onDone;
 
   /// NEW DAY at the end of the rows in [reorder]: it adds a day.
   final VoidCallback? onNew;
@@ -268,20 +268,6 @@ class DayRows extends StatelessWidget {
                   : _rowsColumn(context, days, todayAt),
             ),
           ),
-          if (reorder)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-              child: SizedBox(
-                height: 44,
-                child: BrutalButton(
-                  key: const ValueKey('day-reorder-done'),
-                  small: true,
-                  color: p.sky,
-                  onTap: onDone,
-                  child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('chalk.done'), maxLines: 1))),
-                ),
-              ),
-            ),
         ],
       ),
     );
