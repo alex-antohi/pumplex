@@ -53,7 +53,9 @@ void main() {
     expect(openExercise(t), bench, reason: 'before the first set the first card keeps the open set (D500)');
     await _swipe(t);
     expect(dayTitle(t), 'NEW WORKOUT');
-    await _swipe(t, back: true);
+    // REORDER DAYS shows on + NEW WORKOUT and takes no swipe: back leaves it.
+    await phoneBack(t);
+    await frames(t, 12);
     expect(p.store.todayIds, [bench, id]);
     expect(section(id), findsOneWidget);
     expect(p.savedWorkoutOpen, isFalse);
@@ -112,7 +114,9 @@ void main() {
       expect(dayTitle(t), dayName(p, p.store.plan!.days.single.id));
       await _swipe(t);
       expect(dayTitle(t), 'NEW WORKOUT');
-      await _swipe(t, back: true);
+      // REORDER DAYS shows on + NEW WORKOUT and takes no swipe: back leaves it.
+      await phoneBack(t);
+      await frames(t, 12);
       expect(p.store.todayIds, after);
       expect(p.savedWorkoutOpen, isFalse);
     });
