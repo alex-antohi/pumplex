@@ -38,7 +38,7 @@ const gameClasses = <GameClass>[
 GameClass classById(String? id) =>
     gameClasses.firstWhere((c) => c.id == id, orElse: () => gameClasses.first);
 
-/// Difficulty modes, easiest first (docs/moodboard/README.md "Difficulty":
+/// Difficulties, easiest first (docs/moodboard/README.md "Difficulty":
 /// 6 levels, every name is `<WORD> MODE`, proposals). A mode shapes
 /// only the plan, never XP (D406, D409). The gems are a picture of the step.
 class Difficulty {

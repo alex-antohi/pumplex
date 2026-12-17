@@ -21,6 +21,7 @@ import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
 import 'views/level_menu.dart';
 import 'views/menu.dart';
+import 'views/plan_message.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
 import 'views/quest_done.dart';
@@ -398,16 +399,28 @@ class GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
+  /// The plan message of LET'S GO!!! shows.
+  bool _planMessage = false;
+
   /// Ends the LET'S GO!!! burst.
   VoidCallback? _welcomeOff;
 
   /// LET'S GO!!! (D402): the profile is saved and the first plan is built from
   /// the class gear, whole body and the mode's size and split. HOME opens on
   /// plan day 1.
-  void _finishSetup() {
+  Future<void> _finishSetup() async {
+    // A second tap while the plan message shows does nothing.
+    if (_planMessage) return;
     _saveDraft();
     if (_store.plan == null) {
-      _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
+      // The plan message (countdown) says whether the app builds a workout.
+      _planMessage = true;
+      final create = await askPlan(context, difficultyIndex(_difficultyId));
+      _planMessage = false;
+      if (!mounted) return;
+      if (create && _store.plan == null) {
+        _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
+      }
     }
     _store.setPlanAsked();
     _go(Scene.workout);

@@ -89,44 +89,25 @@ class ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final remove = onRemove;
-    // The rows have a fixed height: their numbers keep their size up to 1.3x.
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
-      child: CardFrame(
-          containerKey: const ValueKey('exercise-card'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: titleHeight,
-                child: Row(
-                  children: [
-                    // The exercise picked is the title (D75).
-                    Expanded(
-                      child: Semantics(
-                        key: const ValueKey('exercise-title-actions'),
-                        container: true,
-                        customSemanticsActions: {
-                          if (onMoveUp case final up?) CustomSemanticsAction(label: t('today.moveUp')): up,
-                          if (onMoveDown case final down?) CustomSemanticsAction(label: t('today.moveDown')): down,
-                          if (remove != null) CustomSemanticsAction(label: t('today.removeYes')): remove,
-                        },
-                        child: _handle(
-                          Align(
-                            key: const ValueKey('exercise-title-area'),
-                            alignment: Alignment.centerLeft,
-                            child: _name(p),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _ladder(),
-            ],
+    // The exercise picked is the title (D75).
+    return CardLayout(
+      title: Semantics(
+        key: const ValueKey('exercise-title-actions'),
+        container: true,
+        customSemanticsActions: {
+          if (onMoveUp case final up?) CustomSemanticsAction(label: t('today.moveUp')): up,
+          if (onMoveDown case final down?) CustomSemanticsAction(label: t('today.moveDown')): down,
+          if (remove != null) CustomSemanticsAction(label: t('today.removeYes')): remove,
+        },
+        child: _handle(
+          Align(
+            key: const ValueKey('exercise-title-area'),
+            alignment: Alignment.centerLeft,
+            child: _name(p),
           ),
         ),
+      ),
+      body: _ladder(),
     );
   }
 
@@ -173,6 +154,37 @@ class ExerciseCard extends StatelessWidget {
       canLog: canLog,
       onDelete: onDelete,
       onDone: onDone,
+    );
+  }
+}
+
+/// A card of the Home list: the frame, a [title] row and a [body] under it.
+/// The exercise card (its set rows) and the day card of REORDER DAYS (its
+/// exercises) are both this layout.
+class CardLayout extends StatelessWidget {
+  const CardLayout({super.key, this.containerKey = const ValueKey('exercise-card'), required this.title, required this.body});
+
+  final Key? containerKey;
+  final Widget title, body;
+
+  @override
+  Widget build(BuildContext context) {
+    // The rows have a fixed height: their numbers keep their size up to 1.3x.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: CardFrame(
+        containerKey: containerKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: ExerciseCard.titleHeight,
+              child: Row(children: [Expanded(child: title)]),
+            ),
+            body,
+          ],
+        ),
+      ),
     );
   }
 }

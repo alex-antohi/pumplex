@@ -107,6 +107,7 @@ void main() {
     final cls = gameClasses.first;
     expect(find.bySemanticsLabel(tr('a11y.classCard', {'name': cls.name})), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
+    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 80);
     await openProfileDoor(t);
     await _frames(t, 20);

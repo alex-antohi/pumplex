@@ -467,3 +467,17 @@ Future<void> openNewDay(WidgetTester t) async {
   if (k('day-reorder').evaluate().isNotEmpty) await tapKey(t, 'day-reorder');
   await tapKey(t, 'day-new');
 }
+
+/// The plan message after LET'S GO!!!: it slides in; a tap on the button that
+/// builds the plan, on YES, or on the message itself (the default) closes it.
+Future<void> planAccept(WidgetTester t) async {
+  await t.pump(const Duration(milliseconds: 400));
+  for (final key in ['plan-create', 'plan-yes', 'plan-message']) {
+    final f = find.byKey(ValueKey(key));
+    if (f.evaluate().isNotEmpty) {
+      await t.tap(f);
+      break;
+    }
+  }
+  await frames(t);
+}

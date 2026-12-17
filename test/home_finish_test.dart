@@ -274,6 +274,7 @@ void main() {
       await _frames(t);
     }
     await t.tap(find.text("LET'S GO!!!"));
+    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 4);
     final welcome = find.text("LET'S\nGO!!!");
     expect(welcome, findsOneWidget);

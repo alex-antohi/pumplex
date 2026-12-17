@@ -1,4 +1,4 @@
-// Initial setup (D400): CHARACTER, then CLASS with the MODE slider. The area
+// Initial setup (D400): CHARACTER, then CLASS with the DIFFICULTY slider. The area
 // view is the lifter editor's (D60).
 // The character itself is drawn by the shell (one sprite for the whole app);
 // these views leave room for it at the [stage] rect.
@@ -450,7 +450,7 @@ class CreateView extends StatelessWidget {
 
 /// The class screen, top to bottom: the difficulty card, the class card,
 /// the dots row and the BACK / NEXT row.
-const _classDotsHeight = 48.0, _classDifficultyHeight = 128.0, _classNavHeight = 92.0;
+const _classDotsHeight = 48.0, _classDifficultyHeight = 168.0, _classNavHeight = 92.0;
 
 /// Top of the setup cards (class, area): no title block above them.
 const _setupCardTop = 8.0;
@@ -465,7 +465,7 @@ const classTextHeight = 112.0;
 /// The room above the lifter that the difficulty card keeps: its longest
 /// line in Romanian on 3 lines at 1.3 times the font needs about 139 dp.
 /// The lifter takes a bigger scale only when this room stays.
-const _classDifficultyRoom = 144.0;
+const _classDifficultyRoom = 184.0;
 
 /// The class card and, inside it, where the shell draws the lifter, in a
 /// view of [area] with [bottomInset] (the phone's navigation bar).
@@ -496,8 +496,8 @@ const _classDifficultyRoom = 144.0;
 }
 
 /// Setup step 2 (docs/moodboard/README.md "Class select", D46, D400): on
-/// top, the MODE card (6 modes): the mode name on the right, who it
-/// is for, the slider. Under it one big card with the lifter, the class
+/// top, the DIFFICULTY card (6 levels): the name on the right, who it
+/// is for and what the app does for them, the slider. Under it one big card with the lifter, the class
 /// name and the equipment. Swipe the card to change the class, both ways,
 /// round and round. Dots under it show where you are.
 class ClassView extends StatefulWidget {
@@ -656,8 +656,8 @@ class ClassCardText extends StatelessWidget {
   }
 }
 
-/// The difficulty card (D47, D74): the mode name on the right, who the mode
-/// is for, then the slider over the 6 modes. At least [minHeight] high,
+/// The difficulty card (D47, D74): the name on the right, who it is for and what the app does,
+/// then the slider over the 6 difficulties. At least [minHeight] high,
 /// higher when the line needs it (Romanian, large system fonts).
 class DifficultyCard extends StatelessWidget {
   const DifficultyCard({super.key, required this.index, required this.onChanged});
@@ -708,14 +708,14 @@ class DifficultyCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    // The whole line, on at most 3 lines: at most 1.3 times the
+                    // The whole line, on at most 6 lines: at most 1.3 times the
                     // font and smaller when the card has no more room (it never
                     // takes the lifter's room).
                     Flexible(
                       child: FitLinesText(
                         difficulties[di].line,
                         key: const ValueKey('difficulty-line'),
-                        maxLines: 3,
+                        maxLines: 6,
                         maxScale: 1.3,
                         style: mono(11.5, p.ink),
                       ),

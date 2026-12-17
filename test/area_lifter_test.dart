@@ -93,6 +93,7 @@ void main() {
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t, 30);
     await t.tap(find.text("LET'S GO!!!"));
+    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 80); // past the welcome burst
     expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
     await openProfileDoor(t);
