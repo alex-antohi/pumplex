@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
 import 'fixtures/started.dart';
-import 'package:gym_app/game/content.dart' show difficultyIndex;
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
@@ -108,7 +107,7 @@ void main() {
     // The plan, built by hand: 4 days.
     final parsed = <({String title, List<String> ids})>[];
     for (final (title, kind) in [('Upper A', 'upper'), ('Lower A', 'lower'), ('Upper B', 'upper'), ('Lower B', 'lower')]) {
-      final ids = buildDay(kind, difficulty: difficultyIndex('pain'), fits: s.fitsMyGear);
+      final ids = buildDay(kind, difficulty: 3, fits: s.fitsMyGear);
       expect(ids.length, greaterThanOrEqualTo(4), reason: title);
       parsed.add((title: title, ids: ids));
     }

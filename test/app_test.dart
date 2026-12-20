@@ -191,7 +191,7 @@ void main() {
     for (final c in gameClasses) {
       expect(en.containsKey('class.${c.id}.name'), isTrue, reason: c.id);
     }
-    for (final k in [for (final d in difficulties) 'difficulty.${d.id}.name', for (final a in areas) 'area.${a.id}.name']) {
+    for (final k in [for (final a in areas) 'area.${a.id}.name']) {
       expect(en.containsKey(k), isTrue, reason: k);
     }
     for (final a in modifierAxes) {
@@ -320,7 +320,8 @@ void main() {
       })),
     });
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-    expect(store.isHard(pull), isFalse);
+    expect(store.isHard(pull), isTrue, reason: 'every lifter is at Sweat (3): the stored difficultyId does nothing');
+    expect(store.difficulty, 2);
     final g = exerciseCatalog.groupKeyOf('Face_Pull');
     expect(store.xpOfSession(store.sessions['2026-11-20']!),
         (isCritical('2026-11-20', g, 1) ? 30 : 10) + xpFirstSetOfSession);
@@ -510,9 +511,7 @@ void main() {
     }
   });
 
-  test('design data: 6 difficulties, 5 areas, every lifter starts in Riptide Shore (D568)', () {
-    expect(difficulties.map((d) => d.id), ['sofa', 'warmup', 'sweat', 'pain', 'brutal', 'nightmare']);
-    expect(difficulties.map((d) => d.name), ['Sofa', 'Warm-up', 'Sweat', 'Pain', 'Brutal', 'Nightmare']); // no "Mode" in the names
+  test('design data: 5 areas, every lifter starts in Riptide Shore (D568)', () {
     expect(areas.length, 5);
     expect(startArea.id, 'riptide');
     expect(areaById('nope').id, areas.first.id);
@@ -1000,6 +999,7 @@ void main() {
     expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
 
     expect(find.text('NEXT'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('NEXT: CLASS')); // NEXT names the next screen (D65)
     await t.pump(const Duration(milliseconds: 200));
     // Mid-transition: both scenes are on screen (no blank frame).
@@ -1039,24 +1039,22 @@ void main() {
     expect(find.text('A barbell, a rack and a wall of plates.'), findsNothing); // no loadout
     expect(find.text('STRONGMAN'), findsNothing); // no tags
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    // Difficulty (D47): a slider on the class step, the mode name on the right.
-    // No titles in the view, no freeze-frame card.
+    // No difficulty on the class step (ticket 05); no titles, no freeze-frame card.
     expect(find.text('CHOOSE YOUR PATH'), findsNothing);
     expect(find.text('HOW HARD DO YOU GO?'), findsNothing);
-    t.widget<Slider>(find.byKey(const ValueKey('slider-DIFFICULTY'))).onChanged!(2);
-    await _frames(t, 4);
-    expect(find.text('SWEAT'), findsOneWidget);
+    expect(find.byKey(const ValueKey('slider-DIFFICULTY')), findsNothing);
+    expect(find.text('SWEAT'), findsNothing);
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
     // BACK returns to CHARACTER and keeps the class and mode.
     await t.tap(find.text('BACK'));
     await _frames(t, 10);
     expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t);
     expect(shown(), 'PLATE PALADIN');
-    expect(find.text('SWEAT'), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
-    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)
     expect(find.text('THE BAR IS WAITING.'), findsNothing);
@@ -1075,7 +1073,7 @@ void main() {
     expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
-    expect(pushes.pushes, 2); // the plan message of LET'S GO!!!, and the home route
+    expect(pushes.pushes, 1); // the home route only: no plan message
   });
 
   testWidgets('workout: LOG SET adds a working set, the trash takes one away (D229, D446)', (t) async {
@@ -1278,13 +1276,13 @@ void main() {
       expect(r.left, greaterThanOrEqualTo(0));
       expect(r.right, lessThanOrEqualTo(t.view.physicalSize.width / t.view.devicePixelRatio));
     }
-    // The class screen: the difficulty in a card with who it is for.
+    // The class screen: no difficulty card.
     await openProfileDoor(t);
     await _frames(t, 20);
     await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
-    expect(find.byKey(const ValueKey('difficulty-card')), findsOneWidget);
-    expect(find.text(difficulties[store.difficulty].line), findsOneWidget);
+    expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
+    expect(store.difficulty, 2, reason: 'every lifter plans at Sweat');
     expect(t.takeException(), isNull);
   });
 

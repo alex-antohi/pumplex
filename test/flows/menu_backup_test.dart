@@ -198,9 +198,9 @@ void main() {
     final p = await phone(t, profile: null);
     await p.open();
     expect(k('menu-open'), findsNothing);
-    await tapText(t, 'NEXT: CLASS');
+    await toClassStep(t);
     await tapText(t, "LET'S GO!!!");
-    await planAccept(t);
+    await frames(t);
     expect(p.store.profile, isNotNull);
     files.open = file;
     await openMenu(t);

@@ -57,17 +57,17 @@ Future<void> _tapText(WidgetTester t, String text) async {
 }
 
 /// CHARACTER -> CLASS.
-Future<void> _toClass(WidgetTester t) => _tapText(t, t_('nav.nextClass'));
+Future<void> _toClass(WidgetTester t) async {
+  await t.tap(find.byKey(const ValueKey('need-plan-yes')));
+  await _frames(t);
+  await _tapText(t, t_('nav.nextClass'));
+}
 
 String t_(String key) => I18n.instance.t(key);
 
 /// LET'S GO!!! and past the welcome burst.
 Future<void> _go(WidgetTester t) async {
   await _tapText(t, t_('nav.go'));
-  // The plan message: the button that builds the plan (BRUTAL, NIGHTMARE), else the default.
-  await t.pump(const Duration(milliseconds: 400));
-  final create = find.byKey(const ValueKey('plan-create'));
-  await t.tap(create.evaluate().isNotEmpty ? create : find.byKey(const ValueKey('plan-message')));
   await t.pump(const Duration(milliseconds: 400));
   await _frames(t, 60);
 }
@@ -99,9 +99,10 @@ void main() {
 
   testWidgets('a new lifter logs the first set after 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
     final (store, _) = await _open(t);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await _tapText(t, 'NEXT: CLASS');
     await _tapText(t, "LET'S GO!!!");
-    await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
     await _frames(t, 60);
     expect(store.started, isFalse); // nothing is saved before the first set
@@ -113,18 +114,17 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('LET\'S GO!!! builds the plan of the class and mode and opens on plan day 1 (D402)', (t) async {
+  testWidgets('LET\'S GO!!! builds the plan of the class (at Sweat) and opens on plan day 1 (D402)', (t) async {
     final (store, _) = await _open(t);
     await _toClass(t);
     await t.tap(_key('class-dot-paladin'));
     await _frames(t);
-    t.widget<Slider>(_key('slider-DIFFICULTY')).onChanged!(4); // Brutal
-    await _frames(t);
+    expect(_key('slider-DIFFICULTY'), findsNothing);
     await _go(t);
 
     final days = store.plan!.days;
-    expect([for (final d in days) d.kind], cycleKinds('paladin', 4));
-    final want = buildPlan(classId: 'paladin', difficulty: 4, fits: store.fitsMyGear);
+    expect([for (final d in days) d.kind], cycleKinds('paladin', 2));
+    final want = buildPlan(classId: 'paladin', difficulty: 2, fits: store.fitsMyGear);
     expect([for (final d in days) d.exercises], [for (final d in want) d.exercises]);
     for (final id in days.first.exercises!) {
       expect(store.fitsMyGear(exerciseCatalog.byId[id]!), isTrue, reason: id);
@@ -174,8 +174,8 @@ void main() {
     final (store, _) = await _open(t);
     await _toClass(t);
     expect(find.text('CLASS · STEP 2 OF 2'), findsOneWidget);
-    expect(_key('difficulty-card'), findsOneWidget);
-    expect(find.text('DIFFICULTY'), findsOneWidget);
+    expect(_key('difficulty-card'), findsNothing);
+    expect(find.text('DIFFICULTY'), findsNothing);
     expect(find.text("LET'S GO!!!"), findsOneWidget);
     await _tapText(t, 'BACK');
     expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
@@ -208,10 +208,10 @@ void main() {
         _onScreen(t, 'CHARACTER');
         expect(t.takeException(), isNull);
         await _toClass(t);
-        final mode = t.getRect(_key('difficulty-card'));
         final card = t.getRect(_key('class-card'));
         final go = t.getRect(find.ancestor(of: find.text(t_('nav.go')), matching: find.byType(FittedBox)).first);
-        expect(mode.bottom, lessThanOrEqualTo(card.top));
+        expect(_key('difficulty-card'), findsNothing);
+        expect(card.top, lessThan(go.top));
         expect(card.bottom, lessThan(go.top));
         _onScreen(t, 'CLASS');
         expect(t.takeException(), isNull);

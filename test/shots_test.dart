@@ -210,19 +210,13 @@ Future<void> _setup(WidgetTester t) async {
     await t.binding.handlePopRoute();
     await _frames(t, 30);
   }
+  await _tap(t, _k('need-plan-yes'), 12);
   await _tap(t, _text('nav.nextClass'), 30);
   for (final c in gameClasses) {
     await _tap(t, _k('class-dot-${c.id}'), 12);
     await shot(t, 'class-${c.id}');
   }
   await _tap(t, _k('class-dot-paladin'), 12);
-  for (var i = 0; i < difficulties.length; i++) {
-    t.widget<Slider>(_k('slider-DIFFICULTY')).onChanged!(i.toDouble());
-    await _frames(t, 6);
-    await shot(t, 'difficulty-${difficulties[i].id}');
-  }
-  t.widget<Slider>(_k('slider-DIFFICULTY')).onChanged!(2);
-  await _frames(t, 6);
   await _tap(t, _text('nav.go'), 10);
   await shot(t, 'go-burst');
   await _frames(t, 60);

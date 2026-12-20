@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 
+import 'package:gym_app/pumplex.dart';
+
 import 'support.dart';
 
 /// A new install, on the CHARACTER step.
@@ -17,14 +19,68 @@ Future<Phone> newPlayer(WidgetTester t) async {
 /// CHARACTER then CLASS then LET'S GO!!!.
 Future<Phone> setUpNewPlayer(WidgetTester t) async {
   final p = await newPlayer(t);
-  await tapText(t, 'NEXT: CLASS');
+  await toClassStep(t);
   await tapText(t, "LET'S GO!!!");
-  await planAccept(t);
+  await frames(t);
   return p;
+}
+
+/// The fill colour of the button [key] is lime (the answer is lit).
+bool litOf(WidgetTester t, String key) {
+  final b = find.descendant(of: k(key), matching: find.byType(DecoratedBox)).evaluate().map((e) => (e.widget as DecoratedBox).decoration).whereType<BoxDecoration>();
+  return b.any((d) => d.color == Pal.of(t.element(k(key))).lime);
 }
 
 void main() {
   flowSetUp();
+
+  group('NEED A PLAN?', () {
+    testWidgets('the question and YES / NO show; neither is lit; NEXT is off', (t) async {
+      final p = await newPlayer(t);
+      expect(find.text('NEED A PLAN?'), findsOneWidget);
+      expect(k('need-plan-yes'), findsOneWidget);
+      expect(k('need-plan-no'), findsOneWidget);
+      expect(litOf(t, 'need-plan-yes'), isFalse);
+      expect(litOf(t, 'need-plan-no'), isFalse);
+      await tapText(t, 'NEXT: CLASS');
+      expect(find.text("LET'S GO!!!"), findsNothing, reason: 'NEXT waits for YES or NO');
+      expect(find.text('NEXT: CLASS'), findsOneWidget);
+      expect(p.store.profile, isNull);
+    });
+
+    testWidgets('a tap lights the answer; the other tap moves it', (t) async {
+      await newPlayer(t);
+      await answerPlan(t, yes: false);
+      expect(litOf(t, 'need-plan-no'), isTrue);
+      expect(litOf(t, 'need-plan-yes'), isFalse);
+      await answerPlan(t);
+      expect(litOf(t, 'need-plan-yes'), isTrue);
+      expect(litOf(t, 'need-plan-no'), isFalse);
+    });
+
+    testWidgets('YES: LET\'S GO!!! builds the first plan, with no plan message', (t) async {
+      final p = await newPlayer(t);
+      await toClassStep(t);
+      await tapText(t, "LET'S GO!!!");
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(k('plan-message'), findsNothing);
+      expect(p.store.plan, isNotNull);
+      expect(p.store.plan!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
+      await frames(t, 60);
+    });
+
+    testWidgets('NO: LET\'S GO!!! builds no plan and Home opens', (t) async {
+      final p = await newPlayer(t);
+      await toClassStep(t, yes: false);
+      await tapText(t, "LET'S GO!!!");
+      await frames(t, 60);
+      expect(p.store.profile, isNotNull);
+      expect(p.store.plan, isNull);
+      expect(find.text('NEED A PLAN?'), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+  });
 
   testWidgets('a new player logs the first set after 2 taps and a swipe: NEXT: CLASS, LET\'S GO!!!, a swipe (D405, D471, D506)', (t) async {
     final p = await setUpNewPlayer(t);
@@ -45,22 +101,23 @@ void main() {
     expect(find.text('NEXT: CLASS'), findsOneWidget);
   });
 
-  testWidgets('CLASS has the DIFFICULTY slider and LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {
+  testWidgets('CLASS has no DIFFICULTY and has LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {
     await newPlayer(t);
-    await tapText(t, 'NEXT: CLASS');
+    await toClassStep(t);
     expect(find.text("LET'S GO!!!"), findsOneWidget);
-    expect(find.text('DIFFICULTY'), findsOneWidget);
-    expect(find.textContaining('MODE'), findsNothing, reason: 'it is DIFFICULTY everywhere the lifter reads');
+    expect(find.text('DIFFICULTY'), findsNothing);
+    expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
     await tapText(t, 'BACK');
     expect(find.text('NEXT: CLASS'), findsOneWidget);
-    await tapText(t, 'NEXT: CLASS');
+    expect(litOf(t, 'need-plan-yes'), isTrue, reason: 'BACK shows the answer still lit');
+    await toClassStep(t);
     await phoneBack(t);
     expect(find.text('NEXT: CLASS'), findsOneWidget, reason: 'the phone back is BACK');
   });
 
   testWidgets('there is no STARTING AREA step and no READY? step (D400)', (t) async {
     await newPlayer(t);
-    await tapText(t, 'NEXT: CLASS');
+    await toClassStep(t);
     expect(find.textContaining('STARTING AREA'), findsNothing);
     expect(find.textContaining('READY?'), findsNothing);
     expect(find.textContaining('OF 4'), findsNothing);
@@ -81,12 +138,10 @@ void main() {
 
   testWidgets('the LET\'S GO!!! burst stays, and the first set\'s burst takes its place (D403, D431)', (t) async {
     final p = await newPlayer(t);
-    await tapText(t, 'NEXT: CLASS');
+    await toClassStep(t);
     await t.tap(find.text("LET'S GO!!!"));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
-    await t.tap(k('plan-message'));
-    await t.pump(const Duration(milliseconds: 500));
     await frames(t, 6);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget);
     // Typed reps would outlast the 2.6 s burst (D403): the store gives them.
@@ -109,32 +164,26 @@ void main() {
   testWidgets('LOAD BACKUP is not in setup (D404)', (t) async {
     await newPlayer(t);
     expect(find.textContaining('BACKUP'), findsNothing);
-    await tapText(t, 'NEXT: CLASS');
+    await toClassStep(t);
     expect(find.textContaining('BACKUP'), findsNothing);
   });
 
-  testWidgets('the mode shapes the plan and not the XP (D409)', (t) async {
-    Future<int> planSize(String mode) async {
-      final p = await phone(t, profile: null);
-      await p.open();
-      await tapText(t, 'NEXT: CLASS');
-      final slider = t.getRect(k('slider-DIFFICULTY'));
-      await t.tapAt(Offset(mode == 'easy' ? slider.left + 4 : slider.right - 4, slider.center.dy));
-      await frames(t);
-      await tapText(t, "LET'S GO!!!");
-      await planAccept(t);
-      return p.store.plan!.days.fold<int>(0, (sum, d) => sum + d.exercises!.length);
-    }
-
-    final easy = await planSize('easy');
-    final hard = await planSize('hard');
-    expect(hard, greaterThan(easy));
+  testWidgets('every new lifter plans at Sweat: 4 moves a day, no DIFFICULTY slider', (t) async {
+    final p = await newPlayer(t);
+    await toClassStep(t);
+    expect(k('slider-DIFFICULTY'), findsNothing);
+    await tapText(t, "LET'S GO!!!");
+    await frames(t);
+    expect(p.store.difficulty, 2);
+    expect(p.store.profile!.difficultyId, 'sweat');
+    expect(p.store.plan!.days.every((d) => d.exercises!.length == 4), isTrue);
   });
 
   testWidgets('both setup steps fit 360 x 780 dp in Romanian at text scale 1.6', (t) async {
     bigRomanian(t);
     await newPlayer(t);
     expect(t.takeException(), isNull);
+    await answerPlan(t);
     await tapOn(t, find.textContaining('CLAS').last);
     expect(t.takeException(), isNull);
     final go = find.textContaining('!!!').last;

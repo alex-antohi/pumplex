@@ -7,7 +7,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,7 +21,6 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/set_log.dart';
 import 'package:gym_app/views/set_rows.dart';
-import 'package:gym_app/views/setup.dart';
 import 'package:gym_app/views/sprite.dart';
 import 'level_door.dart';
 
@@ -66,22 +64,13 @@ Future<LogStore> _store({bool setUp = false}) async {
   return LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
 }
 
-/// Every difficulty: the whole line shows (no ellipsis, at most 3 lines),
-/// the card ends above the class card, nothing overflows.
-Future<void> _checkAllDifficulties(WidgetTester t) async {
-  for (var i = 0; i < difficulties.length; i++) {
-    t.widget<Slider>(find.byKey(const ValueKey('slider-DIFFICULTY'))).onChanged!(i.toDouble());
-    await _frames(t, 6);
-    final line = t.renderObject<RenderParagraph>(
-        find.descendant(of: find.byKey(const ValueKey('difficulty-line')), matching: find.byType(RichText)));
-    expect(line.text.toPlainText(), difficulties[i].line);
-    expect(line.didExceedMaxLines, isFalse, reason: difficulties[i].id);
-    expect(line.size.height, greaterThanOrEqualTo(line.getMaxIntrinsicHeight(line.size.width) - 0.5),
-        reason: '${difficulties[i].id}: the line is not clipped');
-    final card = t.getRect(find.byKey(const ValueKey('difficulty-card')));
-    expect(card.bottom, lessThanOrEqualTo(t.getRect(find.byKey(const ValueKey('class-card'))).top));
-    expect(t.takeException(), isNull, reason: difficulties[i].id);
-  }
+/// The class screen has no DIFFICULTY card: the class card takes the room and
+/// nothing overflows.
+Future<void> _checkNoDifficulty(WidgetTester t) async {
+  expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
+  expect(find.byKey(const ValueKey('slider-DIFFICULTY')), findsNothing);
+  expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
+  expect(t.takeException(), isNull);
 }
 
 void main() {
@@ -159,18 +148,19 @@ void main() {
   });
 
   for (final scale in [1.0, 1.3]) {
-    testWidgets('Romanian, font x$scale: the difficulty card shows its whole line (first setup)', (t) async {
+    testWidgets('Romanian, font x$scale: the class card shows no difficulty card (first setup)', (t) async {
       I18n.instance.useJson(langFiles, lang: 'ro');
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store()));
       await _frames(t);
+      await t.tap(find.byKey(const ValueKey('need-plan-yes')));
+      await _frames(t);
       await t.tap(find.text(I18n.instance.t('nav.nextClass')));
       await _frames(t, 30);
-      await _checkAllDifficulties(t);
-      expect(find.byType(DifficultyCard), findsOneWidget);
+      await _checkNoDifficulty(t);
     });
 
-    testWidgets('Romanian, font x$scale: the difficulty card shows its whole line (lifter editor)', (t) async {
+    testWidgets('Romanian, font x$scale: the class card shows no difficulty card (lifter editor)', (t) async {
       I18n.instance.useJson(langFiles, lang: 'ro');
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store(setUp: true)));
@@ -179,7 +169,7 @@ void main() {
       await _frames(t, 20);
       await t.tap(find.byKey(const ValueKey('editor-tab-1')));
       await _frames(t, 20);
-      await _checkAllDifficulties(t);
+      await _checkNoDifficulty(t);
     });
   }
 }

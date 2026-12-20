@@ -42,18 +42,12 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-/// The class screen: the difficulty card on top (label, line, slider), the
-/// class card under it with the lifter inside, the dots under the card.
+/// The class screen: the class card with the lifter inside takes the room (no
+/// difficulty card), the dots under the card.
 void _checkClassScreen(WidgetTester t) {
-  final diff = t.getRect(find.byKey(const ValueKey('difficulty-card')));
+  expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
+  expect(find.byKey(const ValueKey('slider-DIFFICULTY')), findsNothing);
   final card = t.getRect(find.byKey(const ValueKey('class-card')));
-  expect(diff.bottom, lessThanOrEqualTo(card.top));
-  final label = t.getRect(find.byKey(const ValueKey('value-DIFFICULTY')));
-  final line = t.getRect(find.byKey(const ValueKey('difficulty-line')));
-  final slider = t.getRect(find.byKey(const ValueKey('slider-DIFFICULTY')));
-  expect(label.bottom, lessThanOrEqualTo(line.top));
-  expect(line.bottom, lessThanOrEqualTo(slider.top));
-  expect(slider.bottom, lessThanOrEqualTo(diff.bottom));
   final dot = t.getRect(find.byKey(const ValueKey('class-dot-paladin')));
   expect(dot.top, greaterThanOrEqualTo(card.bottom));
   // The lifter the shell draws stands inside the card.
@@ -74,11 +68,12 @@ void main() {
     exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
   });
 
-  testWidgets('first setup: difficulty on top, then the class card, then the dots', (t) async {
+  testWidgets('first setup: the class card, then the dots', (t) async {
     _phone(t);
     final store = await _store();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t, 30);
     await t.tap(find.byKey(const ValueKey('class-dot-paladin')));
