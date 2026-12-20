@@ -285,7 +285,7 @@ class GameShellState extends State<GameShell> {
     if (profile == null || !_store.openAreaIds.contains(id)) return;
     _store.setProfile(profile.copyWith(areaId: id));
     setState(() => _level = null);
-    showProfileSheet(context, _store, prop: 2);
+    showProfileSheet(context, _store, prop: 1);
   }
 
   /// The level button opens only the Level menu (D562).
@@ -447,7 +447,7 @@ class GameShellState extends State<GameShell> {
     final l = levelFor(_store.totalXp).level;
     return switch (_scene) {
       // Setup is one screen: no steps to tell. The profile's CLASS and AREA are never scenes of the shell.
-      Scene.create || Scene.classSelect || Scene.area => '',
+      Scene.create || Scene.area => '',
       Scene.workout => t('bar.workout', {'sets': tn('sets', _store.openSession?.totalSets ?? 0), 'level': l}),
     };
   }
@@ -456,7 +456,7 @@ class GameShellState extends State<GameShell> {
   Scene? get _backTo => switch (_scene) {
         // The workout is home (D49): back leaves the app (or closes the
         // lifter profile first, D59). So does the one setup screen.
-        Scene.create || Scene.classSelect || Scene.area || Scene.workout => null,
+        Scene.create || Scene.area || Scene.workout => null,
       };
 
   void _back() {
@@ -479,8 +479,6 @@ class GameShellState extends State<GameShell> {
             headOpen: _head,
             onHead: (open) => setState(() => _head = open),
           ),
-        // Only the lifter editor's CLASS tab; the shell never shows it.
-        Scene.classSelect => const SizedBox.shrink(),
         Scene.area => const SizedBox.shrink(),
         Scene.workout => QuestShake(
             run: _shakeRun,

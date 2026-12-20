@@ -78,7 +78,7 @@ void main() {
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t, 20);
-    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
     _checkLifterMatchesScene(t, 'editor', find.byKey(const ValueKey('edit-lifter')));
     expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing, reason: 'no press outside the workout (D225)');
@@ -98,7 +98,7 @@ void main() {
     expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
     await openProfileDoor(t);
     await _frames(t, 20);
-    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 30);
     _checkLifterMatchesScene(t, 'new lifter', find.byKey(const ValueKey('edit-lifter')));
     expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing);

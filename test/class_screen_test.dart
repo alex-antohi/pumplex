@@ -91,35 +91,29 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('profile: the class screen fits under the tabs', (t) async {
+  testWidgets('profile: the LIFTER tab is the setup screen without its buttons, under the tabs', (t) async {
     _phone(t);
     final store = await _store(setUp: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t, 20);
+    // LIFTER is the first tab and the one shown: the class swipe, no card.
+    expect(find.byKey(const ValueKey('editor-tab-3')), findsNothing, reason: 'three tabs');
+    expect(t.getSize(find.byKey(const ValueKey('editor-tab-0'))).height, greaterThanOrEqualTo(48));
+    expect(find.byKey(const ValueKey('class-card')), findsNothing);
+    expect(find.byKey(const ValueKey('body-card')), findsNothing);
+    expect(find.byKey(const ValueKey('need-plan-yes')), findsNothing);
+    expect(find.text(I18n.instance.t('nav.go')), findsNothing);
+    expect(find.byKey(const ValueKey('setup-language')), findsNothing);
+    _checkClassScreen(t, key: 'class-swipe');
+    // A page dot's tap box is at least 48 dp high... in the sheet it is the setup's dot row.
+    expect(find.byKey(const ValueKey('class-dot-paladin')), findsOneWidget);
+    // The class swipe saves at once.
+    await t.fling(find.byKey(const ValueKey('class-swipe')), const Offset(-300, 0), 1000);
+    await _frames(t, 10);
+    expect(store.profile!.classId, isNot('paladin'));
     await t.tap(find.byKey(const ValueKey('editor-tab-1')));
-    await _frames(t, 20);
-    _checkClassScreen(t);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('lifter editor: the CLASS tab shows the class card', (t) async {
-    _phone(t);
-    final store = await _store(setUp: true);
-    await t.pumpWidget(GymApp(store: store));
-    await _frames(t);
-    await openProfileDoor(t);
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
-    expect(t.getSize(find.byKey(const ValueKey('editor-tab-1'))).height, greaterThanOrEqualTo(48));
-    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
-    _checkClassScreen(t);
-    // A page dot's tap box is at least 48 dp high.
-    expect(t.getSize(find.byKey(const ValueKey('class-dot-paladin'))).height, greaterThanOrEqualTo(48));
-    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('area-dot-riptide')), findsOneWidget);
     expect(t.takeException(), isNull);

@@ -114,7 +114,7 @@ void main() {
     await _frames(t, 80);
     await openProfileDoor(t);
     await _frames(t, 20);
-    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 30);
     final area = areas.firstWhere((a) => find.bySemanticsLabel(tr('a11y.areaCard', {'name': a.name})).evaluate().isNotEmpty);
     expect(find.bySemanticsLabel(tr('a11y.areaCard', {'name': area.name})), findsOneWidget);

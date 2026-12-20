@@ -85,13 +85,13 @@ void main() {
     expect(k('ladder-area-arcade'), findsNothing);
   });
 
-  testWidgets('PROFILE opens the profile on BODY', (t) async {
+  testWidgets('PROFILE opens the profile on LIFTER', (t) async {
     await home(t);
     await tapKey(t, 'top-level');
     await tapKey(t, 'level-menu-profile');
     await frames(t);
     expect(k('level-menu'), findsNothing);
-    expect(k('body-card'), findsOneWidget);
+    expect(k('lifter-edit-0'), findsOneWidget);
   });
 
   testWidgets('AREA picks that area and opens the profile on the AREA tab, on it', (t) async {

@@ -23,9 +23,9 @@ void main() {
     final p = await phone(t, plan: threeDays());
     await p.open();
     await tapKey(t, 'workout-character');
-    expect(find.text('BODY'), findsNothing);
+    expect(find.text('LIFTER'), findsNothing);
     await openProfile(t);
-    expect(find.text('BODY'), findsOneWidget);
+    expect(find.text('LIFTER'), findsOneWidget);
     expect(p.savedWorkoutOpen, isFalse);
   });
 
@@ -43,21 +43,24 @@ void main() {
     expect(onHome(), isTrue);
   });
 
-  testWidgets('one tab row BODY | CLASS | AREA | WORKOUTS, no flick, opens on BODY (D394, D414)', (t) async {
+  testWidgets('one tab row LIFTER | AREA | WORKOUTS, no flick, opens on LIFTER (D394, D414)', (t) async {
     await onProfile(t);
-    for (final tab in ['BODY', 'CLASS', 'AREA', 'WORKOUTS']) {
+    for (final tab in ['LIFTER', 'AREA', 'WORKOUTS']) {
       expect(find.text(tab), findsOneWidget, reason: tab);
     }
+    expect(find.text('BODY'), findsNothing);
+    expect(find.text('CLASS'), findsNothing);
     expect(find.text('SESSIONS'), findsNothing);
     expect(k('creator-head'), findsOneWidget);
     await t.fling(k('creator-head'), const Offset(0, -400), 1500);
     await frames(t);
     expect(k('creator-head'), findsOneWidget, reason: 'a flick does not change the tab');
-    await tapText(t, 'CLASS');
-    expect(k('class-card'), findsOneWidget);
+    expect(k('class-swipe'), findsOneWidget, reason: 'the class swipe is on LIFTER');
+    await tapText(t, 'AREA');
+    expect(k('class-swipe'), findsNothing);
     await tapKey(t, 'sheet-close');
     await openProfile(t);
-    expect(k('creator-head'), findsOneWidget, reason: 'opens on BODY again');
+    expect(k('creator-head'), findsOneWidget, reason: 'opens on LIFTER again');
   });
 
   testWidgets('WORKOUTS lists PAST WORKOUTS; a row opens one, read only; the tab goes to the list (D395, D397)',
@@ -92,20 +95,20 @@ void main() {
 
   testWidgets('any tab goes home on back; tab changes are not back steps (D397)', (t) async {
     await onProfile(t);
-    await tapText(t, 'CLASS');
     await tapText(t, 'AREA');
+    await tapText(t, 'LIFTER');
     await phoneBack(t);
     expect(onHome(), isTrue);
   });
 
-  testWidgets('the head editor goes back to BODY (D397)', (t) async {
+  testWidgets('the head editor goes back to LIFTER (D397)', (t) async {
     await onProfile(t);
     await tapKey(t, 'creator-head');
     expect(k('head-stage'), findsOneWidget);
     await phoneBack(t);
     expect(k('head-stage'), findsNothing);
     expect(k('creator-head'), findsOneWidget);
-    expect(find.text('BODY'), findsOneWidget);
+    expect(find.text('LIFTER'), findsOneWidget);
   });
 
   testWidgets('no SAVE BACKUP, LOAD BACKUP or DELETE CHARACTER in the profile: they are in the Menu (D594)', (t) async {
@@ -150,8 +153,7 @@ void main() {
   testWidgets('a class or mode change in the profile does not change the plan (D402)', (t) async {
     final p = await onProfile(t);
     final plan = p.store.plan!.toJson();
-    await tapText(t, 'CLASS');
-    await t.fling(k('class-card'), const Offset(-300, 0), 1200);
+    await t.fling(k('class-swipe'), const Offset(-300, 0), 1200);
     await frames(t);
     await phoneBack(t);
     expect(p.store.plan!.toJson(), plan);
@@ -163,7 +165,7 @@ void main() {
     pastWorkout(p, {squat: 2}, day: 'd1');
     await p.open();
     await openProfile(t);
-    for (var tab = 0; tab < 4; tab++) {
+    for (var tab = 0; tab < 3; tab++) {
       await tapKey(t, 'editor-tab-$tab');
       expect(t.takeException(), isNull, reason: 'tab $tab');
     }

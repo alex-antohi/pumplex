@@ -64,13 +64,11 @@ Future<void> _openEdit(WidgetTester t, Character c) async {
   await _frames(t);
   await openProfileDoor(t);
   await _frames(t);
-  expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+  expect(find.byKey(const ValueKey('lifter-edit-0')), findsOneWidget);
 }
 
 Finder _slider(String id) => find.byKey(ValueKey('slider-$id'));
-Character _char(WidgetTester t) => find.byType(SetupView).evaluate().isNotEmpty
-    ? t.widget<SetupView>(find.byType(SetupView)).character
-    : t.widget<CreateView>(find.byType(CreateView)).character;
+Character _char(WidgetTester t) => t.widget<SetupView>(find.byType(SetupView)).character;
 
 /// Taps [id] at [frac] (0..1) of its track: the track is inset by the overlay radius (24 dp).
 Future<void> _tapAt(WidgetTester t, String id, double frac) async {
@@ -84,7 +82,7 @@ String _theme(WidgetTester t, String id) {
   return data.tickMarkShape.runtimeType.toString();
 }
 
-/// The sliders of a flow: WEIGHT is in the profile BODY tab only (D401).
+/// The sliders of a flow: WEIGHT is in the profile LIFTER tab only (D401).
 List<String> _ids(bool edit) => ['HEIGHT', 'WEIGHT', 'MUSCLE'];
 
 void main() {
@@ -93,7 +91,7 @@ void main() {
   setUp(() => i18n.I18n.instance.useJson(langFiles));
 
   for (final edit in [false, true]) {
-    final flow = edit ? 'profile BODY tab' : 'first setup';
+    final flow = edit ? 'profile LIFTER tab' : 'first setup';
 
     testWidgets('$flow: HEIGHT in 1 cm, ${edit ? 'WEIGHT in 1 kg, ' : 'no WEIGHT, '} MUSCLE in the 5 stops with marks; 48 dp high', (t) async {
       _phone(t);
@@ -187,7 +185,7 @@ void main() {
     expect(mine.copyWith(height: 10).bodyKg, 71);
   });
 
-  testWidgets('a saved in-between character opens as saved in the profile BODY tab', (t) async {
+  testWidgets('a saved in-between character opens as saved in the profile LIFTER tab', (t) async {
     _phone(t);
     SharedPreferences.setMockInitialValues({
       'profile_v1': jsonEncode({

@@ -284,13 +284,13 @@ Future<void> _app(WidgetTester t) async {
   // The lifter profile.
   await _tap(t, _k('top-level'), 30); // the level button opens the Level menu (D562)
   await _tap(t, _k('level-menu-profile'), 30); // PROFILE opens the profile
-  for (var i = 0; i < 4; i++) {
+  for (var i = 0; i < 3; i++) {
     await _tap(t, _k('editor-tab-$i'), 20);
     await shot(t, 'lifter-tab$i');
   }
   await _tap(t, _k('session-row-$_pastDay'), 30);
   await shot(t, 'day-$_pastDay');
-  await _tap(t, _k('editor-tab-3'), 20); // the list
+  await _tap(t, _k('editor-tab-2'), 20); // the list
   await _tap(t, _k('sheet-close'), 30);
 
   // CHALK: the rows, then results (words set as a swap does).

@@ -156,7 +156,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
-    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 50));
     }
