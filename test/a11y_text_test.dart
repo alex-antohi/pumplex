@@ -93,29 +93,27 @@ void main() {
     }
   });
 
-  testWidgets('set rows (D235): a done row is night ink on lime (softer when carried), a ghost row soft ink on the panel, readable', (t) async {
+  testWidgets('set rows (D235, photo of 20 Dec 2026): a logged row is white on the dark box, a planned row soft grey, both readable', (t) async {
     final store = await _store(setUp: true);
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'barbell' && e.category != 'cardio').id;
     addCard(store, id);
     store.setNextSetLog(id, kg: 60, reps: 8);
     logSet(store, id);
-    logSet(store, id); // carried, not typed
-    store.addPlannedSet(id); // a ghost row after the two done ones (D505: one planned row at first)
+    logSet(store, id); // carried, not typed: still white once logged
+    store.addPlannedSet(id); // a planned row after the two logged ones (D505: one planned row at first)
     await t.pumpWidget(MaterialApp(
       theme: pumplexTheme(),
       // The ladder does not scroll by itself: the list round it does (D441).
-      home: Scaffold(body: SizedBox(height: 120, child: SingleChildScrollView(child: SetLadder(rows: setRowsOf(store, id))))),
+      home: Scaffold(body: SizedBox(height: 240, child: SingleChildScrollView(child: SetLadder(rows: setRowsOf(store, id))))),
     ));
     await t.pump(const Duration(seconds: 1));
     const p = Pal.dark;
     Color ink(int i) => t.widget<Text>(find.byKey(ValueKey('set-row-kg-$i'))).style!.color!;
-    expect(ink(0), p.on, reason: 'done, typed');
-    expect(contrastRatio(p.on, p.lime), greaterThanOrEqualTo(4.5));
-    expect(ink(1), p.onSoft, reason: 'done, carried (D84)');
-    expect(contrastRatio(Color.alphaBlend(p.onSoft, p.lime), p.lime), greaterThanOrEqualTo(4.5));
-    expect(ink(2), p.inkSoft, reason: 'ghost');
-    final bg = p.bg; // a ghost row has no fill (D277)
-    expect(contrastRatio(Color.alphaBlend(p.inkSoft, bg), bg), greaterThanOrEqualTo(4.5));
+    expect(ink(0), p.ink, reason: 'logged');
+    expect(ink(1), p.ink, reason: 'logged, carried: white too');
+    expect(contrastRatio(p.ink, p.panel2), greaterThanOrEqualTo(4.5));
+    expect(ink(2), p.inkQuiet, reason: 'planned');
+    expect(contrastRatio(Color.alphaBlend(p.inkQuiet, p.panel2), p.panel2), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('Romanian: the weight strip and the set rows use the decimal comma; the keypad takes it', (t) async {

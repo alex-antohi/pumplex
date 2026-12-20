@@ -164,7 +164,16 @@ Future<void> frames(WidgetTester t, [int n = 20]) async {
 
 Future<void> tapOn(WidgetTester t, Finder f) async {
   await t.ensureVisible(f);
-  await t.tap(f);
+  // A set row (`set-row-<n>`) is tapped on its number, at the left: its boxes
+  // and its check are buttons of their own.
+  final key = f.evaluate().isEmpty ? null : f.evaluate().first.widget.key;
+  final isRow = key is ValueKey<String> && RegExp(r'^set-row-\d+$').hasMatch(key.value);
+  if (isRow) {
+    final r = t.getRect(f.first);
+    await t.tapAt(Offset(r.left + 12, r.center.dy));
+  } else {
+    await t.tap(f);
+  }
   await frames(t);
 }
 
@@ -238,27 +247,29 @@ Future<void> phoneBack(WidgetTester t) async {
   await frames(t);
 }
 
-/// A lifter with no history has no reps, and LOG SET is off until they are
+/// The WEIGHT and REPS boxes of the open row (the first row not logged) and
+/// the text each shows.
+Finder get openKgBox => find.descendant(of: k('open-set'), matching: kPrefix('set-kg-'));
+Finder get openRepsBox => find.descendant(of: k('open-set'), matching: kPrefix('set-reps-'));
+Finder get openKgText => find.descendant(of: k('open-set'), matching: kPrefix('set-row-kg-'));
+Finder get openRepsText => find.descendant(of: k('open-set'), matching: kPrefix('set-row-reps-'));
+
+/// A lifter with no history has no reps, and the check is off until they are
 /// set (D468): type [reps] on the keypad when the open row shows '—'. With
 /// reps already there (history, the set before, cardio) nothing happens.
 Future<void> setReps(WidgetTester t, [int reps = 8]) async {
-  final number = k('log-reps-number');
-  if (number.evaluate().isEmpty || t.widget<Text>(number).data != '—') return;
-  // ensureVisible would move a list that already shows the number.
-  if (k('log-reps-value').hitTestable().evaluate().isEmpty) await t.ensureVisible(k('log-reps-value'));
-  await t.tap(k('log-reps-value'));
-  await frames(t);
-  for (final digit in '$reps'.split('')) {
-    await tapKey(t, 'pad-$digit');
-  }
-  await tapKey(t, 'pad-ok');
+  if (openRepsText.evaluate().isEmpty || t.widget<Text>(openRepsText).data != '—') return;
+  await typeOnPad(t, openRepsBox, '$reps');
 }
 
-/// Types [text] ("12.5", "8") on the keypad of the open row's [key]
-/// (`log-kg-value` or `log-reps-value`): the first digit replaces the value.
-Future<void> typeOnPad(WidgetTester t, String key, String text) async {
-  if (k(key).hitTestable().evaluate().isEmpty) await t.ensureVisible(k(key));
-  await t.tap(k(key));
+/// Types [text] ("12.5", "8") on the keypad of the box [box]: the first digit
+/// replaces the value. [box] is a Finder (a row's `set-kg-<n>` or
+/// `set-reps-<n>`), or the old names `log-kg-value` / `log-reps-value` for the
+/// open row's boxes.
+Future<void> typeOnPad(WidgetTester t, Object box, String text) async {
+  final f = box is Finder ? box : (box == 'log-kg-value' ? openKgBox : openRepsBox);
+  if (f.hitTestable().evaluate().isEmpty) await t.ensureVisible(f);
+  await t.tap(f);
   await frames(t);
   expect(k('arcade-keypad'), findsOneWidget);
   for (final c in text.split('')) {
@@ -267,40 +278,26 @@ Future<void> typeOnPad(WidgetTester t, String key, String text) async {
   await tapKey(t, 'pad-ok');
 }
 
-Future<void> typeKg(WidgetTester t, String kg) => typeOnPad(t, 'log-kg-value', kg);
-Future<void> typeReps(WidgetTester t, int reps) => typeOnPad(t, 'log-reps-value', '$reps');
+Future<void> typeKg(WidgetTester t, String kg) => typeOnPad(t, openKgBox, kg);
+Future<void> typeReps(WidgetTester t, int reps) => typeOnPad(t, openRepsBox, '$reps');
 
 /// Logs the open set the lifter's way: the reps first when the open row has
-/// none, then a tap on LOG SET, scrolled into view when it is out of it.
+/// none, then a tap on its check, scrolled into view when it is out of it.
 /// After the tap the app runs [settle] frames of 50 ms (a small number: to
 /// see a burst start).
 Future<void> logSet(WidgetTester t, {int settle = 20}) async {
   await setReps(t);
-  expect(openSwipe, findsOneWidget, reason: 'logSet needs an open set with LOG SET');
+  expect(openSwipe, findsOneWidget, reason: 'logSet needs an open set with its check');
   if (openSwipe.hitTestable().evaluate().isEmpty) await t.ensureVisible(openSwipe);
   await frames(t, 4);
-  await holdLog(t);
+  await tapCheck(t);
   await frames(t, settle);
 }
 
-/// A press and hold on LOG SET (17 Dec 2026): the finger stays down 2.1 s, so
-/// the set commits at 2 s, then it lifts. [hold] shorter: a release before
-/// the commit, which logs nothing.
-Future<void> holdLog(WidgetTester t, {Duration hold = const Duration(milliseconds: 2100)}) async {
-  final g = await t.startGesture(t.getCenter(openSwipe));
-  for (var ms = 0; ms < hold.inMilliseconds; ms += 50) {
-    await t.pump(const Duration(milliseconds: 50));
-  }
-  await g.up();
-}
-
-/// DONE on a logged set open for edit (D507): a tap on its DONE button.
-Future<void> swipeDone(WidgetTester t) async {
-  final done = find.descendant(of: k('open-set'), matching: k('set-done'));
-  expect(done, findsOneWidget, reason: 'swipeDone needs a logged set open for edit');
-  if (done.hitTestable().evaluate().isEmpty) await t.ensureVisible(done);
-  await t.tap(done);
-  await frames(t, 4);
+/// A tap on the check of the open row (owner, 20 Dec 2026: no hold, no fire).
+Future<void> tapCheck(WidgetTester t) async {
+  await t.tap(openSwipe);
+  await t.pump();
 }
 
 /// Logs each open set in turn until no row is open (D505), at most 12 times.
@@ -318,9 +315,8 @@ Future<int> logEveryOpenSet(WidgetTester t) async {
 /// changes the day before the first set (D448). No set row swipes now.
 Offset dayPoint(WidgetTester t) => Offset(t.getRect(k('day-swipe')).center.dx, t.getRect(k('day-swipe')).top + 24);
 
-/// LOG SET of the open coming set; empty: there is none (or a logged set is
-/// open for edit).
-Finder get openSwipe => find.descendant(of: k('open-set'), matching: k('log-set'));
+/// The check of the open coming set (the first row not logged); empty: there is none.
+Finder get openSwipe => find.descendant(of: k('open-set'), matching: kPrefix('set-check-'));
 
 /// FINISH and SAVE.
 Future<void> finishAndSave(WidgetTester t) async {
@@ -397,22 +393,15 @@ double barFor(int xp) {
   return (l.into / l.need).clamp(0.0, 1.0);
 }
 
-/// Deletes logged set [at] of exercise [id] (null: the open one) the
-/// lifter's way: open it for edit with a tap, then the trash (owner, 16 Dec
-/// 2026). The set goes, with no question (D446). After the tap the app runs
-/// [settle] frames of 50 ms (a small number: to see the −1 SET sign).
+/// Un-logs logged set [at] of exercise [id] (null: the open card's) the
+/// lifter's way: a tap on its lit check (owner, 20 Dec 2026). The set goes with
+/// no question and its XP too; its values stay on the row. After the tap the
+/// app runs [settle] frames of 50 ms (a small number: to see the −1 SET sign).
 Future<void> deleteSet(WidgetTester t, int at, {String? id, int settle = 20}) async {
   final sec = id == null ? openSection : section(id);
-  final trash = find.descendant(of: sec, matching: k('set-delete'));
-  final isOpen = find.descendant(of: sec, matching: find.descendant(of: k('open-set'), matching: k('set-row-$at')));
-  if (isOpen.evaluate().isEmpty || trash.evaluate().isEmpty) {
-    final row = find.descendant(of: sec, matching: k('set-row-$at')).first;
-    if (row.hitTestable().evaluate().isEmpty) await t.ensureVisible(row);
-    await t.tap(row);
-    await frames(t, 4);
-  }
-  if (trash.hitTestable().evaluate().isEmpty) await t.ensureVisible(trash);
-  await t.tap(trash);
+  final check = find.descendant(of: sec, matching: k('set-check-$at'));
+  if (check.hitTestable().evaluate().isEmpty) await t.ensureVisible(check);
+  await t.tap(check);
   await frames(t, settle);
 }
 

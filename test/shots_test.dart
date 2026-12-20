@@ -272,7 +272,7 @@ Future<void> _app(WidgetTester t) async {
   await _frames(t, 40);
   await shot(t, 'workout-squat-3sets');
 
-  if (await _tap(t, _k('log-kg-value'), 12)) {
+  if (await _tap(t, find.byKey(const ValueKey('set-kg-0')).first, 12)) {
     await shot(t, 'keypad-weight');
     await _tap(t, _k('pad-ok'), 12);
   }

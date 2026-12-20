@@ -41,9 +41,10 @@
 - Reuse the app's existing screens and controls. Never build look-alikes.
   Pick an exercise = CHALK (`showChalkSheet`), edit a forged exercise = FORGE
   (from the pencil on its CHALK card; D488), remove = `PxIcon('trash')`,
-  edit icon = `PxIcon('edit')`. A set row has no swipes (owner, 16 Dec 2026;
-  D511 is void): LOG SET, DONE and the trash are buttons. A logged set is
-  deleted by the `PxIcon('trash')` in its open row (tap the row to open it).
+  edit icon = `PxIcon('edit')`. A set row is always open: number, WEIGHT box,
+  REPS box and a check (owner, 20 Dec 2026). A tap on the check logs the set;
+  a tap on a lit check un-logs it (its values stay). No trash, no DONE, no
+  swipes on a set row.
   If reuse needs a refactor (for example a pick callback), do the refactor.
   Name the widget to reuse in every agent brief that adds a screen or control.
 - No joke, tagline or flavour remark lines in new UI (owner, 29 Nov 2026).

@@ -35,7 +35,6 @@ void main() {
     p.store.finishWorkout();
     p.now = p.now.add(const Duration(days: 1));
     await p.open();
-    String text(String key) => t.widget<Text>(k(key)).data!;
-    expect(text('log-kg-number'), '—');
+    expect(t.widget<Text>(openKgText).data, '—');
   });
 }

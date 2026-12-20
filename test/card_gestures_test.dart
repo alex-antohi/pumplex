@@ -10,14 +10,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, typeKg;
+import 'flows/support.dart' show inSection, openKgBox, typeOnPad;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -82,15 +81,13 @@ void main() {
         logSet(store, _squat);
         await _frames(t);
         expect(inSection(_squat, 'set-row-0'), findsOneWidget);
-        // The strip sets the coming set (D236): pick set 1 on its row to fix it.
-        await t.tap(inSection(_squat, 'set-row-0'));
-        await _frames(t, 2);
+        // The coming set is row 2's (D236): set 1 is fixed in its own box.
       }
-      expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
+      expect(inSection(_squat, 'set-kg-0'), findsOneWidget);
       SetLog now() => withSet ? store.setLogs(_squat)[0] : store.nextSetLog(_squat);
 
       for (final (typed, kg) in [('22.5', 22.5), ('30', 30.0), ('12.3', 12.5), ('1000', 999.0)]) {
-        await typeKg(t, typed);
+        await typeOnPad(t, withSet ? inSection(_squat, 'set-kg-0') : openKgBox, typed);
         await _frames(t, 2);
         expect(now().kg, kg, reason: typed);
       }

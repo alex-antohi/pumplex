@@ -28,6 +28,11 @@ class NumberValue extends StatelessWidget {
     required this.typed,
     required this.fill,
     required this.onTap,
+    this.height = inputHeight,
+    this.border,
+    this.size = 26,
+    this.ink,
+    this.softInk,
   });
 
   final Key numberKey;
@@ -40,10 +45,20 @@ class NumberValue extends StatelessWidget {
   /// Null: the number is off.
   final VoidCallback? onTap;
 
+  /// The box's height, its border colour (null: ink) and its number size. A
+  /// set row's box is the same widget, a little lower, with no unit.
+  final double height;
+  final Color? border;
+  final double size;
+
+  /// The number's colour when typed ([ink]) and when carried ([softInk]); null:
+  /// night ink, for the bright fills of the old open row.
+  final Color? ink, softInk;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final ink = typed ? p.on : p.onSoft;
+    final color = typed ? (ink ?? p.on) : (softInk ?? p.onSoft);
     return Semantics(
       button: true,
       enabled: onTap != null,
@@ -52,10 +67,10 @@ class NumberValue extends StatelessWidget {
         haptic: false,
         onTap: onTap,
         child: Container(
-          height: inputHeight,
+          height: height,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(color: fill, border: Border.all(color: p.ink, width: 2)),
+          decoration: BoxDecoration(color: fill, border: Border.all(color: border ?? p.ink, width: border == null ? 2 : 3)),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -63,9 +78,11 @@ class NumberValue extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text(value, key: numberKey, style: display(26, ink).copyWith(height: 1.05)),
-                const SizedBox(width: 2),
-                Text(unit, style: mono(9, ink).copyWith(height: 1)),
+                Text(value, key: numberKey, style: display(size, color).copyWith(height: 1.05)),
+                if (unit.isNotEmpty) ...[
+                  const SizedBox(width: 2),
+                  Text(unit, style: mono(9, color).copyWith(height: 1)),
+                ],
               ],
             ),
           ),

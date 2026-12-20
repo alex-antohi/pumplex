@@ -17,7 +17,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/area_scene.dart';
 import 'fixtures/started.dart';
-import 'flows/support.dart' show holdLog, inSection, setReps;
+import 'flows/support.dart' show inSection, openSwipe, setReps, tapCheck;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -63,35 +63,34 @@ List<String> _haptics(WidgetTester t) {
   return log;
 }
 
-/// A swipe log of the 4th planned set of [id], then a tap on its row: the
-/// logged set is open for edit (D445).
+/// A tap on the check of the 4th planned set of [id]: the set is logged and
+/// its lit check is on screen (owner, 20 Dec 2026).
 Future<void> _logAndOpen(WidgetTester t, LogStore store, String id, {List<String>? haptics}) async {
   store.addPlannedSet(id);
   await _wait(t);
   await setReps(t);
   haptics?.clear(); // the keypad's own clicks
-  await holdLog(t);
+  await t.ensureVisible(openSwipe);
+  await t.pump();
+  await tapCheck(t);
   await _wait(t);
   expect(store.setsToday(id), 4);
   if (haptics != null) {
-    // The hold starts with one light haptic, the commit is medium or heavy.
-    expect(haptics.first, 'HapticFeedbackType.lightImpact');
-    expect(haptics.skip(1).first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
-    expect(haptics.skip(1), isNot(contains('HapticFeedbackType.lightImpact')));
+    // No hold, no light haptic: the commit is medium or heavy.
+    expect(haptics.first, anyOf('HapticFeedbackType.mediumImpact', 'HapticFeedbackType.heavyImpact'));
+    expect(haptics, isNot(contains('HapticFeedbackType.lightImpact')));
   }
   expect(_undoText, findsNothing);
-  final row = inSection(id, 'set-row-3');
-  await t.ensureVisible(row);
-  await t.pump();
-  await t.tap(row);
-  await _wait(t);
   haptics?.clear();
 }
 
-/// The trash on the open logged set: it goes (owner, 16 Dec 2026).
-Future<void> _swipeDelete(WidgetTester t, [List<String>? haptics]) async {
+/// A tap on the lit check of the logged 4th set: it goes (owner, 20 Dec 2026).
+Future<void> _swipeDelete(WidgetTester t, String id, [List<String>? haptics]) async {
   haptics?.clear();
-  await t.tap(find.byKey(const ValueKey('set-delete')));
+  final check = inSection(id, 'set-check-3');
+  await t.ensureVisible(check);
+  await t.pump();
+  await t.tap(check);
 }
 
 void main() {
@@ -138,7 +137,7 @@ void main() {
     final (store, id) = await _open(t);
     final log = _haptics(t);
     await _logAndOpen(t, store, id, haptics: log);
-    await _swipeDelete(t, log);
+    await _swipeDelete(t, id, log);
     await _wait(t);
     expect(log, ['HapticFeedbackType.lightImpact']);
   });
@@ -146,7 +145,7 @@ void main() {
   testWidgets('a delete shows −1 SET for a short time; a set does not (ticket 04, D446)', (t) async {
     final (store, id) = await _open(t);
     await _logAndOpen(t, store, id);
-    await _swipeDelete(t);
+    await _swipeDelete(t, id);
     await t.pump(const Duration(milliseconds: 100));
     expect(store.setsToday(id), 3);
     expect(_undoText, findsOneWidget);

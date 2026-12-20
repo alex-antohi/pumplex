@@ -55,16 +55,13 @@ Future<void> _wait(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 400));
 }
 
-/// Deletes set 4 of [id]: a tap on its row, then the trash. The
+/// Un-logs set 4 of [id]: a tap on its lit check (owner, 20 Dec 2026). The
 /// sounds before it are dropped from [rec].
 Future<void> _trash(WidgetTester t, String id, _Recorder rec) async {
-  await t.ensureVisible(inSection(id, 'set-row-3'));
+  await t.ensureVisible(inSection(id, 'set-check-3'));
   await t.pump();
   rec.ids.clear();
-  await t.tap(inSection(id, 'set-row-3'));
-  await t.pump(const Duration(milliseconds: 100));
-  rec.ids.clear();
-  await t.tap(find.byKey(const ValueKey('set-delete')));
+  await t.tap(inSection(id, 'set-check-3'));
   await _wait(t);
 }
 

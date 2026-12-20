@@ -53,6 +53,8 @@ import 'exercise_card.dart';
 import 'grow_in.dart';
 import 'lift.dart';
 import 'remove_exercise.dart';
+import 'number_inputs.dart' show topReps, typedKg;
+import 'set_log.dart' show kgText, parseKg, typeOnKeypad;
 import 'set_rows.dart';
 import 'sprite.dart' show headRect, spriteGeometry;
 import 'workout_layout.dart';
@@ -210,9 +212,53 @@ class _WorkoutViewState extends State<WorkoutView> {
     if (open != null && open.id != held) _tell(open, BuddyEvent.next);
   }
 
-  void _hit() {
-    final e = _entry(_store.openSet?.id);
-    if (e == null) return;
+  /// A tap on the check of row [row] of card [e]: logs it, or, on a logged
+  /// row, un-logs it with its values kept (owner, 20 Dec 2026).
+  void _check(TodayEntry e, int row) {
+    _tappedDay = _store.cardKey; // a tap opens a row on a greyed page (D501)
+    if (row < _store.setsToday(e.id)) return _delete(e, row);
+    if (_store.isWeighted(e.id) && (_store.plannedSetLog(e.id, row).reps ?? 0) < 1) return; // a set has 1 rep or more (D468)
+    _release();
+    _store.setPickedCard(e.id);
+    _store.stagePlannedSet(e.id, row);
+    _hit(e);
+  }
+
+  /// A tap on a row of [id] outside its boxes and check (D443, D501): that
+  /// exercise is the open one; nothing is logged or typed.
+  void _tapRow(String id) {
+    setState(() {
+      _release();
+      _edit = null;
+    });
+    _tappedDay = _store.cardKey;
+    _store.setPickedCard(id);
+    setState(() {});
+  }
+
+  /// A tap on a box of row [row] of card [e]: the keypad opens for that value.
+  /// A logged set keeps its place; a planned row keeps its own value.
+  Future<void> _box(TodayEntry e, int row, bool kg) async {
+    _tappedDay = _store.cardKey;
+    final id = e.id;
+    final logged = row < _store.setsToday(id);
+    final now = logged ? _store.setLogs(id)[row] : _store.plannedSetLog(id, row);
+    final start = kg ? kgText(now.kg) : '${now.reps ?? ''}';
+    await typeOnKeypad(context, start, decimal: kg, unit: kg ? t('log.kg') : t('log.reps'), (s) {
+      final double? w = kg ? parseKg(s) : null;
+      final int? r = kg ? null : int.tryParse(s);
+      if (w == null && r == null) return;
+      final reps = r?.clamp(1, topReps);
+      if (logged) {
+        _store.setSetLog(id, row, kg: w == null ? null : typedKg(w), reps: reps);
+      } else {
+        _store.setPlannedSetLog(id, row, kg: w == null ? null : typedKg(w), reps: reps);
+      }
+    });
+  }
+
+  /// The set of card [e] is logged (the check).
+  void _hit(TodayEntry e) {
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
     _edit = null;
     _tell(e, BuddyEvent.done);
@@ -270,12 +316,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// DONE (D445): the logged set closes; the row open before is open again.
-  void _done() {
-    HapticFeedback.selectionClick();
-    setState(() => _edit = null);
-  }
-
   /// The set the weight strip edits, picked on the card's rows (D235):
   /// for exercise [id] at [sets] sets. A new set or a delete drops it.
   ({String id, int sets, int at})? _edit;
@@ -284,24 +324,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   int? _editingOf(String id, int sets) {
     final e = _edit;
     return e != null && e.id == id && e.sets == sets && e.at < sets ? e.at : null;
-  }
-
-  /// A tap on ghost row [k] of [id] (D443, D453): that exercise is open. A
-  /// row after its first unlogged one also gives its values to the coming set;
-  /// nothing is logged. A done row left open closes.
-  void _tapRow(String id, int k) {
-    setState(() {
-      _release();
-      _edit = null;
-    });
-    _tappedDay = _store.cardKey; // a tap opens a row on a greyed page (D501)
-    _store.setPickedCard(id);
-    if (k > _store.setsToday(id) && _store.isWeighted(id)) {
-      final l = _store.plannedSetLog(id, k);
-      _store.setNextSetLog(id, kg: l.kg, reps: l.reps);
-    } else {
-      setState(() {});
-    }
   }
 
   /// ONE MORE SET (D230): one more planned row, and its exercise is open
@@ -707,13 +729,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// The open set can be logged: it has 1 rep or more (D468); a set with no
-  /// inputs (cardio) needs none.
-  bool _ready() {
-    final open = _store.openSet;
-    return open != null && (!_store.isWeighted(open.id) || (_store.nextSetLog(open.id).reps ?? 0) >= 1);
-  }
-
   /// The open row of [openEntry] (D443): null when its page is greyed and no
   /// row was tapped (D501).
   int? _openAt(TodayEntry? openEntry) =>
@@ -743,8 +758,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               addedKey: null,
               onRemove: null,
               onMore: () {},
-              onTapDone: (_) {},
-              onTapGhost: (_) {},
             ),
           ),
         );
@@ -969,8 +982,6 @@ class _WorkoutViewState extends State<WorkoutView> {
               addedKey: null,
               onRemove: null,
               onMore: () {},
-              onTapDone: (_) {},
-              onTapGhost: (_) {},
             ),
           ),
         DayEndBlock(
@@ -1020,18 +1031,10 @@ class _WorkoutViewState extends State<WorkoutView> {
         // The only card of LAST TIME stays (D486).
         onRemove: _store.cardKey == LogStore.lastKey && _entries.length == 1 ? null : () => _remove(x),
         onMore: () => _oneMore(x),
-        onTapDone: (i) => setState(() {
-          final sets = _store.setsToday(x.id);
-          _release();
-          _edit = _editingOf(x.id, sets) == i ? null : (id: x.id, sets: sets, at: i);
-        }),
-        onTapGhost: (i) => _tapRow(x.id, i),
-        // The trash and DONE of the logged set open for edit.
-        onDelete: (i) => _delete(x, i),
-        onDone: _done,
-        // LOG SET logs the open set.
-        onLog: _hit,
-        canLog: _ready,
+        // A box opens the keypad; the check logs the row or un-logs it.
+        onBox: (i, kg) => _box(x, i, kg),
+        onCheck: (i) => _check(x, i),
+        onRow: (_) => _tapRow(x.id),
       );
 }
 

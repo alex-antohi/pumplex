@@ -80,19 +80,18 @@ void main() {
     }
     // ONE MORE SET is one per section: the open one's has the label.
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
-    // LOG SET is a button with a label; a screen reader's tap logs at once.
+    // The check is a button "Log set" / "Unlog set"; a screen reader's tap logs at once.
     final log = t.getSemantics(openSwipe);
-    expect(log.label, tr('log.logSet'));
+    expect(log.label, tr('a11y.logSet'));
     expect(log.flagsCollection.isButton, isTrue);
     expect(log.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    // A logged set open (D445, D516): DONE and the trash are buttons with labels.
-    final row = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-row-0')));
-    await t.ensureVisible(row);
-    await t.pump();
-    await t.tap(row);
-    await _frames(t);
+    // A logged set (owner, 20 Dec 2026): its row reads "logged", its check "Unlog set"; no DONE, no trash.
+    final lit = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-check-0')));
+    expect(t.getSemantics(lit).label, tr('a11y.unlogSet'));
+    expect(t.getSemantics(lit).flagsCollection.isButton, isTrue);
+    expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(RegExp(r'^Set 1, .* kg, .* reps?, logged$'))), findsOneWidget);
     for (final k in ['swipe.done', 'a11y.removeSet']) {
-      expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr(k))), findsOneWidget, reason: k);
+      expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr(k))), findsNothing, reason: k);
     }
     expect(t.takeException(), isNull);
     handle.dispose();
