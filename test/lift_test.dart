@@ -30,7 +30,10 @@ LiftList _list(String name, int count, Widget Function(BuildContext, int)? view,
       onLifted: (i) => seen.add('$name lifted $i'),
       onMoved: (to) => seen.add('$name moved $to'),
       onDropped: (from, to) => seen.add('$name dropped $from>$to'),
-      onTrash: (i) => seen.add('$name trash $i'),
+      onTrash: (i) {
+        seen.add('$name trash $i');
+        return null;
+      },
       onCancelled: (i) => seen.add('$name cancelled $i'),
     );
 

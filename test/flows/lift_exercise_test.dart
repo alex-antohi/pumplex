@@ -190,7 +190,14 @@ void main() {
       final p = await open(t);
       await logSet(t);
       await liftToTrash(t, squat);
+      expect(k('lift-float'), findsNothing, reason: 'the card stays gone while the question shows');
+      expect(section(squat), findsNothing);
+      expect(section(bench), findsOneWidget);
       await tapText(t, 'KEEP');
+      await frames(t);
+      expect(k('lift-float'), findsNothing);
+      expect(section(squat), findsOneWidget, reason: 'KEEP: back at its old place');
+      expect(t.getTopLeft(section(squat)).dy, lessThan(t.getTopLeft(section(bench)).dy));
       expect(p.store.todayIds, [squat, bench]);
       expect(p.store.setsToday(squat), 1);
     });

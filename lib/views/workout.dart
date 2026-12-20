@@ -337,9 +337,9 @@ class _WorkoutViewState extends State<WorkoutView> {
 
   /// REMOVE of exercise [e] (D479): it leaves the day with its sets. It asks
   /// when sets or the day go too ([askRemoveExercise]).
-  Future<void> _remove(TodayEntry e) async {
+  Future<bool> _remove(TodayEntry e) async {
     final before = _store.todayIds;
-    if (!await askRemoveExercise(context, _store, e) || !mounted) return;
+    if (!await askRemoveExercise(context, _store, e) || !mounted) return false;
     _wasStarted = false;
     setState(() {
       _held = null;
@@ -350,6 +350,7 @@ class _WorkoutViewState extends State<WorkoutView> {
     // The only card gone leaves nothing to keep: the cards shown now are
     // another page's, and they make no plan day (D483).
     if (before.length > 1) _keepCards(before);
+    return true;
   }
 
   /// Opens CHALK.
@@ -752,9 +753,7 @@ class _WorkoutViewState extends State<WorkoutView> {
       inset: ExerciseCard.spacing,
       canTrash: (_) => !(_store.cardKey == LogStore.lastKey && entries.length == 1),
       onDropped: (from, to) => _moveCard(ids, from, to),
-      onTrash: (i) {
-        if (i < entries.length) _remove(entries[i]);
-      },
+      onTrash: (i) => i < entries.length ? _remove(entries[i]) : true,
     );
   }
 
@@ -842,23 +841,30 @@ class _WorkoutViewState extends State<WorkoutView> {
         if (from != to && from < days.length) store.moveDayTo(days[from].id, to);
       },
       onTrash: (i) async {
+        if (i >= days.length) {
+          down();
+          return true;
+        }
+        // The day stays hidden until the answer; KEEP puts it back (the drop
+        // that follows puts the rows away).
+        if (!await _removeDay(days[i].id)) return false;
         down();
-        if (i >= days.length) return;
-        await _removeDay(days[i].id);
         // The last day gone: no plan, nothing left to order.
         if (_store.plan == null) _closeReorder();
+        return true;
       },
       onCancelled: (_) => down(),
     );
   }
 
   /// REMOVE THIS DAY? asks every time (D480); the last plan day ends the plan.
-  Future<void> _removeDay(String id) async {
+  Future<bool> _removeDay(String id) async {
     final ok = await confirmRemove(context,
         title: t('plan.removeDay'), yes: t('today.removeYes'), keep: t('today.removeKeep'), keyPrefix: 'day-remove');
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) return false;
     _store.removePlanDay(id);
     setState(_resetHub);
+    return true;
   }
 
   /// Move up / Move down for screen readers (D484).
