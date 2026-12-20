@@ -14,6 +14,7 @@
 //    ([LiftKind.days]). The day list has an [LiftList.outside] handle (the day
 //    name is not in the list) and its rows exist only while it is held.
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
@@ -108,8 +109,10 @@ class LiftList {
   /// Let go: the item goes from place `from` to place `to` (they may be equal).
   final void Function(int from, int to)? onDropped;
 
-  /// Let go on the trash.
-  final ValueChanged<int>? onTrash;
+  /// Let go on the trash. A returned Future keeps the item hidden in its slot
+  /// until it completes: false = kept, the item settles back at its old place
+  /// ([onDropped] from = to follows); null or true = gone (owner, 20 Dec 2026).
+  final FutureOr<bool?> Function(int index)? onTrash;
 
   /// The lift ended with no drop (the back button, the system took the touch).
   final ValueChanged<int>? onCancelled;
@@ -225,6 +228,9 @@ class _Held {
   /// The size of the held view. A card's is measured after its first frame.
   Size size;
   bool overTrash = false, dropping = false;
+
+  /// Dropped on the trash and waiting for the answer: not shown, slot kept.
+  bool parked = false;
 
   // Cards: the list without the held one, in scroll content coordinates.
   List<double> tops = const [], heights = const [];
@@ -543,8 +549,18 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
     _scroller.stop();
     HapticFeedback.lightImpact();
     if (held.overTrash) {
-      _finish();
-      held.list.onTrash?.call(held.from);
+      final ask = held.list.onTrash?.call(held.from);
+      if (ask is! Future<bool?>) return _finish();
+      setState(() => held
+        ..parked = true
+        ..to = held.from);
+      _order.fire();
+      _finger.fire();
+      final kept = await ask == false;
+      if (!mounted || _held != held) return;
+      if (!kept) return _finish();
+      setState(() => held.parked = false);
+      await _settle(held);
       return;
     }
     if (!held.measured) {
@@ -553,6 +569,11 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
       held.list.onCancelled?.call(held.from);
       return;
     }
+    await _settle(held);
+  }
+
+  /// The item settles into place `held.to`, then the list hears of the drop.
+  Future<void> _settle(_Held held) async {
     if (!_still) {
       // The card settles into its new place.
       final top = held.to < held.tops.length
@@ -610,6 +631,11 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   Widget _overlay(BuildContext context) {
     final held = _held;
     if (held == null) return const SizedBox.shrink();
+    if (held.parked) {
+      // Waiting for the answer: the item is gone from the screen, the layer
+      // still stops every other touch.
+      return const Stack(children: [Positioned.fill(child: AbsorbPointer(child: SizedBox.expand()))]);
+    }
     return Stack(
       children: [
         // Every other tap and swipe stops here.

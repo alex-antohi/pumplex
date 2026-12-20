@@ -359,8 +359,13 @@ void main() {
       final p = await open(t, at: 'd2');
       await dropDayOnTrash(t);
       expect(find.text(t_('plan.removeDay')), findsOneWidget);
-      expect(k('day-rows'), findsNothing);
+      expect(k('lift-float'), findsNothing, reason: 'the day stays gone while the question shows');
+      expect(k('day-rows'), findsOneWidget, reason: 'still held until the answer');
+      expect(rowIds(t), ['d1', 'd3']);
       await tapKey(t, 'day-remove-cancel');
+      await frames(t);
+      expect(k('lift-float'), findsNothing);
+      expect(k('day-rows'), findsNothing, reason: 'KEEP: it is back, the rows go');
       expect(ids(p), ['d1', 'd2', 'd3']);
       expect(p.store.cardKey, 'd2');
       await dropDayOnTrash(t);

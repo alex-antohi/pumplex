@@ -126,7 +126,11 @@ void main() {
       await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
       await release(t, thumb);
       expect(k('day-remove-confirm'), findsOneWidget);
+      expect(k('lift-float'), findsNothing, reason: 'the row stays gone while the question shows');
+      expect(rowIds(t), ['d1', 'd3']);
       await tapKey(t, 'day-remove-confirm');
+      await frames(t);
+      expect(k('lift-float'), findsNothing);
       expect(ids(p), ['d1', 'd3']);
       expect(k('day-rows'), findsOneWidget);
       expect(rowIds(t), ['d1', 'd3']);
@@ -139,7 +143,12 @@ void main() {
       final thumb = await grab(t, k('day-row-d2'));
       await dragTo(t, thumb, t.getCenter(k('lift-trash-place')), from: from);
       await release(t, thumb);
+      expect(k('lift-float'), findsNothing);
+      expect(rowIds(t), ['d1', 'd3'], reason: 'gone while the question shows');
       await tapKey(t, 'day-remove-cancel');
+      await frames(t);
+      expect(k('lift-float'), findsNothing);
+      expect(rowIds(t), ['d1', 'd2', 'd3'], reason: 'back at its old place');
       expect(ids(p), ['d1', 'd2', 'd3']);
     });
 
