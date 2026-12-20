@@ -6,7 +6,6 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import '../game/area_art.dart';
 import '../game/content.dart';
@@ -20,35 +19,6 @@ import 'area_scene.dart';
 import 'carousel.dart';
 import 'head_editor.dart';
 import 'sprite.dart';
-
-/// The body card's last laid-out height: the head editor's card grows from it
-/// as the editor zooms in, and shrinks back to it as it zooms out (D219).
-double? _bodyCardHeight;
-
-/// Tells [onHeight] its child's height after each layout.
-class _OnHeight extends SingleChildRenderObjectWidget {
-  const _OnHeight({required this.onHeight, super.child});
-
-  final ValueChanged<double> onHeight;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderOnHeight(onHeight);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderOnHeight r) => r.onHeight = onHeight;
-}
-
-class _RenderOnHeight extends RenderProxyBox {
-  _RenderOnHeight(this.onHeight);
-
-  ValueChanged<double> onHeight;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    onHeight(size.height);
-  }
-}
 
 /// The head editor just zoomed out: the body card's buttons and sliders fade in
 /// (once), instead of all appearing in one frame (D219).
@@ -73,11 +43,10 @@ class _FadeIn extends StatelessWidget {
       );
 }
 
-/// Bottom row with BACK / NEXT style buttons.
+/// The LET'S GO!!! bar.
 class _Nav extends StatelessWidget {
-  const _Nav({this.onBack, required this.next, required this.onNext});
+  const _Nav({required this.next, required this.onNext});
 
-  final VoidCallback? onBack;
   final String next;
 
   /// Null: the button is grey and off.
@@ -88,7 +57,6 @@ class _Nav extends StatelessWidget {
     final p = Pal.of(context);
     return ActionBar(
       padding: _setupBarPadding(context),
-      back: onBack == null ? null : BrutalButton(color: p.sky, onTap: onBack, child: IconText('back', t('nav.back'))),
       main: BrutalButton(
         color: p.pink,
         onTap: onNext,
@@ -186,24 +154,6 @@ class _SideToggle extends StatelessWidget {
 /// tallest hair (mohawk) is 4 rows above the cell, plus 2 rows of air.
 /// ([headroomRows] is the hair image's full headroom, not this.)
 const bodyHairRows = 6;
-
-/// Where the shell draws the lifter on the body card (D63, D220) of the
-/// lifter editor's BODY tab. Its height is exactly what the lifter needs at
-/// its whole-number scale, with [bodyHairRows] of air above the head. The
-/// scale is the biggest one (10 at most) whose card still fits: the card is
-/// the stage plus a panel of a known height at [textScale], above the phone's
-/// bar. A bigger text takes room from the lifter, never from the sliders; the
-/// smallest lifter is 2x.
-Rect bodyStage(Size a, {double bottomInset = 0, double textScale = 1}) {
-  // The card's inner top: its 4 dp border.
-  const top = 4.0;
-  final k = textScale - 1;
-  // The card minus the stage, borders included. Measured (test/body_card_scale_test.dart).
-  final panel = 214 + 48 * k; // HEIGHT, WEIGHT and MUSCLE
-  final under = 8 + 4 + bottomInset;
-  final s = _fitScale(a.width - (16 + 10 + 64) - (22 + 10 + 60), (s) => _lifterNeed(s) + panel + under <= a.height);
-  return Rect.fromLTWH(20, top, a.width - 42, _lifterNeed(s));
-}
 
 /// The stage height the lifter needs at scale [s]: the sprite's top is at
 /// height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
@@ -357,132 +307,6 @@ Rect? _spriteGlobal(BuildContext context, Rect stage, int height) {
   return Rect.fromPoints(box.localToGlobal(r.topLeft), box.localToGlobal(r.bottomRight));
 }
 
-/// The lifter editor's BODY tab: the lifter and its sliders on a card (D63).
-/// The first setup is [SetupView], with no card. Tap the head: the card shows
-/// the head editor (D212).
-class CreateView extends StatelessWidget {
-  const CreateView({
-    super.key,
-    required this.stage,
-    required this.character,
-    required this.onCharacter,
-    required this.headOpen,
-    required this.onHead,
-    this.onSlideEnd,
-    this.classId,
-  });
-
-  final Rect stage;
-  final Character character;
-
-  /// The lifter's class: the head editor shows its outfit.
-  final String? classId;
-  final ValueChanged<Character> onCharacter;
-
-  /// A slider drag ended (the lifter editor saves then, D60).
-  final VoidCallback? onSlideEnd;
-
-  /// The head editor is open (the shell hides its lifter; the editor draws its own).
-  final bool headOpen;
-  final ValueChanged<bool> onHead;
-
-  @override
-  Widget build(BuildContext context) =>
-      headOpen ? _head(context) : _body(context);
-
-  /// The head editor (D212): the lifter big in the card, the chips under it.
-  /// Nothing scrolls: the card fills the view (with its shadow) and the
-  /// lifter view takes what the chips leave.
-  Widget _head(BuildContext context) {
-    final p = Pal.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom;
-    return LayoutBuilder(
-      builder: (context, box) {
-        const pad = EdgeInsets.fromLTRB(16, 8, 22, 16);
-        // All the height the screen has, down to the bottom (owner, 4 Dec 2026).
-        final full = box.maxHeight - pad.vertical - bottom;
-        final editor = Brutal(
-          key: const ValueKey('body-card'),
-          shadow: p.pink,
-          padding: const EdgeInsets.all(10),
-          child: HeadEditor(
-            character: character,
-            classId: classId,
-            onCharacter: onCharacter,
-            onBack: () {
-              _bodyFadeIn = true;
-              onHead(false);
-            },
-            from: () => _spriteGlobal(context, stage, character.height),
-          ),
-        );
-        return Padding(
-          padding: pad,
-          child: Align(
-            alignment: Alignment.topCenter,
-            // The card grows from the body card's height as the editor zooms in (D219).
-            child: ValueListenableBuilder<double>(
-              valueListenable: HeadEditor.entered,
-              builder: (context, e, child) => SizedBox(height: min(full, (_bodyCardHeight ?? full) + (full - (_bodyCardHeight ?? full)) * e), child: child),
-              child: editor,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _body(BuildContext context) {
-    final p = Pal.of(context);
-    final fade = _bodyFadeIn;
-    _bodyFadeIn = false;
-    // Inside the card: its border starts at (20, 4): the stage top.
-    const o = Offset(-20, -4);
-    final card = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 22, 8),
-      // The body editor is a card (D63) as tall as its content (D64). Its
-      // height is kept: the head editor's card grows from it (D219).
-      child: _OnHeight(
-        onHeight: (h) => _bodyCardHeight = h,
-        child: Brutal(
-          key: const ValueKey('body-card'),
-          shadow: p.pink,
-          child: Stack(
-            children: [
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: stage.bottom - 4),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 18, 10),
-                    child: _FadeIn(
-                      on: fade,
-                      delay: 0.2,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ..._bodySliders(character, onCharacter, onSlideEnd),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              ..._lifterControls(context, stage: stage, character: character, onCharacter: onCharacter, onHead: onHead, fade: fade, shift: o),
-            ],
-          ),
-        ),
-      ),
-    );
-    return Align(
-      alignment: Alignment.topCenter,
-      child: SingleChildScrollView(child: card),
-    );
-  }
-}
-
 // ------------------------------------------------------------ first setup
 
 /// The first setup screen, top to bottom: the lifter (swipe it for the class),
@@ -492,15 +316,27 @@ class CreateView extends StatelessWidget {
 const setupTop = 2.0, setupTextHeight = 72.0, setupDotsHeight = 22.0, _setupBar = 68.0;
 const _setupPanel = 232.0, _setupPanelPerText = 66.0;
 
+/// The same without NEED A PLAN? (the profile's LIFTER tab): the sliders only.
+const _setupSliders = 196.0, _setupSlidersPerText = 48.0;
+
 /// The room the sliders and NEED A PLAN? take at [textScale].
-double setupPanelHeight(double textScale) => _setupPanel + _setupPanelPerText * (textScale - 1);
+double setupPanelHeight(double textScale, {bool buttons = true}) => buttons
+    ? _setupPanel + _setupPanelPerText * (textScale - 1)
+    : _setupSliders + _setupSlidersPerText * (textScale - 1);
 
 /// Where the shell draws the lifter on the first setup screen, in a view of
 /// [a] with [bottomInset] (the phone's navigation bar) at [textScale]: the
 /// biggest whole-number scale whose lifter leaves room for everything under
 /// it; the smallest is 2x (then the panel scrolls, and LET'S GO!!! stays).
-Rect setupStage(Size a, {double bottomInset = 0, double textScale = 1}) {
-  final under = setupTextHeight + setupDotsHeight + setupPanelHeight(textScale) + _setupBar + bottomInset;
+///
+/// [buttons] false: the profile's LIFTER tab: no NEED A PLAN? and no LET'S
+/// GO!!! bar, so the lifter gets their room.
+Rect setupStage(Size a, {double bottomInset = 0, double textScale = 1, bool buttons = true}) {
+  final under = setupTextHeight +
+      setupDotsHeight +
+      setupPanelHeight(textScale, buttons: buttons) +
+      (buttons ? _setupBar : 8) +
+      bottomInset;
   // The widest lifter must fit between the male / female column and EDIT FACE.
   final s = _fitScale(a.width - (16 + 10 + 64) - (22 + 10 + 60), (s) => setupTop + _lifterNeed(s) + under <= a.height);
   return Rect.fromLTWH(20, setupTop, a.width - 42, _lifterNeed(s));
@@ -518,11 +354,13 @@ class SetupView extends StatelessWidget {
     required this.classId,
     required this.onCharacter,
     required this.onClass,
-    required this.needPlan,
-    required this.onNeedPlan,
-    required this.onGo,
+    this.needPlan,
+    this.onNeedPlan,
+    this.onGo,
     required this.headOpen,
     required this.onHead,
+    this.buttons = true,
+    this.onSlideEnd,
   });
 
   final Rect stage;
@@ -533,8 +371,14 @@ class SetupView extends StatelessWidget {
 
   /// NEED A PLAN?: null until the lifter picks YES or NO. LET'S GO!!! is off until then.
   final bool? needPlan;
-  final ValueChanged<bool> onNeedPlan;
-  final VoidCallback onGo;
+  final ValueChanged<bool>? onNeedPlan;
+  final VoidCallback? onGo;
+
+  /// False in the profile's LIFTER tab: no NEED A PLAN? and no LET'S GO!!!.
+  final bool buttons;
+
+  /// A slider was let go (the profile saves then).
+  final VoidCallback? onSlideEnd;
 
   /// The head editor is open (the shell hides its lifter; the editor draws its own).
   final bool headOpen;
@@ -588,16 +432,16 @@ class SetupView extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _bodySliders(character, onCharacter, null)),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _bodySliders(character, onCharacter, onSlideEnd)),
                   ),
-                  _NeedPlan(answer: needPlan, onAnswer: onNeedPlan),
+                  if (buttons) _NeedPlan(answer: needPlan, onAnswer: onNeedPlan ?? (_) {}),
                 ],
               ),
             ),
           ),
         ),
         // LET'S GO!!!: grey and off until NEED A PLAN? is answered.
-        _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.go'), onNext: needPlan == null ? null : onGo)),
+        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.go'), onNext: needPlan == null ? null : onGo)),
       ],
     );
   }
@@ -605,148 +449,8 @@ class SetupView extends StatelessWidget {
 
 // ------------------------------------------------------------ class select
 
-/// The class screen, top to bottom: the class card, the dots row and the
-/// BACK / NEXT row.
-const _classDotsHeight = 48.0, _classNavHeight = 92.0;
-
-/// Top of the setup cards (class, area): no title block above them.
+/// Top of the area card: no title block above it.
 const _setupCardTop = 8.0;
-
-/// Height of the class info at the bottom of the class card (name and
-/// equipment, with room around them).
-const classTextHeight = 112.0;
-
-/// The class card and, inside it, where the shell draws the lifter, in a
-/// view of [area] with [bottomInset] (the phone's navigation bar).
-/// The dots sit under the card.
-/// The lifter gets the biggest whole-number scale that leaves
-/// [classTextHeight] for the texts, and the stage is cut to that size, so
-/// there is no empty band above the head.
-/// [buttons] false: no BACK / NEXT row under it (the lifter editor, D60).
-({Rect card, Rect stage}) classLayout(Size area, double bottomInset, {bool buttons = true}) {
-  final card = Rect.fromLTRB(16, _setupCardTop, area.width - 22,
-      area.height - bottomInset - (buttons ? _classNavHeight : 8) - _classDotsHeight);
-  // CharacterSprite: pedestal = 10% of the box, the sprite gets the rest
-  // minus half of it, at most spriteHeight × maxHeightScale × scale.
-  const perScale = spriteHeight * maxHeightScale / 0.945;
-  final avail = card.height - 12 - classTextHeight;
-  final byWidth = (card.width - 24) / spriteWidth;
-  final scale = max(2, min(byWidth, avail / perScale).floor());
-  // The lifter stands right on the class info at the bottom (D64).
-  double height(int s) => min(avail, perScale * s + 2);
-  final h = height(scale);
-  final stage = Rect.fromLTWH(card.left + 12, card.top + 8 + avail - h, card.width - 24, h);
-  return (card: card, stage: stage);
-}
-
-/// Setup step 2 (docs/moodboard/README.md "Class select", D46, D400): one
-/// big card with the lifter, the class name and the equipment. Swipe the card to change the class, both ways,
-/// round and round. Dots under it show where you are.
-class ClassView extends StatefulWidget {
-  const ClassView({
-    super.key,
-    required this.stage,
-    required this.classId,
-    required this.onPick,
-    required this.onBack,
-    required this.onGo,
-    this.buttons = true,
-  });
-
-  final Rect stage;
-  final String classId;
-  final ValueChanged<String> onPick;
-  final VoidCallback onBack;
-
-  /// LET'S GO!!!: the setup ends (D400).
-  final VoidCallback? onGo;
-
-  /// False when editing the lifter under the minimised workout (D60).
-  final bool buttons;
-
-  @override
-  State<ClassView> createState() => _ClassViewState();
-}
-
-class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
-  @override
-  int get count => gameClasses.length;
-
-  @override
-  int get index => max(0, gameClasses.indexWhere((c) => c.id == widget.classId));
-
-  @override
-  void select(int i) => widget.onPick(gameClasses[i].id);
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final cls = classById(widget.classId);
-    final color = classColor(p, cls.id);
-    return LayoutBuilder(builder: (context, box) {
-      final layout = classLayout(box.biggest, MediaQuery.paddingOf(context).bottom, buttons: widget.buttons);
-      final card = layout.card;
-      return Stack(
-        children: [
-          Positioned(
-            left: card.left,
-            width: card.width,
-            top: _setupCardTop,
-            bottom: box.maxHeight - card.bottom,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // The card: the shell draws the lifter at [stage], at its top.
-                Expanded(
-                  child: swipe(
-                    key: const ValueKey('class-card'),
-                    label: t('a11y.classCard', {'name': cls.name}),
-                    steps: (next: t('a11y.classNext'), previous: t('a11y.classPrev')),
-                    child: Brutal(
-                      shadow: color,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // The lifter fills the top; the class info sits at the bottom (D64).
-                          const Spacer(),
-                          SizedBox(
-                            height: classTextHeight,
-                            child: slide(cls.id, ClassCardText(cls: cls, color: color)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: card.bottom,
-            height: _classDotsHeight,
-            child: CarouselDots(
-              prefix: 'class',
-              ids: [for (final c in gameClasses) c.id],
-              names: [for (final c in gameClasses) c.name],
-              current: cls.id,
-              colorOf: (id) => classColor(p, id),
-              onTap: jump,
-            ),
-          ),
-          if (widget.buttons)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: _Nav(onBack: widget.onBack, next: t('nav.go'), onNext: widget.onGo),
-            ),
-        ],
-      );
-    });
-  }
-}
 
 /// The texts of one class in the card: the name and the equipment, big,
 /// with room around them. With large system fonts both get smaller to fit

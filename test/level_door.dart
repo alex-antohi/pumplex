@@ -1,5 +1,5 @@
 // The door to the profile (progression 05, D562): the level button opens the
-// Level menu, and PROFILE in it opens the profile on BODY.
+// Level menu, and PROFILE in it opens the profile on LIFTER.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1111,7 +1111,7 @@ void main() {
     await openProfileDoor(t);
     await _frames(t, 20);
     // D395: past workouts are the WORKOUTS tab.
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 20);
     // The running session is not a past session (Q40): it is not listed.
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
@@ -1271,14 +1271,14 @@ void main() {
     // The class screen: no difficulty card.
     await openProfileDoor(t);
     await _frames(t, 20);
-    await t.tap(find.byKey(const ValueKey('editor-tab-1')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-0')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
     expect(store.difficulty, 2, reason: 'every lifter plans at Sweat');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('profile (D394): BODY takes the space; the tabs switch; every change saves', (t) async {
+  testWidgets('profile (D394): LIFTER takes the space; the tabs switch; every change saves', (t) async {
     final (store, _) = await _openApp(t);
     // 'menu-open' is the burger now (D585).
     for (final k in ['nav-hub', 'nav-history', 'nav-profile']) {
@@ -1298,19 +1298,19 @@ void main() {
     expect(find.byKey(const ValueKey('slider-HEIGHT')), findsOneWidget);
     expect(find.text('NEXT'), findsNothing);
     expect(find.byKey(const ValueKey('profile-lifter')), findsNothing); // no lifter card (D62)
-    expect(find.byKey(const ValueKey('body-card')), findsOneWidget); // BODY is a card (D63)
+    // LIFTER is the setup screen without a card, NEED A PLAN? and LET'S GO!!!.
+    expect(find.byKey(const ValueKey('body-card')), findsNothing);
+    expect(find.byKey(const ValueKey('class-swipe')), findsOneWidget);
     // The tabs are the only switch (D394).
-    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
-    await _frames(t, 20);
-    expect(find.byKey(const ValueKey('area-card')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('editor-tab-1')));
     await _frames(t, 20);
-    expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
-    await t.fling(find.byKey(const ValueKey('class-card')), const Offset(-300, 0), 1000);
-    await _frames(t, 10);
-    expect(store.profile!.classId, 'cablemancer'); // saved at once
+    expect(find.byKey(const ValueKey('area-card')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('editor-tab-0')));
     await _frames(t, 20);
+    expect(find.byKey(const ValueKey('class-swipe')), findsOneWidget);
+    await t.fling(find.byKey(const ValueKey('class-swipe')), const Offset(-300, 0), 1000);
+    await _frames(t, 10);
+    expect(store.profile!.classId, 'cablemancer'); // saved at once
     expect(find.byKey(const ValueKey('slider-WEIGHT')), findsOneWidget);
     final bodies = store.bodyHistory.length;
     await t.drag(find.byKey(const ValueKey('slider-WEIGHT')), const Offset(400, 0));
@@ -1318,7 +1318,7 @@ void main() {
     expect(store.profile!.character.fat, 100); // saved when the drag ends
     expect(store.bodyHistory.length, bodies + 1);
     // WORKOUTS is a tab like the others.
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     expect(find.byKey(const ValueKey('lifter-editor')), findsNothing);
@@ -1380,7 +1380,7 @@ void main() {
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     expect(find.byKey(const ValueKey('session-card')), findsNothing); // no carousel
     // One under the other, newest first.
@@ -1419,7 +1419,7 @@ void main() {
     expect(inDetail(find.text('+${store.xpOfSession(store.sessions['2026-11-18']!)} XP')), findsOneWidget);
 
     // WORKOUTS: the list; Android back from the list: the home.
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-20')));
@@ -1431,13 +1431,13 @@ void main() {
     await t.binding.handlePopRoute(); // the list -> the home (D397)
     await _frames(t);
     expect(find.byKey(const ValueKey('profile')), findsNothing);
-    // The profile opens on BODY again.
+    // The profile opens on LIFTER again.
     await openProfileDoor(t);
     await _frames(t);
-    expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('lifter-edit-0')), findsOneWidget);
 
     // The oldest day, one set with no log.
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     await t.scrollUntilVisible(find.byKey(const ValueKey('session-row-2026-11-05')), 100, scrollable: find.byType(Scrollable).last);
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-05')));
@@ -1463,7 +1463,7 @@ void main() {
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     final h = store.history;
     expect(h.length, 2);
@@ -1508,7 +1508,7 @@ void main() {
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     expect(t.takeException(), isNull);
     expect(find.descendant(of: find.byKey(const ValueKey('session-row-2026-11-20')), matching: find.text('8 EX · 80 DE SERII')), findsOneWidget);
@@ -1549,7 +1549,7 @@ void main() {
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
   }
 
@@ -1612,7 +1612,7 @@ void main() {
     await t.tap(find.byKey(ValueKey('session-row-$opened')));
     await _frames(t);
     expect(find.byKey(const ValueKey('session-detail')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     expect(rowsInView(t), before);
     expect(t.getRect(find.byKey(ValueKey('session-row-$opened'))).top, closeTo(top, 1));
@@ -1635,7 +1635,7 @@ void main() {
     expect(opened, isNot('2026-11-20'));
     await t.tap(find.byKey(ValueKey('session-row-$opened')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('sheet-close')));
     await _frames(t);
@@ -1643,7 +1643,7 @@ void main() {
     expect(find.text('LAST SESSION'), findsNothing);
     await openProfileDoor(t);
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-2')));
     await _frames(t);
     final rows = [for (final s in store.history.take(2)) t.getRect(find.byKey(ValueKey('session-row-${s.id}')))];
     expect(rows[1].top, greaterThan(rows[0].bottom));
@@ -1955,7 +1955,7 @@ void main() {
   });
 
   for (final (w, dpr) in [(1080.0, 3.0), (1080.0, 2.75), (1440.0, 3.5)]) {
-    testWidgets('the body card fits on a ${(w / dpr).round()} dp phone: sliders and head editor, shadow included (D212)',
+    testWidgets('the LIFTER tab fits on a ${(w / dpr).round()} dp phone: sliders and head editor (D212)',
         (t) async {
       await _openApp(t);
       t.view.physicalSize = Size(w, 2340 * w / 1080);
@@ -1965,7 +1965,7 @@ void main() {
       await _frames(t);
       final screen = t.view.physicalSize.height / dpr;
       void fits(String what) {
-        final card = t.getRect(find.byKey(const ValueKey('body-card')));
+        final card = t.getRect(find.byKey(const ValueKey('head-editor')));
         expect(card.bottom + 8, lessThanOrEqualTo(screen), reason: '$what: card $card, screen $screen dp');
         for (final k in ['head-stage', 'head-chip-beard', 'head-chip-skin', 'head-chip-hair', 'head-back']) {
           final r = t.getRect(find.byKey(ValueKey(k)));
@@ -1973,8 +1973,8 @@ void main() {
         }
       }
 
-      final sliders = t.getRect(find.byKey(const ValueKey('body-card')));
-      expect(sliders.bottom + 8, lessThanOrEqualTo(screen), reason: 'sliders: card $sliders, screen $screen dp');
+      final sliders = t.getRect(find.byKey(const ValueKey('slider-MUSCLE')));
+      expect(sliders.bottom + 8, lessThanOrEqualTo(screen), reason: 'sliders: $sliders, screen $screen dp');
       await t.tap(find.byKey(const ValueKey('creator-head')));
       await _frames(t, 30);
       fits('whole lifter');
@@ -2092,19 +2092,19 @@ void main() {
       // back to the workout.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
       await tapAndSettle(find.byKey(const ValueKey('level-menu-profile')));
-      await tapAndSettle(find.byKey(const ValueKey('editor-tab-3')));
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-2')));
       await tapAndSettle(find.byKey(ValueKey('session-row-${store.history.first.id}')));
-      await tapAndSettle(find.byKey(const ValueKey('editor-tab-3')));
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-2')));
       await tapAndSettle(find.byKey(const ValueKey('sheet-close')));
-      // The tabs: CLASS, then AREA, then BODY again.
+      // The tabs: the class dot on LIFTER, then AREA, then LIFTER again.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
       await tapAndSettle(find.byKey(const ValueKey('level-menu-profile')));
-      await tapAndSettle(find.byKey(const ValueKey('editor-tab-1')));
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-0')));
       await tapAndSettle(find.byKey(const ValueKey('class-dot-bruiser')));
-      await tapAndSettle(find.byKey(const ValueKey('editor-tab-2')));
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-1')));
       await tapAndSettle(find.byKey(const ValueKey('area-dot-arcade')));
       await tapAndSettle(find.byKey(const ValueKey('editor-tab-0')));
-      expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+      expect(find.byKey(const ValueKey('lifter-edit-0')), findsOneWidget);
       // The remove dialog (D82), with its longest texts: KEEP closes it.
       await tapAndSettle(find.byKey(const ValueKey('sheet-close')));
       final semantics = t.ensureSemantics();

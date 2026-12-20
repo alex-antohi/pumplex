@@ -1,6 +1,6 @@
-// The profile (D394-D397), a sheet: one tab row BODY |
-// CLASS | AREA | WORKOUTS, and under it the lifter editor (the setup screens
-// without BACK / NEXT, D60) or the past workouts with the data buttons. A row
+// The profile (D394-D397), a sheet: one tab row LIFTER |
+// AREA | WORKOUTS, and under it the lifter editor (the setup screen
+// without NEED A PLAN? and LET'S GO!!!, D60) or the past workouts with the data buttons. A row
 // opens one workout. The shell (main.dart) keeps the state; these widgets only
 // show it.
 
@@ -16,11 +16,11 @@ import 'setup.dart';
 import 'sprite.dart';
 import 'stage.dart';
 
-/// The lifter editor's order (D63): BODY, CLASS, AREA.
-const lifterProps = [Scene.create, Scene.classSelect, Scene.area];
+/// The lifter editor's order (D63): LIFTER, AREA.
+const lifterProps = [Scene.create, Scene.area];
 
 /// One property of the lifter editor (D60): the setup screen of [prop]
-/// ([lifterProps]) without BACK / NEXT, with its own lifter. Every change saves at once (a slider when it is let go): the shell
+/// ([lifterProps]) without NEED A PLAN? and LET'S GO!!!, with its own lifter. Every change saves at once (a slider when it is let go): the shell
 /// saves on [onSave] and in [onClass] and [onArea].
 class LifterEditor extends StatelessWidget {
   const LifterEditor({
@@ -65,10 +65,11 @@ class LifterEditor extends StatelessWidget {
     final scene = lifterProps[prop];
     final stage = stageRect(scene, size, bottomInset: inset, buttons: false, textScale: MediaQuery.textScalerOf(context).scale(1));
     final view = switch (scene) {
-      Scene.create => CreateView(
+      Scene.create => SetupView(
           stage: stage,
           character: character,
           classId: classId,
+          buttons: false,
           onCharacter: (c) {
             // A tap (sex, skin, hair, hair style, facial hair) saves at once; a slider
             // saves when it is let go.
@@ -81,17 +82,10 @@ class LifterEditor extends StatelessWidget {
             onCharacter(c);
             if (tapped) onSave();
           },
+          onClass: onClass,
           onSlideEnd: onSave,
           headOpen: headOpen,
           onHead: onHead,
-        ),
-      Scene.classSelect => ClassView(
-          stage: stage,
-          classId: classId,
-          buttons: false,
-          onPick: onClass,
-          onBack: () {},
-          onGo: () {},
         ),
       _ => AreaView(
           stage: stage,
@@ -138,7 +132,7 @@ class LifterEditor extends StatelessWidget {
 }
 
 /// The profile page (the body of the profile sheet): the tabs; the tab's page.
-/// [prop] 0-2 is the lifter editor ([editor]), 3 is WORKOUTS: only the past
+/// [prop] 0-1 is the lifter editor ([editor]), 2 is WORKOUTS: only the past
 /// workouts (D594). A workout open in full ([detail]) takes the page's place;
 /// the tabs stay on top.
 class ProfilePage extends StatelessWidget {
@@ -193,7 +187,7 @@ class ProfilePage extends StatelessWidget {
   }
 }
 
-/// The tab row of the profile: BODY, CLASS, AREA, WORKOUTS. The shown one is
+/// The tab row of the profile: LIFTER, AREA, WORKOUTS. The shown one is
 /// lit; the tabs are the only way to switch (D394). Each tab is 48 dp high.
 class EditorTabs extends StatelessWidget {
   const EditorTabs({super.key, required this.prop, required this.onProp});
@@ -204,7 +198,7 @@ class EditorTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final names = [t('editor.body'), t('editor.class'), t('editor.area'), t('editor.workouts')];
+    final names = [t('editor.lifter'), t('editor.area'), t('editor.workouts')];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
       child: Row(
@@ -213,7 +207,7 @@ class EditorTabs extends StatelessWidget {
             if (i > 0) const SizedBox(width: 6),
             Expanded(
               // WORKOUTS is the long word: it gets more of the row.
-              flex: i == 3 ? 3 : 2,
+              flex: i == 2 ? 3 : 2,
               child: Semantics(
                 label: names[i],
                 selected: i == prop,

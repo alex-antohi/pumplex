@@ -77,7 +77,8 @@ Future<void> _openEdit(WidgetTester t, Character c) async {
   await _frames(t);
   await openProfileDoor(t);
   await _frames(t);
-  expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+  expect(find.byKey(const ValueKey('lifter-edit-0')), findsOneWidget);
+  expect(find.byKey(const ValueKey('body-card')), findsNothing, reason: 'no card on LIFTER');
   expect(find.byKey(const ValueKey('delete-character')), findsNothing); // on WORKOUTS (D396)
 }
 
@@ -158,36 +159,27 @@ void main() {
         await t.drag(find.byKey(const ValueKey('slider-HEIGHT')), const Offset(600, 0));
         await _frames(t, 8);
       }
-      final stage = edit ? t.widget<CreateView>(find.byType(CreateView)).stage : t.widget<SetupView>(find.byType(SetupView)).stage;
-      final character = edit ? t.widget<CreateView>(find.byType(CreateView)).character : t.widget<SetupView>(find.byType(SetupView)).character;
+      final stage = t.widget<SetupView>(find.byType(SetupView)).stage;
+      final character = t.widget<SetupView>(find.byType(SetupView)).character;
       final why = edit ? 'edit' : 'setup';
       expect(character.height, 100, reason: why);
       final geo = spriteGeometry(stage.size, 100);
       expect(geo.sprite.top - 4 * geo.scale, greaterThanOrEqualTo(0), reason: '$why: mohawk');
       expect(geo.sprite.top - bodyHairRows * geo.scale, greaterThanOrEqualTo(0), reason: '$why: hair rows');
       final outline = t.getRect(find.byKey(const ValueKey('head-outline')));
-      final box = t.getRect(find.byType(edit ? CreateView : SetupView));
+      final box = t.getRect(find.byType(SetupView));
       expect(box.contains(outline.topLeft) && box.contains(outline.bottomRight), isTrue, reason: '$why: outline $outline in $box');
       expect(t.takeException(), isNull, reason: why);
     }
   });
 
-  test('bodyStage (the lifter editor): the phone\'s real sizes', () {
+  test('setupStage without buttons (the profile LIFTER tab): the lifter gets the room of NEED A PLAN? and the bar', () {
     double scale(Rect r) => spriteGeometry(r.size, 0).scale;
-    final edit = bodyStage(const Size(360, 522.67));
-    expect(edit.height, 233);
-    expect(scale(edit), 3);
-    expect(edit.top, 4);
-    expect(scale(bodyStage(const Size(411, 616))), 4);
-    // The phone's navigation bar takes the room of one scale step.
-    expect(scale(bodyStage(const Size(360, 522.67), bottomInset: 48)), 3);
-    final low = bodyStage(const Size(360, 490), bottomInset: 48);
-    expect(scale(low), 2);
-    expect(low.height + 214 + 12 + 48, lessThanOrEqualTo(490));
-    // Text 1.3 (the card grows by 48 dp per text step).
-    final big = bodyStage(const Size(360, 522.67), textScale: 1.3);
-    expect(scale(big), 3);
-    expect(big.height + 214 + 48 * 0.3 + 12, lessThanOrEqualTo(522.67));
+    final withButtons = setupStage(const Size(360, 600), bottomInset: 48);
+    final without = setupStage(const Size(360, 600), bottomInset: 48, buttons: false);
+    expect(without.height, greaterThanOrEqualTo(withButtons.height));
+    expect(scale(setupStage(const Size(411, 700), buttons: false)), greaterThanOrEqualTo(3));
+    expect(scale(setupStage(const Size(360, 300), bottomInset: 48, textScale: 1.6, buttons: false)), 2);
   });
 
   // The panel constants of [setupStage]: the sliders and NEED A PLAN?, from the dots to LET'S GO!!!.
@@ -207,19 +199,51 @@ void main() {
     });
   }
 
-  // The panel constants of [bodyStage]: the card minus the stage.
-  for (final text in [1.0, 1.15, 1.3]) {
-    testWidgets('the body card panel at text $text is what bodyStage counts', (t) async {
-      final k = text - 1;
+  // The panel constants of [setupStage] without buttons: the sliders, from the dots down.
+  for (final text in [1.0, 1.15, 1.3, 1.6]) {
+    testWidgets('the LIFTER tab panel at text $text is what setupStage counts', (t) async {
       _phone(t, 360, 1400, text: text);
       await _openEdit(t, const Character());
-      final create = t.widget<CreateView>(find.byType(CreateView));
-      final panel = t.getRect(find.byKey(const ValueKey('body-card'))).height - create.stage.height;
-      final counted = 214 + 48 * k;
+      final dots = _r(t, 'class-dot-${gameClasses.first.id}');
+      final panel = _r(t, 'slider-MUSCLE').bottom + 4 - dots.bottom;
+      final counted = setupPanelHeight(text, buttons: false);
       // ignore: avoid_print
       print('text $text edit: panel $panel, counted $counted');
       expect(counted, greaterThanOrEqualTo(panel - 1e-9));
+      expect(counted, lessThanOrEqualTo(panel + 12), reason: 'no more than a little spare');
       expect(t.takeException(), isNull);
     });
+  }
+
+  // The lifter tab in the 82% sheet at the real phones: everything is on screen
+  // (RO 1.6 may scroll the sliders).
+  for (final h in const [780.0, 791.0]) {
+    for (final ro in const [false, true]) {
+      final text = ro ? 1.6 : 1.0;
+      testWidgets('360 x $h dp, ${ro ? 'RO' : 'EN'} text $text: the LIFTER tab fits the sheet, no NEED A PLAN?, no LET\'S GO!!!', (t) async {
+        _phone(t, 360, h, text: text, nav: 48);
+        if (ro) {
+          final files = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+          I18n.instance.useJson(files, lang: 'ro');
+          addTearDown(() => I18n.instance.useJson(files, lang: 'en'));
+        }
+        await _openEdit(t, const Character());
+        final sheet = t.getRect(find.byKey(const ValueKey('profile')));
+        expect(sheet.height, closeTo(h * 0.82, 1));
+        for (final k in ['creator-head', 'head-edit', 'sex-male', 'sex-female', 'class-swipe', 'slider-HEIGHT']) {
+          final r = _r(t, k);
+          expect(sheet.inflate(0.5).contains(r.topLeft) && sheet.inflate(0.5).contains(r.bottomRight), isTrue, reason: '$k $r in $sheet');
+        }
+        if (!ro) {
+          for (final k in ['slider-WEIGHT', 'slider-MUSCLE']) {
+            final r = _r(t, k);
+            expect(r.bottom, lessThanOrEqualTo(sheet.bottom - 48), reason: '$k $r: no scroll at EN 1.0');
+          }
+        }
+        expect(find.byKey(const ValueKey('need-plan-yes')), findsNothing);
+        expect(find.text(I18n.instance.t('nav.go')), findsNothing);
+        expect(t.takeException(), isNull);
+      });
+    }
   }
 }

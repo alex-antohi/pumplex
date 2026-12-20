@@ -65,11 +65,12 @@ void main() {
     expect(_k('profile'), findsOneWidget);
     expect(_k('profile-back'), findsNothing);
     expect(_k('sheet-close'), findsOneWidget);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 3; i++) {
       expect(_k('editor-tab-$i'), findsOneWidget);
     }
     expect(find.text('WORKOUTS'), findsOneWidget);
-    expect(_k('body-card'), findsOneWidget);
+    expect(_k('class-swipe'), findsOneWidget);
+    expect(_k('body-card'), findsNothing);
     // No workout tile, no tiles beside it.
     for (final k in ['mini-workout', 'tile-session', 'tile-lifter']) {
       expect(_k(k), findsNothing, reason: k);
@@ -81,25 +82,22 @@ void main() {
     expect(_k('exercise-list'), findsOneWidget);
   });
 
-  testWidgets('the tabs are the only switch (no flick); the profile always opens on BODY', (t) async {
+  testWidgets('the tabs are the only switch (no flick); the profile always opens on LIFTER', (t) async {
     await open(t);
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
     await t.flingFrom(const Offset(180, 600), const Offset(0, -300), 1000);
     await _frames(t);
-    expect(_k('body-card'), findsOneWidget);
-    expect(_k('class-card'), findsNothing);
-    await _tap(t, 'editor-tab-1');
-    expect(_k('class-card'), findsOneWidget);
+    expect(_k('class-swipe'), findsOneWidget);
     await t.flingFrom(const Offset(180, 600), const Offset(0, -300), 1000);
     await _frames(t);
-    expect(_k('class-card'), findsOneWidget);
-    await _tap(t, 'editor-tab-2');
+    expect(_k('class-swipe'), findsOneWidget);
+    await _tap(t, 'editor-tab-1');
     expect(_k('area-card'), findsOneWidget);
     await _tap(t, 'sheet-close');
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
-    expect(_k('body-card'), findsOneWidget);
+    expect(_k('class-swipe'), findsOneWidget);
     expect(_k('area-card'), findsNothing);
   });
 
@@ -108,13 +106,13 @@ void main() {
     final id = store.history.first.id;
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
-    await _tap(t, 'editor-tab-3');
+    await _tap(t, 'editor-tab-2');
     expect(find.text('PAST WORKOUTS'), findsOneWidget);
     await _tap(t, 'session-row-$id');
     expect(_k('session-detail'), findsOneWidget);
     expect(find.text('WORKOUT'), findsOneWidget);
     expect(_k('editor-tab-0'), findsOneWidget, reason: 'the tabs stay on top');
-    await _tap(t, 'editor-tab-3');
+    await _tap(t, 'editor-tab-2');
     expect(_k('profile-sessions'), findsOneWidget);
     await _tap(t, 'session-row-$id');
     await t.binding.handlePopRoute();
@@ -127,7 +125,7 @@ void main() {
     expect(_k('exercise-list'), findsOneWidget);
   });
 
-  testWidgets('the phone back from the head editor goes to BODY; from a tab it closes the sheet', (t) async {
+  testWidgets('the phone back from the head editor goes to LIFTER; from a tab it closes the sheet', (t) async {
     await open(t);
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
@@ -139,7 +137,7 @@ void main() {
       expect(_k('head-back'), findsNothing);
       expect(_k('creator-head'), findsOneWidget);
     }
-    await _tap(t, 'editor-tab-1');
+    await _tap(t, 'editor-tab-0');
     await t.binding.handlePopRoute();
     await _frames(t);
     expect(_k('profile'), findsNothing);
@@ -149,11 +147,12 @@ void main() {
     final store = await open(t);
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
-    await _tap(t, 'editor-tab-1');
-    await t.fling(_k('class-card'), const Offset(-300, 0), 1000);
+    final top = t.getRect(_k('profile')).top;
+    await t.fling(_k('class-swipe'), const Offset(-300, 0), 1000);
     await _frames(t);
+    expect(t.getRect(_k('profile')).top, top, reason: 'a horizontal swipe does not move the sheet');
     expect(store.profile!.classId, isNot('paladin'));
-    expect(_k('profile'), findsOneWidget, reason: 'a horizontal swipe on the class card does not move the sheet');
+    expect(_k('profile'), findsOneWidget, reason: 'a horizontal swipe on the class swipe does not move the sheet');
     final id = store.profile!.classId;
     await _tap(t, 'sheet-close');
     expect(_k('profile'), findsNothing);
@@ -168,7 +167,7 @@ void main() {
     await t.drag(_k('slider-WEIGHT'), const Offset(60, 0));
     await _frames(t);
     expect(t.getRect(_k('profile')).top, top, reason: 'a slider drag stays in the slider');
-    await t.fling(_k('editor-tab-1'), const Offset(0, 400), 2000);
+    await t.fling(_k('editor-tab-0'), const Offset(0, 400), 2000);
     await _frames(t, 30);
     expect(_k('profile'), findsNothing);
   });
@@ -180,7 +179,7 @@ void main() {
     for (final k in ['backup-save', 'backup-load', 'delete-character']) {
       expect(_k(k), findsNothing, reason: k);
     }
-    await _tap(t, 'editor-tab-3');
+    await _tap(t, 'editor-tab-2');
     final list = _k('profile-sessions');
     expect(find.descendant(of: list, matching: find.textContaining('NOTHING HERE YET.')), findsOneWidget);
     expect(find.textContaining('HUNGRY'), findsNothing);
@@ -213,11 +212,11 @@ void main() {
     final store = await open(t, past: true);
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 3; i++) {
       await _tap(t, 'editor-tab-$i');
       expect(t.takeException(), isNull, reason: 'tab $i');
     }
-    for (final k in ['editor-tab-3', 'sheet-close']) {
+    for (final k in ['editor-tab-2', 'sheet-close']) {
       final r = t.getRect(_k(k));
       expect(r.left, greaterThanOrEqualTo(0), reason: k);
       expect(r.right, lessThanOrEqualTo(360), reason: k);

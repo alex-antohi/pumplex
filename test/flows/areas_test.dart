@@ -25,7 +25,7 @@ Future<Phone> areaTab(WidgetTester t, Profile profile) async {
   final p = await phone(t, profile: profile);
   await p.show();
   await openProfile(t);
-  await tapKey(t, 'editor-tab-2');
+  await tapKey(t, 'editor-tab-1');
   await frames(t);
   return p;
 }
@@ -136,7 +136,7 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 120, bottom: 72);
     await p.show();
     await openProfile(t);
-    await tapKey(t, 'editor-tab-2');
+    await tapKey(t, 'editor-tab-1');
     await frames(t);
     await swipeNext(t);
     expect(k('area-locked-scene'), findsOneWidget);

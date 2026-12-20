@@ -7,8 +7,8 @@ import 'setup.dart';
 import 'workout_layout.dart';
 
 /// Every view of the app. They are scenes of ONE screen (see GameShell).
-/// [area] is no scene of the shell: it is the lifter editor's AREA (D400).
-enum Scene { create, classSelect, area, workout }
+/// [area] is no scene of the shell: it is the profile's AREA tab (D400).
+enum Scene { create, area, workout }
 
 /// Where the character stands in each scene, inside the content area.
 /// The views leave this rect free; the shell draws the one character there,
@@ -22,10 +22,7 @@ Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true, do
     // Inside the body card (D63).
     // The same stage in the setup and in the lifter editor (no buttons): the
     // height the lifter needs at its scale, with room for hair.
-    Scene.create => buttons
-        ? setupStage(a, bottomInset: bottomInset, textScale: textScale)
-        : bodyStage(a, bottomInset: bottomInset, textScale: textScale),
-    Scene.classSelect => classLayout(a, bottomInset, buttons: buttons).stage,
+    Scene.create => setupStage(a, bottomInset: bottomInset, textScale: textScale, buttons: buttons),
     Scene.area => areaLayout(a, bottomInset).stage,
     Scene.workout => workoutStage(a, bottomInset),
   };

@@ -168,16 +168,16 @@ void main() {
       expect(find.text(I18n.instance.t('nav.go')), findsOneWidget);
     });
 
-    testWidgets('Romanian, font x$scale: the class card shows no difficulty card (lifter editor)', (t) async {
+    testWidgets('Romanian, font x$scale: the LIFTER tab shows no difficulty card (profile)', (t) async {
       I18n.instance.useJson(langFiles, lang: 'ro');
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store(setUp: true)));
       await _frames(t);
       await openProfileDoor(t);
       await _frames(t, 20);
-      await t.tap(find.byKey(const ValueKey('editor-tab-1')));
-      await _frames(t, 20);
-      await _checkNoDifficulty(t);
+      await _checkNoDifficulty(t, card: 'class-swipe');
+      expect(find.byKey(const ValueKey('need-plan-yes')), findsNothing);
+      expect(find.text(I18n.instance.t('nav.go')), findsNothing);
     });
   }
 }

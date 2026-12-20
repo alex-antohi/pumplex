@@ -1,4 +1,4 @@
-// The profile as a bottom sheet (ticket 09): the tabs BODY | CLASS | AREA |
+// The profile as a bottom sheet (ticket 09): the tabs LIFTER | AREA |
 // WORKOUTS under the sheet's arrow strip, 82% of the screen like CHALK. It
 // keeps its own state (the tab, the open workout, the head editor and the
 // draft of the lifter) and saves every change at once. Home stays under it.
@@ -13,7 +13,7 @@ import 'head_editor.dart';
 import 'ink_row.dart';
 import 'lifter_editor.dart';
 
-/// Opens the profile sheet on tab [prop] (0 BODY, 1 CLASS, 2 AREA, 3 WORKOUTS).
+/// Opens the profile sheet on tab [prop] (0 LIFTER, 1 AREA, 2 WORKOUTS).
 Future<void> showProfileSheet(BuildContext context, LogStore store, {int prop = 0}) =>
     showBrutalSheet<void>(context, (_) => ProfileSheet(store: store, prop: prop), shellFraction: kChalkSheetFraction);
 
