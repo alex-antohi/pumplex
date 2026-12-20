@@ -909,7 +909,8 @@ void main() {
     await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
-    expect(find.text('CREEAZĂ-ȚI PERSONAJUL'), findsOneWidget);
+    expect(find.text(I18n.instance.t('body.height').toUpperCase()), findsOneWidget);
+    expect(find.text('HEIGHT'), findsNothing);
     expect(t.widget<Text>(find.byKey(const ValueKey('value-HEIGHT'))).data, contains(',')); // the Romanian decimal mark
     expect(t.takeException(), isNull);
   });
@@ -919,11 +920,12 @@ void main() {
     final (store, prefs) = await _store(old: true);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    expect(find.text("LET'S GO!!!"), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsNothing);
     expect(prefs.getString('logs_v2'), _oldLogs);
   });
 
-  testWidgets('first launch: WoW-style character screen, live sprite, 2 steps to plan day 1', (t) async {
+  testWidgets('first launch: the one setup screen, live sprite, 2 taps to plan day 1', (t) async {
     _phone(t);
     final pushes = _PushCounter();
     final (store, prefs) = await _store();
@@ -933,7 +935,10 @@ void main() {
       home: GameShell(store: store),
     ));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    expect(find.text("LET'S GO!!!"), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsNothing);
+    expect(find.byKey(const ValueKey('body-card')), findsNothing); // no card on the setup screen
+    expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
     expect(_spriteAsset(t), 'male/fat50_muscle50');
     expect(find.byKey(const ValueKey('menu-open')), findsNothing); // no menu on the first setup
     expect(find.byIcon(Icons.casino), findsNothing);
@@ -967,7 +972,7 @@ void main() {
     await _frames(t, 30);
     expect(find.byKey(const ValueKey('head-stage')), findsOneWidget);
     expect(find.byKey(const ValueKey('head-outline')), findsNothing);
-    expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
+    expect(find.byKey(const ValueKey('body-card')), findsNothing); // full screen, no card
     // The whole lifter with a ring on each part; the chips show the three picks.
     for (final k in ['beard', 'skin', 'hair']) {
       expect(find.byKey(ValueKey('head-ring-$k')), findsOneWidget);
@@ -988,38 +993,33 @@ void main() {
     expect(
         t.widgetList<AtlasSprite>(find.byType(AtlasSprite)).map((a) => a.image).whereType<PaletteAtlas>().map((a) => a.asset.split('/').last),
         contains('hair_mohawk.png'));
-    // The whole card fits on the screen: nothing scrolls.
-    final card = t.getRect(find.byKey(const ValueKey('body-card')));
+    // The whole editor fits on the screen: nothing scrolls.
+    final card = t.getRect(find.byKey(const ValueKey('head-editor')));
     expect(card.bottom, lessThanOrEqualTo(t.view.physicalSize.height / t.view.devicePixelRatio));
-    // BACK twice: the hair, the whole lifter, then the body card (D213).
+    // BACK twice: the hair, the whole lifter, then the setup screen (D213).
     await t.tap(find.byKey(const ValueKey('head-back')));
     await _frames(t, 30);
     await t.tap(find.byKey(const ValueKey('head-back')));
     await _frames(t, 30);
-    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
+    expect(find.byKey(const ValueKey('head-editor')), findsNothing);
+    expect(find.text("LET'S GO!!!"), findsOneWidget);
 
     expect(find.text('NEXT'), findsNothing);
+    expect(find.text('NEXT: CLASS'), findsNothing);
+    // LET'S GO!!! waits for NEED A PLAN? (ticket 04).
+    expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNull);
     await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.text('NEXT: CLASS')); // NEXT names the next screen (D65)
-    await t.pump(const Duration(milliseconds: 200));
-    // Mid-transition: both scenes are on screen (no blank frame).
-    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
-    expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
-    await _frames(t);
-    expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
-    expect(find.text('CLASS · STEP 2 OF 2'), findsOneWidget);
+    expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNotNull);
 
-    // Class select (D46): one big card; swipe it to change the class, both
-    // ways and round and round. No class buttons, no freeze-frame card.
-    final classCard = find.byKey(const ValueKey('class-card'));
+    // The class (D46): swipe the lifter to change the class, both ways and
+    // round and round. The name and gear sit under the lifter; no card.
+    final classCard = find.byKey(const ValueKey('class-swipe'));
+    expect(find.byKey(const ValueKey('class-card')), findsNothing);
     String shown() => t.widgetList<Text>(find.descendant(of: classCard, matching: find.byType(Text)))
         .map((w) => w.data).firstWhere((s) => gameClasses.any((c) => c.name.toUpperCase() == s))!;
     expect(find.byKey(const ValueKey('path-paladin')), findsNothing);
     expect(shown(), 'SCRAPPER');
     expect(find.text('NO GEAR'), findsOneWidget);
-    // The card holds the name and the equipment only: no description (D63).
-    expect({for (final w in t.widgetList<Text>(find.descendant(of: classCard, matching: find.byType(Text)))) w.data},
-        {'SCRAPPER', 'NO GEAR'});
     await t.fling(classCard, const Offset(-300, 0), 1000); // swipe left: next
     await _frames(t, 10);
     expect(shown(), 'BARGAIN BRUISER');
@@ -1039,20 +1039,12 @@ void main() {
     expect(find.text('A barbell, a rack and a wall of plates.'), findsNothing); // no loadout
     expect(find.text('STRONGMAN'), findsNothing); // no tags
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    // No difficulty on the class step (ticket 05); no titles, no freeze-frame card.
+    // No difficulty on the setup (ticket 05); no titles, no freeze-frame card.
     expect(find.text('CHOOSE YOUR PATH'), findsNothing);
     expect(find.text('HOW HARD DO YOU GO?'), findsNothing);
     expect(find.byKey(const ValueKey('slider-DIFFICULTY')), findsNothing);
     expect(find.text('SWEAT'), findsNothing);
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
-    // BACK returns to CHARACTER and keeps the class and mode.
-    await t.tap(find.text('BACK'));
-    await _frames(t, 10);
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.text('NEXT: CLASS'));
-    await _frames(t);
-    expect(shown(), 'PLATE PALADIN');
     await t.tap(find.text("LET'S GO!!!"));
     await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 10);
@@ -1303,7 +1295,8 @@ void main() {
     expect(find.byKey(const ValueKey('world-object')), findsNothing);
     expect(find.byKey(const ValueKey('profile-back')), findsOneWidget);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
-    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
+    expect(find.text('BUILD YOUR CHARACTER'), findsNothing); // the title is gone
+    expect(find.byKey(const ValueKey('slider-HEIGHT')), findsOneWidget);
     expect(find.text('NEXT'), findsNothing);
     expect(find.byKey(const ValueKey('profile-lifter')), findsNothing); // no lifter card (D62)
     expect(find.byKey(const ValueKey('body-card')), findsOneWidget); // BODY is a card (D63)
@@ -1319,7 +1312,7 @@ void main() {
     expect(store.profile!.classId, 'cablemancer'); // saved at once
     await t.tap(find.byKey(const ValueKey('editor-tab-0')));
     await _frames(t, 20);
-    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
+    expect(find.byKey(const ValueKey('slider-WEIGHT')), findsOneWidget);
     final bodies = store.bodyHistory.length;
     await t.drag(find.byKey(const ValueKey('slider-WEIGHT')), const Offset(400, 0));
     await _frames(t, 4);
@@ -1725,15 +1718,15 @@ void main() {
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)
   });
 
-  testWidgets('new character: the head editor fits a 360 x 780 dp phone, shadow included; no DONE, only BACK (D212, D213)', (t) async {
+  testWidgets('new character: the head editor fills the 360 x 780 dp screen with no card; no DONE, only BACK (D212, D213)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 3.0;
     addTearDown(t.view.reset);
     final (store, _) = await _store();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
-    final bodyCard = t.getRect(find.byKey(const ValueKey('body-card')));
+    expect(find.text("LET'S GO!!!"), findsOneWidget);
+    expect(find.byKey(const ValueKey('body-card')), findsNothing);
     await t.tap(find.byKey(const ValueKey('creator-head')));
     await _frames(t, 20);
     for (final part in [null, 'hair']) {
@@ -1741,12 +1734,10 @@ void main() {
         await t.tap(find.byKey(ValueKey('head-chip-$part')));
         await _frames(t, 10);
       }
-      final card = t.getRect(find.byKey(const ValueKey('body-card')));
-      expect(card.bottom + 8, lessThanOrEqualTo(780), reason: '$part: card $card');
-      // Where the body card was, and all the height down to the bottom (owner, 4 Dec 2026).
-      expect(card.top, bodyCard.top, reason: '$part');
-      expect(card.height, greaterThan(bodyCard.height), reason: '$part');
-      expect(card.bottom + 16, moreOrLessEquals(780, epsilon: 2), reason: '$part: card $card');
+      final card = t.getRect(find.byKey(const ValueKey('head-editor')));
+      expect(find.byKey(const ValueKey('body-card')), findsNothing, reason: '$part: no card');
+      // All the height down to the bottom (owner, 4 Dec 2026).
+      expect(card.bottom + 8, moreOrLessEquals(780, epsilon: 2), reason: '$part: editor $card');
       expect(find.widgetWithText(BrutalButton, 'DONE'), findsNothing);
       for (final k in ['head-back', 'head-stage', 'head-chip-beard', 'head-chip-skin', 'head-chip-hair']) {
         final r = t.getRect(find.byKey(ValueKey(k)));
@@ -1754,14 +1745,14 @@ void main() {
       }
       expect(find.byKey(const ValueKey('head-done')), findsNothing);
     }
-    // The phone's back: the hair -> the whole lifter -> the setup body card, not out of the app (D213).
+    // The phone's back: the hair -> the whole lifter -> the setup screen, not out of the app (D213).
     await t.binding.handlePopRoute();
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('head-stage')), findsOneWidget);
     await t.binding.handlePopRoute();
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('head-stage')), findsNothing);
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    expect(find.text("LET'S GO!!!"), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -2075,7 +2066,7 @@ void main() {
     await _openApp(t);
     await openProfileDoor(t);
     await _frames(t, 20);
-    expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
+    expect(find.byKey(const ValueKey('slider-HEIGHT')), findsOneWidget);
     final edit = t.widget<AtlasSprite>(find.descendant(of: find.byKey(const ValueKey('edit-lifter')), matching: find.byKey(const ValueKey('character-sprite'))));
     expect(edit.frame, spriteFrame(_profile.character));
     await t.pump(const Duration(seconds: 5));

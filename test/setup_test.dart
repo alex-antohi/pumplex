@@ -56,11 +56,10 @@ Future<void> _tapText(WidgetTester t, String text) async {
   await _frames(t);
 }
 
-/// CHARACTER -> CLASS.
-Future<void> _toClass(WidgetTester t) async {
+/// NEED A PLAN? answered YES: LET'S GO!!! is on.
+Future<void> _answer(WidgetTester t) async {
   await t.tap(find.byKey(const ValueKey('need-plan-yes')));
   await _frames(t);
-  await _tapText(t, t_('nav.nextClass'));
 }
 
 String t_(String key) => I18n.instance.t(key);
@@ -76,6 +75,8 @@ Future<void> _go(WidgetTester t) async {
 void _onScreen(WidgetTester t, String why) {
   final screen = Offset.zero & t.view.physicalSize / t.view.devicePixelRatio;
   for (final e in find.byType(RichText).evaluate()) {
+    // The top bar's info line is empty in setup (one screen, no steps): nothing to place.
+    if ((e.widget as RichText).text.toPlainText().isEmpty) continue;
     final box = e.renderObject! as RenderBox;
     // The rect as painted: a FittedBox may scale the text down (the top
     // bar's info line, right of the logo since D676).
@@ -97,10 +98,9 @@ void main() {
   });
   tearDown(() => Sfx.on.value = true);
 
-  testWidgets('a new lifter logs the first set after 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
+  testWidgets('a new lifter logs the first set after 3 taps: YES, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
     final (store, _) = await _open(t);
     await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
-    await _tapText(t, 'NEXT: CLASS');
     await _tapText(t, "LET'S GO!!!");
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
@@ -116,7 +116,7 @@ void main() {
 
   testWidgets('LET\'S GO!!! builds the plan of the class (at Sweat) and opens on plan day 1 (D402)', (t) async {
     final (store, _) = await _open(t);
-    await _toClass(t);
+    await _answer(t);
     await t.tap(_key('class-dot-paladin'));
     await _frames(t);
     expect(_key('slider-DIFFICULTY'), findsNothing);
@@ -137,7 +137,7 @@ void main() {
 
   testWidgets('Scrapper starts in Riptide Shore with full body A / B (D568)', (t) async {
     final (store, _) = await _open(t);
-    await _toClass(t);
+    await _answer(t);
     await t.tap(_key('class-dot-scrapper'));
     await _frames(t);
     await _go(t);
@@ -145,9 +145,9 @@ void main() {
     expect([for (final d in store.plan!.days) d.kind], ['fullA', 'fullB']);
   });
 
-  testWidgets('CHARACTER shows sex, head, HEIGHT, WEIGHT and MUSCLE; no language or sound', (t) async {
+  testWidgets('the setup screen shows sex, head, class, HEIGHT, WEIGHT and MUSCLE; no language or sound', (t) async {
     await _open(t);
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsNothing, reason: 'one screen, no steps');
     for (final k in ['sex-male', 'sex-female', 'creator-head', 'slider-HEIGHT', 'slider-WEIGHT', 'slider-MUSCLE']) {
       expect(_key(k), findsOneWidget, reason: k);
     }
@@ -158,7 +158,7 @@ void main() {
 
   testWidgets('WEIGHT is on the profile BODY tab (D401); language and sound are in the Menu (D539)', (t) async {
     final (_, _) = await _open(t);
-    await _toClass(t);
+    await _answer(t);
     await _go(t);
     await t.tap(_key('top-level'));
     await _frames(t);
@@ -170,15 +170,13 @@ void main() {
     }
   });
 
-  testWidgets('CLASS is step 2 of 2: BACK and LET\'S GO!!! in the bar, no area or READY? step', (t) async {
+  testWidgets('the one screen has LET\'S GO!!! and no BACK, no difficulty, no area or READY? step', (t) async {
     final (store, _) = await _open(t);
-    await _toClass(t);
-    expect(find.text('CLASS · STEP 2 OF 2'), findsOneWidget);
     expect(_key('difficulty-card'), findsNothing);
     expect(find.text('DIFFICULTY'), findsNothing);
     expect(find.text("LET'S GO!!!"), findsOneWidget);
-    await _tapText(t, 'BACK');
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    expect(find.text('BACK'), findsNothing);
+    expect(find.textContaining('STEP'), findsNothing);
     expect(store.profile, isNull);
   });
 
@@ -198,22 +196,24 @@ void main() {
         {'day': 1, 'date': '2026-11-02', 'rested': false, 'startMs': 0, 'endMs': 3000000},
       ]),
     });
-    expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    expect(find.text("LET'S GO!!!"), findsOneWidget);
+    expect(find.text('CHARACTER · STEP 1 OF 2'), findsNothing);
   });
 
   for (final lang in ['en', 'ro']) {
     for (final text in [1.0, 1.6]) {
-      testWidgets('$lang, text $text at 360 x 780: CHARACTER and CLASS fit, nothing overlaps', (t) async {
+      testWidgets('$lang, text $text at 360 x 780: the setup screen fits, nothing overlaps', (t) async {
         await _open(t, lang: lang, text: text);
-        _onScreen(t, 'CHARACTER');
+        _onScreen(t, 'setup');
         expect(t.takeException(), isNull);
-        await _toClass(t);
-        final card = t.getRect(_key('class-card'));
+        await _answer(t);
+        final swipe = t.getRect(_key('class-swipe'));
         final go = t.getRect(find.ancestor(of: find.text(t_('nav.go')), matching: find.byType(FittedBox)).first);
         expect(_key('difficulty-card'), findsNothing);
-        expect(card.top, lessThan(go.top));
-        expect(card.bottom, lessThan(go.top));
-        _onScreen(t, 'CLASS');
+        expect(swipe.top, lessThan(go.top));
+        expect(swipe.bottom, lessThan(go.top));
+        expect(_key('class-dot-paladin'), findsOneWidget);
+        _onScreen(t, 'setup, answered');
         expect(t.takeException(), isNull);
       });
     }
@@ -223,7 +223,7 @@ void main() {
     final (store, _) = await _open(t);
     await t.drag(_key('slider-WEIGHT'), const Offset(400, 0));
     await _frames(t);
-    await _toClass(t);
+    await _answer(t);
     await _go(t);
     expect(store.profile!.character.bodyKg, 200);
     expect(store.profile!.character.weight, 200);
@@ -243,6 +243,7 @@ void main() {
       await t.tap(_key('head-edit'));
       await _frames(t, 30);
       expect(_key('head-back'), findsOneWidget);
+      expect(_key('body-card'), findsNothing, reason: 'the head editor is full screen, no card');
       expect(t.takeException(), isNull);
       handle.dispose();
     });

@@ -4,6 +4,7 @@
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
+import 'package:flutter/material.dart' show Text, ValueKey;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,7 +91,7 @@ void main() {
     });
   });
 
-  testWidgets('R4-6: STEP 1 OF 2 keeps a margin at the right, beside a camera hole', (tester) async {
+  testWidgets('R4-6: setup has no info line (no steps), so nothing sits beside a camera hole', (tester) async {
     final p = await phone(tester, profile: null);
     // The OPPO: 360 x 791 dp, a centre hole in a 40 dp top inset.
     tester.view.physicalSize = const Size(1080, 2372);
@@ -99,7 +100,9 @@ void main() {
       const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
     ];
     await p.show();
-    expect(tester.getRect(find.text(t('bar.create'))).right, lessThanOrEqualTo(360 - 10));
+    expect(find.byKey(const ValueKey('top-info')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('top-info'))).data, isEmpty);
+    expect(find.textContaining('STEP'), findsNothing);
   });
 
   group('D438: the app is portrait only', () {

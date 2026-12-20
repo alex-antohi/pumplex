@@ -154,7 +154,7 @@ void main() {
     expect(p.store.profile, isNull);
     expect(p.store.history, isEmpty);
     expect(k('menu-open'), findsNothing, reason: 'setup has no burger (D541)');
-    expect(find.text('NEXT: CLASS').hitTestable(), findsOneWidget, reason: 'setup, CHARACTER step');
+    expect(find.text("LET'S GO!!!").hitTestable(), findsOneWidget, reason: 'setup, the one screen');
     expect(t.takeException(), isNull);
   });
 
@@ -198,7 +198,7 @@ void main() {
     final p = await phone(t, profile: null);
     await p.open();
     expect(k('menu-open'), findsNothing);
-    await toClassStep(t);
+    await answerPlan(t);
     await tapText(t, "LET'S GO!!!");
     await frames(t);
     expect(p.store.profile, isNotNull);

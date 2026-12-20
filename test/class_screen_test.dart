@@ -44,10 +44,10 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 
 /// The class screen: the class card with the lifter inside takes the room (no
 /// difficulty card), the dots under the card.
-void _checkClassScreen(WidgetTester t) {
+void _checkClassScreen(WidgetTester t, {String key = 'class-card'}) {
   expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
   expect(find.byKey(const ValueKey('slider-DIFFICULTY')), findsNothing);
-  final card = t.getRect(find.byKey(const ValueKey('class-card')));
+  final card = t.getRect(find.byKey(ValueKey(key)));
   final dot = t.getRect(find.byKey(const ValueKey('class-dot-paladin')));
   expect(dot.top, greaterThanOrEqualTo(card.bottom));
   // The lifter the shell draws stands inside the card.
@@ -57,8 +57,14 @@ void _checkClassScreen(WidgetTester t) {
   // Name and equipment only.
   final cls = classById('paladin');
   expect(find.text(cls.equipment.toUpperCase()), findsOneWidget);
-  final texts = find.descendant(of: find.byKey(const ValueKey('class-card')), matching: find.byType(Text));
-  expect({for (final w in t.widgetList<Text>(texts)) w.data}, {cls.name.toUpperCase(), cls.equipment.toUpperCase()});
+  final texts = find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text));
+  final shown = {for (final w in t.widgetList<Text>(texts)) w.data};
+  if (key == 'class-card') {
+    expect(shown, {cls.name.toUpperCase(), cls.equipment.toUpperCase()});
+  } else {
+    // The setup screen's swipe area also holds the sex buttons' and EDIT FACE's texts.
+    expect(shown, containsAll({cls.name.toUpperCase(), cls.equipment.toUpperCase()}));
+  }
 }
 
 void main() {
@@ -68,19 +74,18 @@ void main() {
     exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
   });
 
-  testWidgets('first setup: the class card, then the dots', (t) async {
+  testWidgets('first setup: the class swipe on the lifter, the name and gear under it, then the dots', (t) async {
     _phone(t);
     final store = await _store();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.text('NEXT: CLASS'));
-    await _frames(t, 30);
     await t.tap(find.byKey(const ValueKey('class-dot-paladin')));
     await _frames(t, 10);
-    _checkClassScreen(t);
-    // The carousel still swipes.
-    await t.fling(find.byKey(const ValueKey('class-card')), const Offset(-300, 0), 1000);
+    _checkClassScreen(t, key: 'class-swipe');
+    expect(find.byKey(const ValueKey('class-card')), findsNothing, reason: 'no class card on the setup screen');
+    // The lifter swipes to the next class.
+    await t.fling(find.byKey(const ValueKey('class-swipe')), const Offset(-300, 0), 1000);
     await _frames(t, 10);
     expect(find.text(classById('cablemancer').name.toUpperCase()), findsOneWidget);
     expect(t.takeException(), isNull);

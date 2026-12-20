@@ -69,7 +69,6 @@ class LifterEditor extends StatelessWidget {
           stage: stage,
           character: character,
           classId: classId,
-          buttons: false,
           onCharacter: (c) {
             // A tap (sex, skin, hair, hair style, facial hair) saves at once; a slider
             // saves when it is let go.
@@ -83,7 +82,6 @@ class LifterEditor extends StatelessWidget {
             if (tapped) onSave();
           },
           onSlideEnd: onSave,
-          onNext: () {},
           headOpen: headOpen,
           onHead: onHead,
         ),

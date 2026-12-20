@@ -4,6 +4,7 @@
 // ([swipeStep]) and one slide ([SwipeSwitcher]).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../pumplex.dart';
 
@@ -86,8 +87,17 @@ mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
     select(i);
   }
 
-  /// A swipeable area around [child].
-  Widget swipe({required Key key, required Widget child, String? label}) => _labelled(label, GestureDetector(
+  /// A swipeable area around [child]. With [steps] a screen reader gets the
+  /// two actions [next] and [previous] (their labels) as well.
+  Widget swipe({required Key key, required Widget child, String? label, ({String next, String previous})? steps}) => _labelled(
+      label,
+      steps == null
+          ? null
+          : {
+              CustomSemanticsAction(label: steps.next): () => step(1),
+              CustomSemanticsAction(label: steps.previous): () => step(-1),
+            },
+      GestureDetector(
         key: key,
         behavior: HitTestBehavior.opaque,
         onHorizontalDragDown: (d) => _from = _to = d.globalPosition,
@@ -104,15 +114,17 @@ mixin SwipeCarousel<T extends StatefulWidget> on State<T> {
       ));
 
   /// Names the swipe area for a screen reader. Its children keep their own nodes.
-  static Widget _labelled(String? label, Widget child) =>
-      label == null ? child : Semantics(container: true, explicitChildNodes: true, label: label, child: child);
+  static Widget _labelled(String? label, Map<CustomSemanticsAction, VoidCallback>? actions, Widget child) => label == null
+      ? child
+      : Semantics(container: true, explicitChildNodes: true, label: label, customSemanticsActions: actions, child: child);
 
   /// [child] sliding in the swipe direction when [id] changes.
   Widget slide(String id, Widget child) => SwipeSwitcher(
         axis: Axis.horizontal,
         id: id,
         dir: dir,
-        duration: const Duration(milliseconds: 240),
+        // Reduced motion: the item changes at once.
+        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 240),
         child: child,
       );
 }

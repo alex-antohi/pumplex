@@ -1,5 +1,5 @@
-// Initial setup (D400): CHARACTER, then CLASS with the DIFFICULTY slider. The area
-// view is the lifter editor's (D60).
+// Initial setup (D400): one screen (SetupView). The class and area views are the
+// lifter editor's (D60).
 // The character itself is drawn by the shell (one sprite for the whole app);
 // these views leave room for it at the [stage] rect.
 
@@ -101,8 +101,7 @@ class _Nav extends StatelessWidget {
   }
 }
 
-/// NEED A PLAN? with YES and NO. [answer] null: neither is lit. [onAnswer] null
-/// (the lifter editor): the row is not shown.
+/// NEED A PLAN? with YES and NO on one row. [answer] null: neither is lit.
 class _NeedPlan extends StatelessWidget {
   const _NeedPlan({required this.answer, required this.onAnswer});
 
@@ -114,8 +113,7 @@ class _NeedPlan extends StatelessWidget {
     final p = Pal.of(context);
     Widget button(bool yes) {
       final lit = answer == yes;
-      return Expanded(
-        child: BrutalButton(
+      return BrutalButton(
           key: ValueKey(yes ? 'need-plan-yes' : 'need-plan-no'),
           small: true,
           color: lit ? p.lime : p.panel,
@@ -124,28 +122,29 @@ class _NeedPlan extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(t(yes ? 'plan.yes' : 'plan.no'), maxLines: 1, softWrap: false, style: display(18, lit ? p.on : p.ink)),
           ),
-        ),
-      );
+        );
     }
 
+    // One row: the question, then YES and NO (the label shrinks before the buttons do).
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 22, 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Shout(t('setup.needPlan'), size: 14, color: p.accentText(p.pink)),
-          const SizedBox(height: 6),
-          Row(children: [button(true), const SizedBox(width: 12), button(false)]),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
+      child: Row(children: [
+        Expanded(
+          flex: 5,
+          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Shout(t('setup.needPlan'), size: 14, color: p.accentText(p.pink))),
+        ),
+        const SizedBox(width: 8),
+        Expanded(flex: 3, child: button(true)),
+        const SizedBox(width: 8),
+        Expanded(flex: 3, child: button(false)),
+      ]),
     );
   }
 }
 
 /// The padding of the setup screens' bottom bar (over the phone's bar).
 EdgeInsets _setupBarPadding(BuildContext context) =>
-    EdgeInsets.fromLTRB(16, 8, 22, 14 + MediaQuery.paddingOf(context).bottom);
+    EdgeInsets.fromLTRB(16, 8, 22, 8 + MediaQuery.paddingOf(context).bottom);
 
 /// A small square toggle beside the body card: the sex buttons on the
 /// left, the language buttons on the right. [onColor] fills it when on.
@@ -188,53 +187,187 @@ class _SideToggle extends StatelessWidget {
 /// ([headroomRows] is the hair image's full headroom, not this.)
 const bodyHairRows = 6;
 
-/// Where the shell draws the lifter on the body card (D63, D220): the SAME
-/// stage in the first setup (with NEXT) and in the lifter editor. Its height
-/// is exactly what the lifter needs at its whole-number scale, with
-/// [bodyHairRows] of air above the head. The scale is the biggest one (10 at
-/// most) whose card still fits: the card is the stage plus a panel of a known
-/// height at [textScale], above the NEXT bar (setup) or the phone's bar (edit).
-/// A bigger text takes room from the lifter, never from the sliders; the
+/// Where the shell draws the lifter on the body card (D63, D220) of the
+/// lifter editor's BODY tab. Its height is exactly what the lifter needs at
+/// its whole-number scale, with [bodyHairRows] of air above the head. The
+/// scale is the biggest one (10 at most) whose card still fits: the card is
+/// the stage plus a panel of a known height at [textScale], above the phone's
+/// bar. A bigger text takes room from the lifter, never from the sliders; the
 /// smallest lifter is 2x.
-Rect bodyStage(Size a, {double bottomInset = 0, bool buttons = true, double textScale = 1}) {
-  // The card's inner top: its padding (8 in the setup, 0 in the edit) and its 4 dp border.
-  final top = buttons ? 12.0 : 4.0;
+Rect bodyStage(Size a, {double bottomInset = 0, double textScale = 1}) {
+  // The card's inner top: its 4 dp border.
+  const top = 4.0;
   final k = textScale - 1;
   // The card minus the stage, borders included. Measured (test/body_card_scale_test.dart).
-  final panel = 236 + 64 * k; // HEIGHT, WEIGHT and MUSCLE, in the setup and in the edit
-  // The stage height the lifter needs at scale s: the sprite's top is at
-  // height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
-  // the stage keeps bodyHairRows * s above the sprite.
-  double need(int s) => ((spriteHeight * maxHeightScale + bodyHairRows) * s / 0.955).ceilToDouble();
-  // The room under the stage besides the panel: the card's 8 dp shadow, and
-  // the NEXT bar with the card's 8 dp padding above (setup) or the 4 dp margin (edit).
-  final under = buttons ? 8 + 8 + 74 + bottomInset + 4 * k : 8 + 4 + bottomInset;
-  // The widest lifter (a full cell, spriteWidth art px) must fit between the
-  // ♂ / ♀ and EN / RO columns: each is 10 dp in from the card (16 dp left,
-  // 22 dp right of the view) and 64 dp wide with its shadow.
-  final between = a.width - (16 + 10 + 64) - (22 + 10 + 60);
-  var s = min(10, (between / spriteWidth).floor());
-  while (s > 2 && need(s) + panel + under > a.height) {
-    s--;
-  }
-  return Rect.fromLTWH(20, top, a.width - 42, need(max(2, s)));
+  final panel = 214 + 48 * k; // HEIGHT, WEIGHT and MUSCLE
+  final under = 8 + 4 + bottomInset;
+  final s = _fitScale(a.width - (16 + 10 + 64) - (22 + 10 + 60), (s) => _lifterNeed(s) + panel + under <= a.height);
+  return Rect.fromLTWH(20, top, a.width - 42, _lifterNeed(s));
 }
 
-/// WoW-style character screen (setup step 1): the character large in the
-/// centre, the options around it, everything changes live. Tap the head:
-/// the card shows the head editor (D212).
+/// The stage height the lifter needs at scale [s]: the sprite's top is at
+/// height - 0.45 pedestal - 68 s and the pedestal is 10% of the height, so
+/// the stage keeps [bodyHairRows] * s above the sprite.
+double _lifterNeed(int s) => ((spriteHeight * maxHeightScale + bodyHairRows) * s / 0.955).ceilToDouble();
+
+/// The biggest scale (10 at most, 2 at least) whose lifter is no wider than
+/// [between] and for which [fits] says yes.
+int _fitScale(double between, bool Function(int s) fits) {
+  var s = min(10, (between / spriteWidth).floor());
+  while (s > 2 && !fits(s)) {
+    s--;
+  }
+  return max(2, s);
+}
+
+/// The sex toggles, the head's outline and tap target and EDIT FACE: the
+/// controls around the lifter on the body card and on the setup screen. They
+/// are [Positioned] children of a [Stack]; [shift] moves the stage's
+/// coordinates into that Stack's.
+List<Widget> _lifterControls(BuildContext context, {
+  required Rect stage,
+  required Character character,
+  required ValueChanged<Character> onCharacter,
+  required ValueChanged<bool> onHead,
+  required bool fade,
+  required Offset shift,
+}) {
+  final p = Pal.of(context);
+  final head = headRect(spriteGeometry(stage.size, character.height).sprite).shift(stage.topLeft);
+  return [
+    Positioned(
+      left: 10 + shift.dx + 20,
+      top: 10 + shift.dy + stage.top,
+      child: _FadeIn(on: fade, child: Column(children: [
+        for (final sex in ['male', 'female'])
+          _SideToggle(
+            id: 'sex-$sex',
+            label: t('setup.$sex'),
+            on: character.sex == sex,
+            onColor: p.pink,
+            onTap: () => onCharacter(character.copyWith(sex: sex)),
+            child: PxIcon(sex, size: 24, color: character.sex == sex ? p.on : p.ink),
+          ),
+      ])),
+    ),
+    // An outline box marks the head: tap it for the head editor.
+    Positioned.fromRect(
+      // Ends at the chin, so the shoulders do not hide its bottom edge.
+      rect: Rect.fromLTRB(head.left - 4, head.top - 4, head.right + 4, head.bottom).shift(shift),
+      child: IgnorePointer(
+        child: _FadeIn(
+          on: fade,
+          delay: 0.35,
+          child: Container(
+            key: const ValueKey('head-outline'),
+            decoration: BoxDecoration(border: Border.all(color: p.lime, width: 3)),
+          ),
+        ),
+      ),
+    ),
+    Positioned.fromRect(
+      rect: head.inflate(8).shift(shift),
+      // A screen reader label: the target has no text of its own.
+      child: Semantics(
+        button: true,
+        label: t('a11y.headOpen'),
+        child: GestureDetector(
+          key: const ValueKey('creator-head'),
+          behavior: HitTestBehavior.translucent,
+          onTap: () => onHead(true),
+        ),
+      ),
+    ),
+    // EDIT FACE: a sign beside the square that the face is a button.
+    Positioned(
+      left: head.right + 12 + shift.dx,
+      top: head.top - 4 + shift.dy,
+      width: max(0, stage.right - head.right - 18),
+      child: _FadeIn(
+        on: fade,
+        delay: 0.35,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            key: const ValueKey('head-edit'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onHead(true),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              decoration: BoxDecoration(color: p.lime, border: Border.all(color: p.ink, width: 2)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PxIcon('edit', size: 16, color: p.on),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      t('body.editFace'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: display(11, p.on).copyWith(letterSpacing: 1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ];
+}
+
+/// HEIGHT, WEIGHT and MUSCLE.
+List<Widget> _bodySliders(Character character, ValueChanged<Character> onCharacter, VoidCallback? onSlideEnd) => [
+      _BodySlider(
+        id: 'HEIGHT',
+        label: t('body.height'),
+        shown: t('body.heightValue', {'m': decimal(heightMetres(character.height), 2)}),
+        value: character.height,
+        step: 2, // 1 cm
+        onChanged: (v) => onCharacter(character.copyWith(height: v)),
+        onChangeEnd: (_) => onSlideEnd?.call(),
+      ),
+      _BodySlider(
+        id: 'WEIGHT',
+        label: t('body.weight'),
+        shown: t('body.weightValue', {'kg': character.weight}),
+        value: character.weight,
+        min: minWeightKg,
+        max: maxWeightKg,
+        onChanged: (v) => onCharacter(character.copyWith(bodyKg: v)),
+        onChangeEnd: (_) => onSlideEnd?.call(),
+      ),
+      _BodySlider(
+        id: 'MUSCLE',
+        label: t('body.muscle'),
+        value: character.muscle,
+        step: spriteStops[1],
+        onChanged: (v) => onCharacter(character.copyWith(muscle: v)),
+        onChangeEnd: (_) => onSlideEnd?.call(),
+      ),
+    ];
+
+/// Where the shell draws the lifter, in global coordinates, for the head
+/// editor's zoom.
+Rect? _spriteGlobal(BuildContext context, Rect stage, int height) {
+  final box = context.findRenderObject() as RenderBox?;
+  if (box == null || !box.attached) return null;
+  final r = spriteGeometry(stage.size, height).sprite.shift(stage.topLeft);
+  return Rect.fromPoints(box.localToGlobal(r.topLeft), box.localToGlobal(r.bottomRight));
+}
+
+/// The lifter editor's BODY tab: the lifter and its sliders on a card (D63).
+/// The first setup is [SetupView], with no card. Tap the head: the card shows
+/// the head editor (D212).
 class CreateView extends StatelessWidget {
   const CreateView({
     super.key,
     required this.stage,
     required this.character,
     required this.onCharacter,
-    required this.onNext,
     required this.headOpen,
     required this.onHead,
-    this.needPlan,
-    this.onNeedPlan,
-    this.buttons = true,
     this.onSlideEnd,
     this.classId,
   });
@@ -245,16 +378,6 @@ class CreateView extends StatelessWidget {
   /// The lifter's class: the head editor shows its outfit.
   final String? classId;
   final ValueChanged<Character> onCharacter;
-  final VoidCallback onNext;
-
-  /// NEED A PLAN? (setup only): null until the lifter picks YES or NO. NEXT is
-  /// off until then.
-  final bool? needPlan;
-  final ValueChanged<bool>? onNeedPlan;
-
-  /// False in the profile (D60): no
-  /// NEXT / DONE row; DONE sits in the head editor's card.
-  final bool buttons;
 
   /// A slider drag ended (the lifter editor saves then, D60).
   final VoidCallback? onSlideEnd;
@@ -267,72 +390,56 @@ class CreateView extends StatelessWidget {
   Widget build(BuildContext context) =>
       headOpen ? _head(context) : _body(context);
 
-  /// The head editor (D212): the lifter big in the card, the chips under it,
-  /// DONE under them in the lifter editor. Nothing scrolls: the card fills the
-  /// view (with its shadow) and the lifter view takes what the chips leave.
+  /// The head editor (D212): the lifter big in the card, the chips under it.
+  /// Nothing scrolls: the card fills the view (with its shadow) and the
+  /// lifter view takes what the chips leave.
   Widget _head(BuildContext context) {
     final p = Pal.of(context);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Column(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-              builder: (context, box) {
-                const pad = EdgeInsets.fromLTRB(16, 8, 22, 16);
-                // All the height the setup screen has, down to the bottom (owner, 4 Dec 2026).
-                final full = box.maxHeight - pad.vertical - bottom;
-                final editor = Brutal(
-                  key: const ValueKey('body-card'),
-                  shadow: p.pink,
-                  padding: const EdgeInsets.all(10),
-                  child: HeadEditor(
-                    character: character,
-                    classId: classId,
-                    onCharacter: onCharacter,
-                    onBack: () {
-                      _bodyFadeIn = true;
-                      onHead(false);
-                    },
-                    from: () => _spriteRect(context),
-                  ),
-                );
-                return Padding(
-                  padding: pad,
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    // The card grows from the body card's height as the editor zooms in (D219).
-                    child: ValueListenableBuilder<double>(
-                      valueListenable: HeadEditor.entered,
-                      builder: (context, e, child) => SizedBox(height: min(full, (_bodyCardHeight ?? full) + (full - (_bodyCardHeight ?? full)) * e), child: child),
-                      child: editor,
-                    ),
-                  ),
-                );
-              },
+    return LayoutBuilder(
+      builder: (context, box) {
+        const pad = EdgeInsets.fromLTRB(16, 8, 22, 16);
+        // All the height the screen has, down to the bottom (owner, 4 Dec 2026).
+        final full = box.maxHeight - pad.vertical - bottom;
+        final editor = Brutal(
+          key: const ValueKey('body-card'),
+          shadow: p.pink,
+          padding: const EdgeInsets.all(10),
+          child: HeadEditor(
+            character: character,
+            classId: classId,
+            onCharacter: onCharacter,
+            onBack: () {
+              _bodyFadeIn = true;
+              onHead(false);
+            },
+            from: () => _spriteGlobal(context, stage, character.height),
+          ),
+        );
+        return Padding(
+          padding: pad,
+          child: Align(
+            alignment: Alignment.topCenter,
+            // The card grows from the body card's height as the editor zooms in (D219).
+            child: ValueListenableBuilder<double>(
+              valueListenable: HeadEditor.entered,
+              builder: (context, e, child) => SizedBox(height: min(full, (_bodyCardHeight ?? full) + (full - (_bodyCardHeight ?? full)) * e), child: child),
+              child: editor,
             ),
-        ),
-      ],
+          ),
+        );
+      },
     );
-  }
-
-  /// Where the shell draws the lifter on the body card (global).
-  Rect? _spriteRect(BuildContext context) {
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.attached) return null;
-    final r = spriteGeometry(stage.size, character.height).sprite.shift(stage.topLeft);
-    return Rect.fromPoints(box.localToGlobal(r.topLeft), box.localToGlobal(r.bottomRight));
   }
 
   Widget _body(BuildContext context) {
     final p = Pal.of(context);
     final fade = _bodyFadeIn;
     _bodyFadeIn = false;
-    final head = headRect(spriteGeometry(stage.size, character.height).sprite).shift(stage.topLeft);
-    // Inside the card: its border starts at (20, 12) in the setup view, (20, 4) in the edit: the stage top.
-    final oy = buttons ? 12.0 : 4.0;
-    final o = Offset(-20, -oy);
+    // Inside the card: its border starts at (20, 4): the stage top.
+    const o = Offset(-20, -4);
     final card = Padding(
-      padding: EdgeInsets.fromLTRB(16, buttons ? 8 : 0, 22, 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 22, 8),
       // The body editor is a card (D63) as tall as its content (D64). Its
       // height is kept: the head editor's card grows from it (D219).
       child: _OnHeight(
@@ -346,7 +453,7 @@ class CreateView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(height: stage.bottom - oy),
+                  SizedBox(height: stage.bottom - 4),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 18, 10),
                     child: _FadeIn(
@@ -355,147 +462,145 @@ class CreateView extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _bodyPanel(p),
+                        children: [
+                          ..._bodySliders(character, onCharacter, onSlideEnd),
+                        ],
                       ),
                     ),
                   ),
                 ],
               ),
-              Positioned(
-                left: 10,
-                top: 10,
-                child: _FadeIn(on: fade, child: Column(children: [
-                  for (final sex in ['male', 'female'])
-                    _SideToggle(
-                      id: 'sex-$sex',
-                      label: t('setup.$sex'),
-                      on: character.sex == sex,
-                      onColor: p.pink,
-                      onTap: () => onCharacter(character.copyWith(sex: sex)),
-                      child: PxIcon(sex, size: 24, color: character.sex == sex ? p.on : p.ink),
-                    ),
-                ])),
-              ),
-              // The language and the sound live in the Menu (D539).
-            // An outline box marks the head: tap it for the head editor.
-              Positioned.fromRect(
-                // Ends at the chin, so the shoulders do not hide its bottom edge.
-                rect: Rect.fromLTRB(head.left - 4, head.top - 4, head.right + 4, head.bottom).shift(o),
-                child: IgnorePointer(
-                  child: _FadeIn(
-                    on: fade,
-                    delay: 0.35,
-                    child: Container(
-                      key: const ValueKey('head-outline'),
-                      decoration: BoxDecoration(border: Border.all(color: p.lime, width: 3)),
-                    ),
-                  ),
-                ),
-              ),
-            Positioned.fromRect(
-                rect: head.inflate(8).shift(o),
-                // A screen reader label: the target has no text of its own.
-                child: Semantics(
-                  button: true,
-                  label: t('a11y.headOpen'),
-                  child: GestureDetector(
-                    key: const ValueKey('creator-head'),
-                    behavior: HitTestBehavior.translucent,
-                    onTap: () => onHead(true),
-                  ),
-                ),
-              ),
-              // EDIT FACE: a sign beside the square that the face is a button.
-              Positioned(
-                left: head.right + 12 + o.dx,
-                top: head.top - 4 + o.dy,
-                width: max(0, stage.right - head.right - 18),
-                child: _FadeIn(
-                  on: fade,
-                  delay: 0.35,
-                  child: ExcludeSemantics(
-                    child: GestureDetector(
-                      key: const ValueKey('head-edit'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onHead(true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        decoration: BoxDecoration(color: p.lime, border: Border.all(color: p.ink, width: 2)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            PxIcon('edit', size: 16, color: p.on),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                t('body.editFace'),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: display(11, p.on).copyWith(letterSpacing: 1),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              ..._lifterControls(context, stage: stage, character: character, onCharacter: onCharacter, onHead: onHead, fade: fade, shift: o),
             ],
           ),
         ),
       ),
     );
-    return Column(
-      children: [
-        Expanded(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SingleChildScrollView(
-              child: card,
-            ),
-          ),
-        ),
-        if (buttons && onNeedPlan != null) _FadeIn(on: fade, delay: 0.3, child: _NeedPlan(answer: needPlan, onAnswer: onNeedPlan!)),
-        // NEXT names the next screen (D65); grey and off until NEED A PLAN? is answered.
-        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.nextClass'), onNext: onNeedPlan != null && needPlan == null ? null : onNext)),
-      ],
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(child: card),
+    );
+  }
+}
+
+// ------------------------------------------------------------ first setup
+
+/// The first setup screen, top to bottom: the lifter (swipe it for the class),
+/// the class name and gear, the class dots, the sliders, NEED A PLAN? and the
+/// LET'S GO!!! bar. Heights in dp; the panel is measured
+/// (test/body_card_scale_test.dart) and grows with the text by [_setupPanelPerText].
+const setupTop = 2.0, setupTextHeight = 72.0, setupDotsHeight = 22.0, _setupBar = 68.0;
+const _setupPanel = 232.0, _setupPanelPerText = 66.0;
+
+/// The room the sliders and NEED A PLAN? take at [textScale].
+double setupPanelHeight(double textScale) => _setupPanel + _setupPanelPerText * (textScale - 1);
+
+/// Where the shell draws the lifter on the first setup screen, in a view of
+/// [a] with [bottomInset] (the phone's navigation bar) at [textScale]: the
+/// biggest whole-number scale whose lifter leaves room for everything under
+/// it; the smallest is 2x (then the panel scrolls, and LET'S GO!!! stays).
+Rect setupStage(Size a, {double bottomInset = 0, double textScale = 1}) {
+  final under = setupTextHeight + setupDotsHeight + setupPanelHeight(textScale) + _setupBar + bottomInset;
+  // The widest lifter must fit between the male / female column and EDIT FACE.
+  final s = _fitScale(a.width - (16 + 10 + 64) - (22 + 10 + 60), (s) => setupTop + _lifterNeed(s) + under <= a.height);
+  return Rect.fromLTWH(20, setupTop, a.width - 42, _lifterNeed(s));
+}
+
+/// The first setup, one full screen with no card (D400, ticket 06): the lifter
+/// on the dot background, a sideways swipe on it changes the class ([ClassSwipe]),
+/// male / female, EDIT FACE, HEIGHT, WEIGHT, MUSCLE, NEED A PLAN? and LET'S GO!!!.
+/// A tap on the head, or EDIT FACE, opens the head editor, full screen too.
+class SetupView extends StatelessWidget {
+  const SetupView({
+    super.key,
+    required this.stage,
+    required this.character,
+    required this.classId,
+    required this.onCharacter,
+    required this.onClass,
+    required this.needPlan,
+    required this.onNeedPlan,
+    required this.onGo,
+    required this.headOpen,
+    required this.onHead,
+  });
+
+  final Rect stage;
+  final Character character;
+  final String classId;
+  final ValueChanged<Character> onCharacter;
+  final ValueChanged<String> onClass;
+
+  /// NEED A PLAN?: null until the lifter picks YES or NO. LET'S GO!!! is off until then.
+  final bool? needPlan;
+  final ValueChanged<bool> onNeedPlan;
+  final VoidCallback onGo;
+
+  /// The head editor is open (the shell hides its lifter; the editor draws its own).
+  final bool headOpen;
+  final ValueChanged<bool> onHead;
+
+  @override
+  Widget build(BuildContext context) => headOpen ? _head(context) : _screen(context);
+
+  /// The head editor: the lifter big on the dot background, the chips under
+  /// it, all the height down to the phone's bar.
+  Widget _head(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottom),
+      child: HeadEditor(
+        key: const ValueKey('head-editor'),
+        character: character,
+        classId: classId,
+        onCharacter: onCharacter,
+        onBack: () {
+          _bodyFadeIn = true;
+          onHead(false);
+        },
+        from: () => _spriteGlobal(context, stage, character.height),
+      ),
     );
   }
 
-  List<Widget> _bodyPanel(Pal p) => [
-        Shout(t('body.title'), size: 14, color: p.accentText(p.pink)),
-        const SizedBox(height: 10),
-        _BodySlider(
-          id: 'HEIGHT',
-          label: t('body.height'),
-          shown: t('body.heightValue', {'m': decimal(heightMetres(character.height), 2)}),
-          value: character.height,
-          step: 2, // 1 cm
-          onChanged: (v) => onCharacter(character.copyWith(height: v)),
-          onChangeEnd: (_) => onSlideEnd?.call(),
+  Widget _screen(BuildContext context) {
+    final fade = _bodyFadeIn;
+    _bodyFadeIn = false;
+    return Column(
+      children: [
+        ClassSwipe(
+          classId: classId,
+          onPick: onClass,
+          areaHeight: stage.bottom,
+          textHeight: setupTextHeight,
+          dotsHeight: setupDotsHeight,
+          // The shell draws the lifter here; the controls sit around it.
+          area: Stack(children: _lifterControls(context, stage: stage, character: character, onCharacter: onCharacter, onHead: onHead, fade: fade, shift: Offset.zero)),
         ),
-        _BodySlider(
-          id: 'WEIGHT',
-          label: t('body.weight'),
-          shown: t('body.weightValue', {'kg': character.weight}),
-          value: character.weight,
-          min: minWeightKg,
-          max: maxWeightKg,
-          onChanged: (v) => onCharacter(character.copyWith(bodyKg: v)),
-          onChangeEnd: (_) => onSlideEnd?.call(),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+            child: _FadeIn(
+              on: fade,
+              delay: 0.2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _bodySliders(character, onCharacter, null)),
+                  ),
+                  _NeedPlan(answer: needPlan, onAnswer: onNeedPlan),
+                ],
+              ),
+            ),
+          ),
         ),
-        _BodySlider(
-          id: 'MUSCLE',
-          label: t('body.muscle'),
-          value: character.muscle,
-          step: spriteStops[1],
-          onChanged: (v) => onCharacter(character.copyWith(muscle: v)),
-          onChangeEnd: (_) => onSlideEnd?.call(),
-        ),
-      ];
-
-  
+        // LET'S GO!!!: grey and off until NEED A PLAN? is answered.
+        _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.go'), onNext: needPlan == null ? null : onGo)),
+      ],
+    );
+  }
 }
 
 // ------------------------------------------------------------ class select
@@ -596,6 +701,7 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
                   child: swipe(
                     key: const ValueKey('class-card'),
                     label: t('a11y.classCard', {'name': cls.name}),
+                    steps: (next: t('a11y.classNext'), previous: t('a11y.classPrev')),
                     child: Brutal(
                       shadow: color,
                       child: Column(
@@ -646,32 +752,114 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
 /// with room around them. With large system fonts both get smaller to fit
 /// the card's text room (the flex values are the font sizes).
 class ClassCardText extends StatelessWidget {
-  const ClassCardText({super.key, required this.cls, required this.color});
+  const ClassCardText({super.key, required this.cls, required this.color, this.center = false});
 
   final GameClass cls;
   final Color color;
 
+  /// The texts in the middle (under the lifter on the setup screen) instead of at the left.
+  final bool center;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+      padding: center ? const EdgeInsets.fromLTRB(18, 4, 18, 4) : const EdgeInsets.fromLTRB(18, 12, 18, 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Flexible(flex: 38, child: ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)),
+          Flexible(flex: 38, child: center ? Center(child: ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)) : ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)),
           const SizedBox(height: 8),
           Flexible(
             flex: 20,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: center ? Alignment.center : Alignment.centerLeft,
               child: Text(cls.equipment.toUpperCase(),
                   style: display(20, Pal.of(context).accentText(color)).copyWith(letterSpacing: 1.4)),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The class swipe (ticket 06): [area] (the lifter's room: the shell draws the
+/// lifter there, the controls sit on it) over the class name and gear, and one
+/// dot per class under them (lit = the shown class). A sideways swipe on the
+/// area or the texts, or a dot's tap, picks the class; the texts slide in
+/// (at once with reduced motion). A screen reader gets the class label, the
+/// swipe hint, and the Next class / Previous class actions. No card, no shadow.
+class ClassSwipe extends StatefulWidget {
+  const ClassSwipe({
+    super.key,
+    required this.classId,
+    required this.onPick,
+    required this.areaHeight,
+    required this.area,
+    this.textHeight = setupTextHeight,
+    this.dotsHeight = setupDotsHeight,
+  });
+
+  final String classId;
+  final ValueChanged<String> onPick;
+
+  /// The height of the lifter's room above the texts, and what is drawn on it.
+  final double areaHeight;
+  final Widget area;
+  final double textHeight, dotsHeight;
+
+  @override
+  State<ClassSwipe> createState() => _ClassSwipeState();
+}
+
+class _ClassSwipeState extends State<ClassSwipe> with SwipeCarousel<ClassSwipe> {
+  @override
+  int get count => gameClasses.length;
+
+  @override
+  int get index => max(0, gameClasses.indexWhere((c) => c.id == widget.classId));
+
+  @override
+  void select(int i) => widget.onPick(gameClasses[i].id);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final cls = classById(widget.classId);
+    final color = classColor(p, cls.id);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        swipe(
+          key: const ValueKey('class-swipe'),
+          label: t('a11y.classCard', {'name': cls.name}),
+          steps: (next: t('a11y.classNext'), previous: t('a11y.classPrev')),
+          child: Column(
+            children: [
+              SizedBox(height: widget.areaHeight, width: double.infinity, child: widget.area),
+              SizedBox(
+                height: widget.textHeight,
+                width: double.infinity,
+                child: slide(cls.id, ClassCardText(cls: cls, color: color, center: true)),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: widget.dotsHeight,
+          child: CarouselDots(
+            prefix: 'class',
+            height: widget.dotsHeight,
+            ids: [for (final c in gameClasses) c.id],
+            names: [for (final c in gameClasses) c.name],
+            current: cls.id,
+            colorOf: (id) => classColor(p, id),
+            onTap: jump,
+          ),
+        ),
+      ],
     );
   }
 }

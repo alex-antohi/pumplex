@@ -518,19 +518,17 @@ class GameShellState extends State<GameShell> {
   String get _info {
     final l = levelFor(_store.totalXp).level;
     return switch (_scene) {
-      Scene.create => t('bar.create'),
-      Scene.classSelect => t('bar.class'),
-      Scene.area => '', // the profile's AREA, never a scene of the shell
+      // Setup is one screen: no steps to tell. The profile's CLASS and AREA are never scenes of the shell.
+      Scene.create || Scene.classSelect || Scene.area => '',
       Scene.workout => t('bar.workout', {'sets': tn('sets', _store.openSession?.totalSets ?? 0), 'level': l}),
     };
   }
 
   /// Android back: one step back in the flow, never out of the app mid-flow.
   Scene? get _backTo => switch (_scene) {
-        Scene.classSelect => Scene.create,
         // The workout is home (D49): back leaves the app (or closes the
-        // lifter profile first, D59).
-        Scene.create || Scene.area || Scene.workout => null,
+        // lifter profile first, D59). So does the one setup screen.
+        Scene.create || Scene.classSelect || Scene.area || Scene.workout => null,
       };
 
   void _back() {
@@ -541,24 +539,20 @@ class GameShellState extends State<GameShell> {
   }
 
   Widget _view(Scene s, Rect stage) => switch (s) {
-        Scene.create => CreateView(
+        Scene.create => SetupView(
             stage: stage,
             character: _char,
             classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
-            onNext: () => _go(Scene.classSelect),
+            onClass: _pickClass,
             needPlan: _needPlan,
             onNeedPlan: (yes) => setState(() => _needPlan = yes),
+            onGo: _finishSetup,
             headOpen: _head,
             onHead: (open) => setState(() => _head = open),
           ),
-        Scene.classSelect => ClassView(
-            stage: stage,
-            classId: _classId,
-                onPick: _pickClass,
-            onBack: _back,
-            onGo: _needPlan == null ? null : _finishSetup,
-          ),
+        // Only the lifter editor's CLASS tab; the shell never shows it.
+        Scene.classSelect => const SizedBox.shrink(),
         Scene.area => const SizedBox.shrink(),
         Scene.workout => QuestShake(
             run: _shakeRun,
@@ -625,7 +619,7 @@ class GameShellState extends State<GameShell> {
   @override
   Widget build(BuildContext context) => PopScope(
         // The head editor takes the back first, in setup too (D213).
-        canPop: !_lifter && !_head && _scene != Scene.classSelect,
+        canPop: !_lifter && !_head,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
           if (_head && !_lifter) {
