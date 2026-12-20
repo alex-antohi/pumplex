@@ -37,19 +37,6 @@ const _profile = Profile(
   areaId: 'gainsgard',
 );
 
-/// A chip of the card [g] (selected [from]) that picks another variation:
-/// its key and the id the pick gives.
-({String chip, String id}) _chipFrom(ExerciseGroup g, CatalogExercise from) {
-  for (final (axis, values) in g.axesFor(from)) {
-    for (final value in values) {
-      if (from.mods[axis.id] == value) continue;
-      final tgt = chipVariant(g, from, axis.id, value);
-      if (!tgt.made && tgt.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.id);
-    }
-  }
-  throw StateError('no chip on ${g.key}');
-}
-
 Future<void> _frames(WidgetTester t, [int n = 20]) async {
   for (var i = 0; i < n; i++) {
     await t.pump(const Duration(milliseconds: 50));
@@ -272,20 +259,17 @@ void main() {
     // The Dumbbell Fly is a variation of the FLY card (D87): the card keeps it.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = shown.firstWhere((g) => g.variants.any((v) => v.id == 'Dumbbell_Flyes'));
-    // A pick of its equipment chip selects it; it does not add it.
-    final dumb = card.variants.firstWhere((v) => v.id == 'Dumbbell_Flyes');
-    final row = find.byKey(ValueKey('mod-equip-${dumb.mods['equip']}'), skipOffstage: false);
-    await t.ensureVisible(row.first);
-    await t.pump();
-    await t.tap(row.first, warnIfMissed: false);
-    await _frames(t, 4);
+    // The card has no chips: it shows and adds the gear's default variation,
+    // not the Dumbbell Fly the words found (owner, 20 Dec 2026).
+    final home = rackDefault(card, store.litTools);
+    expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-'), description: 'a chip'), findsNothing);
+    expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);
     expect(store.todayIds, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-result-add-Dumbbell_Flyes')), findsOneWidget);
     await t.ensureVisible(find.byKey(ValueKey('chalk-add-${card.key}')));
     await t.pump();
     await t.tap(find.byKey(ValueKey('chalk-add-${card.key}')));
     await _frames(t, 4);
-    expect(store.todayIds, ['Dumbbell_Flyes'] );
+    expect(store.todayIds, [home.id]);
     expect(t.takeException(), isNull);
   });
 
@@ -407,33 +391,26 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Bench Press card: a few chip groups, a pick changes the selection and the add key, the card is short', (t) async {
+  testWidgets('Bench Press card: no chips, the default variation, the card is short', (t) async {
     t.view.physicalSize = const Size(360 * 3, 2400);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
-    Future<ByteData> font(String n) async => ByteData.sublistView(File('assets/fonts/$n').readAsBytesSync());    await (FontLoader('Anton')..addFont(font('Anton-Regular.ttf'))).load();    await (FontLoader('Space Mono')..addFont(font('SpaceMono-Regular.ttf'))..addFont(font('SpaceMono-Bold.ttf'))).load();
+    Future<ByteData> font(String n) async => ByteData.sublistView(File('assets/fonts/$n').readAsBytesSync());
+    await (FontLoader('Anton')..addFont(font('Anton-Regular.ttf'))).load();
+    await (FontLoader('Space Mono')..addFont(font('SpaceMono-Regular.ttf'))..addFont(font('SpaceMono-Bold.ttf'))).load();
     final store = await _openApp(t);
     store.setChalk({'move.bench'});
     await _frames(t, 4);
     await openChalkSheet(t);
     await _frames(t, 10);
     final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.variants.length > 20);
-    final first = card.variants.first;
-    final axes = card.axes;
-    expect(axes.length, greaterThan(1));
+    final home = rackDefault(card, store.litTools);
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
-    expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-row-'))), findsWidgets);
-    // Every chip of the group shows (the card was 420 dp with the chips of one equipment).
-    expect(t.getSize(inCard).height, lessThan(480));
-    expect(find.byKey(ValueKey('chalk-result-add-${first.id}')), findsOneWidget);
-    final hop = _chipFrom(card, first);
-    await t.tap(find.descendant(of: inCard, matching: find.byKey(ValueKey(hop.chip))));
-    await _frames(t, 4);
-    expect(find.byKey(ValueKey('chalk-result-add-${hop.id}')), findsOneWidget);
-    expect(find.byKey(ValueKey('chalk-result-add-${first.id}')), findsNothing);
-    expect(store.todayIds, isEmpty);
+    expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
+    expect(t.getSize(inCard).height, lessThan(150));
+    expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -455,7 +432,7 @@ void main() {
     expect(tn('chalk.count', 3), '3 EXERCISES');
   });
 
-  testWidgets('result card: chips, ONE button; ADD TO TODAY / IN TODAY, no REMOVE; DONE closes', (t) async {
+  testWidgets('result card: no chips, ONE button; ADD TO TODAY / IN TODAY, no REMOVE; DONE closes', (t) async {
     final store = await _openApp(t);
     // CHALK from a started workout (from HOME an add only picks, D152).
     const x0 = 'Barbell_Squat';
@@ -467,27 +444,20 @@ void main() {
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = cards.firstWhere((g) => g.variants.length > 1);
-    final first = card.variants.first;
-    final hop = _chipFrom(card, first), second = card.variants.firstWhere((v) => v.id == hop.id);
+    final first = rackDefault(card, store.litTools), second = first;
     await t.scrollUntilVisible(find.byKey(ValueKey('chalk-card-${card.key}')), 80, scrollable: _resultsList);
     await t.pump();
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
-    Finder chip(String k) => find.descendant(of: inCard, matching: find.byKey(ValueKey(k)));
-    // Chips of the axes, no per-variation button; no long selected name on the card.
+    // No chips, no per-variation button; no long selected name on the card.
     expect(find.byKey(ValueKey('chalk-result-${first.id}'), skipOffstage: false), findsNothing);
-    expect(chip(hop.chip), findsOneWidget);
-    expect(t.getSize(chip(hop.chip)).height, greaterThan(20));
+    expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(find.descendant(of: inCard, matching: find.text(displayName(first).toUpperCase())), findsNothing);
     expect(find.byKey(ValueKey('chalk-selected-${card.key}')), findsNothing);
     expect(find.byKey(ValueKey('chalk-info-${card.key}')), findsNothing);
     expect(find.byKey(ValueKey('chalk-result-add-${first.id}')), findsOneWidget);
     expect(t.getSize(find.byKey(ValueKey('chalk-add-${card.key}'))).height, greaterThanOrEqualTo(kChalkTap));
     expect(find.text('ADD TO TODAY'), findsWidgets);
-    // A chip pick selects the second variation; ADD adds that one; CHALK stays.
-    await t.tap(chip(hop.chip));
-    await _frames(t, 4);
-    expect(find.byKey(ValueKey('chalk-result-add-${second.id}')), findsOneWidget);
-    expect(find.byKey(ValueKey('chalk-result-add-${first.id}')), findsNothing);
+    // ADD adds the default variation; CHALK stays.
     expect(store.todayIds, [x0]);
     await t.ensureVisible(find.byKey(ValueKey('chalk-add-${card.key}')));
     await t.pump();
@@ -621,91 +591,27 @@ void main() {
     return store;
   }
 
-  testWidgets('a CHALK card shows every chip of the selected tool, all open (a missing combination is made up, R3)', (t) async {
+  testWidgets('a search by a variation word finds the move; its card shows and adds the default variation, with no chips', (t) async {
     final store = await openWith(t, 'sweat');
     store.setChalk({'move.bench'});
     await _frames(t, 20);
+    final index = ChalkIndex.of(exerciseCatalog);
     final card = store.chalkCards(store.chalk).firstWhere((g) => g.variants.length > 20);
-    final first = card.variants.first;
-    final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
-    await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
-    await t.pump();
-    var shown = 0;
-    for (final (axis, values) in card.axesFor(first)) {
-      for (final value in values) {
-        final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
-        expect(chip, findsOneWidget, reason: '${axis.id} $value');
-        shown++;
-        // Every chip is open: none is greyed or dimmed.
-        expect(find.descendant(of: chip, matching: find.byType(Opacity), skipOffstage: false), findsNothing, reason: '${axis.id} $value');
-      }
-    }
-    // Only the tool's rows: no chip of a value the tool lacks.
-    final all = find.descendant(
-        of: inCard,
-        matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && RegExp(r'^mod-(?!row-|label-)').hasMatch((w.key! as ValueKey<String>).value)),
-        skipOffstage: false);
-    expect(all.evaluate().length, shown);
-    expect(shown, lessThan(card.axes.fold<int>(0, (n, a) => n + a.$2.length)));
-    expect(store.chalk, {'move.bench'});
-    expect(t.takeException(), isNull);
-  });
-
-  // R2 of the variation fixes: the rows follow the selected tool (they were
-  // the same for every tool before).
-  testWidgets('CHALK card chips follow the tool: a tap shows the rows of the selected tool, only the selected marks move otherwise (Overhead Triceps Extension)',
-      (t) async {
-    final store = await openWith(t, 'pain');
-    store.setChalk({'move.extension'});
+    final home = rackDefault(card, store.litTools);
+    // A variation that is not the default, and one of its own words.
+    final other = card.variants.firstWhere((v) => v.id != home.id && !v.made);
+    final word = [for (final w in index.words[other.id]!) if (!(index.words[home.id]?.contains(w) ?? false)) w].first;
+    store.setChalk({'move.bench', word});
     await _frames(t, 20);
-    final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.key == 'move:overhead triceps extension');
+    final found = store.chalkCards(store.chalk).firstWhere((g) => g.key == card.key);
+    final shown = rackDefault(found, store.litTools);
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
-    List<String> chips() => [
-          for (final e in find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-')), skipOffstage: false).evaluate())
-            (e.widget.key! as ValueKey<String>).value,
-        ];
-    List<String> rows(CatalogExercise v) => [
-          for (final (axis, values) in card.axesFor(v)) ...[
-            'mod-row-${axis.id}',
-            for (final x in values) 'mod-${axis.id}-${x ?? 'none'}',
-          ],
-        ];
-    var cur = store.chalkCards(store.chalk).firstWhere((g) => g.key == card.key).variants.first;
-    expect(chips().where((k) => !k.startsWith('mod-label-')).toList(), rows(cur));
-    // Cable, then dumbbell and every other tool in turn: the rows of that tool.
-    final order = ['Cable', 'Dumbbell', 'Barbell', 'EZ Bar', 'Kettlebell'];
-    for (final equip in order) {
-      final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-equip-$equip')), skipOffstage: false);
-      await t.ensureVisible(chip);
-      await t.pump();
-      await t.tap(chip, warnIfMissed: false);
-      await _frames(t, 4);
-      cur = chipVariant(card, cur, 'equip', equip);
-      expect(chips().where((k) => !k.startsWith('mod-label-')).toList(), rows(cur), reason: equip);
-    }
-    // On one tool (Dumbbell) every value in turn: the rows stay.
-    final dumbbell = find.descendant(of: inCard, matching: find.byKey(const ValueKey('mod-equip-Dumbbell')), skipOffstage: false);
-    await t.ensureVisible(dumbbell);
-    await t.pump();
-    await t.tap(dumbbell, warnIfMissed: false);
-    await _frames(t, 4);
-    cur = chipVariant(card, cur, 'equip', 'Dumbbell');
-    final same = rows(cur);
-    for (final (axis, values) in card.axesFor(cur).skip(1)) {
-      for (final value in values) {
-        final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
-        await t.ensureVisible(chip);
-        await t.pump();
-        await t.tap(chip, warnIfMissed: false);
-        await _frames(t, 4);
-        expect(chips().where((k) => !k.startsWith('mod-label-')).toList(), same, reason: '${axis.id} $value');
-      }
-    }
+    expect(find.byKey(ValueKey('chalk-result-add-${shown.id}')), findsOneWidget);
+    expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(t.takeException(), isNull);
   });
-
 
   for (final lang in ['en', 'ro']) {
     testWidgets('GEAR RACK at 360 dp ($lang): one label size, two lines, one slot height, no overflow', (tester) async {

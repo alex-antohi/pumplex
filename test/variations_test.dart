@@ -4,14 +4,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/i18n.dart';
-import 'package:gym_app/pumplex.dart';
-import 'package:gym_app/views/mod_chips.dart';
 
 /// The words of a name that carry meaning (filler words out, the first five
 /// letters, so "înclinat" and "înclinate" are one word).
@@ -221,38 +218,6 @@ void main() {
         }
       }
     }
-  });
-
-  // R2 of the variation fixes: the rows are the selected tool's (they were
-  // the same for every tool before).
-  testWidgets('the CHALK card chips are the selected tool\'s rows (Overhead Triceps Extension)', (t) async {
-    I18n.instance.useJson(langFiles);
-    final g = exerciseCatalog.byKey['move:overhead triceps extension']!;
-    final cable = g.variants.firstWhere((v) => v.id == 'Cable_Rope_Overhead_Triceps_Extension');
-    final dumbbell = g.variants.firstWhere((v) => v.id == 'Seated_Triceps_Press');
-    Future<List<String>> chips(CatalogExercise v) async {
-      await t.pumpWidget(MaterialApp(
-        theme: pumplexTheme(),
-        home: Scaffold(body: ModChips(g: g, v: v, axes: g.axesFor(v), width: 400, onPick: (_) {})),
-      ));
-      return [
-        for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-')).evaluate())
-          (e.widget.key! as ValueKey<String>).value,
-      ];
-    }
-
-    List<String> rows(CatalogExercise v) => [
-          for (final (axis, values) in g.axesFor(v)) ...[
-            'mod-row-${axis.id}',
-            for (final x in values) 'mod-${axis.id}-${x ?? 'none'}',
-          ],
-        ];
-    final a = await chips(cable), b = await chips(dumbbell);
-    expect(a.where((k) => !k.startsWith('mod-label-')).toList(), rows(cable));
-    expect(b.where((k) => !k.startsWith('mod-label-')).toList(), rows(dumbbell));
-    expect(a, contains('mod-attach-Rope'));
-    expect(b, isNot(contains('mod-attach-Rope')));
-    expect(b, contains('mod-side-One Arm'));
   });
 
   // A tool chip keeps the lift, not the data values (B1 of the variation

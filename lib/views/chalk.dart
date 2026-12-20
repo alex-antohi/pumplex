@@ -10,9 +10,9 @@
 // CHALK opens fresh each time (D143): nothing picked, each card on the gear's
 // default variant (D492). With words picked the results view shows, the
 // LOADOUT bar (the picked words, each with x to drop it) and the results as
-// loot cards, one per move. A card has the move's name, every variation of
-// the move as a chip and one button: ADD TO TODAY adds the selected variation
-// (IN THE DAY when it is there, D490: per variation). The list ends with
+// loot cards, one per move. A card has the move's name,
+// and one button: ADD TO TODAY adds the default variation, the
+// lifter picks none (IN THE DAY when it is there, D490). The list ends with
 // FORGE IT. With no word left, the rows show again. A forged exercise has an
 // edit icon on its card: FORGE in edit mode (D488).
 // DONE sits at the bottom, in thumb reach. An add keeps the list (D144).
@@ -29,7 +29,6 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'forge.dart';
-import 'mod_chips.dart';
 import 'sprite.dart' show CharacterSprite;
 
 /// Chalk white, for the words on the dark floor (an alias of [Pal.chalk];
@@ -895,6 +894,12 @@ String chalkPipLabel(CatalogExercise v, ExerciseGroup card) {
   return card.variants.length > 1 ? t('chalk.standard') : displayName(v).toUpperCase();
 }
 
+/// [g] with the gear's default variation first (D492).
+ExerciseGroup _onDefault(ExerciseGroup g, List<String> lit) {
+  final home = rackDefault(g, lit);
+  return g.variants.first == home ? g : g.only([home, for (final e in g.variants) if (e != home) e]);
+}
+
 /// The results as loot cards (D87): one card per move, most common first.
 /// The list ends with FORGE IT.
 class _LootCards extends StatelessWidget {
@@ -919,7 +924,9 @@ class _LootCards extends StatelessWidget {
             child: Text(t('chalk.forge'), key: const ValueKey('chalk-results-empty'), style: mono(12, p.inkSoft)),
           ),
         for (final g in cards) ...[
-          _LootCard(store: store, card: g, index: index),
+          // The search puts a matching variation first; the card shows and adds
+          // the gear's default one (D492), so the lifter picks no variation.
+          _LootCard(store: store, card: _onDefault(g, store.litTools), index: index),
           const SizedBox(height: 12),
         ],
         _QuietButton(
@@ -962,11 +969,9 @@ class _QuietButton extends StatelessWidget {
   }
 }
 
-/// One result card, like the workout card: the move's name, the info line,
-/// then every variation as a chip in a [Wrap] (one is selected, the first at
-/// the start; a card with one variation has no chips) and ONE button: ADD TO
-/// TODAY adds the selected variation (CHALK stays open); once it is in Today
-/// the button removes it again (a variation with sets is not removed).
+/// One result card: the move's name and ONE button: ADD TO TODAY adds the
+/// move on the gear's default variation (CHALK stays open); once it is in
+/// Today the card says IN TODAY (IN THE DAY for a plan day).
 class _LootCard extends StatefulWidget {
   const _LootCard({required this.store, required this.card, required this.index});
 
@@ -982,29 +987,18 @@ class _LootCard extends StatefulWidget {
 const kChalkTap = 44.0;
 
 class _LootCardState extends State<_LootCard> {
-  /// The variation the chips picked: a real one, or a made-up one that the
-  /// list does not hold until it is used (R3).
-  CatalogExercise? _sel;
-
   LogStore get store => widget.store;
   ExerciseGroup get card => widget.card;
 
-  CatalogExercise get _v {
-    final s = _sel;
-    // No pick: the card's first variation, which the search puts first (the
-    // rack default, R1 of the variation fixes).
-    if (s == null) return card.variants.first;
-    return card.variants.where((v) => v.id == s.id).firstOrNull ?? (s.made ? s : card.variants.first);
-  }
+  /// The card's move on the gear's default variation (D492): the card's
+  /// first variation, which the rows and the search put first. The lifter
+  /// does not pick another.
+  CatalogExercise get _v => card.variants.first;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final v = _v;
-    final single = card.variants.length == 1;
-    // The chips of the selected tool (R2 of the variation fixes), every one
-    // open: a combination the list lacks is made up (R3).
-    final axes = single ? <(ModifierAxis, List<String?>)>[] : card.axesFor(v);
     final picked = card.variants.any((x) => store.pickedCard == x.id);
     // For a plan day ([ChalkPick]) "in" is in that day. On HOME it is in the
     // list an edit changes, so an exercise out of the plan can come back.
@@ -1035,18 +1029,6 @@ class _LootCardState extends State<_LootCard> {
                   child: Row(
                     children: [
                       Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
-                      // A made-up variant (not in the list): the forge hammer.
-                      if (v.made) ...[
-                        const SizedBox(width: 6),
-                        Image.asset(
-                          chalkToolIcon('hammer'),
-                          key: const ValueKey('chalk-made-icon'),
-                          width: 14,
-                          height: 14,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.none,
-                        ),
-                      ],
                     ],
                   ),
                 ),
@@ -1068,16 +1050,6 @@ class _LootCardState extends State<_LootCard> {
               ],
             ),
           ),
-          if (axes.isNotEmpty)
-            LayoutBuilder(
-              builder: (context, c) => ModChips(
-                g: card,
-                v: v,
-                axes: axes,
-                width: c.maxWidth,
-                onPick: (x) => setState(() => _sel = x),
-              ),
-            ),
           const SizedBox(height: 12),
           if (!inToday && full)
             ConstrainedBox(

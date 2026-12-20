@@ -38,19 +38,6 @@ const _profile = Profile(
   areaId: 'gainsgard',
 );
 
-/// A chip of the card [g] (selected [from]) that picks another variation:
-/// its key and the id the pick gives.
-({String chip, String id}) _chipFrom(ExerciseGroup g, CatalogExercise from) {
-  for (final (axis, values) in g.axesFor(from)) {
-    for (final value in values) {
-      if (from.mods[axis.id] == value) continue;
-      final tgt = chipVariant(g, from, axis.id, value);
-      if (!tgt.made && tgt.id != from.id) return (chip: 'mod-${axis.id}-${value ?? 'none'}', id: tgt.id);
-    }
-  }
-  throw StateError('no chip on ${g.key}');
-}
-
 Future<void> _frames(WidgetTester t, [int n = 20]) async {
   for (var i = 0; i < n; i++) {
     await t.pump(const Duration(milliseconds: 50));
@@ -279,14 +266,9 @@ void main() {
     final card = rows.first.card;
     final same = rows.where((r) => r.card.key == card.key).toList();
     expect(same.length, greaterThan(1));
-    final hopA = _chipFrom(card, card.variants.first), pick = hopA.id;
+    // The card has no chips: the card button adds the gear's default variation.
+    final pick = rackDefault(card, store.litTools).id;
     final add = find.byKey(ValueKey('chalk-add-${card.key}'));
-    // A chip tap selects the variation; the card button adds that one.
-    final chipA = find.descendant(of: find.byKey(ValueKey('chalk-card-${card.key}')), matching: find.byKey(ValueKey(hopA.chip)));
-    await t.ensureVisible(chipA);
-    await t.pump();
-    await t.tap(chipA);
-    await _frames(t, 4);
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsOneWidget);
     await t.ensureVisible(add);
     await t.pump();
@@ -298,18 +280,10 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-today-$pick')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsNothing);
-    // A second variation of the same move: both in Today.
-    final hopB = _chipFrom(card, card.variants.firstWhere((v) => v.id == pick)), also = hopB.id;
-    await t.tap(find.descendant(of: find.byKey(ValueKey('chalk-card-${card.key}')), matching: find.byKey(ValueKey(hopB.chip))));
-    await _frames(t, 4);
-    expect(find.byKey(ValueKey('chalk-result-add-$also')), findsOneWidget);
-    await t.tap(add);
-    await _frames(t, 6);
-    expect(store.todayIds, [x0, pick, also]);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a CHALK chip selects a variation (not in Today); ADD adds it and the sheet stays; DONE closes; TODAY mark after a set', (t) async {
+  testWidgets('a CHALK card has no chips and is not in Today until added; a set puts its default variation in Today; DONE closes', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -322,13 +296,10 @@ void main() {
     await openChalkSheet(t);
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
-    final g = cards.firstWhere((c) => c.variants.length > 1), hopC = _chipFrom(g, g.variants.first), id = hopC.id;
-    final chipC = find.descendant(of: find.byKey(ValueKey('chalk-card-${g.key}')), matching: find.byKey(ValueKey(hopC.chip)));
-    await t.ensureVisible(chipC);
-    await t.pump();
-    await t.tap(chipC);
-    await _frames(t, 4);
-    expect(store.todayIds, isEmpty); // selected, not added
+    final g = cards.firstWhere((c) => c.variants.length > 1);
+    final id = rackDefault(g, store.litTools).id;
+    expect(find.byKey(ValueKey('chalk-result-add-$id')), findsOneWidget);
+    expect(store.todayIds, isEmpty);
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsNothing);
     // The first set puts it in Today (D79): the button shows the state.
     logSet(store, id);
