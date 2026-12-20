@@ -64,13 +64,14 @@ void main() {
     expect(menu, findsOneWidget);
   });
 
-  testWidgets('no burger in setup or in the profile (D541)', (t) async {
+  testWidgets('no burger in setup; the profile sheet covers it (D541, ticket 09)', (t) async {
     final p = await phone(t, profile: null);
     await p.open();
     expect(burger, findsNothing);
     final (_, _) = await onHome(t);
     await openProfile(t);
-    expect(burger, findsNothing);
+    // The profile is a sheet over Home: the burger stays under its barrier and takes no tap.
+    expect(burger.hitTestable(), findsNothing);
   });
 
   testWidgets('the level title is gone from the top bar; the level bar stays (D586, D597)', (t) async {
