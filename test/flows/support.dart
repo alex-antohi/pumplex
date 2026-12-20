@@ -468,16 +468,13 @@ Future<void> openNewDay(WidgetTester t) async {
   await tapKey(t, 'day-new');
 }
 
-/// The plan message after LET'S GO!!!: it slides in; a tap on the button that
-/// builds the plan, on YES, or on the message itself (the default) closes it.
-Future<void> planAccept(WidgetTester t) async {
-  await t.pump(const Duration(milliseconds: 400));
-  for (final key in ['plan-create', 'plan-yes', 'plan-message']) {
-    final f = find.byKey(ValueKey(key));
-    if (f.evaluate().isNotEmpty) {
-      await t.tap(f);
-      break;
-    }
-  }
-  await frames(t);
+/// NEED A PLAN? on the first setup screen: taps YES or NO.
+Future<void> answerPlan(WidgetTester t, {bool yes = true}) async {
+  await tapKey(t, yes ? 'need-plan-yes' : 'need-plan-no');
+}
+
+/// NEXT: CLASS the way a lifter reaches it: NEED A PLAN? answered first.
+Future<void> toClassStep(WidgetTester t, {bool yes = true}) async {
+  await answerPlan(t, yes: yes);
+  await tapText(t, 'NEXT: CLASS');
 }

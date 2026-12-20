@@ -210,6 +210,7 @@ Future<void> _setup(WidgetTester t) async {
     await t.binding.handlePopRoute();
     await _frames(t, 30);
   }
+  await _tap(t, _k('need-plan-yes'), 12);
   await _tap(t, _text('nav.nextClass'), 30);
   for (final c in gameClasses) {
     await _tap(t, _k('class-dot-${c.id}'), 12);

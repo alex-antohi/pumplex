@@ -79,7 +79,9 @@ class _Nav extends StatelessWidget {
 
   final VoidCallback? onBack;
   final String next;
-  final VoidCallback onNext;
+
+  /// Null: the button is grey and off.
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +96,48 @@ class _Nav extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(next, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: display(24, p.on)),
         ),
+      ),
+    );
+  }
+}
+
+/// NEED A PLAN? with YES and NO. [answer] null: neither is lit. [onAnswer] null
+/// (the lifter editor): the row is not shown.
+class _NeedPlan extends StatelessWidget {
+  const _NeedPlan({required this.answer, required this.onAnswer});
+
+  final bool? answer;
+  final ValueChanged<bool> onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    Widget button(bool yes) {
+      final lit = answer == yes;
+      return Expanded(
+        child: BrutalButton(
+          key: ValueKey(yes ? 'need-plan-yes' : 'need-plan-no'),
+          small: true,
+          color: lit ? p.lime : p.panel,
+          onTap: () => onAnswer(yes),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(t(yes ? 'plan.yes' : 'plan.no'), maxLines: 1, softWrap: false, style: display(18, lit ? p.on : p.ink)),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 22, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Shout(t('setup.needPlan'), size: 14, color: p.accentText(p.pink)),
+          const SizedBox(height: 6),
+          Row(children: [button(true), const SizedBox(width: 12), button(false)]),
+        ],
       ),
     );
   }
@@ -188,6 +232,8 @@ class CreateView extends StatelessWidget {
     required this.onNext,
     required this.headOpen,
     required this.onHead,
+    this.needPlan,
+    this.onNeedPlan,
     this.buttons = true,
     this.onSlideEnd,
     this.classId,
@@ -200,6 +246,11 @@ class CreateView extends StatelessWidget {
   final String? classId;
   final ValueChanged<Character> onCharacter;
   final VoidCallback onNext;
+
+  /// NEED A PLAN? (setup only): null until the lifter picks YES or NO. NEXT is
+  /// off until then.
+  final bool? needPlan;
+  final ValueChanged<bool>? onNeedPlan;
 
   /// False in the profile (D60): no
   /// NEXT / DONE row; DONE sits in the head editor's card.
@@ -405,8 +456,9 @@ class CreateView extends StatelessWidget {
             ),
           ),
         ),
-        // NEXT names the next screen (D65).
-        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.nextClass'), onNext: onNext)),
+        if (buttons && onNeedPlan != null) _FadeIn(on: fade, delay: 0.3, child: _NeedPlan(answer: needPlan, onAnswer: onNeedPlan!)),
+        // NEXT names the next screen (D65); grey and off until NEED A PLAN? is answered.
+        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.nextClass'), onNext: onNeedPlan != null && needPlan == null ? null : onNext)),
       ],
     );
   }
@@ -519,7 +571,7 @@ class ClassView extends StatefulWidget {
   final VoidCallback onBack;
 
   /// LET'S GO!!!: the setup ends (D400).
-  final VoidCallback onGo;
+  final VoidCallback? onGo;
 
   /// False when editing the lifter under the minimised workout (D60).
   final bool buttons;

@@ -21,7 +21,6 @@ import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
 import 'views/level_menu.dart';
 import 'views/menu.dart';
-import 'views/plan_message.dart';
 import 'views/lifter_editor.dart';
 import 'views/profile.dart';
 import 'views/quest_done.dart';
@@ -108,6 +107,9 @@ class GameShellState extends State<GameShell> {
   late Character _char;
   late String _classId, _difficultyId, _areaId;
 
+  /// NEED A PLAN? in setup: null until the lifter taps YES or NO.
+  bool? _needPlan;
+
   late final AppLifecycleListener _life;
   bool _precached = false;
 
@@ -159,6 +161,7 @@ class GameShellState extends State<GameShell> {
     _char = p?.character ?? const Character();
     _classId = classById(p?.classId).id;
     _difficultyId = difficulties[difficultyIndex(p?.difficultyId)].id;
+    _needPlan = null;
     _areaId = p == null ? startArea.id : areaById(p.areaId).id;
   }
 
@@ -399,9 +402,6 @@ class GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ setup
 
-  /// The plan message of LET'S GO!!! shows.
-  bool _planMessage = false;
-
   /// Ends the LET'S GO!!! burst.
   VoidCallback? _welcomeOff;
 
@@ -409,18 +409,12 @@ class GameShellState extends State<GameShell> {
   /// the class gear, whole body and the mode's size and split. HOME opens on
   /// plan day 1.
   Future<void> _finishSetup() async {
-    // A second tap while the plan message shows does nothing.
-    if (_planMessage) return;
+    // LET'S GO waits for YES or NO of NEED A PLAN?.
+    final needPlan = _needPlan;
+    if (needPlan == null) return;
     _saveDraft();
-    if (_store.plan == null) {
-      // The plan message (countdown) says whether the app builds a workout.
-      _planMessage = true;
-      final create = await askPlan(context, difficultyIndex(_difficultyId));
-      _planMessage = false;
-      if (!mounted) return;
-      if (create && _store.plan == null) {
-        _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
-      }
+    if (needPlan && _store.plan == null) {
+      _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
     }
     _store.setPlanAsked();
     _go(Scene.workout);
@@ -562,6 +556,8 @@ class GameShellState extends State<GameShell> {
             classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
             onNext: () => _go(Scene.classSelect),
+            needPlan: _needPlan,
+            onNeedPlan: (yes) => setState(() => _needPlan = yes),
             headOpen: _head,
             onHead: (open) => setState(() => _head = open),
           ),
@@ -572,7 +568,7 @@ class GameShellState extends State<GameShell> {
             onPick: _pickClass,
             onDifficulty: _pickDifficulty,
             onBack: _back,
-            onGo: _finishSetup,
+            onGo: _needPlan == null ? null : _finishSetup,
           ),
         Scene.area => const SizedBox.shrink(),
         Scene.workout => QuestShake(

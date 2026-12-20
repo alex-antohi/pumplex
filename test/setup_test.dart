@@ -57,17 +57,17 @@ Future<void> _tapText(WidgetTester t, String text) async {
 }
 
 /// CHARACTER -> CLASS.
-Future<void> _toClass(WidgetTester t) => _tapText(t, t_('nav.nextClass'));
+Future<void> _toClass(WidgetTester t) async {
+  await t.tap(find.byKey(const ValueKey('need-plan-yes')));
+  await _frames(t);
+  await _tapText(t, t_('nav.nextClass'));
+}
 
 String t_(String key) => I18n.instance.t(key);
 
 /// LET'S GO!!! and past the welcome burst.
 Future<void> _go(WidgetTester t) async {
   await _tapText(t, t_('nav.go'));
-  // The plan message: the button that builds the plan (BRUTAL, NIGHTMARE), else the default.
-  await t.pump(const Duration(milliseconds: 400));
-  final create = find.byKey(const ValueKey('plan-create'));
-  await t.tap(create.evaluate().isNotEmpty ? create : find.byKey(const ValueKey('plan-message')));
   await t.pump(const Duration(milliseconds: 400));
   await _frames(t, 60);
 }
@@ -99,9 +99,10 @@ void main() {
 
   testWidgets('a new lifter logs the first set after 3 taps: NEXT: CLASS, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
     final (store, _) = await _open(t);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await _tapText(t, 'NEXT: CLASS');
     await _tapText(t, "LET'S GO!!!");
-    await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
     await _frames(t, 60);
     expect(store.started, isFalse); // nothing is saved before the first set

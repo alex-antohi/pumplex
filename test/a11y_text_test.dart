@@ -164,6 +164,8 @@ void main() {
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store()));
       await _frames(t);
+      await t.tap(find.byKey(const ValueKey('need-plan-yes')));
+      await _frames(t);
       await t.tap(find.text(I18n.instance.t('nav.nextClass')));
       await _frames(t, 30);
       await _checkAllDifficulties(t);

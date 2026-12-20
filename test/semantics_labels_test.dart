@@ -105,12 +105,13 @@ void main() {
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t, 30);
     final cls = gameClasses.first;
     expect(find.bySemanticsLabel(tr('a11y.classCard', {'name': cls.name})), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
-    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 80);
     await openProfileDoor(t);
     await _frames(t, 20);

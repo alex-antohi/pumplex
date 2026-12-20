@@ -1000,6 +1000,7 @@ void main() {
     expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
 
     expect(find.text('NEXT'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('NEXT: CLASS')); // NEXT names the next screen (D65)
     await t.pump(const Duration(milliseconds: 200));
     // Mid-transition: both scenes are on screen (no blank frame).
@@ -1051,12 +1052,13 @@ void main() {
     await t.tap(find.text('BACK'));
     await _frames(t, 10);
     expect(find.text('CHARACTER · STEP 1 OF 2'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.text('NEXT: CLASS'));
     await _frames(t);
     expect(shown(), 'PLATE PALADIN');
     expect(find.text('SWEAT'), findsOneWidget);
     await t.tap(find.text("LET'S GO!!!"));
-    await t.pump(); await t.pump(const Duration(milliseconds: 400)); await t.tap(find.byKey(const ValueKey('plan-message'))); await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 10);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst: only LET'S GO (D65)
     expect(find.text('THE BAR IS WAITING.'), findsNothing);
