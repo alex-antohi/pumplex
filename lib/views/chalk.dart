@@ -64,10 +64,6 @@ class ChalkPick {
 /// The body tags beside the lifter: left, then right (D87).
 const _bodyLeft = ['shoulders', 'arms', 'legs'], _bodyRight = ['chest', 'core', 'back'];
 
-/// The WHOLE BODY words on the ground under the lifter (D87); the other
-/// patterns are covered by the body tags, the tools and the moves.
-const _wholeBody = ['jump', 'carry', 'cardio'];
-
 /// The gear-rack icon of a tool word id (tools/tool_icons.mjs).
 String chalkToolIcon(String id) => 'assets/icons/tools/$id.png';
 
@@ -234,11 +230,10 @@ class _BodyTag extends StatelessWidget {
 bool _never(ChalkWord w) => false;
 
 /// The character screen of VIBE SELECTION: the lifter, the six body tags
-/// beside it and the WHOLE BODY words on the ground. Public, so that the plan
-/// sheet can host it (FOCUS). The tags are lime when their key (`body.legs`)
-/// is in [line]; a tap calls [onPick]; any number of tags can be lime, so the
-/// caller decides single or multi select. [wholeBody] false leaves out the
-/// WHOLE BODY words. [BodyTags.multi] is the multi-select form.
+/// beside it. Public, so that the plan sheet can host it (FOCUS). The tags
+/// are lime when their key (`body.legs`) is in [line]; a tap calls [onPick];
+/// any number of tags can be lime, so the caller decides single or multi
+/// select. [BodyTags.multi] is the multi-select form.
 class BodyTags extends StatelessWidget {
   const BodyTags({
     super.key,
@@ -246,24 +241,20 @@ class BodyTags extends StatelessWidget {
     this.line = const {},
     this.off = _never,
     required this.onPick,
-    this.wholeBody = true,
   });
 
   /// A multi-select of the six body parts by id (the ids of [bodyParts]):
   /// a tap puts a part in or out of [selected] and calls [onChanged].
-  /// The WHOLE BODY words JUMP, CARRY and CARDIO show under the six tags and
-  /// are picked the same way (D178): [selected] holds their ids too.
+  /// JUMP, CARRY and CARDIO are no FOCUS option (owner, 20 Dec 2026).
   BodyTags.multi({super.key, required this.store, required Set<String> selected, required ValueChanged<Set<String>> onChanged})
-      : line = {for (final id in selected) _wholeBody.contains(id) ? 'pattern.$id' : 'body.$id'},
+      : line = {for (final id in selected) 'body.$id'},
         off = _never,
-        wholeBody = true,
         onPick = ((w) => onChanged(selected.contains(w.id) ? ({...selected}..remove(w.id)) : {...selected, w.id}));
 
   final LogStore store;
   final Set<String> line;
   final bool Function(ChalkWord) off;
   final ValueChanged<ChalkWord> onPick;
-  final bool wholeBody;
 
   @override
   Widget build(BuildContext context) {
@@ -311,21 +302,6 @@ class BodyTags extends StatelessWidget {
                 Expanded(
                   child: Padding(padding: const EdgeInsets.only(right: 8), child: column(_bodyRight, CrossAxisAlignment.end)),
                 ),
-              ],
-            ),
-          ),
-          if (wholeBody)
-          Container(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-            decoration: BoxDecoration(
-              color: p.panel2,
-              border: Border(top: BorderSide(color: p.ink, width: 3)),
-            ),
-            child: Row(
-              children: [
-                Text(t('chalk.wholeBody'), style: mono(10, p.inkSoft)),
-                const SizedBox(width: 6),
-                for (final id in _wholeBody) ...[Expanded(child: tag('pattern', id)), if (id != _wholeBody.last) const SizedBox(width: 5)],
               ],
             ),
           ),
@@ -619,7 +595,6 @@ class _GearFocusCardsState extends State<GearFocusCards> {
     final focus = store.planFocus;
     final parts = [
       for (final b in bodyParts) if (focus.contains(b.id)) t('chalk.body.${b.id}').toUpperCase(),
-      for (final id in chalkWholeBodyIds) if (focus.contains(id)) chalkLabel(chalkWordByKey('pattern.$id')!).toUpperCase(),
     ];
     Widget card(String id, String title, Widget body) => Expanded(
           child: ChalkFoldHeader(

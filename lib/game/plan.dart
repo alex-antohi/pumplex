@@ -233,13 +233,7 @@ const focusPatterns = <String, List<String>>{
   'back': ['hpull', 'vpull', 'rear'],
   'shoulders': ['raise', 'vpush', 'rear'],
   'legs': ['single', 'hamcurl', 'calves', 'squat', 'hinge'],
-  'jump': ['plyo', 'power'],
-  'carry': ['carry'],
-  'cardio': ['cardio'],
 };
-
-/// Whole-body focus words (D178): patterns, not body parts.
-const planWholeBodyWords = ['jump', 'carry', 'cardio'];
 
 /// The focus move of [part] for a [day]: the part's patterns, the one the
 /// day has least first; no move of the same pattern and muscle as a move
@@ -255,7 +249,7 @@ const planWholeBodyWords = ['jump', 'carry', 'cardio'];
   bool dup(CatalogExercise v, ExerciseGroup g) => moves.any((m) => m.pattern == g.pattern && m.muscle == v.muscle);
   for (final reject in <bool Function(CatalogExercise, ExerciseGroup)?>[dup, null]) {
     for (final p in pats) {
-      final m = _pickSwap(pool, p, used, shun, difficulty: difficulty, fits: fits, part: bodyPartById(part) == null ? null : part, reject: reject);
+      final m = _pickSwap(pool, p, used, shun, difficulty: difficulty, fits: fits, part: part, reject: reject);
       if (m != null) return m;
     }
   }
@@ -278,10 +272,7 @@ List<PlanDay> buildPlan(
   final kinds = cycleKinds(classId, difficulty);
   final keep = difficulty < 2 ? 1 : 2;
   final cat = exerciseCatalog;
-  final parts = [
-    for (final b in bodyParts) if (focus.contains(b.id)) b.id,
-    for (final w in planWholeBodyWords) if (focus.contains(w)) w,
-  ];
+  final parts = [for (final b in bodyParts) if (focus.contains(b.id)) b.id];
   final pool = parts.isEmpty ? const <ExerciseGroup>[] : _pool(cat);
   final days = <List<String>>[];
   // P10: the moves of the earlier days after their first K are shunned in
