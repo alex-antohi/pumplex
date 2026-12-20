@@ -45,6 +45,12 @@ Plan manyDays(int n) => Plan([for (var i = 1; i <= n; i++) PlanDay(id: 'd$i', ki
 /// The rack with none of the class tools.
 const noGear = {LogStore.myGearKey: '{"added":[],"removed":["barbell","ezbar","dumbbell","kettlebell","bodyweight"]}'};
 
+/// BUILD A PLAN FOR ME: the burger, then the first Menu row.
+Future<void> buildFromMenu(WidgetTester t) async {
+  await tapKey(t, 'menu-open');
+  await tapKey(t, 'menu-build-plan');
+}
+
 void main() {
   flowSetUp();
 
@@ -187,7 +193,7 @@ void main() {
       final p = await phone(t);
       p.store.setPlanFocus({'arms'});
       await p.open();
-      await tapKey(t, 'today-build-plan');
+      await buildFromMenu(t);
       final days = p.store.plan!.days;
       expect(days.length, greaterThanOrEqualTo(2));
       for (final d in days) {
@@ -198,13 +204,13 @@ void main() {
       expect(k('day-title'), findsOneWidget);
     });
 
-    testWidgets('with no plan but a past workout it is at the end of the list', (t) async {
+    testWidgets('with no plan but a past workout it is in the Menu, not at the end of the list', (t) async {
       final p = await phone(t);
       pastWorkout(p, {curl: 1});
       await p.open();
-      // Under the LAST TIME exercise, in the end block.
-      expect(t.getRect(k('today-build-plan')).top, greaterThanOrEqualTo(t.getRect(section(curl)).bottom));
-      await tapKey(t, 'today-build-plan');
+      expect(k('today-build-plan'), findsNothing);
+      expect(k('menu-build-plan'), findsNothing); // the Menu is closed
+      await buildFromMenu(t);
       expect(p.store.plan, isNotNull);
       expect(p.store.cardKey, p.store.plan!.days.first.id);
     });
@@ -212,7 +218,7 @@ void main() {
     testWidgets('with no gear the rack opens first; a tool and its BUILD A PLAN build', (t) async {
       final p = await phone(t, extra: noGear);
       await p.open();
-      await tapKey(t, 'today-build-plan');
+      await buildFromMenu(t);
       expect(k('chalk-gear-rack'), findsOneWidget);
       expect(off(t, 'gear-build'), isTrue);
       await tapKey(t, 'chalk-tool.dumbbell');
@@ -221,10 +227,45 @@ void main() {
       expect(p.store.plan, isNotNull);
     });
 
+    testWidgets('with a plan the Menu row asks REPLACE YOUR PLAN? first; KEEP keeps it, REPLACE builds a new one', (t) async {
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      final before = p.store.plan!.days.map((d) => d.id).toList();
+      await tapKey(t, 'menu-open');
+      await tapKey(t, 'menu-build-plan');
+      expect(k('menu-sheet'), findsNothing); // the Menu closed first
+      expect(find.text('REPLACE YOUR PLAN?'), findsOneWidget);
+      await tapKey(t, 'plan-replace-cancel');
+      expect(p.store.plan!.days.map((d) => d.id).toList(), before);
+      await tapKey(t, 'menu-open');
+      await tapKey(t, 'menu-build-plan');
+      await tapKey(t, 'plan-replace-confirm');
+      expect(p.store.plan!.days.map((d) => d.id).toList(), isNot(before));
+      expect(p.store.cardKey, p.store.plan!.days.first.id);
+    });
+
+    testWidgets('after the first set the Menu row is greyed and off', (t) async {
+      final handle = t.ensureSemantics();
+      final p = await phone(t, plan: threeDays());
+      await p.open();
+      p.store.openCard('d1');
+      p.store.setNextSetLog(squat, kg: 40, reps: 8);
+      p.store.addSet(squat);
+      await frames(t);
+      expect(p.store.started, isTrue);
+      await tapKey(t, 'menu-open');
+      final node = t.getSemantics(find.bySemanticsLabel('BUILD A PLAN FOR ME'));
+      expect(node.flagsCollection.hasEnabledState && !node.flagsCollection.isEnabled, isTrue);
+      await tapKey(t, 'menu-build-plan');
+      expect(k('menu-sheet'), findsOneWidget);
+      expect(find.text('REPLACE YOUR PLAN?'), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('the rack closed with no BUILD A PLAN builds nothing', (t) async {
       final p = await phone(t, extra: noGear);
       await p.open();
-      await tapKey(t, 'today-build-plan');
+      await buildFromMenu(t);
       await phoneBack(t);
       expect(p.store.plan, isNull);
     });
@@ -250,7 +291,7 @@ void main() {
       await openDay(t);
       expect(t.takeException(), isNull);
       await phoneBack(t);
-      await tapKey(t, 'today-build-plan');
+      await buildFromMenu(t);
       expect(t.takeException(), isNull);
       await t.ensureVisible(k('gear-build'));
       await frames(t);

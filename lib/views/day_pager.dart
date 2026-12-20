@@ -282,15 +282,15 @@ class DayPagerState extends State<DayPager> {
   }
 }
 
-/// The end of the list (D451): BUILD A PLAN (with [onBuildPlan]), + ADD
+/// The end of the list (D451): + ADD
 /// EXERCISE, which opens CHALK, the way to the catalog ([onAdd]), or on the
 /// + NEW WORKOUT page its button ([onNew]), and
 /// FINISH after the first set ([onFinish]; lime when every exercise has a
 /// set).
 class DayEndBlock extends StatelessWidget {
-  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onReorder, this.onBuildPlan, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
+  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onReorder, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
 
-  final VoidCallback? onAdd, onNew, onReorder, onBuildPlan, onFinish;
+  final VoidCallback? onAdd, onNew, onReorder, onFinish;
   final Key? finishKey;
   final bool loud;
 
@@ -321,17 +321,13 @@ class DayEndBlock extends StatelessWidget {
           ),
         );
     const sides = EdgeInsets.symmetric(horizontal: 14);
-    final build = onBuildPlan, add = onAdd;
+    final add = onAdd;
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (build != null) ...[
-            Padding(padding: sides, child: button('today-build-plan', t('summary.planBuildPlan'), p.sky, build)),
-            const SizedBox(height: 10),
-          ],
           // A card of the list (D504), at the cards' own place.
           if (add != null)
             KeyedSubtree(key: const ValueKey('today-open-chalk'), child: grow ? GrowIn(child: AddExerciseCard(onTap: add)) : AddExerciseCard(onTap: add)),

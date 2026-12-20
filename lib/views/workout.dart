@@ -897,11 +897,8 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// the first set a sideways swipe on it changes the day (D448).
   Widget _list(BuildContext context, {required TodayEntry? openEntry, required int? openAt}) {
     final store = _store;
-    final picking = !store.started;
     final day = store.cardKey;
     final adding = day == LogStore.newKey;
-    // With no plan the end of the list also offers BUILD A PLAN (D389).
-    final build = store.plan == null && picking ? () => buildPlanFromGear(context, store) : null;
     Widget pager(bool locked) => DayPager(
       key: _pager,
       store: store,
@@ -914,7 +911,6 @@ class _WorkoutViewState extends State<WorkoutView> {
         for (var i = 0; i < _entries.length; i++) _card(_entries[i], i, open: _entries[i].id == openEntry?.id ? openAt : null),
         DayEndBlock(
           key: ValueKey(_entries.isEmpty ? 'today-empty-card' : 'list-end'),
-          onBuildPlan: build,
           onAdd: adding ? null : () => _openChalk(context),
           onNew: adding ? _newWorkout : null,
           onReorder: adding && (store.plan?.days.isNotEmpty ?? false) ? () => setState(() => _reorder = true) : null,
@@ -978,7 +974,6 @@ class _WorkoutViewState extends State<WorkoutView> {
             ),
           ),
         DayEndBlock(
-          onBuildPlan: _store.plan == null ? () {} : null,
           onAdd: key == LogStore.newKey ? null : () {},
           onNew: key == LogStore.newKey ? () {} : null,
           onReorder: key == LogStore.newKey && (_store.plan?.days.isNotEmpty ?? false) ? () {} : null,

@@ -377,7 +377,7 @@ void main() {
     final store = await openApp(t);
     // No plan, no workouts: the empty one-off card (D375).
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-build-plan')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(kPrefix('section-'), findsNothing, reason: 'no exercise of the catalog ${_cards(store).first.key}');
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // nothing to add a set to

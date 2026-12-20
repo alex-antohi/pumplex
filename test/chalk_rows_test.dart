@@ -333,17 +333,14 @@ void main() {
     expect(sp.getString('plan_focus_v1'), isNull);
   });
 
-  testWidgets('HOME with no plan: one card, BUILD A PLAN over ADD EXERCISE (D389)', (t) async {
+  testWidgets('HOME with no plan: ADD EXERCISE on the list, BUILD A PLAN only in the Menu', (t) async {
     await _open(t, chalk: false);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-    expect(find.byKey(const ValueKey('today-build-plan')), findsOneWidget);
-    expect(t.getBottomLeft(find.byKey(const ValueKey('today-build-plan'))).dy,
-        lessThan(t.getTopLeft(find.byKey(const ValueKey('today-open-chalk'))).dy));
+    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
   });
 
-  testWidgets('HOME with a plan: no BUILD A PLAN button', (t) async {
+  testWidgets('HOME with a plan: no BUILD A PLAN button on the list', (t) async {
     await _open(t, chalk: false, plan: true);
-    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
   });
 

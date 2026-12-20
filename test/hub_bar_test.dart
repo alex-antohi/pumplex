@@ -198,7 +198,8 @@ void main() {
     await _frames(t);
     // A picked move with no history starts at 8 reps (D471).
     expect(_k('open-set'), findsOneWidget);
-    await _tap(t, 'today-build-plan'); // at the end of the list
+    await _tap(t, 'menu-open');
+    await _tap(t, 'menu-build-plan'); // in the Menu
     expect(store.plan, isNotNull);
     // The open row is now a move of the new plan day.
     expect(t.widget<Text>(_k('log-reps-number')).data, '8');
