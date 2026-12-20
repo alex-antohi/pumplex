@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 
+import 'package:gym_app/i18n.dart';
+
 import 'support.dart';
 
 /// A new install, on the CHARACTER step.
@@ -39,10 +41,35 @@ void main() {
     expect(k('slider-HEIGHT'), findsOneWidget);
     expect(k('slider-MUSCLE'), findsOneWidget);
     expect(k('slider-WEIGHT'), findsOneWidget);
-    expect(find.text('EN'), findsNothing);
-    expect(find.text('RO'), findsNothing);
+    // The EN | RO toggle sits in the top bar (ticket 07); no language row elsewhere.
+    expect(find.descendant(of: k('top-bar'), matching: k('setup-language')), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    expect(find.text('RO'), findsOneWidget);
     expect(find.textContaining('SOUND'), findsNothing);
     expect(find.text('NEXT: CLASS'), findsOneWidget);
+  });
+
+  testWidgets('the EN | RO toggle in the top bar switches the texts at once; the draft stays (ticket 07)', (t) async {
+    final p = await newPlayer(t);
+    await tapKey(t, 'sex-male');
+    expect(t.getSize(k('setup-language')).height, greaterThanOrEqualTo(48));
+    expect(t.getSize(k('setup-language')).width, greaterThanOrEqualTo(48));
+    expect(find.bySemanticsLabel('LANGUAGE EN'), findsOneWidget);
+    await tapKey(t, 'setup-language');
+    expect(I18n.instance.language, 'ro');
+    expect(find.text('ÎNAINTE: CLASA'), findsOneWidget);
+    expect(find.text('NEXT: CLASS'), findsNothing);
+    await tapText(t, 'ÎNAINTE: CLASA');
+    await tapText(t, 'LA ATAC!!!');
+    await planAccept(t);
+    expect(p.store.profile!.character.sex, 'male', reason: 'the draft stays');
+  });
+
+  testWidgets('no EN | RO toggle on Home or in the profile (ticket 07)', (t) async {
+    final p = await phone(t, plan: threeDays());
+    await p.open();
+    expect(k('setup-language'), findsNothing);
+    expect(k('top-bar'), findsOneWidget);
   });
 
   testWidgets('CLASS has the DIFFICULTY slider and LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {

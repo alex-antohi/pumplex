@@ -132,27 +132,60 @@ class _LanguageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context);
     final now = I18n.instance.language;
-    final next = I18n.languages[(I18n.languages.indexOf(now) + 1) % I18n.languages.length];
     return MenuRow(
       key: const ValueKey('menu-language'),
       label: t('menu.language'),
       semantics: '${t('menu.language')} ${now.toUpperCase()}',
-      onTap: () => switchLanguage(next),
-      // EN | RO, the active one on lime.
-      trailing: DecoratedBox(
-        decoration: BoxDecoration(border: Border.all(color: p.ink, width: 3)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final l in I18n.languages)
-              Container(
-                color: l == now ? p.lime : null,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                child: Text(l.toUpperCase(), style: mono(14, l == now ? p.on : p.ink)),
-              ),
-          ],
+      onTap: () => switchLanguage(_nextLanguage()),
+      trailing: const LanguageToggle(tappable: false),
+    );
+  }
+}
+
+String _nextLanguage() {
+  final now = I18n.instance.language;
+  return I18n.languages[(I18n.languages.indexOf(now) + 1) % I18n.languages.length];
+}
+
+/// The EN | RO box, the active language on lime. In the Menu's LANGUAGE row
+/// the row takes the tap ([tappable] false); alone (the setup top bar) it is
+/// a 48 dp button that switches the language, read as "Language EN".
+class LanguageToggle extends StatelessWidget {
+  const LanguageToggle({super.key, this.tappable = true});
+
+  final bool tappable;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    final now = I18n.instance.language;
+    final box = DecoratedBox(
+      decoration: BoxDecoration(border: Border.all(color: p.ink, width: 3)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final l in I18n.languages)
+            Container(
+              color: l == now ? p.lime : null,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              child: Text(l.toUpperCase(), style: mono(14, l == now ? p.on : p.ink)),
+            ),
+        ],
+      ),
+    );
+    if (!tappable) return box;
+    void tap() => switchLanguage(_nextLanguage());
+    return Semantics(
+      button: true,
+      label: '${t('menu.language')} ${now.toUpperCase()}',
+      excludeSemantics: true,
+      onTap: tap,
+      child: Pressable(
+        onTap: tap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(widthFactor: 1, child: box),
         ),
       ),
     );
