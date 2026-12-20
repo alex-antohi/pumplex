@@ -19,12 +19,13 @@ Four tracks. A track's tickets go in order; the tracks can run side by side. Man
 | [11 BUILD A PLAN FOR ME in the Menu](11-build-plan-menu.md) | E | None |
 | [12 CHALK without variation chips](12-chalk-no-chips.md) | B | None |
 | [13 A dropped day or card stays gone until the answer](13-stay-gone.md) | D | None |
+| [14 FOCUS without JUMP, CARRY and CARDIO](14-focus-no-whole-body.md) | H | None |
 
 Tracks:
 - Set rows: 01 → 02 → 03.
 - Setup: 04 → 05 → 06; 07 any time.
 - Sheets and profile: 08 → 09 → 10 (10 also waits for 06); 11 any time.
-- Small ones: 12, 13 any time.
+- Small ones: 12, 13, 14 any time.
 
 ## Owner calls (20 Dec 2026)
 
@@ -49,6 +50,7 @@ Tracks:
 | Which sheets get the arrow | Every sheet |
 | Stay gone until the answer | Days and cards |
 | Mockup first | No |
+| FOCUS options | JUMP, CARRY, CARDIO go (body parts only) |
 
 ## Assumptions to check (not asked)
 
@@ -56,4 +58,5 @@ Tracks:
 - No unit and no header row over the set rows (the photo has none).
 - BUILD A PLAN FOR ME after the first set: greyed and off.
 - The arrow sits in a 40 dp top strip of each sheet (no overlap with the content).
+- JUMP, CARRY and CARDIO stay as ADD EXERCISE rows when no focus is set (only the FOCUS option goes).
 - One workout open in the profile: the tabs stay; WORKOUTS or the phone's back shows the list.

@@ -1,7 +1,7 @@
 # Set rows, one-screen setup, sheets: spec
 
 **Labels:** ready-for-agent
-**Status:** written 20 Dec 2026, from the owner's list and a grill of 20 questions (owner, 20 Dec 2026).
+**Status:** written 20 Dec 2026 (part H added the same day), from the owner's list and a grill of 20 questions (owner, 20 Dec 2026).
 **Branch:** `claude/confident-albattani-0t5lpi` (this spec and its tickets).
 **Reference:** [set-rows-photo.jpg](set-rows-photo.jpg) (owner, 20 Dec 2026) for the set rows.
 **Mockup:** none (owner, 20 Dec 2026: no mockup; the photo is the reference).
@@ -117,6 +117,13 @@ The owner wants a simpler app in seven parts:
 - A drag that starts on the arrow moves the sheet down, the same as a drag on the sheet (`SheetDrag`).
 - The arrow sits in a top strip of the sheet (40 dp high, the arrow's tap target 48 x 40 at the right).
   The strip is a drag handle too. Content never sits under the arrow.
+
+### H. FOCUS without JUMP, CARRY and CARDIO (owner, 20 Dec 2026)
+
+- The FOCUS options are the six body parts only. JUMP, CARRY and CARDIO go from the FOCUS picker
+  (CHALK and the plan sheet).
+- A saved focus with them loads without them. The plan builder takes no WHOLE BODY word from the focus.
+- ADD EXERCISE with no focus keeps the JUMP, CARRY and CARDIO rows; search still finds those moves.
 
 ## User Stories
 
