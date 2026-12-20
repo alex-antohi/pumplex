@@ -183,10 +183,11 @@ void main() {
       expect(dots(t), ['last', 'new']);
       expect(dayTitle(t), 'LAST TIME');
       expect(find.descendant(of: section(curl), matching: k('set-row-1')), findsOneWidget);
-      expect(find.text('BUILD A PLAN'), findsOneWidget);
+      // BUILD A PLAN FOR ME is in the Menu, not at the end of the list (ticket 11).
+      expect(k('today-build-plan'), findsNothing);
       await swipeDay(t);
       expect(dayTitle(t), 'NEW WORKOUT');
-      expect(find.text('BUILD A PLAN'), findsOneWidget);
+      expect(k('today-build-plan'), findsNothing);
       await swipeDay(t, back: true);
       expect(dayTitle(t), 'LAST TIME');
       await swipeLog(t); // one swipe: history gives the reps
@@ -206,14 +207,14 @@ void main() {
       expect(p.store.plan!.days.single.exercises, [squat]);
     });
 
-    testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE and BUILD A PLAN', (t) async {
+    testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE; BUILD A PLAN is in the Menu (ticket 11)', (t) async {
       final p = await phone(t);
       await p.open();
       expect(dots(t), isEmpty);
       await swipeDay(t);
       expect(k('today-empty-card'), findsOneWidget);
       expect(find.text('TAP FOR NEW EXERCISE'), findsOneWidget);
-      expect(find.text('BUILD A PLAN'), findsOneWidget);
+      expect(k('today-build-plan'), findsNothing);
       expect(k('day-new'), findsNothing);
     });
 
@@ -237,7 +238,9 @@ void main() {
       await tapKey(t, 'today-open-chalk');
       await phoneBack(t);
       expect(p.store.plan, isNull);
-      expect(find.text('BUILD A PLAN'), findsOneWidget);
+      // The way to a plan is BUILD A PLAN FOR ME in the Menu (ticket 11).
+      await tapKey(t, 'menu-open');
+      expect(k('menu-build-plan'), findsOneWidget);
     });
   });
 

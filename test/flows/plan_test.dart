@@ -216,11 +216,12 @@ void main() {
     });
   });
 
-  group('no plan: BUILD A PLAN (D389, D432)', () {
-    testWidgets('BUILD A PLAN makes days with exercises and opens the first', (t) async {
+  group('no plan: BUILD A PLAN FOR ME in the Menu (D389, D432, ticket 11)', () {
+    testWidgets('BUILD A PLAN FOR ME makes days with exercises and opens the first', (t) async {
       final p = await phone(t, extra: {LogStore.myGearKey: '{}'});
       await p.open();
-      await tapText(t, 'BUILD A PLAN');
+      await tapKey(t, 'menu-open');
+      await tapKey(t, 'menu-build-plan');
       expect(p.store.plan, isNotNull);
       expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
       expect(inOpen('set-row-0'), findsOneWidget);
@@ -231,18 +232,23 @@ void main() {
       final p = await phone(t,
           profile: paladin, extra: {LogStore.myGearKey: '{"added":[],"removed":["barbell","ezbar","dumbbell","kettlebell","bodyweight"]}'});
       await p.open();
-      await tapText(t, 'BUILD A PLAN');
+      await tapKey(t, 'menu-open');
+      await tapKey(t, 'menu-build-plan');
       expect(k('chalk-gear-rack'), findsOneWidget);
     });
 
-    testWidgets('removing every day brings BUILD A PLAN back; there is no replace question', (t) async {
+    testWidgets('after removing every day, BUILD A PLAN FOR ME asks no replace question', (t) async {
       final p = await phone(t, plan: Plan([threeDays().days.first]));
       await p.open();
       await dropDayOnTrash(t);
       await tapText(t, 'REMOVE');
       expect(p.store.plan, isNull);
       expect(k('day-sheet'), findsNothing);
-      expect(find.text('BUILD A PLAN'), findsOneWidget);
+      expect(k('today-build-plan'), findsNothing);
+      await tapKey(t, 'menu-open');
+      await tapKey(t, 'menu-build-plan');
+      expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
+      expect(p.store.plan != null || k('chalk-gear-rack').evaluate().isNotEmpty, isTrue);
     });
   });
 
