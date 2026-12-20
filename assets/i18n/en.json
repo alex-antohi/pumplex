@@ -558,7 +558,7 @@
   "today.quest.last": "LAST TIME",
   "buddy.hub.todayLast": "Today: {day}. {moves}. Last {day}: {ago}.",
   "buddy.hub.todayNew": "Today: {day}. {moves}.",
-  "buddy.hub.other": "Today is {today}. {day} instead: tap LOG SET.",
+  "buddy.hub.other": "Today is {today}. {day} instead: tap a check.",
   "buddy.hub.dayLast": "{day}: {moves}. Last {day}: {ago}.",
   "buddy.hub.dayNew": "{day}: {moves}. Not done yet.",
   "buddy.hub.noPlan": "No plan yet. Build one, or add an exercise.",

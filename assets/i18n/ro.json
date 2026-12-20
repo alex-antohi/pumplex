@@ -557,7 +557,7 @@
   "today.quest.last": "DATA TRECUTĂ",
   "buddy.hub.todayLast": "Azi: {day}. {moves}. Ultima oară: {ago}.",
   "buddy.hub.todayNew": "Azi: {day}. {moves}.",
-  "buddy.hub.other": "Azi e {today}. Vrei {day}? Apasă NOTEAZĂ SERIA.",
+  "buddy.hub.other": "Azi e {today}. Vrei {day}? Bifează o serie.",
   "buddy.hub.dayLast": "{day}: {moves}. Ultima oară: {ago}.",
   "buddy.hub.dayNew": "{day}: {moves}. Încă nefăcută.",
   "buddy.hub.noPlan": "Încă nu ai plan. Construiește unul sau adaugă un exercițiu.",

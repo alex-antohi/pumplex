@@ -128,12 +128,12 @@ void main() {
 
     await _tap(t, 'day-sq-d1');
     expect(_line(t), startsWith('Set 1.'), reason: 'another row: the card speaks again');
-    expect(await _fact(t), 'Today is DAY 2. DAY 1 instead: tap LOG SET.');
+    expect(await _fact(t), 'Today is DAY 2. DAY 1 instead: tap a check.');
     expect(await _fact(t), 'DAY 1: $n1 exercises. Last DAY 1: 2 days ago.');
     expect(await _fact(t), 'Last DAY 1: 1 set.');
     expect(await _fact(t), startsWith('Last time on '));
     expect(await _fact(t), startsWith('DAY 1: 1 workout. Last: '));
-    expect(await _fact(t), 'Today is DAY 2. DAY 1 instead: tap LOG SET.', reason: 'round again');
+    expect(await _fact(t), 'Today is DAY 2. DAY 1 instead: tap a check.', reason: 'round again');
     expect(store.started, isFalse);
     expect(_k('lifter-profile'), findsNothing);
 
