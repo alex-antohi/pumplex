@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:gym_app/game/chalk.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'fixtures/started.dart';
 import 'package:gym_app/game/model.dart';
@@ -195,7 +196,7 @@ void main() {
     expect(other.madeVariants, isEmpty);
   });
 
-  testWidgets('CHALK card: every chip is open, a made-up variant shows the hammer and is saved by ADD TO TODAY', (t) async {
+  testWidgets('CHALK card: no chips and no hammer; ADD TO TODAY adds the default variation', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -211,44 +212,18 @@ void main() {
     final list = find.descendant(of: find.byKey(const ValueKey('chalk-results-scroll')), matching: find.byType(Scrollable));
     await t.scrollUntilVisible(inCard, 80, scrollable: list);
     await t.pump();
-    Future<void> tapChip(String id) async {
-      final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey(id)), skipOffstage: false);
-      await t.ensureVisible(chip);
-      await t.pump();
-      await t.tap(chip, warnIfMissed: false);
-      await _frames(t, 4);
-    }
-
     final g = exerciseCatalog.byKey[key]!;
+    final home = rackDefault(g, store.litTools);
+    expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
-    await tapChip('mod-equip-Cable');
-    await tapChip('mod-attach-Rope');
-    expect(find.byKey(const ValueKey('chalk-result-add-$cableRope')), findsOneWidget);
-    expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
-    // Every chip of the cable's rows is there and open (R2: the selected tool's rows).
-    for (final (axis, values) in g.axesFor(g.variants.firstWhere((v) => v.id == cableRope))) {
-      for (final value in values) {
-        final chip = find.descendant(of: inCard, matching: find.byKey(ValueKey('mod-${axis.id}-${value ?? 'none'}')), skipOffstage: false);
-        expect(chip, findsOneWidget);
-        expect(find.descendant(of: chip, matching: find.byType(Opacity), skipOffstage: false), findsNothing);
-      }
-    }
-    await tapChip('mod-position-Kneeling');
-    // Rope stays selected: the made-up variant, the hammer, nothing saved yet.
-    const madeId = madeChipId;
-    expect(find.byKey(const ValueKey('chalk-result-add-$madeId')), findsOneWidget);
-    final icon = find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon')));
-    expect(icon, findsOneWidget);
-    expect(t.getSize(icon), const Size(14, 14));
-    expect(store.madeVariants, isEmpty);
-    await t.tap(find.byKey(const ValueKey('chalk-result-add-$madeId')));
+    expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);
+    await t.tap(find.byKey(ValueKey('chalk-result-add-${home.id}')));
     await _frames(t, 10);
-    expect(store.madeVariants.map((m) => m.id), [madeId]);
-    expect(store.inToday(madeId), isTrue);
+    expect(store.madeVariants, isEmpty);
+    expect(store.inToday(home.id), isTrue);
     // Added (D144): CHALK stays on the list, the same card shows IN TODAY.
-    expect(store.chalk, isNotEmpty);
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-result-today-$madeId')), findsOneWidget);
+    expect(find.byKey(ValueKey('chalk-result-today-${home.id}')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

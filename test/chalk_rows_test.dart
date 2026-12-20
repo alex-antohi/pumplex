@@ -82,6 +82,10 @@ void main() {
       expect([for (final r in all) r.id], ['legs', 'chest', 'back', 'shoulders', 'core', 'arms', 'jump', 'carry', 'cardio']);
       final some = chalkGroupedRows(index(), lit: ['bodyweight', 'rings', 'dumbbell', 'barbell', 'machine', 'cable'], focus: {'arms', 'legs'});
       expect([for (final r in some) r.id], ['legs', 'arms']);
+      // JUMP, CARRY and CARDIO are rows, not focus options (owner, 20 Dec 2026):
+      // a focus holding them (a saved one) shows its body parts only.
+      final mixed = chalkGroupedRows(index(), lit: ['bodyweight', 'rings', 'dumbbell', 'barbell', 'machine', 'cable'], focus: {'arms', 'jump', 'cardio'});
+      expect([for (final r in mixed) r.id], ['arms']);
     });
 
     test('gear filters: every variant of every card uses a lit tool', () {
@@ -287,15 +291,17 @@ void main() {
     await t.tap(find.byKey(const ValueKey('chalk-body.arms')));
     await t.pump();
     expect(picked, {'core'});
-    // The WHOLE BODY words are picked like the parts (D178).
-    await t.tap(find.byKey(const ValueKey('chalk-pattern.jump')));
-    await t.pump();
-    await t.tap(find.byKey(const ValueKey('chalk-pattern.cardio')));
-    await t.pump();
-    expect(picked, {'core', 'jump', 'cardio'});
-    await t.tap(find.byKey(const ValueKey('chalk-pattern.jump')));
-    await t.pump();
-    expect(picked, {'core', 'cardio'});
+    // The FOCUS options are the six body parts: no JUMP, CARRY or CARDIO tag.
+    for (final id in ['jump', 'carry', 'cardio']) {
+      expect(find.byKey(ValueKey('chalk-pattern.$id')), findsNothing, reason: id);
+    }
+    expect(find.text('WHOLE BODY:'), findsNothing);
+    expect(find.text('JUMP'), findsNothing);
+    expect(find.text('CARRY'), findsNothing);
+    expect(find.text('CARDIO'), findsNothing);
+    for (final b in ['legs', 'chest', 'back', 'shoulders', 'core', 'arms']) {
+      expect(find.byKey(ValueKey('chalk-body.$b')), findsOneWidget, reason: b);
+    }
     final lit = store.litTools.contains('dumbbell');
     await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
     await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
@@ -308,8 +314,16 @@ void main() {
     expect(store.planFocus, isEmpty);
     store.setPlanFocus({'arms', 'legs', 'nonsense'});
     expect(store.planFocus, {'arms', 'legs'});
+    // JUMP, CARRY and CARDIO are no focus: they are dropped on write ...
     store.setPlanFocus({'cardio', 'arms', 'jump'});
-    expect(store.planFocus, {'arms', 'jump', 'cardio'});
+    expect(store.planFocus, {'arms'});
+    store.setPlanFocus({'carry'});
+    expect(store.planFocus, isEmpty);
+    // ... and on read, from a focus saved before.
+    final saved = await SharedPreferences.getInstance();
+    await saved.setString('plan_focus_v1', jsonEncode(['arms', 'jump', 'carry', 'cardio']));
+    expect(store.planFocus, {'arms'});
+    store.setPlanFocus({});
     expect(LogStore.planFocusKey, 'plan_focus_v1');
     final sp = await SharedPreferences.getInstance();
     store.setPlanFocus({'arms', 'legs'});
@@ -398,13 +412,13 @@ void main() {
     await _frames(t);
     expect(store.planFocus, {'arms'});
     expect(_rowIds(t), ['arms']);
-    await t.tap(find.byKey(const ValueKey('chalk-pattern.jump')));
-    await _frames(t);
-    expect(store.planFocus, {'arms', 'jump'});
-    expect(_rowIds(t), ['arms', 'jump']);
+    expect(find.byKey(const ValueKey('chalk-pattern.jump')), findsNothing);
+    // No focus left: the six parts, then the JUMP, CARRY and CARDIO rows.
     await t.tap(find.byKey(const ValueKey('chalk-body.arms')));
     await _frames(t);
-    expect(_rowIds(t), ['jump']);
+    expect(store.planFocus, isEmpty);
+    expect(_rowIds(t).take(6), ['legs', 'chest', 'back', 'shoulders', 'core', 'arms']);
+    expect(_rowIds(t).skip(6), everyElement(isIn(['jump', 'carry', 'cardio'])));
     expect(find.byKey(const ValueKey('chalk-forge-it')), findsOneWidget);
     // GEAR: a tap on a lit tool puts it out and the rows refilter.
     await t.tap(find.byKey(const ValueKey('chalk-gear-card')));

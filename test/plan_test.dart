@@ -721,13 +721,17 @@ void main() {
       expect(plan[1].exercises!.map(keyOf), contains('move:pull-up'));
     });
 
-    test('Q5: a cardio focus adds a cardio move; a carry focus adds a carry move', () {
-      final base = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits);
-      final cardio = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: {'cardio'});
-      expect(cardio[0].exercises!.length, base[0].exercises!.length + 1);
-      expect(exerciseCatalog.byId[exerciseCatalog.resolveId(cardio[0].exercises!.last)]!.pattern, 'cardio');
-      final carry = buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: {'carry'});
-      expect(exerciseCatalog.byId[exerciseCatalog.resolveId(carry[0].exercises!.last)]!.pattern, 'carry');
+    test('Q5: JUMP, CARRY and CARDIO are no focus: the plan builder adds nothing for them (owner, 20 Dec 2026)', () {
+      List<List<String>> days(Set<String> focus) => [
+            for (final d in buildPlan(classId: 'scrapper', difficulty: 1, fits: fits, focus: focus)) d.exercises!,
+          ];
+      final base = days(const {});
+      for (final w in ['jump', 'carry', 'cardio']) {
+        expect(days({w}), base, reason: w);
+      }
+      // With a body part too, only the part adds a move.
+      expect(days({'arms', 'cardio'}), days({'arms'}));
+      expect(focusPatterns.keys, unorderedEquals(['arms', 'core', 'chest', 'back', 'shoulders', 'legs']));
     });
   });
 }

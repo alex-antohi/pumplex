@@ -463,13 +463,13 @@ class ChalkRowData {
 
 /// The rows of the grouped ADD EXERCISE screen (D171, D178). [focus] empty:
 /// the six parts in [chalkRowOrder], then the three WHOLE BODY rows. [focus]
-/// set: the picked parts in the same order, then the picked WHOLE BODY words
-/// (JUMP, CARRY, CARDIO), and nothing else. GEAR filters: only variants of a
+/// set: the picked parts in the same order and nothing else (JUMP, CARRY and
+/// CARDIO are rows, not focus options: an id of them in [focus] is ignored). GEAR filters: only variants of a
 /// [lit] tool show, and a move with none in a row is not in it. A move can be
 /// in two rows when its variants train different parts. A row with no move is
 /// left out.
 List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit, Set<String> focus = const {}}) {
-  final wanted = focus.where((id) => chalkRowOrder.contains(id) || chalkWholeBodyIds.contains(id)).toSet();
+  final wanted = focus.where(chalkRowOrder.contains).toSet();
   final ids = [
     for (final id in [...chalkRowOrder, ...chalkWholeBodyIds]) if (wanted.isEmpty || wanted.contains(id)) id,
   ];

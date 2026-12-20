@@ -18,7 +18,6 @@ import 'package:gym_app/game/rules.dart' show spriteWidth;
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart' show PickChip;
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/mod_chips.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
@@ -345,16 +344,6 @@ void main() {
       });
     }
   }
-
-  test('workout layout: the fixed chip area fits the card with the most chip rows (D79)', () {
-    var most = 0;
-    for (final g in exerciseCatalog.groups) {
-      for (final v in g.variants) {
-        most = max(most, g.axesFor(v).length);
-      }
-    }
-    expect(most, lessThanOrEqualTo(chipAreaRows));
-  });
 
   testWidgets('workout layout: a section looks the same whatever its number of chip rows (D79)', (t) async {
     final store = await _openApp(t);

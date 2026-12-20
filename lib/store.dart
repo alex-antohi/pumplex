@@ -437,12 +437,12 @@ class LogStore extends ChangeNotifier {
   void setChalkHiddenMoves(Set<String> ids) => _prefs.setString(chalkHiddenMovesKey, jsonEncode(ids.toList()..sort()));
 
 
-  /// FOCUS (D170, D178): the body parts (ids of [bodyParts]) and WHOLE BODY
-  /// words ([chalkWholeBodyIds]) the lifter trains,
+  /// FOCUS (D170): the body parts (ids of [bodyParts]) the lifter trains,
   /// one value for the whole app, not per day. Empty: all six parts. Kept
   /// on the phone only: not in the backup.
   static const planFocusKey = 'plan_focus_v1';
-  static final _focusIds = [for (final b in bodyParts) b.id, ...chalkWholeBodyIds];
+  /// The body parts only; a saved JUMP, CARRY or CARDIO (an older focus) is dropped.
+  static final _focusIds = [for (final b in bodyParts) b.id];
   Set<String> get planFocus {
     final raw = _prefs.getString(planFocusKey);
     if (raw == null) return const {};
