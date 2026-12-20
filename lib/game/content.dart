@@ -1,7 +1,7 @@
 // PUMPLEX fixed game data (docs/data-schema.md §3): every NAME of the game
-// (classes, difficulty levels, starting areas, and level titles). The
+// (classes, starting areas, and level titles). The
 // texts are in assets/i18n/<language>.json under `class.<id>.*`,
-// `difficulty.<id>.*`, `area.<id>.*`, `look.*`, `levelup.*` and `title.*`
+// `area.<id>.*`, `look.*`, `levelup.*` and `title.*`
 // (D68). All are working names and placeholders until the design team
 // sends the real ones. The numbers are in rules.dart.
 //
@@ -37,33 +37,6 @@ const gameClasses = <GameClass>[
 
 GameClass classById(String? id) =>
     gameClasses.firstWhere((c) => c.id == id, orElse: () => gameClasses.first);
-
-/// Difficulties, easiest first (docs/moodboard/README.md "Difficulty":
-/// 6 levels, every name is `<WORD> MODE`, proposals). A mode shapes
-/// only the plan, never XP (D406, D409). The gems are a picture of the step.
-class Difficulty {
-  const Difficulty(this.id);
-
-  final String id;
-  String get name => t('difficulty.$id.name');
-
-  /// Who it is for.
-  String get line => t('difficulty.$id.line');
-}
-
-const difficulties = <Difficulty>[
-  Difficulty('sofa'),
-  Difficulty('warmup'),
-  Difficulty('sweat'),
-  Difficulty('pain'),
-  Difficulty('brutal'),
-  Difficulty('nightmare'),
-];
-
-int difficultyIndex(String? id) {
-  final i = difficulties.indexWhere((d) => d.id == id);
-  return i < 0 ? 0 : i;
-}
 
 /// A starting area: the look, the palette and how a set is logged.
 /// Proposals from the design team. The scene art is in assets/areas

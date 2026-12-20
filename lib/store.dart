@@ -202,7 +202,9 @@ class LogStore extends ChangeNotifier {
   Profile? get profile => _profile;
 
   GameClass get gameClass => classById(_profile?.classId);
-  int get difficulty => difficultyIndex(_profile?.difficultyId);
+  /// Every lifter plans at Sweat (index 2): a day has 4 moves, and moves with a
+  /// score above 3 are HARD. `Profile.difficultyId` does nothing.
+  int get difficulty => 2;
 
   /// Every saved body change, oldest first (for charts later).
   List<BodyChange> get bodyHistory => List.unmodifiable(_body);

@@ -21,7 +21,7 @@ const lifterProps = [Scene.create, Scene.classSelect, Scene.area];
 
 /// One property of the lifter editor (D60): the setup screen of [prop]
 /// ([lifterProps]) without BACK / NEXT, with its own lifter. Every change saves at once (a slider when it is let go): the shell
-/// saves on [onSave] and in [onClass], [onDifficulty] and [onArea].
+/// saves on [onSave] and in [onClass] and [onArea].
 class LifterEditor extends StatelessWidget {
   const LifterEditor({
     super.key,
@@ -29,14 +29,12 @@ class LifterEditor extends StatelessWidget {
     required this.inset,
     required this.character,
     required this.classId,
-    required this.difficultyId,
     required this.areaId,
     required this.headOpen,
     required this.onCharacter,
     required this.onSave,
     required this.onHead,
     required this.onClass,
-    required this.onDifficulty,
     required this.onArea,
     this.openAreas = const {},
     this.inkRow,
@@ -53,12 +51,12 @@ class LifterEditor extends StatelessWidget {
   /// The phone's navigation bar.
   final double inset;
   final Character character;
-  final String classId, difficultyId, areaId;
+  final String classId, areaId;
   final bool headOpen;
   final ValueChanged<Character> onCharacter;
   final VoidCallback onSave;
   final ValueChanged<bool> onHead;
-  final ValueChanged<String> onClass, onDifficulty, onArea;
+  final ValueChanged<String> onClass, onArea;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) => _page(context, box.biggest));
@@ -92,10 +90,8 @@ class LifterEditor extends StatelessWidget {
       Scene.classSelect => ClassView(
           stage: stage,
           classId: classId,
-          difficultyId: difficultyId,
           buttons: false,
           onPick: onClass,
-          onDifficulty: onDifficulty,
           onBack: () {},
           onGo: () {},
         ),

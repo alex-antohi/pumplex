@@ -500,74 +500,57 @@ class CreateView extends StatelessWidget {
 
 // ------------------------------------------------------------ class select
 
-/// The class screen, top to bottom: the difficulty card, the class card,
-/// the dots row and the BACK / NEXT row.
-const _classDotsHeight = 48.0, _classDifficultyHeight = 168.0, _classNavHeight = 92.0;
+/// The class screen, top to bottom: the class card, the dots row and the
+/// BACK / NEXT row.
+const _classDotsHeight = 48.0, _classNavHeight = 92.0;
 
 /// Top of the setup cards (class, area): no title block above them.
 const _setupCardTop = 8.0;
-
-/// Gap between the difficulty card (with its shadow) and the class card.
-const _classCardGap = 6.0;
 
 /// Height of the class info at the bottom of the class card (name and
 /// equipment, with room around them).
 const classTextHeight = 112.0;
 
-/// The room above the lifter that the difficulty card keeps: its longest
-/// line in Romanian on 3 lines at 1.3 times the font needs about 139 dp.
-/// The lifter takes a bigger scale only when this room stays.
-const _classDifficultyRoom = 184.0;
-
 /// The class card and, inside it, where the shell draws the lifter, in a
 /// view of [area] with [bottomInset] (the phone's navigation bar).
-/// The card starts under the difficulty card; the dots sit under it.
+/// The dots sit under the card.
 /// The lifter gets the biggest whole-number scale that leaves
 /// [classTextHeight] for the texts, and the stage is cut to that size, so
 /// there is no empty band above the head.
 /// [buttons] false: no BACK / NEXT row under it (the lifter editor, D60).
 ({Rect card, Rect stage}) classLayout(Size area, double bottomInset, {bool buttons = true}) {
-  final card = Rect.fromLTRB(16, _setupCardTop + _classDifficultyHeight + _classCardGap, area.width - 22,
+  final card = Rect.fromLTRB(16, _setupCardTop, area.width - 22,
       area.height - bottomInset - (buttons ? _classNavHeight : 8) - _classDotsHeight);
   // CharacterSprite: pedestal = 10% of the box, the sprite gets the rest
   // minus half of it, at most spriteHeight × maxHeightScale × scale.
   const perScale = spriteHeight * maxHeightScale / 0.945;
   final avail = card.height - 12 - classTextHeight;
   final byWidth = (card.width - 24) / spriteWidth;
-  var scale = max(2, min(byWidth, avail / perScale).floor());
+  final scale = max(2, min(byWidth, avail / perScale).floor());
   // The lifter stands right on the class info at the bottom (D64).
   double height(int s) => min(avail, perScale * s + 2);
-  // The difficulty card above keeps its room (see [_classDifficultyRoom]).
-  double room(int s) => card.top + 8 + avail - height(s) - 4 - (_classCardGap + 8) - _setupCardTop;
-  while (scale > 2 && room(scale) < _classDifficultyRoom) {
-    scale--;
-  }
   final h = height(scale);
   final stage = Rect.fromLTWH(card.left + 12, card.top + 8 + avail - h, card.width - 24, h);
   return (card: card, stage: stage);
 }
 
-/// Setup step 2 (docs/moodboard/README.md "Class select", D46, D400): on
-/// top, the DIFFICULTY card (6 levels): the name on the right, who it
-/// is for and what the app does for them, the slider. Under it one big card with the lifter, the class
-/// name and the equipment. Swipe the card to change the class, both ways,
+/// Setup step 2 (docs/moodboard/README.md "Class select", D46, D400): one
+/// big card with the lifter, the class name and the equipment. Swipe the card to change the class, both ways,
 /// round and round. Dots under it show where you are.
 class ClassView extends StatefulWidget {
   const ClassView({
     super.key,
     required this.stage,
     required this.classId,
-    required this.difficultyId,
     required this.onPick,
-    required this.onDifficulty,
     required this.onBack,
     required this.onGo,
     this.buttons = true,
   });
 
   final Rect stage;
-  final String classId, difficultyId;
-  final ValueChanged<String> onPick, onDifficulty;
+  final String classId;
+  final ValueChanged<String> onPick;
   final VoidCallback onBack;
 
   /// LET'S GO!!!: the setup ends (D400).
@@ -595,12 +578,9 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
     final p = Pal.of(context);
     final cls = classById(widget.classId);
     final color = classColor(p, cls.id);
-    final di = difficultyIndex(widget.difficultyId);
     return LayoutBuilder(builder: (context, box) {
       final layout = classLayout(box.biggest, MediaQuery.paddingOf(context).bottom, buttons: widget.buttons);
       final card = layout.card;
-      // The gap under the difficulty card (its shadow and [_classCardGap]).
-      const gap = _classCardGap + 8;
       return Stack(
         children: [
           Positioned(
@@ -611,18 +591,6 @@ class _ClassViewState extends State<ClassView> with SwipeCarousel<ClassView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Difficulty (D47): 6 modes, the current one named on the right, who
-                // the mode is for, then the slider. In a card on top (D74). When
-                // its line needs more room, it takes it from the empty top of the
-                // class card, never from the lifter.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: max(DifficultyCard.minHeight, layout.stage.top - 4 - gap - _setupCardTop)),
-                  child: DifficultyCard(
-                    index: di,
-                    onChanged: (i) => widget.onDifficulty(difficulties[i].id),
-                  ),
-                ),
-                const SizedBox(height: gap),
                 // The card: the shell draws the lifter at [stage], at its top.
                 Expanded(
                   child: swipe(
@@ -708,101 +676,6 @@ class ClassCardText extends StatelessWidget {
   }
 }
 
-/// The difficulty card (D47, D74): the name on the right, who it is for and what the app does,
-/// then the slider over the 6 difficulties. At least [minHeight] high,
-/// higher when the line needs it (Romanian, large system fonts).
-class DifficultyCard extends StatelessWidget {
-  const DifficultyCard({super.key, required this.index, required this.onChanged});
-
-  /// The difficulty shown (0..5).
-  final int index;
-  final ValueChanged<int> onChanged;
-
-  /// The least height (with the border; the shadow is outside).
-  static const minHeight = _classDifficultyHeight - 8;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final di = index;
-    final dColor = difficultyColor(p, di);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: minHeight),
-      child: Brutal(
-        key: const ValueKey('difficulty-card'),
-        shadow: dColor,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-          // As high as the texts need; with room to spare, the slider sits at
-          // the bottom.
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Flexible(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Shout(t('label.difficulty'), size: 14),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(difficulties[di].name.toUpperCase(),
-                                key: const ValueKey('value-DIFFICULTY'), style: display(16, p.accentText(dColor))),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    // The whole line, on at most 6 lines: at most 1.3 times the
-                    // font and smaller when the card has no more room (it never
-                    // takes the lifter's room).
-                    Flexible(
-                      child: FitLinesText(
-                        difficulties[di].line,
-                        key: const ValueKey('difficulty-line'),
-                        maxLines: 6,
-                        maxScale: 1.3,
-                        style: mono(11.5, p.ink),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 10,
-                  activeTrackColor: dColor,
-                  inactiveTrackColor: p.panel2,
-                  thumbColor: p.lime,
-                  overlayColor: dColor.withValues(alpha: 0.2),
-                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11),
-                  tickMarkShape: const _StopMarks(),
-                  activeTickMarkColor: p.on,
-                  inactiveTickMarkColor: p.ink,
-                ),
-                child: Slider(
-                  key: const ValueKey('slider-DIFFICULTY'),
-                  value: di.toDouble(),
-                  max: difficulties.length - 1.0,
-                  divisions: difficulties.length - 1,
-                  onChanged: (v) => onChanged(v.round()),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// [text] in [style] on at most [maxLines] lines and in the height it is
 /// given: at the phone's font scale (at most [maxScale]), made smaller in
 /// 5 % steps (never below 1) until the whole text fits; only then cut with
@@ -874,7 +747,7 @@ class _StopMarks extends SliderTickMarkShape {
 /// A body slider from [min] to [max] in steps of [step]. HEIGHT (1 cm) and
 /// WEIGHT (1 kg) move freely, so a player can set their own (D224); MUSCLE
 /// snaps to the five stops the lifter art has, with the stop marks of the
-/// difficulty slider (D223). [shown] is the current value, above the slider
+/// body slider (D223). [shown] is the current value, above the slider
 /// on the right.
 class _BodySlider extends StatelessWidget {
   const _BodySlider({
@@ -946,13 +819,6 @@ class _BodySlider extends StatelessWidget {
     );
   }
 }
-
-// -------------------------------------------------------------- difficulty
-
-/// Rarity-ladder colour of difficulty [i] (borderlands-reference.md §4):
-/// muted, lime, sky, violet, orange, pink. Harder reads as rarer.
-Color difficultyColor(Pal p, int i) =>
-    [p.muted, p.lime, p.sky, p.violet, p.orange, p.pink][i.clamp(0, 5)];
 
 // ----------------------------------------------------------- starting area
 

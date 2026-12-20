@@ -101,12 +101,12 @@ void main() {
     expect(find.text('NEXT: CLASS'), findsOneWidget);
   });
 
-  testWidgets('CLASS has the DIFFICULTY slider and LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {
+  testWidgets('CLASS has no DIFFICULTY and has LET\'S GO!!!; BACK returns to CHARACTER (D400, D409)', (t) async {
     await newPlayer(t);
     await toClassStep(t);
     expect(find.text("LET'S GO!!!"), findsOneWidget);
-    expect(find.text('DIFFICULTY'), findsOneWidget);
-    expect(find.textContaining('MODE'), findsNothing, reason: 'it is DIFFICULTY everywhere the lifter reads');
+    expect(find.text('DIFFICULTY'), findsNothing);
+    expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
     await tapText(t, 'BACK');
     expect(find.text('NEXT: CLASS'), findsOneWidget);
     expect(litOf(t, 'need-plan-yes'), isTrue, reason: 'BACK shows the answer still lit');
@@ -168,22 +168,15 @@ void main() {
     expect(find.textContaining('BACKUP'), findsNothing);
   });
 
-  testWidgets('the mode shapes the plan and not the XP (D409)', (t) async {
-    Future<int> planSize(String mode) async {
-      final p = await phone(t, profile: null);
-      await p.open();
-      await toClassStep(t);
-      final slider = t.getRect(k('slider-DIFFICULTY'));
-      await t.tapAt(Offset(mode == 'easy' ? slider.left + 4 : slider.right - 4, slider.center.dy));
-      await frames(t);
-      await tapText(t, "LET'S GO!!!");
-      await frames(t);
-      return p.store.plan!.days.fold<int>(0, (sum, d) => sum + d.exercises!.length);
-    }
-
-    final easy = await planSize('easy');
-    final hard = await planSize('hard');
-    expect(hard, greaterThan(easy));
+  testWidgets('every new lifter plans at Sweat: 4 moves a day, no DIFFICULTY slider', (t) async {
+    final p = await newPlayer(t);
+    await toClassStep(t);
+    expect(k('slider-DIFFICULTY'), findsNothing);
+    await tapText(t, "LET'S GO!!!");
+    await frames(t);
+    expect(p.store.difficulty, 2);
+    expect(p.store.profile!.difficultyId, 'sweat');
+    expect(p.store.plan!.days.every((d) => d.exercises!.length == 4), isTrue);
   });
 
   testWidgets('both setup steps fit 360 x 780 dp in Romanian at text scale 1.6', (t) async {

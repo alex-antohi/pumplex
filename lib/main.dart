@@ -105,7 +105,7 @@ class GameShellState extends State<GameShell> {
 
   // Setup draft (the profile is only saved on LET'S GO).
   late Character _char;
-  late String _classId, _difficultyId, _areaId;
+  late String _classId, _areaId;
 
   /// NEED A PLAN? in setup: null until the lifter taps YES or NO.
   bool? _needPlan;
@@ -160,7 +160,6 @@ class GameShellState extends State<GameShell> {
     final p = _store.profile;
     _char = p?.character ?? const Character();
     _classId = classById(p?.classId).id;
-    _difficultyId = difficulties[difficultyIndex(p?.difficultyId)].id;
     _needPlan = null;
     _areaId = p == null ? startArea.id : areaById(p.areaId).id;
   }
@@ -316,7 +315,7 @@ class GameShellState extends State<GameShell> {
   void _saveDraft() => _store.setProfile(Profile(
         character: _char,
         classId: _classId,
-        difficultyId: _difficultyId,
+        difficultyId: _store.profile?.difficultyId ?? 'sweat', // does nothing
         areaId: _areaId,
       ));
 
@@ -326,7 +325,6 @@ class GameShellState extends State<GameShell> {
         inset: inset,
         character: _char,
         classId: _classId,
-        difficultyId: _difficultyId,
         areaId: _areaId,
         headOpen: _head,
         onCharacter: (c) => setState(() => _char = c),
@@ -334,10 +332,6 @@ class GameShellState extends State<GameShell> {
         onHead: (open) => setState(() => _head = open),
         onClass: (id) {
           setState(() => _classId = id);
-          _saveDraft();
-        },
-        onDifficulty: (id) {
-          setState(() => _difficultyId = id);
           _saveDraft();
         },
         onArea: (id) {
@@ -427,9 +421,6 @@ class GameShellState extends State<GameShell> {
 
   void _pickClass(String id) => setState(() => _classId = id); // the class picks no area (D568)
   // No freeze-frame intro card on the class carousel (D46).
-
-  /// The mode slider on the class step (D47): no freeze-frame card.
-  void _pickDifficulty(String id) => setState(() => _difficultyId = id);
 
   // ---------------------------------------------------------------- workout
 
@@ -564,9 +555,7 @@ class GameShellState extends State<GameShell> {
         Scene.classSelect => ClassView(
             stage: stage,
             classId: _classId,
-            difficultyId: _difficultyId,
-            onPick: _pickClass,
-            onDifficulty: _pickDifficulty,
+                onPick: _pickClass,
             onBack: _back,
             onGo: _needPlan == null ? null : _finishSetup,
           ),

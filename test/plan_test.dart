@@ -8,7 +8,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/chalk.dart';
 import 'fixtures/started.dart';
-import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
@@ -83,7 +82,7 @@ void main() {
   test('buildDay: the mode size, one variant per move, the class gear, every class, mode and kind', () {
     for (final c in classGear.keys) {
       final fits = fitsClass(c);
-      for (var d = 0; d < difficulties.length; d++) {
+      for (var d = 0; d < 6; d++) {
         for (final k in dayKinds) {
           final ids = buildDay(k, difficulty: d, fits: fits);
           final why = '$c $d $k';
@@ -229,7 +228,7 @@ void main() {
     test('D168: a rebuild at Sweat keeps the first 2 moves of each day', () {
       for (final c in classes) {
         final fits = fitsClass(c);
-        final sweat = difficultyIndex('sweat');
+        const sweat = 2;
         final first = buildPlan(classId: c, difficulty: sweat, fits: fits, focus: {'arms'});
         final again = buildPlan(classId: c, difficulty: sweat, fits: fits, focus: {'arms'}, previous: first);
         for (final (i, day) in again.indexed) {
@@ -646,7 +645,7 @@ void main() {
 
   test('questTemplate pads a day with unknown ids back to its saved count', () async {
     final (s, _) = await store();
-    final full = buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear);
+    final full = buildDay('push', difficulty: 4, fits: s.fitsMyGear);
     expect(full.length, 6);
     s.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: [...full.take(4), 'no_such_1', 'no_such_2'])]));
     final got = s.questTemplate(s.plan!.days.single);

@@ -162,7 +162,7 @@ class Profile {
   const Profile({
     required this.character,
     required this.classId,
-    required this.difficultyId,
+    this.difficultyId = 'sweat',
     required this.areaId,
     this.schemaVersion = 1,
     this.createdAt = '',
@@ -172,7 +172,11 @@ class Profile {
   });
 
   final Character character;
-  final String classId, difficultyId, areaId;
+  final String classId, areaId;
+
+  /// Kept in the data and the backup; it does nothing (every lifter plans at
+  /// Sweat). New profiles write `sweat`.
+  final String difficultyId;
 
   /// The highest level the lifter reached (D555); null for an old character
   /// that was never counted. The store keeps it (it never goes down, D556).
@@ -215,7 +219,7 @@ class Profile {
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
         character: Character.fromJson(Map<String, dynamic>.from(j['character'] as Map? ?? {})),
         classId: j['classId'] as String? ?? '',
-        difficultyId: j['difficultyId'] as String? ?? '',
+        difficultyId: j['difficultyId'] as String? ?? 'sweat',
         areaId: j['areaId'] as String? ?? '',
         schemaVersion: (j['schemaVersion'] as num?)?.toInt() ?? 1,
         createdAt: j['createdAt'] as String? ?? '',
