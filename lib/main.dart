@@ -588,7 +588,7 @@ class GameShellState extends State<GameShell> {
                         ])
                     : null,
                 // The EN | RO toggle in setup only (ticket 07).
-                language: _inSetup && !_lifter,
+                language: _inSetup,
               ),
               Container(height: 6, color: p.violet),
               Expanded(

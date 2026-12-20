@@ -89,22 +89,21 @@ void main() {
         });
       }
 
-      testWidgets('profile: the same bar height, the info right of the logo (360 x ${ph.height.round()}, ${ro ? 'RO at 1.6' : 'EN'})', (t) async {
+      testWidgets('profile: a sheet over Home; the bar keeps its height and the sheet starts under it (360 x ${ph.height.round()}, ${ro ? 'RO at 1.6' : 'EN'}; ticket 09)', (t) async {
         await _open(t, ph, ro: ro);
         await openProfile(t);
         expect(t.takeException(), isNull);
         final bar = _r(t, k('top-bar'));
         expect(bar.top, 0);
         expect(bar.height, moreOrLessEquals(ph.top + _row));
-        expect(k('menu-open'), findsNothing);
-        expect(k('top-level'), findsNothing);
-        final logo = _r(t, find.byType(MegaText).first);
-        final info = _r(t, k('top-info'));
-        expect(logo.top, greaterThanOrEqualTo(ph.top));
-        expect(info.top, greaterThanOrEqualTo(ph.top));
-        expect(info.left, greaterThanOrEqualTo(logo.right));
-        expect(info.right, lessThanOrEqualTo(360));
-        expect(info.bottom, lessThanOrEqualTo(bar.bottom - 5));
+        // Home stays under the sheet, with its own bar (the profile is a sheet, ticket 09).
+        expect(k('menu-open'), findsOneWidget);
+        expect(k('top-level'), findsOneWidget);
+        expect(k('setup-language'), findsNothing);
+        // The sheet, from its arrow strip down, never covers the bar.
+        final arrow = _r(t, k('sheet-close'));
+        expect(arrow.top, greaterThanOrEqualTo(bar.bottom));
+        expect(arrow.right, lessThanOrEqualTo(360));
       });
     }
   }
