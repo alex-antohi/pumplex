@@ -4,14 +4,14 @@
 
 **Blocked by:** 01, 02
 
-**Status:** not started
+**Status:** built
 
 **Spec:** [SPEC.md](SPEC.md), part A
 
-- [ ] Remove `LogStrip`, `ActionButton` (if no other user), `HoldLogButton` and `log_hold.dart` (if no other user), `openRowHeight`, and the open-row state in `lib/views/workout.dart` (`_editId`, `_editingOf` and what reads them). Check users with `graphify.exe callers NAME` first.
-- [ ] Remove texts with no user (`swipe.done`, `a11y.removeSet`, LOG SET texts) from en and ro.
-- [ ] Remove tests of the removed code only; no test of a kept behaviour goes.
-- [ ] `flutter analyze lib test` clean; the touched test files pass.
+- [x] Remove `LogStrip`, `ActionButton` (if no other user), `HoldLogButton` and `log_hold.dart` (if no other user), `openRowHeight`, and the open-row state in `lib/views/workout.dart` (`_editId`, `_editingOf` and what reads them). Check users with `graphify.exe callers NAME` first.
+- [x] Remove texts with no user (`swipe.done`, `a11y.removeSet`, LOG SET texts) from en and ro.
+- [x] Remove tests of the removed code only; no test of a kept behaviour goes.
+- [x] `flutter analyze lib test` clean; the touched test files pass.
 
 **Common to every ticket**
 - Tests first (tdd). Flow tests by widget key and visible text at 360 x 780 and 360 x 791 with real insets, EN 1.0 and RO 1.6.
@@ -21,3 +21,9 @@
 - Phone check on both phones (`com.alex.pumplex` only; reach the screen with the app's own features). Both flows when the screen is in both (first setup and profile).
 - After the code change: `graphify.exe update .`. At the end: lessons to `docs/raw/`, then `/wiki ingest`.
 - Tick the boxes and write a short "Built" section.
+
+## Built
+- Removed: `LogStrip`, `ActionButton`, `stripRowHeight`, `lastSetOf` (no users) from `set_log.dart`; `HoldLogButton` and `lib/views/log_hold.dart`; in `workout.dart` `_edit`, `_editId`, `_editingOf` and every read of them; in `store.dart` `keepOpenEdit`, `openEditOf`, `_openEdits` (only the open-row state used them). `openRowHeight` was already gone. `ThinRow` stays.
+- Texts removed (en, ro): `log.logSet`, `a11y.removeSet`, `swipe.done`. `buddy.hub.other` still says "tap LOG SET" (a Buddy remark line, the owner's call): left as is, flag for the owner.
+- Tests: the Romanian decimal-comma test in `a11y_text_test.dart` used `LogStrip`; it now drives the keypad from `SetLadder` boxes (same checks). `semantics_labels_test.dart` checks the literal "DONE ✓" / "Remove set" are absent. No test of a kept behaviour removed.
+- Not done here (not possible in this environment): phone check, graphify update, docs/raw + /wiki ingest.

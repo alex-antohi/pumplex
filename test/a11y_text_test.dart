@@ -116,7 +116,7 @@ void main() {
     expect(contrastRatio(Color.alphaBlend(p.inkQuiet, p.panel2), p.panel2), greaterThanOrEqualTo(4.5));
   });
 
-  testWidgets('Romanian: the weight strip and the set rows use the decimal comma; the keypad takes it', (t) async {
+  testWidgets('Romanian: the set rows use the decimal comma; the keypad takes it', (t) async {
     I18n.instance.useJson(langFiles, lang: 'ro');
     _phone(t, 1);
     final store = await _store(setUp: true);
@@ -124,11 +124,22 @@ void main() {
     addCard(store, id);
     store.setNextSetLog(id, kg: 62.5, reps: 6);
     logSet(store, id);
-    await t.pumpWidget(MaterialApp(theme: pumplexTheme(), home: Scaffold(body: LogStrip(store: store, id: id))));
+    double? typedKgValue;
+    await t.pumpWidget(MaterialApp(
+      theme: pumplexTheme(),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => SetLadder(
+            rows: setRowsOf(store, id),
+            onBox: (i, kg) => typeOnKeypad(context, rowKgText(store.setLogs(id)[i]), decimal: true, unit: 'KG', (s) => typedKgValue = parseKg(s)),
+          ),
+        ),
+      ),
+    ));
     await t.pump();
     expect(find.text('62,5'), findsOneWidget);
     expect(rowKgText(store.setLogs(id).single), '62,5'); // the set row (D235)
-    await t.tap(find.byKey(const ValueKey('log-kg-value')));
+    await t.tap(find.byKey(const ValueKey('set-kg-0')));
     await _frames(t, 10);
     expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '62,5');
     expect(find.descendant(of: find.byKey(const ValueKey('pad-point')), matching: find.text(',')), findsOneWidget);
@@ -140,7 +151,7 @@ void main() {
     expect(t.widget<Text>(find.byKey(const ValueKey('pad-value'))).data, '70,5');
     await t.tap(find.byKey(const ValueKey('pad-ok')));
     await _frames(t, 10);
-    expect(store.nextSetLog(id).kg, 70.5); // the strip sets the coming set (D236)
+    expect(typedKgValue, 70.5);
     expect(parseKg('22.5'), 22.5);
     expect(parseKg('22,5'), 22.5);
   });

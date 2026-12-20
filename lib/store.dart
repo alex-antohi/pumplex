@@ -664,32 +664,6 @@ class LogStore extends ChangeNotifier {
   /// The card shown: the open session, else the draft (made on first use).
   Session get _shown => _card ??= _draftFor(_rowKey);
 
-  /// The done set left open for edit on each day page (day -> exercise, sets
-  /// today, set index), kept in memory for the app session so it is still open
-  /// when you come back to the day. Not saved. A set logged or deleted changes
-  /// the sets count, so its entry no longer fits and is dropped on read.
-  final Map<String, ({String id, int sets, int at})> _openEdits = {};
-
-  /// Keeps (or with null, drops) the open done set of day [day].
-  void keepOpenEdit(String day, ({String id, int sets, int at})? edit) {
-    if (edit == null) {
-      _openEdits.remove(day);
-    } else {
-      _openEdits[day] = edit;
-    }
-  }
-
-  /// The open done set kept for day [day], if it still fits the sets today.
-  ({String id, int sets, int at})? openEditOf(String day) {
-    final e = _openEdits[day];
-    if (e == null) return null;
-    if (setsToday(e.id) != e.sets || e.at >= e.sets) {
-      _openEdits.remove(day);
-      return null;
-    }
-    return e;
-  }
-
   /// The page of the card shown: a plan day id, [lastKey], [freeKey] or
   /// [newKey].
   String get cardKey {
