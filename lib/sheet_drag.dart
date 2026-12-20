@@ -14,8 +14,14 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'i18n.dart';
+import 'pumplex.dart' show PxIcon;
+
 /// Wraps the content of a sheet that `showModalBottomSheet` shows with
 /// `enableDrag` off.
+/// Height of the top strip that holds the close arrow.
+const double kSheetStripHeight = 40;
+
 class SheetDrag extends StatefulWidget {
   const SheetDrag({super.key, required this.color, required this.ink, required this.child});
 
@@ -81,6 +87,13 @@ class _SheetDragState extends State<SheetDrag> with SingleTickerProviderStateMix
   }
 
   double _from = 0;
+
+  /// The arrow: closes with no result, as a swipe down does.
+  void _close() {
+    if (_closing || !mounted) return;
+    _closing = true;
+    Navigator.of(context).pop();
+  }
 
   void _spring() => setState(() => _dy = _from * (1 - Curves.easeOutCubic.transform(_back.value)));
 
@@ -164,7 +177,36 @@ class _SheetDragState extends State<SheetDrag> with SingleTickerProviderStateMix
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(border: Border(top: BorderSide(color: widget.ink, width: 4))),
-                child: widget.child,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // The top strip: a drag handle too. Content starts under it.
+                    SizedBox(
+                      height: kSheetStripHeight,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Semantics(
+                          button: true,
+                          label: t('a11y.closeSheet'),
+                          excludeSemantics: true,
+                          onTap: _close,
+                          child: GestureDetector(
+                            key: const ValueKey('sheet-close'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _close,
+                            child: SizedBox(
+                              width: 48,
+                              height: kSheetStripHeight,
+                              child: Center(child: PxIcon('down', size: 20, color: widget.ink)),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Flexible(child: widget.child),
+                  ],
+                ),
               ),
             ),
           ),
