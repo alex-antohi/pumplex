@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/pumplex.dart';
+import 'package:gym_app/sheet_drag.dart';
 
 Widget _host(WidgetBuilder sheet, {bool still = false}) => MaterialApp(
       theme: pumplexTheme(),
@@ -71,10 +72,11 @@ void main() {
     await t.pumpAndSettle();
     expect(_top(t), rest);
     g = await t.startGesture(t.getCenter(find.byKey(const ValueKey('probe'))));
-    await g.moveBy(const Offset(0, 80));
-    await t.pump();
-    await g.moveBy(const Offset(0, 80));
-    await t.pump();
+    // The sheet is 240 dp high with its 40 dp strip: 3 x 80 is past the middle.
+    for (var i = 0; i < 3; i++) {
+      await g.moveBy(const Offset(0, 80));
+      await t.pump();
+    }
     await g.up();
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('probe')), findsNothing);
@@ -142,5 +144,62 @@ void main() {
     expect(_top(t) - rest, closeTo(down - 16, 6));
     await g.up();
     await t.pumpAndSettle();
+  });
+
+  testWidgets('the arrow in the top strip: a tap closes the sheet with no result; content starts under the strip', (t) async {
+    Object? result = 'unset';
+    await t.pumpWidget(MaterialApp(
+      theme: pumplexTheme(),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: TextButton(
+            key: const ValueKey('open'),
+            onPressed: () async => result = await showBrutalSheet<String>(context, (_) => const SizedBox(key: ValueKey('probe'), height: 200)),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.byKey(const ValueKey('open')));
+    await t.pumpAndSettle();
+    final arrow = find.byKey(const ValueKey('sheet-close'));
+    expect(arrow, findsOneWidget);
+    expect(t.getSize(arrow), const Size(48, 40));
+    expect(t.getTopRight(arrow).dx, closeTo(t.getTopRight(find.byType(SheetDrag)).dx, 0.5));
+    expect(find.descendant(of: arrow, matching: find.byWidgetPredicate((w) => w is PxIcon && w.id == 'down')), findsOneWidget);
+    expect(t.getTopLeft(find.byKey(const ValueKey('probe'))).dy, greaterThanOrEqualTo(t.getBottomLeft(arrow).dy));
+    expect(find.bySemanticsLabel('a11y.closeSheet'), findsOneWidget);
+    await t.tap(arrow);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('probe')), findsNothing);
+    expect(result, isNull);
+  });
+
+  testWidgets('a drag that starts on the arrow moves the sheet; past half it closes, a short one springs back', (t) async {
+    await _open(t, (_) => const SizedBox(key: ValueKey('probe'), height: 200, child: Center(child: Text('x'))));
+    final rest = _top(t);
+    final arrow = find.byKey(const ValueKey('sheet-close'));
+    var g = await t.startGesture(t.getCenter(arrow));
+    await _pull(t, g, 40);
+    expect(_top(t) - rest, closeTo(40, 12), reason: 'the sheet is where the finger is');
+    await g.up();
+    await t.pumpAndSettle();
+    expect(_top(t), rest);
+    expect(find.byKey(const ValueKey('probe')), findsOneWidget);
+    g = await t.startGesture(t.getCenter(arrow));
+    await _pull(t, g, 200);
+    await g.up();
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('probe')), findsNothing);
+  });
+
+  testWidgets('with reduced motion the arrow closes the sheet at once', (t) async {
+    await t.pumpWidget(_host((_) => const SizedBox(key: ValueKey('probe'), height: 200), still: true));
+    await t.tap(find.byKey(const ValueKey('open')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('sheet-close')));
+    await t.pump();
+    await t.pump();
+    expect(find.byKey(const ValueKey('probe')), findsNothing);
   });
 }
