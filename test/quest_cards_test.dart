@@ -92,7 +92,7 @@ void main() {
     }
     expect(find.byKey(const ValueKey('day-sq-last')), findsNothing);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget); // the end of the list (D451)
-    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing); // there is a plan
+    expect(find.byKey(const ValueKey('today-build-plan')), findsNothing); // not on the list any more
     expect(find.byKey(const ValueKey('copy-day-card')), findsNothing);
     expect(find.textContaining('COPY'), findsNothing);
     expect(find.byKey(const ValueKey('today-empty-card')), findsNothing);
@@ -158,9 +158,8 @@ void main() {
     final store = await open(t, plan: false, past: true);
     expect(_title(t), 'LAST TIME');
     expect(find.byKey(const ValueKey('day-sq-d1')), findsNothing);
-    // Only in the end block, with ADD EXERCISE.
-    expect(find.text('BUILD A PLAN'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const ValueKey('list-end')), matching: find.text('BUILD A PLAN')), findsOneWidget);
+    // Not in the end block any more: BUILD A PLAN FOR ME is in the Menu.
+    expect(find.textContaining('BUILD A PLAN'), findsNothing);
     await swipeLog(t, settle: false);
     await _frames(t, 20);
     expect(store.todayIds, hasLength(1));

@@ -18,6 +18,7 @@ import 'store.dart';
 import 'views/area_life.dart';
 import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
+import 'views/day_sheet.dart';
 import 'views/level_menu.dart';
 import 'views/menu.dart';
 import 'views/profile.dart';
@@ -246,6 +247,21 @@ class GameShellState extends State<GameShell> {
       _resultId = null;
     });
     _go(_startScene);
+    return HandlerResult.done;
+  }
+
+  /// BUILD A PLAN FOR ME (Menu, before the first set): the Menu closes first;
+  /// with a plan it asks REPLACE YOUR PLAN? and builds the new plan on REPLACE;
+  /// with no gear the GEAR rack opens first.
+  Future<HandlerResult> _buildPlanForMe(VoidCallback close) async {
+    close();
+    if (_store.started) return HandlerResult.cancelled;
+    if (_store.plan != null) {
+      final ok = await confirmRemove(context,
+          title: t('plan.replaceTitle'), yes: t('plan.replace'), keep: t('today.removeKeep'), keyPrefix: 'plan-replace');
+      if (!ok || !mounted) return HandlerResult.cancelled;
+    }
+    await buildPlanFromGear(context, _store);
     return HandlerResult.done;
   }
 
@@ -578,6 +594,7 @@ class GameShellState extends State<GameShell> {
                 // (D541); not on the profile. The level title left the bar (D586).
                 onMenu: _scene == Scene.workout
                     ? () => showMenuSheet(context, [
+                          planGroup(off: _store.started, build: (_, close) => _buildPlanForMe(close)),
                           settingsGroup(),
                           backupGroup(
                             save: (say, _) => saveBackup(say: say),
