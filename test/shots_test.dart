@@ -291,8 +291,8 @@ Future<void> _app(WidgetTester t) async {
   }
   await _tap(t, _k('session-row-$_pastDay'), 30);
   await shot(t, 'day-$_pastDay');
-  await _tap(t, _k('profile-back'), 20);
-  await _tap(t, _k('profile-back'), 30);
+  await _tap(t, _k('editor-tab-3'), 20); // the list
+  await _tap(t, _k('sheet-close'), 30);
 
   // CHALK: the rows, then results (words set as a swap does).
   Future<void> words(List<String> keys) async {

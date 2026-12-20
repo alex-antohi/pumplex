@@ -568,7 +568,8 @@ void main() {
     // The minimised arena tile has no bubble: its square crop would cut it.
     await openProfileDoor(t);
     await _frames(t, 30);
-    expect(bubble, findsNothing);
+    // Home stays under the sheet, but the sheet and its barrier take every tap.
+    expect(bubble.hitTestable(), findsNothing);
   });
 
   test('sprites: nearest drawn frame for slider values', () {
@@ -1125,7 +1126,7 @@ void main() {
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const ValueKey('profile-sessions')), matching: find.textContaining('TODAY · ')), findsNothing);
     expect(find.text('BUILD YOUR CHARACTER'), findsNothing);
-    await t.tap(find.byKey(const ValueKey('profile-back')));
+    await t.tap(find.byKey(const ValueKey('sheet-close')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
     expect(t.takeException(), isNull);
@@ -1300,8 +1301,7 @@ void main() {
     await _frames(t, 20);
     // Full height: the workout is not on the screen; BACK on top, then the editor.
     expect(find.byKey(const ValueKey('profile')), findsOneWidget);
-    expect(find.byKey(const ValueKey('world-object')), findsNothing);
-    expect(find.byKey(const ValueKey('profile-back')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-back')), findsNothing);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
     expect(find.text('BUILD YOUR CHARACTER'), findsOneWidget);
     expect(find.text('NEXT'), findsNothing);
@@ -1331,7 +1331,7 @@ void main() {
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     expect(find.byKey(const ValueKey('lifter-editor')), findsNothing);
     // BACK: the home.
-    await t.tap(find.byKey(const ValueKey('profile-back')));
+    await t.tap(find.byKey(const ValueKey('sheet-close')));
     await _frames(t, 20);
     expect(find.byKey(const ValueKey('profile-sessions')), findsNothing);
     expect(find.byKey(const ValueKey('world-object')), findsOneWidget);
@@ -1426,8 +1426,8 @@ void main() {
     expect(inDetail(find.textContaining('${nameOf('Pushups')}  3')), findsOneWidget);
     expect(inDetail(find.text('+${store.xpOfSession(store.sessions['2026-11-18']!)} XP')), findsOneWidget);
 
-    // BACK: the list; Android back from the list: the home.
-    await t.tap(find.byKey(const ValueKey('profile-back')));
+    // WORKOUTS: the list; Android back from the list: the home.
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     expect(find.byKey(const ValueKey('profile-sessions')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('session-row-2026-11-20')));
@@ -1452,7 +1452,7 @@ void main() {
     await _frames(t);
     expect(inDetail(find.textContaining('${nameOf(_squat)}  1')), findsOneWidget);
     expect(inDetail(find.text('+${store.xpOfSession(store.sessions['2026-11-05']!)} XP')), findsOneWidget);
-    expect(find.byKey(const ValueKey('profile-back')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-back')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -1528,7 +1528,7 @@ void main() {
     await t.drag(find.byKey(const ValueKey('session-detail-scroll')), const Offset(0, -3000));
     await _frames(t);
     expect(t.takeException(), isNull);
-    final back = t.getRect(find.byKey(const ValueKey('profile-back')));
+    final back = t.getRect(find.byKey(const ValueKey('sheet-close')));
     expect(back.bottom, lessThanOrEqualTo(t.view.physicalSize.height / t.view.devicePixelRatio));
   });
 
@@ -1586,7 +1586,7 @@ void main() {
       expect(find.descendant(of: row, matching: find.text(lang == 'en' ? '2 EX · 5 SETS' : '2 EX · 5 SERII')), findsOneWidget);
       // BACK: above the list title, inside the screen.
       final screen = t.view.physicalSize / t.view.devicePixelRatio;
-      final back = t.getRect(find.byKey(const ValueKey('profile-back')));
+      final back = t.getRect(find.byKey(const ValueKey('sheet-close')));
       final title = t.getRect(find.text(t2(lang, 'sessions.title').toUpperCase()));
       expect(back.bottom, lessThan(title.top), reason: lang);
       expect(back.right, lessThanOrEqualTo(screen.width), reason: lang);
@@ -1594,7 +1594,7 @@ void main() {
       // The day in full: BACK clear of its title and its date.
       await t.tap(row);
       await _frames(t);
-      final dayBack = t.getRect(find.byKey(const ValueKey('profile-back')));
+      final dayBack = t.getRect(find.byKey(const ValueKey('sheet-close')));
       final detail = find.byKey(const ValueKey('session-detail'));
       final dayTitle = t.getRect(find.descendant(of: detail, matching: find.text(t2(lang, 'session.title').toUpperCase())));
       final date = t.getRect(find.descendant(of: detail, matching: find.textContaining(shortDate(DateTime(2026, 11, 20)).toUpperCase())).first);
@@ -1620,7 +1620,7 @@ void main() {
     await t.tap(find.byKey(ValueKey('session-row-$opened')));
     await _frames(t);
     expect(find.byKey(const ValueKey('session-detail')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('profile-back')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
     expect(rowsInView(t), before);
     expect(t.getRect(find.byKey(ValueKey('session-row-$opened'))).top, closeTo(top, 1));
@@ -1643,9 +1643,9 @@ void main() {
     expect(opened, isNot('2026-11-20'));
     await t.tap(find.byKey(ValueKey('session-row-$opened')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('profile-back')));
+    await t.tap(find.byKey(const ValueKey('editor-tab-3')));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('profile-back')));
+    await t.tap(find.byKey(const ValueKey('sheet-close')));
     await _frames(t);
     expect(find.byKey(const ValueKey('profile')), findsNothing);
     expect(find.text('LAST SESSION'), findsNothing);
@@ -2104,8 +2104,8 @@ void main() {
       await tapAndSettle(find.byKey(const ValueKey('level-menu-profile')));
       await tapAndSettle(find.byKey(const ValueKey('editor-tab-3')));
       await tapAndSettle(find.byKey(ValueKey('session-row-${store.history.first.id}')));
-      await tapAndSettle(find.byKey(const ValueKey('profile-back')));
-      await tapAndSettle(find.byKey(const ValueKey('profile-back')));
+      await tapAndSettle(find.byKey(const ValueKey('editor-tab-3')));
+      await tapAndSettle(find.byKey(const ValueKey('sheet-close')));
       // The tabs: CLASS, then AREA, then BODY again.
       await tapAndSettle(find.byKey(const ValueKey('top-level')));
       await tapAndSettle(find.byKey(const ValueKey('level-menu-profile')));
@@ -2116,7 +2116,7 @@ void main() {
       await tapAndSettle(find.byKey(const ValueKey('editor-tab-0')));
       expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
       // The remove dialog (D82), with its longest texts: KEEP closes it.
-      await tapAndSettle(find.byKey(const ValueKey('profile-back')));
+      await tapAndSettle(find.byKey(const ValueKey('sheet-close')));
       final semantics = t.ensureSemantics();
       expect(await titleAction(t, _squat, I18n.instance.t('today.removeYes')), isTrue);
       await _frames(t);

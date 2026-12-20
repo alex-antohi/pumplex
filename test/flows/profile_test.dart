@@ -29,14 +29,17 @@ void main() {
     expect(p.savedWorkoutOpen, isFalse);
   });
 
-  testWidgets('full height with BACK on top and no small workout tile (D394)', (t) async {
+  testWidgets('a sheet of 82% with the arrow, no BACK and no small workout tile (ticket 09)', (t) async {
     await onProfile(t);
-    expect(find.text('BACK'), findsOneWidget);
+    expect(find.text('BACK'), findsNothing);
+    expect(k('profile-back'), findsNothing);
+    expect(k('sheet-close'), findsOneWidget);
     expect(k('mini-workout'), findsNothing);
     expect(k('tile-session'), findsNothing);
     expect(k('tile-lifter'), findsNothing);
-    expect(t.getCenter(find.text('BACK')).dy, lessThan(200));
-    await tapText(t, 'BACK');
+    final view = t.view.physicalSize.height / t.view.devicePixelRatio;
+    expect(t.getSize(k('profile')).height, closeTo(view * 0.82, 1));
+    await tapKey(t, 'sheet-close');
     expect(onHome(), isTrue);
   });
 
@@ -52,12 +55,12 @@ void main() {
     expect(k('creator-head'), findsOneWidget, reason: 'a flick does not change the tab');
     await tapText(t, 'CLASS');
     expect(k('class-card'), findsOneWidget);
-    await tapText(t, 'BACK');
+    await tapKey(t, 'sheet-close');
     await openProfile(t);
     expect(k('creator-head'), findsOneWidget, reason: 'opens on BODY again');
   });
 
-  testWidgets('WORKOUTS lists PAST WORKOUTS; a row opens one, read only; BACK goes to the list (D395, D397)',
+  testWidgets('WORKOUTS lists PAST WORKOUTS; a row opens one, read only; the tab goes to the list (D395, D397)',
       (t) async {
     final p = await onProfile(t);
     await tapText(t, 'WORKOUTS');
@@ -67,10 +70,11 @@ void main() {
     expect(k('session-detail'), findsOneWidget);
     expect(k('day-title').hitTestable(), findsNothing);
     expect(k('today-edit').hitTestable(), findsNothing);
-    await tapText(t, 'BACK');
+    expect(k('editor-tab-0'), findsOneWidget, reason: 'the tabs stay on top');
+    await tapText(t, 'WORKOUTS');
     expect(k('session-detail'), findsNothing);
     expect(kPrefix('session-row-'), findsOneWidget);
-    await tapText(t, 'BACK');
+    await tapKey(t, 'sheet-close');
     expect(onHome(), isTrue);
     expect(p.store.history.single.totalSets, 2);
   });

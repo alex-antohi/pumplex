@@ -1,4 +1,4 @@
-// The profile (D394-D397), over the whole screen: BACK, one tab row BODY |
+// The profile (D394-D397), a sheet: one tab row BODY |
 // CLASS | AREA | WORKOUTS, and under it the lifter editor (the setup screens
 // without BACK / NEXT, D60) or the past workouts with the data buttons. A row
 // opens one workout. The shell (main.dart) keeps the state; these widgets only
@@ -139,15 +139,15 @@ class LifterEditor extends StatelessWidget {
   }
 }
 
-/// The profile page: BACK on top; the tabs; the tab's page. [prop] 0-2 is the
-/// lifter editor ([editor]), 3 is WORKOUTS: only the past workouts (D594). A
-/// workout open in full ([detail]) takes the tabs' place too.
+/// The profile page (the body of the profile sheet): the tabs; the tab's page.
+/// [prop] 0-2 is the lifter editor ([editor]), 3 is WORKOUTS: only the past
+/// workouts (D594). A workout open in full ([detail]) takes the page's place;
+/// the tabs stay on top.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({
     super.key,
     required this.store,
     required this.detail,
-    required this.onBack,
     required this.onOpenSession,
     required this.prop,
     required this.onProp,
@@ -161,7 +161,6 @@ class ProfilePage extends StatelessWidget {
   final Session? detail;
   final int prop;
   final ValueChanged<int> onOpenSession, onProp;
-  final VoidCallback onBack;
   final double inset;
   final Widget Function(int prop) editor;
 
@@ -171,20 +170,7 @@ class ProfilePage extends StatelessWidget {
     return Column(
       key: const ValueKey('profile'),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 22, 4),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: BrutalButton(
-              key: const ValueKey('profile-back'),
-              small: true,
-              color: Pal.of(context).sky,
-              onTap: onBack,
-              child: IconText('back', t('nav.back')),
-            ),
-          ),
-        ),
-        if (day == null) EditorTabs(prop: prop, onProp: onProp),
+        EditorTabs(prop: prop, onProp: onProp),
         Expanded(child: _page(day)),
       ],
     );
