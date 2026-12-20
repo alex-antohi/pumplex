@@ -2,6 +2,11 @@
 
 > Newest first.
 
+## [2026-12-20] ingest | Rows, setup, sheets lessons
+- Added raw/rows-setup-sheets-lessons.md
+- New: sources/rows-setup-sheets-lessons.md, entities/rows-setup-sheets.md, concepts/cloud-session.md
+- Updated: concepts/parallel-build-sessions.md, concepts/set-feedback.md, concepts/exercise-variations.md, entities/burger-menu.md, concepts/flow-tests.md, concepts/phone-check.md, concepts/play-release.md, index.md, overview.md
+
 ## [2026-12-16] ingest | Project memory notes and reports
 - Added raw/memory-*.md (14 files) and raw/report-*.md (7 files)
 - New sources: 21 pages in sources/ (one for each raw file)

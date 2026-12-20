@@ -3,9 +3,9 @@ title: Flow tests
 aliases: [Spec tests]
 type: concept
 created: 2026-12-13
-updated: 2026-12-16
+updated: 2026-12-20
 tags: [testing, flutter]
-sources: [simplify-lessons, home-list-lessons]
+sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons]
 ---
 
 # Flow tests
@@ -26,6 +26,9 @@ does not match the decisions.
 - Check 360 x 780 dp and 360 x 791 dp, and Romanian at text scale 1.6.
 - Each phone bug gets a failing test first, in test/flows/phone_rN_test.dart (one file per phone round).
 - Run each flow file alone again before a merge into main, even if a session ran them in one command.
+- When a control moves, grep its visible text in test/, not only its key. In [[rows-setup-sheets]],
+  6 old tests looked for BUILD A PLAN on the day list; the full suite found them.
+- A test moves with its behaviour: the owner's change moves the test in the same commit.
 
 ## Related
 
@@ -35,3 +38,4 @@ does not match the decisions.
 - [[parallel-build-sessions]]
 - [[bug-fix-reports]]
 - [[exercise-variations]]
+- [[rows-setup-sheets-lessons]]

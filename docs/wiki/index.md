@@ -11,6 +11,7 @@
 
 - [Simplify lessons](sources/simplify-lessons.md) — the simplify effort, its checks and its lessons (2026-12-13)
 - [Home list lessons](sources/home-list-lessons.md) — the Home as one list, five phone rounds, decision lessons (2026-12-14)
+- [Rows, setup, sheets lessons](sources/rows-setup-sheets-lessons.md) — set rows with a check, one setup screen, sheets; first cloud effort (2026-12-20)
 - [Memory: Buddy hub map](sources/memory-buddy-hub-map.md) — Buddy hub effort, D271-D283, merged 13 Dec (2026-12-13)
 - [Memory: Burger menu map](sources/memory-burger-menu-map.md) — burger menu map and build (2026-12-15)
 - [Memory: Cross-map order](sources/memory-cross-map-order.md) — order of work across the maps (2026-12-15)
@@ -41,6 +42,7 @@
 - [Progression](entities/progression.md) — XP, reward ladder, unlocks, Level menu [1 source]
 - [Tutorial](entities/tutorial.md) — tutorial, tips and nudges map [1 source]
 - [Workout buddy](entities/workout-buddy.md) — more-sports and multiplayer maps [1 source]
+- [Rows, setup, sheets effort](entities/rows-setup-sheets.md) — 14 tickets of 20 Dec 2026, owner calls, open phone checks [1 source]
 - [Simplify effort](entities/simplify-effort.md) — the Simplify PUMPLEX map and its owner calls [2 sources]
 
 ## Concepts
@@ -56,5 +58,6 @@
 - [Bug fix reports](concepts/bug-fix-reports.md) — failing test first; what four fixes found
 - [Set feedback](concepts/set-feedback.md) — set tap, haptics and sound
 - [Exercise variations](concepts/exercise-variations.md) — cards, tools, rack default, names
+- [Cloud session](concepts/cloud-session.md) — Claude Code in the cloud: set-up, limits, preview APK
 
 ## Analyses

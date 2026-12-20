@@ -3,7 +3,7 @@ title: Home list lessons
 aliases: [Home as one list]
 type: source
 created: 2026-12-14
-updated: 2026-12-16
+updated: 2026-12-20
 tags: [home-list, process, testing]
 raw_file: raw/home-list-lessons.md
 ---
@@ -52,3 +52,4 @@ test/flows/phone_rN_test.dart (see [[flow-tests]]). The owner added D464–D472 
 - [[decision-log]] — D-numbers and product-rules.md
 - [[simplify-lessons]] — the effort before this one
 - [[simplify-effort]]
+- [[rows-setup-sheets-lessons]] — a later effort of the same kind

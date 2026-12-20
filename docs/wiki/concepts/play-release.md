@@ -3,9 +3,9 @@ title: Play release
 aliases: [Google Play release]
 type: concept
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-20
 tags: [release, play]
-sources: [memory-play-release]
+sources: [memory-play-release, rows-setup-sheets-lessons]
 ---
 
 # Play release
@@ -19,6 +19,8 @@ The app goes to Google Play on the closed testing track. State facts below are d
 - Write en and ro release notes. Stop before 'Start rollout' and ask the owner. A new .aab needs the owner OK.
 - After each upload, bump pubspec to the next version name and code without asking (owner, 16 Dec 2026).
 - Keep the OPPO off Play updates. It runs a sideload with the upload key; a signature difference means an uninstall, and that wipes data.
+- An APK from a [[cloud-session]] has another key. Never install it over com.alex.pumplex; use a
+  side-by-side preview id (com.alex.pumplex.preview).
 
 ## State
 
@@ -31,3 +33,4 @@ The app goes to Google Play on the closed testing track. State facts below are d
 - [[build-pipeline]]
 - [[memory-play-release]]
 - [[phone-check]]
+- [[cloud-session]]

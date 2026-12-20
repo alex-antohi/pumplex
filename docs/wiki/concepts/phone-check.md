@@ -3,9 +3,9 @@ title: Phone check
 aliases: [OPPO tester]
 type: concept
 created: 2026-12-13
-updated: 2026-12-16
+updated: 2026-12-20
 tags: [testing, phone, adb]
-sources: [simplify-lessons, home-list-lessons]
+sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons]
 ---
 
 # Phone check
@@ -36,6 +36,11 @@ Keep one tester session for the whole effort. After each merge, send it the new 
 what to test, and say which bugs are being fixed so it does not report them again. In the home list
 effort, each of five rounds found 2 to 6 real bugs.
 
+## Open after the cloud effort (20 Dec 2026)
+
+The [[rows-setup-sheets]] effort was built in a [[cloud-session]] with no phone. Its agent choices
+wait for a phone check; the list is on the effort page.
+
 ## Why no emulator
 
 The emulator was slow, shared behind a lock, needed a release x64 build and drew the lifter upside
@@ -52,3 +57,6 @@ tests, then merge; the phone check follows.
 - [[cross-map-order]]
 - [[play-release]]
 - [[set-feedback]]
+- [[rows-setup-sheets]]
+- [[rows-setup-sheets-lessons]]
+- [[cloud-session]]

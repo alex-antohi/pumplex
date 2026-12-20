@@ -3,7 +3,7 @@ title: Overview
 aliases: [Overview]
 type: overview
 created: 2026-12-13
-updated: 2026-12-16
+updated: 2026-12-20
 tags: [overview]
 ---
 
@@ -16,10 +16,10 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 
 | Item | Count |
 |------|------|
-| Raw sources | 23 |
-| Source pages | 23 |
-| Entity pages | 7 |
-| Concept pages | 11 |
+| Raw sources | 24 |
+| Source pages | 24 |
+| Entity pages | 8 |
+| Concept pages | 12 |
 | Analysis pages | 0 |
 
 ## Map
@@ -33,10 +33,12 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 - How builds ship: [[build-pipeline]], in the order of [[cross-map-order]].
 - How the Play release works: [[play-release]].
 - How to fix a small bug: [[bug-fix-reports]]. How a set feels: [[set-feedback]]. How exercise cards work: [[exercise-variations]].
-- Feature and map efforts: [[buddy-hub]], [[lifting-buddy]], [[burger-menu]], [[progression]], [[tutorial]], [[workout-buddy]], [[simplify-effort]].
+- How the set rows, setup and sheets effort ran: [[rows-setup-sheets-lessons]]. What a cloud session can do: [[cloud-session]].
+- Feature and map efforts: [[rows-setup-sheets]], [[buddy-hub]], [[lifting-buddy]], [[burger-menu]], [[progression]], [[tutorial]], [[workout-buddy]], [[simplify-effort]].
 
 ## Recent
 
+- [2026-12-20] Rows, setup, sheets lessons ingested: 14 tickets built by subagents in a cloud session.
 - [2026-12-16] Project memory notes and fix reports ingested: 14 maps and process notes, 7 reports.
 - [2026-12-14] Home list lessons ingested; decision-log page added.
 - [2026-12-13] Wiki created; simplify lessons ingested.

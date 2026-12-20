@@ -3,9 +3,9 @@ title: Parallel build sessions
 aliases: [Integration branch]
 type: concept
 created: 2026-12-13
-updated: 2026-12-16
+updated: 2026-12-20
 tags: [process, git, sessions]
-sources: [simplify-lessons, home-list-lessons]
+sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons]
 ---
 
 # Parallel build sessions
@@ -31,6 +31,24 @@ Many build tickets run at once in separate sessions. They meet on one integratio
 - The owner deletes merged remote branches; the auto-mode guard blocks it.
 - On Windows, a removed worktree can leave a locked folder (Gradle or Dart daemon). Delete it after a restart.
 
+## Subagents in worktrees (20 Dec 2026)
+
+In [[rows-setup-sheets]], one main session ran Sonnet subagents (Agent tool, isolation worktree)
+in waves by file overlap, and merged them itself. Lessons:
+
+- A subagent worktree starts from origin/main, not from the integration branch. Make the first step
+  of each brief `git merge --ff-only <integration branch>`. Without it, the agents copied in the
+  ticket files, and the merge gave add/add conflicts (take the agent's copy).
+- Agents grep their own widget keys. Old tests also find a control by its visible text (BUILD A PLAN,
+  the profile page). Tell agents to grep the visible text too, and run the full suite once at the end.
+- Run analyze after every merge. Git merged two tickets cleanly, but one used a field that the
+  other removed.
+- Many tickets on one test file (test/flows/setup_test.dart) give a conflict at each merge. Keep
+  both intents and adapt the texts.
+- When a control goes, grep its label in assets/i18n. A hint can still name it.
+- Expand, migrate, contract: build the new control, move the callers, then delete the old code in its
+  own ticket.
+
 ## Related
 
 - [[phone-check]]
@@ -40,3 +58,6 @@ Many build tickets run at once in separate sessions. They meet on one integratio
 - [[decision-log]]
 - [[build-pipeline]]
 - [[lifting-buddy]]
+- [[rows-setup-sheets-lessons]]
+- [[rows-setup-sheets]]
+- [[cloud-session]]
