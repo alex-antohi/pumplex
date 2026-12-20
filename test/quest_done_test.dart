@@ -18,7 +18,6 @@ import 'package:gym_app/pumplex.dart' show BrutalButton;
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
-import 'package:gym_app/views/set_log.dart' show hasWeight;
 import 'package:gym_app/store.dart';
 import 'swipe_log.dart';
 
@@ -286,7 +285,7 @@ void main() {
     s.setPlan(Plan(starterCycle('paladin', 3)));
     final day = s.plan!.days.first;
     s.openCard(day.id);
-    final id = s.todayIds.firstWhere((id) => hasWeight(s, id));
+    final id = s.todayIds.firstWhere((id) => s.isWeighted(id) && (s.isLoadedMove(id) || exerciseCatalog.byId[id]?.equipment != 'body only'));
     void log(double kg) {
       s.setNextSetLog(id, kg: kg, reps: 5);
       s.addSet(id);

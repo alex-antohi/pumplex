@@ -14,7 +14,6 @@ import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
 import 'lift.dart';
-import 'set_log.dart';
 import 'set_rows.dart';
 
 /// The card of exercise [entry], keyed `section-<id>`, row [open] open. The
@@ -124,7 +123,6 @@ class ExerciseCard extends StatelessWidget {
       open: open,
       openKey: open == null ? null : openKey,
       addedKey: addedKey,
-      weighted: hasWeight(store, id),
       cardio: !logs,
       onMore: more ? onMore : null,
       onBox: onBox,

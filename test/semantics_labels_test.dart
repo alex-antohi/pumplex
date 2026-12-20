@@ -90,8 +90,8 @@ void main() {
     expect(t.getSemantics(lit).label, tr('a11y.unlogSet'));
     expect(t.getSemantics(lit).flagsCollection.isButton, isTrue);
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(RegExp(r'^Set 1, .* kg, .* reps?, logged$'))), findsOneWidget);
-    for (final k in ['swipe.done', 'a11y.removeSet']) {
-      expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr(k))), findsNothing, reason: k);
+    for (final k in ['DONE ✓', 'Remove set']) {
+      expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(k)), findsNothing, reason: k);
     }
     expect(t.takeException(), isNull);
     handle.dispose();

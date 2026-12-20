@@ -54,7 +54,7 @@ import 'grow_in.dart';
 import 'lift.dart';
 import 'remove_exercise.dart';
 import 'number_inputs.dart' show topReps, typedKg;
-import 'set_log.dart' show kgText, parseKg, typeOnKeypad;
+import 'set_log.dart' show parseKg, typeOnKeypad;
 import 'set_rows.dart';
 import 'sprite.dart' show headRect, spriteGeometry;
 import 'workout_layout.dart';
@@ -188,16 +188,10 @@ class _WorkoutViewState extends State<WorkoutView> {
 
   TodayEntry? _entry(String? id) => id == null ? null : _entries.where((e) => e.id == id).firstOrNull;
 
-  /// The exercise of the done row picked to fix; null: none.
-  String? get _editId {
-    final e = _edit;
-    return e != null && _editingOf(e.id, _store.setsToday(e.id)) != null ? e.id : null;
-  }
-
-  /// The exercise of the open row (D443): a done row picked, else the open
-  /// set, else the one picked last (every planned set logged).
+  /// The exercise of the open row (D443): the open set, else the one picked
+  /// last (every planned set logged).
   TodayEntry? get _openEntry =>
-      _entry(_editId) ?? _entry(_store.openSet?.id) ?? _entry(_store.pickedCard) ?? _entries.firstOrNull;
+      _entry(_store.openSet?.id) ?? _entry(_store.pickedCard) ?? _entries.firstOrNull;
 
   /// The exercise the scene, the lifter and the bubble follow (D461).
   TodayEntry? get _current => _entry(_held) ?? _openEntry;
@@ -229,7 +223,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   void _tapRow(String id) {
     setState(() {
       _release();
-      _edit = null;
     });
     _tappedDay = _store.cardKey;
     _store.setPickedCard(id);
@@ -243,9 +236,10 @@ class _WorkoutViewState extends State<WorkoutView> {
     final id = e.id;
     final logged = row < _store.setsToday(id);
     final now = logged ? _store.setLogs(id)[row] : _store.plannedSetLog(id, row);
-    final start = kg ? kgText(now.kg) : '${now.reps ?? ''}';
-    await typeOnKeypad(context, start, decimal: kg, unit: kg ? t('log.kg') : t('log.reps'), (s) {
-      final double? w = kg ? parseKg(s) : null;
+    final start = kg ? rowKgText(now) : '${now.reps ?? ''}';
+    await typeOnKeypad(context, start, allowEmpty: kg, decimal: kg, unit: kg ? t('log.kg') : t('log.reps'), (s) {
+      // A cleared weight box is 0 kg: "—".
+      final double? w = kg ? (parseKg(s) ?? 0) : null;
       final int? r = kg ? null : int.tryParse(s);
       if (w == null && r == null) return;
       final reps = r?.clamp(1, topReps);
@@ -260,7 +254,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// The set of card [e] is logged (the check).
   void _hit(TodayEntry e) {
     widget.onAdd(e.id); // the first set adds this variation (D79, D82)
-    _edit = null;
     _tell(e, BuddyEvent.done);
     final sets = _store.setsToday(e.id);
     final area = areaById(_store.profile?.areaId);
@@ -305,7 +298,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     HapticFeedback.lightImpact(); // a set is medium or heavy: a delete feels different
     Sfx.play('set_back');
     _held = null;
-    _edit = null;
     widget.onRemove(e.id, at);
     _wasStarted = false;
     _tell(e, BuddyEvent.undo, undone: at + 1);
@@ -316,21 +308,10 @@ class _WorkoutViewState extends State<WorkoutView> {
     });
   }
 
-  /// The set the weight strip edits, picked on the card's rows (D235):
-  /// for exercise [id] at [sets] sets. A new set or a delete drops it.
-  ({String id, int sets, int at})? _edit;
-
-  /// The done set picked for [id] at [sets] sets; null: the coming set (D236).
-  int? _editingOf(String id, int sets) {
-    final e = _edit;
-    return e != null && e.id == id && e.sets == sets && e.at < sets ? e.at : null;
-  }
-
   /// ONE MORE SET (D230): one more planned row, and its exercise is open
   /// (D447). No set, no XP.
   void _oneMore(TodayEntry e) {
     _held = null;
-    _edit = null;
     _addedTo = e.id;
     _store.setPickedCard(e.id);
     _store.addPlannedSet(e.id); // the row has its own haptic
@@ -365,7 +346,6 @@ class _WorkoutViewState extends State<WorkoutView> {
     _wasStarted = false;
     setState(() {
       _held = null;
-      _edit = null;
       _burst = null;
       _resetHub();
     });
@@ -379,7 +359,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   Future<void> _openChalk(BuildContext context) async {
     setState(() {
       _release();
-      _edit = null;
     });
     final before = _store.todayIds;
     await showChalkSheet(context, _store);
@@ -527,9 +506,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
     if (LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
-    // Leaving the Home keeps the open done set for when you come back.
-    final day = _seenDay;
-    if (day != null) _store.keepOpenEdit(day, _editId == null ? null : _edit);
     _pagePos.dispose();
     super.dispose();
   }
@@ -550,15 +526,11 @@ class _WorkoutViewState extends State<WorkoutView> {
     // Another day: its list starts at the top.
     final day = store.cardKey;
     if (_seenDay != null && day != _seenDay) {
-      // The open done set stays open for the day it is on (in memory).
-      _store.keepOpenEdit(_seenDay!, _editId == null ? null : _edit);
-      _edit = _store.openEditOf(day);
       _tappedDay = null;
       _openKey = GlobalKey();
       _addedKey = GlobalKey();
       _finishKey = GlobalKey();
     }
-    if (_seenDay == null) _edit = _store.openEditOf(day);
     _seenDay = day;
     // The workout just saved (D378): its result lines are in the bubble.
     final resultId = widget.resultId;
@@ -734,7 +706,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   int? _openAt(TodayEntry? openEntry) =>
       openEntry == null || (_dim(_store.cardKey) && _tappedDay != _store.cardKey)
           ? null
-          : _editingOf(openEntry.id, _store.setsToday(openEntry.id)) ?? (_store.openSet?.id == openEntry.id ? _store.openSet?.at : null);
+          : (_store.openSet?.id == openEntry.id ? _store.openSet?.at : null);
 
   /// The cards that can be lifted (D477): the open day's. The trash is off for
   /// the only card of LAST TIME (D486).

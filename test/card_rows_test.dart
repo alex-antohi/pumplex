@@ -217,7 +217,7 @@ void main() {
     expect(_in('set-check-0'), findsOneWidget);
   });
 
-  testWidgets('a set with no weight has its weight box off; cardio has the number and the check only', (t) async {
+  testWidgets('a bodyweight set has a live weight box showing "—"; cardio has the number and the check only', (t) async {
     final body = exerciseCatalog.byId.values.firstWhere((e) => e.equipment == 'body only' && e.category == 'strength' && !e.id.toLowerCase().contains('weighted')).id;
     final cardio = exerciseCatalog.byId.values.firstWhere((e) => e.category == 'cardio').id;
     SharedPreferences.setMockInitialValues({
@@ -234,7 +234,7 @@ void main() {
     await _settle(t);
     expect(_in('set-kg-0', body), findsOneWidget);
     expect(t.widget<Text>(_in('set-row-kg-0', body)).data, '—');
-    expect(t.widget<Pressable>(find.descendant(of: _in('set-kg-0', body), matching: find.byType(Pressable))).onTap, isNull, reason: 'the weight box is off');
+    expect(t.widget<Pressable>(find.descendant(of: _in('set-kg-0', body), matching: find.byType(Pressable))).onTap, isNotNull, reason: 'the weight box takes a tap');
     expect(_in('set-reps-0', body), findsOneWidget);
     await t.ensureVisible(_in('set-check-0', cardio));
     await t.pump();
