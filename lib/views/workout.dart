@@ -54,7 +54,7 @@ import 'grow_in.dart';
 import 'lift.dart';
 import 'remove_exercise.dart';
 import 'number_inputs.dart' show topReps, typedKg;
-import 'set_log.dart' show kgText, parseKg, typeOnKeypad;
+import 'set_log.dart' show parseKg, typeOnKeypad;
 import 'set_rows.dart';
 import 'sprite.dart' show headRect, spriteGeometry;
 import 'workout_layout.dart';
@@ -243,9 +243,10 @@ class _WorkoutViewState extends State<WorkoutView> {
     final id = e.id;
     final logged = row < _store.setsToday(id);
     final now = logged ? _store.setLogs(id)[row] : _store.plannedSetLog(id, row);
-    final start = kg ? kgText(now.kg) : '${now.reps ?? ''}';
-    await typeOnKeypad(context, start, decimal: kg, unit: kg ? t('log.kg') : t('log.reps'), (s) {
-      final double? w = kg ? parseKg(s) : null;
+    final start = kg ? rowKgText(now) : '${now.reps ?? ''}';
+    await typeOnKeypad(context, start, allowEmpty: kg, decimal: kg, unit: kg ? t('log.kg') : t('log.reps'), (s) {
+      // A cleared weight box is 0 kg: "—".
+      final double? w = kg ? (parseKg(s) ?? 0) : null;
       final int? r = kg ? null : int.tryParse(s);
       if (w == null && r == null) return;
       final reps = r?.clamp(1, topReps);

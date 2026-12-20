@@ -133,7 +133,6 @@ class SetLadder extends StatelessWidget {
     super.key,
     required this.rows,
     this.open,
-    this.weighted = true,
     this.cardio = false,
     this.onBox,
     this.onCheck,
@@ -145,9 +144,6 @@ class SetLadder extends StatelessWidget {
 
   final List<SetRow> rows;
   final int? open;
-
-  /// The WEIGHT box is on; false: a bodyweight move, its box shows "—" and is off.
-  final bool weighted;
 
   /// Cardio: a row is its number and its check only.
   final bool cardio;
@@ -214,9 +210,8 @@ class SetLadder extends StatelessWidget {
     final r = rows[i];
     final box = onBox;
     Widget value(bool kg) {
-      final off = kg && !weighted;
       final typed = r.done || (kg ? r.log.kgTyped : r.log.repsTyped);
-      Widget number = NumberValue(
+      final number = NumberValue(
             key: ValueKey(kg ? 'set-kg-$i' : 'set-reps-$i'),
             numberKey: ValueKey(kg ? 'set-row-kg-$i' : 'set-row-reps-$i'),
             value: kg
@@ -230,11 +225,9 @@ class SetLadder extends StatelessWidget {
             softInk: p.inkQuiet,
             height: setRowHeight - 6,
             size: 24,
-            onTap: off || box == null ? null : () => box(i, kg),
+            onTap: box == null ? null : () => box(i, kg),
       );
-      // A greyed weight box takes its tap: no keypad, no row tap.
-      if (off) number = GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: number);
-      return Expanded(child: Opacity(opacity: off ? 0.35 : 1, child: number));
+      return Expanded(child: number);
     }
 
     final check = onCheck;

@@ -253,7 +253,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a bodyweight squat: the weight is greyed (D466); a set saves 0 kg and the reps', (t) async {
+  testWidgets('a bodyweight squat: the weight takes kg; with none, a set saves 0 kg and the reps', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -266,37 +266,18 @@ void main() {
     await _frames(t);
     expect(find.byKey(const ValueKey('set-kg-0')), findsOneWidget);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
-    await t.tap(openKgBox); // greyed: it does nothing
-    await _frames(t, 10);
-    expect(find.byKey(const ValueKey('arcade-keypad')), findsNothing);
-    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
     // Reps work as on a weighted move (they start at 8 with no history).
     await _pad(t, 'log-reps-value', '10');
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 10, repsTyped: true));
     logSet(store, id);
     await _frames(t, 4);
     expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 10, repsTyped: true));
-    // The weight box stays greyed, "—", off.
+    // With no kg typed the weight box shows "—".
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '—');
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '10');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a bodyweight move with a weight last time, or a Weighted variation, keeps the weight', (t) async {
-    final (store, _) = await newStore();
-    final id = firstWith('body only');
-    expect(hasWeight(store, id), isFalse);
-    addCard(store, id);
-    store.setNextSetLog(id, kg: 10, reps: 8);
-    logSet(store, id);
-    expect(hasWeight(store, id), isTrue, reason: 'today\'s weight is never hidden');
-    finishWorkout(store);
-    addCard(store, id);
-    expect(hasWeight(store, id), isTrue);
-    final weighted = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.id.toLowerCase().contains('weighted'));
-    expect(hasWeight(store, weighted.id), isTrue);
-    expect(hasWeight(store, firstWith('dumbbell')), isTrue);
-  });
 
   testWidgets('cardio has no boxes', (t) async {
     t.view.physicalSize = const Size(1080, 2340);

@@ -22,6 +22,7 @@ import 'package:gym_app/views/set_rows.dart' show setRowHeight;
 
 import 'fixtures/started.dart';
 import 'fixtures/v4.dart';
+import 'package:gym_app/views/set_log.dart' show pipText;
 import 'flows/support.dart' show inSection, openKgBox, openKgText, openRepsBox, openRepsText, openSwipe;
 import 'swipe_log.dart';
 
@@ -105,16 +106,6 @@ String _text(WidgetTester t, String key) => t.widget<Text>(switch (key) {
   'log-reps-number' => openRepsText,
   _ => _k(key),
 }).data!;
-
-List<String> _clicks(WidgetTester t) {
-  final log = <String>[];
-  t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-    if (call.method == 'HapticFeedback.vibrate') log.add(call.arguments as String);
-    return null;
-  });
-  addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-  return log;
-}
 
 double _offset(WidgetTester t) =>
     t.state<ScrollableState>(find.descendant(of: _k('exercise-list'), matching: find.byType(Scrollable)).first).position.pixels;
@@ -284,30 +275,43 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a bodyweight move shows the weight greyed: no tap, no keypad; the reps work (D466)', (t) async {
+  testWidgets('a bodyweight move has a live weight: grey "—" until kg is typed; 0 or cleared is "—" again', (t) async {
     final h = t.ensureSemantics();
     final id = exerciseCatalog.all.firstWhere((e) => e.equipment == 'body only' && e.category != 'cardio').id;
     final store = await _open(t, first: id);
-    final clicks = _clicks(t);
     expect(_text(t, 'log-kg-number'), '—');
-    double dim(String key) => t.widget<Opacity>(find.ancestor(of: inSection(id, key), matching: find.byType(Opacity)).first).opacity;
     expect(openKgBox, findsOneWidget);
-    expect(dim('set-kg-0'), lessThan(0.5));
-    await t.tap(openKgBox);
-    await _settle(t);
-    expect(_k('arcade-keypad'), findsNothing, reason: 'the greyed weight has no keypad');
-    expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
-    expect(clicks, isEmpty);
-    expect(t.getSemantics(openKgBox).flagsCollection.isEnabled, isFalse);
-    // The same height as a weighted row: the list does not jump.
+    expect(t.getSemantics(openKgBox).flagsCollection.isEnabled, isTrue);
+    // The same height as any row: the list does not jump.
     expect(t.getSize(inSection(id, 'set-row-0')).height, setRowHeight);
+    await _type(t, 'log-kg-value', ['1', '0']);
+    expect(_text(t, 'log-kg-number'), '10');
+    expect(store.nextSetLog(id).kg, 10);
     await _type(t, 'log-reps-value', ['9']);
-    expect(store.nextSetLog(id).repsTyped, isTrue);
     await _log(t);
     await t.pump(const Duration(seconds: 5));
     await _settle(t);
+    expect(store.setLogs(id).single.kg, 10);
+    expect(pipText(store.setLogs(id).single), '10×9');
+    expect(t.widget<Text>(inSection(id, 'set-row-kg-0')).data, '10', reason: 'a typed weight shows like any weight');
+    // 0 gives "—" again.
+    await t.ensureVisible(inSection(id, 'set-kg-0'));
+    await t.pump();
+    await _type(t, inSection(id, 'set-kg-0'), ['0']);
     expect(store.setLogs(id).single.kg, 0);
-    expect(t.widget<Text>(inSection(id, 'set-row-kg-0')).data, '—', reason: 'a logged bodyweight set shows no weight');
+    expect(t.widget<Text>(inSection(id, 'set-row-kg-0')).data, '—');
+    expect(pipText(store.setLogs(id).single), '×9');
+    // So does a cleared box.
+    await t.ensureVisible(inSection(id, 'set-kg-0'));
+    await _type(t, inSection(id, 'set-kg-0'), ['6']);
+    expect(store.setLogs(id).single.kg, 6);
+    await t.tap(inSection(id, 'set-kg-0'));
+    await _settle(t);
+    await t.tap(_k('pad-del'));
+    await t.tap(_k('pad-ok'));
+    await _settle(t);
+    expect(store.setLogs(id).single.kg, 0);
+    expect(t.widget<Text>(inSection(id, 'set-row-kg-0')).data, '—');
     expect(t.takeException(), isNull);
     h.dispose();
   });

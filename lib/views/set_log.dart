@@ -6,8 +6,8 @@
 // - W1 weight and R1 reps (D463, number_inputs.dart): a tap on a number opens
 //   the arcade keypad (digits only, D101); there are no step buttons (owner,
 //   17 Dec 2026). Weight is sky, reps orange (D469).
-// - A bodyweight move ([hasWeight] false) shows the weight greyed and off
-//   (D466): the row is as high as any other.
+// - The weight is always editable: a bodyweight move shows a grey "—" until
+//   the lifter types extra kg; 0 or a cleared box is "—" again.
 // Log only: weight and reps never change XP.
 
 import 'dart:async';
@@ -15,7 +15,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../game/exercises.dart';
 import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
@@ -23,6 +22,7 @@ import '../store.dart';
 import 'area_life.dart' show LifeFx;
 import 'log_hold.dart';
 import 'number_inputs.dart';
+import 'set_rows.dart' show rowKgText;
 
 /// Weight as text, with the language's decimal sign: 24, 22.5 (22,5 in
 /// Romanian); null: —.
@@ -33,16 +33,6 @@ double? parseKg(String s) => double.tryParse(s.replaceAll(',', '.'));
 
 /// One set in the trail: 22×10, —×8.
 String pipText(SetLog l) => l.kg == 0 ? '×${l.reps ?? '—'}' : '${kgText(l.kg)}×${l.reps ?? '—'}';
-
-/// Whether exercise [id] has a weight on its card: every weighted move but a
-/// bodyweight one (D277). A Weighted variation, and a move done with a weight
-/// today or last time, keep theirs.
-bool hasWeight(LogStore store, String id) {
-  if (!store.isWeighted(id)) return false;
-  if (store.isLoadedMove(id) || exerciseCatalog.byId[id]?.equipment != 'body only') return true;
-  if (id.toLowerCase().contains('weighted')) return true;
-  return [...store.setLogs(id), ...?store.lastDaySets(id)?.log].any((l) => (l.kg ?? 0) > 0);
-}
 
 /// Last time's set [k] (0 = the first) of [id]: set k of its last day, or
 /// that day's last set when it had fewer (D237); null: none. Of this variation
@@ -171,30 +161,20 @@ class _LogStripState extends State<LogStrip> {
     }
 
     final l = now();
-    // A bodyweight move: the weight shows, greyed and off (D466).
-    final weight = hasWeight(store, id);
 
     // Weight and reps are typed on the keypad only: a tap on the number.
     final inputs = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Opacity(
-          opacity: weight ? 1 : 0.35,
-          child: NumberValue(
-            key: const ValueKey('log-kg-value'),
-            numberKey: const ValueKey('log-kg-number'),
-            value: weight ? kgText(l.kg) : '—',
-            unit: t('log.kg'),
-            typed: l.kgTyped,
-            fill: p.sky,
-            onTap: !weight
-                ? null
-                : () => _type(context, kgText(now().kg), decimal: true, unit: t('log.kg'), (s) {
-                    final v = parseKg(s);
-                    if (v != null) typed(kg: typedKg(v));
-                  }),
-          ),
+        NumberValue(
+          key: const ValueKey('log-kg-value'),
+          numberKey: const ValueKey('log-kg-number'),
+          value: rowKgText(l),
+          unit: t('log.kg'),
+          typed: l.kgTyped,
+          fill: p.sky,
+          onTap: () => _type(context, rowKgText(now()), decimal: true, unit: t('log.kg'), (s) => typed(kg: typedKg(parseKg(s) ?? 0))),
         ),
         const SizedBox(height: inputGap),
         NumberValue(
@@ -259,19 +239,20 @@ class _LogStripState extends State<LogStrip> {
   }
 
   Future<void> _type(BuildContext context, String start, ValueChanged<String> done, {required bool decimal, required String unit}) =>
-      typeOnKeypad(context, start, done, decimal: decimal, unit: unit);
+      typeOnKeypad(context, start, done, decimal: decimal, unit: unit, allowEmpty: decimal);
 }
 
 /// Opens the [ArcadeKeypad] on [start] (a "—" starts empty); [done] gets the
-/// text typed. Weight and reps are typed here only.
-Future<void> typeOnKeypad(BuildContext context, String start, ValueChanged<String> done, {required bool decimal, required String unit}) async {
+/// text typed. Weight and reps are typed here only. [allowEmpty]: OK on an
+/// empty box calls [done] with "" (the weight cleared).
+Future<void> typeOnKeypad(BuildContext context, String start, ValueChanged<String> done, {required bool decimal, required String unit, bool allowEmpty = false}) async {
   final s = await showBrutalSheet<String>(
     context,
     (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
     color: kNight,
     scrollControlled: false,
   );
-  if (s != null && s.isNotEmpty) done(s);
+  if (s != null && (s.isNotEmpty || allowEmpty)) done(s);
 }
 
 /// The arcade keypad (D84): digits only (and a point for kg), DEL and OK,
