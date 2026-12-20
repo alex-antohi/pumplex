@@ -454,7 +454,7 @@ class GameShellState extends State<GameShell> {
     setState(() {});
   }
 
-  void _removeSet(String id, int at) => _store.removeSet(id, at);
+  void _removeSet(String id, int at) => _store.uncheckSet(id, at);
 
   // ------------------------------------------------------- the LEVEL burst
 

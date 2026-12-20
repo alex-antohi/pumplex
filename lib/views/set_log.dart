@@ -258,21 +258,20 @@ class _LogStripState extends State<LogStrip> {
     );
   }
 
-  Future<void> _type(
-    BuildContext context,
-    String start,
-    ValueChanged<String> done, {
-    required bool decimal,
-    required String unit,
-  }) async {
-    final s = await showBrutalSheet<String>(
-      context,
-      (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
-      color: kNight,
-      scrollControlled: false,
-    );
-    if (s != null && s.isNotEmpty) done(s);
-  }
+  Future<void> _type(BuildContext context, String start, ValueChanged<String> done, {required bool decimal, required String unit}) =>
+      typeOnKeypad(context, start, done, decimal: decimal, unit: unit);
+}
+
+/// Opens the [ArcadeKeypad] on [start] (a "—" starts empty); [done] gets the
+/// text typed. Weight and reps are typed here only.
+Future<void> typeOnKeypad(BuildContext context, String start, ValueChanged<String> done, {required bool decimal, required String unit}) async {
+  final s = await showBrutalSheet<String>(
+    context,
+    (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
+    color: kNight,
+    scrollControlled: false,
+  );
+  if (s != null && s.isNotEmpty) done(s);
 }
 
 /// The arcade keypad (D84): digits only (and a point for kg), DEL and OK,

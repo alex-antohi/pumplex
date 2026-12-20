@@ -17,21 +17,21 @@ void main() {
   flowSetUp();
 
   for (final (lang, one, many) in [('en', 'REP', 'REPS'), ('ro', 'REPETARE', 'REPETĂRI')]) {
-    testWidgets('$lang: 1 rep is singular in the open row and a thin row', (t) async {
+    testWidgets('$lang: 1 rep is singular in the row a screen reader hears', (t) async {
+      final h = t.ensureSemantics();
       final p = await phone(t, plan: _day());
       if (lang == 'ro') bigRomanian(t);
       await p.open();
-      expect(inOpen('log-reps-value'), findsOneWidget);
+      expect(inOpen('set-reps-0'), findsOneWidget);
       p.store.setNextSetLog(pushups, reps: 1);
       await p.show();
       await frames(t);
-      expect(find.descendant(of: inOpen('log-reps-value'), matching: find.text(one)), findsOneWidget);
+      expect(t.getSemantics(inSection(pushups, 'set-row-0')).label, contains(' 1 ${one.toLowerCase()},'));
       await logSet(t); // set 1; set 2 opens
-      final thin = inSection(pushups, 'set-row-0');
-      expect(find.descendant(of: thin, matching: find.text(' $one')), findsOneWidget);
-      expect(find.descendant(of: thin, matching: find.text(' $many')), findsNothing);
+      expect(t.getSemantics(inSection(pushups, 'set-row-0')).label, contains(' 1 ${one.toLowerCase()},'));
       expect(SessionPage.setValues(const SetLog(reps: 1)), '1 $one');
       expect(SessionPage.setValues(const SetLog(reps: 2)), '2 $many');
+      h.dispose();
     });
   }
 

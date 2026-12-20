@@ -98,9 +98,8 @@ void main() {
       expect(find.byType(ChalkSheet), findsNothing);
       // No set row swipes now (owner, 16 Dec 2026): a sideways swipe on the open
       // set's buttons changes the day and logs nothing.
-      await tapOn(t, inSection(row, 'set-row-0')); // not today: a tap opens a row, then the buttons show (D501)
       final kg = p.store.nextSetLog(row).kg;
-      await swipeDay(t, on: k('log-kg-value'));
+      await swipeDay(t, on: inSection(row, 'set-kg-0'));
       expect(dayTitle(t), dayName(p, 'd3'));
       expect(p.store.nextSetLog(row).kg, kg, reason: 'a swipe is no step');
       expect(p.store.openSession?.totalSets ?? 0, 0, reason: 'a swipe logs nothing');

@@ -983,6 +983,7 @@ class LogStore extends ChangeNotifier {
     final only = before.length == 1;
     final day = _cardDay;
     _next.remove(id);
+    _rowPlan.remove(id);
     _planned.remove(id);
     if (only && day != null) {
       cancelWorkout(); // the open sets are all of this exercise
@@ -1387,7 +1388,8 @@ class LogStore extends ChangeNotifier {
     // the set before (this session, else the last session with this exercise).
     // The first set takes what the strip set before it (D85).
     // After the last set goes, the next one takes its values (D193).
-    final first = _next.remove(id);
+    final first = _next.remove(id) ?? _rowPlan[id]?.remove(setsToday(id));
+    _rowPlan[id]?.remove(setsToday(id));
     final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? _defaultLog(id, setsToday(id))] : null;
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
@@ -1484,7 +1486,47 @@ class LogStore extends ChangeNotifier {
   /// The values the first set of [id] in this session will get: the
   /// strip's, else the last session's last set (carried), else empty weight
   /// and [startReps].
-  SetLog nextSetLog(String id) => _next[id] ?? _defaultLog(id, setsToday(id));
+  SetLog nextSetLog(String id) => _rowPlan[id]?[setsToday(id)] ?? _next[id] ?? _defaultLog(id, setsToday(id));
+
+  /// The planned values the lifter typed on an unlogged row of [id], by row
+  /// (0 = the first). Each row keeps its own (owner, 20 Dec 2026). In memory
+  /// only.
+  final Map<String, Map<int, SetLog>> _rowPlan = {};
+
+  /// The lifter types a value on unlogged row [k] of [id]: only that row
+  /// changes. A value given is typed.
+  void setPlannedSetLog(String id, int k, {double? kg, int? reps}) {
+    final old = plannedSetLog(id, k);
+    (_rowPlan[id] ??= {})[k] = SetLog(
+      kg: kg ?? old.kg,
+      reps: reps ?? old.reps,
+      kgTyped: old.kgTyped || kg != null,
+      repsTyped: old.repsTyped || reps != null,
+    );
+    notifyListeners();
+  }
+
+  /// A tap on the check of unlogged row [k] of [id], before [addSet]: the next
+  /// set takes that row's planned values. A row past the first unlogged one is
+  /// logged in its place (sets are kept in order).
+  void stagePlannedSet(String id, int k) {
+    if (k == setsToday(id) || !isWeighted(id)) return; // its own values are taken by addSet
+    _next[id] = plannedSetLog(id, k);
+    _rowPlan[id]?.remove(k);
+  }
+
+  /// A tap on a lit check: logged set [at] of [id] goes (its XP too) and its
+  /// values stay on the first unlogged row, typed.
+  void uncheckSet(String id, int at) {
+    final n = setsToday(id);
+    if (at < 0 || at >= n) return;
+    final gone = setLogs(id)[at];
+    removeSet(id, at);
+    if (isWeighted(id) && !gone.isEmpty) {
+      (_rowPlan[id] ??= {})[n - 1] = SetLog(kg: gone.kg, reps: gone.reps, kgTyped: true, repsTyped: true);
+      notifyListeners();
+    }
+  }
 
   /// The newest finished session with sets of exercise [id]: its start
   /// day, the log of every set (empty logs for sets with no values) and its
@@ -1582,8 +1624,12 @@ class LogStore extends ChangeNotifier {
   /// [id] shows: the coming set's, else set k of the last day, else the
   /// coming set's again. Weighted moves only have values.
   SetLog plannedSetLog(String id, int k) {
+    final own = _rowPlan[id]?[k];
+    if (own != null && k >= setsToday(id)) return own;
     final n = setsToday(id);
-    final next = nextSetLog(id);
+    // A row past the coming one does not follow what the lifter typed on the
+    // rows above it: each row keeps its own value.
+    final next = k <= n ? nextSetLog(id) : (_next[id] ?? _defaultLog(id, n));
     if (k <= n || !isWeighted(id)) return next;
     final last = lastDaySets(id);
     if (last != null && k < last.log.length && !last.log[k].isEmpty) return last.log[k].carried;
@@ -1784,6 +1830,7 @@ class LogStore extends ChangeNotifier {
   /// Memory-only card state of the data that goes.
   void _forgetCard() {
     _next.clear();
+    _rowPlan.clear();
     _chalk.clear();
   }
 

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/pumplex.dart' show BrutalButton;
 
 import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/views/set_rows.dart' show setRowHeight;
 import 'package:gym_app/views/area_scene.dart';
 import 'package:gym_app/views/sprite.dart';
 
@@ -305,12 +306,12 @@ void main() {
       expect(k('card-counter'), findsNothing); // no "n / m" (D527)
     });
 
-    testWidgets('set rows are 44 dp high', (t) async {
+    testWidgets('set rows are 54 dp high, as in the photo', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await rows(t, p, squat, 2);
-      expect(t.getRect(inSection(bench, 'set-row-0')).height, 44);
-      expect(t.getRect(inSection(squat, 'set-row-1')).height, 44);
+      expect(t.getRect(inSection(bench, 'set-row-0')).height, setRowHeight);
+      expect(t.getRect(inSection(squat, 'set-row-1')).height, setRowHeight);
     });
 
     testWidgets('LOG SET logs the open row, then the next set, then the next exercise', (t) async {
@@ -329,7 +330,7 @@ void main() {
   });
 
   group('the open row (D453, D454, D458)', () {
-    testWidgets('a tap on a later unlogged row copies its values; sets log in order', (t) async {
+    testWidgets('a tap on a later unlogged row opens its exercise and copies nothing; each row keeps its own value; sets log in order', (t) async {
       final p = await phone(t, plan: threeDays());
       p.store.openCard('d1');
       for (final kg in [40.0, 45.0, 50.0]) {
@@ -344,7 +345,8 @@ void main() {
       expect(openExercise(t), bench, reason: 'a row of another exercise opens it (D443)');
       expect(p.store.started, isFalse, reason: 'a tap logs nothing');
       await logSet(t);
-      expect(p.store.openSession!.exercises.single.log.single.kg, 50, reason: 'the copied load, as set 1 (D453)');
+      expect(p.store.openSession!.exercises.single.log.single.kg, 40, reason: 'the first row has its own load: a tap on row 3 copied nothing');
+      expect(p.store.plannedSetLog(bench, 2).kg, 50, reason: 'row 3 keeps its own');
     });
 
     testWidgets('+ ONE MORE SET adds a row under its exercise and opens it', (t) async {
@@ -521,12 +523,10 @@ void main() {
     for (final word in ['SESSION', 'DELETE', 'NEXT MOVE', 'DIFFICULTY', 'Sweat Rookie']) {
       expect(find.textContaining(word), findsNothing, reason: word);
     }
-    await tapOn(t, inSection(squat, 'set-row-0'));
-    expect(find.textContaining('REMOVE'), findsNothing, reason: 'the trash is an icon');
+    expect(find.textContaining('REMOVE'), findsNothing, reason: 'a set row has no trash');
     expect(find.textContaining('DELETE'), findsNothing, reason: 'DELETE is only for the character (D414)');
-    expect(find.text('DONE'), findsNothing, reason: 'DONE ✓ is a button of the open row, no bar button');
-    expect(inOpen('log-strip'), findsOneWidget, reason: 'the logged set is open for edit');
-    await swipeDone(t);
+    expect(find.text('DONE'), findsNothing, reason: 'a set row has no DONE');
+    expect(inSection(squat, 'set-check-0'), findsOneWidget, reason: 'the logged set keeps its check');
     expect(p.store.openSession!.totalSets, 1);
   });
 

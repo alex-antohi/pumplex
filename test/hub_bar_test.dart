@@ -19,7 +19,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 
 import 'fixtures/started.dart';
-import 'flows/support.dart' show inSection, openNewDay, tapOn;
+import 'flows/support.dart' show inSection, openNewDay, openRepsText, tapOn;
 import 'swipe_log.dart';
 
 const _profile = Profile(
@@ -201,7 +201,7 @@ void main() {
     await _tap(t, 'today-build-plan'); // at the end of the list
     expect(store.plan, isNotNull);
     // The open row is now a move of the new plan day.
-    expect(t.widget<Text>(_k('log-reps-number')).data, '8');
+    expect(t.widget<Text>(openRepsText).data, '8');
     expect(_k('open-set'), findsOneWidget);
   });
 

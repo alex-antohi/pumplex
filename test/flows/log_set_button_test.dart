@@ -1,7 +1,7 @@
-// LOG SET button (owner, 16 Dec 2026: no swipes on a set row): a tap on LOG SET
-// logs the open set, through the same path the swipe had. On a logged set open
-// for edit the right end has DONE and the trash. Real phone insets: a top one
-// of 36 dp and a bottom one of 24 dp, at 360 x 780 and 360 x 791 dp.
+// The check of a set row (owner, 20 Dec 2026: no swipes, no hold, no fire): a
+// tap on the check logs the set; a tap on a lit check un-logs it. Real phone
+// insets: a top one of 36 dp and a bottom one of 24 dp, at 360 x 780 and
+// 360 x 791 dp.
 
 import 'dart:convert';
 
@@ -23,12 +23,12 @@ Future<Phone> open(WidgetTester t, {Size size = const Size(360, 780)}) async {
 }
 
 /// An open set with no reps ('—'): a set saved by a build from before D468,
-/// deleted again, so its row opens with no reps.
+/// un-logged, so its row shows no reps.
 Future<Phone> openNoReps(WidgetTester t) async {
   final p = await phone(t, plan: threeDays());
   await p.open();
   await typeKg(t, '10');
-  await holdLog(t);
+  await logSet(t);
   await frames(t);
   final saved = p.prefs.getString(LogStore.openSessionKey)!;
   await p.prefs.setString(LogStore.openSessionKey, jsonEncode(jsonDecode(saved, reviver: (key, value) {
@@ -37,8 +37,7 @@ Future<Phone> openNoReps(WidgetTester t) async {
   })));
   await p.open();
   await deleteSet(t, 0, id: squat);
-  await tapOn(t, inSection(squat, 'set-row-0'));
-  expect(t.widget<Text>(k('log-reps-number')).data, '—');
+  expect(t.widget<Text>(inSection(squat, 'set-row-reps-0')).data, '—');
   return p;
 }
 
@@ -49,7 +48,7 @@ void main() {
 
   for (final size in const [Size(360, 780), Size(360, 791)]) {
     group('${size.width.toInt()} x ${size.height.toInt()}', () {
-      testWidgets('LOG SET logs the set: XP, FIRST SET!, the next row opens, the workout starts', (t) async {
+      testWidgets('a tap on the check logs the set: XP, FIRST SET!, the next row opens, the workout starts', (t) async {
         final p = await open(t, size: size);
         expect(p.store.started, isFalse);
         final xp = p.store.totalXp;
@@ -61,47 +60,61 @@ void main() {
         expect(p.store.totalXp, greaterThan(xp));
         expect(burst(t), startsWith('FIRST SET!'));
         expect(openExercise(t), squat);
-        expect(find.descendant(of: k('open-set'), matching: k('set-row-1')), findsOneWidget, reason: 'the next row opens (D443)');
+        expect(find.descendant(of: k('open-set'), matching: k('set-row-1')), findsOneWidget, reason: 'the next row is the open one (D443)');
         expect(p.store.cardKey, 'd1', reason: 'the log never changes the day page');
         expect(dayTitle(t), day);
-        expect(t.takeException(), isNull, reason: 'the open row fits the width');
+        expect(t.takeException(), isNull, reason: 'the rows fit the width');
       });
     });
   }
 
-  testWidgets('no row swipes: a sideways drag on the open set logs nothing', (t) async {
+  testWidgets('every row is always open: weight, ×, reps and check on each of the three rows', (t) async {
+    await open(t);
+    for (var i = 0; i < 3; i++) {
+      for (final key in ['set-row-$i', 'set-kg-$i', 'set-reps-$i', 'set-check-$i']) {
+        expect(inSection(squat, key), findsOneWidget, reason: key);
+      }
+    }
+    expect(find.descendant(of: section(squat), matching: find.text('×')), findsNWidgets(3));
+    for (final key in ['log-strip', 'log-set', 'set-done', 'set-delete']) {
+      expect(k(key), findsNothing, reason: key);
+    }
+  });
+
+  testWidgets('no row swipes: a sideways drag on a row logs nothing', (t) async {
     final p = await open(t);
     await t.ensureVisible(k('open-set'));
-    await t.dragFrom(t.getCenter(k('log-reps-value')), const Offset(220, 0));
+    await t.dragFrom(t.getCenter(openRepsBox), const Offset(220, 0));
     await frames(t);
     expect(sets(p), 0);
   });
 
-  testWidgets('with no reps LOG SET is off and logs nothing; with reps it logs (D468)', (t) async {
+  testWidgets('with no reps the check logs nothing; with reps it logs (D468)', (t) async {
     final p = await openNoReps(t);
-    await holdLog(t);
+    await t.tap(inSection(squat, 'set-check-0'));
     await frames(t);
     expect(sets(p), 0);
     expect(p.store.started, isFalse);
-    await setReps(t);
-    await holdLog(t);
+    await typeOnPad(t, inSection(squat, 'set-reps-0'), '8');
+    await t.tap(inSection(squat, 'set-check-0'));
     await frames(t);
     expect(sets(p), 1);
   });
 
-  testWidgets('a set with no reps input (cardio) logs by LOG SET', (t) async {
+  testWidgets('a set with no reps input (cardio) logs by its check', (t) async {
     const run = 'Running_Treadmill';
     final p = await phone(t, plan: threeDays());
     p.store.addToToday(run);
     p.store.setPickedCard(run);
     await p.open();
-    await tapOn(t, inSection(run, 'set-row-0'));
-    await logSet(t);
+    await t.ensureVisible(inSection(run, 'set-check-0'));
+    await t.tap(inSection(run, 'set-check-0'));
+    await frames(t);
     expect(p.store.setsToday(run), 1);
     expect(p.store.setLogs(run).single.reps, isNull);
   });
 
-  testWidgets('no + and - buttons: the numbers are typed on the keypad; the set number is left, LOG SET right', (t) async {
+  testWidgets('no + and - buttons: the numbers are typed on the keypad; the number is left, the check right', (t) async {
     final p = await open(t);
     for (final key in ['kg-up', 'kg-down', 'kg-up-big', 'kg-down-big', 'reps-up', 'reps-down']) {
       expect(k(key), findsNothing, reason: key);
@@ -109,145 +122,72 @@ void main() {
     await typeReps(t, 12);
     expect(p.store.nextSetLog(squat).reps, 12);
     expect(sets(p), 0);
-    final number = t.getRect(find.descendant(of: k('open-set'), matching: k('set-row-0'))), reps = t.getRect(k('log-reps-value')), log = t.getRect(openSwipe);
-    expect(number.right, lessThanOrEqualTo(reps.left));
-    expect(log.left, greaterThanOrEqualTo(reps.right));
+    final number = t.getRect(find.descendant(of: k('open-set'), matching: k('set-row-0'))), kg = t.getRect(openKgBox), reps = t.getRect(openRepsBox), check = t.getRect(openSwipe);
+    expect(number.left, lessThan(kg.left));
+    expect(kg.right, lessThanOrEqualTo(reps.left));
+    expect(check.left, greaterThanOrEqualTo(reps.right));
   });
 
-  group('LOG SET is a press and hold (17 Dec 2026)', () {
-    Future<void> wait(WidgetTester t, int ms) async {
-      for (var i = 0; i < ms; i += 50) {
-        await t.pump(const Duration(milliseconds: 50));
-      }
-    }
-
-    testWidgets('the set is logged when the 2 s end, with the finger still down; the row stays editable', (t) async {
-      final p = await open(t);
-      final g = await t.startGesture(t.getCenter(openSwipe));
-      await wait(t, 1900);
-      expect(sets(p), 0, reason: 'not before 2 s');
-      await wait(t, 200);
-      expect(sets(p), 1, reason: 'logged at 2 s, on the hold, not on the release');
-      await g.up();
-      await frames(t);
-      expect(sets(p), 1, reason: 'the release logs nothing more');
-      // The logged set opens for edit with a tap on its row, as before.
-      await tapOn(t, inSection(squat, 'set-row-0'));
-      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsOneWidget);
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('a release before 2 s logs nothing and the fire drains; a short tap logs nothing', (t) async {
-      final p = await open(t);
-      await holdLog(t, hold: const Duration(milliseconds: 1500));
-      await frames(t, 60);
-      expect(sets(p), 0);
-      expect(p.store.started, isFalse);
-      await t.tap(openSwipe);
-      await frames(t, 60);
-      expect(sets(p), 0, reason: 'a tap does not log');
-      // The button still works after both.
-      await holdLog(t);
-      await frames(t);
-      expect(sets(p), 1);
-    });
-
-    testWidgets('a finger that moves more than 12 dp cancels the hold; so does a drag that scrolls', (t) async {
-      final p = await open(t);
-      final g = await t.startGesture(t.getCenter(openSwipe));
-      await wait(t, 500);
-      await g.moveBy(const Offset(0, -20));
-      await wait(t, 2500);
-      await g.up();
-      await frames(t);
-      expect(sets(p), 0);
-    });
-
-    testWidgets('a screen reader: a double tap on LOG SET logs at once', (t) async {
-      final h = t.ensureSemantics();
-      final p = await open(t);
-      final node = t.getSemantics(openSwipe);
-      expect(node.label, 'LOG SET');
-      expect(node.flagsCollection.isButton, isTrue);
-      t.semantics.tap(find.semantics.byLabel('LOG SET'));
-      await frames(t);
-      expect(sets(p), 1);
-      h.dispose();
-    });
-
-    testWidgets('with animations off a plain tap logs; there is no fire', (t) async {
-      t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
-      addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
-      final p = await open(t);
-      await tapOn(t, openSwipe);
-      await frames(t);
-      expect(sets(p), 1);
-    });
+  testWidgets('a tap logs at once: no hold, no fire', (t) async {
+    final p = await open(t);
+    await t.tap(openSwipe);
+    await t.pump();
+    expect(sets(p), 1);
+    expect(k('log-fire'), findsNothing);
   });
 
-  group('an open set stays open', () {
-    testWidgets('a logged set open for edit is still open after you leave the Home and come back', (t) async {
-      final p = await open(t);
-      await logSet(t);
-      await tapOn(t, inSection(squat, 'set-row-0'));
-      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsOneWidget);
-      await t.pumpWidget(const SizedBox()); // the Home goes
-      await p.show(); // and comes back, the same app session
-      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsOneWidget);
-      expect(find.descendant(of: k('open-set'), matching: k('set-delete')), findsOneWidget);
-      // DONE closes it; leaving again brings back the coming set, not the old edit.
-      await tapKey(t, 'set-done');
-      await frames(t);
-      await t.pumpWidget(const SizedBox());
-      await p.show();
-      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsNothing);
-      expect(openSwipe, findsOneWidget);
-    });
-
-    testWidgets('a set that is deleted is not kept open', (t) async {
-      final p = await open(t);
-      await logSet(t);
-      await tapOn(t, inSection(squat, 'set-row-0'));
-      await tapKey(t, 'set-delete');
-      await frames(t);
-      await t.pumpWidget(const SizedBox());
-      await p.show();
-      expect(find.descendant(of: k('open-set'), matching: k('set-done')), findsNothing);
-      expect(p.store.setsToday(squat), 0);
-    });
+  testWidgets('a screen reader: a row reads its set, the check is a button "Log set" / "Unlog set"', (t) async {
+    final h = t.ensureSemantics();
+    final p = await open(t);
+    final row = t.getSemantics(inSection(squat, 'set-row-0'));
+    expect(row.label, matches(RegExp(r'^Set 1, .+ kg, .+ reps?, not logged$')));
+    final node = t.getSemantics(openSwipe);
+    expect(node.label, 'Log set');
+    expect(node.flagsCollection.isButton, isTrue);
+    t.semantics.tap(find.semantics.byLabel('Log set').first);
+    await frames(t);
+    expect(sets(p), 1);
+    expect(t.getSemantics(inSection(squat, 'set-row-0')).label, matches(RegExp(r', logged$')));
+    expect(t.getSemantics(inSection(squat, 'set-check-0')).label, 'Unlog set');
+    h.dispose();
   });
 
-  testWidgets('a greyed plan day logs after its row is tapped open (D501)', (t) async {
+  testWidgets('with animations off a plain tap logs', (t) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final p = await open(t);
+    await tapOn(t, openSwipe);
+    await frames(t);
+    expect(sets(p), 1);
+  });
+
+  testWidgets('rows stay as they are after you leave the Home and come back', (t) async {
+    final p = await open(t);
+    await logSet(t);
+    await typeOnPad(t, inSection(squat, 'set-reps-0'), '5');
+    await t.pumpWidget(const SizedBox()); // the Home goes
+    await p.show(); // and comes back, the same app session
+    expect(p.store.setLogs(squat).map((l) => l.reps), [5]);
+    expect(openSwipe, findsOneWidget);
+  });
+
+  testWidgets('a greyed plan day logs after its row is touched (D501)', (t) async {
     final p = await open(t);
     await t.dragFrom(t.getCenter(inSection(squat, 'exercise-title')), const Offset(-220, 0));
     await frames(t);
     expect(p.store.cardKey, 'd2');
     expect(k('open-set'), findsNothing, reason: 'a greyed page opens no row before a tap');
-    await tapOn(t, inSection(row, 'set-row-0'));
-    await logSet(t);
+    await t.tap(inSection(row, 'set-check-0'));
+    await frames(t);
     expect(p.store.setsToday(row), 1);
   });
 
-  testWidgets('a copy of the list (the held card) has no LOG SET', (t) async {
-    await open(t);
-    expect(k('log-set'), findsOneWidget);
+  testWidgets('a copy of the list (the held card) takes no tap and has no check that logs', (t) async {
+    final p = await open(t);
     final thumb = await longPress(t, inSection(squat, 'exercise-title'));
     expect(k('open-set'), findsWidgets, reason: 'the held card shows its open set');
-    expect(k('log-set').evaluate().length, lessThanOrEqualTo(1), reason: 'the held card is a copy');
     await release(t, thumb);
-  });
-
-  testWidgets('a logged set open for edit: DONE closes it, the trash deletes it', (t) async {
-    final p = await open(t);
-    await logSet(t);
-    await logSet(t);
-    await tapOn(t, inSection(squat, 'set-row-1'));
-    expect(openSwipe, findsNothing, reason: 'no LOG SET on a logged set');
-    await swipeDone(t);
-    expect(sets(p), 2);
-    await deleteSet(t, 1, id: squat, settle: 4);
-    expect(p.store.setsToday(squat), 1);
-    expect(k('undo-text'), findsOneWidget);
+    expect(sets(p), 0);
   });
 
   testWidgets('an exercise with exactly one set row shows + ONE MORE SET, logged or not', (t) async {
@@ -258,8 +198,9 @@ void main() {
     await p.open();
     expect(p.store.plannedSets(run), 1);
     expect(inSection(run, 'set-more'), findsOneWidget);
-    await tapOn(t, inSection(run, 'set-row-0'));
-    await logSet(t);
+    await t.ensureVisible(inSection(run, 'set-check-0'));
+    await t.tap(inSection(run, 'set-check-0'));
+    await frames(t);
     expect(inSection(run, 'set-more'), findsOneWidget);
   });
 }

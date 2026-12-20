@@ -129,7 +129,7 @@ void main() {
     addCard(store, db);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('log-reps-value')));
+    await t.tap(find.byKey(const ValueKey('set-reps-0')).first);
     await _frames(t, 10);
     final route = ModalRoute.of(t.element(find.byKey(const ValueKey('pad-ok'))))!;
     expect(route.transitionDuration, const Duration(milliseconds: 280));

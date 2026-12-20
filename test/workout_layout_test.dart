@@ -22,7 +22,7 @@ import 'package:gym_app/views/mod_chips.dart';
 import 'package:gym_app/views/workout.dart';
 import 'package:gym_app/views/set_log.dart' show pipText;
 import 'package:gym_app/views/workout_layout.dart';
-import 'package:gym_app/views/set_rows.dart' show openRowHeight;
+import 'package:gym_app/views/set_rows.dart' show setRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
 import 'swipe_log.dart';
@@ -502,9 +502,9 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   expect(store.history.length, days);
   addCard(store, id);
   store.addToToday(id);
-  while (store.plannedSets(id) < 2) {
+  while (store.plannedSets(id) < 3) {
     store.addPlannedSet(id);
-  } // a new exercise plans one row (D505)
+  } // a new exercise plans one row (D505): plan three, so the body is as tall with or without past days (the rows are all the same height now)
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   final part = find.byKey(const ValueKey('exercise-part'));
@@ -516,8 +516,8 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   // Before the first set the days end the list (D375): the whole open row is
   // still in view.
   final ladder = t.getRect(find.byKey(const ValueKey('mod-area')));
-  expect(ladder.height, greaterThanOrEqualTo(openRowHeight));
-  expect(t.getRect(find.byKey(const ValueKey('log-strip'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
+  expect(ladder.height, greaterThanOrEqualTo(setRowHeight));
+  expect(t.getRect(find.byKey(const ValueKey('open-set'))).bottom, lessThanOrEqualTo(ladder.bottom + 0.01));
   expect(ladder.bottom, lessThanOrEqualTo(t.getRect(find.byKey(ValueKey('section-$id'))).bottom + 0.01));
   final list = t.getRect(find.byKey(const ValueKey('exercise-list')));
   final open = t.getRect(find.byKey(const ValueKey('open-set')));

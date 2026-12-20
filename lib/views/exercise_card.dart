@@ -28,15 +28,12 @@ class ExerciseCard extends StatelessWidget {
     required this.addedKey,
     required this.onRemove,
     required this.onMore,
-    required this.onTapDone,
-    required this.onTapGhost,
-    this.onDelete,
-    this.onDone,
+    this.onBox,
+    this.onCheck,
+    this.onRow,
     this.liftIndex,
     this.onMoveUp,
     this.onMoveDown,
-    this.onLog,
-    this.canLog,
   }) : super(key: ValueKey('section-${entry.id}'));
 
   final LogStore store;
@@ -57,13 +54,14 @@ class ExerciseCard extends StatelessWidget {
   /// ONE MORE SET (D447).
   final VoidCallback onMore;
 
-  /// A tap on done row i, on ghost row i.
-  final ValueChanged<int> onTapDone, onTapGhost;
+  /// A tap on the WEIGHT (true) or REPS box of row i; a tap on the check of
+  /// row i (it logs the row or, lit, un-logs it). Null: a copy of the list
+  /// (held card, peek) that takes no tap.
+  final void Function(int row, bool kg)? onBox;
+  final ValueChanged<int>? onCheck;
 
-  /// The trash and DONE of the logged set open for edit (no swipes, owner,
-  /// 16 Dec 2026). Null: the buttons are off (a copy: held card, peek).
-  final ValueChanged<int>? onDelete;
-  final VoidCallback? onDone;
+  /// A tap on row i outside its boxes and check: the card is the open one.
+  final ValueChanged<int>? onRow;
 
   /// The place of the card in the list: a long press on its title lifts it
   /// (D477). Null: it cannot be lifted (a peek).
@@ -71,11 +69,6 @@ class ExerciseCard extends StatelessWidget {
 
   /// Move up / Move down for screen readers (D484); null: there is no place.
   final VoidCallback? onMoveUp, onMoveDown;
-
-  /// LOG SET of the open set and its reps check (D468). Null: no button
-  /// (a copy: held card, peek).
-  final VoidCallback? onLog;
-  final bool Function()? canLog;
 
   static const titleHeight = 44.0;
 
@@ -125,8 +118,6 @@ class ExerciseCard extends StatelessWidget {
     // row or every planned row logged.
     final next = store.openSet;
     final more = (sets > 0 || rows.length == 1) && (sets >= rows.length || (next?.id == id && next!.at == rows.length - 1));
-    final open = this.open;
-    final editing = open != null && open < sets ? open : null;
     return SetLadder(
       key: const ValueKey('mod-area'),
       rows: rows,
@@ -134,26 +125,11 @@ class ExerciseCard extends StatelessWidget {
       openKey: open == null ? null : openKey,
       addedKey: addedKey,
       weighted: hasWeight(store, id),
-      controls: !logs
-          ? null
-          : (number) => LogStrip(
-                key: ValueKey('log-$id'),
-                store: store,
-                id: id,
-                editing: editing,
-                leading: number,
-                onLog: onLog,
-                canLog: canLog,
-                onDone: onDone,
-                onDelete: editing == null || onDelete == null ? null : () => onDelete!(editing),
-              ),
+      cardio: !logs,
       onMore: more ? onMore : null,
-      onTapDone: onTapDone,
-      onTapGhost: onTapGhost,
-      onLog: onLog,
-      canLog: canLog,
-      onDelete: onDelete,
-      onDone: onDone,
+      onBox: onBox,
+      onCheck: onCheck,
+      onRow: onRow,
     );
   }
 }

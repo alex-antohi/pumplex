@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/i18n.dart';
 import 'fixtures/started.dart';
+import 'flows/support.dart' show openKgBox, openRepsBox;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
@@ -36,8 +37,9 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 
 /// A tap on number [key] (`log-kg-value`, `log-reps-value`), the [digits] on
 /// the keypad ('.' is the point), OK.
-Future<void> _pad(WidgetTester t, String key, String digits) async {
-  await t.tap(find.byKey(ValueKey(key)));
+Future<void> _pad(WidgetTester t, Object key, String digits) async {
+  // The old names are the open row's boxes (owner, 20 Dec 2026: every row is open).
+  await t.tap(key is Finder ? key : (key == 'log-kg-value' ? openKgBox : openRepsBox));
   await _frames(t, 10);
   for (final c in digits.split('')) {
     await t.tap(find.byKey(ValueKey(c == '.' ? 'pad-point' : 'pad-$c')));
@@ -113,7 +115,7 @@ void main() {
     expect(SessionExercise.fromJson({'exerciseId': db, 'sets': 2}).log, isEmpty); // old sets stay valid
   });
 
-  testWidgets('the strip: there from the start (D85), sets the coming set (D236), keypad only (D463); the set rows pick a done set (D235)', (t) async {
+  testWidgets('the boxes: there from the start (D85), set the coming set (D236), keypad only (D463); the boxes of each row set that row (D235)', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -126,7 +128,8 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     // There before the first set (D85): it sets the coming set 1.
-    expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-kg-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('log-strip')), findsNothing);
     expect(find.text('SET 1'), findsNothing); // the set rows show the set (D235)
     expect(find.text('OPTIONAL'), findsNothing); // no text in the corner (D85)
     await _pad(t, 'log-kg-value', '2.5');
@@ -141,7 +144,7 @@ void main() {
     expect((store.nextSetLog(db).kg, store.nextSetLog(db).kgTyped), (10.0, true));
     expect(store.setLogs(db).single.kg, 2.5, reason: 'set 1 stays');
     // A tap on the reps number: the arcade keypad.
-    await t.tap(find.byKey(const ValueKey('log-reps-value')));
+    await t.tap(openRepsBox);
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('pad-point')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('pad-del')));
@@ -157,13 +160,9 @@ void main() {
     await _frames(t, 4);
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-1'))).data, '10');
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-1'))).data, '8');
-    // A tap on the first row fixes set 1; a second tap lets it go.
-    await t.tap(find.byKey(const ValueKey('set-row-0')));
-    await t.pump();
-    await _pad(t, 'log-kg-value', '5');
+    // The first row's own box fixes set 1; the coming set is the third row's.
+    await _pad(t, find.byKey(const ValueKey('set-kg-0')), '5');
     expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
-    await t.tap(find.byKey(const ValueKey('set-row-0')));
-    await t.pump();
     await _pad(t, 'log-kg-value', '12.5');
     expect(store.setLogs(db).map((l) => l.kg), [5, 10]);
     expect(store.nextSetLog(db).kg, 12.5, reason: 'the coming set 3');
@@ -265,9 +264,9 @@ void main() {
     store.addToToday(id);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    expect(find.byKey(const ValueKey('log-strip')), findsOneWidget);
+    expect(find.byKey(const ValueKey('set-kg-0')), findsOneWidget);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
-    await t.tap(find.byKey(const ValueKey('log-kg-value'))); // greyed: it does nothing
+    await t.tap(openKgBox); // greyed: it does nothing
     await _frames(t, 10);
     expect(find.byKey(const ValueKey('arcade-keypad')), findsNothing);
     expect(store.nextSetLog(id), const SetLog(kg: 0, reps: 8));
@@ -277,8 +276,8 @@ void main() {
     logSet(store, id);
     await _frames(t, 4);
     expect(store.setLogs(id).single, const SetLog(kg: 0, reps: 10, repsTyped: true));
-    // The done row shows the reps only.
-    expect(find.byKey(const ValueKey('set-row-kg-0')), findsNothing);
+    // The weight box stays greyed, "—", off.
+    expect(t.widget<Text>(find.byKey(const ValueKey('set-row-kg-0'))).data, '—');
     expect(t.widget<Text>(find.byKey(const ValueKey('set-row-reps-0'))).data, '10');
     expect(t.takeException(), isNull);
   });
@@ -299,7 +298,7 @@ void main() {
     expect(hasWeight(store, firstWith('dumbbell')), isTrue);
   });
 
-  testWidgets('cardio has no strip', (t) async {
+  testWidgets('cardio has no boxes', (t) async {
     t.view.physicalSize = const Size(1080, 2340);
     t.view.devicePixelRatio = 2.75;
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
@@ -311,6 +310,8 @@ void main() {
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     expect(find.byKey(const ValueKey('log-strip')), findsNothing);
+    expect(find.byKey(const ValueKey('set-kg-0')), findsNothing);
+    expect(find.byKey(const ValueKey('set-reps-0')), findsNothing);
     expect(store.isWeighted(id), isFalse);
     expect(t.takeException(), isNull);
   });
