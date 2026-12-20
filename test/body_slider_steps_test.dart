@@ -53,7 +53,8 @@ Future<LogStore> _store(Character? c) async {
 Future<void> _openSetup(WidgetTester t) async {
   await t.pumpWidget(GymApp(store: await _store(null)));
   await _frames(t);
-  expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+  expect(find.byType(SetupView), findsOneWidget);
+  expect(find.byKey(const ValueKey('body-card')), findsNothing, reason: 'the setup has no card');
 }
 
 Future<void> _openEdit(WidgetTester t, Character c) async {
@@ -67,7 +68,9 @@ Future<void> _openEdit(WidgetTester t, Character c) async {
 }
 
 Finder _slider(String id) => find.byKey(ValueKey('slider-$id'));
-Character _char(WidgetTester t) => t.widget<CreateView>(find.byType(CreateView)).character;
+Character _char(WidgetTester t) => find.byType(SetupView).evaluate().isNotEmpty
+    ? t.widget<SetupView>(find.byType(SetupView)).character
+    : t.widget<CreateView>(find.byType(CreateView)).character;
 
 /// Taps [id] at [frac] (0..1) of its track: the track is inset by the overlay radius (24 dp).
 Future<void> _tapAt(WidgetTester t, String id, double frac) async {

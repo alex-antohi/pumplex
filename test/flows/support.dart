@@ -472,9 +472,3 @@ Future<void> openNewDay(WidgetTester t) async {
 Future<void> answerPlan(WidgetTester t, {bool yes = true}) async {
   await tapKey(t, yes ? 'need-plan-yes' : 'need-plan-no');
 }
-
-/// NEXT: CLASS the way a lifter reaches it: NEED A PLAN? answered first.
-Future<void> toClassStep(WidgetTester t, {bool yes = true}) async {
-  await answerPlan(t, yes: yes);
-  await tapText(t, 'NEXT: CLASS');
-}

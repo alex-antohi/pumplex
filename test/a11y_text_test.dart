@@ -64,12 +64,12 @@ Future<LogStore> _store({bool setUp = false}) async {
   return LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
 }
 
-/// The class screen has no DIFFICULTY card: the class card takes the room and
-/// nothing overflows.
-Future<void> _checkNoDifficulty(WidgetTester t) async {
+/// The class screen has no DIFFICULTY card: the class card (the swipe on the
+/// first setup screen) takes the room and nothing overflows.
+Future<void> _checkNoDifficulty(WidgetTester t, {String card = 'class-card'}) async {
   expect(find.byKey(const ValueKey('difficulty-card')), findsNothing);
   expect(find.byKey(const ValueKey('slider-DIFFICULTY')), findsNothing);
-  expect(find.byKey(const ValueKey('class-card')), findsOneWidget);
+  expect(find.byKey(ValueKey(card)), findsOneWidget);
   expect(t.takeException(), isNull);
 }
 
@@ -148,16 +148,15 @@ void main() {
   });
 
   for (final scale in [1.0, 1.3]) {
-    testWidgets('Romanian, font x$scale: the class card shows no difficulty card (first setup)', (t) async {
+    testWidgets('Romanian, font x$scale: the class swipe shows no difficulty card (first setup)', (t) async {
       I18n.instance.useJson(langFiles, lang: 'ro');
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store()));
       await _frames(t);
       await t.tap(find.byKey(const ValueKey('need-plan-yes')));
       await _frames(t);
-      await t.tap(find.text(I18n.instance.t('nav.nextClass')));
-      await _frames(t, 30);
-      await _checkNoDifficulty(t);
+      await _checkNoDifficulty(t, card: 'class-swipe');
+      expect(find.text(I18n.instance.t('nav.go')), findsOneWidget);
     });
 
     testWidgets('Romanian, font x$scale: the class card shows no difficulty card (lifter editor)', (t) async {

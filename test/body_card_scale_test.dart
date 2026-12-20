@@ -1,7 +1,8 @@
-// The body card in the first setup and in the lifter editor's BODY tab: the
-// same stage height, scale, title, HEIGHT and sex buttons (owner, 5 Dec 2026).
-// The stage is what the lifter needs, with room for the tallest hair. The edit
-// page adds WEIGHT, EN / RO, SOUND and the DELETE CHARACTER block (D401).
+// The first setup screen (one screen, no card; ticket 06) and the lifter
+// editor's BODY card (D63): where the lifter stands, what is on screen, at the
+// real phones' sizes with the status and navigation bars, in English at text
+// 1.0 and in Romanian at 1.6. The BODY card is the same in the profile as
+// before: the stage, scale, HEIGHT and sex buttons (owner, 5 Dec 2026).
 
 import 'dart:convert';
 import 'dart:io';
@@ -11,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
@@ -39,10 +41,12 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
   }
 }
 
-/// A [w] x [h] dp phone (density 3) at text scale [text].
-void _phone(WidgetTester t, double w, double h, {double text = 1}) {
+/// A [w] x [h] dp phone (density 3) at text scale [text], with the status bar
+/// (33 dp) and the navigation bar ([nav] dp).
+void _phone(WidgetTester t, double w, double h, {double text = 1, double nav = 0}) {
   t.view.physicalSize = Size(w * 3, h * 3);
   t.view.devicePixelRatio = 3;
+  t.view.padding = FakeViewPadding(top: 100, bottom: nav * 3);
   t.platformDispatcher.textScaleFactorTestValue = text;
   addTearDown(() {
     t.view.reset();
@@ -60,7 +64,8 @@ Future<LogStore> _store(Character? c) async {
 Future<void> _openSetup(WidgetTester t) async {
   await t.pumpWidget(GymApp(store: await _store(null)));
   await _frames(t);
-  expect(find.byKey(const ValueKey('body-card')), findsOneWidget);
+  expect(find.byType(SetupView), findsOneWidget);
+  expect(find.byKey(const ValueKey('body-card')), findsNothing, reason: 'no card in the setup');
   expect(find.byKey(const ValueKey('delete-character')), findsNothing);
 }
 
@@ -76,163 +81,145 @@ Future<void> _openEdit(WidgetTester t, Character c) async {
   expect(find.byKey(const ValueKey('delete-character')), findsNothing); // on WORKOUTS (D396)
 }
 
-Finder _text(String s) => find.descendant(
-    of: find.byKey(const ValueKey('body-card')),
-    matching: find.byWidgetPredicate((w) => w is Text && w.data?.toUpperCase() == s.toUpperCase()));
-
-/// What the body card looks like in both flows, relative to its top-left corner.
-Map<String, Object> _record(WidgetTester tt) {
-  final card = tt.getRect(find.byKey(const ValueKey('body-card')));
-  Rect rel(Finder f) => tt.getRect(f).shift(-card.topLeft);
-  Rect relKey(String k) => rel(find.byKey(ValueKey(k)));
-  double size(Finder f) => tt.widget<Text>(f).style!.fontSize!;
-  final create = tt.widget<CreateView>(find.byType(CreateView));
-  final theme = tt.widget<SliderTheme>(find.ancestor(of: find.byKey(const ValueKey('slider-HEIGHT')), matching: find.byType(SliderTheme)).first).data;
-  final title = _text(t('body.title'));
-  final labels = [t('body.height')];
-  return {
-    'card width': card.width,
-    'stage height': create.stage.height,
-    'scale': spriteGeometry(create.stage.size, create.character.height).scale,
-    'slider-HEIGHT': relKey('slider-HEIGHT'),
-    'value-HEIGHT': relKey('value-HEIGHT'),
-    'title': rel(title),
-    'title font': size(title),
-    for (final l in labels) 'label $l': rel(_text(l)),
-    'label font': size(_text(labels.first)),
-    'value font': size(find.byKey(const ValueKey('value-HEIGHT'))),
-    'track': theme.trackHeight!,
-    'thumb': (theme.thumbShape as RoundSliderThumbShape).enabledThumbRadius,
-    for (final k in ['sex-male', 'sex-female', 'head-outline']) k: relKey(k),
-  };
-}
-
-void _same(Map<String, Object> a, Map<String, Object> b, String why) {
-  expect(b.keys, a.keys, reason: why);
-  for (final k in a.keys) {
-    final x = a[k], y = b[k];
-    if (x is Rect) {
-      final r = y as Rect;
-      for (final (i, (p, q)) in [(x.left, r.left), (x.top, r.top), (x.width, r.width), (x.height, r.height)].indexed) {
-        expect(q, moreOrLessEquals(p, epsilon: 0.01), reason: '$why: $k (${['left', 'top', 'width', 'height'][i]}): setup $x, edit $y');
-      }
-    } else {
-      expect(y as double, moreOrLessEquals(x as double, epsilon: 0.01), reason: '$why: $k');
-    }
-  }
-}
-
-/// The top of the bar under the card (NEXT): the nearest button below it.
-double _barTop(WidgetTester t) {
-  final card = t.getRect(find.byKey(const ValueKey('body-card')));
-  final tops = [for (final b in find.byType(BrutalButton).evaluate()) t.getTopLeft(find.byWidget(b.widget)).dy].where((y) => y > card.bottom);
-  return tops.reduce((a, b) => a < b ? a : b);
-}
+Rect _r(WidgetTester t, String key) => t.getRect(find.byKey(ValueKey(key)));
 
 void main() {
   setUpAll(_loadFonts);
 
-  for (final (w, h, scale) in const [(360.0, 780.0, 3.0), (411.0, 890.0, 4.0)]) {
-    final name = '$w x $h dp';
+  // The real phones: Samsung 360 x 780 and OPPO 360 x 791 dp, each with the
+  // navigation bar (48 dp), at text 1.0 in English and 1.6 in Romanian.
+  for (final h in const [780.0, 791.0]) {
+    for (final ro in const [false, true]) {
+      final text = ro ? 1.6 : 1.0;
+      final name = '360 x $h dp, ${ro ? 'RO' : 'EN'} text $text, nav bar 48';
 
-    testWidgets('$name: the body card is the same in the first setup and in the lifter editor', (t) async {
-      _phone(t, w, h);
-      await _openSetup(t);
-      final setup = _record(t);
-      final setupCard = t.getRect(find.byKey(const ValueKey('body-card')));
-      final nextTop = _barTop(t);
-      expect(t.takeException(), isNull);
-      expect(setupCard.bottom + 8, lessThanOrEqualTo(nextTop), reason: 'setup: card $setupCard, NEXT at $nextTop');
-
-      await t.pumpWidget(const SizedBox());
-      await _openEdit(t, const Character());
-      final edit = _record(t);
-      final editCard = t.getRect(find.byKey(const ValueKey('body-card')));
-      expect(t.takeException(), isNull);
-      expect(editCard.bottom + 8, lessThanOrEqualTo(h), reason: 'edit: card $editCard');
-      // ignore: avoid_print
-      print('$name: setup card ${setupCard.height} (top ${setupCard.top}, NEXT at $nextTop) stage ${setup['stage height']} scale ${setup['scale']}; '
-          'edit card ${editCard.height} (top ${editCard.top}) margin under ${h - editCard.bottom}; sliders $setup');
-
-      _same(setup, edit, name);
-      expect(setup['scale'], scale, reason: name);
-      expect(edit['scale'], scale, reason: name);
-
-      // The edit card is the setup card plus the WEIGHT slider (the step from
-      // HEIGHT to MUSCLE, twice in the edit). DELETE CHARACTER is not on it (D396).
-      final weight = t.getRect(find.byKey(const ValueKey('slider-WEIGHT'))).top - t.getRect(find.byKey(const ValueKey('slider-HEIGHT'))).top;
-      expect(editCard.height, moreOrLessEquals(setupCard.height, epsilon: 1), reason: '$name: WEIGHT $weight');
-    });
-
-    testWidgets('$name: the tallest hair stays inside the card, in both flows', (t) async {
-      _phone(t, w, h);
-      for (final edit in [false, true]) {
-        await t.pumpWidget(const SizedBox());
-        if (edit) {
-          await _openEdit(t, const Character(hairStyle: 'mohawk', height: 100));
-        } else {
-          await _openSetup(t);
-          await t.drag(find.byKey(const ValueKey('slider-HEIGHT')), const Offset(600, 0));
-          await _frames(t, 8);
+      testWidgets('$name: the setup screen fits, with LET\'S GO!!! fully on screen and no card', (t) async {
+        _phone(t, 360, h, text: text, nav: 48);
+        if (ro) {
+          final files = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
+          I18n.instance.useJson(files, lang: 'ro');
+          addTearDown(() => I18n.instance.useJson(files, lang: 'en'));
         }
-        final create = t.widget<CreateView>(find.byType(CreateView));
-        final why = '$name, ${edit ? 'edit' : 'setup'}';
-        expect(create.character.height, 100, reason: why);
-        final card = t.getRect(find.byKey(const ValueKey('body-card')));
-        final geo = spriteGeometry(create.stage.size, 100);
-        // The stage's top is the card's inner top (its 4 dp border); the sprite is drawn in the stage.
-        final spriteTop = card.top + 4 + geo.sprite.top;
-        expect(spriteTop - 4 * geo.scale, greaterThanOrEqualTo(card.top + 4), reason: '$why: mohawk');
-        expect(spriteTop - bodyHairRows * geo.scale, greaterThanOrEqualTo(card.top + 4), reason: '$why: hair rows');
-        final outline = t.getRect(find.byKey(const ValueKey('head-outline')));
-        expect(card.contains(outline.topLeft) && card.contains(outline.bottomRight), isTrue, reason: '$why: outline $outline, card $card');
-        expect(t.takeException(), isNull, reason: why);
-      }
-    });
-  }
-
-  test('bodyStage: the phone\'s real sizes', () {
-    double scale(Rect r) => spriteGeometry(r.size, 0).scale;
-    final setup = bodyStage(const Size(360, 679.33));
-    final edit = bodyStage(const Size(360, 522.67), buttons: false);
-    expect(setup.height, 233);
-    expect(edit.height, 233);
-    expect(scale(setup), 3);
-    expect(scale(edit), 3);
-    expect(setup.top, 12);
-    expect(edit.top, 4);
-    expect(scale(bodyStage(const Size(411, 790))), 4);
-    expect(scale(bodyStage(const Size(411, 616), buttons: false)), 4);
-    // The phone's navigation bar takes the room of one scale step.
-    final low = bodyStage(const Size(360, 522.67), bottomInset: 48, buttons: false);
-    expect(scale(low), 2);
-    expect(low.height + 236 + 12 + 48, lessThanOrEqualTo(522.67));
-    // Text 1.3 (the card grows by 64 dp per text step).
-    final big = bodyStage(const Size(360, 522.67), buttons: false, textScale: 1.3);
-    expect(scale(big), 3); // without DELETE CHARACTER the lifter keeps its size
-    expect(big.height + 236 + 64 * 0.3 + 12, lessThanOrEqualTo(522.67));
-  });
-
-  // The panel constants of [bodyStage]: the card minus the stage.
-  for (final text in [1.0, 1.15, 1.3]) {
-    for (final edit in [false, true]) {
-      testWidgets('the panel under the stage at text $text, ${edit ? 'edit' : 'setup'}, is what bodyStage counts', (t) async {
-        final k = text - 1;
-        _phone(t, 360, 1400, text: text);
-        if (edit) {
-          await _openEdit(t, const Character());
-        } else {
-          await _openSetup(t);
+        await _openSetup(t);
+        expect(t.takeException(), isNull);
+        final view = Rect.fromLTWH(0, 0, 360, h - 48);
+        final go = t.getRect(find.byType(BrutalButton).last);
+        expect(view.contains(go.topLeft) && view.contains(go.bottomRight), isTrue, reason: 'LET\'S GO!!! $go in $view');
+        // The lifter stands in the stage, and the stage is above the class name.
+        final setup = t.widget<SetupView>(find.byType(SetupView));
+        final area = t.getRect(find.byType(SetupView));
+        final dots = _r(t, 'class-dot-${gameClasses.first.id}');
+        expect(dots.top, greaterThanOrEqualTo(area.top + setup.stage.bottom), reason: 'dots under the lifter');
+        expect(dots.bottom, lessThanOrEqualTo(go.top), reason: 'dots above LET\'S GO!!!');
+        for (final k in ['creator-head', 'head-edit', 'sex-male', 'sex-female']) {
+          final r = _r(t, k);
+          expect(view.contains(r.topLeft) && view.contains(r.bottomRight), isTrue, reason: '$k $r in $view');
         }
-        final create = t.widget<CreateView>(find.byType(CreateView));
-        final panel = t.getRect(find.byKey(const ValueKey('body-card'))).height - create.stage.height;
-        final counted = 236 + 64 * k;
+        // The sliders and NEED A PLAN? are on screen without a scroll at text 1.0.
+        if (!ro) {
+          for (final k in ['slider-HEIGHT', 'slider-WEIGHT', 'slider-MUSCLE', 'need-plan-yes', 'need-plan-no']) {
+            final r = _r(t, k);
+            expect(r.bottom, lessThanOrEqualTo(go.top), reason: '$k $r above $go');
+            expect(r.top, greaterThanOrEqualTo(dots.bottom), reason: k);
+          }
+        } else {
+          // Scrolled or not, a slider is in reach.
+          await t.ensureVisible(find.byKey(const ValueKey('need-plan-no')));
+          await _frames(t, 4);
+          expect(_r(t, 'need-plan-no').bottom, lessThanOrEqualTo(go.top + 0.5));
+        }
         // ignore: avoid_print
-        print('text $text ${edit ? 'edit' : 'setup'}: panel $panel, counted $counted');
-        expect(counted, greaterThanOrEqualTo(panel - 1e-9));
-        if (text == 1.0) expect(counted, moreOrLessEquals(panel, epsilon: 1));
+        print('$name: stage ${setup.stage}, scale ${spriteGeometry(setup.stage.size, setup.character.height).scale}, LET\'S GO!!! $go');
         expect(t.takeException(), isNull);
       });
     }
+  }
+
+  test('setupStage: the phone\'s real sizes', () {
+    double scale(Rect r) => spriteGeometry(r.size, 0).scale;
+    expect(setupStage(const Size(360, 679), bottomInset: 48).top, 2);
+    expect(scale(setupStage(const Size(360, 679.33), bottomInset: 48)), 3, reason: 'the 780 dp phone');
+    expect(scale(setupStage(const Size(360, 690.33), bottomInset: 48)), 3, reason: 'the 791 dp phone');
+    // A roomy phone keeps the 3x lifter; a small one or a big text takes the room back, never below 2x.
+    expect(scale(setupStage(const Size(360, 700))), 3);
+    expect(scale(setupStage(const Size(360, 560), bottomInset: 48, textScale: 1.6)), 2);
+    expect(scale(setupStage(const Size(360, 300), bottomInset: 48, textScale: 1.6)), 2);
+    expect(scale(setupStage(const Size(411, 900))), 4);
+  });
+
+  testWidgets('the tallest hair stays inside the stage in the setup and in the edit', (t) async {
+    _phone(t, 360, 900);
+    for (final edit in [false, true]) {
+      await t.pumpWidget(const SizedBox());
+      if (edit) {
+        await _openEdit(t, const Character(hairStyle: 'mohawk', height: 100));
+      } else {
+        await _openSetup(t);
+        await t.drag(find.byKey(const ValueKey('slider-HEIGHT')), const Offset(600, 0));
+        await _frames(t, 8);
+      }
+      final stage = edit ? t.widget<CreateView>(find.byType(CreateView)).stage : t.widget<SetupView>(find.byType(SetupView)).stage;
+      final character = edit ? t.widget<CreateView>(find.byType(CreateView)).character : t.widget<SetupView>(find.byType(SetupView)).character;
+      final why = edit ? 'edit' : 'setup';
+      expect(character.height, 100, reason: why);
+      final geo = spriteGeometry(stage.size, 100);
+      expect(geo.sprite.top - 4 * geo.scale, greaterThanOrEqualTo(0), reason: '$why: mohawk');
+      expect(geo.sprite.top - bodyHairRows * geo.scale, greaterThanOrEqualTo(0), reason: '$why: hair rows');
+      final outline = t.getRect(find.byKey(const ValueKey('head-outline')));
+      final box = t.getRect(find.byType(edit ? CreateView : SetupView));
+      expect(box.contains(outline.topLeft) && box.contains(outline.bottomRight), isTrue, reason: '$why: outline $outline in $box');
+      expect(t.takeException(), isNull, reason: why);
+    }
+  });
+
+  test('bodyStage (the lifter editor): the phone\'s real sizes', () {
+    double scale(Rect r) => spriteGeometry(r.size, 0).scale;
+    final edit = bodyStage(const Size(360, 522.67));
+    expect(edit.height, 233);
+    expect(scale(edit), 3);
+    expect(edit.top, 4);
+    expect(scale(bodyStage(const Size(411, 616))), 4);
+    // The phone's navigation bar takes the room of one scale step.
+    expect(scale(bodyStage(const Size(360, 522.67), bottomInset: 48)), 3);
+    final low = bodyStage(const Size(360, 490), bottomInset: 48);
+    expect(scale(low), 2);
+    expect(low.height + 214 + 12 + 48, lessThanOrEqualTo(490));
+    // Text 1.3 (the card grows by 48 dp per text step).
+    final big = bodyStage(const Size(360, 522.67), textScale: 1.3);
+    expect(scale(big), 3);
+    expect(big.height + 214 + 48 * 0.3 + 12, lessThanOrEqualTo(522.67));
+  });
+
+  // The panel constants of [setupStage]: the sliders and NEED A PLAN?, from the dots to LET'S GO!!!.
+  for (final text in [1.0, 1.15, 1.3, 1.6]) {
+    testWidgets('the setup panel at text $text is what setupStage counts', (t) async {
+      _phone(t, 360, 1600, text: text);
+      await _openSetup(t);
+      final dots = _r(t, 'class-dot-${gameClasses.first.id}');
+      // From the dots to the bottom of the NEED A PLAN? buttons and their 4 dp of padding.
+      final panel = _r(t, 'need-plan-yes').bottom + 4 - dots.bottom;
+      final counted = setupPanelHeight(text);
+      // ignore: avoid_print
+      print('text $text: panel $panel, counted $counted');
+      expect(counted, greaterThanOrEqualTo(panel - 1e-9));
+      expect(counted, lessThanOrEqualTo(panel + 6), reason: 'no more than a little spare');
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  // The panel constants of [bodyStage]: the card minus the stage.
+  for (final text in [1.0, 1.15, 1.3]) {
+    testWidgets('the body card panel at text $text is what bodyStage counts', (t) async {
+      final k = text - 1;
+      _phone(t, 360, 1400, text: text);
+      await _openEdit(t, const Character());
+      final create = t.widget<CreateView>(find.byType(CreateView));
+      final panel = t.getRect(find.byKey(const ValueKey('body-card'))).height - create.stage.height;
+      final counted = 214 + 48 * k;
+      // ignore: avoid_print
+      print('text $text edit: panel $panel, counted $counted');
+      expect(counted, greaterThanOrEqualTo(panel - 1e-9));
+      expect(t.takeException(), isNull);
+    });
   }
 }

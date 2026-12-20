@@ -14,7 +14,7 @@ enum Scene { create, classSelect, area, workout }
 /// The views leave this rect free; the shell draws the one character there,
 /// so it glides from place to place when the scene changes.
 /// [bottomInset] is the phone's navigation bar, for views that keep it.
-/// [buttons] false: a setup screen without BACK / NEXT (the lifter editor).
+/// [buttons] false: the lifter editor's tab, not the first setup screen.
 /// [textScale]: the body card grows with the text, so the lifter in it (D220)
 /// takes only the room the card has left.
 Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true, double textScale = 1}) {
@@ -22,7 +22,9 @@ Rect stageRect(Scene s, Size a, {double bottomInset = 0, bool buttons = true, do
     // Inside the body card (D63).
     // The same stage in the setup and in the lifter editor (no buttons): the
     // height the lifter needs at its scale, with room for hair.
-    Scene.create => bodyStage(a, buttons: buttons, bottomInset: bottomInset, textScale: textScale),
+    Scene.create => buttons
+        ? setupStage(a, bottomInset: bottomInset, textScale: textScale)
+        : bodyStage(a, bottomInset: bottomInset, textScale: textScale),
     Scene.classSelect => classLayout(a, bottomInset, buttons: buttons).stage,
     Scene.area => areaLayout(a, bottomInset).stage,
     Scene.workout => workoutStage(a, bottomInset),
