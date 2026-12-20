@@ -153,7 +153,7 @@ void main() {
     await frames(t, 20);
     expect(k('level-burst'), findsNothing);
     expect(p.store.areaLine, 'gainsgard');
-    await tapKey(t, 'profile-back');
+    await tapKey(t, 'sheet-close');
     await frames(t, 20);
     expect(find.text(_lineEn), findsOneWidget);
   });

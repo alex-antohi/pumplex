@@ -16,13 +16,12 @@ import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
 import 'views/area_life.dart';
-import 'views/ink_row.dart';
 import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
 import 'views/level_menu.dart';
 import 'views/menu.dart';
-import 'views/lifter_editor.dart';
 import 'views/profile.dart';
+import 'views/profile_sheet.dart';
 import 'views/quest_done.dart';
 import 'views/scene.dart';
 import 'views/head_editor.dart';
@@ -221,7 +220,6 @@ class GameShellState extends State<GameShell> {
     _snack(t('backup.loaded'));
     setState(() {
       _resetDraft();
-      _sessionId = null;
       _resultId = null;
     });
     if (_store.profile == null) _go(_startScene);
@@ -245,7 +243,6 @@ class GameShellState extends State<GameShell> {
     close?.call();
     setState(() {
       _resetDraft();
-      _sessionId = null;
       _resultId = null;
     });
     _go(_startScene);
@@ -255,44 +252,24 @@ class GameShellState extends State<GameShell> {
   /// The creator's head looks are open (the camera is on the head).
   bool _head = false;
 
-  /// The profile is open, over the whole screen (D394).
-  bool _lifter = false;
-
-  /// The profile tab: 0 BODY, 1 CLASS, 2 AREA (the setup screens, D60),
-  /// 3 WORKOUTS.
-  int _prop = 0;
-
-  /// The past workout open in full on WORKOUTS (null: the list).
-  String? _sessionId;
-
   /// The workout just saved: the bubble holds its result lines until the next
   /// Buddy tap or set (D378, D430). Null: none.
   String? _resultId;
 
-  /// Opens the profile on BODY (D394).
-  void _openProfile() => setState(() {
-        _level = null;
-        _resetDraft();
-        _lifter = true;
-        _prop = 0;
-        _sessionId = null;
-        _head = false;
-      });
+  /// Opens the profile sheet on BODY (D394).
+  void _openProfile() {
+    setState(() => _level = null);
+    showProfileSheet(context, _store);
+  }
 
   /// AREA on an open row of the Level menu (D569): picks that area and opens
-  /// the profile on the AREA tab, on it (D575).
+  /// the profile sheet on the AREA tab, on it (D575).
   void _openProfileArea(String id) {
     final profile = _store.profile;
     if (profile == null || !_store.openAreaIds.contains(id)) return;
     _store.setProfile(profile.copyWith(areaId: id));
-    setState(() {
-      _level = null;
-      _resetDraft();
-      _lifter = true;
-      _prop = 2;
-      _sessionId = null;
-      _head = false;
-    });
+    setState(() => _level = null);
+    showProfileSheet(context, _store, prop: 2);
   }
 
   /// The level button opens only the Level menu (D562).
@@ -306,12 +283,7 @@ class GameShellState extends State<GameShell> {
         onArea: _openProfileArea,
       );
 
-  void _closeProfile() => setState(() {
-        _lifter = false;
-        _head = false;
-      });
-
-  /// Saves the draft as the profile (the lifter editor saves every change).
+  /// Saves the setup draft as the profile.
   void _saveDraft() => _store.setProfile(Profile(
         character: _char,
         classId: _classId,
@@ -319,70 +291,10 @@ class GameShellState extends State<GameShell> {
         areaId: _areaId,
       ));
 
-  /// The lifter editor (D60) for property [prop]: every change saves.
-  Widget _editor(double inset, int prop) => LifterEditor(
-        prop: prop,
-        inset: inset,
-        character: _char,
-        classId: _classId,
-        areaId: _areaId,
-        headOpen: _head,
-        onCharacter: (c) => setState(() => _char = c),
-        onSave: _saveDraft,
-        onHead: (open) => setState(() => _head = open),
-        onClass: (id) {
-          setState(() => _classId = id);
-          _saveDraft();
-        },
-        onArea: (id) {
-          setState(() => _areaId = id);
-          _saveDraft();
-        },
-        openAreas: _store.openAreaIds,
-        inkRow: InkRow(
-          level: _store.highestLevel, // the Highest level opens the colours (D556)
-          ink: _store.profile?.ink ?? 'natural',
-          areaId: _areaId,
-          onPick: _store.setInk,
-        ),
-      );
-
-  /// The past workout open in full, else null (the list).
-  Session? get _sessionDetail => _sessionId == null ? null : _store.sessionById(_sessionId!);
-
-  /// BACK and the phone back (D397): the head editor → BODY, one workout →
-  /// the list, any tab → the home. A tab change is not a back step.
-  void _profileBack() {
-    if (!_lifter) return;
-    if (_sessionDetail != null) {
-      setState(() => _sessionId = null);
-    } else if (_head) {
-      // An open part first goes back to the whole lifter (D213).
-      if (!HeadEditor.back()) setState(() => _head = false);
-    } else {
-      _closeProfile();
-    }
-  }
-
-  Widget _profile(double inset) => ProfilePage(
-        store: _store,
-        detail: _sessionDetail,
-        onBack: _profileBack,
-        onOpenSession: (i) => setState(() => _sessionId = _store.history[i].id),
-        prop: _prop,
-        onProp: (i) => setState(() {
-          _prop = i;
-          _head = false;
-        }),
-        inset: inset,
-        editor: (i) => _editor(inset, i),
-      );
-
   void _go(Scene to, [Motion motion = Motion.zoomIn]) {
     if (to == _scene) return;
     setState(() {
       _head = false;
-      _lifter = false;
       _resultId = null;
       _scene = to;
       _motion = motion;
@@ -607,7 +519,7 @@ class GameShellState extends State<GameShell> {
                         classId: classId,
                         pedestal: _scene != Scene.workout,
                         // The press plays on a press card of the workout (D225).
-                        move: _scene == Scene.workout && !_lifter ? LifterFx.move : null,
+                        move: _scene == Scene.workout ? LifterFx.move : null,
                       ),
                     ),
                   ),
@@ -625,14 +537,13 @@ class GameShellState extends State<GameShell> {
   @override
   Widget build(BuildContext context) => PopScope(
         // The head editor takes the back first, in setup too (D213).
-        canPop: !_lifter && !_head && _scene != Scene.classSelect,
+        canPop: !_head && _scene != Scene.classSelect,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          if (_head && !_lifter) {
+          if (_head) {
             if (!HeadEditor.back()) setState(() => _head = false);
             return;
           }
-          if (_lifter) return _profileBack();
           _back();
         },
         child: _screen(context),
@@ -655,7 +566,7 @@ class GameShellState extends State<GameShell> {
                 // On the workout (home) the bar shows the level button (D560);
                 // a tap opens the Level menu (D562).
                 // Not in the profile: its tall bar would take room from the tabs.
-                level: _scene == Scene.workout && !_lifter
+                level: _scene == Scene.workout
                     ? LevelButton(
                         xp: _store.totalXp,
                         highest: _store.highestLevel,
@@ -665,7 +576,7 @@ class GameShellState extends State<GameShell> {
                     : null,
                 // The burger (D585) on Home only, before and during a workout
                 // (D541); not on the profile. The level title left the bar (D586).
-                onMenu: _scene == Scene.workout && !_lifter
+                onMenu: _scene == Scene.workout
                     ? () => showMenuSheet(context, [
                           settingsGroup(),
                           backupGroup(
@@ -684,22 +595,12 @@ class GameShellState extends State<GameShell> {
                 child: LayoutBuilder(builder: (context, box) {
                   final inset = MediaQuery.paddingOf(context).bottom;
                   final stage = stageRect(_scene, box.biggest, bottomInset: inset, textScale: MediaQuery.textScalerOf(context).scale(1));
-                  // The profile (D394) takes the whole view; the workout keeps
-                  // its state behind it (the card in front, the day).
-                  final open = _lifter && _scene == Scene.workout;
                   return Stack(
                     children: [
-                      Positioned.fill(
-                        child: Visibility(
-                          visible: !open,
-                          maintainState: true,
-                          child: _world(stage, char, classId),
-                        ),
-                      ),
-                      if (open) Positioned.fill(child: _profile(inset)),
+                      Positioned.fill(child: _world(stage, char, classId)),
                       // The LEVEL burst (D411): in the world, under the bubble and over the
                       // card.
-                      if (_level != null && _scene == Scene.workout && !_lifter)
+                      if (_level != null && _scene == Scene.workout)
                         Positioned(top: 130, left: 0, right: 0, child: _levelBurst()),
                     ],
                   );

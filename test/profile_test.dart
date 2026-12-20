@@ -55,7 +55,7 @@ void main() {
     return store;
   }
 
-  testWidgets('only the level bar opens the profile: full height, BACK, four tabs, BODY first', (t) async {
+  testWidgets('only the level bar opens the profile: a sheet with the arrow, no BACK, four tabs, BODY first', (t) async {
     await open(t);
     expect(_k('profile'), findsNothing);
     await _tap(t, 'workout-character');
@@ -63,19 +63,20 @@ void main() {
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
     expect(_k('profile'), findsOneWidget);
-    expect(_k('profile-back'), findsOneWidget);
+    expect(_k('profile-back'), findsNothing);
+    expect(_k('sheet-close'), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       expect(_k('editor-tab-$i'), findsOneWidget);
     }
     expect(find.text('WORKOUTS'), findsOneWidget);
     expect(_k('body-card'), findsOneWidget);
     // No workout tile, no tiles beside it.
-    for (final k in ['mini-workout', 'tile-session', 'tile-lifter', 'exercise-list']) {
+    for (final k in ['mini-workout', 'tile-session', 'tile-lifter']) {
       expect(_k(k), findsNothing, reason: k);
     }
-    // BACK sits over the tabs, the tabs over the page.
-    expect(t.getRect(_k('profile-back')).bottom, lessThanOrEqualTo(t.getRect(_k('editor-tab-0')).top));
-    await _tap(t, 'profile-back');
+    // The arrow sits over the tabs, the tabs over the page.
+    expect(t.getRect(_k('sheet-close')).bottom, lessThanOrEqualTo(t.getRect(_k('editor-tab-0')).top));
+    await _tap(t, 'sheet-close');
     expect(_k('profile'), findsNothing);
     expect(_k('exercise-list'), findsOneWidget);
   });
@@ -95,14 +96,14 @@ void main() {
     expect(_k('class-card'), findsOneWidget);
     await _tap(t, 'editor-tab-2');
     expect(_k('area-card'), findsOneWidget);
-    await _tap(t, 'profile-back');
+    await _tap(t, 'sheet-close');
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
     expect(_k('body-card'), findsOneWidget);
     expect(_k('area-card'), findsNothing);
   });
 
-  testWidgets('WORKOUTS: PAST WORKOUTS, a row opens one read only, BACK and phone back go one level up', (t) async {
+  testWidgets('WORKOUTS: PAST WORKOUTS, a row opens one read only, the tab and phone back show the list', (t) async {
     final store = await open(t, past: true);
     final id = store.history.first.id;
     await _tap(t, 'top-level');
@@ -112,8 +113,8 @@ void main() {
     await _tap(t, 'session-row-$id');
     expect(_k('session-detail'), findsOneWidget);
     expect(find.text('WORKOUT'), findsOneWidget);
-    expect(_k('editor-tab-0'), findsNothing);
-    await _tap(t, 'profile-back');
+    expect(_k('editor-tab-0'), findsOneWidget, reason: 'the tabs stay on top');
+    await _tap(t, 'editor-tab-3');
     expect(_k('profile-sessions'), findsOneWidget);
     await _tap(t, 'session-row-$id');
     await t.binding.handlePopRoute();
@@ -126,11 +127,11 @@ void main() {
     expect(_k('exercise-list'), findsOneWidget);
   });
 
-  testWidgets('BACK from the head editor goes to BODY; from a tab to the home', (t) async {
+  testWidgets('the phone back from the head editor goes to BODY; from a tab it closes the sheet', (t) async {
     await open(t);
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
-    for (final back in [() => t.binding.handlePopRoute(), () => t.tap(_k('profile-back'))]) {
+    for (final back in [() => t.binding.handlePopRoute()]) {
       await _tap(t, 'creator-head');
       expect(_k('head-back'), findsOneWidget);
       await back();
@@ -141,6 +142,34 @@ void main() {
     await _tap(t, 'editor-tab-1');
     await t.binding.handlePopRoute();
     await _frames(t);
+    expect(_k('profile'), findsNothing);
+  });
+
+  testWidgets('a class change saves at once and Home shows it when the sheet closes', (t) async {
+    final store = await open(t);
+    await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
+    await _tap(t, 'editor-tab-1');
+    await t.fling(_k('class-card'), const Offset(-300, 0), 1000);
+    await _frames(t);
+    expect(store.profile!.classId, isNot('paladin'));
+    expect(_k('profile'), findsOneWidget, reason: 'a horizontal swipe on the class card does not move the sheet');
+    final id = store.profile!.classId;
+    await _tap(t, 'sheet-close');
+    expect(_k('profile'), findsNothing);
+    expect(store.profile!.classId, id);
+  });
+
+  testWidgets('a drag on the tabs moves the sheet down and closes it; a slider drag does not', (t) async {
+    await open(t);
+    await _tap(t, 'top-level');
+    await _tap(t, 'level-menu-profile');
+    final top = t.getRect(_k('profile')).top;
+    await t.drag(_k('slider-WEIGHT'), const Offset(60, 0));
+    await _frames(t);
+    expect(t.getRect(_k('profile')).top, top, reason: 'a slider drag stays in the slider');
+    await t.fling(_k('editor-tab-1'), const Offset(0, 400), 2000);
+    await _frames(t, 30);
     expect(_k('profile'), findsNothing);
   });
 
@@ -188,7 +217,7 @@ void main() {
       await _tap(t, 'editor-tab-$i');
       expect(t.takeException(), isNull, reason: 'tab $i');
     }
-    for (final k in ['editor-tab-3', 'profile-back']) {
+    for (final k in ['editor-tab-3', 'sheet-close']) {
       final r = t.getRect(_k(k));
       expect(r.left, greaterThanOrEqualTo(0), reason: k);
       expect(r.right, lessThanOrEqualTo(360), reason: k);

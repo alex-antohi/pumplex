@@ -134,10 +134,13 @@ void main() {
     expect(k('level-menu'), findsNothing);
   });
 
-  testWidgets('the profile has no level button (its tabs keep the room)', (t) async {
+  testWidgets('the profile is a sheet over Home, with its arrow and no BACK', (t) async {
     await home(t);
     await openProfile(t);
-    expect(k('top-level'), findsNothing);
+    expect(k('profile'), findsOneWidget);
+    expect(k('sheet-close'), findsOneWidget);
+    expect(find.text('BACK'), findsNothing);
+    expect(k('top-level'), findsOneWidget); // Home stays under the sheet
   });
 
   testWidgets('the Level menu and the button fit 360 x 780 dp in Romanian at text scale 1.6', (t) async {
