@@ -23,6 +23,9 @@ def depth_place(ctx, name):
     return float(np.clip((at[1] - (lo + hi) / 2) / ((hi - lo) / 2), -MAX_OFF, MAX_OFF))
 
 
+PELVIS_BELOW = 3.0              # cubes: the pelvis joint is at most this far under the first trunk row
+
+
 def apply(ctx):
     lm = ctx.lm
     J = ctx.mesh['joints']
@@ -42,6 +45,8 @@ def apply(ctx):
         row = min(int(np.floor(z)), grid.NZ - 1)
         while not np.isin(ctx.grid.lab[:, :, row], ids).any():       # the pelvis joint is in the gap of the crotch (rule 21), as in method 1:
             row += 1                                                 # its depth is that of the first trunk row over it
+        if base == 'pelvis':
+            z = max(z, row - PELVIS_BELOW)                           # the gap of the crotch grows with the height and rounds to whole rows: the joint stays near the trunk
         cells = np.argwhere(np.isin(ctx.grid.lab[:, :, row], ids))
         lo, hi = cells[:, 1].min() + grid.Y0, cells[:, 1].max() + grid.Y0 + 1
         y = (lo + hi) / 2 + depth_place(ctx, name) * (hi - lo) / 2

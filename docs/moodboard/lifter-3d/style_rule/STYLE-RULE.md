@@ -96,7 +96,7 @@ uv run python -B style_rule/page/save_marks.py
 ## Rule 2. Proportions
 
 - **What:** the head has a fixed number of rows above the neck joint (M 30, F 28). Under the neck joint, every joint sits at method 1's share of the neck height. The MakeHuman surface is moved in height between these joints. Heights above the floor at method 1's neck height of 107.5 cubes: ankle 18.5, knee 37.5, wrist 60, hip 56.5, belt 74.5, elbow 79, chest 85. The shoulder depends on sex, muscle and fat (98 to 103).
-- **Why:** method 1 has a big head, short legs and a long trunk. The head stays the same size at every height.
+- **Why:** method 1 has a big head, short legs and a long trunk. The head stays the same size from 175 cm up; under 175 cm the whole body, head too, is made smaller (rule 35).
 - **Numbers:** `rules/proportions.py`.
 - **Test:** `tests/test_proportions.py`: sole on the floor, neck joint one head under the top, joints in order, hip, knee and elbow at their shares.
 
@@ -225,7 +225,7 @@ uv run python -B style_rule/page/save_marks.py
 
 - **What:**
   - One big head for each sex: method 1's fat 0 head (M 24 rows, 22 cubes wide; F 22 rows, 18 wide), saved as rows in `rules/head.json`. Hair on top, a 3-row cyan visor all round, one dark row under it, hair at the back down 5 rows, a fringe of skin on the front, skin below. The module does not read method 1's files.
-  - The head has the same size at every height. Muscle does not change it.
+  - The head has the same size at every height from 175 cm up (under 175 cm: rule 35). Muscle does not change it.
   - Fat widens the head row by row, in a straight line from method 1's fat 0 head to its fat 4 head (M 22 to 26 wide, F 18 to 22; the visor rows stay). The two chin rows (the last 2 rows of the head) are at least 2 cubes wider than the neck, so that the chin shows over it: this is the one place where the head follows muscle.
   - The neck (6 rows under the head) is method 1's neck: its box (width and front and back reach) at the 4 corners of muscle and fat, bilinear. M: 14 x 13 cubes at muscle 0 fat 0, 16 x 15 at muscle 4, 18 x 17 at fat 4. F: 10 x 9, 12 x 11 (muscle 4 or fat 4), 16 x 15 (both). Fat and muscle thicken it; nothing else does. The dark line under its first 2 rows is a detail line (`rules/detail_lines.py`).
   - **The side of the head (15 December 2026).** The side of method 1's head is painted into the head table (`side` in `rules/head.json`, from the art and the 3D head of method 1): the ear (a dark outline with a lighter inside, under the visor, in the middle of the head), the hair line with the sideburn, and the tones and glints of the visor along the whole side. The ear is a painted detail, not a shape: method 1's side is flat there. Only the cube at each end of a row (the cube that shows in the side view) is painted, on both sides, the same. Shadows are not painted: a skin or hair tone of method 1 becomes the plain skin or hair code, the light makes the tone. The hair at the back under the visor follows method 1's hair line. The ear and the hair line move with the side of the face when fat widens the head. The rounded corners at the front and the back are not painted (they show in the front view), except the visor band, which is painted at the back corners and at the outer 2 cubes of the front ones.
@@ -428,13 +428,35 @@ Test: `tests/test_turned_outline.py`.
 - **Numbers:** `rules/hem_cover.py`, after rule 30 in `entry.py`.
 - **Test:** `tests/test_hem_cover.py`, all 50 bodies at the 5 heights.
 
-## Heights (ticket 10)
+## Rule 34. No single-cube spike in any silhouette, as the last step (18 December 2026)
+
+Owner: "m22 has spikes at hand, we've been over these spikes for so long, why do they still appear".
+
+- **Cause:** rule 30 cleaned only the trunk, head, legs and the forearm, and only at 15 to 75 degrees. The fist and the boot were left out, the front and the side were not looked at, and steps that ran after it (the even legs, the hem, the turn of the arm, the hand cut and the forearm width of a short body) could make a new spike. So a spike came back after every change.
+- **What:** `rules/no_spikes.py` is the last step of a body under 175 cm, in the straight and in the turned pose (rule 35). A spike is a cube that touches only 1 other cube of its silhouette (front, both sides, both 45 degree views). The cubes of its cell are taken away if the front and side pictures keep a cube at their place; if not, the cube moves 1 cube along the line of sight onto an empty place.
+- **Only under 175 cm** (`no_spikes.SPIKE_FREE_BELOW`): the bodies of 175 cm and taller are the approved ones, cube by cube. They have 119 spikes on 37 bodies (fist and boot tips at 45 degrees and the sides), listed in `tests/spikes_known_175.json`. To clean them: set `SPIKE_FREE_BELOW` to 1000, empty that file and save `approved_175.json` again (the owner decides).
+- **Test:** `tests/test_no_spikes.py`: no spike in 5 views on all 50 bodies at 150 and 162.5 cm; at 175 cm exactly the known ones.
+
+## Rule 35. Heights: a short body is the finished 175 cm body made smaller (21 December 2026)
 
 - The app has 5 heights: 150, 162.5, 175, 187.5 and 200 cm. The rules work for any height. Rows = height / 12.8 mm, rounded (117, 127, 137, 146, 156).
-- The boot width grows with the square root of the height (`look_parts.BOOT_GROW`): the lower leg grows about half as fast as the height.
+- **What:** a body under 175 cm is the finished 175 cm body of the same sex, muscle and fat, straight pose and turned pose, made smaller by u = height / 175 about the sole (`rules/smaller.py`). A small cube is there when half of it or more lies in the big cubes; it takes the part and the colour with the largest share. Then a cube that is off its part goes to a part that it touches by a face, or is removed (`smaller.one_piece`): the share rule left 1 to 3 loose cubes in some arms. Rule 34 runs last. No other step changes the shape. The finished 175 cm bodies are kept in `cache/small175/`, so a small body takes about 1 to 2 seconds.
+- **Thin lines** (mouth, visor edge, ear, chest and ab lines, shorts hem) are thinner than a small cube, so `smaller.keep_lines` draws each of them at its own place times u, in the front, back and side views. It changes colours only.
+- **Why:** owner, 21 December 2026: a small body must be the 175 cm body made smaller in every part. The rules that build a body use fixed cube counts, so a body built small got other arms, head and boots. Owner on the result: "the proportions are good on heights".
+- **Test:** `tests/test_overlay.py` (each part within 1 cube or 8% of the 175 cm part times u), `tests/test_small_arm.py`, `tests/test_no_spikes.py`, `tests/test_fingerprint.py` (175 cm does not change).
+- **Known:** 6 overlay rows are accepted (M23 fist depth and F32 forearm width at 150 cm, F21 upper arm depth at 162.5 cm; listed in `test_overlay.py`). `tests/heights_checks.py` checks outline and part sizes from 175 cm up only; under 175 cm the overlay test covers them, and it reads the drawn lines of trunk and legs as one group.
+
+## Build details from the height work (bodies the rules build: 175 cm and taller)
+
+- The boot width of a body over 175 cm grows with the square root of the height (`look_parts.BOOT_GROW`): the lower leg grows about half as fast as the height.
 - The shoulder gap that trunk cubes fill is up to 6 cubes (`arms.SHOULDER_GAP`): short fat men have the widest one.
 - When the arms turn, the shoulder line starts at the trunk column next to the arm only if that column reaches the upper half of the arm (`render/turn.py`): on short fat bodies it held only belly cubes and the upper arm was cut away.
-- **Test:** `tests/heights_checks.py` (run by name) and `tests/test_fingerprint.py`.
+- The wrist stays two thirds of the fist or more: the fist gets up to 2 cubes narrower (`rules/calm.py`). The arms turn up to 8 degrees more than the rest angle (`render/turn.py`).
+- The pelvis joint is at most 3 cubes under the first trunk row (`rules/skeleton.py`).
+- The two legs have the same box (`rules/even_legs.py`): a leg that reaches one cube further than the other one loses that cube.
+- A knee, rib or blade mark that has two touching rows or columns at 175 cm has them touching at every height (`rules/detail_lines.py`): the mark gets longer, not broken.
+- An ab bar keeps its length: where the shoulder steps widen the row of a bar, the new front columns are plain (`rules/detail_lines.py` gives these rows to `arms.widen`). The chest line wins on a shared row.
+- **Test:** `tests/heights_checks.py` (run by name). Known faults that stay are in `tests/heights_known.json`.
 
 ## Checks on all parts
 

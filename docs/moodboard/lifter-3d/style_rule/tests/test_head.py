@@ -38,10 +38,10 @@ class Head(Case):
                     self.assertEqual(keep(a), keep(b))
                     self.assertEqual(max(widths(a[0]).values()), max(widths(b[0]).values()))
 
-    def test_the_head_is_the_same_at_every_height(self):
+    def test_the_head_is_the_same_from_175_cm_up(self):
         for sex in 'MF':
             with self.subTest(sex=sex):
-                heads = [split(body(sex, h, 2, 2)) for h in (150, 175, 200)]
+                heads = [split(body(sex, h, 2, 2)) for h in (175, 187.5, 200)]
                 self.assertTrue(all(shape(h[0], h[3]) == shape(heads[0][0], heads[0][3]) for h in heads[1:]))
 
     def test_fat_widens_the_face(self):
@@ -73,6 +73,8 @@ class Head(Case):
 
     def test_the_head_keeps_the_method_1_look(self):
         for b in self.each():
+            if b['height_cm'] < 175:      # under 175 cm: the 175 cm body made smaller (test_overlay.py)
+                continue
             c, code, _, top = split(b)
             self.assertTrue((code[c[:, 2] == top] == HAIR).all())              # hair on top
             visor = (code == VISOR).all(1)

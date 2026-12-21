@@ -11,6 +11,8 @@ class Proportions(Case):
 
     def test_the_neck_joint_is_one_head_under_the_top(self):
         for b in self.each():
+            if b['height_cm'] < 175:      # under 175 cm: the 175 cm body made smaller (test_overlay.py)
+                continue
             top = cubes(b, 'head')[:, 2].max() + 1
             self.assertEqual(top - b['joints']['neck'][2], HEAD_ROWS[b['sex']])
 

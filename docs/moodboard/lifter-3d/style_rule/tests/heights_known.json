@@ -1,0 +1,83 @@
+{
+ "lines": [
+  "F 187.5 2 4",
+  "M 187.5 0 3",
+  "M 187.5 0 4",
+  "M 200 0 3",
+  "M 200 0 4"
+ ],
+ "smaller": {
+  "M 1 0 175 187.5": [
+   "shin_L",
+   "shin_R"
+  ],
+  "M 4 3 187.5 200": [
+   "fist_L",
+   "fist_R"
+  ],
+  "F 0 1 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 0 2 187.5 200": [
+   "thigh_L",
+   "thigh_R"
+  ],
+  "F 0 3 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 1 2 175 187.5": [
+   "thigh_L",
+   "thigh_R"
+  ],
+  "F 1 4 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 2 0 187.5 200": [
+   "shin_L",
+   "shin_R"
+  ],
+  "F 2 1 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 2 3 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 2 4 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 3 0 175 187.5": [
+   "shin_L",
+   "shin_R"
+  ],
+  "F 3 2 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 3 3 175 187.5": [
+   "thigh_L",
+   "thigh_R"
+  ],
+  "F 3 3 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 4 1 175 187.5": [
+   "shin_L",
+   "shin_R"
+  ],
+  "F 4 1 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ],
+  "F 4 4 187.5 200": [
+   "forearm_L",
+   "forearm_R"
+  ]
+ }
+}

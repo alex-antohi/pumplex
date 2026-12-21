@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>The 5 app heights: mark only what is wrong</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#4a4a55;color:#eee;color-scheme:dark;margin:16px}
+h2{margin:18px 0 4px}
+.line{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end;padding-bottom:4px}
+.card{background:#4a4a55;border:2px solid #77778a;border-radius:6px;padding:4px;flex:none}
+.card.fail{border-color:#c33;background:#2a0808}
+.card.pass{border-color:#2a8a3e}
+.card img{image-rendering:pixelated;display:block;cursor:zoom-in;margin:0 auto;object-fit:cover}
+.row{display:flex;gap:4px;align-items:center;margin-top:3px}
+input{width:100%;box-sizing:border-box;min-width:0}
+button.sel{background:#c33;color:#fff;border-color:#922}
+#big{position:fixed;inset:0;background:#4a4a55;display:none;overflow:auto;text-align:center;color:#fff;padding:16px;z-index:5}
+#big img{image-rendering:pixelated;display:inline-block}
+#status{padding:6px 10px;margin:8px 0}.ok{background:#0d2b13}.bad{background:#3a0d0d}
+#done{font-size:18px;font-weight:700;padding:10px 18px;margin:18px 0}
+</style></head><body>
+<h1>The 5 heights of the app: 150, 162.5, 175, 187.5 and 200 cm</h1>
+<p><b>Click FAIL only where something looks wrong. All the others count as PASS.</b> Write a short note for a FAIL.</p>
+<p>Each card: front and 45 degrees. All pictures have the same scale and stand on the same floor line. One cube is 12.8 mm for every lifter. The 175 cm bodies are the approved ones.
+Click a picture to see it large. Esc closes. Body code: sex, fat, muscle (M04 = man, fat 0, muscle 4).</p>
+<div id="status">Loading...</div>
+<div id="rows"></div>
+<button id="done">I looked at all, the rest is PASS</button> <span id="count"></span>
+<div id="big"></div>
+<script>
+const SAVER = 'http://localhost:8146/marks', KEY = 'style_heights:mark:', PX = 2,   // screen pixels for one cube
+  WIDE = {F00: 68, F04: 88, F22: 92, F40: 92, F44: 110, M00: 72, M04: 102, M22: 100, M40: 104, M44: 136};   // cubes shown across for each body, so that no arm is cut
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const get = c => { try { return JSON.parse(localStorage.getItem(KEY + c)) || {}; } catch (e) { return {}; } };
+let data, file = {}, keys = [];
+// a mark counts only for the picture it was made on
+function state(c) {
+  const a = get(c), b = file[c] || {}, v = (a.at || '') >= (b.at || '') ? a : b;
+  return v.render === data.frames[c].sha ? v : {};
+}
+const shows = {};
+const VIEWS = ['000', '045'], src = (c, v) => 'frames/' + c + '/stand_' + v + '.png?' + data.frames[c].views[v].sha.slice(0, 8);
+function status(text, cls) { const s = document.getElementById('status'); s.textContent = text; s.className = cls || ''; }
+let sending = Promise.resolve();
+function send() {
+  sending = sending.then(async () => {
+    for (const c of keys) {
+      const value = get(c);
+      if (!value.at || (file[c] && file[c].at === value.at)) continue;
+      const r = await fetch(SAVER, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({group: 'marks', key: c, value})});
+      if (!r.ok) throw new Error(r.status);
+      file[c] = await r.json();
+    }
+    await fetch(SAVER, {method: 'OPTIONS'});
+    status('Saving works. Marks go to style_rule/heights/marks.json.', 'ok');
+  }).catch(() => status('NOT saved in the file. This browser keeps your marks. Start the saver: uv run python -B style_rule/heights/save_marks.py (in docs/moodboard/lifter-3d)', 'bad'));
+}
+function put(c, change) {
+  localStorage.setItem(KEY + c, JSON.stringify({mark: '', note: '', ...state(c), ...change, render: data.frames[c].sha, render_date: data.frames[c].date, at: new Date().toISOString()}));
+}
+function count() {
+  const all = keys.map(c => state(c).mark);
+  document.getElementById('count').textContent = 'FAIL: ' + all.filter(m => m === 'FAIL').length + ', PASS: ' + all.filter(m => m === 'PASS').length;
+}
+function card(c) {
+  const d = el('div', 'card'), fail = el('button', '', 'FAIL'), note = el('input'), f = data.frames[c], pics = el('div');                       // the front over the 45 degrees, so that the 5 heights stand side by side
+  d.style.width = WIDE[c.slice(0, 3)] * PX + 'px';
+  for (const v of VIEWS) {
+    const img = el('img');
+    img.src = src(c, v); img.alt = c + ' ' + Number(v) + ' degrees'; img.width = WIDE[c.slice(0, 3)] * PX; img.height = f.high * PX;
+    img.onclick = () => open(c);
+    pics.append(img);
+  }
+  note.placeholder = 'note';
+  fail.onclick = () => { put(c, {mark: state(c).mark === 'FAIL' ? '' : 'FAIL'}); shows[c](); send(); };
+  note.oninput = () => { put(c, {note: note.value}); clearTimeout(note.t); note.t = setTimeout(send, 600); };
+  shows[c] = () => {
+    const s = state(c);
+    d.className = 'card' + (s.mark === 'FAIL' ? ' fail' : s.mark === 'PASS' ? ' pass' : '');
+    fail.className = s.mark === 'FAIL' ? 'sel' : '';
+    if (document.activeElement !== note) note.value = s.note || '';
+    count();
+  };
+  const row = el('div', 'row');
+  row.append(el('b', '', c.split('_')[1]), fail, note);
+  d.append(pics, row);
+  return d;
+}
+function open(c) {
+  const big = document.getElementById('big'), f = data.frames[c];
+  big.replaceChildren(el('h2', '', c), ...VIEWS.map(v => { const i = el('img'); i.src = src(c, v); i.width = f.wide * 4; i.height = f.high * 4; return i; }));
+  big.style.display = 'block';
+  big.onclick = () => { big.style.display = 'none'; };
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('big').style.display = 'none'; });
+document.getElementById('done').onclick = () => {
+  for (const c of keys) if (state(c).mark !== 'FAIL') put(c, {mark: 'PASS'});
+  Object.values(shows).forEach(f => f());
+  send();
+};
+const json = (url, fallback) => fetch(url, {cache: 'no-store'}).then(r => r.ok ? r.json() : fallback);
+Promise.all([json('frames.json'), json('marks.json', {})]).then(([d, m]) => {
+  data = d; file = m.marks || {};
+  for (const code of d.codes) {
+    const line = el('div', 'line');
+    document.getElementById('rows').append(el('h2', '', code), line);
+    for (const h of d.heights) {
+      const c = code + '_' + h;
+      if (!d.frames[c]) continue;
+      keys.push(c); line.append(card(c)); shows[c]();
+    }
+  }
+  send();
+  setInterval(send, 10000);
+}).catch(e => status('The page could not load: ' + e, 'bad'));
+</script></body></html>

@@ -40,6 +40,12 @@ def _k(ctx, z):
     return int(np.floor(z * ctx.scale + 0.5 + 1e-6))
 
 
+def _free(ctx, zs):
+    """the rows that the stretch leaves empty inside one mark: its method 1 rows `zs` touch each other (they do at 175 cm), so it has no hole at any height"""
+    used = {_k(ctx, z) for z in zs}
+    return [k for k in range(_k(ctx, min(zs)), _k(ctx, max(zs)) + 1) if k not in used]
+
+
 class Canvas:
     """reads the front of the parts in a row and sets tones on them"""
 
@@ -155,6 +161,8 @@ def trunk(ctx):
     sex = ctx.sex
     t = lambda key: _table(sex, key, ctx)
     pec = _k(ctx, t('pec_z'))
+    chest = {_k(ctx, SIDE_LINE_ROW)}            # the rows of the chest line: the line round the side, and the pec line in front
+    bars = set()                                # the rows of the ab bars
     # sternum: the middle pair, from under the neck, down, with a gap where the pec line crosses; the last row is dark
     n = int(round(t('sternum_len') * ctx.scale))
     top = _k(ctx, STERNUM_TOP[sex])
@@ -185,6 +193,7 @@ def trunk(ctx):
             length = min(int(round(cover * (hw - 2))), int(hw) - 3)
             run, top, lift = MEN_RUN, MEN_RISE if cover >= MEN_RISE_FROM else 0, 0
         ups = [_rise(i, length - run, run, top, ctx.scale) + (1 if i < lift else 0) for i in range(length)]
+        chest |= {pec + up for up in ups}
         for d, x0 in SIDES:
             _curve_by(c, pec, x0, d, ups, _line(outer_dark=True))
     # abs: rows under the pec line, each a short dark-ended bar on both sides of the middle line
@@ -193,6 +202,7 @@ def trunk(ctx):
         first = pec - int(round(t('abs_first_below_pec') * ctx.scale))
         length = int(round(t('abs_len')))
         for i in range(rows):
+            bars.add(first - int(round(4 * ctx.scale)) * i)
             for d, x0 in SIDES:
                 _side_run(c, first - int(round(4 * ctx.scale)) * i, x0, d, length, _line())
         # the middle line continues from under the pec line to the navel while there are abs
@@ -200,6 +210,8 @@ def trunk(ctx):
         for k in range(pec - 2, low - 1, -1):
             for x in (-1, 0):
                 c.tone(k, x, 1)
+    # the rows that hold a short bar only (z of the finished parts): the shoulder steps do not make these lines longer (arms.widen); a chest line wins
+    ctx.short_rows = {k + grid.FLOOR_Z for k in bars - chest}
     # side ab lines: a dark line on each side, about 0.65 of the half width from the middle, from the pec line down; it leans toward the middle (rule 18)
     if rows and float(corners(SIDE_ABS[sex], ctx.muscle, ctx.fat)) >= PRESENT:          # only with abs (M24 has none)
         n = int(round(SIDE_ABS_ROWS * ctx.scale))
@@ -217,13 +229,15 @@ def trunk(ctx):
     c.side_run(_k(ctx, SIDE_LINE_ROW), -64, 0, 1)                     # on every body: method 1 has it on M00 too
     for k in range(_k(ctx, SIDE_LINE_ROW + 1), _k(ctx, SIDE_LINE_ROW + 3) + 1):
         c.side_run(k, 0, 1, 1)
+    for k in _free(ctx, (SIDE_LINE_ROW, SIDE_LINE_ROW + 1)):
+        c.side_run(k, 0, 1, 1)
     for i, k in enumerate(range(_k(ctx, SPINE_TOP), _k(ctx, SPINE_TOP) - 5, -1)):
         for x in (-1, 0):
             at = c.back(k, x)
             if at and c.g.code[at[0], at[1], k, 0] in LADDER_GROUPS:
                 c.g.code[at[0], at[1], k, 1] = 1 if i < 2 else 0
     for x in BLADES:
-        for k in (_k(ctx, SPINE_TOP - 2), _k(ctx, SPINE_TOP - 3)):
+        for k in [_k(ctx, SPINE_TOP - 2), _k(ctx, SPINE_TOP - 3)] + _free(ctx, (SPINE_TOP - 3, SPINE_TOP - 2)):
             at = c.back(k, x)
             if at and c.g.code[at[0], at[1], k, 0] in LADDER_GROUPS:
                 c.g.code[at[0], at[1], k, 1] = 1
@@ -266,6 +280,19 @@ def legs(ctx):
             c.tone(_k(ctx, z), inner(z) - toward * K['inner_offset'], 0)
         for z in K['cap_rows']:
             c.tone(_k(ctx, z), (outer(z) + inner(z)) // 2, 1)
+        # the rows between, where the stretch leaves one empty (none at 175 cm): each column of a mark goes on in its own tone
+        def at(k):
+            e = c.extent(k)
+            return e and ((e[0] if sign < 0 else e[1]) + toward, e[1] if sign < 0 else e[0])      # (outer column, inner edge) in row k
+        for zs, place, rank in ((K['outer_rows'] + K['tick_rows'], lambda o, i: [o], 0),
+                                ((K['outer_rows'][1], K['tick_rows'][0]), lambda o, i: [o + toward], 0),
+                                (K['tick_rows'], lambda o, i: [i - toward * K['inner_offset']], 0),
+                                (K['patch_rows'], lambda o, i: [o + toward * (2 + n) for n in range(patch)], 3),
+                                (K['cap_rows'], lambda o, i: [(o + i) // 2], 1)):
+            for k in _free(ctx, zs):
+                if at(k):
+                    for x in place(*at(k)):
+                        c.tone(k, x, rank)
 
 
 def face(ctx):

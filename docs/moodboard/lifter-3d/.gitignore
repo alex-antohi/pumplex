@@ -29,4 +29,5 @@ pixel_m/out/work/
 style_rule/cache/
 # heights page: rebuildable scenes and pictures (ticket 10)
 style_rule/heights/work/
+style_rule/heights/overlay/
 style_rule/heights/frames/

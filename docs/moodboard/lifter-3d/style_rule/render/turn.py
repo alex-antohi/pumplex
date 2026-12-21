@@ -69,22 +69,26 @@ def level(cubes, trunk, sign):
     return stay
 
 
-def touches(cubes, others, sign, elbow):
-    """True if in any row from the elbow (at the waist) down to the fist bottom the arm is nearer than 3 empty cubes to the rest of the body: then no white
+def touches(cubes, others, sign, elbow, gap=3):
+    """True if in any row from the elbow (at the waist) down to the fist bottom the arm is nearer than `gap` (3) empty cubes to the rest of the body: then no white
     pixel is left between the two outlines"""
     others = others[others[:, 0] * sign > 0]
     for z in np.unique(cubes[cubes[:, 2] <= elbow, 2]):
         row = others[others[:, 2] == z, 0] * sign
-        if len(row) and (cubes[cubes[:, 2] == z, 0] * sign).min() - row.max() - 1 < 3:
+        if len(row) and (cubes[cubes[:, 2] == z, 0] * sign).min() - row.max() - 1 < gap:
             return True
     return False
 
 
+MORE_DEGREES = 8             # short bodies with a wide hip need up to 5
+BEND = ('upper_arm_L', 'upper_arm_R', 'forearm_L', 'forearm_R')      # the parts whose corners the turn makes
+
+
 def smallest_turn(body):
-    """the arms turn out this far: the rest angle of the arms rule, plus the smallest whole number of degrees from 0 to 3 that keeps a gap from the waist to
+    """the arms turn out this far: the rest angle of the arms rule, plus the smallest whole number of degrees from 0 to MORE_DEGREES that keeps a gap from the waist to
     the fist and a wrist of two thirds of the fist or more"""
     fixed = _fixed(body['parts'])
-    for more in range(4):
+    for more in range(MORE_DEGREES + 1):
         deg = body['rest_abduction_deg'] + more
         if _posed(body, deg, fixed, stop=True)[1]:
             break
@@ -93,8 +97,10 @@ def smallest_turn(body):
 
 def posed(body):
     """the output of build() with the arms turned out and rest_abduction_deg 0"""
+    if '_turned' in body:                   # under 175 cm: made smaller from the turned 175 cm body (rules/smaller.py)
+        return dict(body, parts=dict(body['_turned']), rest_abduction_deg=0.0)
     parts = _posed(body, body['rest_abduction_deg'])[0]
-    corners_turned.apply(parts, ('upper_arm_L', 'upper_arm_R', 'forearm_L', 'forearm_R'))          # the turn makes new corners
+    corners_turned.apply(parts, BEND)          # the turn makes new corners
     return dict(body, parts=parts, rest_abduction_deg=0.0)
 
 
@@ -109,6 +115,8 @@ def _posed(body, deg, fixed=None, stop=False):
     stop: the parts are not wanted when the answer is False, so the second arm is not posed when the first one fails"""
     good = True
     parts = dict(body['parts'])
+    if '_turned' in body:
+        return dict(body['_turned']), True             # the 175 cm pose made smaller
     fixed = _fixed(parts) if fixed is None else fixed
     for side, sign in (('L', 1), ('R', -1)):
         names = [p + side for p in ARM]

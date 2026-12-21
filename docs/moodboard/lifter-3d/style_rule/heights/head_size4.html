@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Bodies at 150 cm (U)</title>
+<style>
+body{font:14px system-ui,sans-serif;background:#4a4a55;color:#eee;color-scheme:dark;margin:12px}
+h2{margin:14px 0 4px}
+.line{display:flex;align-items:flex-end;gap:4px;border-bottom:2px solid #77778a;margin-bottom:6px}
+.col{flex:none;text-align:center;font-weight:700}
+.col img{display:block;image-rendering:pixelated;object-fit:cover;object-position:50% 100%}
+.col.ref{opacity:.95;border-left:2px dashed #aaa}
+.pick{margin:8px 0 24px;background:#26262c;padding:8px;display:flex;gap:6px;align-items:center}
+button{font:inherit;padding:8px 18px;background:#333;color:#eee;border:1px solid #777}
+button.sel{background:#e8b400;color:#000}
+input{flex:1;font:inherit;padding:8px;min-width:0}
+.bad{color:#f77}.ok{color:#7c7}
+</style>
+<p>All pictures have the same scale and stand on the same floor line. <b>U</b> = the 175 cm body made smaller in all directions by h/175, one scale; the head is built at its size, every part of the head keeps its share of the 175 cm head. Rows: front, 45 degrees, side, and the heads at double size. Under each body: the head proportion check (the red line is the 175 cm head, made smaller by h/175, laid over the head of U; front, then side).</p>
+<div id="u">Loading...</div>
+<script>
+const SAVER = 'http://localhost:8146/marks', STAMP = Date.now(), HIGH = 152,
+  WIDE = {M00: 72, M04: 102, M22: 100, M34: 128, M40: 104, M43: 120, M44: 122, F00: 68, F22: 92, F44: 110};   // cubes shown of each picture (the empty edge is cut off)
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?' + STAMP; });
+async function rows(box, codes) {
+  box.textContent = '';
+  const heads = {'000': 1};
+  for (const c of codes) for (const h of ['150', '162.5']) {
+    const cols = [['U', c + '_' + h + '_U', h === '150' ? 117 : 127], ['175 cm', c + '_175', 137]];
+    const lines = [];
+    for (const v of ['000', '045', '090', 'head']) {
+      const view = v === 'head' ? '000' : v;
+      const imgs = await Promise.all(cols.map(([, key]) => load('frames/' + key + '/stand_' + view + '.png?t=' + Date.now())));
+      if (imgs.slice(0, -1).every(i => !i)) continue;
+      const line = el('div', 'line'), px = Math.min(2.5, Math.floor((document.body.clientWidth - 30) / cols.length / WIDE[c] * 4) / 4), p2 = px * (v === 'head' ? 2 : 1);
+      cols.forEach(([name,, rows], n) => {
+        const d = el('div', n === cols.length - 1 ? 'col ref' : 'col'), i = imgs[n];
+        d.append(el('div', '', name + (v === 'head' ? ' (head x2)' : '')));
+        if (i && v === 'head') {
+          i.style.width = WIDE[c] * p2 + 'px'; i.style.height = HIGH * p2 + 'px'; i.style.marginTop = -(HIGH - rows - 2) * p2 + 'px'; i.style.marginLeft = -(WIDE[c] / 2 - 24) * p2 + 'px';
+          const w = el('div', 'crop'); w.style.cssText = 'overflow:hidden;width:' + 48 * p2 + 'px;height:' + 40 * p2 + 'px'; w.append(i); d.append(w);
+        } else if (i) { i.style.width = WIDE[c] * p2 + 'px'; i.style.height = HIGH * p2 + 'px'; d.append(i); }
+        line.append(d);
+      });
+      lines.push(line);
+    }
+    if (lines.length) { const o = await load('overlay/' + c + '_' + h + '.png'); if (o) { o.style.cssText = 'max-width:100%;image-rendering:pixelated'; lines.push(o); } box.append(el('h2', '', c + ' at ' + h + ' cm'), ...lines); const ar = await load('overlay/arm_' + c + '_' + h + '.png'); if (ar) { ar.style.cssText = 'max-width:100%'; box.append(el('p', '', 'Arm: the ' + h + ' cm arm (skin), red = the 175 cm arm made smaller. Front and 45 degrees.'), ar); } }
+  }
+}
+rows(document.getElementById('u'), ['M00', 'F00', 'M22', 'F22', 'M44', 'F44', 'M04']);
+</script>

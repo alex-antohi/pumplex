@@ -10,7 +10,7 @@ from style_rule import build
 from style_rule.rules import hem_cover
 
 from .body_cache import variant
-from .common import Case, body
+from .common import Case
 
 ALL = [(s, h, m, f) for h in (150, 162.5, 175, 187.5, 200) for s in 'MF' for f in range(5) for m in range(5)]
 ANGLES = [a for a in range(15, 180, 15) if a != 90]
@@ -21,13 +21,25 @@ def reach(cubes, deg):
 
 
 @variant
-def without_hem(sex, height_cm, muscle, fat):
-    real = hem_cover.apply
-    hem_cover.apply = lambda parts: None
+def both_hem(sex, height_cm, muscle, fat):
+    """one normal build that also keeps the thighs as they are just before the hem rule (it replaces the parts, it does not change their arrays)"""
+    real, before = hem_cover.apply, {}
+
+    def keep(parts):
+        before.update({n: parts[n] for n in ('thigh_L', 'thigh_R')})
+        real(parts)
+
+    hem_cover.apply = keep
     try:
-        return build(sex, height_cm, muscle, fat)
+        return dict(build(sex, height_cm, muscle, fat), before_hem=before)
     finally:
         hem_cover.apply = real
+
+
+def without_hem(*spec):
+    """the body without the hem rule: the same build, with the thighs from before the rule"""
+    b = both_hem(*spec)
+    return dict(b, parts=dict(b['parts'], **b['before_hem']))
 
 
 def cells(b, part):
@@ -38,7 +50,7 @@ class HemCover(Case):
     def test_no_thigh_row_is_further_out_than_the_shorts(self):
         for spec in ALL:
             self.spec = spec
-            b = body(*spec)
+            b = both_hem(*spec)
             t = b['parts']['trunk']['cubes']
             hem = t[t[:, 2] == t[:, 2].min()]
             thighs = np.concatenate([b['parts']['thigh_L']['cubes'], b['parts']['thigh_R']['cubes']])
@@ -49,7 +61,7 @@ class HemCover(Case):
     def test_it_takes_only_back_cubes_under_the_shorts_and_each_thigh_stays_one_piece(self):
         for spec in ALL:
             self.spec = spec
-            now, was = body(*spec), without_hem(*spec)
+            now, was = both_hem(*spec), without_hem(*spec)
             low = now['parts']['trunk']['cubes'][:, 2].min()
             for part in ('thigh_L', 'thigh_R'):
                 have = cells(now, part)
@@ -66,7 +78,7 @@ class HemCover(Case):
         from .test_turned_outline import middles
         for sex in 'MF':
             self.spec = (sex, 175, 0, 0)
-            now, was = body(*self.spec), without_hem(*self.spec)
+            now, was = both_hem(*self.spec), without_hem(*self.spec)
             for part in ('thigh_L', 'thigh_R'):
                 a, b = middles(was['parts'][part]['cubes']), middles(now['parts'][part]['cubes'])
                 self.assertEqual([(k, a[k], b[k]) for k in a if k in b and k[0] == 1 and k[3] == 1 and a[k] - b[k] > 1], [], part)

@@ -27,7 +27,11 @@ def place(b, h, shoulder_m1):
 def edges(b, h, shoulder_m1=100.0):
     """(front edge, back edge) of the trunk and the thigh of the finished body at method 1's height h"""
     c = cubes(b, 'trunk', 'thigh_L')
-    c = c[c[:, 2] == place(b, h, shoulder_m1) - 142]
+    z = place(b, h, shoulder_m1) - 142
+    c = c[c[:, 2] == z]
+    if not len(c):                  # a body under 175 cm (rule 31 / ticket 10): the knee row can be the first row of the shin
+        c = cubes(b, 'shin_L')
+        c = c[c[:, 2] == z]
     return int(c[:, 1].min()), int(c[:, 1].max()) + 1
 
 

@@ -259,7 +259,8 @@ def hem(parts, side):
 
 def one_line(cubes, extra, sign, taken, elbow, hem):
     """the forearm gives way, not the fist: the inner edge goes out slowly from the elbow and is on the fist's inner line at least 6 rows over the hem; from there
-    to the round bottom of the fist it is one straight line. A wrist more than 4 cubes thinner than the fist: the fist gets up to 2 cubes narrower outside.
+    to the round bottom of the fist it is one straight line. A wrist more than 4 cubes thinner than the fist, or under
+    two thirds of it: the fist gets up to 2 cubes narrower outside.
     extra: codes + part (2 = fist). -> cubes, extra, (thinnest wrist, fist) width in cubes"""
     fist = cubes[extra[:, -1] == 2, 2]
     top, bottom = int(fist.max()), int(fist.min())
@@ -279,7 +280,7 @@ def one_line(cubes, extra, sign, taken, elbow, hem):
     width = lambda z: edge(cubes, z, sign) + edge(cubes, z, -sign) + 1
     wrist = min(width(z) for z in range(top + 1, join + 1))
     hand = int(np.median([width(z) for z in range(bottom + 3, top + 1)]))
-    cut = min(2, hand - wrist - 4)
+    cut = min(2, max(hand - wrist - 4, hand - wrist * 3 // 2))          # and the wrist stays two thirds of the fist or more
     for z in range(bottom, top + 1):
         if cut > 0:
             cubes, extra = move(cubes, extra, z, sign, edge(cubes, z, sign) - cut)

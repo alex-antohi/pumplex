@@ -165,7 +165,7 @@ def apply(ctx):
         segment(ctx, side, sign, 'shoulder', 'elbow', lm['shoulder'], lm['elbow'], upper, cap=True)
 
 
-def level_shoulder(parts, joints, deg):
+def level_shoulder(parts, joints, deg, short_rows=()):
     """the shoulder line in the turned pose (rule 9). Turning the arm by `deg` about the shoulder joint lifts its outer top, so the cubes of the upper arm whose
     turned height is above the turned height of the top row's inner cube are taken away: the line over the shoulder never goes up again. Then the outer ends of
     the trunk go down from the neck in an even slope of 1 cube per row (the trapezius) and end at that height: neck, shoulder and arm are one line."""
@@ -197,17 +197,20 @@ def level_shoulder(parts, joints, deg):
     if 'trunk' not in parts:
         return
     trunk['cubes'], trunk['codes'] = trunk['cubes'][~cut], trunk['codes'][~cut]
-    fill_shoulder_gap(trunk, parts, joints, rows)
+    fill_shoulder_gap(trunk, parts, joints, rows, short_rows)
     if 'j_belt' in joints and rows:
-        even_trunk_sides(trunk, int(np.floor(joints['j_belt'][2])), min(rows) - 1)
+        even_trunk_sides(trunk, int(np.floor(joints['j_belt'][2])), min(rows) - 1, short_rows)
         calm.armpit(trunk, min(rows) - 1)
 
 
-def widen(c, code, row, sign, by, xs=None):
+PLAIN = 2                       # the colour column of a cube without a drawn line (0 and 1 are the line tones)
+
+
+def widen(c, code, row, sign, by, xs=None, short=False):
     """the row `row` (a mask) grows `by` cubes to the side `sign` and stays round: every depth line grows from its own outer end, so the shape of the edge moves out as it
     is (lines filled up to one edge made a box, and its corners stuck out as spikes in a turned view). The front view keeps the colours it had with every line filled: in each
     column the front cube takes the code of the front line that reached it (`code` is changed for a front cube that was there before). xs: the columns that line was filled
-    out to (None: from its own end) -> (new cubes, their codes: copies of each line's outer cube)"""
+    out to (None: from its own end). short: the row holds an ab bar, which keeps its length: the new front columns are plain -> (new cubes, their codes: copies of each line's outer cube)"""
     ys, line = np.unique(c[row, 1], return_inverse=True)
     idx = np.flatnonzero(row)
     order = np.lexsort((sign * c[idx, 0], line))
@@ -225,6 +228,12 @@ def widen(c, code, row, sign, by, xs=None):
             first = on[np.argmin(c[on, 1])]
             if int(x) not in shown or c[first, 1] < ys[0]:
                 shown[int(x)] = code[first].copy()
+    if short and code[ends[0]][1] < PLAIN:                                      # the front line ends in the bar
+        own = {}
+        for i in idx[np.argsort(c[idx, 1], kind='stable')]:
+            own.setdefault(int(c[i, 0]), code[i].copy())
+        plain = np.array((code[ends[0]][0], PLAIN), code.dtype)
+        shown = {x: own.get(x, plain) for x in shown}
     for x, want in shown.items():
         mine = np.flatnonzero(new[:, 0] == x)
         old = idx[c[idx, 0] == x]
@@ -237,7 +246,7 @@ def widen(c, code, row, sign, by, xs=None):
     return new, new_code
 
 
-def fill_shoulder_gap(trunk, parts, joints, rows):
+def fill_shoulder_gap(trunk, parts, joints, rows, short_rows=()):
     """no air column between the inner side of the upper arm and the outer end of the trunk, from the shoulder joint row up to the slope (15 December 2026: a notch of 3 cubes
     in the shoulder line when the arm is narrower than the trunk's shoulder): the row grows by the width of the gap (widen: it stays round)"""
     new_c, new_code = [trunk['cubes']], [trunk['codes']]
@@ -253,13 +262,13 @@ def fill_shoulder_gap(trunk, parts, joints, rows):
             xs = np.arange(xi + 1, te) if sign < 0 else np.arange(te + 1, xi)
             if not 0 < len(xs) <= SHOULDER_GAP:
                 continue
-            add_c, add_code = widen(c, code, tr, sign, len(xs), xs)
+            add_c, add_code = widen(c, code, tr, sign, len(xs), xs, short=z in short_rows)
             new_c.append(add_c)
             new_code.append(add_code)
     trunk['cubes'], trunk['codes'] = np.concatenate(new_c), np.concatenate(new_code)
 
 
-def even_trunk_sides(trunk, low, high):
+def even_trunk_sides(trunk, low, high, short_rows=()):
     """the side edges of the trunk (rule 9, 15 December 2026): from the belt row `low` to the row `high` under the shoulder slope, the outer x edge of each row is the median
     of the 7 rows around it, so the shirt edge is one even line (a slope of the waist stays, a lump of 1 to 3 rows goes). A lump is cut at the edge; a notch grows out (widen)."""
     c, code = trunk['cubes'], trunk['codes']
@@ -279,7 +288,7 @@ def even_trunk_sides(trunk, low, high):
             if sign * (t - e) < 0:                                              # a bump: cut the cubes outside the target
                 drop |= row & ((c[:, 0] < t) if sign < 0 else (c[:, 0] > t))
             else:                                                               # a notch: the row grows out to the target
-                add_c, add_code = widen(c, code, row, sign, abs(int(t - e)))
+                add_c, add_code = widen(c, code, row, sign, abs(int(t - e)), short=int(z) in short_rows)
                 new_c.append(add_c)
                 new_code.append(add_code)
     out_c, out_code = np.concatenate(new_c), np.concatenate(new_code)

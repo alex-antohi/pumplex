@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 with open(os.path.join(HERE, 'm1_head_side.json'), encoding='utf-8') as fh:
     M1 = json.load(fh)
 FRONT_BODIES = [('M', 175, 4, 0), ('F', 175, 4, 0), ('F', 175, 4, 4), ('M', 175, 4, 4)]
-SIDE_BODIES = FRONT_BODIES + [('M', 160, 0, 0), ('F', 190, 0, 0), ('M', 175, 0, 4), ('F', 175, 0, 4)]
+SIDE_BODIES = FRONT_BODIES + [('F', 190, 0, 0), ('M', 175, 0, 4), ('F', 175, 0, 4)]      # method 1's heads are at 175 cm and taller; a body under 175 cm is the 175 cm body made smaller (rules/smaller.py)
 NEAR = 1
 HEAD_ROWS = {'M': 24, 'F': 22}
 
@@ -102,7 +102,7 @@ class HeadSide(Case):
                     self.assertTrue(near(cell, m1), 'hair at %s, method 1 has none near it' % (cell,))
 
     def test_the_hair_strands_and_the_nose_are_at_method_1s_place(self):
-        for spec in [('M', 175, 4, 0), ('M', 160, 0, 0), ('M', 190, 4, 0), ('F', 175, 0, 0), ('F', 175, 4, 0), ('F', 160, 0, 0)]:
+        for spec in [('M', 175, 4, 0), ('M', 200, 0, 0), ('M', 190, 4, 0), ('F', 175, 0, 0), ('F', 175, 4, 0), ('F', 200, 0, 0)]:
             m, v1 = M1[spec[0]], M1[spec[0]]['v1']
             f = front_codes(body(*spec))
             got_s = [(d, x) for (d, x), c in f.items() if d <= v1 - 4 and c[0] == 2 and c[1] in (0, 1, 3)]
