@@ -10,13 +10,16 @@
 - Screenshot tests (`test/shots_test.dart`) only run with `SHOTS_DIR` set.
 
 ## The phone
+The phone checks run on the owner's PC. A cloud session has no phone, adb or
+PowerShell: tell the owner that the phone check is open
+(docs/wiki/concepts/cloud-session.md). The app and data limits below always apply.
 - One command checks the TEST app on the phone: build, install, open the head
   editor, swipe, screenshots and memory:
   `powershell -File tools/phone/check.ps1 -Build -Out docs/moodboard/<topic> -Name <name>`
   Then read the screenshots: the card is inside the screen, its shadow shows,
   and nothing is clipped or overlaps.
 - Check both flows when a screen exists in both: a new character (first setup)
-  and editing an existing character (profile -> BODY).
+  and editing an existing character (profile -> LIFTER tab).
 - On the phone, reach the screen you need with the app's own features: the
   workout FOCUS filter (e.g. ARMS for the curl cards), the exercise filters,
   search, ADD EXERCISE. Do not swipe through cards hunting for one.
@@ -37,7 +40,7 @@
 
 ## Work style
 - Design changes: a mockup page in docs/moodboard/ first, when asked.
-- The tests are the rules. Change a behaviour only when the owner asks, and move its test with it. There is no decision log and no rules file (owner, 16 Dec 2026): put lessons in docs/raw/ and run /wiki ingest.
+- The tests are the rules. Change a behaviour only when the owner asks, and move its test with it. There is no decision log (owner, 16 Dec 2026), and docs/rules.md is an old draft, not a source of rules: put lessons in docs/raw/ and run /wiki ingest.
 - Reuse the app's existing screens and controls. Never build look-alikes.
   Pick an exercise = CHALK (`showChalkSheet`), edit a forged exercise = FORGE
   (from the pencil on its CHALK card; D488), remove = `PxIcon('trash')`,
@@ -49,9 +52,10 @@
   Name the widget to reuse in every agent brief that adds a screen or control.
 - No joke, tagline or flavour remark lines in new UI (owner, 29 Nov 2026).
   Say so in every agent brief that adds text. Existing remark sets (for
-  example `questDone.joke.*`) are the owner's call: ask before you change them.
+  example the `levelup.*` lines) are the owner's call: ask before you change them.
 
 ## Code map (Graphify)
+Only on the owner's PC: graphify is a Windows exe. In a cloud session, use grep.
 - A code graph of this repo is in graphify-out/ (not in git). It costs no tokens.
 - Before you grep or read many files, ask the graph. Exe: `$env:USERPROFILE\.local\bin\graphify.exe`.
   `def NAME` (where defined), `callers NAME`, `callees NAME`, `importers FILE`,

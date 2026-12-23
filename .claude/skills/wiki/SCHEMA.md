@@ -77,7 +77,7 @@ sources: [source_filename1, source_filename2]  # 引用的原始素材
 - 影响的页面列表
 ```
 
-operation 取值: `ingest`, `query`, `lint`, `update`, `init`, `wipe`
+operation 取值: `ingest`, `query`, `lint`, `update`, `init`
 
 ## 矛盾处理
 
