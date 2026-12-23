@@ -1020,14 +1020,15 @@ const kChalkSheetFraction = 0.82;
 
 /// A bottom sheet in the PUMPLEX look: the page colour (or [color]), a thick
 /// ink line on top, as tall as it needs. Every sheet of the app opens here.
-/// [scrollControlled] false keeps the sheet to Flutter's default height cap.
+/// Flutter's default height cap (9/16 of the screen) is off: it cut the keypad
+/// on short screens.
 /// [shellFraction] (a heavy sheet of that screen fraction) builds its content
 /// only after the slide in.
-Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Color? barrierColor, Color? color, bool scrollControlled = true, double? shellFraction}) {
+Future<T?> showBrutalSheet<T>(BuildContext context, WidgetBuilder builder, {Color? barrierColor, Color? color, double? shellFraction}) {
   final p = Pal.of(context);
   return showModalBottomSheet<T>(
     context: context,
-    isScrollControlled: scrollControlled,
+    isScrollControlled: true,
     backgroundColor: Colors.transparent,
     elevation: 0,
     barrierColor: barrierColor,

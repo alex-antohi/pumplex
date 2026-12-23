@@ -38,7 +38,6 @@ Future<void> typeOnKeypad(BuildContext context, String start, ValueChanged<Strin
     context,
     (_) => ArcadeKeypad(start: start == '—' ? '' : start, decimal: decimal, unit: unit),
     color: kNight,
-    scrollControlled: false,
   );
   if (s != null && (s.isNotEmpty || allowEmpty)) done(s);
 }

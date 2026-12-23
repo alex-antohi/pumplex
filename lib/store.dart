@@ -918,6 +918,9 @@ class LogStore extends ChangeNotifier {
     _card = null;
     _rowKey = null;
     _planned.clear();
+    // Values typed on rows that were not logged end with the workout.
+    _next.clear();
+    _rowPlan.clear();
     _prefs.remove(openSessionKey);
     _prefs.remove(pickedCardKey);
     _pruneMade();
@@ -1362,10 +1365,10 @@ class LogStore extends ChangeNotifier {
     _areaLine = null; // the next set ends the new-area line (D567)
     // A weighted move logs the set's weight and reps (D84), carried from
     // the set before (this session, else the last session with this exercise).
-    // The first set takes what the strip set before it (D85).
-    // After the last set goes, the next one takes its values (D193).
-    final first = _next.remove(id) ?? _rowPlan[id]?.remove(setsToday(id));
-    _rowPlan[id]?.remove(setsToday(id));
+    // The values typed on its row come first, as [nextSetLog] shows them;
+    // then those of a row checked out of order, or of the last set gone (D193).
+    final staged = _next.remove(id);
+    final first = _rowPlan[id]?.remove(setsToday(id)) ?? staged;
     final log = isWeighted(id) ? [..._logPadded(id, setsToday(id)), first ?? _defaultLog(id, setsToday(id))] : null;
     _edit((l) {
       final i = l.indexWhere((e) => e.exerciseId == id);
@@ -1484,24 +1487,32 @@ class LogStore extends ChangeNotifier {
 
   /// A tap on the check of unlogged row [k] of [id], before [addSet]: the next
   /// set takes that row's planned values. A row past the first unlogged one is
-  /// logged in its place (sets are kept in order).
+  /// logged in its place (sets are kept in order), and the values typed on
+  /// that first row move to row [k].
   void stagePlannedSet(String id, int k) {
-    if (k == setsToday(id) || !isWeighted(id)) return; // its own values are taken by addSet
+    final n = setsToday(id);
+    if (k == n || !isWeighted(id)) return; // its own values are taken by addSet
     _next[id] = plannedSetLog(id, k);
-    _rowPlan[id]?.remove(k);
+    final rows = _rowPlan[id];
+    rows?.remove(k);
+    final first = rows?.remove(n);
+    if (first != null) rows![k] = first;
   }
 
   /// A tap on a lit check: logged set [at] of [id] goes (its XP too) and its
-  /// values stay on the first unlogged row, typed.
+  /// values stay on the first unlogged row, typed. No row goes: an extra set
+  /// (ONE MORE SET) keeps its row after an app restart too.
   void uncheckSet(String id, int at) {
     final n = setsToday(id);
     if (at < 0 || at >= n) return;
     final gone = setLogs(id)[at];
+    _planned[id] = max(plannedSets(id), n);
     removeSet(id, at);
+    _next.remove(id); // the row holds the values, not the coming set
     if (isWeighted(id) && !gone.isEmpty) {
       (_rowPlan[id] ??= {})[n - 1] = SetLog(kg: gone.kg, reps: gone.reps, kgTyped: true, repsTyped: true);
-      notifyListeners();
     }
+    notifyListeners();
   }
 
   /// The newest finished session with sets of exercise [id]: its start

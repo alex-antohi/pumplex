@@ -316,7 +316,7 @@ class _NameFieldState extends State<_NameField> {
     HapticFeedback.selectionClick();
     final start = widget.start.length > maxDayNameLength ? widget.start.substring(0, maxDayNameLength) : widget.start;
     _editing = true;
-    final name = await showBrutalSheet<String>(context, (_) => DayNameSheet(start: start), scrollControlled: false);
+    final name = await showBrutalSheet<String>(context, (_) => DayNameSheet(start: start));
     _editing = false;
     if (name != null) widget.rename?.call(name);
   }
