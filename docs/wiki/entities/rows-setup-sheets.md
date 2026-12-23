@@ -3,7 +3,7 @@ title: Rows, setup, sheets effort
 aliases: [Set rows and one-screen setup]
 type: entity
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-23
 tags: [rows-setup-sheets, map]
 sources: [rows-setup-sheets-lessons]
 ---
@@ -41,18 +41,29 @@ built in one cloud session and reached main on 20 Dec 2026 (b904378). See [[rows
   See [[burger-menu]].
 - The profile is a sheet at 82% (as CHALK) with tabs LIFTER | AREA | WORKOUTS and no BACK.
 - A tap on the arrow-down closes the sheet. A drag down also closes it. Every sheet has the arrow.
-- Days and cards stay gone until the REMOVE question is answered; CANCEL brings them back.
+- Days and cards stay gone until the REMOVE question is answered; KEEP brings them back.
 
 ## Open: check on the phone
 
 These are agent choices. The owner did not see them on a phone yet ([[phone-check]]):
 
 - An uncheck in the middle moves the later sets up.
-- A check out of order logs that row's values as the next set.
+- A check out of order logs that row's values as the next set. Since 23 Dec 2026 the values typed on the
+  first open row move to the row that was checked, so nothing typed is lost.
 - Planned grey is 60% ink (lighter than the photo, for 4.5:1 contrast).
 - Every sheet is 40 dp taller (the arrow strip), CHALK and the profile too.
 - The Buddy hint says "...instead: tap a check."
 - The NEED A PLAN? label, YES and NO sit on one row.
+
+## Fixed after the effort (23 Dec 2026, 45d0ef6)
+
+A code review found five bugs in the set rows and sheets. The tests are test/flows/row_values_test.dart
+and test/flows/sheet_arrow_test.dart.
+
+- A value typed after an un-log is saved by the next check.
+- Values typed but not logged end with the workout (SAVE and DISCARD).
+- An un-log of an extra set after an app restart keeps its row.
+- A sheet has no 9/16 height limit any more. The arrow strip made the keypad too tall for it on 360 x 640 dp.
 
 ## Related
 
@@ -63,3 +74,6 @@ These are agent choices. The owner did not see them on a phone yet ([[phone-chec
 - [[phone-check]] — open checks
 - [[cloud-session]] — where it was built
 - [[parallel-build-sessions]] — how the subagents ran
+- [[cross-map-order]] — what is left to build
+- [[tutorial]] — its steps must follow these controls
+- [[lifting-buddy]] — its inputs became the set rows

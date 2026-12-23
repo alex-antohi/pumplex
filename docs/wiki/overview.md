@@ -3,7 +3,7 @@ title: Overview
 aliases: [Overview]
 type: overview
 created: 2026-12-13
-updated: 2026-12-20
+updated: 2026-12-23
 tags: [overview]
 ---
 
@@ -38,6 +38,7 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 
 ## Recent
 
+- [2026-12-23] Old facts corrected against the code; two phone-check questions wait for the owner.
 - [2026-12-20] Rows, setup, sheets lessons ingested: 14 tickets built by subagents in a cloud session.
 - [2026-12-16] Project memory notes and fix reports ingested: 14 maps and process notes, 7 reports.
 - [2026-12-14] Home list lessons ingested; decision-log page added.

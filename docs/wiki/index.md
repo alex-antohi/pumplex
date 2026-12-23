@@ -40,19 +40,19 @@
 - [Lifting buddy](entities/lifting-buddy.md) — overnight parallel feature build, D228-D241 [1 source]
 - [Burger menu](entities/burger-menu.md) — burger sheet on Home, 4 build tickets [1 source]
 - [Progression](entities/progression.md) — XP, reward ladder, unlocks, Level menu [1 source]
-- [Tutorial](entities/tutorial.md) — tutorial, tips and nudges map [1 source]
+- [Tutorial](entities/tutorial.md) — tutorial, tips and nudges map; not built [1 source]
 - [Workout buddy](entities/workout-buddy.md) — more-sports and multiplayer maps [1 source]
 - [Rows, setup, sheets effort](entities/rows-setup-sheets.md) — 14 tickets of 20 Dec 2026, owner calls, open phone checks [1 source]
 - [Simplify effort](entities/simplify-effort.md) — the Simplify PUMPLEX map and its owner calls [2 sources]
 
 ## Concepts
 
-- [Phone check](concepts/phone-check.md) — the OPPO tester session after each merge; no emulator
+- [Phone check](concepts/phone-check.md) — how to check a build on a real phone; open: who and which phone
 - [Flow tests](concepts/flow-tests.md) — widget tests from the spec in test/flows, how to run them
 - [Parallel build sessions](concepts/parallel-build-sessions.md) — tickets on an integration branch, one worktree each
 - [Decision log](concepts/decision-log.md) — RETIRED 16 Dec 2026: decisions.md and product-rules.md deleted
 - [Build pipeline](concepts/build-pipeline.md) — train stages, the lighter flow, clean-up rules
-- [Cross-map order](concepts/cross-map-order.md) — which map builds first, and why
+- [Cross-map order](concepts/cross-map-order.md) — what is built, what is left (the tutorial)
 - [D-number blocks](concepts/d-number-blocks.md) — RETIRED 16 Dec 2026: old D blocks, history only
 - [Play release](concepts/play-release.md) — closed testing uploads and version rules
 - [Bug fix reports](concepts/bug-fix-reports.md) — failing test first; what four fixes found

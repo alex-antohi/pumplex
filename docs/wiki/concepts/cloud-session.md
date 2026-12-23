@@ -3,7 +3,7 @@ title: Cloud session
 aliases: [Claude Code on the web]
 type: concept
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-23
 tags: [process, cloud, build]
 sources: [rows-setup-sheets-lessons]
 ---
@@ -21,7 +21,8 @@ A Claude Code session in a cloud container, not on the owner's PC. First used fo
 
 ## Set-up
 
-- The container has no Flutter. Flutter 3.35.7 (the CI version) comes from storage.googleapis.com.
+- Flutter 3.35.7 (the CI version) was in /opt/flutter-sdk/flutter on 23 Dec 2026, but not on the PATH:
+  `export PATH=/opt/flutter-sdk/flutter/bin:$PATH`. With no such folder, get it from storage.googleapis.com.
 - The Android SDK needs dl.google.com. The default network blocks it. A personal cloud environment
   "pumplex" allows it and has a setup script that installs Flutter. The script was not proven until
   a fresh session started on it (20 Dec 2026).
@@ -31,6 +32,7 @@ A Claude Code session in a cloud container, not on the owner's PC. First used fo
 
 - No phone and no adb: no [[phone-check]]. The owner checks the build.
 - No graphify (it is a Windows exe).
+- It can still show screens: `SHOTS_DIR=<folder> flutter test test/shots_test.dart` writes screenshots of the app.
 - It cannot replace an app on the phones. The phone apps are signed with keys on the PC, and an
   uninstall is forbidden (it wipes data). See [[play-release]].
 

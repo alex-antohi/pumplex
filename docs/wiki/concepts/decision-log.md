@@ -3,7 +3,7 @@ title: Decision log
 aliases: [D-numbers, Product rules]
 type: concept
 created: 2026-12-14
-updated: 2026-12-16
+updated: 2026-12-23
 tags: [process, decisions]
 sources: [home-list-lessons]
 ---
@@ -18,7 +18,7 @@ briefs, code and tests, so every session uses the same exact rule.
 ## Now
 
 - The tests are the rules. No file holds decisions or rules any more.
-- docs/rules.md is a different file: the XP and game numbers table.
+- docs/rules.md is a different file: an old draft of the XP and game numbers, not a source of rules. Its §1 and §2 were checked against the code on 23 Dec 2026. The numbers in force are in lib/game/rules.dart.
 
 ## Rules for parallel sessions
 

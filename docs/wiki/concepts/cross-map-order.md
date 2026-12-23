@@ -3,7 +3,7 @@ title: Cross-map order
 aliases: [Map order]
 type: concept
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 tags: [process, order]
 sources: [memory-cross-map-order]
 ---
@@ -16,22 +16,17 @@ Several maps change the same files. The owner rule (15 Dec 2026): start work whe
 
 One writer at a time on workout.dart, exercise_card.dart, set_rows.dart and lift.dart.
 
-1. Day-rail tickets.
-2. Swipe-log tickets, after day-rail 04.
-3. Burger build 03-04, then the progression build ([[progression]]). The progression build waits for day-rail, swipe-log, the tutorial map and the burger map in main (D573).
-4. Tutorial build last. It teaches the real swipes, rail, burger and level button ([[tutorial]]).
-
-State on 15 Dec 2026: the day rail and the burger build were in main. Swipe-log reached main on 16 Dec 2026 (see [[build-pipeline]]).
+- Done, in main: day-rail, swipe-log, the burger build ([[burger-menu]]) and progression 01-06 ([[progression]]), all by 16 Dec 2026; then [[rows-setup-sheets]] on 20 Dec 2026, which replaced the row swipes.
+- Left: the tutorial build with progression 07, last. It teaches the real controls ([[tutorial]]).
 
 ## Decision lane
 
-Decision tickets need no code and can run now. The burger place ([[burger-menu]]) closes before the progression level button, because both use the Home header.
+Decision tickets need no code and can run at any time. (The burger place and the level button, which share the Home header, are both built.)
 
 ## Device tests
 
-- Every code ticket is tested on a phone or the emulator.
-- The merging session runs tools/phone/check.ps1 after each merge. One device user at a time.
-- The Samsung had the Play install on 15 Dec 2026, so sideload checks go to the OPPO. See [[phone-check]].
+- Every code change is checked on a real phone, not on the emulator (the reasons are in [[phone-check]]).
+- One device user at a time. Who checks, and on which phone, is an open owner question: see [[phone-check]].
 
 ## Related
 
@@ -41,4 +36,5 @@ Decision tickets need no code and can run now. The burger place ([[burger-menu]]
 - [[memory-cross-map-order]]
 - [[phone-check]]
 - [[progression]]
+- [[rows-setup-sheets]]
 - [[tutorial]]

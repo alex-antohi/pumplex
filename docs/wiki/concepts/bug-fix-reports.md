@@ -3,7 +3,7 @@ title: Bug fix reports
 aliases: [Fix reports]
 type: concept
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 tags: [bugfix, method]
 sources: [report-fix-data, report-fix-flow, report-fix-game, report-fix-text]
 ---
@@ -14,7 +14,7 @@ Four fix reports from 11 Dec 2026 show one method. Follow it for a small fix.
 
 ## Method
 
-1. Find the rule that the code breaks (a D-number or an app-flow section).
+1. Find the rule that the code breaks: a test, or the owner's words. (The reports used D-numbers and app-flow sections; both are history now, see [[decision-log]].)
 2. Write a failing test first.
 3. Make the smallest fix.
 4. Run flutter analyze and the touched tests, then report.
@@ -29,10 +29,8 @@ Four fix reports from 11 Dec 2026 show one method. Follow it for a small fix.
 
 ## Open items from the reports (dated 11 Dec 2026)
 
-- Docs out of date: docs/data-schema.md (backup version) and docs/rules.md (D160, D151).
-- Arcade keyboard keys are smaller than 48 dp; the owner must choose.
-- Dead code: the _editing flag in lib/main.dart.
-Check the code before you act: some of these may be fixed now.
+- Arcade keyboard keys are smaller than 48 dp (40 dp plus a 2 dp gap, still so on 23 Dec 2026); the owner must choose.
+- Closed: docs/data-schema.md and docs/rules.md were corrected on 23 Dec 2026, and the _editing flag is gone from lib/main.dart.
 
 ## Related
 

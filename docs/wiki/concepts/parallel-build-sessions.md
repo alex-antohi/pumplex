@@ -3,7 +3,7 @@ title: Parallel build sessions
 aliases: [Integration branch]
 type: concept
 created: 2026-12-13
-updated: 2026-12-20
+updated: 2026-12-23
 tags: [process, git, sessions]
 sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons]
 ---
@@ -27,7 +27,7 @@ Many build tickets run at once in separate sessions. They meet on one integratio
 - Send later bugs in an area to the session that built it, not to a new session.
 - A session cannot be started from an automated turn (another session's report). Propose a card, or
   start it on the owner's own message.
-- Hand out D-numbers in the briefs. See [[decision-log]].
+- Give no D-numbers in the briefs: they are retired. Write the owner's rule in full. See [[decision-log]].
 - The owner deletes merged remote branches; the auto-mode guard blocks it.
 - On Windows, a removed worktree can leave a locked folder (Gradle or Dart daemon). Delete it after a restart.
 

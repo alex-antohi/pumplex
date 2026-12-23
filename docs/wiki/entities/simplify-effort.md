@@ -3,7 +3,7 @@ title: Simplify effort
 aliases: [Simplify PUMPLEX]
 type: entity
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 tags: [simplify, map]
 sources: [memory-simplify-map, simplify-lessons]
 ---
@@ -14,7 +14,7 @@ The Simplify PUMPLEX map: docs/tickets/simplify/MAP.md and SPEC.md. Decisions D3
 
 - The owner allows loss of com.alex.pumplex data: no save migrations.
 - The effort and its test lessons are in [[simplify-lessons]]. The next effort is in [[home-list-lessons]].
-- On 14 Dec 2026 the owner asked for a short list of rules in force. It became docs/product-rules.md; see [[decision-log]].
+- On 14 Dec 2026 the owner asked for a short list of rules in force. It became docs/product-rules.md, which was deleted on 16 Dec 2026; see [[decision-log]].
 - Open point then: the ArcadeKeypad stays, so screens and sheets would be 10.
 
 ## Related

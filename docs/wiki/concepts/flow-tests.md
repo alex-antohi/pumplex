@@ -3,7 +3,7 @@ title: Flow tests
 aliases: [Spec tests]
 type: concept
 created: 2026-12-13
-updated: 2026-12-20
+updated: 2026-12-23
 tags: [testing, flutter]
 sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons]
 ---
@@ -20,7 +20,7 @@ does not match the decisions.
 - A test for an unbuilt ticket uses skippedTest(..., skip: 'until ticket NN'). testWidgets takes no
   skip reason. Turn it on when the ticket merges.
 - A real failure stays as a test with skip: 'BUG: ...' and a row in BUGS-tests.md.
-- Run the files one at a time. The whole folder in one run went out of memory on this PC.
+- On the owner's PC, run the files one at a time: the whole folder in one run went out of memory there. A cloud container (4 CPUs, 15 GB) ran 72 test files in one command in 5 minutes (23 Dec 2026).
 - Use real phone insets in layout tests: a top inset of about 36 dp and a bottom inset. A scroll bar
   test passed with no insets, but the bar painted nothing on the phone.
 - Check 360 x 780 dp and 360 x 791 dp, and Romanian at text scale 1.6.

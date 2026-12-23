@@ -3,7 +3,7 @@ title: D-number blocks
 aliases: [D number blocks]
 type: concept
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 tags: [decisions, process]
 sources: [memory-d-number-blocks, memory-decision-id-ledger]
 ---
@@ -12,13 +12,13 @@ sources: [memory-d-number-blocks, memory-decision-id-ledger]
 
 > Retired 16 Dec 2026: decisions.md and product-rules.md were deleted; old D-numbers are labels only; see git history `git show 35f1695a:docs/decisions.md`.
 
-Many sessions write decisions.md on separate branches. A single 'next free' count clashed twice (progression and burger-menu both took D539-D542 on 15 Dec 2026). The orchestrator now gives each map its own block.
+This page is history. Many sessions wrote decisions.md on separate branches. A single 'next free' count clashed twice (progression and burger-menu both took D539-D542 on 15 Dec 2026). The orchestrator then gave each map its own block.
 
 ## Rule
 
-- Take numbers only from your map's block. A new map gets a fresh block of 10-20.
-- Read each D-number only in its own topic (see [[decision-log]]).
+- Now: give no new D-numbers. Read an old one only in its own topic (see [[decision-log]]).
 - Never copy decision text here. Use git history.
+- Before 16 Dec 2026: a map took numbers only from its own block of 10-20.
 
 ## Blocks (state 16 Dec 2026)
 
@@ -32,7 +32,7 @@ Many sessions write decisions.md on separate branches. A single 'next free' coun
 | day-grid and today square | D655-D659 |
 | day-drag proposals, ui-polish | D660-D669, D670-D679 |
 
-A new block starts at D690 or later (retired; no new blocks).
+No new blocks.
 
 ## History ledger
 

@@ -3,7 +3,7 @@ title: Build pipeline
 aliases: [Train pipeline]
 type: concept
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-23
 tags: [process, pipeline]
 sources: [memory-train-pipeline, memory-lighter-pipeline, memory-keep-sessions-clean]
 ---
@@ -25,8 +25,8 @@ How the owner and the orchestrator session ship builds. State facts are dated 16
 
 ## The lighter flow
 
-- On 16 Dec 2026 the owner said the train steps were overkill.
-- For the rest of an effort, batch the tickets. Sessions push a branch and a short report. The orchestrator merges, runs the full suite once, makes one RC and one phone pass, then asks the owner once.
+- This is the flow in force. On 16 Dec 2026 the owner said the train steps were overkill; the train above is history unless the owner asks for it.
+- For the rest of an effort, batch the tickets. Sessions push a branch and a short report. The orchestrator merges, runs the full suite once, makes one RC and one phone pass, then asks the owner once. Each change runs only its touched tests.
 - Skip a separate review session unless the diff is risky (auth, payments, migrations, over 400 lines).
 - Ask the owner before you use the light flow on a new big effort.
 - Swipe-log 01-07 reached main on 16 Dec 2026 with the train flow. The C.1 fix came from a phone check: a swipe row used an 18 dp slop and the day pager stole the swipe.
