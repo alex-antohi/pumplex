@@ -1,7 +1,10 @@
 # PUMPLEX app flow
 
+> **HISTORY (23 Dec 2026).** This is how the app worked in November 2026. Do not build from it.
+> The code and its tests are the truth. What the app does now is in [features.md](features.md).
+
 > **NOTE (1 Dec 2026): this document is version 11. It is from before 1 Dec 2026.**
-> Where it differs from [screenmap/flowchart.md](../screenmap/flowchart.md), the flowchart, the code and its tests win.
+> The flowchart of 1 Dec 2026 ([screenmap/flowchart.md](../screenmap/flowchart.md)) is newer, but it is history too.
 > These places are now wrong:
 > - §4.4 and §4.2 (last bullet), "one session per calendar day": a workout is a session (D150).
 > - §3 step 4 (Summary) and §2 row 5: the rows have no pencils (D158); LET'S GO!!! needs a plan choice (D147).

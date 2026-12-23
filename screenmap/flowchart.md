@@ -1,5 +1,7 @@
 # PUMPLEX flowchart
 
+**HISTORY (23 Dec 2026).** This is the wanted flow of 1 Dec 2026. The app changed after it. Do not build from it: the code and its tests are the truth, and `docs/features.md` says what the app does now.
+
 Date: 1 Dec 2026
 Status: draft 16 (all questions Q1 to Q43 are answered; the documents for the build are written, see "Documents for the build"; with the owner's answers to Q1 to Q39, check-results.md sections 9 to 15, and the workout state model; the diagrams were reviewed against the tables on 1 Dec 2026), from the owner's description, the finished phone check and the owner's answers to the open questions. It also has the owner's answers to Q17 to Q20 (check-results.md, section 10).
 Source notes: screenmap/flow-notes.md, screenmap/check-results.md
@@ -8,7 +10,7 @@ Draft 8 has what a second walk of the night app showed (1 Dec 2026, with test da
 
 Draft 6 has the owner's answers of 1 Dec 2026 (check-results.md, section 9) and the results of the phone checks of 30 Nov and 1 Dec 2026 (screenmap/check-results.md, C1 to C15). A note of the owner on a passed step is also in the flowchart. R2 and R3 are cancelled and are not in the diagrams. The COPY A PAST DAY card is not in the diagrams: the owner wants it removed (C6).
 
-This file is the source of truth. Coding agents build the app from it. Where the notes disagree, the later owner answer wins: 1d > 1c > 1b > 1a > 1 > 6.
+This file was the source of truth for the build of 1 Dec 2026. Where the notes disagree, the later owner answer wins: 1d > 1c > 1b > 1a > 1 > 6.
 
 ## How to read
 

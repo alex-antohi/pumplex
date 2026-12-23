@@ -1,30 +1,31 @@
 # PUMPLEX data schema
 
-Date: 22 November 2026. Status: draft v1.3 (matches the code on `main`, with D50–D54).
-Read with [app-brief.md](app-brief.md) and [app-flow.md](app-flow.md).
+Date: 22 November 2026. **Only §0 matches the code** (checked on 23 December 2026). §1 to §7 are history.
 The code is in `lib/game/model.dart` and `lib/store.dart`.
 
 All data stays on the phone (`shared_preferences`, JSON values). One user, one character.
 
-## 0. Now (13 Dec 2026, D416–D424): this section wins over the text below
+## 0. Now (13 Dec 2026, D416–D424; checked 23 Dec 2026): this section wins over the text below
 
 The sections below are the history of the schema. The migrations in them are gone: no old save and no old
 backup file loads (D417, D421).
 
 | Key | Holds | In the backup |
 |---|---|---|
-| `profile_v1` | character, class, mode, area, ink | yes |
+| `profile_v1` | character, class, area, ink, highest level, kept area; `difficultyId` is still written and does nothing | yes |
 | `body_history_v1` | body changes | yes |
 | `sessions_v4` | finished workouts: `id`, `day`, `startedAt`, `endedAt`, `from`, `exercises` (`exerciseId`, `sets`, `log`) | yes |
 | `open_session_v1` | the open workout: the same, plus `lastMarkAt`, `moves`, `setOrder` | yes |
-| `favorites_v1`, `my_gear_v1` | favorites, GEAR | yes |
+| `favorites_v1`, `my_gear_v1` | favorites (no screen uses them now), GEAR | yes |
 | `custom_exercises_v1`, `made_variants_v1` | forged and made exercises | yes |
 | `plan_v1` | the plan | yes |
 | `workout_variants_v1` | the chosen variants | yes |
-| `picked_moves_v1`, open card, folds, hidden moves, focus, language, sound, `plan_asked_v1` | screen state | no |
+| `plan_today_pin_v1` | today's plan day after a move of the days | no |
+| `new_area_v1`, `workout_card_v1`, `chalk_folds_v1`, `chalk_hidden_moves_v1`, `plan_focus_v1`, `plan_asked_v1`, `language_v1`, `sound_on_v1` | screen state and settings | no |
 
-- XP is not saved. It is counted from the sets (10 a set, 10-set cap, FIRST SET! +50, CRITICAL! by workout id).
+- XP is not saved. It is counted from the sets (10 a set with no cap (D491), FIRST SET! +50, CRITICAL! ×3 by workout id).
 - The backup file is `app: pumplex`, `version: 9`, with the same key names (`lib/backup.dart`).
+  A file of any other version does not load.
 - LOAD BACKUP checks the whole file, then replaces all the data. A bad file changes nothing.
   `restore_pending_v1` holds a checked file until it is all written; the next start finishes it.
 
@@ -254,6 +255,8 @@ D34 removes the streak and D35 removes the achievements. No one loses XP. On sta
 
 ### 5.5 Backup files
 
+> History. The app writes and reads only version 9 now: see §0. SAVE BACKUP and LOAD BACKUP are in the Menu.
+
 SAVE BACKUP and LOAD BACKUP sit in the free tile space right of the last-session tile on the lifter profile
 (placeholder look; design may restyle). LOAD asks first: the file replaces the data on the phone.
 
@@ -298,7 +301,9 @@ History shows these days in the main list as OLD EXERCISE LIST. The streak freez
 3. **Rules table:** draft in [rules.md](rules.md). Add to this schema: weekly bounties, bounty board, rebirth count. (Embers went with the streak, D34.)
 4. **Lists from the design team:** final class names, items (D27). Exercises: free-exercise-db (D50). No achievements list (D35). Areas and the 6 difficulty modes are in the app (D28, D36).
 
-## 7. Workout sessions that are not tied to the day (proposed, 1 Dec 2026, NOT built)
+## 7. Workout sessions that are not tied to the day (the design of 1 Dec 2026)
+
+> History. A workout is a session in the app now, in a smaller form: see §0. Where this section says "not built", it means on 1 Dec 2026.
 
 Status: a design for the build of work items 5, 8, 12, 14, 15, 21, 22 and 23 (`screenmap/flowchart.md`, "The workout state model").
 It follows D150 to D162 (old decision log: `git show 35f1695a:docs/decisions.md`). Nothing here is in the code yet.

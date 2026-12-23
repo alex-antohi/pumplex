@@ -1,10 +1,10 @@
 # PUMPLEX rules table
 
-Date: 21 November 2026, updated 22 November 2026 (D33–D35, D52, D54) and 1 December 2026 (D151, D160). Status: draft v1.3 (numbers for beta testing).
-Read with [data-schema.md](data-schema.md) and [decisions.md](decisions.md) (D19 wins over this table; D34 and D35 win over D19; D151 and D160 win over §1 where they differ).
-Changed on 1 December 2026, built: the XP bonuses count by the workout session, not by the day (D160). CANCEL deletes the sets of the session and their XP (D151).
+Date: 21 November 2026, updated 22 November 2026 (D33–D35, D52, D54) and 1 December 2026 (D151, D160). Status: draft v1.3 (numbers for beta testing). §1 and §2 were checked against the code on 23 December 2026.
+Read with [data-schema.md](data-schema.md). The code and its tests win over this table. The D-numbers are labels from the old decision log (`git show 35f1695a:docs/decisions.md`).
+Changed on 1 December 2026, built: the XP bonuses count by the workout session, not by the day (D160). DISCARD (it was CANCEL) deletes the sets of the session and their XP (D151).
 Every number below is in one constants file, `lib/game/rules.dart`, so it is easy to tune.
-The numbers per difficulty mode are in [app-flow.md](app-flow.md) §3.
+There is no difficulty choice in the app now, so no number depends on a mode.
 
 In the app now: §1 (except bounties), §2 (except loot drops and new game+).
 Removed on 28 Nov 2026: mastery, §4.1 (D121).
@@ -15,7 +15,7 @@ Not built yet: §4 and §5.
 Sources of the ideas: Habitica (source code), D&D 5e, the Dark Souls and
 Bloodborne board games, Gloomhaven. Rule from the brief: **rest never punishes
 the user.** So there is no HP loss, no lost XP and no dropped currency.
-CANCEL (D151) does not break this rule. CANCEL is the user's own choice, and it removes only the XP of the cancelled sets. Missing a day or a week never takes XP.
+DISCARD (D151) does not break this rule. DISCARD is the user's own choice, and it removes only the XP of the discarded sets. Missing a day or a week never takes XP.
 
 ## 1. XP
 
@@ -23,29 +23,25 @@ Changed on 13 December 2026, built (D406 to D411): one XP rate for every set.
 
 | Source | XP | Idea from |
 |---|---|---|
-| Working set | 10, the same in every mode (D406) | Habitica XP per task |
+| Working set | 10, the same for every exercise (D406) | Habitica XP per task |
 | Every logged set earns XP | There is no cap for one exercise in one workout (D491) | |
 | First set of each workout (`xpFirstSetOfSession` = 50) | + 50 | Session bonus (D160). |
 | Removed, undone or discarded sets | Their XP goes: the total is a fresh count of the sets that are left (D428) | |
 | Critical set | 8% chance, × 3 XP. The burst shows "CRITICAL!" and the XP (D94, D95). | Habitica crits |
 | Bounty done | + 100 to + 300 (not built) | Gloomhaven battle goals |
-| Old session (beta) | 150 each | Legacy conversion |
-| ~~Weekly streak~~ | Removed (D34). The old streak XP stays as saved `streak` XP events. | Habitica streak bonus |
-| ~~Achievement~~ | Removed (D35). The old achievement XP stays as saved `achievement` XP events. | Habitica achievements |
-| Old workout | Sessions from before D50 keep their XP (old target rules) as a saved `workout` XP event (D54). | |
+| ~~Old session, weekly streak, achievement, old workout~~ | Removed. There are no saved XP events any more (D416): only sets give XP. | |
 
-The mode shapes only the plan (D409). The mode rate, the score cap (D91) and the loaded rule (D93) are removed.
+The mode rate, the score cap (D91) and the loaded rule (D93) are removed.
 
 **Order of calculation for one set:**
 
-1. If the set number (for this exercise, in this workout) is above 10: 0.
-2. Base = 10.
-3. Critical roll (8%): × 3.
+1. Base = 10.
+2. Critical roll (8%): × 3.
 
-The roll for a critical set must be repeatable (use a seed from the date, the exercise and the set number), so recalculating XP gives the same total.
+The roll for a critical set must be repeatable (the seed is the workout id, the move and the set number), so recalculating XP gives the same total.
 
-**Total XP** = the XP of every set + 50 for each session (D160; it was "each training day") + the saved XP events (`legacy`, and the old `streak` and `achievement` XP).
-The app calculates the set and day XP from the sessions every time. A rule change updates them.
+**Total XP** = the XP of every set + 50 for each session with a set (D160).
+The app calculates it from the sessions every time. A rule change updates them.
 
 ## 2. Level curve
 
@@ -66,18 +62,18 @@ Pace (a typical session is about 15 sets, or about 200 XP):
 - About 1 level per session around level 10.
 - About 1 level per week (3 to 4 sessions) around level 40.
 
-**Level-up:** a big animation (the freeze-frame card). It shows the new title on a title level (1, 3, 6, 10, 15, 20, 25, 30, 40, 50), else a joke line (D96). At levels 5, 10, 15 and 20 it names a new mark colour (D110). No loot drop: gear is removed (D38). The body does not change; the sliders stay as the user set them.
+**Level-up:** a LEVEL burst over the world that needs no tap (D411). It names what the level opens: a title (1, 3, 6, 10, 15, 20, 25, 30, 40, 50), an area (8, 13, 18, 28) or a mark colour (6, 10, 15, 20), else it shows a short line. The ladder is in `lib/game/reward_ladder.dart`. No loot drop: gear is removed (D38). The body does not change; the sliders stay as the user set them.
 
-**Level 50: new game+** (Habitica rebirth, Gloomhaven retirement). Optional. The level goes back to 1. The character keeps a cosmetic badge and gets + 10% XP for each completed run (max + 30%).
+**Level 50: new game+** (Habitica rebirth, Gloomhaven retirement). Not built. Optional. The level goes back to 1. The character keeps a cosmetic badge and gets + 10% XP for each completed run (max + 30%).
 
 ## 3. Streak (removed)
 
 - There is no streak, no week target and no embers (D34, 22 Nov 2026).
-- Old rule, kept only for the one-time XP freeze ([data-schema.md](data-schema.md) §5.4): a week with N training days was a streak week (N by difficulty: 2, 2, 2, 3, 3, 4). Each streak week in a row gave + 5% set XP, max + 25%.
+- Old rule, as a record ([data-schema.md](data-schema.md) §5.4): a week with N training days was a streak week (N by difficulty: 2, 2, 2, 3, 3, 4). Each streak week in a row gave + 5% set XP, max + 25%.
 
 ## 4. How to measure progress
 
-There are no kilos or reps, so progress comes from sets and consistency.
+Nothing in this section is built. The app logs weight and reps (D84), but they never change the XP.
 
 **Since D52 there are no set targets.** The ideas below used targets, so they need a new rule before anyone builds them. Ask the owner.
 
@@ -94,6 +90,7 @@ There are no kilos or reps, so progress comes from sets and consistency.
 
 ### 4.3 Difficulty climb (D&D milestones)
 
+- **On hold:** there is no difficulty choice in the app now.
 - If most of the workout's exercises have 3 or more stars, the app suggests the next difficulty level.
   (The first draft also needed the weekly streak target 3 weeks in a row. D34 removes the streak.)
 - The user decides. It is never automatic. The user can also go down at any time.

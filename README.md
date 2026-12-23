@@ -2,12 +2,12 @@
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.35-02569B)](https://flutter.dev)
 [![Android](https://img.shields.io/badge/Android-offline%20game-3DDC84)](#quick-start)
-[![Tests](https://img.shields.io/badge/tests-38%20test%20files-brightgreen)](#tests)
+[![Tests](https://img.shields.io/badge/tests-100%2B%20test%20files-brightgreen)](#tests)
 [![Offline](https://img.shields.io/badge/offline-no%20network-blue)](docs/wiki/index.md)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-lightgrey)](LICENSE)
 [![CI](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml/badge.svg)](https://github.com/alex-antohi/pumplex/actions/workflows/flutter.yml)
 
-Train, not track. A single-player, fully offline pixel-art gym RPG for Android, built with Flutter. You count only your working sets, and the app turns them into XP, levels and worlds. All data stays on the phone.
+Train, not track. A single-player, fully offline pixel-art gym RPG for Android, built with Flutter. You log your working sets, and the app turns them into XP, levels and worlds. All data stays on the phone.
 
 The code and its tests are the source of truth. [docs/wiki](docs/wiki/index.md) holds the background.
 
@@ -17,21 +17,22 @@ The code and its tests are the source of truth. [docs/wiki](docs/wiki/index.md) 
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Home screen: What's today"></td>
-    <td align="center"><img src="docs/screenshots/workout.png" width="200" alt="Workout screen with set counter"></td>
-    <td align="center"><img src="docs/screenshots/profile.png" width="200" alt="Lifter profile editor"></td>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Home: the lifter in Gainsgard Keep over the first day of a plan"></td>
+    <td align="center"><img src="docs/screenshots/workout.png" width="200" alt="A workout with three logged sets and FINISH"></td>
+    <td align="center"><img src="docs/screenshots/profile.png" width="200" alt="The LIFTER tab of the profile: body, face and class"></td>
   </tr>
 </table>
 
 ## Features
 
-- **Train, not track:** you count only working sets. No reps, no kilos, no clock (D1, D2, D7).
-- **Tap to train:** tap the world object for one set, hold to take one back. Each set pays XP in a burst.
-- **XP, levels and titles:** a Habitica level curve, 10 level titles, and a level-up card.
-- **Character and classes:** four classes by equipment, six difficulty modes, a body with sliders.
-- **Five starting areas:** each one is a pixel-art scene with its own look.
-- **Exercise carousel:** a bundled free-exercise-db list, filtered by class, difficulty and body part, with favorites.
-- **One screen, fully offline:** no hub, no menu, no account. All data stays on the phone (D3).
+- **Train, not track:** a tap on the check logs a working set. Weight and reps are there for you, and they never change the XP.
+- **Home is the workout:** your day's exercises sit under a living pixel-art world. The first set starts the workout.
+- **XP, levels and titles:** each set pays XP in a burst. A reward ladder up to level 50 opens titles, areas and mark colours.
+- **Character and classes:** four classes by equipment, and a lifter with a body and a face that you shape.
+- **Five areas:** you start on Riptide Shore. The other four open at levels 8, 13, 18 and 28.
+- **A plan or no plan:** the app builds a plan of up to 7 days from your gear, or you add exercises as you go.
+- **533 exercises:** CHALK finds one by body part, move or tool. FORGE makes one that is not in the list.
+- **Fully offline:** no account, no server. All data stays on the phone.
 - **English and Romanian**, with a backup file for the save data.
 
 The full list is in [docs/features.md](docs/features.md).
@@ -40,13 +41,13 @@ The full list is in [docs/features.md](docs/features.md).
 
 ```mermaid
 flowchart LR
-  tap["Tap the world<br/>_WorkoutViewState._hit"] --> add["_addSet in main.dart"]
+  tap["Tap the check of a set row<br/>_WorkoutViewState._check"] --> add["_addSet in main.dart"]
   add --> store["LogStore.addSet<br/>saves the set"]
   store --> rules["lib/game/rules.dart<br/>isCritical, xpForSet"]
   rules --> reward["lastSetReward<br/>xp, critical, firstOfSession"]
   reward --> burst["XP burst in the world<br/>(+XP, CRITICAL!, FIRST SET!)"]
-  store --> lvl{"levelFor(totalXp)<br/>level went up?"}
-  lvl -- yes --> card["Level-up card<br/>_showIntro"]
+  store --> lvl{"highestLevel<br/>went up?"}
+  lvl -- yes --> card["LEVEL burst<br/>_levelUp"]
   lvl -- no --> done["Done"]
 ```
 
@@ -56,13 +57,12 @@ All numbers are in `lib/game/rules.dart`. The full table is in [docs/rules.md](d
 
 | Rule | Value |
 |---|---|
-| Working set | 10 XP × the difficulty multiplier |
-| Difficulty multiplier | Sofa 1.0, Warm-up 1.2, Sweat 1.4, Pain 1.6, Brutal 1.8, Nightmare 2.0 |
-| Sets that count | The first 10 sets of one exercise in a session. Set 11 and later give 0 XP. |
+| Working set | 10 XP, the same for every exercise and class |
+| Sets that count | Every logged set. There is no limit. |
 | Critical set | 8% chance, ×3 XP. The roll is repeatable from a seed. |
-| First set of a session | +50 XP |
-| Loaded move (barbell, dumbbell, kettlebell, cable, machine, Smith machine, EZ bar) | The full mode rate, no score cap |
-| Targets, streaks, gear | None (D52, D34, D38) |
+| First set of a workout | +50 XP |
+| Weight and reps | Never change the XP |
+| Removed set | Its XP goes. The total is always counted from the sets. |
 
 Level curve: levels 1 to 4 need 25 × L XP. Level 5 needs 150 XP. Level 6 and up use the Habitica formula. Level 10 needs 260 XP and level 50 needs 1,260 XP.
 
@@ -70,17 +70,17 @@ Level curve: levels 1 to 4 need 25 × L XP. Level 5 needs 150 XP. Level 6 and up
 
 The code and its tests are the source of truth; [docs/wiki](docs/wiki/index.md) holds the background. Five rules that shape the app:
 
-- **D1:** PUMPLEX makes you train, not track. Count only working sets.
+- **D1:** PUMPLEX makes you train, not track. Log only working sets.
 - **D4:** Rest never punishes. No HP loss, no lost XP.
 - **D23:** The whole app feels like one screen. Every view change is an animated transition.
 - **D26:** Add no new code packages without the owner's OK.
-- **D52:** No targets. Each set gives XP and only the first 10 sets of one exercise count.
+- **D491:** Every logged set gives XP. There are no targets and no limit.
 
 ## Tech stack
 
 - **Framework:** Flutter and Dart (SDK `^3.9.2`), Android target.
-- **Packages:** `shared_preferences` 2.5.3 for local storage. No other runtime
-  packages. Add none without the owner's OK (D26).
+- **Packages:** `shared_preferences` 2.5.3 for local storage and `audioplayers`
+  6.7.1 for sound. Add no others without the owner's OK (D26).
 - **Data:** all data is local. The saved format is in
   [docs/data-schema.md](docs/data-schema.md).
 - **Exercises:** free-exercise-db, bundled with the app.
@@ -129,13 +129,15 @@ uninstall first.
 flutter test
 ```
 
-There are 38 test files in `test/`. They cover the rules table, the saved
-data and its migrations, the setup, the workout and the lifter profile.
+There are more than 100 test files in `test/`. They cover the XP rules, the
+saved data and the backup file, the setup, the workout and the lifter profile.
+The tests in `test/flows/` drive the whole app the way a lifter does.
 
 ## Project structure
 
 - `lib/game/rules.dart`: game numbers.
-- `lib/game/content.dart`: names (classes, exercises, difficulties, areas).
+- `lib/game/content.dart`: names (classes, areas, looks, level titles).
+- `lib/game/reward_ladder.dart`: what each level opens.
 - `lib/game/model.dart` and `lib/store.dart`: saved data.
 - `lib/views/`: screens.
 - `lib/game/area_art.dart`: generated. Run `node tools/app/area_art.mjs` after
@@ -148,10 +150,11 @@ data and its migrations, the setup, the workout and the lifter profile.
 
 | File | What it holds |
 |---|---|
-| [docs/app-brief.md](docs/app-brief.md) | Purpose, product rules, scope and the 7 systems. |
-| [docs/app-flow.md](docs/app-flow.md) | Screens, setup steps, play, the session rule, history and special cases. |
-| [docs/data-schema.md](docs/data-schema.md) | Saved data: keys, fields, ids and the migrations. |
-| [docs/rules.md](docs/rules.md) | The rules table: XP, level curve and later systems. |
+| [docs/app-brief.md](docs/app-brief.md) | Purpose, product rules and scope, as written in November 2026. |
+| [docs/features.md](docs/features.md) | What the app does now. |
+| [docs/app-flow.md](docs/app-flow.md) | History: the screens as they were in November 2026. |
+| [docs/data-schema.md](docs/data-schema.md) | Saved data: keys, fields and ids. |
+| [docs/rules.md](docs/rules.md) | The rules table: XP, level curve and ideas for later. |
 | [docs/marketing/](docs/marketing/01-name.md) | Name research, promo pictures, promo text, marketing ideas and the promo design handoff. |
 | [docs/moodboard/](docs/moodboard/README.md) | Design team: the game look, sprites, areas and icons. |
 
@@ -164,7 +167,7 @@ rules, sprites) is in [`docs/moodboard/`](docs/moodboard/README.md). Read
 
 ## Status
 
-The Android build 1.0.2 (version `1.0.2+4`) is shipped.
+The Android build 1.0.2 is shipped. The code here is version `1.0.4+6`.
 
 ## License
 

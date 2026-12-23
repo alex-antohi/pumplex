@@ -1,5 +1,8 @@
 # PUMPLEX app brief
 
+> **Note (23 Dec 2026).** This brief is from November 2026. Parts of it are old: the app now logs weight and
+> reps, has a plan, and has no difficulty choice. What the app does now is in [features.md](features.md).
+
 Date: 21 November 2026, updated 22 November 2026 (D32–D37, D50–D54). Status: draft v2.3.
 Sources: `pumplex.drawio` (the 7 systems), [docs/moodboard/](moodboard/README.md) (game look),
 and the code and its tests. The code and its tests win over this brief.
