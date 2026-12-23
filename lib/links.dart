@@ -3,8 +3,8 @@
 /// The live privacy policy page.
 const privacyPolicyUrl = 'https://alex-antohi.github.io/pumplex/privacy.html';
 
-/// PLACEHOLDER: Mno gives the real contact email later. Change it here only.
-const contactEmail = 'placeholder@mail.co.uk';
+/// The same address as in docs/privacy.html (links_test checks it).
+const contactEmail = 'alexandruantohi.a@gmail.com';
 
 /// The address the email app opens with.
 const contactMailto = 'mailto:$contactEmail';

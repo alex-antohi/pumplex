@@ -1,6 +1,6 @@
 Train, not track.
 
-Most gym apps want every rep and every kilo in a big table. PUMPLEX wants one thing: how many working sets you did. You train. The game keeps score.
+Most gym apps are a big table. PUMPLEX is a game. Do a working set, tap the check and get XP. You can log the weight and reps of a set, but XP never depends on them.
 
 PUMPLEX is a single-player gym RPG for Android. It works fully offline. There is no account, no sign-up and no ads. All your data stays on your phone.
 
@@ -15,28 +15,32 @@ Your class comes from the equipment you have:
 - Cablemancer: a gym full of machines and cables.
 The class picks the exercises. You do the work.
 
-CHOOSE YOUR DIFFICULTY
-Six modes, from Sofa Mode to Nightmare Mode. Harder modes give more XP.
+PLAN OR NO PLAN
+Let the app build a plan of training days from your gear, or start with an empty workout and add exercises as you go. You can change the plan later.
 
-CHOOSE YOUR WORLD
-Train in Riptide Shore, Gainsgard Keep, Rustbelt Flats, Arcade Underpass or Frostbite Summit. Each world has its own way to mark a set. In the keep, you scratch the wall. On the shore, shells drop into your pouch.
+LOG SETS THE FAST WAY
+Pick from more than 500 exercises. Search them, or filter them by body part and gear. Not in the list? Make your own exercise. Each set is one row: weight, reps and a check. The rows start with the values of your last workout. Log only working sets, not warm-ups.
 
-COUNT SETS THE FUN WAY
-Swipe through hundreds of exercises for your class. Filter them by body part and equipment, and star your favorites. Tap the scene once for each working set. Count only working sets, not warm-ups.
+OPEN NEW WORLDS
+You start in Riptide Shore. Level up to open Gainsgard Keep, Rustbelt Flats, Arcade Underpass and Frostbite Summit. Each world has its own scene, set marks and sounds.
 
 LEVEL UP
-Every working set gives XP. Gain levels and new titles. Past sessions show what you did on each training day.
+Every working set gives XP. Gain levels, new titles, new worlds and new mark colors. Your past workouts stay in your profile.
 
 PLAY WHEN YOU WANT
-No calendar. No weekly plan. No guilt streaks. Open the app, train, level up.
+No streaks. No lost XP for rest days. Open the app, train, level up.
 
 YOUR DATA, YOUR PHONE
 - Fully offline. The app does not use the internet.
 - No account, no sign-up, no ads.
+- Save a backup file when you want, and load it on a new phone.
+
+LANGUAGES
+English and Romanian.
 
 BETA
 PUMPLEX is in beta. Names, worlds and features can still change. Send us your feedback from the Play Store page.
 
-Good for home workouts, bodyweight training, strength training, gym beginners and anyone who hates workout logs.
+Good for home workouts, bodyweight training, strength training, gym beginners and anyone who finds workout logs boring.
 
 Train, not track.
