@@ -14,7 +14,7 @@ import '../pumplex.dart';
 import '../store.dart';
 import 'day_pager.dart' show pagesOf;
 import 'day_sheet.dart' show DayNameSheet, maxDayNameLength;
-import 'lift.dart' show LiftHandle, LiftKind;
+import 'lift.dart' show LiftGrip, LiftHandle, LiftKind;
 
 /// The name of day page [key].
 String dayPageName(LogStore store, String key) {
@@ -254,10 +254,18 @@ class DayTitleRow extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 3),
                           child: Container(
                             key: const ValueKey('day-title-box'),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            padding: EdgeInsets.only(left: editing || liftIndex == null ? 8 : 0, right: 8),
                             alignment: Alignment.centerLeft,
                             decoration: BoxDecoration(color: p.panel, border: Border.all(color: p.ink, width: 2)),
-                            child: editing ? field : title,
+                            child: editing || liftIndex == null
+                                ? (editing ? field : title)
+                                : Row(
+                                    children: [
+                                      // The grip shows that the day moves; a drag on it lifts at once.
+                                      LiftGrip(key: const ValueKey('day-grip'), kind: LiftKind.days, index: liftIndex!, height: height - 10),
+                                      Expanded(child: Align(alignment: Alignment.centerLeft, child: title)),
+                                    ],
+                                  ),
                           ),
                         ),
                       ),

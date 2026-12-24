@@ -133,23 +133,63 @@ class LiftLayer extends StatefulWidget {
   State<LiftLayer> createState() => _LiftLayerState();
 }
 
-/// A long press on [child] lifts card [index]. A tap still works.
+/// A long press on [child] lifts card [index]. A tap still works. With
+/// [immediate] a drag lifts it at once, with no hold (the [LiftGrip]).
 class LiftHandle extends StatelessWidget {
-  const LiftHandle({super.key, required this.index, required this.child, this.kind = LiftKind.cards});
+  const LiftHandle({super.key, required this.index, required this.child, this.kind = LiftKind.cards, this.immediate = false});
 
   final int index;
   final Widget child;
   final LiftKind kind;
+  final bool immediate;
 
   @override
   Widget build(BuildContext context) {
     final layer = _LiftScope.of(context);
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: layer == null ? null : (e) => layer._press(e, kind, index, context),
+      onPointerDown: layer == null
+          ? null
+          : (e) {
+              // A grip inside a title: the lift starts from the title, as a hold does.
+              var handle = context;
+              if (immediate) {
+                context.visitAncestorElements((el) {
+                  if (el.widget is! LiftHandle) return true;
+                  handle = el;
+                  return false;
+                });
+              }
+              layer._press(e, kind, index, handle, immediate: immediate);
+            },
       child: child,
     );
   }
+}
+
+/// The grip: six dots that show that a card or a day can be moved (owner,
+/// 24 Dec 2026). A drag on it lifts item [index] at once; a hold on it or on
+/// the title around it lifts as before. It is not a button, and a screen reader has the Move actions of the title.
+class LiftGrip extends StatelessWidget {
+  const LiftGrip({super.key, required this.index, this.kind = LiftKind.cards, this.height = 44});
+
+  final int index;
+  final LiftKind kind;
+  final double height;
+
+  static const width = 36.0;
+
+  @override
+  Widget build(BuildContext context) => LiftHandle(
+        index: index,
+        kind: kind,
+        immediate: true,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Center(child: PxIcon('grip', size: 20, color: Pal.of(context).inkSoft)),
+        ),
+      );
 }
 
 /// The place of card [index] in the list. It closes up to the lifted card's
@@ -335,6 +375,7 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
   @override
   void dispose() {
     _recognizer?.dispose();
+    _gripRecognizer?.dispose();
     _scroller.dispose();
     _rise.dispose();
     _order.dispose();
@@ -351,11 +392,28 @@ class _LiftLayerState extends State<LiftLayer> with TickerProviderStateMixin {
 
   LiftList? _listOf(LiftKind kind) => kind == LiftKind.cards ? widget.cards : widget.days;
 
-  void _press(PointerDownEvent event, LiftKind kind, int index, BuildContext handle) {
+  /// The slop of a grip: a drag on it must win over the list's scroll, which
+  /// takes a touch after the phone's slop (about 8 dp).
+  static const _gripSettings = DeviceGestureSettings(touchSlop: 1.5);
+
+  /// A grip sits inside a title, and both hear the same touch: the grip's
+  /// recognizer takes a drag at once, the title's takes a hold that stays
+  /// still. The first to win lifts ([_lift] takes one).
+  MultiDragGestureRecognizer? _gripRecognizer;
+
+  void _press(PointerDownEvent event, LiftKind kind, int index, BuildContext handle, {bool immediate = false}) {
     if (_held != null) return;
-    _recognizer?.dispose();
     final settings = _holdSettings(MediaQuery.maybeGestureSettingsOf(context));
     Drag? start(Offset at) => _lift(kind, index, handle, event.pointer, at);
+    if (immediate) {
+      _gripRecognizer?.dispose();
+      _gripRecognizer = ImmediateMultiDragGestureRecognizer(debugOwner: this)
+        ..gestureSettings = _gripSettings
+        ..onStart = start
+        ..addPointer(event);
+      return;
+    }
+    _recognizer?.dispose();
     if (_listOf(kind)?.immediate ?? false) {
       _recognizer = ImmediateMultiDragGestureRecognizer(debugOwner: this)
         ..gestureSettings = settings

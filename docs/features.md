@@ -18,8 +18,8 @@ The code and its tests win over this list.
 - **FINISH** asks SAVE, DISCARD or KEEP GOING. A workout with no new set for 4 hours is saved by itself.
   A workout can run over midnight, and a day can have more than one.
 - **Plan:** up to 7 days that repeat. YES in the setup or BUILD A PLAN FOR ME in the Menu makes one from
-  the gear. The day squares or a sideways swipe change the day before the first set. Hold a day name or
-  an exercise title to move it or to drop it on the trash. A new workout can start with no plan.
+  the gear. The day squares or a sideways swipe change the day before the first set. Drag the grip (six
+  dots) of a day name or an exercise title, or hold the name, to move it or to drop it on the trash. A new workout can start with no plan.
 - **CHALK:** the exercise picker. 533 exercises from free-exercise-db and our own list, in one list. Two
   rows of chips filter it: the body part (ALL, six parts, JUMP, CARRY, CARDIO) and the tool. The
   exercises for the class gear come first. With a tool chip lit, a card adds a variation of that tool.

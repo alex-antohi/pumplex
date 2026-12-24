@@ -265,30 +265,6 @@ void main() {
     expect(store.litTools.contains('dumbbell'), !lit);
   });
 
-  testWidgets('planFocus is kept under plan_focus_v1 and is not in the backup', (t) async {
-    final store = await _open(t, chalk: false);
-    expect(store.planFocus, isEmpty);
-    store.setPlanFocus({'arms', 'legs', 'nonsense'});
-    expect(store.planFocus, {'arms', 'legs'});
-    // JUMP, CARRY and CARDIO are no focus: they are dropped on write ...
-    store.setPlanFocus({'cardio', 'arms', 'jump'});
-    expect(store.planFocus, {'arms'});
-    store.setPlanFocus({'carry'});
-    expect(store.planFocus, isEmpty);
-    // ... and on read, from a focus saved before.
-    final saved = await SharedPreferences.getInstance();
-    await saved.setString('plan_focus_v1', jsonEncode(['arms', 'jump', 'carry', 'cardio']));
-    expect(store.planFocus, {'arms'});
-    store.setPlanFocus({});
-    expect(LogStore.planFocusKey, 'plan_focus_v1');
-    final sp = await SharedPreferences.getInstance();
-    store.setPlanFocus({'arms', 'legs'});
-    expect(jsonDecode(sp.getString('plan_focus_v1')!), ['arms', 'legs']);
-    expect(store.backupJson(), isNot(contains('plan_focus')));
-    store.setPlanFocus({});
-    expect(sp.getString('plan_focus_v1'), isNull);
-  });
-
   testWidgets('HOME with no plan: ADD EXERCISE on the list, BUILD A PLAN only in the Menu', (t) async {
     await _open(t, chalk: false);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);

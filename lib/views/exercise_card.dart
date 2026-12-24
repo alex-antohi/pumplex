@@ -92,10 +92,18 @@ class ExerciseCard extends StatelessWidget {
           if (remove != null) CustomSemanticsAction(label: t('today.removeYes')): remove,
         },
         child: _handle(
-          Align(
-            key: const ValueKey('exercise-title-area'),
-            alignment: Alignment.centerLeft,
-            child: _name(p),
+          Row(
+            children: [
+              // The grip shows that the card moves; a drag on it lifts at once.
+              if (liftIndex case final at?) LiftGrip(key: const ValueKey('exercise-grip'), index: at, height: titleHeight),
+              Expanded(
+                child: Align(
+                  key: const ValueKey('exercise-title-area'),
+                  alignment: Alignment.centerLeft,
+                  child: _name(p),
+                ),
+              ),
+            ],
           ),
         ),
       ),
