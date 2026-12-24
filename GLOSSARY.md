@@ -29,7 +29,7 @@ The speech bubble over the **Buddy** that shows one coach line at a time.
 _Avoid_: Chat, tooltip, speech box
 
 **Dialogue bar**:
-The row of buttons at the bottom of the screen through which the lifter answers the **Buddy**. Home has none (D508): LOG SET is a swipe on the **Open set**.
+The row of buttons at the bottom of the screen through which the lifter answers the **Buddy**. Home has none (D508): a tap on the check of a set row logs the set.
 _Avoid_: Toolbar, action bar, menu
 
 **Menu**:
@@ -45,7 +45,7 @@ One **Exercise** in the **Home** list, as a card with a border: the title row (n
 _Avoid_: Card panel, exercise panel
 
 **Open set**:
-The one set row in the **Home** list that shows its weight and reps dials. LOG SET logs it; a logged set opened again is edited, not logged.
+The next set to log in the **Home** list: the first set row with no lit check, on the picked card first. The **Buddy** talks about it. Every set row shows its WEIGHT box, its REPS box and its check.
 _Avoid_: Active card, current set, picked card
 
 **Day page**:
@@ -61,16 +61,20 @@ The row under the scene with the day name, its progress and the day squares. A t
 _Avoid_: Sign, day sign, header
 
 **Lift**:
-A long press that picks up an **Exercise card** or a **Day page**. The lifter moves it to a new place (a day on the **Day rail**) or drops it on the trash.
-_Avoid_: Drag handle, reorder mode
+To pick up an **Exercise card** or a **Day page**: a drag on its **Grip**, or a long press on its title. The lifter moves it to a new place (a day on the **Day rail**) or drops it on the trash.
+_Avoid_: Reorder mode
+
+**Grip**:
+The six dots at the start of an exercise title and of the day name. They show that the item can be moved; a drag on them starts a **Lift** with no hold.
+_Avoid_: Drag handle, move button
 
 **Log a set**:
-To record one finished set with a swipe to the right on the **Open set** (D506). "Done" and FINISH mean only the end of the whole workout (a logged set open for edit closes with DONE, a swipe to the right).
+To record one finished set with a tap on the check of its set row. A tap on a lit check takes the set back; its values stay. "Done" and FINISH mean only the end of the whole workout.
 _Avoid_: Done (for a set), complete a set
 
-**Delete a set**:
-A swipe to the left on a logged set (D509, D511). A set has no trash icon.
-_Avoid_: Remove set button, trash on a set
+**Un-log a set**:
+A tap on the lit check of a logged set. A set row has no trash icon, no DONE and no swipe.
+_Avoid_: Delete a set, remove set button, trash on a set
 
 **Plan**:
 All of the lifter's **Plan days**, shown as **Day pages** on the **Home**.
@@ -85,7 +89,7 @@ A workout repeated from the LAST TIME **Day page**, shown only when the lifter h
 _Avoid_: Free workout, custom workout, empty workout
 
 **Forge**:
-To make the lifter's own exercise, on a page inside CHALK. A forged exercise can be edited or melted.
+To make the lifter's own exercise, on the FORGE page. FORGE is hidden for the launch (owner, 24 Dec 2026): CHALK has no way in. A forged exercise from a backup still loads and shows in CHALK.
 _Avoid_: Create, custom exercise
 
 **Exercise**:
@@ -93,11 +97,11 @@ One movement the lifter logs sets of, such as a bench press. "Move" is only a ve
 _Avoid_: Move (as a noun), movement, lift
 
 **Variant**:
-One version of an **Exercise** (for example incline or with dumbbells), picked in CHALK. Each variant is its own card.
+One version of an **Exercise** (for example incline or with dumbbells). The lifter does not pick it: CHALK adds the variant for the tool chip that is lit, or else the one for the **Gear**. Each variant is its own card.
 _Avoid_: Variation
 
 **Gear**:
-The equipment the lifter has, which decides the exercises a plan can use.
+The equipment the lifter has, which decides the exercises a plan can use. It comes from the class; the tool chips in CHALK only filter the list and do not change it.
 _Avoid_: Equipment, tool, loadout
 
 **Mode**:

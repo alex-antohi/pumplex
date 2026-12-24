@@ -642,17 +642,18 @@ class _LootCards extends StatelessWidget {
       key: const ValueKey('chalk-results'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // No exercise has all the words: one plain line, then FORGE IT.
+        // No exercise has all the words: one plain line, then FORGE IT (when
+        // FORGE is shown).
         if (cards.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: Text(t('chalk.forge'), key: const ValueKey('chalk-results-empty'), style: mono(12, p.inkSoft)),
+            child: Text(t(forgeShown ? 'chalk.forge' : 'chalk.none'), key: const ValueKey('chalk-results-empty'), style: mono(12, p.inkSoft)),
           ),
         for (final g in cards) ...[
           _LootCard(key: ValueKey('chalk-loot-${g.key}'), store: store, card: g, index: index),
           const SizedBox(height: 12),
         ],
-        _QuietButton(
+        if (forgeShown) _QuietButton(
           key: const ValueKey('chalk-forge-it'),
           onTap: onForge,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -768,7 +769,7 @@ class _LootCardState extends State<_LootCard> {
                   ),
                 ),
                 // A forged exercise is edited in FORGE, from here (D488).
-                if (forged != null)
+                if (forged != null && forgeShown)
                   Semantics(
                     container: true,
                     button: true,

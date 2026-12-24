@@ -16,6 +16,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 import 'fixtures/started.dart';
 import 'open_chalk_helper.dart';
@@ -54,6 +55,9 @@ String _firstWith(String equipment) =>
     exerciseCatalog.all.firstWhere((e) => e.equipment == equipment && e.category != 'cardio').id;
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));

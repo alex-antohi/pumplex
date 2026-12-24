@@ -8,7 +8,7 @@ Written by the cloud Claude session that did the work, on the branch `claude/mag
 - Mockup: `docs/moodboard/launch-cut/launch-cut.html` (NOW pictures beside tappable CUT phones, two rounds).
 - Owner decisions: keep height, weight and muscle in the setup and add arrows; keep the drag on the Home
   and make it more obvious with no buttons; ADD EXERCISE = version B (two chip rows); ignore the old saved
-  focus. FORGE stays: hiding it was not approved.
+  focus. Later the same day: hide FORGE, and correct README and GLOSSARY.
 
 ## What changed
 
@@ -22,6 +22,8 @@ Written by the cloud Claude session that did the work, on the branch `claude/mag
   `plan_focus_v1` on a phone is not read (`test/day_sheet_test.dart`).
 - The grip (`LiftGrip` in `lib/views/lift.dart`, icon `grip`): six dots at the start of an exercise title
   and of the day name. A drag on it lifts at once; a hold on it or on the title lifts after 400 ms.
+- FORGE is hidden: `forgeShown` in `lib/views/forge.dart` is false, so CHALK shows no FORGE IT and no pencil
+  on a forged card. The page, its rules and its tests stay; the FORGE tests set the flag to true.
 
 ## Lessons
 
@@ -45,4 +47,3 @@ Written by the cloud Claude session that did the work, on the branch `claude/mag
 
 - The phone check on the owner's PC (a cloud session has no phone).
 - The whole test suite is not run.
-- README and GLOSSARY still describe the old picker.

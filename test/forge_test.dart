@@ -20,6 +20,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -49,6 +50,9 @@ Future<void> _pumpApp(WidgetTester t, LogStore store) async {
 }
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));

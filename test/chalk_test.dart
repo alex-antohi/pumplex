@@ -25,6 +25,7 @@ import 'package:gym_app/pumplex.dart';
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show chalkConnectors, chalkPipLabel, kChalkTap;
 import 'package:gym_app/views/play.dart' show SessionPage;
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
@@ -63,6 +64,9 @@ final _resultsList = find.descendant(of: find.byKey(const ValueKey('chalk-result
 const _noMove = {'tool.kettlebell', 'move.pulldown'};
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));

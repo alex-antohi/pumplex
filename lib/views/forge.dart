@@ -43,6 +43,12 @@ import '../store.dart';
 import 'chalk.dart';
 import 'workout_layout.dart' show chipGap, chipHeaderGap, chipLineGap;
 
+/// The launch cut (owner, 24 Dec 2026): FORGE is hidden. CHALK shows no
+/// FORGE IT and no pencil on a forged card. The page and its rules stay:
+/// a forged exercise from a backup still loads and shows in the list.
+/// True brings the two entries back (the FORGE tests set it).
+bool forgeShown = false;
+
 /// Opens the FORGE page over CHALK, starting from the chalk [words].
 /// [onPick] set (CHALK for a plan day): the forged move goes to it, not to
 /// Today. Returns whether an exercise was forged, however the page closed:

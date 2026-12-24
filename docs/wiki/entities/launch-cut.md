@@ -20,7 +20,7 @@ it is not on main yet. See [[launch-cut-lessons]].
 - The Home keeps the drag. It must be more obvious, with no buttons: a grip.
 - ADD EXERCISE is version B: one list under two chip rows.
 - The plan builder ignores a focus that an older version saved.
-- FORGE stays. The owner did not approve to hide it.
+- FORGE is hidden (a later call on the same day).
 
 ## What was built
 
@@ -30,6 +30,8 @@ it is not on main yet. See [[launch-cut-lessons]].
   adds a variation of that tool; with none lit it adds the rack default ([[exercise-variations]]).
 - **Grip**: `LiftGrip` in lib/views/lift.dart, icon `grip`. It is at the start of each exercise title and
   of the day name. A drag on it lifts at once. A hold on it or on the title lifts after 400 ms.
+- **FORGE hidden**: `forgeShown` in lib/views/forge.dart is false. CHALK has no FORGE IT and no pencil on a
+  forged card. The page and its tests stay; the FORGE tests set the flag to true.
 - **No plan focus**: `buildFreshPlan` passes no focus. The store has no `planFocus`.
 
 ## Side effects
@@ -42,7 +44,6 @@ it is not on main yet. See [[launch-cut-lessons]].
 
 - The phone check ([[phone-check]]): a cloud session has no phone.
 - The whole test suite is not run.
-- README and GLOSSARY describe the old picker.
 
 ## Related
 

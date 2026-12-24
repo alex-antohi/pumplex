@@ -16,6 +16,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -77,6 +78,9 @@ Future<void> _typeWord(WidgetTester t, String row, String word) async {
 String _slotWord(WidgetTester t, String row) => t.widget<Text>(find.byKey(ValueKey('forge-slot-$row-word'))).data!;
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   final langFiles = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
   setUp(() => I18n.instance.useJson(langFiles));
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));

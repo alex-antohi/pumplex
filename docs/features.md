@@ -23,7 +23,8 @@ The code and its tests win over this list.
 - **CHALK:** the exercise picker. 533 exercises from free-exercise-db and our own list, in one list. Two
   rows of chips filter it: the body part (ALL, six parts, JUMP, CARRY, CARDIO) and the tool. The
   exercises for the class gear come first. With a tool chip lit, a card adds a variation of that tool.
-- **FORGE:** make an exercise that is not in the list from a move, a tool and a pattern, with a nickname.
+- **FORGE (hidden for the launch):** make an exercise that is not in the list from a move, a tool and a
+  pattern, with a nickname. CHALK has no way in now; a forged exercise from a backup still shows.
 - **The Buddy:** the lifter says one coach line at a time: the coming set, the next exercise. A tap gives
   tips, last time, the best set and the history of the exercise.
 - **XP:** 10 XP for each set, +50 for the first set of a workout, and an 8% chance of a critical set (×3).

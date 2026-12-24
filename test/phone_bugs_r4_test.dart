@@ -11,12 +11,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart' show t;
 import 'package:gym_app/main.dart' show lockPortrait;
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 import 'fixtures/fonts.dart';
 import 'flows/support.dart';
 import 'open_chalk_helper.dart';
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   flowSetUp();
   setUpAll(loadFonts);
 

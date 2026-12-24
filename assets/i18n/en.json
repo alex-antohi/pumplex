@@ -545,6 +545,7 @@
   "chalk.addDay": "ADD TO DAY",
   "chalk.dayFull": "THE DAY IS FULL",
   "chalk.inDay": "IN THE DAY",
+  "chalk.none": "NO SUCH EXERCISE.",
   "chalk.forge": "NO SUCH EXERCISE. FORGE IT?",
   "chalk.pickHint": "PICK A WORD TO SEARCH",
   "today.addCard": "TAP FOR NEW EXERCISE",

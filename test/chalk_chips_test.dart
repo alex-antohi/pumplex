@@ -217,7 +217,7 @@ void main() {
     expect(find.text('IN TODAY'), findsWidgets);
   });
 
-  testWidgets('two chips with no exercise: one plain line and FORGE IT; the chip that gives nothing still takes a tap', (t) async {
+  testWidgets('two chips with no exercise: one plain line and no FORGE IT; the chip that gives nothing still takes a tap', (t) async {
     final store = await _open(t);
     // A pair of chips with no exercise.
     final pair = [
@@ -230,9 +230,26 @@ void main() {
     expect(store.chalk, {pair.$1, pair.$2});
     expect(_cards(t), isEmpty);
     expect(find.byKey(const ValueKey('chalk-results-empty')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-forge-it')), findsOneWidget);
+    expect(find.text(I18n.instance.t('chalk.none')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-forge-it')), findsNothing, reason: 'FORGE is hidden');
     await _chip(t, pair.$2);
     expect(_cards(t), isNotEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('FORGE is hidden (launch cut): no FORGE IT at the end of the list, no pencil on a forged card; the forged exercise still shows and adds', (t) async {
+    final store = await _open(t);
+    final move = store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', 'MY CURL', toToday: false);
+    await _openChalk(t);
+    expect(find.byKey(const ValueKey('chalk-forge-it'), skipOffstage: false), findsNothing);
+    final add = find.byKey(ValueKey('chalk-result-add-${move.id}'), skipOffstage: false);
+    expect(add, findsOneWidget, reason: 'the forged exercise is in the list');
+    expect(find.byKey(ValueKey('chalk-forge-edit-${move.id}'), skipOffstage: false), findsNothing);
+    await t.ensureVisible(add);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(add);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(store.todayIds, contains(move.id));
     expect(t.takeException(), isNull);
   });
 
