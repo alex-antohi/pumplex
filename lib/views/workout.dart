@@ -92,6 +92,11 @@ class WorkoutView extends StatefulWidget {
 }
 
 class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutView> {
+  /// The full-screen workout that last told the lifter its move. A workout that goes away clears the move only
+  /// when it is still this one: back from the lifter profile, the old view is torn down after the new one has
+  /// set the move, and must not wipe it.
+  static _WorkoutViewState? _moveOwner;
+
   /// The key of the ADD EXERCISE card in the carousel (D82).
   static const _emptyKey = '__empty__';
 
@@ -405,7 +410,12 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
   @override
   void dispose() {
     // After the frame: the sprite may still be mounted while the tree is torn down.
-    if (!widget.mini && LifterFx.move.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = null);
+    if (!widget.mini && _moveOwner == this) {
+      _moveOwner = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_moveOwner == null) LifterFx.move.value = null;
+      });
+    }
     super.dispose();
   }
 
@@ -442,6 +452,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final e = _current;
     // The lifter does the move of the card in front (D207), not in the minimised tile.
     if (!widget.mini) {
+      _moveOwner = this;
       final move = e == null ? null : lifterMoveOf(e.exercise);
       if (move != LifterFx.move.value) WidgetsBinding.instance.addPostFrameCallback((_) => LifterFx.move.value = move);
     }
@@ -453,10 +464,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
     final art = areaArt[area.id]!;
     // The sets of this exercise (variation) today (D82).
     final sets = e == null ? 0 : store.setsToday(e.id);
-    // Old-app days have no class; days frozen by D54 keep theirs and count.
-    final firstTime = store.history.where((s) => !s.legacy || s.classId.isNotEmpty).isEmpty;
-    // The first-workout tip (app-flow §4.2), until the first set.
-    final tip = firstTime && sets == 0;
     // EXIT and FINISH: at all times in a started workout, also at 0 sets
     // and on the ADD EXERCISE card (D151, D163). Not in the minimised tile.
     final signs = !widget.mini && widget.onCompleteQuest != null && store.started;
@@ -468,8 +475,6 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
       // The hint sits next to the EXIT sign, and never under FINISH.
       final hintLeft = signs ? 66.0 : 12.0;
       final hintMax = min(150.0, strip.width - hintLeft - (signs ? finishSignSize.width + 8 + 6 : 12));
-      // The first-workout tip hangs just under the strip, on the scene.
-      final tipBox = Rect.fromLTWH(hintLeft - 4, strip.bottom, 230, 30);
       return Stack(
         children: [
           _WorldBackdrop(area: area, scene: scene, scale: scale, floorTop: scene.top + art.floorPos.dy * scale, lit: !empty, still: still),
@@ -528,8 +533,8 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
               sets: sets,
               bounds: Rect.fromLTRB(world.left + 6, frame.signsOnScene ? world.top + 6 : strip.bottom + 2, world.right - 6, world.bottom - 6),
               avoid: frame.signsOnScene
-                  ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom + (tip ? tipBox.height : 0))
-                  : (tip ? tipBox : Rect.zero),
+                  ? Rect.fromLTRB(world.left, world.top, world.right, strip.bottom)
+                  : Rect.zero,
             ),
           // Tap the lifter to open the lifter profile (D59). The bigger lifter
           // (D202) stops where the object to hit starts: a tap there is a set.
@@ -543,7 +548,7 @@ class _WorkoutViewState extends State<WorkoutView> with SwipeCarousel<WorkoutVie
           ),
           // The sign strip (D163). Not in the minimised tile: the square
           // crop cuts it (D100). The hint and the title let taps through.
-          if (e != null && !widget.mini) _SkyHint(strip: strip, left: hintLeft, maxWidth: hintMax, area: area, tip: tip),
+          if (e != null && !widget.mini) _SkyHint(strip: strip, left: hintLeft, maxWidth: hintMax, area: area),
           // PICKING: WHAT'S TODAY? in the strip, over the dim world.
           if (!widget.mini && empty) _PickTitle(strip: strip),
           if (signs) ...[
@@ -1114,24 +1119,20 @@ class _SetCountBadge extends StatelessWidget {
 
 /// The area hint in the sign strip (D163): next to the EXIT sign ([left]),
 /// in the middle of the strip, at most [maxWidth] wide (it shrinks when
-/// wider). The first-workout [tip] hangs just under the strip, on the scene,
-/// while it lasts. The HOLD that takes a set back is a hidden shortcut (the
+/// wider). The first-workout tip is gone (D211). The HOLD that takes a set back is a hidden shortcut (the
 /// UNDO plate shows the way).
 class _SkyHint extends StatelessWidget {
-  const _SkyHint({required this.strip, required this.left, required this.maxWidth, required this.area, required this.tip});
+  const _SkyHint({required this.strip, required this.left, required this.maxWidth, required this.area});
 
   final Rect strip;
   final double left, maxWidth;
   final Area area;
-  final bool tip;
 
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context);
     return Positioned(
       left: left,
       top: strip.top,
-      // No width: the tip under the strip may be wider than the hint.
       child: IgnorePointer(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1156,11 +1157,6 @@ class _SkyHint extends StatelessWidget {
                 ),
               ),
             ),
-            if (tip)
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Tag(t('workout.firstTip'), bg: p.lime, fg: p.on, size: 11, angle: 1),
-              ),
           ],
         ),
       ),

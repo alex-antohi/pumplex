@@ -281,9 +281,9 @@ bool fitsGear(CatalogExercise e, List<String> lit) => lit.contains(chalkToolOf(e
 
 /// The cards whose move the lifter's art matches (D207, D209): standing, both arms together, with that gear
 /// (not seated, incline, preacher, alternating, one-arm, cable, band, machine or kettlebell cards).
-// The press is OFF (D208) until the NEW-body press is built (then 'Standing_Military_Press': 'press'). The curl (D209): the barbell
-// curl plays 'curl' (a barbell), the dumbbell curl 'curl-db' (two dumbbells): the same arm frames, the app draws the gear.
-const lifterMoveCards = <String, String>{'Barbell_Curl': 'curl', 'Dumbbell_Bicep_Curl': 'curl-db'};
+// The overhead press (D210, 'press'; the dumbbell press D212, 'press-db': the same arms, two dumbbells) and the curl (D209): the barbell curl plays 'curl' (a barbell), the dumbbell curl 'curl-db' (two
+// dumbbells), the hammer curl 'curl-hammer' (D213: a dumbbell held upright): the same arm frames, the app draws the gear. The lateral raise (D214, 'raise'): its own arm frames (assets/body/anim/raise/), dumbbells end-on.
+const lifterMoveCards = <String, String>{'Standing_Military_Press': 'press', 'Standing_Dumbbell_Press': 'press-db', 'Barbell_Curl': 'curl', 'Dumbbell_Bicep_Curl': 'curl-db', 'Hammer_Curls': 'curl-hammer', 'Side_Lateral_Raise': 'raise'};
 
 /// The move the lifter does on the card of [e] (D207): from [lifterMoveCards], else null.
 String? lifterMoveOf(CatalogExercise e) => lifterMoveCards[e.id];

@@ -65,7 +65,8 @@ void main() {
   test('lifterMoveOf: the Barbell Curl plays curl, the Dumbbell Bicep Curl plays curl-db', () {
     expect(lifterMoveOf(exerciseCatalog.byId['Barbell_Curl']!), 'curl');
     expect(lifterMoveOf(exerciseCatalog.byId['Dumbbell_Bicep_Curl']!), 'curl-db');
-    expect(exerciseCatalog.all.where((e) => lifterMoveOf(e) != null).length, 2);
+    expect(lifterMoveOf(exerciseCatalog.byId['Hammer_Curls']!), 'curl-hammer');
+    expect(exerciseCatalog.all.where((e) => lifterMoveOf(e) != null).length, 6, reason: 'the three curls, the two presses and the raise');
   });
 
   testWidgets('the files: 22 ticks, 50 bodies, 8 arm sheets, the delta, only ink and skin in the arms', (t) async {
@@ -105,7 +106,7 @@ void main() {
     await t.pumpWidget(_lifter(move));
     expect(find.byKey(const ValueKey('lifter-press-arms')), findsNothing);
     expect(find.byKey(const ValueKey('lifter-curl-gear')), findsNothing);
-    for (final m in ['curl', 'curl-db']) {
+    for (final m in ['curl', 'curl-db', 'curl-hammer']) {
       move.value = m;
       await _until(t, () => find.byKey(const ValueKey('lifter-curl-gear')).evaluate().isNotEmpty);
       expect(find.byKey(const ValueKey('lifter-curl-gear')), findsOneWidget, reason: m);

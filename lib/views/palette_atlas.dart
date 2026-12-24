@@ -149,6 +149,7 @@ class PaletteAtlas extends ImageProvider<PaletteAtlas> {
       unawaited(f.then((i) => i.dispose()));
     }
     _cells.clear();
+    _palette = null; // a palette load a test left half done under its fake clock would never finish in the next
   }
 
   /// How many index cells are kept now (tests).

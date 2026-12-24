@@ -29,6 +29,7 @@ flutter:
     - assets/body/lifter/
     - assets/body/anim/press/
     - assets/body/anim/curl/
+    - assets/body/anim/raise/
     - assets/exercises/
     - assets/i18n/
     - assets/icons/

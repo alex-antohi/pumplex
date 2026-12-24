@@ -142,7 +142,6 @@
   "difficulty.rank": "{n} DIN {total}",
   "workout.plusOne": "+1 SERIE",
   "workout.hitLabel": "{hint}: o serie de lucru. Ține apăsat ca s-o anulezi.",
-  "workout.firstTip": "Contează doar seriile de lucru",
   "workout.noSets": "NICIO SERIE ÎNCĂ",
   "workout.xp": "+{n} XP",
   "workout.noXp": "0 XP",

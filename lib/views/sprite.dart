@@ -300,13 +300,13 @@ class _CharacterSpriteState extends State<CharacterSprite>
 
   bool get _wantsPress {
     final v = widget.move?.value;
-    return !_still && (v == 'press' || (v != null && v.startsWith('curl')));
+    return !_still && v != null && (v.startsWith('press') || v.startsWith('curl') || v == 'raise');
   }
 
-  /// The kind of move a card value stands for: 'curl' and 'curl-db' are the same arm frames with other gear (D209).
+  /// The kind of move a card value stands for: 'curl', 'curl-db' and 'curl-hammer', 'press' and 'press-db' are the same arm frames with other gear (D209).
   String? get _kind {
     final v = widget.move?.value;
-    return v == null ? null : (v.startsWith('curl') ? 'curl' : v);
+    return v == null ? null : (v.startsWith('curl') ? 'curl' : v.startsWith('press') ? 'press' : v);
   }
 
   String? _playingKind;
@@ -333,7 +333,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
     final gen = ++_gen;
     _loading = true;
     final kind = _kind;
-    final MoveAnim? anim = kind == 'curl' ? await CurlAnim.load() : await PressAnim.load();
+    final MoveAnim? anim = kind == 'curl' ? await CurlAnim.load() : kind == 'raise' ? await RaiseAnim.load() : await PressAnim.load();
     if (anim == null || !mounted || gen != _gen || !_wantsPress) {
       if (gen == _gen) {
         _loading = false;
@@ -344,7 +344,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
     final c = widget.character;
     var failed = false;
     await Future.wait([
-      for (final p in [_pressBody(c, anim), for (var i = 0; i < 8; i++) _pressArms(c, i, anim)]) precacheImage(p, context, onError: (Object e, StackTrace? st) => failed = true),
+      for (final p in [_pressBody(c, anim), for (var i = 0; i < 8; i++) _pressArms(c, i, anim), if (anim.backArms) for (var i = 0; i < 8; i++) _pressArms(c, i, anim, back: true)]) precacheImage(p, context, onError: (Object e, StackTrace? st) => failed = true),
     ]);
     if (failed || !mounted || gen != _gen || !_wantsPress) {
       if (gen == _gen) {
@@ -383,10 +383,11 @@ class _CharacterSpriteState extends State<CharacterSprite>
     if (!_still && !_pressing) _breathTimer ??= Timer.periodic(const Duration(milliseconds: 750), (_) => _breath.value = (_breath.value + 1) % 4);
   }
 
-  /// The body while a move plays: the press's own still.png, or (the curl, D209) the app's body.png with the rest arms taken off.
+  /// The body while a move plays (D209, D210): the app's body.png with the rest arms taken off (the curl's arms_off.png: the press's is the same file).
   ImageProvider _pressBody(Character c, MoveAnim anim) =>
-      anim is CurlAnim ? PaletteAtlas.body(c.skin, cell: spriteCell(c), delta: '$curlDir/arms_off.png') : PaletteAtlas('$pressDir/still.png', skin: c.skin, cell: spriteCell(c));
-  ImageProvider _pressArms(Character c, int frame, MoveAnim anim) => PaletteAtlas('${anim.dir}/arms_$frame.png', skin: c.skin, cell: spriteCell(c));
+      PaletteAtlas.body(c.skin, cell: spriteCell(c), delta: '$curlDir/arms_off.png');
+  /// [back]: the press's shoulder and upper arm, drawn under the body (arms_back_N.png).
+  ImageProvider _pressArms(Character c, int frame, MoveAnim anim, {bool back = false}) => PaletteAtlas('${anim.dir}/arms_${back ? 'back_' : ''}$frame.png', skin: c.skin, cell: spriteCell(c));
 
   @override
   void didChangeDependencies() {
@@ -451,7 +452,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
   bool _isBody(SpriteLayer l) => l.image is PaletteAtlas && (l.image as PaletteAtlas).asset.endsWith('/body.png');
 
   /// One layer in a box of the body's size; hair reaches up out of it (not clipped). The body layer
-  /// keeps its key whether it is body.png or the press's still.png.
+  /// keeps its key whether it is body.png or the body with the arms taken off.
   Widget _layer(SpriteLayer l, ImageProvider image, double w, double s) {
     final rows = heightRows(widget.character.height);
     return SizedBox(
@@ -493,7 +494,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
   }
 
   /// The curl's gear at the hands, over the arms (D209): a barbell, or two dumbbells on the dumbbell card.
-  Widget _gear(CurlAnim anim, CurlBody body, double s, double w) {
+  Widget _gear(MoveAnim anim, HandBody body, double s, double w, {required Key key}) {
     final rows = heightRows(widget.character.height);
     return Positioned(
       left: 0,
@@ -502,15 +503,15 @@ class _CharacterSpriteState extends State<CharacterSprite>
       height: rows.length * s,
       child: IgnorePointer(
         child: CustomPaint(
-          key: const ValueKey('lifter-curl-gear'),
-          painter: LifterGearPainter(px: s, rows: rows, body: body, anim: anim, tick: _tick, dumbbells: widget.move?.value == 'curl-db'),
+          key: key,
+          painter: LifterGearPainter(px: s, rows: rows, body: body, anim: anim, tick: _tick, dumbbells: widget.move?.value == 'curl-db' || widget.move?.value == 'press-db', hammer: widget.move?.value == 'curl-hammer', endOn: widget.move?.value == 'raise'),
         ),
       ),
     );
   }
 
   /// Both arms of the move at the current tick, in register with the body cell.
-  Widget _arms(MoveAnim anim, double s) {
+  Widget _arms(MoveAnim anim, double s, {bool back = false}) {
     final rows = heightRows(widget.character.height);
     final aw = anim.artWidth * s, ah = (rows.length + anim.originY) * s;
     return Positioned(
@@ -528,8 +529,8 @@ class _CharacterSpriteState extends State<CharacterSprite>
           child: ValueListenableBuilder<int>(
             valueListenable: _tick,
             builder: (context, i, _) => AtlasSprite(
-              key: const ValueKey('lifter-press-arms'),
-              image: _pressArms(widget.character, anim.ticks[i % anim.ticks.length].frame, anim),
+              key: ValueKey(back ? 'lifter-press-arms-back' : 'lifter-press-arms'),
+              image: _pressArms(widget.character, anim.ticks[i % anim.ticks.length].frame, anim, back: back),
               frame: spriteFrame(widget.character),
               cell: spriteCell(widget.character),
               width: aw,
@@ -552,7 +553,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
     final color = classColor(p, cls.id);
     final layers = spriteLayers(widget.character, cls.id);
     final anim = _pressing ? _anim : null; // D207: the press plays
-    final at = spriteCell(widget.character), pressBody = anim is PressAnim ? anim.body(at) : null;
+    final at = spriteCell(widget.character), pressBody = anim is PressAnim ? anim.body(at) : null, db = widget.move?.value == 'press-db', raiseBody = anim is RaiseAnim ? anim.body(at) : null;
     return LayoutBuilder(
       builder: (context, box) {
         final g = spriteGeometry(box.biggest, widget.character.height, pedestal: widget.pedestal, pixelScale: widget.pixelScale);
@@ -601,7 +602,7 @@ class _CharacterSpriteState extends State<CharacterSprite>
                   return Transform(
                     key: const ValueKey('lifter-body'),
                     alignment: Alignment.bottomCenter,
-                    transform: Matrix4.translationValues(pressBody == null ? 0 : pressBody.step * s, m.dy, 0)..scaleByDouble(m.sx, m.sy, 1, 1),
+                    transform: Matrix4.translationValues((pressBody?.step ?? raiseBody?.step ?? 0) * s, m.dy, 0)..scaleByDouble(m.sx, m.sy, 1, 1),
                     child: child,
                   );
                 },
@@ -611,11 +612,20 @@ class _CharacterSpriteState extends State<CharacterSprite>
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    if (anim is PressAnim) _bar(anim, pressBody!, s, w, behind: true),
-                    for (final l in layers) _layer(l, anim != null && _isBody(l) ? _pressBody(widget.character, anim) : l.image, w, s),
-                    if (anim is PressAnim) _bar(anim, pressBody!, s, w, behind: false),
+                    // The press (D210), back to front: the bar behind the head, hair-back, the shoulders and upper arms, the body,
+                    // outfit, beard, hair, the bar, the forearms and hands. The curl: the layers, the arms, the gear.
+                    if (anim is PressAnim && !db) _bar(anim, pressBody!, s, w, behind: true),
+                    for (final l in layers) ...[
+                      if (anim != null && anim.backArms && _isBody(l)) _arms(anim, s, back: true),
+                      _layer(l, anim != null && _isBody(l) ? _pressBody(widget.character, anim) : l.image, w, s),
+                    ],
+                    if (anim is PressAnim && !db) _bar(anim, pressBody!, s, w, behind: false),
+                    // Press with dumbbells (D212): over the hair, under the forearms and hands.
+                    if (anim is PressAnim && db) _gear(anim, pressBody!, s, w, key: const ValueKey('lifter-press-gear')),
                     if (anim != null) _arms(anim, s),
-                    if (anim is CurlAnim) _gear(anim, anim.body(at), s, w),
+                    if (anim is CurlAnim) _gear(anim, anim.body(at), s, w, key: const ValueKey('lifter-curl-gear')),
+                    // The lateral raise (D214): the dumbbell heads over the fists.
+                    if (anim is RaiseAnim) _gear(anim, raiseBody!, s, w, key: const ValueKey('lifter-raise-gear')),
                   ],
                 ),
               ),

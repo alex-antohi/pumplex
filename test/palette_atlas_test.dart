@@ -177,18 +177,18 @@ void main() {
       final (pal, palPx) = await _file(paletteAsset);
       const asset = 'assets/body/anim/press/arms_3.png';
       final (idxImage, idx) = await _file(asset);
-      expect((idxImage.width, idxImage.height), (800, 1440), reason: 'a 5 x 10 sheet of 160 x 144 cells');
+      expect((idxImage.width, idxImage.height), (840, 1440), reason: 'a 5 x 10 sheet of 168 x 144 cells');
       final cpu = recolour(idx, palPx, pal.width, skin: 'tan', hair: defaultHair);
       expect(cpu.where((v) => v != 0).length, greaterThan(1000), reason: 'the arms have colour');
       // One cell, on the CPU path: the same pixels as that cell of the coloured sheet.
       PaletteAtlas.useShader = false;
       addTearDown(() => PaletteAtlas.useShader = true);
       final one = await _rgba(await _load(const PaletteAtlas(asset, skin: 'tan', cell: (2, 2))));
-      expect(one.length, 160 * 144 * 4);
+      expect(one.length, 168 * 144 * 4);
       var diff = 0;
       for (var y = 0; y < 144; y++) {
-        for (var x = 0; x < 160; x++) {
-          final i = ((2 * 144 + y) * 800 + 2 * 160 + x) * 4, j = (y * 160 + x) * 4;
+        for (var x = 0; x < 168; x++) {
+          final i = ((2 * 144 + y) * 840 + 2 * 168 + x) * 4, j = (y * 168 + x) * 4;
           for (var k = 0; k < 4; k++) {
             if (cpu[i + k] != one[j + k]) diff++;
           }

@@ -1,5 +1,5 @@
 // The lifter does the move of the card (D207, docs/moodboard/lifter-anim/APP-PLAN.md): the files of a
-// move (assets/body/anim/<move>/, made by tools/art/lifter_press.mjs) and the bar the app draws at the
+// move (assets/body/anim/<move>/, made by tools/art/lifter_press_app.mjs) and the bar the app draws at the
 // hands. Only the overhead press so far.
 //
 // press.json: the timing (ticks of 1 / fps s, each says which arm frame 0..7 to show, a dip, a late plate)
@@ -18,9 +18,8 @@ import '../game/rules.dart' show spriteHeight;
 
 const pressDir = 'assets/body/anim/press';
 
-/// The arm cell of the press files: 80 x 72 art px, the body cell sits [pressOriginX] x [pressOriginY]
-/// art px inside it.
-const pressArtWidth = 80, pressOriginX = 14, pressOriginY = 8;
+/// The arm cell of the press files (D210): 84 x 72 art px, the body cell sits 16 x 8 art px inside it (like the curl).
+const pressArtWidth = 84, pressOriginX = 16, pressOriginY = 8;
 
 /// The bar reaches this many index px past a hand (plus 1 px of ink): the collar, the plate and a little bar.
 const pressBarReach = 22;
@@ -28,17 +27,28 @@ const pressBarReach = 22;
 /// One tick of the rep: the arm frame, a dip (the knees give), plates one px late.
 typedef PressTick = ({int frame, bool dip, bool lag});
 
-/// What one body needs: the x of the left and right hand, the bar row and the bar-behind-the-hair flag
-/// for each of the 8 arm frames, and the leftmost arm pixel.
-class PressBody {
-  const PressBody({required this.xl, required this.xr, required this.bar, required this.behind, required this.left});
+/// Where the hands are on each arm frame: what the gear painter needs of a curl or a press body.
+abstract class HandBody {
+  List<int> get hx;
+  List<int> get hy;
+  int get hw;
+}
 
-  final int xl, xr, left;
-  final List<int> bar;
+/// What one body needs: the x of the left hand and the bar row (= the hands' row) for each of the 8 arm frames (the
+/// right hand is 103 - x), the half width of the fist, whether the bar is behind the head and hair in that frame,
+/// and the leftmost arm pixel.
+class PressBody implements HandBody {
+  const PressBody({required this.hx, required this.hy, required this.hw, required this.behind, required this.left});
+
+  @override
+  final List<int> hx, hy;
+  @override
+  final int hw;
+  final int left;
   final List<bool> behind;
 
   /// How many art px the lifter steps right so the bar's left end is inside its box.
-  int get step => max(0, ((pressBarReach + 1 - xl) / 2).ceil());
+  int get step => max(0, ((pressBarReach + 1 - hx.reduce(min)) / 2).ceil());
 }
 
 /// What the sprite needs of any move: the timing and where its arm frames are (D209). Gear is drawn by the app.
@@ -52,6 +62,9 @@ abstract class MoveAnim {
   int get artWidth;
   int get originX;
   int get originY;
+
+  /// Whether the frames have a second sheet (arms_back_N.png) drawn under the body: the press and the raise.
+  bool get backArms;
 }
 
 class PressAnim implements MoveAnim {
@@ -71,6 +84,8 @@ class PressAnim implements MoveAnim {
   int get originX => pressOriginX;
   @override
   int get originY => pressOriginY;
+  @override
+  bool get backArms => true;
 
   PressBody body((int, int) cell) => bodies[cell.$2 * 5 + cell.$1];
 
@@ -88,9 +103,9 @@ class PressAnim implements MoveAnim {
       final bodies = [
         for (final b in j['bodies'] as List)
           PressBody(
-            xl: (b['hands'] as List)[0] as int,
-            xr: (b['hands'] as List)[1] as int,
-            bar: [for (final v in b['bar'] as List) v as int],
+            hx: [for (final v in b['hx'] as List) v as int],
+            hy: [for (final v in b['hy'] as List) v as int],
+            hw: b['hw'] as int,
             behind: [for (final v in b['behind'] as List) v as bool],
             left: b['left'] as int,
           ),
@@ -100,6 +115,70 @@ class PressAnim implements MoveAnim {
       ];
       if (bodies.length != 50 || ticks.isEmpty) return null;
       return PressAnim(fps: j['fps'] as int, ticks: ticks, bodies: bodies);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// What one body needs for the lateral raise (D214): the left hand's grip point (x, row) for each of the 8 arm frames (the right hand is
+/// 103 - x), half the fist's width, and the leftmost arm pixel. Index px of the 104 x 128 body cell.
+class RaiseBody implements HandBody {
+  const RaiseBody({required this.hx, required this.hy, required this.hw, required this.left});
+
+  @override
+  final List<int> hx, hy;
+  @override
+  final int hw;
+  final int left;
+
+  /// How many art px the lifter steps right so the raised arm and the dumbbell head (5 px left of the hand) are inside its box.
+  int get step => max(0, (max(5 - hx.reduce(min), -left) / 2).ceil());
+}
+
+/// The lateral raise (D214): arms_back_N.png under the body, arms_N.png over it, raise.json for the timing and the hands.
+class RaiseAnim implements MoveAnim {
+  const RaiseAnim({required this.fps, required this.ticks, required this.bodies});
+
+  @override
+  final int fps;
+  @override
+  final List<PressTick> ticks;
+  final List<RaiseBody> bodies;
+
+  @override
+  String get dir => raiseDir;
+  @override
+  int get artWidth => pressArtWidth;
+  @override
+  int get originX => pressOriginX;
+  @override
+  int get originY => pressOriginY;
+  @override
+  bool get backArms => true;
+
+  RaiseBody body((int, int) cell) => bodies[cell.$2 * 5 + cell.$1];
+
+  static Future<RaiseAnim?>? _loaded;
+
+  /// raise.json, read once. Null when it is missing or broken: the lifter then stays standing.
+  static Future<RaiseAnim?> load() => _loaded ??= _read();
+
+  /// Forgets the kept file (tests).
+  static void forget() => _loaded = null;
+
+  static Future<RaiseAnim?> _read() async {
+    try {
+      final j = jsonDecode(await rootBundle.loadString('$raiseDir/raise.json')) as Map<String, dynamic>;
+      final bodies = [
+        for (final b in j['bodies'] as List)
+          RaiseBody(hx: [for (final v in b['hx'] as List) v as int], hy: [for (final v in b['hy'] as List) v as int], hw: b['hw'] as int, left: b['left'] as int),
+      ];
+      final ticks = [
+        for (final t in j['ticks'] as List) (frame: t['f'] as int, dip: false, lag: false),
+      ];
+      if (bodies.length != 50 || ticks.isEmpty) return null;
+      return RaiseAnim(fps: j['fps'] as int, ticks: ticks, bodies: bodies);
     } catch (_) {
       return null;
     }
@@ -142,14 +221,14 @@ class LifterBarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = anim.ticks[tick.value % anim.ticks.length], f = t.frame;
     if (body.behind[f] != behind) return;
-    final by = body.bar[f], py = by + (t.lag ? 1 : 0);
+    final xl = body.hx[f], xr = 103 - xl, by = body.hy[f], py = by + (t.lag ? 1 : 0);
     // Inclusive index px: columns x0..x1, rows y0..y1.
     void rect(int x0, int y0, int x1, int y1, Color c) {
       _paint.color = c;
       canvas.drawRect(Rect.fromLTRB((x0 * px / 2).roundToDouble(), (_y(y0) * px).roundToDouble(), ((x1 + 1) * px / 2).roundToDouble(), (_y(y1 + 1) * px).roundToDouble()), _paint);
     }
 
-    final x0 = body.xl - pressBarReach, x1 = body.xr + pressBarReach;
+    final x0 = xl - pressBarReach, x1 = xr + pressBarReach;
     rect(x0 - 1, by - 2, x1 + 1, by + 3, _ink);
     rect(x0, by - 1, x1, by - 1, _barHi);
     rect(x0, by, x1, by + 1, _barBase);
@@ -170,10 +249,10 @@ class LifterBarPainter extends CustomPainter {
       }
     }
 
-    box(body.xl - 11, 4, 11, plate: false);
-    box(body.xl - 20, 10, 42, plate: true);
-    box(body.xr + 8, 4, 11, plate: false);
-    box(body.xr + 11, 10, 42, plate: true);
+    box(xl - 11, 4, 11, plate: false);
+    box(xl - 20, 10, 42, plate: true);
+    box(xr + 8, 4, 11, plate: false);
+    box(xr + 11, 10, 42, plate: true);
   }
 
   @override
@@ -184,19 +263,30 @@ class LifterBarPainter extends CustomPainter {
 
 const curlDir = 'assets/body/anim/curl';
 
+/// The forearm bend (degrees) of each of the 8 curl arm frames, the same on every body (moves_gear.mjs reads it from curl.json of the tool).
+const curlBend = [0, 12, 37, 68, 98, 123, 141, 150];
+
+/// The arm cell of the lateral raise files (D214): the same as the curl's.
+const raiseDir = 'assets/body/anim/raise';
+
 /// The arm cell of the curl files: 84 x 72 art px, the body cell sits 16 x 8 art px inside it.
 const curlArtWidth = 84, curlOriginX = 16, curlOriginY = 8;
 
 /// What one body needs for the curl: the left hand's grip point (x, row) for each of the 8 arm frames (the right
 /// hand is 103 - x, same row) and half the fist's width. Index px of the 104 x 128 body cell.
-class CurlBody {
+class CurlBody implements HandBody {
   const CurlBody({required this.hx, required this.hy, required this.hw});
 
+  @override
   final List<int> hx, hy;
+  @override
   final int hw;
 }
 
 class CurlAnim implements MoveAnim {
+  @override
+  bool get backArms => false;
+
   const CurlAnim({required this.fps, required this.ticks, required this.bodies});
 
   @override
@@ -244,7 +334,7 @@ class CurlAnim implements MoveAnim {
 /// columns): a short barbell, or two dumbbells (a head each side of each fist). Same colours and shapes as
 /// docs/moodboard/lifter-anim/moves_gear.mjs.
 class LifterGearPainter extends CustomPainter {
-  LifterGearPainter({required this.px, required this.rows, required this.body, required this.anim, required this.tick, required this.dumbbells})
+  LifterGearPainter({required this.px, required this.rows, required this.body, required this.anim, required this.tick, required this.dumbbells, this.hammer = false, this.endOn = false})
       : _start = [
           for (var a = 0; a <= spriteHeight; a++) rows.indexWhere((r) => r >= a) < 0 ? rows.length : rows.indexWhere((r) => r >= a),
         ],
@@ -252,10 +342,17 @@ class LifterGearPainter extends CustomPainter {
 
   final double px;
   final List<int> rows;
-  final CurlBody body;
-  final CurlAnim anim;
+  final HandBody body;
+  final MoveAnim anim;
   final ValueListenable<int> tick;
   final bool dumbbells;
+
+  /// The hammer curl's dumbbell (D213): held upright in each fist, one head above and one below; shorter heads while the forearm bends
+  /// (45 to 90 degrees), one end-on head over the fist from 90 degrees up ([curlBend] of the frame). Like drawHammer (G2) of moves_gear.mjs.
+  final bool hammer;
+
+  /// The lateral raise's dumbbells (D214): one end-on 10 x 10 head over each fist, the same on every frame (like the hammer's top frames).
+  final bool endOn;
   final List<int> _start;
   final _paint = Paint()..isAntiAlias = false;
 
@@ -288,7 +385,42 @@ class LifterGearPainter extends CustomPainter {
       if (s <= xb) draw(s, xb);
     }
 
-    if (!dumbbells) {
+    if (hammer || endOn) {
+      final bend = hammer ? curlBend[f] : 999, end = bend >= 90, short = bend >= 45 && !end;
+      void head(int x0, int y0, int w, int h) {
+        rect(x0, y0, x0 + w - 1, y0 + h - 1, _ink);
+        rect(x0 + 1, y0 + 1, x0 + w - 2, y0 + h - 2, _plateBase);
+        rect(x0 + 1, y0 + h - 2, x0 + w - 2, y0 + h - 2, _plateSh);
+        rect(x0 + w - 2, y0 + 2, x0 + w - 2, y0 + h - 2, _plateSh);
+        rect(x0 + 1, y0 + 2, x0 + 1, y0 + h - 2, _plateHi);
+        rect(x0 + 1, y0 + 1, x0 + w - 2, y0 + 1, _plateRim);
+      }
+
+      for (final x in [xl, xr]) {
+        if (end) {
+          for (var v = 0; v < 10; v++) {
+            for (var u = 0; u < 10; u++) {
+              final cu = min(u, 9 - u), cv = min(v, 9 - v);
+              if ((u < 2 || u > 7) && (v < 2 || v > 7) && cu + cv < 2) continue;
+              final ed = u == 0 || u == 9 || v == 0 || v == 9;
+              rect(x - 5 + u, by - 5 + v, x - 5 + u, by - 5 + v, ed ? _ink : v == 1 ? _plateRim : u == 1 ? _plateHi : u == 8 || v == 8 ? _plateSh : _plateBase);
+            }
+          }
+        } else {
+          const fy = 4;
+          final h = short ? 4 : 6, gap = short ? 0 : 1;
+          if (!short) {
+            for (final y in [by - fy - 1, by + fy + 1]) {
+              rect(x - 2, y, x - 2, y, _ink);
+              rect(x - 1, y, x + 1, y, _barBase);
+              rect(x + 2, y, x + 2, y, _ink);
+            }
+          }
+          head(x - 5, by - fy - 1 - gap - h, 10, h);
+          head(x - 5, by + fy + 1 + gap, 10, h);
+        }
+      }
+    } else if (!dumbbells) {
       final x0 = xl - pressBarReach, x1 = xr + pressBarReach;
       runs(x0 - 1, x1 + 1, (a, b) => rect(a, by - 2, b, by + 3, _ink));
       runs(x0, x1, (a, b) {
@@ -331,5 +463,5 @@ class LifterGearPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(LifterGearPainter old) => old.px != px || old.body != body || old.dumbbells != dumbbells || !listEquals(old.rows, rows);
+  bool shouldRepaint(LifterGearPainter old) => old.px != px || old.body != body || old.dumbbells != dumbbells || old.hammer != hammer || old.endOn != endOn || !listEquals(old.rows, rows);
 }
