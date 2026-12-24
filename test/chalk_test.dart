@@ -314,7 +314,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('ADD EXERCISE has no map: words from a swap open the results; x drops a word; no word left shows the rows', (t) async {
+  testWidgets('ADD EXERCISE has no map: picked words light their chips; a tap on a lit chip drops the word; no word left shows all', (t) async {
     final store = await _openApp(t);
     store.setChalk({'body.chest', 'tool.dumbbell'});
     await _frames(t, 4);
@@ -325,28 +325,30 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-filters')), findsNothing);
     expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-loadout')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-word-tool.dumbbell')), findsOneWidget);
+    expect(find.byKey(const ValueKey('chalk-loadout')), findsNothing);
+    expect(find.byKey(const ValueKey('chalk-chips')), findsOneWidget);
     // Cards: one per move; no DO IT, one ADD TO TODAY button.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     expect(find.byKey(ValueKey('chalk-card-${shown.first.key}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-add-${shown.first.key}')), findsOneWidget);
     expect(find.text('DO IT'), findsNothing);
-    // x on a loadout word drops it; with a word left the results stay.
-    await t.tap(find.byKey(const ValueKey('chalk-word-tool.dumbbell')));
+    // A tap on a lit chip drops its word; with a word left the list stays filtered.
+    await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
+    await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
     await _frames(t, 20);
     expect(store.chalk, {'body.chest'});
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('chalk-word-body.chest')));
+    await t.ensureVisible(find.byKey(const ValueKey('chalk-body.chest')));
+    await t.tap(find.byKey(const ValueKey('chalk-body.chest')));
     await _frames(t, 20);
     expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
+    expect(find.byKey(ValueKey('chalk-card-${store.chalkCards(const <String>{}).first.key}')), findsOneWidget);
     expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
 
-  testWidgets('CHALK opens fresh each time (D143): after DONE, after back, after a tap outside; always the rows', (t) async {
+  testWidgets('CHALK opens fresh each time (D143): after DONE, after back, after a tap outside; always with nothing picked', (t) async {
     final store = await _openApp(t);
     Future<void> openWith(Set<String> words) async {
       store.setChalk(words);
@@ -359,12 +361,13 @@ void main() {
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
-    // The next open: nothing picked, the picker (not the list).
+    // The next open: nothing picked, every exercise in the list.
+    final all = store.chalkCards(const <String>{}).length;
+    int cards() => find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('chalk-card-'), skipOffstage: false).evaluate().length;
     await openChalkSheet(t, carryWords: false);
     await _frames(t, 10);
     expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
-    expect(find.byKey(const ValueKey('chalk-results-view')), findsNothing);
+    expect(cards(), all);
     // A close with no DONE: the phone back (a pop).
     store.setChalk({'body.chest', 'tool.dumbbell'});
     await _frames(t, 20);
@@ -376,7 +379,7 @@ void main() {
     await openChalkSheet(t, carryWords: false);
     await _frames(t, 10);
     expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
+    expect(cards(), all);
     // A close by a tap outside the sheet (the barrier).
     store.setChalk({'body.core'});
     await _frames(t, 4);
@@ -387,7 +390,7 @@ void main() {
     await openChalkSheet(t, carryWords: false);
     await _frames(t, 10);
     expect(store.chalk, isEmpty);
-    expect(find.byKey(const ValueKey('chalk-rows-view')), findsOneWidget);
+    expect(cards(), all);
     expect(t.takeException(), isNull);
   });
 
@@ -598,9 +601,14 @@ void main() {
     final index = ChalkIndex.of(exerciseCatalog);
     final card = store.chalkCards(store.chalk).firstWhere((g) => g.variants.length > 20);
     final home = rackDefault(card, store.litTools);
-    // A variation that is not the default, and one of its own words.
-    final other = card.variants.firstWhere((v) => v.id != home.id && !v.made);
-    final word = [for (final w in index.words[other.id]!) if (!(index.words[home.id]?.contains(w) ?? false)) w].first;
+    // A variation that is not the default, and one of its own words. Not a
+    // tool word: with a tool picked the card shows that tool (chalk_chips_test).
+    final word = [
+      for (final v in card.variants)
+        if (v.id != home.id && !v.made)
+          for (final w in index.words[v.id]!)
+            if (!w.startsWith('tool.') && !(index.words[home.id]?.contains(w) ?? false)) w,
+    ].first;
     store.setChalk({'move.bench', word});
     await _frames(t, 20);
     final found = store.chalkCards(store.chalk).firstWhere((g) => g.key == card.key);
@@ -623,12 +631,7 @@ void main() {
       final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
       I18n.instance.useJson(langFiles, lang: lang);
       addTearDown(() => I18n.instance.useJson(langFiles));
-      await tester.pumpWidget(GymApp(store: store));
-      await _frames(tester);
-      await openChalkSheet(tester);
-      await _frames(tester, 10);
-      await tester.tap(find.byKey(const ValueKey('chalk-gear-card')));
-      await _frames(tester, 10);
+      await pumpGearRack(tester, store);
       final sizes = <double>{}, heights = <double>{}, labels = <double>{};
       for (final w in chalkRackTools) {
         final slot = find.byKey(ValueKey('chalk-${w.key}'));

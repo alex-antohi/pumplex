@@ -4,7 +4,7 @@ The full feature list, moved out of the README. Checked against the code on 23 D
 The code and its tests win over this list.
 
 - **Setup:** one screen. Pick the sex, tap the head for the face (skin, hair, facial hair), set the
-  HEIGHT (1.50–2.00 m), WEIGHT (50–200 kg) and MUSCLE sliders, swipe to a class, answer
+  HEIGHT (1.50–2.00 m), WEIGHT (50–200 kg) and MUSCLE sliders, swipe to a class (or tap an arrow beside its name), answer
   NEED A PLAN? with YES or NO, then LET'S GO!!!. There is an EN | RO switch in the top bar.
 - **Classes:** four classes by equipment: Scrapper (no gear), Bargain Bruiser (basic home gym), Plate
   Paladin (free weights) and Cablemancer (machines). The ids are `scrapper`, `bruiser`, `paladin` and
@@ -20,8 +20,9 @@ The code and its tests win over this list.
 - **Plan:** up to 7 days that repeat. YES in the setup or BUILD A PLAN FOR ME in the Menu makes one from
   the gear. The day squares or a sideways swipe change the day before the first set. Hold a day name or
   an exercise title to move it or to drop it on the trash. A new workout can start with no plan.
-- **CHALK:** the exercise picker. 533 exercises from free-exercise-db and our own list, in rows by body
-  part, with search words for body, move and tool, a gear rack and a focus filter.
+- **CHALK:** the exercise picker. 533 exercises from free-exercise-db and our own list, in one list. Two
+  rows of chips filter it: the body part (ALL, six parts, JUMP, CARRY, CARDIO) and the tool. The
+  exercises for the class gear come first. With a tool chip lit, a card adds a variation of that tool.
 - **FORGE:** make an exercise that is not in the list from a move, a tool and a pattern, with a nickname.
 - **The Buddy:** the lifter says one coach line at a time: the coming set, the next exercise. A tap gives
   tips, last time, the best set and the history of the exercise.

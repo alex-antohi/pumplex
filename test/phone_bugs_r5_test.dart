@@ -10,6 +10,7 @@ import 'package:gym_app/views/chalk.dart' show chalkLabel;
 
 import 'fixtures/fonts.dart';
 import 'flows/support.dart';
+import 'open_chalk_helper.dart';
 
 void main() {
   flowSetUp();
@@ -26,8 +27,7 @@ void main() {
         }
         final p = await phone(tester, plan: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: [squat])]));
         await p.open();
-        await tapKey(tester, 'today-open-chalk');
-        await tapKey(tester, 'chalk-gear-card');
+        await pumpGearRack(tester, p.store);
         for (final w in chalkRackTools) {
           final label = k('chalk-rack-label-${w.id}');
           final shown = tester.widget<Text>(find.descendant(of: label, matching: find.byType(Text))).data!;

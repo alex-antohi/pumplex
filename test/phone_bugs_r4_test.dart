@@ -14,19 +14,18 @@ import 'package:gym_app/main.dart' show lockPortrait;
 
 import 'fixtures/fonts.dart';
 import 'flows/support.dart';
+import 'open_chalk_helper.dart';
 
 void main() {
   flowSetUp();
   setUpAll(loadFonts);
 
   group('RO at text size 1.6, 360 x 780', () {
-    testWidgets('R4-2: the gear tile and the rack hint keep their words', (tester) async {
+    testWidgets('R4-2: the rack hint keeps its words', (tester) async {
       bigRomanian(tester);
       final p = await phone(tester, plan: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: [squat])]));
       await p.open();
-      await tapKey(tester, 'today-open-chalk');
-      expectWholeWords(tester, k('chalk-gear-card'));
-      await tapKey(tester, 'chalk-gear-card');
+      await pumpGearRack(tester, p.store);
       expectWholeWords(tester, find.text(t('chalk.tapTool')));
       expect(tester.takeException(), isNull);
     });
