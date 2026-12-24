@@ -1,0 +1,54 @@
+---
+title: Launch cut
+aliases: [Launch cut effort]
+type: entity
+created: 2026-12-24
+updated: 2026-12-24
+tags: [launch-cut, map]
+sources: [launch-cut-lessons]
+---
+
+# Launch cut
+
+The effort of 24 Dec 2026 to make the app simpler before a launch. The mockup is
+docs/moodboard/launch-cut/launch-cut.html. The work is on the branch claude/magical-mccarthy-nnyf5b;
+it is not on main yet. See [[launch-cut-lessons]].
+
+## Owner calls (24 Dec 2026)
+
+- The setup keeps height, weight and muscle. It gets two arrows beside the class name.
+- The Home keeps the drag. It must be more obvious, with no buttons: a grip.
+- ADD EXERCISE is version B: one list under two chip rows.
+- The plan builder ignores a focus that an older version saved.
+- FORGE stays. The owner did not approve to hide it.
+
+## What was built
+
+- **Setup arrows**: `class-prev` and `class-next` in lib/views/setup.dart, 48 dp each. Also in the LIFTER tab.
+- **ADD EXERCISE**: `ChalkChips` in lib/views/chalk.dart. Row 1: ALL, six body parts, JUMP, CARRY, CARDIO.
+  Row 2: one chip for each tool, the class tools first. A tool chip only filters. With one lit, a card
+  adds a variation of that tool; with none lit it adds the rack default ([[exercise-variations]]).
+- **Grip**: `LiftGrip` in lib/views/lift.dart, icon `grip`. It is at the start of each exercise title and
+  of the day name. A drag on it lifts at once. A hold on it or on the title lifts after 400 ms.
+- **No plan focus**: `buildFreshPlan` passes no focus. The store has no `planFocus`.
+
+## Side effects
+
+- "My gear" has no control in the picker. The gear rack shows only in BUILD A PLAN when no tool is lit,
+  so the gear is the class gear.
+- No control sets a focus for the plan builder.
+
+## Open
+
+- The phone check ([[phone-check]]): a cloud session has no phone.
+- The whole test suite is not run.
+- README and GLOSSARY describe the old picker.
+
+## Related
+
+- [[launch-cut-lessons]]
+- [[exercise-variations]]
+- [[flow-tests]]
+- [[phone-check]]
+- [[simplify-effort]]
+- [[cloud-session]]

@@ -2,6 +2,11 @@
 
 > Newest first.
 
+## [2026-12-24] ingest | Launch cut lessons
+- Added raw/launch-cut-lessons.md
+- New: sources/launch-cut-lessons.md, entities/launch-cut.md
+- Updated: concepts/exercise-variations.md, concepts/flow-tests.md, concepts/phone-check.md, concepts/cloud-session.md, entities/simplify-effort.md, index.md, overview.md
+
 ## [2026-12-24] ingest | Accessibility audit lessons
 - Added raw/accessibility-audit-lessons.md
 - New: sources/accessibility-audit-lessons.md, concepts/accessibility.md
