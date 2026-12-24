@@ -974,7 +974,7 @@ void main() {
     expect(RegExp('FAUR', caseSensitive: false).hasMatch(langFiles['ro']!), isFalse);
     I18n.instance.useJson(langFiles, lang: 'ro');
     expect([t('forge.title'), t('forge.go'), t('chalk.forge'), t('forge.typeMove'), t('forge.typeTool')],
-        ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. O FORJEZI?', '+ SCRIE EXERCIȚIUL', '+ SCRIE ECHIPAMENTUL']);
+        ['FORJA', 'FORJEAZĂ', 'NU EXISTĂ. ÎL FORJEZI?', '+ SCRIE EXERCIȚIUL', '+ SCRIE ECHIPAMENTUL']);
     // The ANVIL reveal (D83).
     expect([t('forge.loot'), t('forge.anvil'), t('forge.rarityCommon'), t('forge.xpLikeAny')],
         ['OBIECT NOU!', 'FORJA', 'COMUN', 'CA ORICE EXERCIȚIU']);
