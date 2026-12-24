@@ -467,7 +467,8 @@ class ClassCardText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: center ? const EdgeInsets.fromLTRB(18, 4, 18, 4) : const EdgeInsets.fromLTRB(18, 12, 18, 20),
+      // In the middle, the class arrows sit at the two ends ([ClassSwipe]).
+      padding: center ? const EdgeInsets.fromLTRB(48, 4, 48, 4) : const EdgeInsets.fromLTRB(18, 12, 18, 20),
       child: Column(
         crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -528,6 +529,22 @@ class _ClassSwipeState extends State<ClassSwipe> with SwipeCarousel<ClassSwipe> 
   @override
   void select(int i) => widget.onPick(gameClasses[i].id);
 
+  /// An arrow beside the class name: a tap gives the next class ([d] 1) or
+  /// the one before (-1), round and round, as the swipe does.
+  Widget _arrow(int d) => Semantics(
+        button: true,
+        label: t(d > 0 ? 'a11y.classNext' : 'a11y.classPrev'),
+        child: Pressable(
+          key: ValueKey(d > 0 ? 'class-next' : 'class-prev'),
+          shift: 2,
+          onTap: () => step(d),
+          child: SizedBox.square(
+            dimension: 48,
+            child: Center(child: Transform.flip(flipX: d < 0, child: const PxIcon('next', size: 22))),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -546,7 +563,13 @@ class _ClassSwipeState extends State<ClassSwipe> with SwipeCarousel<ClassSwipe> 
               SizedBox(
                 height: widget.textHeight,
                 width: double.infinity,
-                child: slide(cls.id, ClassCardText(cls: cls, color: color, center: true)),
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: slide(cls.id, ClassCardText(cls: cls, color: color, center: true))),
+                    Align(alignment: Alignment.centerLeft, child: _arrow(-1)),
+                    Align(alignment: Alignment.centerRight, child: _arrow(1)),
+                  ],
+                ),
               ),
             ],
           ),

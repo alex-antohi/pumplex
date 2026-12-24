@@ -91,6 +91,32 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('first setup: the two arrows beside the class name give the next and the previous class, round and round', (t) async {
+    _phone(t);
+    final store = await _store();
+    await t.pumpWidget(GymApp(store: store));
+    await _frames(t);
+    final first = gameClasses.first, last = gameClasses.last;
+    expect(find.text(first.name.toUpperCase()), findsOneWidget);
+    // The arrows are 48 dp tap areas at the two ends of the name, and do not cover it.
+    final prev = t.getRect(find.byKey(const ValueKey('class-prev'))), next = t.getRect(find.byKey(const ValueKey('class-next')));
+    final name = t.getRect(find.text(first.name.toUpperCase()));
+    expect(prev.size, const Size(48, 48));
+    expect(next.size, const Size(48, 48));
+    expect(prev.right, lessThanOrEqualTo(name.left));
+    expect(next.left, greaterThanOrEqualTo(name.right));
+    await t.tap(find.byKey(const ValueKey('class-next')));
+    await _frames(t, 10);
+    expect(find.text(gameClasses[1].name.toUpperCase()), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('class-prev')));
+    await _frames(t, 10);
+    expect(find.text(first.name.toUpperCase()), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('class-prev')));
+    await _frames(t, 10);
+    expect(find.text(last.name.toUpperCase()), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('profile: the LIFTER tab is the setup screen without its buttons, under the tabs', (t) async {
     _phone(t);
     final store = await _store(setUp: true);
