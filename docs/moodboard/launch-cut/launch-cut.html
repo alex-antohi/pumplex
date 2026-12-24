@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<!-- MOCKUP, throwaway. "Launch cut" (24 Dec 2026): four simplifications for the first official version.
-     1 SETUP: two questions. 2 HOME: no hold gestures, the pencil opens a sheet. 3 CHALK: one list, one filter.
-     4 FORGE: hidden. Not decided: each cut needs the owner's OK, and its tests move with it.
+<!-- MOCKUP, throwaway. "Launch cut" (24 Dec 2026), round 2 after the owner's answers:
+     1 SETUP: the sliders stay; only two arrows come. 2 HOME: the drag stays; a grip mark shows it (no buttons).
+     3 CHALK: one list; version A = one chip row, version B = two chip rows. 4 FORGE: hidden.
+     Not decided: each cut needs the owner's OK, and its tests move with it.
      NOW = pictures of the app at 0b1d1a5 from test/shots_test.dart (360 x 790 dp). CUT = HTML, stub data, nothing is saved. -->
 <html lang="en">
 <head>
@@ -67,7 +68,7 @@ td{color:var(--soft)}
 .cdots i{width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 -12px}
 .cdots i:before{content:"";width:10px;height:10px;border:2px solid var(--ink)}
 .cdots i.on:before{width:24px;background:var(--c);border-color:var(--c)}
-.arrow{position:absolute;z-index:2;top:330px;width:48px;height:60px;display:flex;align-items:center;justify-content:center;font-family:Mono;font-weight:700;font-size:34px;color:var(--ink);cursor:pointer}
+.arrow{position:absolute;z-index:2;top:328px;width:44px;height:48px;display:flex;align-items:center;justify-content:center;font-family:Mono;font-weight:700;font-size:34px;color:var(--ink);cursor:pointer}
 .plan{position:absolute;left:28px;right:28px;top:480px}
 .plan .ask{font-family:Anton;font-size:22px;letter-spacing:2px;color:var(--pink);margin-bottom:12px}
 .plan .yn{display:flex;gap:14px}
@@ -88,7 +89,7 @@ td{color:var(--soft)}
 .sq.today{width:auto;height:28px;padding:0 10px;border:3px solid var(--lime);font-family:Anton;font-size:13px;display:flex;align-items:center;cursor:default}
 .list{position:absolute;left:0;right:0;top:398px;bottom:0;overflow-y:auto;padding:4px 8px 16px}
 .card{border:3px solid var(--violet);background:var(--panel);margin-bottom:12px;padding:8px 8px 10px}
-.ctitle{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer}
+.ctitle{display:flex;align-items:center;gap:8px;min-height:48px;touch-action:pan-y}
 .ctitle span{flex:1;font-family:Anton;font-size:22px;line-height:1.1;color:var(--ink);text-shadow:2px 2px 0 var(--orange)}
 .set{display:flex;align-items:center;gap:10px;margin-top:4px}
 .set .n{width:26px;text-align:center;font-family:Anton;font-size:24px;color:var(--pink)}
@@ -105,6 +106,20 @@ td{color:var(--soft)}
 .sheet .two .btn{flex:1}
 .new{outline:3px dashed var(--lime);outline-offset:3px}
 
+.dot{position:absolute;top:396px;width:26px;height:44px;cursor:pointer}
+.grip{flex:none;width:28px;height:44px;margin:0 -2px 0 -6px;cursor:grab;touch-action:none;background:radial-gradient(var(--ink) 2px,transparent 2.5px) center/9px 9px;background-clip:content-box;padding:9px 5px;opacity:.75}
+.dayname .grip{height:34px;padding:4px 5px}
+.trash{position:absolute;right:6px;top:102px;width:56px;height:56px;border:3px solid var(--ink);background:var(--night);display:none;align-items:center;justify-content:center;z-index:8}
+.trash.show{display:flex}
+.trash.hot{background:var(--pink)}
+.held{position:relative;z-index:7;box-shadow:6px 8px 0 #000a;transition:none!important}
+.card,.drow{transition:transform .12s}
+.drow{height:52px;border:3px solid var(--violet);background:var(--panel);margin-bottom:10px;display:flex;align-items:center;padding:0 12px;font-family:Anton;font-size:20px;color:var(--ink);text-shadow:2px 2px 0 var(--orange)}
+.ab{display:flex;border:2px solid var(--ink);align-self:flex-start}
+.ab div{font-family:Anton;font-size:15px;letter-spacing:1px;padding:4px 12px;cursor:pointer}
+.ab .on{background:var(--lime);color:var(--night)}
+#gchips .chip{height:44px;font-size:14px;gap:6px;padding:0 10px}
+#gchips img{width:24px;height:24px;image-rendering:pixelated;background:var(--ink)}
 /* 3 chalk */
 .csheet{position:absolute;left:0;right:0;top:104px;bottom:0;background:var(--bg);border-top:3px solid var(--ink)}
 .csheet h4{font-family:Anton;font-weight:400;font-size:24px;letter-spacing:2px;margin:46px 16px 8px}
@@ -113,7 +128,7 @@ td{color:var(--soft)}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;height:48px;padding:0 14px;border:3px solid var(--ink);background:var(--panel);font-family:Anton;font-size:17px;letter-spacing:1px;display:flex;align-items:center;cursor:pointer}
 .chip.on{background:var(--lime);color:var(--night);border-color:var(--lime)}
-.clist{position:absolute;left:0;right:0;top:182px;bottom:0;overflow-y:auto;padding:0 16px 80px}
+.clist{position:absolute;left:0;right:0;top:var(--ctop,182px);bottom:0;overflow-y:auto;padding:0 16px 80px}
 .loot{border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:var(--panel);padding:10px 12px 12px;margin:0 4px 14px 0}
 .loot.in{border-color:var(--pink)}
 .loot .t{font-family:Anton;font-size:22px;margin-bottom:8px}
@@ -131,98 +146,84 @@ the app needs no tutorial. NOW is a picture of the app of today. CUT is a mockup
 
 <table>
   <tr><th></th><th>Now</th><th>Cut</th></tr>
-  <tr><td>1 SETUP</td><td>8 controls before LET'S GO!!!</td><td>4 controls: sex, class, plan, go</td></tr>
-  <tr><td>2 HOME</td><td>Hold a title to move it or to drop it on the trash. Nothing shows this.</td><td>A pencil on each title. It opens a sheet with MOVE and REMOVE.</td></tr>
-  <tr><td>3 ADD EXERCISE</td><td>2 filter cards (GEAR, FOCUS), then rows that scroll two ways</td><td>1 row of body chips, 1 list</td></tr>
+  <tr><td>1 SETUP</td><td>Only a swipe or the small dots change the class</td><td>Two arrows beside the class name. All other controls stay.</td></tr>
+  <tr><td>2 HOME</td><td>Hold a title to move it or to drop it on the trash. Nothing shows this.</td><td>The same drag. A grip mark on each title shows it, and the grip moves at once.</td></tr>
+  <tr><td>3 ADD EXERCISE</td><td>2 filter cards (GEAR, FOCUS), then rows that scroll two ways</td><td>1 list. Version A: body chips. Version B: body chips and gear chips.</td></tr>
   <tr><td>4 FORGE</td><td>FORGE IT at the end of the list; a pencil on a forged card</td><td>Hidden. The code stays.</td></tr>
 </table>
 
 <!-- ================= 1 SETUP ================= -->
-<h2><b>1</b> SETUP: TWO QUESTIONS</h2>
+<h2><b>1</b> SETUP: TWO ARROWS</h2>
 <div class="row">
   <div class="col"><span class="tag now">NOW</span><img class="shot" src="now/setup.png" alt="The setup of today: sex, EDIT FACE, class, three sliders, NEED A PLAN, LET'S GO"></div>
   <div class="col"><span class="tag cut">CUT</span>
-    <div class="phone dots-bg" id="p1">
-      <div class="top"><div class="logo">PUMPLEX</div><div class="lang"><span class="on">EN</span><span>RO</span></div></div>
-      <div class="sex on" style="top:108px" data-sex="m">&#9794;</div>
-      <div class="sex" style="top:164px" data-sex="f">&#9792;</div>
-      <img class="char" id="char" src="char-scrapper-m.png" alt="">
-      <div class="arrow" style="left:0" data-step="-1">&#8249;</div>
-      <div class="arrow" style="right:0" data-step="1">&#8250;</div>
-      <div class="cname" id="cname"></div>
-      <div class="cgear" id="cgear"></div>
-      <div class="cdots" id="cdots"></div>
-      <div class="plan"><div class="ask">NEED A PLAN?</div><div class="yn"><div class="btn dark" data-plan="yes">YES</div><div class="btn dark" data-plan="no">NO</div></div></div>
-      <div class="btn go off" id="go">LET'S GO!!!</div>
+    <div class="phone" id="p1">
+      <img id="setupimg" src="setup-scrapper.png" alt="" style="position:absolute;left:0;top:0;width:360px;height:790px">
+      <div class="arrow new" style="left:2px" data-step="-1"><img class="ico" src="../../../assets/icons/next.png" alt="Previous class" style="transform:scaleX(-1)"></div>
+      <div class="arrow new" style="right:2px" data-step="1"><img class="ico" src="../../../assets/icons/next.png" alt="Next class"></div>
+      <div class="dot" style="left:124px" data-i="0"></div><div class="dot" style="left:158px" data-i="1"></div><div class="dot" style="left:182px" data-i="2"></div><div class="dot" style="left:206px" data-i="3"></div>
     </div>
   </div>
   <div class="side">
-    <h3>WHAT GOES FROM THIS SCREEN</h3>
+    <h3>WHAT COMES (dashed lime)</h3>
     <ul>
-      <li><b>EDIT FACE</b> and the lime box on the head.</li>
-      <li><b>HEIGHT, WEIGHT, MUSCLE.</b> The character starts with the default body.</li>
-    </ul>
-    <h3>WHERE IT WENT</h3>
-    <ul>
-      <li>Profile, LIFTER tab. It is the same screen and it has these controls today. No new screen.</li>
+      <li>Two arrows beside the class name: <code>PxIcon('next')</code>, and the same icon turned for the other side. A tap goes to the next or the previous class, round and round, as the swipe does.</li>
     </ul>
     <h3>WHAT STAYS</h3>
     <ul>
-      <li>EN | RO, the sex buttons, the class (swipe or dots), NEED A PLAN?, LET'S GO!!!.</li>
-      <li>The class is the gear question: the gear line under the name is the answer the lifter picks.</li>
-    </ul>
-    <h3>NEW IN THE CUT</h3>
-    <ul>
-      <li>Two arrows beside the class name. Today only a swipe or the small dots change the class.</li>
+      <li>All of it: EN | RO, the sex buttons, EDIT FACE, HEIGHT, WEIGHT, MUSCLE, the swipe, the dots, NEED A PLAN?, LET'S GO!!!.</li>
     </ul>
     <h3>CODE</h3>
     <ul>
-      <li><code>lib/views/setup.dart</code>: the first setup hides the sliders and EDIT FACE. The LIFTER tab keeps them.</li>
-      <li>Tests that set the body in the first setup move to the LIFTER tab.</li>
+      <li><code>lib/views/setup.dart</code>: two buttons in the class block. The Next class and Previous class actions exist today for the screen reader.</li>
+      <li>The same arrows show in the profile LIFTER tab, because it is the same screen.</li>
+      <li>No test moves. Two new tests: a tap on each arrow.</li>
     </ul>
-    <div class="q"><b>YOUR CALL:</b> do the sex buttons stay in the setup? I kept them: a wrong body is a bad first picture.
-    The mockup has one male picture (SCRAPPER); the other classes show the female body.</div>
+    <h3>IN THE MOCKUP</h3>
+    <ul>
+      <li>The phone is a picture of the real setup for each class. Only the arrows and the dots take a tap.</li>
+    </ul>
   </div>
 </div>
 
 <!-- ================= 2 HOME ================= -->
-<h2><b>2</b> HOME: NO HOLD GESTURES</h2>
+<h2><b>2</b> HOME: THE DRAG, MADE VISIBLE</h2>
 <div class="row">
   <div class="col"><span class="tag now">NOW</span><img class="shot" src="now/home.png" alt="The Home of today: a day name, an exercise card with set rows"></div>
   <div class="col"><span class="tag cut">CUT</span>
     <div class="phone" id="p2">
       <img class="world" src="world.png" alt="">
-      <div class="dayrow"><div class="dayname new" id="dayname"><span></span><img class="ico" src="../../../assets/icons/edit.png" alt=""></div><div id="squares" style="display:flex;gap:8px;align-items:center"></div></div>
+      <div class="trash" id="trash"><img class="ico" src="../../../assets/icons/trash.png" alt=""></div>
+      <div class="dayrow"><div class="dayname" id="dayname"><i class="grip new" data-grip="day"></i><span></span></div><div id="squares" style="display:flex;gap:8px;align-items:center"></div></div>
       <div class="list" id="list"></div>
-      <div class="scrim" id="scrim"></div>
-      <div class="sheet" id="sheet"></div>
     </div>
   </div>
   <div class="side">
-    <h3>WHAT GOES</h3>
+    <h3>WHAT COMES (dashed lime)</h3>
     <ul>
-      <li><b>Hold an exercise title</b> to move the card or to drop it on the trash.</li>
-      <li><b>Hold a day name</b> to move the day on the day rail or to drop it on the trash.</li>
-      <li>With them: the lifted card, the day rail and the trash target (<code>lift.dart</code>, 825 lines, and parts of <code>day_title.dart</code>, <code>day_rows.dart</code>).</li>
-    </ul>
-    <h3>WHAT COMES (dashed lime in the mockup)</h3>
-    <ul>
-      <li>A pencil, <code>PxIcon('edit')</code>, on the day name and on each exercise title. One rule: <b>the pencil changes the thing</b>.</li>
-      <li>Day name: the DAY sheet of today (<code>showDaySheet</code>), with three new buttons: MOVE EARLIER, MOVE LATER, REMOVE DAY.</li>
-      <li>Exercise title: the same sheet (<code>showBrutalSheet</code>) with MOVE UP, MOVE DOWN, REMOVE.</li>
-      <li>REMOVE uses <code>PxIcon('trash')</code> and the question of today (<code>askRemoveExercise</code>, REMOVE THIS DAY?). The mockup removes at once.</li>
-    </ul>
-    <h3>WHY IT IS A SMALL CHANGE</h3>
-    <ul>
-      <li>The four move actions and their texts exist today: they are the screen-reader actions of the titles (Move up, Move down, Move earlier, Move later).</li>
-      <li>The store functions do not change.</li>
+      <li><b>A grip mark</b> (six dots) at the start of the day name and of each exercise title. It is the usual sign for "you can drag this". It is not a button: a tap on it does nothing.</li>
+      <li><b>The grip moves at once.</b> Put a finger on the grip and drag: no wait. This is the only new behaviour.</li>
     </ul>
     <h3>WHAT STAYS</h3>
     <ul>
-      <li>The set rows, + ONE MORE SET, the day squares, FINISH.</li>
+      <li>The hold on a title or a day name lifts it, as today (in the mockup: hold for a moment, then drag).</li>
+      <li>The lifted card, the day rail, and the trash at the top right of the scene while something is held.</li>
+      <li>A tap on the day name opens the DAY sheet, as today. No new sheet and no new button.</li>
     </ul>
-    <div class="q"><b>YOUR CALL:</b> the sideways swipe between days. The squares do the same thing and the lifter can see them.
-    I would remove the swipe too, but it is not in this mockup.</div>
+    <h3>TRY IT</h3>
+    <ul>
+      <li>Drag an exercise by its grip, up or down, or onto the trash.</li>
+      <li>Drag the grip of the day name: the day rail shows. Move the day, or drop it on the trash.</li>
+    </ul>
+    <h3>CODE</h3>
+    <ul>
+      <li>One new pixel icon (the grip), drawn by <code>PxIcon</code>.</li>
+      <li><code>lib/views/lift.dart</code>: <code>LiftHandle</code> gets a second start, a drag from the grip with no hold. The engine does not change.</li>
+      <li>No test moves. New tests: the grip shows, and a drag from it lifts the card.</li>
+    </ul>
+    <div class="q"><b>YOUR CALL:</b> a second, cheaper way is one Buddy line in the coach bubble, shown one time on the first plan day:
+    "Hold a title to move it." It adds no mark to the screen, but the lifter can miss it. I recommend the grip. Both together are possible.</div>
+    <div class="q"><b>YOUR CALL:</b> the hold on a tool in the GEAR rack ("my gear") is a different hidden gesture. It goes away with cut 3.</div>
   </div>
 </div>
 
@@ -232,11 +233,13 @@ the app needs no tutorial. NOW is a picture of the app of today. CUT is a mockup
   <div class="col"><span class="tag now">NOW</span><img class="shot" src="now/chalk.png" alt="CHALK today: GEAR and FOCUS cards, then rows by body part that scroll sideways"></div>
   <div class="col"><span class="tag now">NOW, WITH TWO FILTERS</span><img class="shot" src="now/chalk-filter.png" alt="CHALK today with the ARMS and BARBELL filters"></div>
   <div class="col"><span class="tag cut">CUT</span>
+    <div class="ab"><div class="on" data-ver="A">A: ONE ROW</div><div data-ver="B">B: TWO ROWS</div></div>
     <div class="phone" id="p3">
       <div class="csheet">
         <div class="chev">&#8964;</div>
         <h4>ADD EXERCISE</h4>
         <div class="chips" id="chips"></div>
+        <div class="chips" id="gchips"></div>
         <div class="count" id="count"></div>
         <div class="clist" id="clist"></div>
         <div class="btn done">DONE</div>
@@ -244,40 +247,46 @@ the app needs no tutorial. NOW is a picture of the app of today. CUT is a mockup
     </div>
   </div>
   <div class="side">
-    <h3>WHAT GOES</h3>
+    <h3>BOTH VERSIONS</h3>
     <ul>
-      <li><b>The GEAR card</b> and its rack, with the hold on a tool ("my gear").</li>
-      <li><b>The FOCUS card</b> and its body figure.</li>
-      <li><b>The sideways rows.</b> Today the list scrolls down and each body part scrolls sideways.</li>
-      <li><b>FORGE IT</b> at the end of the list, and the pencil on a forged card (cut 4).</li>
+      <li>One list that scrolls down. No sideways rows, no GEAR card, no FOCUS card, no FORGE IT.</li>
+      <li>The exercise card, ADD TO TODAY, IN TODAY and DONE are the widgets of today.</li>
+      <li>The class never hides an exercise.</li>
     </ul>
-    <h3>WHAT COMES</h3>
+    <h3>VERSION A: ONE ROW</h3>
     <ul>
-      <li>One row of chips: ALL and the six body parts. A tap filters the list. This replaces FOCUS.</li>
-      <li>One list that scrolls down. The exercises for the class gear come first, then the rest. This replaces GEAR, and it keeps the rule that the class never hides an exercise.</li>
+      <li>Chips: ALL and the six body parts. One is always lit.</li>
+      <li>The gear is not a choice. The list puts the exercises for the class gear first, then the rest.</li>
+      <li><b>Good:</b> one thing to learn. <b>Bad:</b> LEGS has 34 cards, and a lifter who wants "a cable exercise" must scroll.</li>
     </ul>
-    <h3>WHAT STAYS</h3>
+    <h3>VERSION B: TWO ROWS</h3>
     <ul>
-      <li>The exercise card, ADD TO TODAY, IN TODAY, DONE. The same widgets.</li>
+      <li>Row 1 is the same. Row 2 is the gear: one chip for each tool, with its icon. The tools of the class come first.</li>
+      <li>No gear chip is lit at the start: the list is the same as in version A. A tap on a tool shows only that tool. A second tap on it shows all again.</li>
+      <li>The two rows work together: ARMS and BARBELL gives the barbell exercises for the arms.</li>
+      <li><b>Good:</b> short lists, and it does all that GEAR and FOCUS do today. <b>Bad:</b> two rows to read.</li>
+    </ul>
+    <h3>WHAT GOES IN BOTH</h3>
+    <ul>
+      <li>The hold on a tool that marks "my gear". In version B a tool chip only filters.</li>
     </ul>
     <h3>CUT 4: FORGE</h3>
     <ul>
       <li>Only the two entries go. <code>lib/views/forge.dart</code> and <code>lib/game/forge.dart</code> stay, and so do their tests.</li>
       <li>A backup with forged exercises still loads, and those exercises still show in the list.</li>
-      <li>Bring it back after the launch, when a lifter asks for an exercise that is not in the 533.</li>
     </ul>
-    <div class="q"><b>YOUR CALL:</b> with no gear filter, the longest list is LEGS: 34 cards today. If that is too long,
-    keep the gear as a second chip row (the tools of the class only). I would start with one row.</div>
+    <div class="q"><b>YOUR CALL:</b> A or B. I recommend B now that I see the numbers: 533 exercises are too many for one filter.
+    B is still much simpler than today: all the filters are on the screen, and nothing opens or folds.</div>
   </div>
 </div>
 
 <h2>IF YOU SAY YES</h2>
 <table>
   <tr><th>Cut</th><th>Size</th><th>Risk for the launch</th></tr>
+  <tr><td>1 SETUP arrows</td><td>Small: two buttons</td><td>Low</td></tr>
   <tr><td>4 FORGE hidden</td><td>Small: two entries</td><td>Low</td></tr>
-  <tr><td>1 SETUP</td><td>Small: hide controls in the first setup</td><td>Low</td></tr>
-  <tr><td>2 HOME</td><td>Medium: two sheets, then remove the lift code and its tests</td><td>Medium: many tests use the lift</td></tr>
-  <tr><td>3 ADD EXERCISE</td><td>Medium: a new top row, remove two fold cards and the sideways rows</td><td>Medium: the picker is 1,381 lines</td></tr>
+  <tr><td>2 HOME grip</td><td>Small: one icon, one more way to start the lift</td><td>Low: the lift engine and its tests stay</td></tr>
+  <tr><td>3 ADD EXERCISE</td><td>Medium: chip rows, remove two fold cards and the sideways rows</td><td>Medium: the picker is 1,381 lines</td></tr>
 </table>
 <p class="lead">A phone check is open for each cut: a cloud session has no phone.</p>
 
@@ -285,30 +294,13 @@ the app needs no tutorial. NOW is a picture of the app of today. CUT is a mockup
 const $=s=>document.querySelector(s), ico=(n,dark)=>`<img class="ico${dark?' dark':''}" src="../../../assets/icons/${n}.png" alt="">`;
 
 // ---------- 1 setup ----------
-const classes=[
-  {id:'scrapper',name:'SCRAPPER',gear:'NO GEAR',c:'var(--orange)'},
-  {id:'bruiser',name:'BARGAIN BRUISER',gear:'BASIC HOME GYM',c:'var(--sky)'},
-  {id:'paladin',name:'PLATE PALADIN',gear:'LOTS OF FREE WEIGHTS',c:'var(--lime)'},
-  {id:'cablemancer',name:'CABLEMANCER',gear:'LOTS OF MACHINES',c:'var(--violet)'}];
-let ci=0,sex='m';
-function setup(){
-  const k=classes[ci];
-  $('#p1').style.setProperty('--c',k.c);
-  $('#cname').textContent=k.name; $('#cname').style.fontSize=k.name.length>12?'34px':'42px';
-  $('#cgear').textContent=k.gear;
-  $('#char').src=`char-${k.id}-${sex==='m'&&k.id==='scrapper'?'m':'f'}.png`;
-  $('#cdots').innerHTML=classes.map((_,i)=>`<i class="${i===ci?'on':''}" data-i="${i}"></i>`).join('');
-  document.querySelectorAll('#p1 .sex').forEach(b=>b.classList.toggle('on',b.dataset.sex===sex));
-}
+const classes=['scrapper','bruiser','paladin','cablemancer'];
+let ci=0;
 $('#p1').addEventListener('click',e=>{
-  const t=e.target.closest('[data-step],[data-i],[data-sex],[data-plan]'); if(!t) return;
-  if(t.dataset.step) ci=(ci+ +t.dataset.step+4)%4;
-  if(t.dataset.i) ci=+t.dataset.i;
-  if(t.dataset.sex) sex=t.dataset.sex;
-  if(t.dataset.plan){document.querySelectorAll('#p1 [data-plan]').forEach(b=>{b.classList.toggle('on',b===t);b.classList.toggle('dark',b!==t)});$('#go').classList.remove('off')}
-  setup();
+  const t=e.target.closest('[data-step],[data-i]'); if(!t) return;
+  ci=t.dataset.step?(ci+ +t.dataset.step+4)%4:+t.dataset.i;
+  $('#setupimg').src=`setup-${classes[ci]}.png`;
 });
-setup();
 
 // ---------- 2 home ----------
 let days=[
@@ -320,72 +312,84 @@ function home(){
   const d=days[di];
   $('#dayname span').textContent=d?d.name:'NO PLAN';
   $('#squares').innerHTML=days.map((_,i)=>i===di?'<div class="sq today">TODAY</div>':`<div class="sq" data-day="${i}"></div>`).join('');
-  $('#list').innerHTML=(d?d.ex:[]).map((e,i)=>`<div class="card"><div class="ctitle new" data-ex="${i}"><span>${e[0]}</span>${ico('edit')}</div>
+  $('#list').innerHTML=(d?d.ex:[]).map((e,i)=>`<div class="card item"><div class="ctitle" data-hold="${i}"><i class="grip new" data-grip="${i}"></i><span>${e[0]}</span></div>
     <div class="set"><div class="n">1</div><div class="box">${e[1]}</div><div class="box">${e[2]}</div><div class="chk">${ico('check')}</div></div></div>`).join('')
     +'<div class="entry">TAP FOR NEW EXERCISE</div>';
 }
-function closeSheet(){$('#sheet').classList.remove('show');$('#scrim').classList.remove('show')}
-function openSheet(html){$('#sheet').innerHTML=html;$('#sheet').classList.add('show');$('#scrim').classList.add('show')}
-function daySheet(){
-  const d=days[di];
-  openSheet(`<div class="name"><span>${d.name}</span>${ico('edit')}</div>
-    <div class="two"><div class="btn dark new ${di===0?'off':''}" data-do="dayL">MOVE EARLIER</div><div class="btn dark new ${di===days.length-1?'off':''}" data-do="dayR">MOVE LATER</div></div>
-    <div class="btn dark new" data-do="dayX">${ico('trash')} REMOVE DAY</div>
-    <div class="btn" style="background:var(--sky)" data-do="x">DONE</div>`);
+const move=(a,from,to)=>a.splice(to,0,a.splice(from,1)[0]);
+// The lift: the held item follows the finger, the others make room, the trash shows.
+function lift(e,from,done){
+  const items=[...document.querySelectorAll('#list .item')], held=items[from]; if(!held) return;
+  const rects=items.map(x=>x.getBoundingClientRect()), step=rects[from].height+(items.length>1?Math.abs((rects[1]||rects[0]).top-rects[0].top)-rects[0].height:12);
+  const y0=e.clientY, trash=$('#trash'); let to=from, hot=false;
+  held.classList.add('held'); trash.classList.add('show');
+  const onMove=m=>{
+    const dy=m.clientY-y0; held.style.transform=`translateY(${dy}px)`;
+    const mid=rects[from].top+rects[from].height/2+dy;
+    to=rects.filter((r,i)=>i!==from&&r.top+r.height/2<mid).length;
+    items.forEach((x,i)=>{ if(i===from) return; const place=i>from&&i<=to?-1:i<from&&i>=to?1:0; x.style.transform=`translateY(${place*step}px)`; });
+    const t=trash.getBoundingClientRect(); hot=m.clientX>t.left-10&&m.clientY<t.bottom+10&&m.clientY>t.top-10; trash.classList.toggle('hot',hot);
+  };
+  const onUp=()=>{ window.removeEventListener('pointermove',onMove); window.removeEventListener('pointerup',onUp); window.removeEventListener('pointercancel',onUp);
+    trash.classList.remove('show','hot'); done(hot?'trash':to); };
+  window.addEventListener('pointermove',onMove); window.addEventListener('pointerup',onUp); window.addEventListener('pointercancel',onUp);
 }
-function exSheet(i){
-  const d=days[di];
-  openSheet(`<div class="name"><span>${d.ex[i][0]}</span></div>
-    <div class="two"><div class="btn dark ${i===0?'off':''}" data-do="up" data-n="${i}">MOVE UP</div><div class="btn dark ${i===d.ex.length-1?'off':''}" data-do="down" data-n="${i}">MOVE DOWN</div></div>
-    <div class="btn dark" data-do="rm" data-n="${i}">${ico('trash')} REMOVE</div>
-    <div class="btn" style="background:var(--sky)" data-do="x">DONE</div>`);
+function liftCard(e,i){ const d=days[di]; lift(e,i,to=>{ to==='trash'?d.ex.splice(i,1):move(d.ex,i,to); home(); }); }
+function liftDay(e){
+  if(!days.length) return;
+  // The day rail: the days as narrow rows in the lower half, while a day is held.
+  $('#list').innerHTML=days.map(d=>`<div class="drow item">${d.name}</div>`).join('');
+  lift(e,di,to=>{ if(to==='trash'){days.splice(di,1); di=Math.max(0,Math.min(di,days.length-1));} else {move(days,di,to); di=to;} home(); });
 }
-const swap=(a,i,j)=>{[a[i],a[j]]=[a[j],a[i]]};
-$('#p2').addEventListener('click',e=>{
-  const t=e.target.closest('[data-day],[data-ex],[data-do],#dayname,#scrim'); if(!t) return;
-  if(t.id==='scrim') return closeSheet();
-  if(t.id==='dayname'){ if(days[di]) daySheet(); return; }
-  if(t.dataset.day){di=+t.dataset.day;return home()}
-  if(t.dataset.ex) return exSheet(+t.dataset.ex);
-  const n=+t.dataset.n, d=days[di];
-  switch(t.dataset.do){
-    case 'x': closeSheet(); break;
-    case 'dayL': swap(days,di,di-1); di--; home(); daySheet(); break;
-    case 'dayR': swap(days,di,di+1); di++; home(); daySheet(); break;
-    case 'dayX': days.splice(di,1); di=Math.max(0,Math.min(di,days.length-1)); closeSheet(); home(); break;
-    case 'up': swap(d.ex,n,n-1); home(); exSheet(n-1); break;
-    case 'down': swap(d.ex,n,n+1); home(); exSheet(n+1); break;
-    case 'rm': d.ex.splice(n,1); closeSheet(); home(); break;
-  }
+let holdTimer=null, downAt=null;
+$('#p2').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-grip]');
+  if(g){ e.preventDefault(); return g.dataset.grip==='day'?liftDay(e):liftCard(e,+g.dataset.grip); }
+  const h=e.target.closest('[data-hold],#dayname'); if(!h) return;
+  downAt=e; holdTimer=setTimeout(()=>{ holdTimer=null; h.id==='dayname'?liftDay(downAt):liftCard(downAt,+h.dataset.hold); },400);
 });
+const noHold=()=>{ if(holdTimer){clearTimeout(holdTimer);holdTimer=null} };
+window.addEventListener('pointerup',noHold);
+window.addEventListener('pointermove',e=>{ if(holdTimer&&downAt&&Math.hypot(e.clientX-downAt.clientX,e.clientY-downAt.clientY)>8) noHold(); });
+$('#p2').addEventListener('click',e=>{ const t=e.target.closest('[data-day]'); if(t){di=+t.dataset.day;home()} });
+$('#p2').addEventListener('contextmenu',e=>e.preventDefault());
 home();
 
 // ---------- 3 chalk ----------
-// g: 1 = the gear of the class (PLATE PALADIN: free weights), 0 = other gear. Stub data.
+// [name, body part, tool]. Stub data. The class is PLATE PALADIN: barbell and dumbbell are its gear.
 const moves=[
-  ['SQUAT','LEGS',1],['ROMANIAN DEADLIFT','LEGS',1],['DEADLIFT','LEGS',1],['LUNGE','LEGS',1],['CALF RAISE','LEGS',1],['LEG PRESS','LEGS',0],['LEG EXTENSION','LEGS',0],
-  ['BENCH PRESS','CHEST',1],['DUMBBELL FLY','CHEST',1],['PUSH-UP','CHEST',0],['CABLE CROSSOVER','CHEST',0],
-  ['BENT-OVER ROW','BACK',1],['DUMBBELL ROW','BACK',1],['PULL-UP','BACK',0],['LAT PULLDOWN','BACK',0],
-  ['SHOULDER PRESS','SHOULDERS',1],['LATERAL RAISE','SHOULDERS',1],['FACE PULL','SHOULDERS',0],
-  ['BICEP CURL','ARMS',1],['SKULLCRUSHER','ARMS',1],['OVERHEAD TRICEPS EXTENSION','ARMS',1],['PUSHDOWN','ARMS',0],
-  ['PLANK','CORE',0],['CRUNCH','CORE',0],['HANGING LEG RAISE','CORE',0]];
-const parts=['ALL','LEGS','CHEST','BACK','SHOULDERS','ARMS','CORE'];
-let part='ALL'; const inToday=new Set(['SQUAT','BENCH PRESS']);
+  ['SQUAT','LEGS','barbell'],['ROMANIAN DEADLIFT','LEGS','barbell'],['DEADLIFT','LEGS','barbell'],['LUNGE','LEGS','dumbbell'],['CALF RAISE','LEGS','dumbbell'],['LEG PRESS','LEGS','machine'],['LEG EXTENSION','LEGS','machine'],
+  ['BENCH PRESS','CHEST','barbell'],['DUMBBELL FLY','CHEST','dumbbell'],['PUSH-UP','CHEST','bodyweight'],['CABLE CROSSOVER','CHEST','cable'],
+  ['BENT-OVER ROW','BACK','barbell'],['DUMBBELL ROW','BACK','dumbbell'],['PULL-UP','BACK','bodyweight'],['LAT PULLDOWN','BACK','cable'],
+  ['SHOULDER PRESS','SHOULDERS','barbell'],['LATERAL RAISE','SHOULDERS','dumbbell'],['FACE PULL','SHOULDERS','cable'],
+  ['BICEP CURL','ARMS','barbell'],['SKULLCRUSHER','ARMS','barbell'],['OVERHEAD TRICEPS EXTENSION','ARMS','dumbbell'],['PUSHDOWN','ARMS','cable'],
+  ['PLANK','CORE','bodyweight'],['CRUNCH','CORE','bodyweight'],['HANGING LEG RAISE','CORE','bodyweight']];
+const parts=['ALL','LEGS','CHEST','BACK','SHOULDERS','ARMS','CORE'], tools=['barbell','dumbbell','bodyweight','cable','machine'], mine=['barbell','dumbbell'];
+let part='ALL', tool=null, ver='A'; const inToday=new Set(['SQUAT','BENCH PRESS']);
 function chalk(){
   $('#chips').innerHTML=parts.map(p=>`<div class="chip ${p===part?'on':''}" data-part="${p}">${p}</div>`).join('');
-  const rows=moves.filter(m=>part==='ALL'||m[1]===part).sort((a,b)=>b[2]-a[2]);
+  $('#gchips').style.display=ver==='B'?'flex':'none';
+  $('#gchips').innerHTML=tools.map(t=>`<div class="chip ${t===tool?'on':''}" data-tool="${t}"><img src="../../../assets/icons/tools/${t}.png" alt="">${t.toUpperCase()}</div>`).join('');
+  $('#p3').style.setProperty('--ctop',ver==='B'?'236px':'182px');
+  const rows=moves.filter(m=>(part==='ALL'||m[1]===part)&&(ver==='A'||!tool||m[2]===tool)).sort((a,b)=>mine.includes(b[2])-mine.includes(a[2]));
   $('#count').textContent=rows.length+' EXERCISES';
   $('#clist').innerHTML=rows.map(m=>inToday.has(m[0])
     ?`<div class="loot in"><div class="t">${m[0]}</div><div class="intoday" data-move="${m[0]}">${ico('check')} IN TODAY</div></div>`
     :`<div class="loot"><div class="t">${m[0]}</div><div class="btn" data-move="${m[0]}">ADD TO TODAY</div></div>`).join('');
 }
 $('#p3').addEventListener('click',e=>{
-  const t=e.target.closest('[data-part],[data-move]'); if(!t) return;
+  const t=e.target.closest('[data-part],[data-tool],[data-move]'); if(!t) return;
   if(t.dataset.part){part=t.dataset.part;$('#clist').scrollTop=0}
+  if(t.dataset.tool){tool=tool===t.dataset.tool?null:t.dataset.tool;$('#clist').scrollTop=0}
   if(t.dataset.move){const m=t.dataset.move; inToday.has(m)?inToday.delete(m):inToday.add(m)}
   chalk();
+});
+document.querySelector('.ab').addEventListener('click',e=>{
+  const t=e.target.closest('[data-ver]'); if(!t) return; ver=t.dataset.ver;
+  document.querySelectorAll('.ab div').forEach(d=>d.classList.toggle('on',d===t)); chalk();
 });
 chalk();
 </script>
 </body>
+</html>
 </html>
