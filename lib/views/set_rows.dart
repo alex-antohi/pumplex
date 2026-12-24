@@ -195,14 +195,12 @@ class SetLadder extends StatelessWidget {
     if (cardio) {
       return t(r.done ? 'card.rowOnCardio' : 'card.rowOffCardio', {'n': i + 1});
     }
-    final reps = r.log.reps == null ? '—' : '${r.log.reps}';
-    return t(r.done ? 'card.rowOn' : 'card.rowOff', {
-      'n': i + 1,
-      'kg': rowKgText(r.log),
-      'reps': reps,
-      'unit': repsUnit(r.log.reps).toLowerCase(),
-    });
+    return t(r.done ? 'card.rowOn' : 'card.rowOff', {'n': i + 1, 'load': _saidKg(r.log), 'reps': _saidReps(r.log)});
   }
+
+  /// A row's weight and reps in words, for a screen reader: never "—".
+  String _saidKg(SetLog l) => l.kg == null || l.kg == 0 ? t('a11y.noWeight') : '${kgText(l.kg)} kg';
+  String _saidReps(SetLog l) => l.reps == null ? t('a11y.noReps') : '${l.reps} ${repsUnit(l.reps).toLowerCase()}';
 
   /// One row: number, WEIGHT box, "×", REPS box, CHECK.
   Widget _row(BuildContext context, int i) {
@@ -218,6 +216,8 @@ class SetLadder extends StatelessWidget {
                 ? rowKgText(r.log)
                 : (r.log.reps == null ? '—' : '${r.log.reps}'),
             unit: '',
+            label: t(kg ? 'a11y.weightBox' : 'a11y.repsBox'),
+            said: kg ? _saidKg(r.log) : _saidReps(r.log),
             typed: typed,
             fill: p.panel2,
             border: p.ink,
@@ -238,6 +238,8 @@ class SetLadder extends StatelessWidget {
       label: _label(i),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // Its boxes and check do the same: no stop without a name.
+        excludeFromSemantics: true,
         onTap: onRow == null
             ? null
             : () {
@@ -294,7 +296,7 @@ class SetLadder extends StatelessWidget {
     final done = rows[i].done;
     return Semantics(
       button: true,
-      label: t(done ? 'a11y.unlogSet' : 'a11y.logSet'),
+      label: t(done ? 'a11y.unlogSet' : 'a11y.logSet', {'n': i + 1}),
       excludeSemantics: true,
       onTap: onCheck == null ? null : () => onCheck(i),
       child: Pressable(
@@ -317,7 +319,7 @@ class SetLadder extends StatelessWidget {
                 child: PxIcon(
                   'check',
                   size: 28,
-                  color: done ? p.on : p.ink.withValues(alpha: 0.25),
+                  color: done ? p.on : p.inkFaint,
                 ),
               ),
             ),

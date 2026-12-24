@@ -291,7 +291,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                             const SizedBox(height: 10),
                             Text(t('forge.nickname'), style: mono(10, p.ink)),
                             const SizedBox(height: 4),
-                            Pressable(
+                            Semantics(button: true, liveRegion: _typing == 'nick', child: Pressable(
                               key: const ValueKey('forge-nickname'),
                               onTap: () => _startTyping('nick'),
                               child: Container(
@@ -313,7 +313,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
                                   ),
                                 ),
                               ),
-                            ),
+                            )),
                           ],
                         ),
                       ),
@@ -401,41 +401,50 @@ class _ForgeScreenState extends State<ForgeScreen> {
                 final filled = typed.isNotEmpty || id != null;
                 final open = _open == row;
                 final missing = row == 'move' && !_ready; // FORGE IT needs it: pink
-                return Pressable(
-                  key: ValueKey('forge-slot-$row'),
-                  onTap: () => setState(() {
-                    _typing = null;
-                    _open = open ? null : row;
-                  }),
-                  child: Container(
-                    height: 52,
-                    padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
-                    decoration: BoxDecoration(
-                      color: filled ? p.lime : kNight,
-                      border: Border.all(color: open || missing ? p.pink : p.ink, width: 3),
-                      boxShadow: filled ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(chalkRowLabel(row).toUpperCase(),
-                              maxLines: 1, style: mono(8, filled ? p.on.withValues(alpha: 0.7) : p.chalkFaint)),
-                        ),
-                        // Smaller when long or with large system fonts.
-                        Flexible(
-                          child: FittedBox(
+                void tap() => setState(() {
+                      _typing = null;
+                      _open = open ? null : row;
+                    });
+                return Semantics(
+                  button: true,
+                  expanded: open,
+                  label: chalkRowLabel(row),
+                  value: filled ? word : t('a11y.empty'),
+                  excludeSemantics: true,
+                  onTap: tap,
+                  child: Pressable(
+                    key: ValueKey('forge-slot-$row'),
+                    onTap: tap,
+                    child: Container(
+                      height: 52,
+                      padding: const EdgeInsets.fromLTRB(7, 4, 7, 4),
+                      decoration: BoxDecoration(
+                        color: filled ? p.lime : kNight,
+                        border: Border.all(color: open || missing ? p.pink : p.ink, width: 3),
+                        boxShadow: filled ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FittedBox(
                             fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(word.toUpperCase(),
-                                key: ValueKey('forge-slot-$row-word'), style: display(17, filled ? p.on : p.chalk)),
+                            child: Text(chalkRowLabel(row).toUpperCase(),
+                                maxLines: 1, style: mono(8, filled ? p.on.withValues(alpha: 0.7) : p.chalkFaint)),
                           ),
-                        ),
-                      ],
+                          // Smaller when long or with large system fonts.
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(word.toUpperCase(),
+                                  key: ValueKey('forge-slot-$row-word'), style: display(17, filled ? p.on : p.chalk)),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    ),
                 );
               }),
             ),
@@ -475,7 +484,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
       'pattern' => t('forge.typePattern'),
       _ => t('forge.typeMove'),
     };
-    return Pressable(
+    return Semantics(button: true, liveRegion: on, child: Pressable(
       key: ValueKey('forge-type-$row'),
       onTap: () => _startTyping(row),
       child: CustomPaint(
@@ -489,7 +498,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   /// BODY (a row of all parts) and its muscles. The chips look
@@ -1009,11 +1018,11 @@ class ArcadeKeyboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    Widget key(String id, String label, VoidCallback onTap, {int flex = 1, Color? color}) => Expanded(
+    Widget key(String id, String label, VoidCallback onTap, {int flex = 1, Color? color, String? said}) => Expanded(
           flex: flex,
           child: Padding(
             padding: const EdgeInsets.all(2),
-            child: Pressable(
+            child: Semantics(button: true, label: said ?? label, excludeSemantics: true, onTap: onTap, child: Pressable(
               key: ValueKey('key-$id'),
               shift: 2,
               onTap: onTap, // Pressable gives the click feel
@@ -1023,7 +1032,7 @@ class ArcadeKeyboard extends StatelessWidget {
                 decoration: BoxDecoration(color: color ?? p.panel, border: Border.all(color: p.ink, width: 2)),
                 child: Text(label, style: display(16, p.ink)),
               ),
-            ),
+            )),
           ),
         );
     return Container(
@@ -1039,7 +1048,7 @@ class ArcadeKeyboard extends StatelessWidget {
               child: Row(children: [for (final c in row.characters) key(c, c, () => onKey(c))]),
             ),
           Row(children: [
-            key('del', t('kb.del'), onDelete, flex: 2, color: p.orange),
+            key('del', t('kb.del'), onDelete, flex: 2, color: p.orange, said: t('a11y.delete')),
             key('space', t('kb.space'), () => onKey(' '), flex: 5),
             key('ok', t('kb.ok'), onOk, flex: 2, color: p.lime),
           ]),

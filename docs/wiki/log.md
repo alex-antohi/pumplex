@@ -2,6 +2,11 @@
 
 > Newest first.
 
+## [2026-12-24] ingest | Accessibility audit lessons
+- Added raw/accessibility-audit-lessons.md
+- New: sources/accessibility-audit-lessons.md, concepts/accessibility.md
+- Updated: index.md
+
 ## [2026-12-23] lint | Old facts corrected against the code
 - Updated: entities/progression.md, entities/tutorial.md, entities/workout-buddy.md, entities/rows-setup-sheets.md, entities/burger-menu.md, entities/lifting-buddy.md, entities/simplify-effort.md, concepts/set-feedback.md, concepts/bug-fix-reports.md, concepts/decision-log.md, concepts/d-number-blocks.md, concepts/parallel-build-sessions.md, concepts/cross-map-order.md, concepts/build-pipeline.md, concepts/phone-check.md, concepts/flow-tests.md, concepts/cloud-session.md, index.md, overview.md
 - Open for the owner: who does the phone check, and on which phone (marked in concepts/phone-check.md)

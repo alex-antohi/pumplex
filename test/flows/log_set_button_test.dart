@@ -140,15 +140,15 @@ void main() {
     final h = t.ensureSemantics();
     final p = await open(t);
     final row = t.getSemantics(inSection(squat, 'set-row-0'));
-    expect(row.label, matches(RegExp(r'^Set 1, .+ kg, .+ reps?, not logged$')));
+    expect(row.label, matches(RegExp(r'^Set 1, (.+ kg|no weight), .+ reps?, not logged$')));
     final node = t.getSemantics(openSwipe);
-    expect(node.label, 'Log set');
+    expect(node.label, 'Log set 1');
     expect(node.flagsCollection.isButton, isTrue);
-    t.semantics.tap(find.semantics.byLabel('Log set').first);
+    t.semantics.tap(find.semantics.byLabel('Log set 1').first);
     await frames(t);
     expect(sets(p), 1);
     expect(t.getSemantics(inSection(squat, 'set-row-0')).label, matches(RegExp(r', logged$')));
-    expect(t.getSemantics(inSection(squat, 'set-check-0')).label, 'Unlog set');
+    expect(t.getSemantics(inSection(squat, 'set-check-0')).label, 'Unlog set 1');
     h.dispose();
   });
 

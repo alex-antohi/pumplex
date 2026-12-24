@@ -727,26 +727,32 @@ class _Loadout extends StatelessWidget {
       runSpacing: 8,
       children: [
         for (final w in words)
-          Pressable(
-            key: ValueKey('chalk-word-${w.key}'),
+          Semantics(
+            button: true,
+            label: '${chalkLabel(w)}, ${t('today.removeYes')}',
+            excludeSemantics: true,
             onTap: () => onDrop(w),
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.fromLTRB(5, 4, 8, 4),
-              decoration: BoxDecoration(
-                color: p.lime,
-                border: Border.all(color: kNight, width: 3),
-                boxShadow: [BoxShadow(color: kNight, offset: const Offset(3, 3))],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Thumb(word: w, size: 34),
-                  if (w.row == 'tool' || w.row != 'move') const SizedBox(width: 6),
-                  Text(chalkLabel(w).toUpperCase(), style: display(14, kNight)),
-                  const SizedBox(width: 8),
-                  PxIcon('close', size: 14, color: kNight),
-                ],
+            child: Pressable(
+              key: ValueKey('chalk-word-${w.key}'),
+              onTap: () => onDrop(w),
+              child: Container(
+                height: 46,
+                padding: const EdgeInsets.fromLTRB(5, 4, 8, 4),
+                decoration: BoxDecoration(
+                  color: p.lime,
+                  border: Border.all(color: kNight, width: 3),
+                  boxShadow: [BoxShadow(color: kNight, offset: const Offset(3, 3))],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Thumb(word: w, size: 34),
+                    if (w.row == 'tool' || w.row != 'move') const SizedBox(width: 6),
+                    Text(chalkLabel(w).toUpperCase(), style: display(14, kNight)),
+                    const SizedBox(width: 8),
+                    PxIcon('close', size: 14, color: kNight),
+                  ],
+                ),
               ),
             ),
           ),
@@ -970,6 +976,18 @@ class _LootCardState extends State<_LootCard> {
   /// does not pick another.
   CatalogExercise get _v => card.variants.first;
 
+  void _add(ChalkPick? pick, CatalogExercise v) {
+    final id = store.useVariant(v).id;
+    if (pick == null) {
+      store.addToToday(id);
+    } else {
+      pick.add(id);
+    }
+    // Added: CHALK stays on the list; the card shows IN TODAY /
+    // IN THE DAY (D144).
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -1035,19 +1053,12 @@ class _LootCardState extends State<_LootCard> {
           else if (!inToday)
             Semantics(
               button: true,
+              label: '${t(pick != null ? 'chalk.addDay' : 'chalk.addToday')}, ${groupLabel(card.key, card.name)}',
+              excludeSemantics: true,
+              onTap: () => _add(pick, v),
               child: Pressable(
                 key: ValueKey('chalk-result-add-${v.id}'),
-                onTap: () {
-                  final id = store.useVariant(v).id;
-                  if (pick == null) {
-                    store.addToToday(id);
-                  } else {
-                    pick.add(id);
-                  }
-                  // Added: CHALK stays on the list; the card shows IN TODAY /
-                  // IN THE DAY (D144).
-                  setState(() {});
-                },
+                onTap: () => _add(pick, v),
                 child: Container(
                   key: ValueKey('chalk-add-${card.key}'),
                   constraints: const BoxConstraints(minHeight: kChalkTap),

@@ -116,29 +116,37 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    Widget key(String id, String label, VoidCallback? onTap, {Color? color}) => Expanded(
+    Widget key(String id, String label, VoidCallback? onTap, {Color? color, String? said}) => Expanded(
       child: Padding(
         padding: const EdgeInsets.all(3),
-        child: Pressable(
-          shift: 2, haptic: false,
-          key: ValueKey('pad-$id'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap == null
-              ? null
-              : () {
-                  HapticFeedback.selectionClick();
-                  onTap();
-                },
-          child: Opacity(
-            opacity: onTap == null ? 0.3 : 1,
-            child: Container(
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: color ?? p.panel,
-                border: Border.all(color: p.ink, width: 2),
+        child: Semantics(
+          button: true,
+          enabled: onTap != null,
+          label: said ?? label,
+          excludeSemantics: true,
+          onTap: onTap,
+          child: Pressable(
+            shift: 2, haptic: false,
+            key: ValueKey('pad-$id'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap == null
+                ? null
+                : () {
+                    HapticFeedback.selectionClick();
+                    onTap();
+                  },
+            child: Opacity(
+              opacity: onTap == null ? 0.3 : 1,
+              child: Container(
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color ?? p.panel,
+                  border: Border.all(color: p.ink, width: 2),
+                ),
+                // Smaller with a large font, never cut.
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: display(20, color == null ? p.ink : p.on))),
               ),
-              child: Text(label, style: display(20, color == null ? p.ink : p.on)),
             ),
           ),
         ),
@@ -152,45 +160,52 @@ class _ArcadeKeypadState extends State<ArcadeKeypad> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              height: 48,
-              alignment: Alignment.center,
-              margin: const EdgeInsets.only(bottom: 8),
-              decoration: BoxDecoration(
-                color: _selected ? p.lime : null,
-                border: Border.all(color: p.lime, width: 2),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  // D195: the value, then a blinking `_` (also when empty or selected).
-                  Text(
-                    _s,
-                    key: const ValueKey('pad-value'),
-                    style: display(28, _selected ? p.on : p.lime),
-                  ),
-                  ExcludeSemantics(
-                    child: Opacity(
-                      opacity: _cursorOn ? 1 : 0,
-                      child: Text('_', key: const ValueKey('pad-cursor'), style: display(28, _selected ? p.on : p.lime)),
+            // Read out after each key.
+            Semantics(
+              container: true,
+              liveRegion: true,
+              label: '${_s.isEmpty ? t('a11y.empty') : _s} ${widget.unit.toLowerCase()}'.trim(),
+              excludeSemantics: true,
+              child: Container(
+                height: 48,
+                alignment: Alignment.center,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: _selected ? p.lime : null,
+                  border: Border.all(color: p.lime, width: 2),
+                ),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    // D195: the value, then a blinking `_` (also when empty or selected).
+                    Text(
+                      _s,
+                      key: const ValueKey('pad-value'),
+                      style: display(28, _selected ? p.on : p.lime),
                     ),
-                  ),
-                  if (widget.unit.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Text(widget.unit, key: const ValueKey('pad-unit'), style: mono(12, _selected ? p.on : p.lime)),
+                    ExcludeSemantics(
+                      child: Opacity(
+                        opacity: _cursorOn ? 1 : 0,
+                        child: Text('_', key: const ValueKey('pad-cursor'), style: display(28, _selected ? p.on : p.lime)),
+                      ),
+                    ),
+                    if (widget.unit.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Text(widget.unit, key: const ValueKey('pad-unit'), style: mono(12, _selected ? p.on : p.lime)),
+                    ],
                   ],
-                ],
+                )),
               ),
             ),
             for (final row in ['123', '456', '789'])
               Row(children: [for (final c in row.split('')) key(c, c, () => _key(c))]),
             Row(
               children: [
-                key('point', _point, widget.decimal ? () => _key(_point) : null),
+                key('point', _point, widget.decimal ? () => _key(_point) : null, said: t('a11y.decimalPoint')),
                 key('0', '0', () => _key('0')),
-                key('del', t('kb.del'), _del, color: p.orange),
+                key('del', t('kb.del'), _del, color: p.orange, said: t('a11y.delete')),
               ],
             ),
             Row(children: [key('ok', t('kb.ok'), () => Navigator.of(context).pop(_s), color: p.lime)]),

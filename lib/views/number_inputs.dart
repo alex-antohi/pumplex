@@ -33,6 +33,8 @@ class NumberValue extends StatelessWidget {
     this.size = 26,
     this.ink,
     this.softInk,
+    this.label,
+    this.said,
   });
 
   final Key numberKey;
@@ -55,6 +57,10 @@ class NumberValue extends StatelessWidget {
   /// night ink, for the bright fills of the old open row.
   final Color? ink, softInk;
 
+  /// What a screen reader says: the name of the box and its value (null: the
+  /// texts of the box).
+  final String? label, said;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -62,6 +68,10 @@ class NumberValue extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: onTap != null,
+      label: label,
+      value: said,
+      excludeSemantics: label != null,
+      onTap: label == null ? null : onTap,
       child: Pressable(
         shift: 2,
         haptic: false,

@@ -272,7 +272,7 @@ List<Widget> _bodySliders(Character character, ValueChanged<Character> onCharact
       _BodySlider(
         id: 'HEIGHT',
         label: t('body.height'),
-        shown: t('body.heightValue', {'m': decimal(heightMetres(character.height), 2)}),
+        shown: (v) => t('body.heightValue', {'m': decimal(heightMetres(v), 2)}),
         value: character.height,
         step: 2, // 1 cm
         onChanged: (v) => onCharacter(character.copyWith(height: v)),
@@ -281,7 +281,7 @@ List<Widget> _bodySliders(Character character, ValueChanged<Character> onCharact
       _BodySlider(
         id: 'WEIGHT',
         label: t('body.weight'),
-        shown: t('body.weightValue', {'kg': character.weight}),
+        shown: (v) => t('body.weightValue', {'kg': v}),
         value: character.weight,
         min: minWeightKg,
         max: maxWeightKg,
@@ -657,7 +657,9 @@ class _BodySlider extends StatelessWidget {
   /// The same in every language (the widget keys use it).
   final String id;
   final String label;
-  final String? shown;
+
+  /// The text of a value (null: none is shown, a screen reader says percent).
+  final String Function(int value)? shown;
   final int value, min, max, step;
   final ValueChanged<int> onChanged;
 
@@ -675,15 +677,16 @@ class _BodySlider extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        // The slider says its name and value itself.
+        ExcludeSemantics(child: Row(
           children: [
             // A long label with a large font gets smaller, never pushes the value out.
             Expanded(
               child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Shout(label, size: 14)),
             ),
-            if (shown != null) Text(shown!, key: ValueKey('value-$id'), style: display(16, p.accentText(p.lime))),
+            if (shown case final text?) Text(text(value), key: ValueKey('value-$id'), style: display(16, p.accentText(p.lime))),
           ],
-        ),
+        )),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             trackHeight: 10,
@@ -696,6 +699,8 @@ class _BodySlider extends StatelessWidget {
             tickMarkShape: divisions <= 10 ? const _StopMarks() : SliderTickMarkShape.noTickMark,
             activeTickMarkColor: p.on,
             inactiveTickMarkColor: p.ink,
+            // The label is for screen readers only: no bubble over the thumb.
+            showValueIndicator: ShowValueIndicator.never,
           ),
           child: Slider(
             key: ValueKey('slider-$id'),
@@ -703,6 +708,8 @@ class _BodySlider extends StatelessWidget {
             min: min.toDouble(),
             max: max.toDouble(),
             divisions: divisions,
+            label: label,
+            semanticFormatterCallback: shown == null ? null : (v) => shown!(_snap(v)).toLowerCase(),
             onChanged: (v) => onChanged(_snap(v)),
             onChangeEnd: onChangeEnd == null ? null : (v) => onChangeEnd!(_snap(v)),
           ),

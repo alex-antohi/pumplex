@@ -76,11 +76,11 @@ class Pal extends ThemeExtension<Pal> {
   /// [on] for secondary text on a bright fill.
   Color get onSoft => on.withValues(alpha: 0.7);
 
-  /// Ink for thin, quiet lines (a scrollbar track border).
+  /// Ink for thin, quiet lines and the mark of an unlogged check (3:1 on [panel]).
   Color get inkFaint => ink.withValues(alpha: 0.4);
 
-  /// [chalk] for a placeholder on the dark floor.
-  Color get chalkFaint => chalk.withValues(alpha: 0.35);
+  /// [chalk] for a placeholder on the dark floor (4.5:1, readable).
+  Color get chalkFaint => chalk.withValues(alpha: 0.55);
 
   /// [accent] (lime, sky, orange, violet, pink, [muted], a class or area
   /// colour) as a TEXT colour on the panel or the page: the accent itself
@@ -446,7 +446,17 @@ class _SlideGradient extends GradientTransform {
       Matrix4.translationValues(-bounds.width * 3 * t, 0, 0);
 }
 
-/// Huge rainbow text that never stops sliding, ink outline, hard shadow.
+/// Runs [c] round and round; it stands still when the phone removes animations.
+void _loop(BuildContext context, AnimationController c) {
+  if (MediaQuery.disableAnimationsOf(context)) {
+    c.stop();
+  } else if (!c.isAnimating) {
+    c.repeat();
+  }
+}
+
+/// Huge rainbow text that slides all the time (not with animations removed),
+/// ink outline, hard shadow.
 class MegaText extends StatefulWidget {
   const MegaText(this.text, {super.key, this.size = 56});
 
@@ -458,8 +468,13 @@ class MegaText extends StatefulWidget {
 }
 
 class _MegaTextState extends State<MegaText> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 5))
-    ..repeat();
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 5));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loop(context, _c);
+  }
 
   @override
   void dispose() {
@@ -473,38 +488,43 @@ class _MegaTextState extends State<MegaText> with SingleTickerProviderStateMixin
     final text = widget.text.toUpperCase();
     final base = display(widget.size).copyWith(height: 0.92, letterSpacing: 0.8);
     final shift = widget.size * 0.08;
-    return Stack(
-      children: [
-        Transform.translate(
-          offset: Offset(shift, shift),
-          child: Text(text, style: base.copyWith(color: p.ink)),
-        ),
-        AnimatedBuilder(
-          animation: _c,
-          builder: (context, child) => ShaderMask(
-            blendMode: BlendMode.srcIn,
-            shaderCallback: (bounds) => LinearGradient(
-              colors: p.rainbow,
-              begin: Alignment.centerLeft,
-              end: const Alignment(5, 0), // gradient spans 3× the width
-              tileMode: TileMode.repeated,
-              transform: _SlideGradient(_c.value),
-            ).createShader(Offset.zero & bounds.size),
-            child: child,
+    // Three layers of one text: a screen reader reads it once.
+    return Semantics(
+      label: widget.text,
+      excludeSemantics: true,
+      child: Stack(
+        children: [
+          Transform.translate(
+            offset: Offset(shift, shift),
+            child: Text(text, style: base.copyWith(color: p.ink)),
           ),
-          child: Text(text, style: base.copyWith(color: Colors.white)),
-        ),
-        Text(
-          text,
-          style: base.copyWith(
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = max(1.5, widget.size * 0.045)
-              ..strokeJoin = StrokeJoin.round
-              ..color = p.ink,
+          AnimatedBuilder(
+            animation: _c,
+            builder: (context, child) => ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => LinearGradient(
+                colors: p.rainbow,
+                begin: Alignment.centerLeft,
+                end: const Alignment(5, 0), // gradient spans 3× the width
+                tileMode: TileMode.repeated,
+                transform: _SlideGradient(_c.value),
+              ).createShader(Offset.zero & bounds.size),
+              child: child,
+            ),
+            child: Text(text, style: base.copyWith(color: Colors.white)),
           ),
+          Text(
+            text,
+            style: base.copyWith(
+              foreground: Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = max(1.5, widget.size * 0.045)
+                ..strokeJoin = StrokeJoin.round
+                ..color = p.ink,
+            ),
+          ),
+        ],
         ),
-      ],
     );
   }
 }
@@ -583,8 +603,13 @@ class Starburst extends StatefulWidget {
 }
 
 class _StarburstState extends State<Starburst> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: Duration(seconds: widget.seconds))
-    ..repeat();
+  late final _c = AnimationController(vsync: this, duration: Duration(seconds: widget.seconds));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loop(context, _c);
+  }
 
   @override
   void dispose() {

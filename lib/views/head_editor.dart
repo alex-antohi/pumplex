@@ -16,6 +16,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../game/content.dart';
 import '../game/model.dart';
@@ -1031,6 +1032,7 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
               label: label,
               button: true,
               excludeSemantics: true,
+              onTap: () => _open(k),
               child: Pressable(
                 key: ValueKey(slot == 'c' ? 'head-tag-${_name(k)}' : 'head-tag-${_name(k)}-$slot'),
                 shift: 2,
@@ -1096,46 +1098,70 @@ class _HeadEditorState extends State<HeadEditor> with TickerProviderStateMixin {
       return [line([if (swatch != null) square(swatch), value(pick, true)])];
     }
 
-    return SizedBox(
-      height: headChipsHeight,
-      child: Row(
-        children: [
-          for (final k in HeadPart.values) ...[
-            if (k != HeadPart.beard) const SizedBox(width: gap),
-            Semantics(
-              label: names[k],
-              selected: open == k,
-              button: true,
-              child: Pressable(
-                key: ValueKey('head-chip-${_name(k)}'),
-                shift: 2,
-                onTap: () {
-                  if (_part != k) _open(k);
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOut,
-                  width: (open == null ? room / 3 : open == k ? room * 3 / 5 : room / 5).floorToDouble(),
-                  height: headChipsHeight,
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: open == k ? p.pink : p.panel2,
-                    border: Border.all(color: p.ink, width: 2),
-                    boxShadow: [BoxShadow(color: open == k ? p.ink : p.on, offset: const Offset(3, 3))],
-                  ),
-                  child: ClipRect(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 3,
-                      children: content(k),
+    // What a screen reader says for a chip: the pick, and its colour.
+    String said(HeadPart k) => switch (k) {
+          HeadPart.beard => c.facialHair == 'none' ? _beardName('none') : '${_beardName(c.facialHair)}, ${t('look.hair.${c.beardColour}')}',
+          HeadPart.skin => t('look.skin.${c.skin}'),
+          HeadPart.hair => '${t('look.style.${c.hairStyle}')}, ${t('look.hair.${c.hair}')}',
+        };
+    // The swipes on the stage, as actions of the open chip.
+    final actions = {
+      CustomSemanticsAction(label: t(open == HeadPart.skin ? 'a11y.nextColour' : 'a11y.nextStyle')): () => _step(Axis.horizontal, 1),
+      CustomSemanticsAction(label: t(open == HeadPart.skin ? 'a11y.prevColour' : 'a11y.prevStyle')): () => _step(Axis.horizontal, -1),
+      if (_hasY) CustomSemanticsAction(label: t('a11y.nextColour')): () => _step(Axis.vertical, 1),
+      if (_hasY) CustomSemanticsAction(label: t('a11y.prevColour')): () => _step(Axis.vertical, -1),
+    };
+    // The chips have a fixed height: their text grows to 1.3 times at most.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
+        height: headChipsHeight,
+        child: Row(
+          children: [
+            for (final k in HeadPart.values) ...[
+              if (k != HeadPart.beard) const SizedBox(width: gap),
+              Semantics(
+                container: true,
+                label: names[k],
+                value: said(k),
+                selected: open == k,
+                button: true,
+                excludeSemantics: true,
+                // The open part's new look is read out after each step.
+                liveRegion: open == k,
+                onTap: open == k ? null : () => _open(k),
+                customSemanticsActions: open == k ? actions : null,
+                child: Pressable(
+                  key: ValueKey('head-chip-${_name(k)}'),
+                  shift: 2,
+                  onTap: () {
+                    if (_part != k) _open(k);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOut,
+                    width: (open == null ? room / 3 : open == k ? room * 3 / 5 : room / 5).floorToDouble(),
+                    height: headChipsHeight,
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: open == k ? p.pink : p.panel2,
+                      border: Border.all(color: p.ink, width: 2),
+                      boxShadow: [BoxShadow(color: open == k ? p.ink : p.on, offset: const Offset(3, 3))],
+                    ),
+                    child: ClipRect(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 3,
+                        children: content(k),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
-      ),
+        ),
+        ),
     );
   }
 }

@@ -12,6 +12,7 @@
 - [Simplify lessons](sources/simplify-lessons.md) — the simplify effort, its checks and its lessons (2026-12-13)
 - [Home list lessons](sources/home-list-lessons.md) — the Home as one list, five phone rounds, decision lessons (2026-12-14)
 - [Rows, setup, sheets lessons](sources/rows-setup-sheets-lessons.md) — set rows with a check, one setup screen, sheets; first cloud effort (2026-12-20)
+- [Accessibility audit lessons](sources/accessibility-audit-lessons.md) — screen reader, large text, contrast: eight fixes (2026-12-24)
 - [Memory: Buddy hub map](sources/memory-buddy-hub-map.md) — Buddy hub effort, D271-D283, merged 13 Dec (2026-12-13)
 - [Memory: Burger menu map](sources/memory-burger-menu-map.md) — burger menu map and build (2026-12-15)
 - [Memory: Cross-map order](sources/memory-cross-map-order.md) — order of work across the maps (2026-12-15)
@@ -47,6 +48,7 @@
 
 ## Concepts
 
+- [Accessibility](concepts/accessibility.md) — what a new control needs; small tap areas are open [1 source]
 - [Phone check](concepts/phone-check.md) — how to check a build on a real phone; open: who and which phone
 - [Flow tests](concepts/flow-tests.md) — widget tests from the spec in test/flows, how to run them
 - [Parallel build sessions](concepts/parallel-build-sessions.md) — tickets on an integration branch, one worktree each

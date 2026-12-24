@@ -68,7 +68,7 @@ class _SessionRow extends StatelessWidget {
     final p = Pal.of(context);
     final s = session;
     final moves = s.exercises.where((e) => e.sets > 0).length;
-    return Pressable(
+    return Semantics(button: true, child: Pressable(
       shift: 3,
       key: ValueKey('session-row-${s.id}'),
       behavior: HitTestBehavior.opaque,
@@ -100,7 +100,7 @@ class _SessionRow extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

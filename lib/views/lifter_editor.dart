@@ -213,6 +213,7 @@ class EditorTabs extends StatelessWidget {
                 selected: i == prop,
                 button: true,
                 excludeSemantics: true,
+                onTap: () => onProp(i),
                 child: Pressable(
                   shift: 2,
                   key: ValueKey('editor-tab-$i'),

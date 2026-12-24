@@ -82,14 +82,14 @@ void main() {
     expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(tr('card.oneMore'))), findsOneWidget);
     // The check is a button "Log set" / "Unlog set"; a screen reader's tap logs at once.
     final log = t.getSemantics(openSwipe);
-    expect(log.label, tr('a11y.logSet'));
+    expect(log.label, matches(RegExp(r'^Log set \d+$')));
     expect(log.flagsCollection.isButton, isTrue);
     expect(log.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     // A logged set (owner, 20 Dec 2026): its row reads "logged", its check "Unlog set"; no DONE, no trash.
     final lit = find.descendant(of: openSection, matching: find.byKey(const ValueKey('set-check-0')));
-    expect(t.getSemantics(lit).label, tr('a11y.unlogSet'));
+    expect(t.getSemantics(lit).label, tr('a11y.unlogSet', {'n': 1}));
     expect(t.getSemantics(lit).flagsCollection.isButton, isTrue);
-    expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(RegExp(r'^Set 1, .* kg, .* reps?, logged$'))), findsOneWidget);
+    expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(RegExp(r'^Set 1, (.* kg|no weight), .* reps?, logged$'))), findsOneWidget);
     for (final k in ['DONE ✓', 'Remove set']) {
       expect(find.descendant(of: openSection, matching: find.bySemanticsLabel(k)), findsNothing, reason: k);
     }
