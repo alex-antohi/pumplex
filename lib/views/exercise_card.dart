@@ -216,7 +216,7 @@ class AddExerciseCard extends StatelessWidget {
 }
 
 /// A card of the list with one line, [label]; a tap gives [onTap]. The add
-/// card, and the + NEW WORKOUT and REORDER DAYS entries of the end page.
+/// card, and the + NEW WORKOUT entry of the end page.
 class EntryCard extends StatelessWidget {
   const EntryCard({super.key, required this.label, required this.onTap});
 

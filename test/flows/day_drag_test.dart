@@ -480,7 +480,7 @@ void main() {
       expect(p.store.cardKey, LogStore.newKey);
       final thumb = await longPress(t, k('day-edit'));
       expect(k('lift-float'), findsNothing);
-      expect(k('day-rows'), findsNothing);
+      expect(k('day-rows'), findsNothing, reason: 'no held day: the page is REORDER DAYS itself');
       await release(t, thumb);
       expect(ids(p), ['d1', 'd2', 'd3']);
       expect(await dayAction(t, t_('today.removeYes')), isFalse);

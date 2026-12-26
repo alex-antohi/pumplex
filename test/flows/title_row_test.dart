@@ -174,9 +174,9 @@ void main() {
       expect(filled(t), 'd3');
       expect(outlined(t), ['d2'], reason: 'today stays where the rotation is');
       await tapKey(t, 'day-sq-new');
-      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(dayTitle(t), 'REORDER DAYS');
       expect(filled(t), 'new');
-      expect(k('day-reorder'), findsOneWidget);
+      expect(k('day-reorder-list'), findsOneWidget);
       expect(p.savedWorkoutOpen, isFalse, reason: 'looking saves nothing');
     });
 

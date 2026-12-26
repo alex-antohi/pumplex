@@ -38,7 +38,7 @@ Future<void> openDaySheet(WidgetTester t) => tapKey(t, 'day-edit');
 /// A full plan has no "+" square (D475): swipe on past the last day (no wrap-around, D482).
 Future<void> newWorkout(WidgetTester t) async {
   if (k('day-sq-new').evaluate().isNotEmpty) return tapKey(t, 'day-sq-new');
-  for (var i = 0; i < 8 && dayTitle(t) != 'NEW WORKOUT'; i++) {
+  for (var i = 0; i < 8 && dayTitle(t) != 'REORDER DAYS'; i++) {
     await t.drag(k('day-swipe'), const Offset(-220, 0));
     await frames(t);
   }
@@ -55,7 +55,7 @@ void allowSquareOverflow(WidgetTester t) {
 }
 
 Future<void> swipeToNew(WidgetTester t) async {
-  for (var i = 0; i < 12 && dayTitle(t) != 'NEW WORKOUT'; i++) {
+  for (var i = 0; i < 12 && dayTitle(t) != 'REORDER DAYS'; i++) {
     await t.drag(k('day-swipe'), const Offset(-220, 0));
     await frames(t);
   }
@@ -258,7 +258,7 @@ void main() {
       final p = await phone(t, plan: eightDays());
       await p.open();
       await swipeToNew(t);
-      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(dayTitle(t), 'REORDER DAYS');
       expect(bubble(t), isNot(contains('PLAN IS FULL')));
       await openNewDay(t);
       expect(k('chalk-sheet'), findsOneWidget);

@@ -28,13 +28,11 @@ Future<Phone> open(WidgetTester t, {double height = 780, bool ro = false, Plan? 
   return p;
 }
 
-/// The + NEW WORKOUT card, and REORDER DAYS opened.
+/// The + NEW WORKOUT page: REORDER DAYS shows with it, with no tap.
 Future<void> openReorder(WidgetTester t, Phone p) async {
   // With many days the + square is out of the window: open the card itself.
   p.store.openCard(LogStore.newKey);
   await p.show();
-  await frames(t, 12);
-  await tapKey(t, 'day-reorder');
   await frames(t, 12);
 }
 
@@ -47,18 +45,23 @@ List<String> rowIds(WidgetTester t) {
   return found;
 }
 
-/// A drag on a day card: it lifts at once, with no hold, once the finger passes
-/// the slop (the cards are taller than the rows were, so the list can scroll).
+/// A hold on a day card lifts it, as on an exercise card (owner, 17 Dec 2026).
 Future<TestGesture> grab(WidgetTester t, Finder f) async {
-  final thumb = await t.startGesture(t.getCenter(f));
+  final thumb = await longPress(t, f);
   await thumb.moveBy(const Offset(0, 24));
   await frames(t, 4);
   return thumb;
 }
 
+/// The height of the title of the card at [place] (from 1).
+double titleOf(WidgetTester t, int place) => t.getTopLeft(k('day-row-${rowIds(t)[place - 1]}')).dy + 32;
+
 Future<void> holdRowTo(WidgetTester t, String id, int place) async {
+  // The thumb scrolls the day into view first, as on the phone.
+  await t.ensureVisible(k('day-row-$id'));
+  await frames(t);
   final from = t.getCenter(k('day-row-$id'));
-  final to = Offset(from.dx, t.getCenter(k('day-place-$place')).dy + 8);
+  final to = Offset(from.dx, titleOf(t, place));
   final thumb = await grab(t, k('day-row-$id'));
   await dragTo(t, thumb, to, from: from);
   await release(t, thumb);
@@ -68,32 +71,61 @@ void main() {
   flowSetUp();
 
   group('REORDER DAYS', () {
-    testWidgets('the + NEW WORKOUT page has REORDER DAYS in place of the add card; it is not on the day pages', (t) async {
-      await open(t);
-      expect(k('day-reorder'), findsNothing);
+    testWidgets('the + page is REORDER DAYS: its days at once, no button, its title REORDER DAYS', (t) async {
+      final p = await open(t);
+      expect(k('day-reorder-list'), findsNothing);
       await tapKey(t, 'day-sq-${LogStore.newKey}');
       await frames(t, 12);
-      expect(k('day-reorder'), findsOneWidget);
-      expect(find.descendant(of: k('day-reorder'), matching: find.text('REORDER DAYS')), findsOneWidget);
-      expect(k('day-new'), findsNothing, reason: 'NEW DAY is on the REORDER DAYS screen');
+      expect(k('day-reorder-list'), findsOneWidget, reason: 'the days are the page (owner, 17 Dec 2026)');
+      expect(k('day-reorder'), findsNothing, reason: 'no button');
+      expect(dayTitle(t), 'REORDER DAYS');
+      expect(p.store.cardKey, LogStore.newKey);
+      expect(k('day-row-d1'), findsOneWidget);
+      expect(k('day-new'), findsOneWidget, reason: 'NEW DAY is on the REORDER DAYS screen');
+      expect(k('day-reorder-done'), findsNothing, reason: 'no DONE: it is a page');
+    });
+
+    testWidgets('no place numbers: each day card is as wide as an exercise card', (t) async {
+      final p = await open(t);
+      final exercise = t.getRect(k('exercise-card').first);
+      await openReorder(t, p);
+      expect(kPrefix('day-place-'), findsNothing);
+      for (final id in ['d1', 'd2', 'd3']) {
+        final day = t.getRect(k('day-row-$id'));
+        expect(day.left, exercise.left);
+        expect(day.right, exercise.right);
+      }
+      final add = t.getRect(k('day-new'));
+      expect(add.left, exercise.left);
+      expect(add.right, exercise.right);
+    });
+
+    testWidgets('a square of a day leaves it: that day opens and the screen goes', (t) async {
+      final p = await open(t);
+      await tapKey(t, 'day-sq-${LogStore.newKey}');
+      await frames(t, 12);
+      await tapKey(t, 'day-sq-d2');
+      await frames(t, 12);
+      expect(p.store.cardKey, 'd2');
+      expect(k('day-reorder-list'), findsNothing);
     });
 
     testWidgets('Romanian: ORDINEA ZILELOR', (t) async {
       await open(t, ro: true);
       await tapKey(t, 'day-sq-${LogStore.newKey}');
       await frames(t, 12);
-      expect(find.descendant(of: k('day-reorder'), matching: find.text('ORDINEA ZILELOR')), findsOneWidget);
+      expect(dayTitle(t), 'ORDINEA ZILELOR');
     });
 
-    testWidgets('it opens the day rows: every day, in its current order, with the TODAY box and DONE', (t) async {
+    testWidgets('it shows the day rows: every day, in its current order, with the TODAY box and no DONE', (t) async {
       final p = await open(t);
       p.store.moveDayTo('d3', 0);
       await frames(t);
       await openReorder(t, p);
-      expect(k('day-rows'), findsOneWidget);
+      expect(k('day-reorder-list'), findsOneWidget);
       expect(rowIds(t), ['d3', 'd1', 'd2']);
       expect(k('day-today-box'), findsOneWidget);
-      expect(k('day-reorder-done'), findsOneWidget);
+      expect(k('day-reorder-done'), findsNothing);
       expect(k('lift-float'), findsNothing);
     });
 
@@ -102,7 +134,7 @@ void main() {
       await openReorder(t, p);
       await holdRowTo(t, 'd1', 3);
       expect(ids(p), ['d2', 'd3', 'd1']);
-      expect(k('day-rows'), findsOneWidget, reason: 'the screen stays until DONE');
+      expect(k('day-reorder-list'), findsOneWidget, reason: 'the screen stays');
       expect(rowIds(t), ['d2', 'd3', 'd1']);
       await holdRowTo(t, 'd1', 1);
       expect(ids(p), ['d1', 'd2', 'd3']);
@@ -132,7 +164,7 @@ void main() {
       await frames(t);
       expect(k('lift-float'), findsNothing);
       expect(ids(p), ['d1', 'd3']);
-      expect(k('day-rows'), findsOneWidget);
+      expect(k('day-reorder-list'), findsOneWidget);
       expect(rowIds(t), ['d1', 'd3']);
     });
 
@@ -161,66 +193,71 @@ void main() {
       await release(t, thumb);
       await tapKey(t, 'day-remove-confirm');
       expect(p.store.plan, isNull);
-      expect(k('day-rows'), findsNothing);
+      expect(k('day-reorder-list'), findsNothing);
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('NEW DAY on the screen opens CHALK and closes the screen', (t) async {
+    testWidgets('NEW DAY on the screen opens CHALK', (t) async {
       final p = await open(t);
       await openReorder(t, p);
       expect(find.descendant(of: k('day-new'), matching: find.text('+ NEW DAY')), findsOneWidget);
       expect(k('day-new').evaluate().length, 1);
       await tapKey(t, 'day-new');
       expect(find.byType(ChalkSheet), findsOneWidget);
-      expect(k('day-rows'), findsNothing);
     });
 
-    testWidgets('a drag lifts a row at once, with no hold; it tilts; a drop moves the day', (t) async {
+    testWidgets('a hold lifts a day, as on an exercise card; it tilts; a drop moves the day', (t) async {
       final p = await open(t);
       await openReorder(t, p);
       final from = t.getCenter(k('day-row-d1'));
-      final thumb = await t.startGesture(from);
-      await thumb.moveBy(const Offset(0, 24));
-      await frames(t, 2); // far under the 400 ms hold
-      expect(k('lift-float'), findsOneWidget, reason: 'it lifts at once, with no hold');
+      final to = Offset(from.dx, titleOf(t, 2));
+      final thumb = await longPress(t, k('day-row-d1'));
+      expect(k('lift-float'), findsOneWidget, reason: 'the hold lifts it (owner, 17 Dec 2026)');
       final tilt = t.widget<Transform>(k('lift-float')).transform;
       expect(tilt.storage[1].abs(), greaterThan(0), reason: 'the row tilts');
-      final to = Offset(from.dx, t.getCenter(k('day-place-2')).dy + 8);
       await dragTo(t, thumb, to, from: from);
       await release(t, thumb);
       expect(ids(p), ['d2', 'd1', 'd3']);
     });
 
-    testWidgets('DONE closes it; the REORDER DAYS card shows again', (t) async {
+    testWidgets('a quick drag lifts nothing', (t) async {
       final p = await open(t);
       await openReorder(t, p);
-      await tapKey(t, 'day-reorder-done');
-      await frames(t, 12);
-      expect(k('day-rows'), findsNothing);
-      expect(k('day-reorder'), findsOneWidget);
+      final thumb = await t.startGesture(t.getCenter(k('day-row-d1')));
+      await thumb.moveBy(const Offset(0, 40));
+      await frames(t, 2);
+      expect(k('lift-float'), findsNothing);
+      await release(t, thumb);
+      expect(ids(p), ['d1', 'd2', 'd3']);
     });
 
-    testWidgets('the back button closes it; with a row held it only puts the row down', (t) async {
+    testWidgets('the back button goes to the page before it; with a row held it only puts the row down', (t) async {
       final p = await open(t);
       await openReorder(t, p);
       final thumb = await grab(t, k('day-row-d2'));
       expect(k('lift-float'), findsOneWidget);
       await phoneBack(t);
       expect(k('lift-float'), findsNothing);
-      expect(k('day-rows'), findsOneWidget, reason: 'the screen stays');
+      expect(k('day-reorder-list'), findsOneWidget, reason: 'the screen stays');
       await release(t, thumb);
       await phoneBack(t);
       await frames(t, 12);
-      expect(k('day-rows'), findsNothing);
+      expect(k('day-reorder-list'), findsNothing);
+      expect(p.store.cardKey, isNot(LogStore.newKey));
       expect(ids(p), ['d1', 'd2', 'd3']);
     });
 
-    testWidgets('the pages take no swipe while it shows', (t) async {
+    testWidgets('a swipe back leaves it, as on any page', (t) async {
       final p = await open(t);
       await openReorder(t, p);
-      await t.drag(k('day-rows'), const Offset(-200, 0));
-      await frames(t);
-      expect(p.store.cardKey, LogStore.newKey);
+      // In tests the first swipe after a page opened in code is lost on every
+      // page (not only here): swipe until the page moves, at most twice.
+      for (var i = 0; i < 2 && p.store.cardKey == LogStore.newKey; i++) {
+        await t.dragFrom(dayPoint(t), const Offset(220, 0));
+        await frames(t, 12);
+      }
+      expect(p.store.cardKey, 'd3');
+      expect(k('day-reorder-list'), findsNothing);
     });
 
     testWidgets('screen reader: each row has Move earlier, Move later and Remove', (t) async {
@@ -246,19 +283,18 @@ void main() {
     for (final h in [780.0, 791.0]) {
       for (final ro in [false, true]) {
         for (final n in [1, 7, 15]) {
-          testWidgets('360 x ${h.round()}${ro ? ' RO 1.6' : ''}, $n days: the screen fits; the last row can be reached and DONE shows', (t) async {
+          testWidgets('360 x ${h.round()}${ro ? ' RO 1.6' : ''}, $n days: the screen fits; the last row can be reached; no DONE', (t) async {
             final p = await open(t, height: h, ro: ro, plan: manyDays(n));
             await openReorder(t, p);
             expect(t.takeException(), isNull);
-            final screen = Offset.zero & Size(360, h);
-            expect(screen.contains(t.getCenter(k('day-reorder-done'))), isTrue);
+            expect(k('day-reorder-done'), findsNothing);
             // The lowest row can be lifted and dropped on the first place.
             if (n > 1) {
               await t.ensureVisible(k('day-row-d$n'));
               await frames(t);
               final from = t.getCenter(k('day-row-d$n'));
               final thumb = await grab(t, k('day-row-d$n'));
-              final top = t.getRect(k('day-rows')).top;
+              final top = t.getRect(k('day-reorder-list')).top;
               await dragTo(t, thumb, Offset(from.dx, top + 60), from: from, steps: 4);
               for (var i = 0; i < 30 && ids(p).first != 'd$n'; i++) {
                 await t.pump(const Duration(milliseconds: 100));
@@ -275,19 +311,6 @@ void main() {
   });
 
   group('the day card (an exercise card, read only)', () {
-    testWidgets('one tap on the REORDER DAYS card opens the screen', (t) async {
-      final p = await open(t);
-      p.store.openCard(LogStore.newKey);
-      await p.show();
-      await frames(t, 12);
-      expect(find.descendant(of: k('day-reorder'), matching: find.text('REORDER DAYS')), findsOneWidget);
-      expect(k('day-rows'), findsNothing);
-      await tapKey(t, 'day-reorder');
-      await frames(t, 12);
-      expect(k('day-rows'), findsOneWidget, reason: 'the day cards show at once, with no other step');
-      expect(k('day-reorder-done'), findsOneWidget);
-    });
-
     testWidgets('each day is a card: the day name is its title, its exercises are its rows', (t) async {
       final p = await open(t);
       await openReorder(t, p);
@@ -310,7 +333,7 @@ void main() {
       await openReorder(t, p);
       await tapOn(t, k('day-row-move-d1-0'));
       await frames(t);
-      expect(k('day-rows'), findsOneWidget);
+      expect(k('day-reorder-list'), findsOneWidget);
       expect(ids(p), ['d1', 'd2', 'd3']);
       expect(k('lift-float'), findsNothing);
     });
@@ -330,7 +353,7 @@ void main() {
     testWidgets('no tag: a lime box around today\'s day card, the word TODAY (AZI) breaks its top line at the right', (t) async {
       final p = await open(t);
       await openReorder(t, p);
-      expect(find.descendant(of: k('day-rows'), matching: find.byType(Tag)), findsNothing);
+      expect(find.descendant(of: k('day-reorder-list'), matching: find.byType(Tag)), findsNothing);
       final box = t.getRect(k('day-today-box'));
       final word = t.getRect(k('day-today-word'));
       final today = p.store.nextPlanDay!.id;

@@ -52,7 +52,7 @@ void main() {
     expect(dayTitle(t), dayName(p, day.id));
     expect(openExercise(t), bench, reason: 'before the first set the first card keeps the open set (D500)');
     await _swipe(t);
-    expect(dayTitle(t), 'NEW WORKOUT');
+    expect(dayTitle(t), 'REORDER DAYS');
     await _swipe(t, back: true);
     expect(p.store.todayIds, [bench, id]);
     expect(section(id), findsOneWidget);
@@ -111,7 +111,7 @@ void main() {
       expect(p.store.plan!.days.single.exercises, after);
       expect(dayTitle(t), dayName(p, p.store.plan!.days.single.id));
       await _swipe(t);
-      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(dayTitle(t), 'REORDER DAYS');
       await _swipe(t, back: true);
       expect(p.store.todayIds, after);
       expect(p.savedWorkoutOpen, isFalse);

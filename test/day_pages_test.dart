@@ -58,13 +58,16 @@ void main() {
       await tapOn(t, inSection(deadlift, 'set-row-0')); // not today: a tap opens the row (D501)
       expect(cardName(t), nameOf(deadlift));
       await swipeDay(t);
-      expect(dayTitle(t), 'NEW WORKOUT');
-      expect(k('day-reorder'), findsOneWidget, reason: 'REORDER DAYS takes the place of the add card');
+      expect(dayTitle(t), 'REORDER DAYS');
+      expect(k('day-reorder-list'), findsOneWidget, reason: 'the + page is REORDER DAYS: its days (owner, 17 Dec 2026)');
       expect(k('today-open-chalk'), findsNothing);
       expect(bubble(t), 'A new plan day.');
       await swipeDay(t);
-      expect(dayTitle(t), 'NEW WORKOUT', reason: 'the end: no wrap-around');
-      await swipeDay(t, back: true);
+      expect(dayTitle(t), 'REORDER DAYS', reason: 'the end: no wrap-around');
+      // REORDER DAYS shows on this page and takes no swipe (owner, 17 Dec
+      // 2026): a day square leaves it.
+      await tapKey(t, 'day-sq-d3');
+      await frames(t, 12);
       expect(dayTitle(t), dayName(p, 'd3'));
       await swipeDay(t, back: true);
       await swipeDay(t, back: true);
@@ -266,7 +269,7 @@ void main() {
       for (var i = 0; i < 8; i++) {
         await swipeDay(t);
       }
-      expect(dayTitle(t), 'NEW WORKOUT', reason: 'past the last day');
+      expect(dayTitle(t), 'REORDER DAYS', reason: 'past the last day');
       // The squares show 7 at a time (D532): at the end the + square is in the window.
       expect(k('day-sq-new'), findsOneWidget, reason: 'a day can always be added');
       expect(bubble(t), isNot('PLAN IS FULL.'));

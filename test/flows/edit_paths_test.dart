@@ -90,7 +90,7 @@ void main() {
       await tapKey(t, 'today-remove-confirm');
       expect(p.store.plan!.dayById('d3'), isNull);
       expect(p.store.cardKey, LogStore.newKey);
-      expect(k('day-reorder'), findsOneWidget);
+      expect(k('day-reorder-list'), findsOneWidget);
     });
 
     testWidgets('the only exercise with a set: one question for both', (t) async {
