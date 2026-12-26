@@ -44,7 +44,7 @@ void main() {
   testWidgets('the Menu groups: settings, backup, links, DELETE CHARACTER alone and last (D590)', (t) async {
     await onHome(t);
     await openMenu(t);
-    final order = ['menu-language', 'menu-sound', 'backup-save', 'backup-load', 'menu-contact', 'menu-privacy', 'delete-character'];
+    final order = ['menu-sound', 'backup-save', 'backup-load', 'menu-contact', 'menu-privacy', 'delete-character'];
     for (var i = 1; i < order.length; i++) {
       expect(t.getRect(k(order[i])).top, greaterThanOrEqualTo(t.getRect(k(order[i - 1])).bottom - 1), reason: order[i]);
     }
@@ -212,14 +212,16 @@ void main() {
   testWidgets('the rows follow the language: RO texts in the open Menu (D593)', (t) async {
     await onHome(t);
     await openMenu(t);
-    await tapKey(t, 'menu-language');
+    switchLanguage(I18n.instance.language == 'en' ? 'ro' : 'en');
+    await frames(t);
     expect(I18n.instance.language, 'ro');
     for (final (id, key) in [('backup-save', 'backup.save'), ('backup-load', 'backup.load'), ('delete-character', 'profile.deleteCharacter')]) {
       expect(find.descendant(of: k(id), matching: find.text(tr(key))), findsOneWidget, reason: id);
     }
     await tapKey(t, 'backup-save');
     expect(lineText(t, 'backup-save'), tr('backup.saved'));
-    await tapKey(t, 'menu-language');
+    switchLanguage(I18n.instance.language == 'en' ? 'ro' : 'en');
+    await frames(t);
   });
 
   testWidgets('the profile WORKOUTS tab has only the past workouts: no backup or delete buttons (D594)', (t) async {

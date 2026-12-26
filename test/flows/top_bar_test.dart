@@ -99,7 +99,6 @@ void main() {
         // Home stays under the sheet, with its own bar (the profile is a sheet, ticket 09).
         expect(k('menu-open'), findsOneWidget);
         expect(k('top-level'), findsOneWidget);
-        expect(k('setup-language'), findsNothing);
         // The sheet, from its arrow strip down, never covers the bar.
         final arrow = _r(t, k('sheet-close'));
         expect(arrow.top, greaterThanOrEqualTo(bar.bottom));

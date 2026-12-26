@@ -34,7 +34,7 @@ built in one cloud session and reached main on 20 Dec 2026 (b904378). See [[rows
   See [[set-feedback]].
 - A bodyweight move has a live WEIGHT box ("—" until typed).
 - One setup screen. LET'S GO!!! is always on. NEED A PLAN? is gone (26 Dec 2026, [[plan-builder-removed-lessons]]).
-  The class swipe shows name, gear and dots. Language: EN | RO toggle at the top right.
+  The class swipe shows name, gear and dots. Language: no visible switch. Five quick taps on the PUMPLEX logo change EN / RO, in setup and on Home (owner, 26 Dec 2026).
 - Without DIFFICULTY, a built plan day has 4 exercises (Sweat).
 - The lifter does not pick a variation: CHALK adds the default one. See [[exercise-variations]].
 - BUILD A PLAN FOR ME is gone from the Menu (26 Dec 2026, [[plan-builder-removed-lessons]]).

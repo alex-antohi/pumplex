@@ -884,21 +884,18 @@ void main() {
 
   // -------------------------------------------------------------- widgets
 
-  testWidgets('language switch (D68, D539): LANGUAGE in the Menu, saved, every text changes', (t) async {
+  testWidgets('language switch (D68): 5 taps on the logo, saved, every text changes', (t) async {
     _phone(t);
     final (store, prefs) = await _store(setUp: true);
     I18n.instance.useJson(langFiles, prefs: prefs);
     addTearDown(() => I18n.instance.useJson(langFiles));
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('menu-open')));
+    for (var i = 0; i < 5; i++) {
+      await t.tap(find.byKey(const ValueKey('top-logo')));
+    }
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('menu-language')));
-    await _frames(t);
-    expect(find.text('LIMBA'), findsOneWidget);
     expect(prefs.getString(I18n.prefsKey), 'ro');
-    await t.binding.handlePopRoute(); // closes the Menu only
-    await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
     expect(find.text(I18n.instance.t('body.height').toUpperCase()), findsOneWidget);

@@ -66,9 +66,9 @@ void main() {
     expect(find.textContaining('BUILD YOUR'), findsNothing);
     expect(find.text('NEXT: CLASS'), findsNothing);
     expect(find.text('CHARACTER · STEP 1 OF 2'), findsNothing);
-    // The EN | RO toggle sits in the top bar (ticket 07); no language row elsewhere.
-    expect(find.descendant(of: k('top-bar'), matching: k('setup-language')), findsOneWidget);
-    expect(find.text('EN'), findsOneWidget);
+    // The language change is hidden behind the logo (owner, 26 Dec 2026).
+    expect(find.text('EN'), findsNothing);
+    expect(find.text('RO'), findsNothing);
     expect(find.textContaining('SOUND'), findsNothing);
     final cls = classById(gameClasses.first.id);
     expect(find.text(cls.name.toUpperCase()), findsOneWidget);
@@ -76,25 +76,18 @@ void main() {
     expect(find.byType(Brutal).evaluate().where((e) => (e.widget as Brutal).key == const ValueKey('body-card')), isEmpty);
   });
 
-  testWidgets('the EN | RO toggle in the top bar switches the texts at once; the draft stays (ticket 07)', (t) async {
+  testWidgets('5 taps on the logo switch the texts at once; the draft stays (owner, 26 Dec 2026)', (t) async {
     final p = await newPlayer(t);
     await tapKey(t, 'sex-male');
-    expect(t.getSize(k('setup-language')).height, greaterThanOrEqualTo(48));
-    expect(t.getSize(k('setup-language')).width, greaterThanOrEqualTo(48));
-    expect(find.bySemanticsLabel('LANGUAGE EN'), findsOneWidget);
-    await tapKey(t, 'setup-language');
+    for (var i = 0; i < 5; i++) {
+      await t.tap(k('top-logo'));
+    }
+    await frames(t);
     expect(I18n.instance.language, 'ro');
     expect(find.text('LA ATAC!!!'), findsOneWidget);
     expect(find.text("LET'S GO!!!"), findsNothing);
     await tapText(t, 'LA ATAC!!!');
     expect(p.store.profile!.character.sex, 'male', reason: 'the draft stays');
-  });
-
-  testWidgets('no EN | RO toggle on Home (ticket 07)', (t) async {
-    final p = await phone(t, plan: threeDays());
-    await p.open();
-    expect(k('setup-language'), findsNothing);
-    expect(k('top-bar'), findsOneWidget);
   });
 
   testWidgets('a sideways swipe on the lifter changes the class, both ways, round and round; the dots follow', (t) async {

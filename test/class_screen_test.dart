@@ -129,7 +129,6 @@ void main() {
     expect(find.byKey(const ValueKey('class-card')), findsNothing);
     expect(find.byKey(const ValueKey('body-card')), findsNothing);
     expect(find.text(I18n.instance.t('nav.go')), findsNothing);
-    expect(find.byKey(const ValueKey('setup-language')), findsNothing);
     _checkClassScreen(t, key: 'class-swipe');
     // A page dot's tap box is at least 48 dp high... in the sheet it is the setup's dot row.
     expect(find.byKey(const ValueKey('class-dot-paladin')), findsOneWidget);

@@ -550,8 +550,6 @@ class GameShellState extends State<GameShell> {
                           deleteGroup((_, close) => deleteCharacter(close: close)),
                         ])
                     : null,
-                // The EN | RO toggle in setup only (ticket 07).
-                language: _inSetup,
               ),
               Container(height: 6, color: p.violet),
               Expanded(
@@ -582,12 +580,7 @@ class GameShellState extends State<GameShell> {
 /// status bar height; below it one 44 dp row: the burger and the logo at the
 /// left, the level button at the right of the logo.
 class _TopBar extends StatelessWidget {
-  const _TopBar({this.level, this.onMenu, this.language = false});
-
-  /// Shows the EN | RO toggle at the right end (setup only).
-  final bool language;
-
-  double get _rowHeight => language ? 48 : 44;
+  const _TopBar({this.level, this.onMenu});
 
   /// Opens the Menu from the burger left of the logo (D585). Null = no
   /// burger (setup, the profile).
@@ -631,25 +624,29 @@ class _TopBar extends StatelessWidget {
           border: Border(bottom: BorderSide(color: p.ink, width: 5)),
         ),
         // The bar colour fills the status bar; the row starts 2 dp below it.
-        padding: EdgeInsets.fromLTRB(_left, mq.padding.top + 2, 2, language ? 2 : 6),
+        padding: EdgeInsets.fromLTRB(_left, mq.padding.top + 2, 2, 6),
         child: SizedBox(
-          height: _rowHeight,
+          height: 44,
           child: LayoutBuilder(builder: (context, box) {
             // The logo keeps its size; it gets smaller only when the right
             // part would have less than 120 dp (very large text).
-            final logoMax = (box.maxWidth - (onMenu != null ? 44 : 0) - (language ? 96 : 0) - 10 - 120).clamp(0.0, double.infinity);
+            final logoMax = (box.maxWidth - (onMenu != null ? 44 : 0) - 10 - 120).clamp(0.0, double.infinity);
             return Row(
               children: [
                 if (onMenu != null) _burger(context),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: logoMax),
-                  child: const FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)), // no ™ (D75)
+                  child: const SecretLanguageTap(
+                    child: SizedBox(
+                      height: 44,
+                      child: FittedBox(fit: BoxFit.scaleDown, child: MegaText('PUMPLEX', size: 30)), // no ™ (D75)
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: level ?? const SizedBox.shrink(),
                 ),
-                if (language) const LanguageToggle(key: ValueKey('setup-language')),
               ],
             );
           }),
