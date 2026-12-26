@@ -72,6 +72,9 @@
   variations train different muscles. Each card is in at least one part.
 - A tap on another part puts out the muscle. A tap on the lit muscle shows the whole part.
 - A tap on a muscle moves no chip. A tap on a part opens or closes row 2, so the list below moves.
+- The chips are an OR: a card matches when one of its variations trains the lit part or muscle. The search words of
+  today are an AND, and have no BICEPS or QUADS. Add one word for each part and each muscle above, and give the
+  words of a part only by this table.
 - With large text a line can have two chips. Text is never cut.
 - The tool chip row goes away.
 
@@ -83,7 +86,8 @@
 - With a focus lit, the card shows only the tools of the variations that match the focus.
 - A card with one tool has no tool button. A made-up variant gives no tool.
 - **What is added:** the normal variation of the shown tool that matches the focus. The lifter picks a tool,
-  not a grip or an angle (the one-variation rule of 20 Dec stays for these).
+  not a grip or an angle (the one-variation rule of 20 Dec stays for these). If no normal variation matches, add
+  the first real variation of that tool that matches, in card order.
 - **IN TODAY** is for one variation. The tool button stays, so a second tool can be added.
 - A full day shows its text as now, with no tool button.
 - A picked tool that is not added is forgotten when the sheet closes.
@@ -93,16 +97,16 @@
 The **usual tool** is the first ranked tool of the card. Use the first line that gives a tool:
 
 1. The tool that the lifter picked on this card since the sheet opened.
-2. The tool of this exercise on the open page (the last one added).
-3. The tool of its last logged set.
-4. Its tool on another plan day.
-5. The usual tool, if the lifter did not leave it.
-6. The tool of this card that the lifter uses most; else its first ranked tool that the lifter did not leave.
-7. The usual tool.
+2. The last tool of this exercise: on the open page, else in the last logged set, else on another plan day.
+3. The usual tool, if the lifter did not leave it. Else the tool of this card that the lifter logged most; else
+   its first ranked tool that the lifter did not leave; else the usual tool.
+
+Each line looks only at the tools that the card shows with the lit focus. The usual tool is then the first ranked
+of these. "Left" always looks at the whole card, without the focus. Old exercise ids in the log are resolved first.
 
 **A tool that the lifter left:** on at least one exercise it was the usual tool, the lifter used another tool
 there, and the lifter never used it. "Used" means: in the log with at least one set, on the open page, or on a
-plan day. "Uses most" counts an exercise one time for each logged day, plan day and open page.
+plan day. "Logged most" counts logged workouts only.
 
 Two results to hold:
 
@@ -113,8 +117,9 @@ Two results to hold:
 ### 4. The smart order
 
 - **The missing movements** are fixed when the sheet opens:
-  - The page has exercises: find the day kind with the existing rule. Take the pattern list of that kind, each
-    pattern once, without the patterns that the page has.
+  - The page has exercises: find the day kind with the existing rule. Take the first 8 patterns of that
+    kind, each pattern once, without the patterns that the page has. The later patterns are fallbacks: with them,
+    a complete day would still get lead cards.
   - The page is empty and another plan day has exercises: take the core patterns, without the patterns of the
     other plan days.
   - Else there are none.
@@ -150,14 +155,16 @@ These are results of the rule on the real exercise list, 26 Dec 2026.
 - "My gear": no screen changes it now. An old save or backup that has it still loads. The value is ignored.
 - The hidden "my gear" value on a card for screen readers.
 - The saved picks per card: no screen writes them now. An old save or backup that has them still loads.
-- The code that fills a saved day when old exercises are gone used the class gear. It now takes any tool that the
-  lifter did not leave. The same is true for the SIDE QUEST code, which no screen shows.
+- The code that fills a saved day when old exercises are gone used the class gear. It now takes the
+  usual tool, and never reads the log: this code runs at each read, so the day must not change after a set.
+  The SIDE QUEST code, which no screen shows, does the same.
 
 ### 7. Where it goes
 
 - One pure module answers two questions from the log, the plan and the page: "which tool does this card show?"
   and "in which order are the cards?" The picker only draws the answer.
 - Reuse the day kind rule, the pattern lists, the usual-tool rule, the chip and the tool icons. Make no copy.
+- The sheet holds the card order in its own state, because it draws again at each change of the store.
 - Read the log one time when the sheet opens and one time after an add, not for each card.
 - **Nothing new is saved.** The tool memory comes from the log and the plan.
 
@@ -171,9 +178,10 @@ These are results of the rule on the real exercise list, 26 Dec 2026.
   - Row 1 has the same place before and after each tap. All 144 cards are in at least one part.
   - Each line of the tool rule. A removed exercise that was never logged leaves no memory.
   - A second tool of the same exercise can be added.
+  - A complete leg day (Squat, Romanian Deadlift, Lunge, Calf Raise, Leg Curl, Crunch) has no lead cards.
   - An add moves no card. No card is lost or doubled.
   - An old save and an old backup with "my gear" and saved picks load, and the outfit stays.
-  - 360 dp, both languages, text size 1.6: nothing is cut. Tap areas are 48 dp. The tool button says its tool,
+  - 360 dp, both languages, text size 1.6: nothing is cut. Tap areas have at least the size that the sheet uses now (44 dp). The tool button says its tool,
     its exercise, and if it is open.
 - These tests describe the old behaviour and move with this spec: the two chip rows, the default of "my gear",
   the class order of the tools, the class table of default tools, and the class gear texts.
@@ -193,7 +201,11 @@ These are results of the rule on the real exercise list, 26 Dec 2026.
   or a kettlebell. They have a dumbbell or bodyweight version. One change corrects the barbell cards. The EZ bar
   needs a second change.
 - **Known weak point:** the app does not know that a home lifter has no machines. Calf Raise and Leg Curl can lead.
-- **Known weak point:** one visit with a taken barbell can move the other barbell cards, until the lifter uses a
-  barbell one time.
+- **Known weak point:** "left" changes many cards at once. A regular who only logged a dumbbell bench press sees a
+  dumbbell on Squat, until one barbell exercise is used. One barbell exercise brings the barbell back on all cards
+  without a last tool. Removing an exercise that was never logged does the same.
+- **Known weak point:** FULL BODY has only jump, carry and cardio cards. A lifter can expect Deadlift there.
+- **Review:** one Fable review on 26 Dec 2026. Its corrections are in this text. Not taken: no row 2 for FULL BODY,
+  and one chip for both thigh muscles. The owner saw these chips in the mockup.
 - The phone check: a new character on an empty DAY 1; UPPER then BICEPS; one tool change and an add; open the
   sheet again; the LIFTER tab without the gear line.

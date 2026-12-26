@@ -168,7 +168,7 @@ function dayKind(ps){
 }
 function missing(day){
   const ps=day.map(n=>card(n).p);
-  if(ps.length)return[...new Set(D.day[dayKind(ps)])].filter(p=>!ps.includes(p));
+  if(ps.length)return[...new Set(D.day[dayKind(ps)].slice(0,8))].filter(p=>!ps.includes(p));
   const o=DAYS[G.day][2]; return o.length?D.core.filter(p=>!o.includes(p)):[];
 }
 // the tools of a card inside the focus, the usual tool first
