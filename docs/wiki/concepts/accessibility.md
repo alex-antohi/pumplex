@@ -28,3 +28,7 @@ What a new control needs, from the audit of 24 Dec 2026 ([[accessibility-audit-l
 - The owner decides on tap areas smaller than 48 dp: class dots 24 x 22, FORGE chips 27 high, day squares
   28 x 44, letter keys 40 high.
 - TalkBack was not tested on a phone. See [[phone-check]].
+
+## Related
+
+- [[tool-on-card-01-lessons]]

@@ -3,9 +3,9 @@ title: Launch cut
 aliases: [Launch cut effort]
 type: entity
 created: 2026-12-24
-updated: 2026-12-24
+updated: 2026-12-26
 tags: [launch-cut, map]
-sources: [launch-cut-lessons]
+sources: [launch-cut-lessons, tool-on-card-01-lessons]
 ---
 
 # Launch cut
@@ -34,6 +34,9 @@ it is not on main yet. See [[launch-cut-lessons]].
   forged card. The page and its tests stay; the FORGE tests set the flag to true.
 - **No plan focus**: `buildFreshPlan` passes no focus. The store has no `planFocus`.
 
+> Change (26 Dec 2026): row 1 is now UPPER, LOWER, CORE and FULL BODY, with the muscles of the lit part
+> below it. There is no ALL chip ([[tool-on-card-01-lessons]]).
+
 ## Side effects
 
 - "My gear" has no control in the picker. Until 26 Dec 2026 the gear rack showed only in BUILD A PLAN when no tool was lit; it is gone ([[plan-builder-removed-lessons]]),
@@ -47,6 +50,7 @@ it is not on main yet. See [[launch-cut-lessons]].
 ## Related
 
 - [[launch-cut-lessons]]
+- [[tool-on-card-01-lessons]]
 - [[exercise-variations]]
 - [[flow-tests]]
 - [[phone-check]]

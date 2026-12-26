@@ -9,6 +9,7 @@
 
 ## Sources
 
+- [Tool on the card ticket 01 lessons](sources/tool-on-card-01-lessons.md) — four fixed focus chips, muscles below, large text (2026-12-26)
 - [Unused code lessons](sources/unused-code-lessons.md) — 69 icons, 24 texts and dead widgets removed; how to prove that a thing is unused (2026-12-26)
 - [Clutter five lessons](sources/clutter-five-lessons.md) — level-up jokes, NEXT box, LOCKED tag, workout headings and tally marks removed (2026-12-26)
 - [Plan builder removed lessons](sources/plan-builder-removed-lessons.md) — NEED A PLAN?, BUILD A PLAN FOR ME and the gear rack removed (2026-12-26)
