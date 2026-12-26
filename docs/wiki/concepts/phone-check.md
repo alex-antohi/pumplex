@@ -69,3 +69,4 @@ tests, then merge; the phone check follows.
 - [[rows-setup-sheets]]
 - [[rows-setup-sheets-lessons]]
 - [[cloud-session]]
+- [[launch-cut]]

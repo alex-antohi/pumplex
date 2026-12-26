@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<!-- MOCKUP, throwaway. "Launch cut" (24 Dec 2026), round 2 after the owner's answers:
+     1 SETUP: the sliders stay; only two arrows come. 2 HOME: the drag stays; a grip mark shows it (no buttons).
+     3 CHALK: one list; version A = one chip row, version B = two chip rows. 4 FORGE: hidden.
+     Not decided: each cut needs the owner's OK, and its tests move with it.
+     NOW = pictures of the app at 0b1d1a5 from test/shots_test.dart (360 x 790 dp). CUT = HTML, stub data, nothing is saved. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch cut - mockup</title>
+<style>
+@font-face{font-family:Anton;src:url('../../../assets/fonts/Anton-Regular.ttf')}
+@font-face{font-family:Mono;src:url('../../../assets/fonts/SpaceMono-Regular.ttf')}
+@font-face{font-family:Mono;font-weight:700;src:url('../../../assets/fonts/SpaceMono-Bold.ttf')}
+:root{--bg:#12061F;--ink:#F4F1FF;--pink:#FF5FB0;--lime:#C6FF3D;--orange:#FFA033;--violet:#A77BFF;--sky:#3FD2FF;--panel:#1F0D36;--night:#1A0B3B;--soft:#c9b8e8;--line:#3a2560}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0314;color:var(--ink);font-family:Mono,monospace;padding:24px;font-size:13px;line-height:1.5}
+h1{font-family:Anton;font-weight:400;font-size:30px;letter-spacing:1px;color:var(--lime)}
+h2{font-family:Anton;font-weight:400;font-size:24px;letter-spacing:1px;color:var(--ink);margin:36px 0 4px;padding-top:14px;border-top:3px solid var(--line)}
+h2 b{color:var(--pink);font-weight:400}
+h3{font-family:Anton;font-weight:400;font-size:17px;letter-spacing:1px;color:var(--lime);margin:14px 0 4px}
+h3:first-child{margin-top:0}
+.lead{max-width:900px;color:var(--soft);margin:6px 0}
+.row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin-top:12px}
+.col{display:flex;flex-direction:column;gap:6px}
+.tag{font-family:Anton;font-size:16px;letter-spacing:1px;padding:1px 10px;align-self:flex-start}
+.tag.now{background:var(--line);color:var(--soft)}
+.tag.cut{background:var(--lime);color:var(--night)}
+.shot{width:360px;height:790px;border:2px solid var(--line);display:block}
+.side{width:400px;max-width:100%;color:var(--soft)}
+.side ul{padding-left:18px}
+.side li{margin:2px 0}
+.side b{color:var(--ink)}
+.q{border:2px solid var(--orange);padding:8px 10px;margin-top:12px;color:var(--ink)}
+.q b{color:var(--orange)}
+table{border-collapse:collapse;width:100%;max-width:900px;margin-top:8px}
+td,th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+th{color:var(--ink);font-family:Anton;font-weight:400;letter-spacing:1px}
+td{color:var(--soft)}
+.num{font-family:Anton;font-size:20px;color:var(--ink)}
+
+/* the phone */
+.phone{width:360px;height:790px;background:var(--bg);position:relative;overflow:hidden;border:2px solid var(--line);user-select:none;-webkit-user-select:none}
+.phone *{-webkit-tap-highlight-color:transparent}
+.dots-bg{background-image:radial-gradient(#3a1840 2.5px,transparent 3px);background-size:26px 26px;background-position:-2px 2px}
+.top{position:absolute;left:0;right:0;top:0;height:96px;background:var(--night);border-bottom:5px solid var(--violet);box-shadow:inset 0 -5px 0 var(--ink)}
+.top:after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:5px;background:var(--violet)}
+.logo{position:absolute;left:14px;top:40px;font-family:Anton;font-size:34px;line-height:1;background:linear-gradient(90deg,var(--orange),var(--ink) 55%,var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lang{position:absolute;right:4px;top:47px;display:flex;border:3px solid var(--ink)}
+.lang span{font-weight:700;font-size:13px;padding:3px 9px}
+.lang .on{background:var(--lime);color:var(--night)}
+.tap{cursor:pointer}
+.btn{font-family:Anton;letter-spacing:1px;display:flex;align-items:center;justify-content:center;gap:8px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--night);min-height:48px;font-size:17px;text-align:center}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn.dark{background:var(--panel);color:var(--ink)}
+.btn.off{opacity:.4;pointer-events:none}
+.ico{width:22px;height:22px;image-rendering:pixelated}
+.ico.dark{filter:brightness(0)}
+
+/* 1 setup */
+.sex{position:absolute;z-index:2;left:30px;width:60px;height:44px;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
+.sex.on{background:var(--pink);color:var(--night)}
+.char{position:absolute;left:75px;top:118px;width:210px;height:216px;image-rendering:pixelated}
+.cname{position:absolute;left:44px;right:44px;pointer-events:none;top:332px;text-align:center;font-family:Anton;font-size:42px;line-height:1.05;color:var(--ink);text-shadow:3px 3px 0 var(--c)}
+.cgear{position:absolute;left:0;right:0;top:378px;text-align:center;font-family:Anton;font-size:20px;letter-spacing:1px;color:var(--c)}
+.cdots{position:absolute;left:0;right:0;top:400px;display:flex;justify-content:center;align-items:center}
+.cdots i{width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 -12px}
+.cdots i:before{content:"";width:10px;height:10px;border:2px solid var(--ink)}
+.cdots i.on:before{width:24px;background:var(--c);border-color:var(--c)}
+.arrow{position:absolute;z-index:2;top:328px;width:44px;height:48px;display:flex;align-items:center;justify-content:center;font-family:Mono;font-weight:700;font-size:34px;color:var(--ink);cursor:pointer}
+.plan{position:absolute;left:28px;right:28px;top:480px}
+.plan .ask{font-family:Anton;font-size:22px;letter-spacing:2px;color:var(--pink);margin-bottom:12px}
+.plan .yn{display:flex;gap:14px}
+.plan .yn .btn{flex:1;height:56px;font-size:22px}
+.plan .yn .btn.on{background:var(--lime);color:var(--night)}
+.go{position:absolute;left:18px;right:22px;bottom:12px;height:50px;background:var(--pink);font-size:24px}
+
+/* 2 home */
+.lvl{position:absolute;left:168px;right:4px;top:38px;height:38px;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:3px 8px;font-family:Anton;font-size:17px;color:var(--pink)}
+.lvl small{font-family:Mono;font-size:9px;font-weight:700;color:var(--ink);margin-left:6px;vertical-align:middle}
+.lvl u{position:absolute;left:8px;right:28px;bottom:5px;height:6px;border:2px solid var(--ink)}
+.burger{position:absolute;left:14px;top:46px;font-size:20px;color:var(--ink);line-height:.5}
+.world{position:absolute;left:0;top:0;width:360px;height:350px}
+.dayrow{position:absolute;left:10px;right:8px;top:353px;height:38px;display:flex;gap:8px;align-items:center}
+.dayname{flex:1;height:38px;border:2px solid var(--ink);background:var(--panel);display:flex;align-items:center;padding:0 10px;font-family:Anton;font-size:21px;color:var(--ink);text-shadow:2px 2px 0 var(--orange);cursor:pointer;gap:8px;min-width:0}
+.dayname span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq{width:20px;height:20px;border:2px solid var(--ink);cursor:pointer;flex:none}
+.sq.today{width:auto;height:28px;padding:0 10px;border:3px solid var(--lime);font-family:Anton;font-size:13px;display:flex;align-items:center;cursor:default}
+.list{position:absolute;left:0;right:0;top:398px;bottom:0;overflow-y:auto;padding:4px 8px 16px}
+.card{border:3px solid var(--violet);background:var(--panel);margin-bottom:12px;padding:8px 8px 10px}
+.ctitle{display:flex;align-items:center;gap:8px;min-height:48px;touch-action:pan-y}
+.ctitle span{flex:1;font-family:Anton;font-size:22px;line-height:1.1;color:var(--ink);text-shadow:2px 2px 0 var(--orange)}
+.set{display:flex;align-items:center;gap:10px;margin-top:4px}
+.set .n{width:26px;text-align:center;font-family:Anton;font-size:24px;color:var(--pink)}
+.set .box{flex:1;height:44px;border:2px solid var(--ink);background:var(--night);display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:24px;color:#9a8fc0}
+.set .chk{width:46px;height:44px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;margin-right:4px}
+.set .chk img{opacity:.4}
+.entry{border:3px solid var(--violet);background:var(--panel);height:80px;display:flex;align-items:center;justify-content:center;font-family:Anton;font-size:22px;color:var(--ink);text-shadow:2px 2px 0 var(--orange)}
+.scrim{position:absolute;inset:0;background:#0009;display:none;z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:3px solid var(--ink);padding:14px;display:none;flex-direction:column;gap:12px;z-index:6}
+.sheet.show,.scrim.show{display:flex}
+.sheet .name{min-height:48px;border:3px solid var(--ink);background:var(--panel);display:flex;align-items:center;padding:6px 12px;font-family:Anton;font-size:18px;gap:8px}
+.sheet .name span{flex:1}
+.sheet .two{display:flex;gap:12px}
+.sheet .two .btn{flex:1}
+.new{outline:3px dashed var(--lime);outline-offset:3px}
+
+.dot{position:absolute;top:396px;width:26px;height:44px;cursor:pointer}
+.grip{flex:none;width:28px;height:44px;margin:0 -2px 0 -6px;cursor:grab;touch-action:none;background:radial-gradient(var(--ink) 2px,transparent 2.5px) center/9px 9px;background-clip:content-box;padding:9px 5px;opacity:.75}
+.dayname .grip{height:34px;padding:4px 5px}
+.trash{position:absolute;right:6px;top:102px;width:56px;height:56px;border:3px solid var(--ink);background:var(--night);display:none;align-items:center;justify-content:center;z-index:8}
+.trash.show{display:flex}
+.trash.hot{background:var(--pink)}
+.held{position:relative;z-index:7;box-shadow:6px 8px 0 #000a;transition:none!important}
+.card,.drow{transition:transform .12s}
+.drow{height:52px;border:3px solid var(--violet);background:var(--panel);margin-bottom:10px;display:flex;align-items:center;padding:0 12px;font-family:Anton;font-size:20px;color:var(--ink);text-shadow:2px 2px 0 var(--orange)}
+.ab{display:flex;border:2px solid var(--ink);align-self:flex-start}
+.ab div{font-family:Anton;font-size:15px;letter-spacing:1px;padding:4px 12px;cursor:pointer}
+.ab .on{background:var(--lime);color:var(--night)}
+#gchips .chip{height:44px;font-size:14px;gap:6px;padding:0 10px}
+#gchips img{width:24px;height:24px;image-rendering:pixelated;background:var(--ink)}
+/* 3 chalk */
+.csheet{position:absolute;left:0;right:0;top:104px;bottom:0;background:var(--bg);border-top:3px solid var(--ink)}
+.csheet h4{font-family:Anton;font-weight:400;font-size:24px;letter-spacing:2px;margin:46px 16px 8px}
+.chev{position:absolute;right:16px;top:8px;font-size:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:48px;padding:0 14px;border:3px solid var(--ink);background:var(--panel);font-family:Anton;font-size:17px;letter-spacing:1px;display:flex;align-items:center;cursor:pointer}
+.chip.on{background:var(--lime);color:var(--night);border-color:var(--lime)}
+.clist{position:absolute;left:0;right:0;top:var(--ctop,182px);bottom:0;overflow-y:auto;padding:0 16px 80px}
+.loot{border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);background:var(--panel);padding:10px 12px 12px;margin:0 4px 14px 0}
+.loot.in{border-color:var(--pink)}
+.loot .t{font-family:Anton;font-size:22px;margin-bottom:8px}
+.loot .btn{background:var(--orange);height:44px;min-height:44px;font-size:15px}
+.loot .intoday{font-family:Anton;font-size:15px;display:flex;align-items:center;gap:8px;height:44px;cursor:pointer}
+.done{position:absolute;left:18px;right:22px;bottom:12px;height:46px;background:var(--sky);font-size:20px;z-index:2}
+.count{font-size:11px;font-weight:700;color:var(--sky);padding:0 16px 6px}
+</style>
+</head>
+<body>
+<h1>LAUNCH CUT - MOCKUP</h1>
+<p class="lead">Four cuts for the first official version. Each cut removes a thing that a new lifter must learn. With these cuts
+the app needs no tutorial. NOW is a picture of the app of today. CUT is a mockup: tap it. Nothing is saved.</p>
+<p class="lead">Nothing here is decided. Each cut changes a behaviour, so it needs your OK, and its tests move with it.</p>
+
+<table>
+  <tr><th></th><th>Now</th><th>Cut</th></tr>
+  <tr><td>1 SETUP</td><td>Only a swipe or the small dots change the class</td><td>Two arrows beside the class name. All other controls stay.</td></tr>
+  <tr><td>2 HOME</td><td>Hold a title to move it or to drop it on the trash. Nothing shows this.</td><td>The same drag. A grip mark on each title shows it, and the grip moves at once.</td></tr>
+  <tr><td>3 ADD EXERCISE</td><td>2 filter cards (GEAR, FOCUS), then rows that scroll two ways</td><td>1 list. Version A: body chips. Version B: body chips and gear chips.</td></tr>
+  <tr><td>4 FORGE</td><td>FORGE IT at the end of the list; a pencil on a forged card</td><td>Hidden. The code stays.</td></tr>
+</table>
+
+<!-- ================= 1 SETUP ================= -->
+<h2><b>1</b> SETUP: TWO ARROWS</h2>
+<div class="row">
+  <div class="col"><span class="tag now">NOW</span><img class="shot" src="now/setup.png" alt="The setup of today: sex, EDIT FACE, class, three sliders, NEED A PLAN, LET'S GO"></div>
+  <div class="col"><span class="tag cut">CUT</span>
+    <div class="phone" id="p1">
+      <img id="setupimg" src="setup-scrapper.png" alt="" style="position:absolute;left:0;top:0;width:360px;height:790px">
+      <div class="arrow new" style="left:2px" data-step="-1"><img class="ico" src="../../../assets/icons/next.png" alt="Previous class" style="transform:scaleX(-1)"></div>
+      <div class="arrow new" style="right:2px" data-step="1"><img class="ico" src="../../../assets/icons/next.png" alt="Next class"></div>
+      <div class="dot" style="left:124px" data-i="0"></div><div class="dot" style="left:158px" data-i="1"></div><div class="dot" style="left:182px" data-i="2"></div><div class="dot" style="left:206px" data-i="3"></div>
+    </div>
+  </div>
+  <div class="side">
+    <h3>WHAT COMES (dashed lime)</h3>
+    <ul>
+      <li>Two arrows beside the class name: <code>PxIcon('next')</code>, and the same icon turned for the other side. A tap goes to the next or the previous class, round and round, as the swipe does.</li>
+    </ul>
+    <h3>WHAT STAYS</h3>
+    <ul>
+      <li>All of it: EN | RO, the sex buttons, EDIT FACE, HEIGHT, WEIGHT, MUSCLE, the swipe, the dots, NEED A PLAN?, LET'S GO!!!.</li>
+    </ul>
+    <h3>CODE</h3>
+    <ul>
+      <li><code>lib/views/setup.dart</code>: two buttons in the class block. The Next class and Previous class actions exist today for the screen reader.</li>
+      <li>The same arrows show in the profile LIFTER tab, because it is the same screen.</li>
+      <li>No test moves. Two new tests: a tap on each arrow.</li>
+    </ul>
+    <h3>IN THE MOCKUP</h3>
+    <ul>
+      <li>The phone is a picture of the real setup for each class. Only the arrows and the dots take a tap.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= 2 HOME ================= -->
+<h2><b>2</b> HOME: THE DRAG, MADE VISIBLE</h2>
+<div class="row">
+  <div class="col"><span class="tag now">NOW</span><img class="shot" src="now/home.png" alt="The Home of today: a day name, an exercise card with set rows"></div>
+  <div class="col"><span class="tag cut">CUT</span>
+    <div class="phone" id="p2">
+      <img class="world" src="world.png" alt="">
+      <div class="trash" id="trash"><img class="ico" src="../../../assets/icons/trash.png" alt=""></div>
+      <div class="dayrow"><div class="dayname" id="dayname"><i class="grip new" data-grip="day"></i><span></span></div><div id="squares" style="display:flex;gap:8px;align-items:center"></div></div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+  <div class="side">
+    <h3>WHAT COMES (dashed lime)</h3>
+    <ul>
+      <li><b>A grip mark</b> (six dots) at the start of the day name and of each exercise title. It is the usual sign for "you can drag this". It is not a button: a tap on it does nothing.</li>
+      <li><b>The grip moves at once.</b> Put a finger on the grip and drag: no wait. This is the only new behaviour.</li>
+    </ul>
+    <h3>WHAT STAYS</h3>
+    <ul>
+      <li>The hold on a title or a day name lifts it, as today (in the mockup: hold for a moment, then drag).</li>
+      <li>The lifted card, the day rail, and the trash at the top right of the scene while something is held.</li>
+      <li>A tap on the day name opens the DAY sheet, as today. No new sheet and no new button.</li>
+    </ul>
+    <h3>TRY IT</h3>
+    <ul>
+      <li>Drag an exercise by its grip, up or down, or onto the trash.</li>
+      <li>Drag the grip of the day name: the day rail shows. Move the day, or drop it on the trash.</li>
+    </ul>
+    <h3>CODE</h3>
+    <ul>
+      <li>One new pixel icon (the grip), drawn by <code>PxIcon</code>.</li>
+      <li><code>lib/views/lift.dart</code>: <code>LiftHandle</code> gets a second start, a drag from the grip with no hold. The engine does not change.</li>
+      <li>No test moves. New tests: the grip shows, and a drag from it lifts the card.</li>
+    </ul>
+    <div class="q"><b>YOUR CALL:</b> a second, cheaper way is one Buddy line in the coach bubble, shown one time on the first plan day:
+    "Hold a title to move it." It adds no mark to the screen, but the lifter can miss it. I recommend the grip. Both together are possible.</div>
+    <div class="q"><b>YOUR CALL:</b> the hold on a tool in the GEAR rack ("my gear") is a different hidden gesture. It goes away with cut 3.</div>
+  </div>
+</div>
+
+<!-- ================= 3 CHALK ================= -->
+<h2><b>3</b> ADD EXERCISE: ONE LIST, ONE FILTER &nbsp;+&nbsp; <b>4</b> FORGE HIDDEN</h2>
+<div class="row">
+  <div class="col"><span class="tag now">NOW</span><img class="shot" src="now/chalk.png" alt="CHALK today: GEAR and FOCUS cards, then rows by body part that scroll sideways"></div>
+  <div class="col"><span class="tag now">NOW, WITH TWO FILTERS</span><img class="shot" src="now/chalk-filter.png" alt="CHALK today with the ARMS and BARBELL filters"></div>
+  <div class="col"><span class="tag cut">CUT</span>
+    <div class="ab"><div class="on" data-ver="A">A: ONE ROW</div><div data-ver="B">B: TWO ROWS</div></div>
+    <div class="phone" id="p3">
+      <div class="csheet">
+        <div class="chev">&#8964;</div>
+        <h4>ADD EXERCISE</h4>
+        <div class="chips" id="chips"></div>
+        <div class="chips" id="gchips"></div>
+        <div class="count" id="count"></div>
+        <div class="clist" id="clist"></div>
+        <div class="btn done">DONE</div>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <h3>BOTH VERSIONS</h3>
+    <ul>
+      <li>One list that scrolls down. No sideways rows, no GEAR card, no FOCUS card, no FORGE IT.</li>
+      <li>The exercise card, ADD TO TODAY, IN TODAY and DONE are the widgets of today.</li>
+      <li>The class never hides an exercise.</li>
+    </ul>
+    <h3>VERSION A: ONE ROW</h3>
+    <ul>
+      <li>Chips: ALL and the six body parts. One is always lit.</li>
+      <li>The gear is not a choice. The list puts the exercises for the class gear first, then the rest.</li>
+      <li><b>Good:</b> one thing to learn. <b>Bad:</b> LEGS has 34 cards, and a lifter who wants "a cable exercise" must scroll.</li>
+    </ul>
+    <h3>VERSION B: TWO ROWS</h3>
+    <ul>
+      <li>Row 1 is the same. Row 2 is the gear: one chip for each tool, with its icon. The tools of the class come first.</li>
+      <li>No gear chip is lit at the start: the list is the same as in version A. A tap on a tool shows only that tool. A second tap on it shows all again.</li>
+      <li>The two rows work together: ARMS and BARBELL gives the barbell exercises for the arms.</li>
+      <li><b>Good:</b> short lists, and it does all that GEAR and FOCUS do today. <b>Bad:</b> two rows to read.</li>
+    </ul>
+    <h3>WHAT GOES IN BOTH</h3>
+    <ul>
+      <li>The hold on a tool that marks "my gear". In version B a tool chip only filters.</li>
+    </ul>
+    <h3>CUT 4: FORGE</h3>
+    <ul>
+      <li>Only the two entries go. <code>lib/views/forge.dart</code> and <code>lib/game/forge.dart</code> stay, and so do their tests.</li>
+      <li>A backup with forged exercises still loads, and those exercises still show in the list.</li>
+    </ul>
+    <div class="q"><b>YOUR CALL:</b> A or B. I recommend B now that I see the numbers: 533 exercises are too many for one filter.
+    B is still much simpler than today: all the filters are on the screen, and nothing opens or folds.</div>
+  </div>
+</div>
+
+<h2>IF YOU SAY YES</h2>
+<table>
+  <tr><th>Cut</th><th>Size</th><th>Risk for the launch</th></tr>
+  <tr><td>1 SETUP arrows</td><td>Small: two buttons</td><td>Low</td></tr>
+  <tr><td>4 FORGE hidden</td><td>Small: two entries</td><td>Low</td></tr>
+  <tr><td>2 HOME grip</td><td>Small: one icon, one more way to start the lift</td><td>Low: the lift engine and its tests stay</td></tr>
+  <tr><td>3 ADD EXERCISE</td><td>Medium: chip rows, remove two fold cards and the sideways rows</td><td>Medium: the picker is 1,381 lines</td></tr>
+</table>
+<p class="lead">A phone check is open for each cut: a cloud session has no phone.</p>
+
+<script>
+const $=s=>document.querySelector(s), ico=(n,dark)=>`<img class="ico${dark?' dark':''}" src="../../../assets/icons/${n}.png" alt="">`;
+
+// ---------- 1 setup ----------
+const classes=['scrapper','bruiser','paladin','cablemancer'];
+let ci=0;
+$('#p1').addEventListener('click',e=>{
+  const t=e.target.closest('[data-step],[data-i]'); if(!t) return;
+  ci=t.dataset.step?(ci+ +t.dataset.step+4)%4:+t.dataset.i;
+  $('#setupimg').src=`setup-${classes[ci]}.png`;
+});
+
+// ---------- 2 home ----------
+let days=[
+  {name:'LEG DAY',ex:[['BARBELL SQUAT','60','8'],['ROMANIAN DEADLIFT','50','10'],['CALF RAISE','–','12']]},
+  {name:'PUSH DAY',ex:[['BARBELL BENCH PRESS','40','8'],['BARBELL SHOULDER PRESS','–','8'],['BENCH DIP','–','8']]},
+  {name:'PULL DAY',ex:[['BENT-OVER ROW','40','8'],['PULL-UP','–','6'],['BICEP CURL','10','10']]}];
+let di=0;
+function home(){
+  const d=days[di];
+  $('#dayname span').textContent=d?d.name:'NO PLAN';
+  $('#squares').innerHTML=days.map((_,i)=>i===di?'<div class="sq today">TODAY</div>':`<div class="sq" data-day="${i}"></div>`).join('');
+  $('#list').innerHTML=(d?d.ex:[]).map((e,i)=>`<div class="card item"><div class="ctitle" data-hold="${i}"><i class="grip new" data-grip="${i}"></i><span>${e[0]}</span></div>
+    <div class="set"><div class="n">1</div><div class="box">${e[1]}</div><div class="box">${e[2]}</div><div class="chk">${ico('check')}</div></div></div>`).join('')
+    +'<div class="entry">TAP FOR NEW EXERCISE</div>';
+}
+const move=(a,from,to)=>a.splice(to,0,a.splice(from,1)[0]);
+// The lift: the held item follows the finger, the others make room, the trash shows.
+function lift(e,from,done){
+  const items=[...document.querySelectorAll('#list .item')], held=items[from]; if(!held) return;
+  const rects=items.map(x=>x.getBoundingClientRect()), step=rects[from].height+(items.length>1?Math.abs((rects[1]||rects[0]).top-rects[0].top)-rects[0].height:12);
+  const y0=e.clientY, trash=$('#trash'); let to=from, hot=false;
+  held.classList.add('held'); trash.classList.add('show');
+  const onMove=m=>{
+    const dy=m.clientY-y0; held.style.transform=`translateY(${dy}px)`;
+    const mid=rects[from].top+rects[from].height/2+dy;
+    to=rects.filter((r,i)=>i!==from&&r.top+r.height/2<mid).length;
+    items.forEach((x,i)=>{ if(i===from) return; const place=i>from&&i<=to?-1:i<from&&i>=to?1:0; x.style.transform=`translateY(${place*step}px)`; });
+    const t=trash.getBoundingClientRect(); hot=m.clientX>t.left-10&&m.clientY<t.bottom+10&&m.clientY>t.top-10; trash.classList.toggle('hot',hot);
+  };
+  const onUp=()=>{ window.removeEventListener('pointermove',onMove); window.removeEventListener('pointerup',onUp); window.removeEventListener('pointercancel',onUp);
+    trash.classList.remove('show','hot'); done(hot?'trash':to); };
+  window.addEventListener('pointermove',onMove); window.addEventListener('pointerup',onUp); window.addEventListener('pointercancel',onUp);
+}
+function liftCard(e,i){ const d=days[di]; lift(e,i,to=>{ to==='trash'?d.ex.splice(i,1):move(d.ex,i,to); home(); }); }
+function liftDay(e){
+  if(!days.length) return;
+  // The day rail: the days as narrow rows in the lower half, while a day is held.
+  $('#list').innerHTML=days.map(d=>`<div class="drow item">${d.name}</div>`).join('');
+  lift(e,di,to=>{ if(to==='trash'){days.splice(di,1); di=Math.max(0,Math.min(di,days.length-1));} else {move(days,di,to); di=to;} home(); });
+}
+let holdTimer=null, downAt=null;
+$('#p2').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-grip]');
+  if(g){ e.preventDefault(); return g.dataset.grip==='day'?liftDay(e):liftCard(e,+g.dataset.grip); }
+  const h=e.target.closest('[data-hold],#dayname'); if(!h) return;
+  downAt=e; holdTimer=setTimeout(()=>{ holdTimer=null; h.id==='dayname'?liftDay(downAt):liftCard(downAt,+h.dataset.hold); },400);
+});
+const noHold=()=>{ if(holdTimer){clearTimeout(holdTimer);holdTimer=null} };
+window.addEventListener('pointerup',noHold);
+window.addEventListener('pointermove',e=>{ if(holdTimer&&downAt&&Math.hypot(e.clientX-downAt.clientX,e.clientY-downAt.clientY)>8) noHold(); });
+$('#p2').addEventListener('click',e=>{ const t=e.target.closest('[data-day]'); if(t){di=+t.dataset.day;home()} });
+$('#p2').addEventListener('contextmenu',e=>e.preventDefault());
+home();
+
+// ---------- 3 chalk ----------
+// [name, body part, tool]. Stub data. The class is PLATE PALADIN: barbell and dumbbell are its gear.
+const moves=[
+  ['SQUAT','LEGS','barbell'],['ROMANIAN DEADLIFT','LEGS','barbell'],['DEADLIFT','LEGS','barbell'],['LUNGE','LEGS','dumbbell'],['CALF RAISE','LEGS','dumbbell'],['LEG PRESS','LEGS','machine'],['LEG EXTENSION','LEGS','machine'],
+  ['BENCH PRESS','CHEST','barbell'],['DUMBBELL FLY','CHEST','dumbbell'],['PUSH-UP','CHEST','bodyweight'],['CABLE CROSSOVER','CHEST','cable'],
+  ['BENT-OVER ROW','BACK','barbell'],['DUMBBELL ROW','BACK','dumbbell'],['PULL-UP','BACK','bodyweight'],['LAT PULLDOWN','BACK','cable'],
+  ['SHOULDER PRESS','SHOULDERS','barbell'],['LATERAL RAISE','SHOULDERS','dumbbell'],['FACE PULL','SHOULDERS','cable'],
+  ['BICEP CURL','ARMS','barbell'],['SKULLCRUSHER','ARMS','barbell'],['OVERHEAD TRICEPS EXTENSION','ARMS','dumbbell'],['PUSHDOWN','ARMS','cable'],
+  ['PLANK','CORE','bodyweight'],['CRUNCH','CORE','bodyweight'],['HANGING LEG RAISE','CORE','bodyweight']];
+const parts=['ALL','LEGS','CHEST','BACK','SHOULDERS','ARMS','CORE'], tools=['barbell','dumbbell','bodyweight','cable','machine'], mine=['barbell','dumbbell'];
+let part='ALL', tool=null, ver='A'; const inToday=new Set(['SQUAT','BENCH PRESS']);
+function chalk(){
+  $('#chips').innerHTML=parts.map(p=>`<div class="chip ${p===part?'on':''}" data-part="${p}">${p}</div>`).join('');
+  $('#gchips').style.display=ver==='B'?'flex':'none';
+  $('#gchips').innerHTML=tools.map(t=>`<div class="chip ${t===tool?'on':''}" data-tool="${t}"><img src="../../../assets/icons/tools/${t}.png" alt="">${t.toUpperCase()}</div>`).join('');
+  $('#p3').style.setProperty('--ctop',ver==='B'?'236px':'182px');
+  const rows=moves.filter(m=>(part==='ALL'||m[1]===part)&&(ver==='A'||!tool||m[2]===tool)).sort((a,b)=>mine.includes(b[2])-mine.includes(a[2]));
+  $('#count').textContent=rows.length+' EXERCISES';
+  $('#clist').innerHTML=rows.map(m=>inToday.has(m[0])
+    ?`<div class="loot in"><div class="t">${m[0]}</div><div class="intoday" data-move="${m[0]}">${ico('check')} IN TODAY</div></div>`
+    :`<div class="loot"><div class="t">${m[0]}</div><div class="btn" data-move="${m[0]}">ADD TO TODAY</div></div>`).join('');
+}
+$('#p3').addEventListener('click',e=>{
+  const t=e.target.closest('[data-part],[data-tool],[data-move]'); if(!t) return;
+  if(t.dataset.part){part=t.dataset.part;$('#clist').scrollTop=0}
+  if(t.dataset.tool){tool=tool===t.dataset.tool?null:t.dataset.tool;$('#clist').scrollTop=0}
+  if(t.dataset.move){const m=t.dataset.move; inToday.has(m)?inToday.delete(m):inToday.add(m)}
+  chalk();
+});
+document.querySelector('.ab').addEventListener('click',e=>{
+  const t=e.target.closest('[data-ver]'); if(!t) return; ver=t.dataset.ver;
+  document.querySelectorAll('.ab div').forEach(d=>d.classList.toggle('on',d===t)); chalk();
+});
+chalk();
+</script>
+</body>
+</html>
+</html>

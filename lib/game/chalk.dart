@@ -444,55 +444,9 @@ Set<String> chalkToggle(Set<String> line, ChalkWord word) {
   return {for (final k in line) if (!k.startsWith('${word.row}.')) k, word.key};
 }
 
-/// The order of the body-part rows of the grouped ADD EXERCISE screen (D171).
+/// The order of the body-part chips of ADD EXERCISE (D171).
 const chalkRowOrder = ['legs', 'chest', 'back', 'shoulders', 'core', 'arms'];
 
-/// The WHOLE BODY words (D178), each its own row after the body parts: the
-/// ids of the pattern words JUMP, CARRY and CARDIO.
+/// The WHOLE BODY words (D178), each a chip after the body parts: the ids
+/// of the pattern words JUMP, CARRY and CARDIO.
 const chalkWholeBodyIds = ['jump', 'carry', 'cardio'];
-
-/// One row of the grouped screen: a body part or a WHOLE BODY word and
-/// its [cards], one per move. A card holds all its variants that use a lit
-/// tool (D184) and opens on the rack default among the variants of this part.
-class ChalkRowData {
-  const ChalkRowData(this.id, this.cards);
-
-  final String id;
-  final List<ExerciseGroup> cards;
-}
-
-/// The rows of the grouped ADD EXERCISE screen (D171, D178). [focus] empty:
-/// the six parts in [chalkRowOrder], then the three WHOLE BODY rows. [focus]
-/// set: the picked parts in the same order and nothing else (JUMP, CARRY and
-/// CARDIO are rows, not focus options: an id of them in [focus] is ignored). GEAR filters: only variants of a
-/// [lit] tool show, and a move with none in a row is not in it. A move can be
-/// in two rows when its variants train different parts. A row with no move is
-/// left out.
-List<ChalkRowData> chalkGroupedRows(ChalkIndex index, {required List<String> lit, Set<String> focus = const {}}) {
-  final wanted = focus.where(chalkRowOrder.contains).toSet();
-  final ids = [
-    for (final id in [...chalkRowOrder, ...chalkWholeBodyIds]) if (wanted.isEmpty || wanted.contains(id)) id,
-  ];
-  // Every card once, in the search order (the lit gear first, then the most
-  // common); the rows keep that order.
-  // The cards go by the commonness rank (D67), most common first, then by
-  // name; inside a card the search order stays (the rack default first).
-  final all = index.search(const <String>[], lit: lit)
-    ..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name));
-  final out = <ChalkRowData>[];
-  for (final id in ids) {
-    final words = [chalkWholeBodyIds.contains(id) ? 'pattern.$id' : 'body.$id'];
-    final cards = <ExerciseGroup>[];
-    for (final g in all) {
-      final fit = [for (final e in g.variants) if (!e.made && fitsGear(e, lit)) e];
-      final part = [for (final e in fit) if (words.any((w) => index.words[e.id]?.contains(w) ?? false)) e];
-      if (part.isEmpty) continue;
-      // D184: the full card (all variants that fit the gear), opened on the
-      // rack default among the variants of this part.
-      final home = rackDefault(g.only(part), lit);
-      cards.add(g.only([home, for (final e in fit) if (e != home) e]));
-    }
-    if (cards.isNotEmpty) out.add(ChalkRowData(id, cards));
-  }
-  return out;
-}

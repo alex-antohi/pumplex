@@ -3,7 +3,7 @@ title: Overview
 aliases: [Overview]
 type: overview
 created: 2026-12-13
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [overview]
 ---
 
@@ -16,10 +16,10 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 
 | Item | Count |
 |------|------|
-| Raw sources | 24 |
-| Source pages | 24 |
-| Entity pages | 8 |
-| Concept pages | 12 |
+| Raw sources | 26 |
+| Source pages | 26 |
+| Entity pages | 9 |
+| Concept pages | 13 |
 | Analysis pages | 0 |
 
 ## Map
@@ -34,10 +34,12 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 - How the Play release works: [[play-release]].
 - How to fix a small bug: [[bug-fix-reports]]. How a set feels: [[set-feedback]]. How exercise cards work: [[exercise-variations]].
 - How the set rows, setup and sheets effort ran: [[rows-setup-sheets-lessons]]. What a cloud session can do: [[cloud-session]].
-- Feature and map efforts: [[rows-setup-sheets]], [[buddy-hub]], [[lifting-buddy]], [[burger-menu]], [[progression]], [[tutorial]], [[workout-buddy]], [[simplify-effort]].
+- How the launch cut ran: [[launch-cut-lessons]].
+- Feature and map efforts: [[launch-cut]], [[rows-setup-sheets]], [[buddy-hub]], [[lifting-buddy]], [[burger-menu]], [[progression]], [[tutorial]], [[workout-buddy]], [[simplify-effort]].
 
 ## Recent
 
+- [2026-12-24] Launch cut lessons ingested: setup arrows, the picker with two chip rows, the grip.
 - [2026-12-23] Old facts corrected against the code; two phone-check questions wait for the owner.
 - [2026-12-20] Rows, setup, sheets lessons ingested: 14 tickets built by subagents in a cloud session.
 - [2026-12-16] Project memory notes and fix reports ingested: 14 maps and process notes, 7 reports.

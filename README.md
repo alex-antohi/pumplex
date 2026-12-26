@@ -31,7 +31,7 @@ The code and its tests are the source of truth. [docs/wiki](docs/wiki/index.md) 
 - **Character and classes:** four classes by equipment, and a lifter with a body and a face that you shape.
 - **Five areas:** you start on Riptide Shore. The other four open at levels 8, 13, 18 and 28.
 - **A plan or no plan:** the app builds a plan of up to 7 days from your gear, or you add exercises as you go.
-- **533 exercises:** CHALK finds one by body part, move or tool. FORGE makes one that is not in the list.
+- **533 exercises:** CHALK shows them in one list, with two rows of chips to filter by body part and by tool.
 - **Fully offline:** no account, no server. All data stays on the phone.
 - **English and Romanian**, with a backup file for the save data.
 

@@ -26,6 +26,12 @@
       "replaces": null
     },
     {
+      "id": "grip",
+      "group": "ui",
+      "use": "Drag handle: move a card or a day",
+      "replaces": null
+    },
+    {
       "id": "close",
       "group": "ui",
       "use": "Close, ✕ remove",

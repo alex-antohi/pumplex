@@ -3,9 +3,9 @@ title: Flow tests
 aliases: [Spec tests]
 type: concept
 created: 2026-12-13
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [testing, flutter]
-sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons]
+sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons, launch-cut-lessons]
 ---
 
 # Flow tests
@@ -39,3 +39,5 @@ does not match the decisions.
 - [[bug-fix-reports]]
 - [[exercise-variations]]
 - [[rows-setup-sheets-lessons]]
+- [[launch-cut]] — its tests find cards off screen, so the picker list is not lazy
+- [[launch-cut-lessons]]

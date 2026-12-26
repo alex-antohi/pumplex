@@ -26,3 +26,4 @@ The Simplify PUMPLEX map: docs/tickets/simplify/MAP.md and SPEC.md. Decisions D3
 - [[lifting-buddy]]
 - [[memory-simplify-map]]
 - [[simplify-lessons]]
+- [[launch-cut]]

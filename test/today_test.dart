@@ -291,7 +291,7 @@ void main() {
     final (store, _) = await newStore();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    store.setChalk({'move.press', 'tool.dumbbell'});
+    store.setChalk({'move.press'});
     await t.pump();
     await openChalkSheet(t);
     await _frames(t, 10);

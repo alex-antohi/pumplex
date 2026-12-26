@@ -13,6 +13,7 @@
 - [Home list lessons](sources/home-list-lessons.md) — the Home as one list, five phone rounds, decision lessons (2026-12-14)
 - [Rows, setup, sheets lessons](sources/rows-setup-sheets-lessons.md) — set rows with a check, one setup screen, sheets; first cloud effort (2026-12-20)
 - [Accessibility audit lessons](sources/accessibility-audit-lessons.md) — screen reader, large text, contrast: eight fixes (2026-12-24)
+- [Launch cut lessons](sources/launch-cut-lessons.md) — setup arrows, picker with two chip rows, grip; ask before a build (2026-12-24)
 - [Memory: Buddy hub map](sources/memory-buddy-hub-map.md) — Buddy hub effort, D271-D283, merged 13 Dec (2026-12-13)
 - [Memory: Burger menu map](sources/memory-burger-menu-map.md) — burger menu map and build (2026-12-15)
 - [Memory: Cross-map order](sources/memory-cross-map-order.md) — order of work across the maps (2026-12-15)
@@ -44,6 +45,7 @@
 - [Tutorial](entities/tutorial.md) — tutorial, tips and nudges map; not built [1 source]
 - [Workout buddy](entities/workout-buddy.md) — more-sports and multiplayer maps [1 source]
 - [Rows, setup, sheets effort](entities/rows-setup-sheets.md) — 14 tickets of 20 Dec 2026, owner calls, open phone checks [1 source]
+- [Launch cut](entities/launch-cut.md) — cuts before the launch: arrows, two chip rows, grip; not on main yet [1 source]
 - [Simplify effort](entities/simplify-effort.md) — the Simplify PUMPLEX map and its owner calls [2 sources]
 
 ## Concepts

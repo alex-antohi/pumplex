@@ -106,6 +106,7 @@ const ICONS = [
   { id: 'back', group: 'ui', use: 'Back, ◀ HUB, ◀ BACK', replaces: '◀', draw: (c) => c.stroke([[15, 4], [7, 12], [15, 20]], 3) },
   { id: 'next', group: 'ui', use: 'NEXT ▶, CHANGE ▸, HUB ▶', replaces: '▶ ▸', draw: (c) => c.stroke([[9, 4], [17, 12], [9, 20]], 3) },
   { id: 'menu', group: 'ui', use: 'Open the menu', replaces: '', draw: (c) => c.rect(10, 3, 4, 4).rect(10, 10, 4, 4).rect(10, 17, 4, 4) },
+  { id: 'grip', group: 'ui', use: 'Drag handle: move a card or a day', replaces: '', draw: (c) => c.rect(6, 3, 4, 4).rect(6, 10, 4, 4).rect(6, 17, 4, 4).rect(14, 3, 4, 4).rect(14, 10, 4, 4).rect(14, 17, 4, 4) },
   { id: 'close', group: 'ui', use: 'Close, ✕ remove', replaces: '✕', draw: (c) => c.stroke([[5, 5], [19, 19]], 3).stroke([[19, 5], [5, 19]], 3) },
   { id: 'play', group: 'ui', use: 'TRAIN', replaces: '▶', draw: (c) => c.path('M6 3h3v2h3v2h3v2h3v2h1v2h-1v2h-3v2h-3v2H9v2H6z') },
   { id: 'history', group: 'ui', use: 'Past sessions', replaces: '', draw: (c) => c.ring(12, 12, 8, 3, [180, 226]).stroke([[4, 4], [4, 8], [8, 8]], 3).stroke([[12, 8], [12, 13], [15, 15]], 3) },

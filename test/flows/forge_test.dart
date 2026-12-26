@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 import 'support.dart';
 
@@ -53,6 +54,9 @@ Future<void> editForged(WidgetTester t, String id) async {
 }
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   flowSetUp();
 
   testWidgets('CHALK adds an exercise and also forges a new one (D384)', (t) async {

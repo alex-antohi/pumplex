@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/store.dart';
+import 'package:gym_app/views/forge.dart' show forgeShown;
 
 import '../fixtures/fonts.dart' show loadFonts;
 import 'support.dart';
@@ -31,6 +32,9 @@ String chalkKey(String id) => exerciseCatalog.groupKeyOf(id);
 List<String> exercisesOf(Phone p, String day) => p.store.questTemplate(p.store.plan!.dayById(day)!);
 
 void main() {
+  // FORGE is hidden in the app (launch cut); these tests bring its entries back.
+  setUp(() => forgeShown = true);
+  tearDown(() => forgeShown = false);
   flowSetUp();
 
   group('no pencil, no SWAP, no chips, no NOT IN THE PLAN (D487-D489)', () {

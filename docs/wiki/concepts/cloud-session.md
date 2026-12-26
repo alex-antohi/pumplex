@@ -50,3 +50,5 @@ A Claude Code session in a cloud container, not on the owner's PC. First used fo
 - [[parallel-build-sessions]]
 - [[phone-check]]
 - [[play-release]]
+- [[launch-cut]]
+- [[launch-cut-lessons]]

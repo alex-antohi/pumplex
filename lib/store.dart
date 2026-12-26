@@ -439,32 +439,6 @@ class LogStore extends ChangeNotifier {
   void setChalkHiddenMoves(Set<String> ids) => _prefs.setString(chalkHiddenMovesKey, jsonEncode(ids.toList()..sort()));
 
 
-  /// FOCUS (D170): the body parts (ids of [bodyParts]) the lifter trains,
-  /// one value for the whole app, not per day. Empty: all six parts. Kept
-  /// on the phone only: not in the backup.
-  static const planFocusKey = 'plan_focus_v1';
-  /// The body parts only; a saved JUMP, CARRY or CARDIO (an older focus) is dropped.
-  static final _focusIds = [for (final b in bodyParts) b.id];
-  Set<String> get planFocus {
-    final raw = _prefs.getString(planFocusKey);
-    if (raw == null) return const {};
-    try {
-      final j = jsonDecode(raw);
-      if (j is List) return {for (final e in j) if (e is String && _focusIds.contains(e)) e};
-    } catch (_) {}
-    return const {};
-  }
-
-  void setPlanFocus(Set<String> parts) {
-    final ids = [for (final id in _focusIds) if (parts.contains(id)) id];
-    if (ids.isEmpty) {
-      _prefs.remove(planFocusKey);
-    } else {
-      _prefs.setString(planFocusKey, jsonEncode(ids));
-    }
-    notifyListeners();
-  }
-
   /// The CHALK line (D72): the words picked in the search, one per row
   /// (`<row>.<id>`, lib/game/chalk.dart). While it has words, the cards are
   /// the search results over ALL exercises (no class, no filters). In
@@ -767,12 +741,13 @@ class LogStore extends ChangeNotifier {
     setPlan(Plan([for (final d in p.days) if (d.id != id) d]));
   }
 
-  /// BUILD A PLAN (D389): days from my gear and the CHALK focus, built fresh
-  /// (D432), opened on day 1.
+  /// BUILD A PLAN (D389): days from my gear, built fresh (D432), opened on
+  /// day 1. There is no focus: a focus saved by an older version
+  /// (`plan_focus_v1`) is not read (owner, 24 Dec 2026).
   void buildFreshPlan() {
     _rowKey = null;
     setPlan(Plan(buildPlan(
-        classId: _profile?.classId ?? gameClass.id, difficulty: difficulty, fits: fitsMyGear, focus: planFocus)));
+        classId: _profile?.classId ?? gameClass.id, difficulty: difficulty, fits: fitsMyGear)));
     setPlanAsked();
     if (_plan != null) openCard(_plan!.days.first.id);
   }

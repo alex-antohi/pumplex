@@ -2,11 +2,12 @@
 // for a day and for the plan, on the card now. Plus the app keyboard of the
 // day name (D173, D197).
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart' as i18n;
 import 'package:gym_app/pumplex.dart';
@@ -189,17 +190,18 @@ void main() {
   });
 
   group('BUILD A PLAN (D389, D432)', () {
-    testWidgets('days with exercises, day 1 open; the CHALK focus ARMS is in each day', (t) async {
-      final p = await phone(t);
-      p.store.setPlanFocus({'arms'});
+    testWidgets('days with exercises, day 1 open; a focus saved by an older version is not read', (t) async {
+      final plain = await phone(t);
+      await plain.open();
+      await buildFromMenu(t);
+      final want = [for (final d in plain.store.plan!.days) d.exercises];
+      // The same lifter with ARMS saved as the focus: the same plan.
+      final p = await phone(t, extra: {'plan_focus_v1': jsonEncode(['arms'])});
       await p.open();
       await buildFromMenu(t);
       final days = p.store.plan!.days;
       expect(days.length, greaterThanOrEqualTo(2));
-      for (final d in days) {
-        final arms = d.exercises!.where((id) => bodyPartOf(exerciseCatalog.byId[id]!.muscle)?.id == 'arms');
-        expect(arms, isNotEmpty, reason: '${d.kind}: ${d.exercises}');
-      }
+      expect([for (final d in days) d.exercises], want);
       expect(p.store.cardKey, days.first.id);
       expect(k('day-title'), findsOneWidget);
     });
