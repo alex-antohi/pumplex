@@ -181,7 +181,8 @@ These are results of the rule on the real exercise list, 26 Dec 2026.
   - A complete leg day (Squat, Romanian Deadlift, Lunge, Calf Raise, Leg Curl, Crunch) has no lead cards.
   - An add moves no card. No card is lost or doubled.
   - An old save and an old backup with "my gear" and saved picks load, and the outfit stays.
-  - 360 dp, both languages, text size 1.6: nothing is cut. Tap areas have at least the size that the sheet uses now (44 dp). The tool button says its tool,
+  - 360 dp, both languages, text size 1.6: nothing is cut. Tap areas stay as now: 48 dp for a chip, at least
+    44 dp on a card. The tool button says its tool,
     its exercise, and if it is open.
 - These tests describe the old behaviour and move with this spec: the two chip rows, the default of "my gear",
   the class order of the tools, the class table of default tools, and the class gear texts.
