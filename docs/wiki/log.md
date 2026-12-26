@@ -1,5 +1,10 @@
 # Wiki Log
 
+## [2026-12-26] ingest | Tool on the card ticket 02 lessons
+- Added raw/tool-on-card-02-lessons.md
+- New: sources/tool-on-card-02-lessons.md
+- Updated: entities/launch-cut.md, sources/tool-on-card-01-lessons.md, index.md, overview.md
+
 ## [2026-12-26] ingest | Tool on the card ticket 01 lessons
 - Added raw/tool-on-card-01-lessons.md
 - New: sources/tool-on-card-01-lessons.md

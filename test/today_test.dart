@@ -29,7 +29,7 @@ import 'package:gym_app/store.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, my gear first (D89)
+List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, the most common first
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -261,8 +261,8 @@ void main() {
     final card = rows.first.card;
     final same = rows.where((r) => r.card.key == card.key).toList();
     expect(same.length, greaterThan(1));
-    // The card has no chips: the card button adds the gear's default variation.
-    final pick = rackDefault(card, store.litTools).id;
+    // The card has no chips: the card button adds the usual tool's variation.
+    final pick = rackDefault(card, const []).id;
     final add = find.byKey(ValueKey('chalk-add-${card.key}'));
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsOneWidget);
     await t.ensureVisible(add);
@@ -292,7 +292,7 @@ void main() {
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final g = cards.firstWhere((c) => c.variants.length > 1);
-    final id = rackDefault(g, store.litTools).id;
+    final id = rackDefault(g, const []).id;
     expect(find.byKey(ValueKey('chalk-result-add-$id')), findsOneWidget);
     expect(store.todayIds, isEmpty);
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsNothing);

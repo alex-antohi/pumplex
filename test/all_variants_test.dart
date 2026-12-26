@@ -213,7 +213,7 @@ void main() {
     await t.scrollUntilVisible(inCard, 80, scrollable: list);
     await t.pump();
     final g = exerciseCatalog.byKey[key]!;
-    final home = rackDefault(g, store.litTools);
+    final home = rackDefault(g, const []);
     expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
     expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);

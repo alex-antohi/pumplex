@@ -379,9 +379,9 @@ class LogStore extends ChangeNotifier {
   /// Variation [e] fits my gear: the class mark (D89). No XP effect.
   bool fitsMyGear(CatalogExercise e) => fitsGear(e, litTools);
 
-  /// The CHALK cards for [line] (D89): every card (no lift is hidden),
-  /// the cards of my gear first (by gear), my-gear variations first in a card.
-  List<ExerciseGroup> chalkCards(Iterable<String> line) => ChalkIndex.of(exerciseCatalog).search(line, lit: litTools);
+  /// The CHALK cards for [line]: every card (no lift is hidden), the most
+  /// common first, then by name. The class and my gear have no effect.
+  List<ExerciseGroup> chalkCards(Iterable<String> line) => ChalkIndex.of(exerciseCatalog).search(line);
 
   /// The first 5 move words of OR SAY THE MOVE (D89): the class's.
   List<String> get topMoves => classMoves[gameClass.id] ?? const [];

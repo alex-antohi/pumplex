@@ -463,6 +463,7 @@
   "chalk.focus.cardio": "Cardio",
   "chalk.title": "ADD EXERCISE",
   "chalk.done": "DONE",
+  "chalk.toolButton": "Gear: {gear}. Change the gear for {name}",
   "chalk.addToday": "ADD TO TODAY",
   "chalk.inToday": "IN TODAY",
   "chalk.dayFull": "THE DAY IS FULL",

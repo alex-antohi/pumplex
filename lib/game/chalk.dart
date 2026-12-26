@@ -262,6 +262,42 @@ CatalogExercise rackDefault(ExerciseGroup g, List<String> lit) {
       g.variants.first;
 }
 
+/// The variations of [card] that have every word of [line].
+Iterable<CatalogExercise> _fitting(ExerciseGroup card, Set<String> line, ChalkIndex index) =>
+    card.variants.where((e) => index.words[e.id]?.containsAll(line) ?? line.isEmpty);
+
+/// The tools that [card] shows with the words of [line]: the tools of its
+/// matching variations, never of a made-up one. The first is the usual tool:
+/// they are in the card's tool rank, then in card order.
+List<String> cardTools(ExerciseGroup card, Set<String> line, ChalkIndex index) {
+  final ranked = [for (final v in card.variants) if (v.normal && !v.made) v]
+    ..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
+  final shown = {for (final e in _fitting(card, line, index)) if (!e.made) ?chalkToolOf(e)};
+  return [
+    ...{
+      for (final e in [...ranked, ...card.variants])
+        if (shown.contains(chalkToolOf(e))) chalkToolOf(e)!,
+    },
+  ];
+}
+
+/// Which of the [tools] of a card ([cardTools]) the card shows: the one the
+/// lifter [picked] on it, else the usual one. Ticket 03 adds the tool memory
+/// of the log here.
+String? cardTool(List<String> tools, String? picked) => tools.contains(picked) ? picked : tools.firstOrNull;
+
+/// What [card] adds with [tool] and the words of [line]: the tool's normal
+/// variation when it matches, else its first matching one, in card order.
+/// With no [tool], the rack default of the matching ones.
+CatalogExercise toolVariation(ExerciseGroup card, String? tool, Set<String> line, ChalkIndex index) {
+  final fit = [for (final e in _fitting(card, line, index)) if (!e.made && chalkToolOf(e) == tool) e];
+  if (fit.isEmpty) {
+    final any = _fitting(card, line, index).toList();
+    return rackDefault(any.isEmpty ? card : card.only(any), const []);
+  }
+  return fit.where((e) => e.normal).firstOrNull ?? fit.first;
+}
+
 /// Variation [e] fits the [lit] gear (D89): the class mark, no XP effect.
 bool fitsGear(CatalogExercise e, List<String> lit) => lit.contains(chalkToolOf(e));
 

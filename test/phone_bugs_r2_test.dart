@@ -79,11 +79,12 @@ void main() {
   });
 
   group('R2-3: GEAR is the word for gear (D415)', () {
-    testWidgets('CHALK has a row of gear chips and no EQUIPMENT word', (t) async {
+    testWidgets('CHALK has the gear on its cards, no row of gear chips and no EQUIPMENT word', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'today-open-chalk');
-      expect(find.byKey(const ValueKey('chalk-chips-gear')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chalk-chips-gear')), findsNothing);
+      expect(kPrefix('chalk-tool-'), findsWidgets);
       expect(find.text('EQUIPMENT'), findsNothing);
     });
 

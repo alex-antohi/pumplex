@@ -24,11 +24,12 @@ import 'package:gym_app/views/workout_layout.dart';
 import 'package:gym_app/views/set_rows.dart' show setRowHeight;
 import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
+import 'package:gym_app/game/chalk.dart';
 import 'swipe_log.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, my gear first (D89)
+List<ExerciseGroup> _cards(LogStore s) => ChalkIndex.of(exerciseCatalog).search(const {}, lit: s.litTools); // every card, the class gear first
 
 /// A test clock the store reads. 21 Nov 2026 is a Saturday.
 final _now = DateTime(2026, 11, 21, 10);

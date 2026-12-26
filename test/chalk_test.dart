@@ -29,7 +29,7 @@ import 'package:gym_app/views/forge.dart' show forgeShown;
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, my gear first (D89)
+List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, the most common first
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -263,9 +263,9 @@ void main() {
     // The Dumbbell Fly is a variation of the FLY card (D87): the card keeps it.
     final shown = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = shown.firstWhere((g) => g.variants.any((v) => v.id == 'Dumbbell_Flyes'));
-    // The card has no chips: it shows and adds the gear's default variation,
+    // The card has no chips: it shows and adds the usual tool's variation,
     // not the Dumbbell Fly the words found (owner, 20 Dec 2026).
-    final home = rackDefault(card, store.litTools);
+    final home = rackDefault(card, const []);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-'), description: 'a chip'), findsNothing);
     expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);
     expect(store.todayIds, isEmpty);
@@ -320,7 +320,7 @@ void main() {
 
   testWidgets('ADD EXERCISE has no map: picked words light their chips; a tap on a lit chip drops the word; no word left shows all', (t) async {
     final store = await _openApp(t);
-    store.setChalk({'focus.upper', 'tool.dumbbell'});
+    store.setChalk({'focus.upper', 'focus.chest'});
     await _frames(t, 4);
     await openChalkSheet(t);
     await _frames(t, 10);
@@ -337,8 +337,8 @@ void main() {
     expect(find.byKey(ValueKey('chalk-add-${shown.first.key}')), findsOneWidget);
     expect(find.text('DO IT'), findsNothing);
     // A tap on a lit chip drops its word; with a word left the list stays filtered.
-    await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
-    await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
+    await t.ensureVisible(find.byKey(const ValueKey('chalk-focus.chest')));
+    await t.tap(find.byKey(const ValueKey('chalk-focus.chest')));
     await _frames(t, 20);
     expect(store.chalk, {'focus.upper'});
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
@@ -411,7 +411,7 @@ void main() {
     await openChalkSheet(t);
     await _frames(t, 10);
     final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.variants.length > 20);
-    final home = rackDefault(card, store.litTools);
+    final home = rackDefault(card, const []);
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
@@ -449,7 +449,7 @@ void main() {
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = cards.firstWhere((g) => g.variants.length > 1);
-    final first = rackDefault(card, store.litTools), second = first;
+    final first = rackDefault(card, const []), second = first;
     await t.scrollUntilVisible(find.byKey(ValueKey('chalk-card-${card.key}')), 80, scrollable: _resultsList);
     await t.pump();
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
@@ -591,15 +591,14 @@ void main() {
     return store;
   }
 
-  testWidgets('a search by a variation word finds the move; its card shows and adds the default variation, with no chips', (t) async {
+  testWidgets('a search by a variation word finds the move; its card adds a variation that has the words, with no chips', (t) async {
     final store = await openWith(t, 'sweat');
     store.setChalk({'move.bench'});
     await _frames(t, 20);
     final index = ChalkIndex.of(exerciseCatalog);
     final card = store.chalkCards(store.chalk).firstWhere((g) => g.variants.length > 20);
-    final home = rackDefault(card, store.litTools);
-    // A variation that is not the default, and one of its own words. Not a
-    // tool word: with a tool picked the card shows that tool (chalk_chips_test).
+    final home = rackDefault(card, const []);
+    // A variation that is not the default, and one of its own words.
     final word = [
       for (final v in card.variants)
         if (v.id != home.id && !v.made)
@@ -608,12 +607,13 @@ void main() {
     ].first;
     store.setChalk({'move.bench', word});
     await _frames(t, 20);
-    final found = store.chalkCards(store.chalk).firstWhere((g) => g.key == card.key);
-    final shown = rackDefault(found, store.litTools);
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
-    expect(find.byKey(ValueKey('chalk-result-add-${shown.id}')), findsOneWidget);
+    final add = find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('chalk-result-add-')));
+    final shown = (t.widget(add).key! as ValueKey<String>).value.substring('chalk-result-add-'.length);
+    expect(shown, isNot(home.id));
+    expect(index.words[shown], containsAll(['move.bench', word]));
     expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(t.takeException(), isNull);
   });

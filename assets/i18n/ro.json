@@ -463,6 +463,7 @@
   "chalk.focus.cardio": "Cardio",
   "chalk.title": "ADAUGĂ EXERCIȚIU",
   "chalk.done": "GATA",
+  "chalk.toolButton": "Echipament: {gear}. Schimbă echipamentul pentru {name}",
   "chalk.addToday": "ADAUGĂ PENTRU AZI",
   "chalk.inToday": "E PENTRU AZI",
   "chalk.dayFull": "ZIUA E PLINĂ",

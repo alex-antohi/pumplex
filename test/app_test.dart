@@ -29,7 +29,7 @@ import 'level_door.dart';
 
 /// The cards of the class and mode, in the Suggested order: the cards the
 /// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, my gear first (D89)
+List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, the most common first
 
 // Seven days logged by the OLD app: 4 workouts, 3 rest days, and one
 // date with two workouts.
@@ -687,7 +687,7 @@ void main() {
 
   // -------------------------------------------------------------- workouts
 
-  test('the class lights your gear (D89): lit rule, my gear, order, no filter', () async {
+  test('the class lights your gear (D89): lit rule, my gear; no effect on the order of ADD EXERCISE', () async {
     final (store, prefs) = await _store(setUp: true);
     expect((store.gameClass.id, store.difficulty), ('paladin', _d));
     // The lit rule: the class gear (D50) and Bodyweight; no lift is hidden.
@@ -696,22 +696,15 @@ void main() {
     final cards = _cards(store);
     expect(cards.length, exerciseCatalog.groups.length);
     expect(cards.map((g) => g.key).toSet().length, cards.length); // one card per move
-    // Cards of my gear first, by gear (barbell cards, then EZ bar, ...), then the rest by rank.
-    int gear(ExerciseGroup g) {
-      final i = [for (final e in g.variants) store.litTools.indexOf(chalkToolOf(e) ?? '')].where((i) => i >= 0);
-      return i.isEmpty ? 99 : i.reduce((a, b) => a < b ? a : b);
-    }
-    expect([for (final g in cards) gear(g)], [for (final g in cards) gear(g)]..sort());
+    // ADD EXERCISE: the most common first, then by name. No class, no my gear.
+    final order = [for (final g in [...exerciseCatalog.groups]..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name))) g.key];
+    expect([for (final g in cards) g.key], order);
     expect(cards.first.key, 'move:bench press');
-    final rest = cards.where((g) => gear(g) == 99).toList();
-    expect(rest, isNotEmpty); // machines and cables still show
-    expect([for (final g in rest) g.rank], [for (final g in rest) g.rank]..sort());
-    // In a card, my-gear variations first; the class mark is per variation.
+    // The class mark is per variation.
     final bench = cards.first;
     final fits = [for (final e in bench.variants) store.fitsMyGear(e)];
-    expect(fits.first, isTrue);
-    expect(fits.contains(false), isTrue); // the Smith and machine presses show too
-    expect(fits.skipWhile((f) => f).contains(true), isFalse);
+    expect(fits, contains(true));
+    expect(fits, contains(false));
     // Today cards keep every chip of the move: none is greyed by class.
     addCard(store, bench.variants.first.id);
     expect(store.carousel.single.card.variants.length, exerciseCatalog.byKey['move:bench press']!.variants.length);
@@ -723,7 +716,7 @@ void main() {
     expect(rackOrder(store.gameClass.id).take(5).map((w) => w.id), ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight']);
     expect(rackOrder(store.gameClass.id).length, chalkRackTools.length);
     expect(store.fitsMyGear(exerciseCatalog.byId['Barbell_Bench_Press_-_Medium_Grip']!), isFalse);
-    expect(gear(_cards(store).first), 0); // now an EZ bar card first
+    expect([for (final g in _cards(store)) g.key], order, reason: 'my gear does not move a card');
     // Saved, and in the backup; toggling back undoes it.
     expect(jsonDecode(prefs.getString(LogStore.myGearKey)!), {'added': ['cable'], 'removed': ['barbell']});
     final backup = store.backupJson();

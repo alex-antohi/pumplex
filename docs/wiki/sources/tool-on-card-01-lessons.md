@@ -33,3 +33,4 @@ The first ticket of the new ADD EXERCISE: four fixed parts, with the muscles of 
 
 - [[launch-cut]]
 - [[accessibility]]
+- [[tool-on-card-02-lessons]]

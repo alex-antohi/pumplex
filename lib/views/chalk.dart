@@ -5,19 +5,19 @@
 //  * Row 1: UPPER, LOWER, CORE and FULL BODY. They never move. None is lit at
 //    first; a tap on the lit part puts it out.
 //  * Below it: the muscles of the lit part (none for CORE).
-//  * Then one chip per tool, the class tools first. None lit: every tool.
 // A chip changes the picked words (LogStore.chalk) and the list refilters at
 // once. There are no fold cards, no gear rack and no sideways rows here.
 //
-// The list has one loot card per move: the move's name and one button. ADD
-// TO TODAY adds the gear's default variation (D492), or a variation of the
-// picked tool when a tool chip is lit; the lifter picks none (IN THE DAY when
-// it is there, D490). The list ends with FORGE IT. A forged exercise has an
-// edit icon on its card: FORGE in edit mode (D488). An add keeps the list
-// (D144).
+// The list has one loot card per move, the most common first: the move's
+// name, ADD TO TODAY and, with two or more tools, the tool button. The button
+// opens the tools inside the card (one card at a time). ADD TO TODAY adds the
+// shown tool's variation that matches the chips ([toolVariation]); IN TODAY
+// (IN THE DAY for a plan day, D490) is for that one variation, so another
+// tool can be added too. A picked tool is forgotten when the sheet closes.
+// The list ends with FORGE IT. A forged exercise has an edit icon on its card:
+// FORGE in edit mode (D488). An add keeps the list (D144).
 // CHALK opens fresh each time (D143): nothing picked.
-// CHALK searches ALL exercises: the class is a hint, never a filter (D89).
-// The lit gear (class gear, and the my gear of an old save) comes first in the list.
+// CHALK searches ALL exercises: the class has no effect on the sheet.
 
 import 'dart:math';
 
@@ -63,6 +63,13 @@ class ChalkSheet extends StatefulWidget {
 class _ChalkSheetState extends State<ChalkSheet> {
   LogStore get store => widget.store;
 
+  /// The tool picked on each card (card key -> tool id). Kept only while the
+  /// sheet is open.
+  final _picked = <String, String>{};
+
+  /// The card whose tool list is open.
+  String? _openTools;
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -71,7 +78,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
       builder: (context, _) {
         final index = ChalkIndex.of(exerciseCatalog);
         final line = store.chalk;
-        final cards = store.chalkCards(line); // my gear first (D89)
+        final cards = store.chalkCards(line);
         // The FORGE page, from the picked words, over CHALK (D425). Back from
         // it shows this list again. After a forge CHALK closes too (D385).
         Future<void> forge() async {
@@ -81,10 +88,6 @@ class _ChalkSheetState extends State<ChalkSheet> {
           if (forged && (chalk?.isCurrent ?? false)) nav.pop();
         }
 
-        // With a tool picked the card stays on a variation of that tool (the
-        // search puts one first); else it is on the gear's default (D492).
-        final tool = line.where((k) => k.startsWith('tool.')).firstOrNull?.substring(5);
-        final shown = [for (final g in cards) tool == null ? _onDefault(g, store.litTools) : _onTool(g, tool, line, index)];
         final Widget body = Column(
           key: const ValueKey('chalk-results-view'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -99,7 +102,30 @@ class _ChalkSheetState extends State<ChalkSheet> {
                   key: ValueKey('chalk-results-list-${(line.toList()..sort()).join(',')}'),
                   controller: controller,
                   padding: const EdgeInsets.fromLTRB(16, 4, 14, 8),
-                  child: _LootCards(store: store, cards: shown, index: index, onForge: forge),
+                  child: _LootCards(
+                    cards: cards,
+                    onForge: forge,
+                    card: (g) {
+                      // The card of the list: its variations in card order.
+                      final whole = exerciseCatalog.byKey[g.key] ?? g;
+                      final tools = cardTools(whole, line, index);
+                      final tool = cardTool(tools, _picked[g.key]);
+                      return _LootCard(
+                        key: ValueKey('chalk-loot-${g.key}'),
+                        store: store,
+                        card: whole,
+                        v: toolVariation(whole, tool, line, index),
+                        tools: tools,
+                        tool: tool,
+                        open: _openTools == g.key,
+                        onOpen: () => setState(() => _openTools = _openTools == g.key ? null : g.key),
+                        onPick: (id) => setState(() {
+                          _picked[g.key] = id;
+                          _openTools = null;
+                        }),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -141,22 +167,19 @@ class _ChalkSheetState extends State<ChalkSheet> {
   }
 }
 
-/// One chip of [ChalkChips]: 40 dp high with a 48 dp tap area, lime when
-/// picked, dim when it gives no exercise. [icon] is a tool's icon in a light
-/// slot. A focus chip has no icon: it fills its column, its words centred and
-/// [height] high (more with large text).
+/// One focus chip of [ChalkChips]: 40 dp high (more with large text) with a
+/// 48 dp tap area, lime when picked. It fills its column, its words centred.
 class _Chip extends StatelessWidget {
-  const _Chip({required this.id, required this.label, this.icon, required this.selected, this.off = false, required this.onTap, this.text, this.height = 40, this.edge});
+  const _Chip({required this.id, required this.label, required this.text, required this.selected, required this.onTap, required this.height, this.edge});
 
   /// The key is `chalk-<id>`.
   final String id, label;
-  final String? icon;
-  final bool selected, off;
+  final bool selected;
   final VoidCallback onTap;
 
-  /// The words as a focus chip shows them: [label], on two lines when it does
-  /// not fit on one.
-  final String? text;
+  /// The words as the chip shows them: [label], on two lines when it does not
+  /// fit on one.
+  final String text;
   final double height;
 
   /// The border of a chip that is not lit (the muscles are violet).
@@ -175,36 +198,17 @@ class _Chip extends StatelessWidget {
         onTap: onTap,
         child: Pressable(
           key: ValueKey('chalk-$id'),
-          // Dimmed, still tappable: a clash leads to 0 matches (FORGE, drop one).
           onTap: onTap,
-          child: Opacity(
-            opacity: off && !selected ? 0.35 : 1,
-            child: Container(
-              height: height,
-              padding: EdgeInsets.fromLTRB(icon == null ? _pad : 5, 0, icon == null ? _pad : 8, 0),
-              decoration: BoxDecoration(
-                color: selected ? p.lime : p.panel,
-                border: Border.all(color: selected ? p.on : edge ?? p.ink, width: _border),
-                boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
-              ),
-              child: icon == null
-                  // A word too wide even on its own line gets smaller, never cut.
-                  ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(text ?? label.toUpperCase(), textAlign: TextAlign.center, style: display(14, fg))))
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 26,
-                          height: 26,
-                          padding: const EdgeInsets.all(2),
-                          color: _slotBg,
-                          child: Image.asset(icon!, fit: BoxFit.contain, filterQuality: FilterQuality.none, errorBuilder: (_, _, _) => const SizedBox.shrink()),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(label.toUpperCase(), style: display(14, fg)),
-                      ],
-                    ),
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: _pad),
+            decoration: BoxDecoration(
+              color: selected ? p.lime : p.panel,
+              border: Border.all(color: selected ? p.on : edge ?? p.ink, width: _border),
+              boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
             ),
+            // A word too wide even on its own line gets smaller, never cut.
+            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(text, textAlign: TextAlign.center, style: display(14, fg)))),
           ),
         ),
       ),
@@ -218,9 +222,8 @@ const _border = 3.0, _pad = 2.0;
 /// The chips of ADD EXERCISE, fixed above the list. Row 1: the four parts
 /// ([chalkFocus]), equal, never moving; a tap on the lit one puts it out.
 /// Below it, the muscles of the lit part, at most three in a line (two when a
-/// word does not fit); a tap on the lit one shows the whole part. Then one
-/// chip per tool in [rackOrder] (the class tools first), in a row that scrolls
-/// sideways; none lit shows every tool. A tap changes [LogStore.chalk].
+/// word does not fit); a tap on the lit one shows the whole part. A tap
+/// changes [LogStore.chalk].
 class ChalkChips extends StatelessWidget {
   const ChalkChips({super.key, required this.store});
 
@@ -231,20 +234,10 @@ class ChalkChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final index = ChalkIndex.of(exerciseCatalog);
     final line = store.chalk;
-    final tools = {for (final k in line) if (k.startsWith('tool.')) k};
-    final noTool = {for (final k in line) if (!k.startsWith('tool.')) k};
     final part = chalkFocus.keys.where((p) => line.contains('focus.$p')).firstOrNull;
     final muscles = part == null ? const <String>[] : chalkFocus[part]!;
     final scaler = MediaQuery.textScalerOf(context);
-
-    double wordWidth(String word) {
-      final painter = TextPainter(text: TextSpan(text: word, style: display(14)), textDirection: TextDirection.ltr, textScaler: scaler)..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -256,7 +249,7 @@ class ChalkChips extends StatelessWidget {
         Widget focusLine(int n, List<String> ids, Set<String> Function(String id) pick, {Color? edge}) {
           final labels = [for (final id in ids) chalkLabel(chalkFocusWords[id]!)];
           final texts = [
-            for (final l in labels) wordWidth(l.toUpperCase()) > room(n) ? l.toUpperCase().replaceAll(' ', '\n') : l.toUpperCase(),
+            for (final l in labels) _wordWidth(l.toUpperCase(), scaler) > room(n) ? l.toUpperCase().replaceAll(' ', '\n') : l.toUpperCase(),
           ];
           final rows = texts.map((s) => '\n'.allMatches(s).length + 1).reduce(max);
           final height = max(40.0, rows * scaler.scale(14) + 2 * _border + 6);
@@ -278,8 +271,7 @@ class ChalkChips extends StatelessWidget {
                               height: height,
                               edge: edge,
                               selected: line.contains('focus.${ids[i]}'),
-                              off: index.count({...tools, ...pick(ids[i])}) == 0,
-                              onTap: () => store.setChalk({...tools, if (!line.contains('focus.${ids[i]}')) ...pick(ids[i]) else if (ids[i] != part) 'focus.$part'}),
+                              onTap: () => store.setChalk({if (!line.contains('focus.${ids[i]}')) ...pick(ids[i]) else if (ids[i] != part) 'focus.$part'}),
                             ),
                     ),
                   ],
@@ -289,7 +281,7 @@ class ChalkChips extends StatelessWidget {
           );
         }
 
-        final perLine = muscles.any((m) => chalkLabel(chalkFocusWords[m]!).toUpperCase().split(' ').any((w) => wordWidth(w) > room(3))) ? 2 : 3;
+        final perLine = muscles.any((m) => chalkLabel(chalkFocusWords[m]!).toUpperCase().split(' ').any((w) => _wordWidth(w, scaler) > room(3))) ? 2 : 3;
         return Column(
           key: const ValueKey('chalk-chips'),
           mainAxisSize: MainAxisSize.min,
@@ -307,33 +299,51 @@ class ChalkChips extends StatelessWidget {
                     focusLine(perLine, muscles.sublist(i, min(i + perLine, muscles.length)), (id) => {'focus.$part', 'focus.$id'}, edge: Pal.of(context).violet),
                 ],
               ),
-            SizedBox(
-              height: 48,
-              child: SingleChildScrollView(
-                key: const ValueKey('chalk-chips-gear'),
-                scrollDirection: Axis.horizontal,
-                padding: _side,
-                child: Row(
-                  children: [
-                    for (final (i, w) in rackOrder(store.gameClass.id).indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      _Chip(
-                        id: w.key,
-                        label: chalkLabel(w),
-                        icon: chalkToolIcon(w.id),
-                        selected: line.contains(w.key),
-                        off: index.count({...noTool, w.key}) == 0,
-                        onTap: () => store.setChalk(chalkToggle(line, w)),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
           ],
         );
       },
     );
+  }
+}
+
+/// The width of [word] in the display font of the chips and the tool names.
+double _wordWidth(String word, TextScaler scaler) {
+  final painter = TextPainter(text: TextSpan(text: word, style: display(14)), textDirection: TextDirection.ltr, textScaler: scaler)..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+/// The icon of tool [id] in its light slot.
+class _ToolIcon extends StatelessWidget {
+  const _ToolIcon(this.id);
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 26,
+        height: 26,
+        padding: const EdgeInsets.all(2),
+        color: _slotBg,
+        child: Image.asset(chalkToolIcon(id), fit: BoxFit.contain, filterQuality: FilterQuality.none, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+      );
+}
+
+/// The name of a tool on a card, in [room] dp: one line, else a line per
+/// word. A word too wide even on its own line gets smaller, never cut.
+class _ToolName extends StatelessWidget {
+  const _ToolName(this.tool, {required this.room, required this.color});
+
+  final String tool;
+  final double room;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    var name = chalkLabel(chalkWordByKey('tool.$tool')!).toUpperCase();
+    if (_wordWidth(name, MediaQuery.textScalerOf(context)) > room) name = name.replaceAll(' ', '\n');
+    return FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(name, style: display(14, color)));
   }
 }
 
@@ -452,35 +462,13 @@ String chalkPipLabel(CatalogExercise v, ExerciseGroup card) {
   return card.variants.length > 1 ? t('chalk.standard') : displayName(v).toUpperCase();
 }
 
-/// [g] with a variation of the picked [tool] first: the rack default among
-/// its real variations of that tool that have every word of [line]. With
-/// none, [g] as the search gave it.
-ExerciseGroup _onTool(ExerciseGroup g, String tool, Set<String> line, ChalkIndex index) {
-  final fit = [
-    for (final e in g.variants)
-      if (!e.made && chalkToolOf(e) == tool && (index.words[e.id]?.containsAll(line) ?? false)) e,
-  ];
-  if (fit.isEmpty) return g;
-  final home = rackDefault(g.only(fit), [tool]);
-  return g.only([home, for (final e in g.variants) if (e != home) e]);
-}
-
-/// [g] with the gear's default variation first (D492).
-ExerciseGroup _onDefault(ExerciseGroup g, List<String> lit) {
-  final home = rackDefault(g, lit);
-  return g.variants.first == home ? g : g.only([home, for (final e in g.variants) if (e != home) e]);
-}
-
-/// The results as loot cards (D87): one card per move, the lit gear first,
-/// then the most common. The list ends with FORGE IT.
+/// The results as loot cards (D87): one card per move, the most common first,
+/// then by name. The list ends with FORGE IT.
 class _LootCards extends StatelessWidget {
-  const _LootCards({required this.store, required this.cards, required this.index, required this.onForge});
+  const _LootCards({required this.cards, required this.card, required this.onForge});
 
-  final LogStore store;
-
-  /// One card per move, each on the variation it shows and adds (its first).
   final List<ExerciseGroup> cards;
-  final ChalkIndex index;
+  final Widget Function(ExerciseGroup g) card;
   final VoidCallback onForge;
 
   @override
@@ -498,7 +486,7 @@ class _LootCards extends StatelessWidget {
             child: Text(t(forgeShown ? 'chalk.forge' : 'chalk.none'), key: const ValueKey('chalk-results-empty'), style: mono(12, p.inkSoft)),
           ),
         for (final g in cards) ...[
-          _LootCard(key: ValueKey('chalk-loot-${g.key}'), store: store, card: g, index: index),
+          card(g),
           const SizedBox(height: 12),
         ],
         if (forgeShown) _QuietButton(
@@ -541,50 +529,95 @@ class _QuietButton extends StatelessWidget {
   }
 }
 
-/// One result card: the move's name and ONE button: ADD TO TODAY adds the
-/// move on the gear's default variation (CHALK stays open); once it is in
-/// Today the card says IN TODAY (IN THE DAY for a plan day).
-class _LootCard extends StatefulWidget {
-  const _LootCard({super.key, required this.store, required this.card, required this.index});
-
-  final LogStore store;
-  final ExerciseGroup card;
-  final ChalkIndex index;
-
-  @override
-  State<_LootCard> createState() => _LootCardState();
-}
-
 /// The shortest tap height of a chip and of the card button.
 const kChalkTap = 44.0;
 
-class _LootCardState extends State<_LootCard> {
-  LogStore get store => widget.store;
-  ExerciseGroup get card => widget.card;
+/// One result card: the move's name, ADD TO TODAY and the tool button. ADD
+/// adds [v] (CHALK stays open); once it is in Today the card says IN TODAY
+/// (IN THE DAY for a plan day).
+class _LootCard extends StatelessWidget {
+  const _LootCard({
+    super.key,
+    required this.store,
+    required this.card,
+    required this.v,
+    required this.tools,
+    required this.tool,
+    required this.open,
+    required this.onOpen,
+    required this.onPick,
+  });
 
-  /// The card's move on the gear's default variation (D492): the card's
-  /// first variation, which the rows and the search put first. The lifter
-  /// does not pick another.
-  CatalogExercise get _v => card.variants.first;
+  final LogStore store;
+  final ExerciseGroup card;
 
-  void _add(CatalogExercise v) {
-    store.addToToday(store.useVariant(v).id);
-    // Added: CHALK stays on the list; the card shows IN TODAY /
-    // IN THE DAY (D144).
-    setState(() {});
-  }
+  /// The variation the card shows and adds.
+  final CatalogExercise v;
+
+  /// The tools the card has now, and the shown one of them.
+  final List<String> tools;
+  final String? tool;
+
+  /// The tool list is open.
+  final bool open;
+  final VoidCallback onOpen;
+  final ValueChanged<String> onPick;
+
+  void _add() => store.addToToday(store.useVariant(v).id);
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final v = _v;
     final picked = card.variants.any((x) => store.pickedCard == x.id);
     // "In" is in the list an edit changes, so an exercise out of the plan can
     // come back. CHALK only adds (D384).
     final inToday = store.isAdded(v.id);
-    // A full plan day takes no more.
+    // A full plan day takes no more, so it has no tool to pick.
     final full = store.dayFull;
+    final pick = tools.length > 1 && !full;
     final forged = store.forgedById(v.id);
+    final name = groupLabel(card.key, card.name);
+    final Widget add = !inToday && full
+        ? ConstrainedBox(
+            key: ValueKey('chalk-add-${card.key}'),
+            constraints: const BoxConstraints(minHeight: kChalkTap),
+            child: Center(child: Text(t('chalk.dayFull'), key: ValueKey('chalk-result-full-${v.id}'), style: display(14, p.inkSoft))),
+          )
+        : !inToday
+            ? Semantics(
+                button: true,
+                label: '${t('chalk.addToday')}, $name',
+                excludeSemantics: true,
+                onTap: _add,
+                child: Pressable(
+                  key: ValueKey('chalk-result-add-${v.id}'),
+                  onTap: _add,
+                  child: Container(
+                    key: ValueKey('chalk-add-${card.key}'),
+                    constraints: const BoxConstraints(minHeight: kChalkTap),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: p.orange,
+                      border: Border.all(color: p.ink, width: 3),
+                      boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
+                    ),
+                    child: Text(t('chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
+                  ),
+                ),
+              )
+            : ConstrainedBox(
+                key: ValueKey('chalk-add-${card.key}'),
+                constraints: const BoxConstraints(minHeight: kChalkTap),
+                child: Row(
+                  key: ValueKey('chalk-result-today-${v.id}'),
+                  children: [
+                    PxIcon('check', size: 18, color: p.ink),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text(t(store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink))),
+                  ],
+                ),
+              );
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -596,88 +629,130 @@ class _LootCardState extends State<_LootCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            // The class mark (D89): a hint only.
-            value: store.fitsMyGear(v) ? 'my gear' : null,
-            child: Row(
-              children: [
-                // The name and its mark take all the room left of the pencil.
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(child: Text(groupLabel(card.key, card.name).toUpperCase(), style: display(20, p.ink))),
-                    ],
+          Row(
+            children: [
+              // The name takes all the room left of the pencil.
+              Expanded(child: Text(name.toUpperCase(), style: display(20, p.ink))),
+              // A forged exercise is edited in FORGE, from here (D488).
+              if (forged != null && forgeShown)
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: t('today.edit'),
+                  excludeSemantics: true,
+                  onTap: () => showForgeEdit(Navigator.of(context), store, forged),
+                  child: Pressable(
+                    key: ValueKey('chalk-forge-edit-${v.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => showForgeEdit(Navigator.of(context), store, forged),
+                    child: SizedBox(width: kChalkTap, height: kChalkTap, child: Center(child: PxIcon('edit', size: 20, color: p.ink))),
                   ),
                 ),
-                // A forged exercise is edited in FORGE, from here (D488).
-                if (forged != null && forgeShown)
-                  Semantics(
-                    container: true,
-                    button: true,
-                    label: t('today.edit'),
-                    excludeSemantics: true,
-                    onTap: () => showForgeEdit(Navigator.of(context), store, forged),
-                    child: Pressable(
-                      key: ValueKey('chalk-forge-edit-${v.id}'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => showForgeEdit(Navigator.of(context), store, forged),
-                      child: SizedBox(width: kChalkTap, height: kChalkTap, child: Center(child: PxIcon('edit', size: 20, color: p.ink))),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
           const SizedBox(height: 12),
-          if (!inToday && full)
-            ConstrainedBox(
-              key: ValueKey('chalk-add-${card.key}'),
-              constraints: const BoxConstraints(minHeight: kChalkTap),
-              child: Center(child: Text(t('chalk.dayFull'), key: ValueKey('chalk-result-full-${v.id}'), style: display(14, p.inkSoft))),
-            )
-          else if (!inToday)
-            Semantics(
-              button: true,
-              label: '${t('chalk.addToday')}, ${groupLabel(card.key, card.name)}',
-              excludeSemantics: true,
-              onTap: () => _add(v),
-              child: Pressable(
-                key: ValueKey('chalk-result-add-${v.id}'),
-                onTap: () => _add(v),
-                child: Container(
-                  key: ValueKey('chalk-add-${card.key}'),
-                  constraints: const BoxConstraints(minHeight: kChalkTap),
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: p.orange,
-                    border: Border.all(color: p.ink, width: 3),
-                    boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
-                  ),
-                  child: Text(t('chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
-                ),
-              ),
-            )
+          if (!pick)
+            add
           else
-            ConstrainedBox(
-              key: ValueKey('chalk-add-${card.key}'),
-              constraints: const BoxConstraints(minHeight: kChalkTap),
-              child: Row(
+            LayoutBuilder(
+              builder: (context, box) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
+                  IntrinsicHeight(
                     child: Row(
-                      key: ValueKey('chalk-result-today-${v.id}'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        PxIcon('check', size: 18, color: p.ink),
-                        const SizedBox(width: 6),
-                        Flexible(child: Text(t(store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                        Expanded(child: add),
+                        const SizedBox(width: 10),
+                        _button(context, name, box.maxWidth * 0.55),
                       ],
                     ),
                   ),
+                  if (open) ...[const SizedBox(height: 10), _list(context, box.maxWidth)],
                 ],
               ),
             ),
         ],
       ),
+    );
+  }
+
+  /// The tool button, at most [width] dp: icon, name and a small arrow.
+  Widget _button(BuildContext context, String exercise, double width) {
+    final p = Pal.of(context);
+    // The border, the padding, the icon, the gaps and the arrow.
+    const around = 3.0 + 3 + 5 + 8 + 26 + 6 + 6 + 16;
+    return Semantics(
+      button: true,
+      expanded: open,
+      label: t('chalk.toolButton', {'gear': chalkLabel(chalkWordByKey('tool.$tool')!), 'name': exercise}),
+      excludeSemantics: true,
+      onTap: onOpen,
+      child: Pressable(
+        key: ValueKey('chalk-tool-${card.key}'),
+        onTap: onOpen,
+        child: Container(
+          constraints: BoxConstraints(minHeight: kChalkTap, maxWidth: width),
+          padding: const EdgeInsets.fromLTRB(5, 0, 8, 0),
+          decoration: BoxDecoration(color: p.bg, border: Border.all(color: p.ink, width: 3)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _ToolIcon(tool!),
+              const SizedBox(width: 6),
+              Flexible(child: _ToolName(tool!, room: width - around, color: p.ink)),
+              const SizedBox(width: 6),
+              RotatedBox(quarterTurns: open ? 2 : 0, child: PxIcon('down', size: 16, color: p.ink)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The open tool list: two in a line, or one when a word does not fit.
+  Widget _list(BuildContext context, double width) {
+    final p = Pal.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    // The border, the padding, the icon and the gap of an option.
+    const gap = 8.0, around = 3.0 + 3 + 5 + 6 + 26 + 6;
+    final half = (width - gap) / 2;
+    final two = tools.every((id) => chalkLabel(chalkWordByKey('tool.$id')!).toUpperCase().split(' ').every((w) => _wordWidth(w, scaler) <= half - around));
+    final optionWidth = two ? half : width;
+
+    Widget option(String id) {
+      final on = id == tool;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: chalkLabel(chalkWordByKey('tool.$id')!),
+        excludeSemantics: true,
+        onTap: () => onPick(id),
+        child: Pressable(
+          key: ValueKey('chalk-pick-$id'),
+          onTap: () => onPick(id),
+          child: Container(
+            width: optionWidth,
+            constraints: const BoxConstraints(minHeight: kChalkTap),
+            padding: const EdgeInsets.fromLTRB(5, 3, 6, 3),
+            decoration: BoxDecoration(color: on ? p.lime : p.bg, border: Border.all(color: on ? p.on : p.ink, width: 3)),
+            child: Row(
+              children: [
+                _ToolIcon(id),
+                const SizedBox(width: 6),
+                Expanded(child: _ToolName(id, room: optionWidth - around, color: on ? p.on : p.ink)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Wrap(
+      key: ValueKey('chalk-tools-${card.key}'),
+      spacing: gap,
+      runSpacing: gap,
+      children: [for (final id in tools) option(id)],
     );
   }
 }

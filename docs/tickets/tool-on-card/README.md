@@ -5,7 +5,7 @@ Spec: [SPEC.md](SPEC.md). Mockup: `docs/moodboard/smart-rows/tool-on-card.html` 
 | # | Ticket | Blocked by | Status |
 |---|---|---|---|
 | [01](01-focus-rows.md) | Fixed focus row with the muscles below | – | built |
-| [02](02-tool-button.md) | Tool button on the card | 01 | open |
+| [02](02-tool-button.md) | Tool button on the card | 01 | built |
 | [03](03-tool-memory.md) | The card remembers the tool | 02 | open |
 | [04](04-smart-order.md) | Smart order | 03 | open |
 | [05](05-class-is-an-outfit.md) | The class is only an outfit | 02 | open |

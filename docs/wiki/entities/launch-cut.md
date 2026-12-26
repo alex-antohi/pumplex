@@ -5,7 +5,7 @@ type: entity
 created: 2026-12-24
 updated: 2026-12-26
 tags: [launch-cut, map]
-sources: [launch-cut-lessons, tool-on-card-01-lessons]
+sources: [launch-cut-lessons, tool-on-card-01-lessons, tool-on-card-02-lessons]
 ---
 
 # Launch cut
@@ -37,6 +37,9 @@ it is not on main yet. See [[launch-cut-lessons]].
 > Change (26 Dec 2026): row 1 is now UPPER, LOWER, CORE and FULL BODY, with the muscles of the lit part
 > below it. There is no ALL chip ([[tool-on-card-01-lessons]]).
 
+> Change (26 Dec 2026): ADD EXERCISE has no tool chip row. A card with two or more tools has a tool button.
+> The class and "my gear" have no effect on the sheet ([[tool-on-card-02-lessons]]).
+
 ## Side effects
 
 - "My gear" has no control in the picker. Until 26 Dec 2026 the gear rack showed only in BUILD A PLAN when no tool was lit; it is gone ([[plan-builder-removed-lessons]]),
@@ -51,6 +54,7 @@ it is not on main yet. See [[launch-cut-lessons]].
 
 - [[launch-cut-lessons]]
 - [[tool-on-card-01-lessons]]
+- [[tool-on-card-02-lessons]]
 - [[exercise-variations]]
 - [[flow-tests]]
 - [[phone-check]]
