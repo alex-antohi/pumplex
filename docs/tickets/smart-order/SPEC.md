@@ -2,7 +2,7 @@
 
 **Labels:** ready-for-agent
 **Status:** written 26 Dec 2026. The owner asked for the spec; the details below are Claude's proposal, not yet read by the owner.
-**Mockup:** none.
+**Mockup:** docs/moodboard/smart-rows/smart-rows.html shows this order together with the smart rows.
 **Not built yet.**
 
 ## Problem Statement
@@ -62,7 +62,8 @@ cards on the open page when the sheet opens.
 **2. The lead cards.** For each missing pattern, in order, take the most common card (lowest rank) that:
 
 - matches the lit chips;
-- has a default variation that uses the lit gear;
+- has a default variation that uses the lit gear (with a tool chip lit, the chip is enough: the lifter asked
+  for that tool);
 - has rank 60 or better. The plan code already uses 60 as the limit for a niche move. Without this limit
   the trial put Kneeling Arm Drill and Isometric Chest Squeeze at the top.
 
