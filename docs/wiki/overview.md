@@ -16,8 +16,8 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 
 | Item | Count |
 |------|------|
-| Raw sources | 29 |
-| Source pages | 29 |
+| Raw sources | 30 |
+| Source pages | 30 |
 | Entity pages | 9 |
 | Concept pages | 13 |
 | Analysis pages | 0 |
@@ -39,6 +39,7 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 
 ## Recent
 
+- [2026-12-26] Tool on the card, ticket 03: a card shows the tool that the lifter used last.
 - [2026-12-26] Tool on the card, ticket 02: a tool button on each card with two or more tools.
 - [2026-12-26] Tool on the card, ticket 01: four fixed focus chips with the muscles below.
 - [2026-12-24] Launch cut lessons ingested: setup arrows, the picker with two chip rows, the grip.

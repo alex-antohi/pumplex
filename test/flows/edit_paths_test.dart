@@ -127,12 +127,12 @@ void main() {
       }
     });
 
-    testWidgets('CHALK opens the exercise on its default variant, also when the day holds another', (t) async {
+    testWidgets('CHALK opens the exercise on the normal variant of the day\'s tool, also when the day holds another variant', (t) async {
       final p = await phone(t, plan: Plan([const PlanDay(id: 'd1', kind: 'push', exercises: [inclineDumbbell])]));
       await p.open();
       await tapKey(t, 'today-open-chalk');
       final card = k('chalk-card-${chalkKey(inclineDumbbell)}');
-      expect(find.descendant(of: card, matching: k('chalk-result-add-$bench')), findsOneWidget);
+      expect(find.descendant(of: card, matching: k('chalk-result-add-Dumbbell_Bench_Press')), findsOneWidget);
     });
 
     testWidgets('the same variant once a day: CHALK shows IN THE DAY', (t) async {

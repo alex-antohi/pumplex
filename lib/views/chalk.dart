@@ -25,6 +25,8 @@ import 'package:flutter/material.dart';
 
 import '../game/chalk.dart';
 import '../game/exercises.dart';
+import '../game/picker.dart';
+import '../game/plan.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
@@ -70,6 +72,29 @@ class _ChalkSheetState extends State<ChalkSheet> {
   /// The card whose tool list is open.
   String? _openTools;
 
+  /// The tools the lifter used, as of the last read ([_readMemory]).
+  late ToolMemory _memory;
+
+  @override
+  void initState() {
+    super.initState();
+    _readMemory();
+  }
+
+  /// Reads the log, the plan and the open page: when the sheet opens and
+  /// after an add, not at each draw.
+  void _readMemory() => _memory = ToolMemory(
+        ChalkIndex.of(exerciseCatalog),
+        workouts: [
+          for (final s in [...store.history.reversed, ?store.openSession]) [for (final e in s.exercises) if (e.sets > 0) e.exerciseId],
+        ],
+        page: store.todayIds,
+        planned: [
+          for (final d in store.plan?.days ?? const <PlanDay>[])
+            if (d.id != store.cardKey) ...?d.exercises,
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
@@ -109,7 +134,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
                       // The card of the list: its variations in card order.
                       final whole = exerciseCatalog.byKey[g.key] ?? g;
                       final tools = cardTools(whole, line, index);
-                      final tool = cardTool(tools, _picked[g.key]);
+                      final tool = _memory.tool(g.key, tools, picked: _picked[g.key]);
                       return _LootCard(
                         key: ValueKey('chalk-loot-${g.key}'),
                         store: store,
@@ -119,6 +144,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
                         tool: tool,
                         open: _openTools == g.key,
                         onOpen: () => setState(() => _openTools = _openTools == g.key ? null : g.key),
+                        onAdded: () => setState(_readMemory),
                         onPick: (id) => setState(() {
                           _picked[g.key] = id;
                           _openTools = null;
@@ -546,6 +572,7 @@ class _LootCard extends StatelessWidget {
     required this.open,
     required this.onOpen,
     required this.onPick,
+    required this.onAdded,
   });
 
   final LogStore store;
@@ -563,7 +590,13 @@ class _LootCard extends StatelessWidget {
   final VoidCallback onOpen;
   final ValueChanged<String> onPick;
 
-  void _add() => store.addToToday(store.useVariant(v).id);
+  /// Called after an add.
+  final VoidCallback onAdded;
+
+  void _add() {
+    store.addToToday(store.useVariant(v).id);
+    onAdded();
+  }
 
   @override
   Widget build(BuildContext context) {

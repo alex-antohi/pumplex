@@ -5,7 +5,7 @@ type: concept
 created: 2026-12-16
 updated: 2026-12-26
 tags: [exercises, data]
-sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons]
+sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons, tool-on-card-03-lessons]
 ---
 
 # Exercise variations
@@ -35,6 +35,9 @@ How exercise cards, tools and variants work after the variation fixes (3 Dec 202
 
 > Change (26 Dec 2026): CHALK has no tool chips. The lifter picks the tool on the card. ADD adds the
 > variation of that tool that matches the lit focus ([[tool-on-card-02-lessons]]).
+
+> Change (26 Dec 2026): with no pick, a card shows the tool that the lifter used last, from the log,
+> the plan and the open page. The rule is in lib/game/picker.dart ([[tool-on-card-03-lessons]]).
 
 ## Open
 

@@ -9,6 +9,7 @@
 
 ## Sources
 
+- [Tool on the card ticket 03 lessons](sources/tool-on-card-03-lessons.md) — the card remembers the tool from the log, the plan and the open page (2026-12-26)
 - [Tool on the card ticket 02 lessons](sources/tool-on-card-02-lessons.md) — the lifter picks the tool on the card; no tool chips (2026-12-26)
 - [Tool on the card ticket 01 lessons](sources/tool-on-card-01-lessons.md) — four fixed focus chips, muscles below, large text (2026-12-26)
 - [Unused code lessons](sources/unused-code-lessons.md) — 69 icons, 24 texts and dead widgets removed; how to prove that a thing is unused (2026-12-26)

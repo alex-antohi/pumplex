@@ -281,11 +281,6 @@ List<String> cardTools(ExerciseGroup card, Set<String> line, ChalkIndex index) {
   ];
 }
 
-/// Which of the [tools] of a card ([cardTools]) the card shows: the one the
-/// lifter [picked] on it, else the usual one. Ticket 03 adds the tool memory
-/// of the log here.
-String? cardTool(List<String> tools, String? picked) => tools.contains(picked) ? picked : tools.firstOrNull;
-
 /// What [card] adds with [tool] and the words of [line]: the tool's normal
 /// variation when it matches, else its first matching one, in card order.
 /// With no [tool], the rack default of the matching ones.

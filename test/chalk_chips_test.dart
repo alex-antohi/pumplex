@@ -101,7 +101,7 @@ Map<String, Rect> _rects(WidgetTester t) => {
       for (final id in _keys(t, 'chalk-focus.')) 'chalk-focus.$id': t.getRect(find.byKey(ValueKey('chalk-focus.$id'), skipOffstage: false)),
     };
 
-const _bench = 'move:bench press', _squat = 'move:squat';
+const _bench = 'move:bench press', _squat = 'move:squat', _curl = 'move:bicep curl';
 
 Finder _k(String key) => find.byKey(ValueKey(key));
 
@@ -393,6 +393,63 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('first day: a dumbbell bench press changes the barbell cards, not the curl; the sheet shows it again after it closes', (t) async {
+    await _open(t);
+    await _pick(t, _bench, 'dumbbell');
+    expect(_tool(t, _squat), 'BARBELL', reason: 'a pick is for its card only');
+    await _tap(t, 'chalk-add-$_bench');
+    const others = [_squat, 'move:shoulder press', 'move:deadlift', 'move:romanian deadlift'];
+    for (final card in others) {
+      expect(_tool(t, card), 'DUMBBELL', reason: card);
+    }
+    expect(_tool(t, _curl), 'EZ BAR');
+    // The open page has the bench press with no logged set.
+    await _tap(t, 'chalk-back-today');
+    await _openChalk(t);
+    expect(_tool(t, _bench), 'DUMBBELL');
+    expect(_tool(t, _squat), 'DUMBBELL');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a log with a barbell bench press and a cable curl: the squat shows the barbell, the curl the cable', (t) async {
+    final log = [
+      const Session(id: 's1', date: '2026-11-19', exercises: [
+        SessionExercise(exerciseId: 'Barbell_Bench_Press_-_Medium_Grip', sets: 1),
+        SessionExercise(exerciseId: 'Cable_Hammer_Curls_-_Rope_Attachment', sets: 1),
+        SessionExercise(exerciseId: 'Standing_Biceps_Cable_Curl', sets: 1),
+      ]),
+    ];
+    await _open(t, prefs: {LogStore.sessionsKey: jsonEncode([for (final s in log) s.toJson()])});
+    expect(_tool(t, _squat), 'BARBELL');
+    expect(_tool(t, _curl), 'CABLE');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('an exercise that was added, never logged and then removed leaves no memory', (t) async {
+    final store = await _open(t);
+    await _pick(t, _bench, 'dumbbell');
+    await _tap(t, 'chalk-add-$_bench');
+    await _tap(t, 'chalk-back-today');
+    store.removeExercise('Dumbbell_Bench_Press');
+    await _frames(t);
+    await _openChalk(t);
+    expect(_tool(t, _bench), 'BARBELL');
+    expect(_tool(t, _squat), 'BARBELL');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('another plan day gives the tool; the memory is read when the sheet opens, not at each change', (t) async {
+    final store = await _open(t, chalk: false);
+    store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: []), PlanDay(id: 'd2', exercises: ['Dumbbell_Bench_Press'])]));
+    await _openChalk(t);
+    expect(_tool(t, _bench), 'DUMBBELL');
+    expect(_tool(t, _squat), 'DUMBBELL');
+    store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: []), PlanDay(id: 'd2', exercises: [])]));
+    await _frames(t);
+    expect(_tool(t, _bench), 'DUMBBELL');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a full day says so as before, with no tool button', (t) async {
     final store = await _open(t, chalk: false);
     store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: [])]));
@@ -635,9 +692,6 @@ void main() {
       }
     }
     final bench = exerciseCatalog.byKey[_bench]!;
-    expect(cardTool(['barbell', 'smith'], null), 'barbell');
-    expect(cardTool(['barbell', 'smith'], 'smith'), 'smith');
-    expect(cardTool(['barbell', 'smith'], 'dumbbell'), 'barbell', reason: 'the focus hides the picked tool');
     // A made-up variant gives no tool.
     const made = CatalogExercise(id: 'made', name: 'Cable Bench Press', category: 'strength', equipment: 'cable', force: null, mechanic: null, muscle: 'chest', madeFrom: 'Dumbbell_Bench_Press');
     expect(cardTools(bench.only([...bench.variants, made]), const {}, index()), cardTools(bench, const {}, index()));
