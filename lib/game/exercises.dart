@@ -644,6 +644,3 @@ const bodyParts = <BodyPart>[
 ];
 
 BodyPart? bodyPartById(String? id) => bodyParts.where((b) => b.id == id).firstOrNull;
-
-/// The body part of a muscle.
-BodyPart? bodyPartOf(String muscle) => bodyParts.where((b) => b.muscles.contains(muscle)).firstOrNull;

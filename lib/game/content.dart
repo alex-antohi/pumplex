@@ -14,7 +14,7 @@ import 'reward_ladder.dart';
 /// from docs/moodboard/README.md "Class select". The names are
 /// PROPOSALS from the design team; the ids never change.
 class GameClass {
-  const GameClass({required this.id, required this.icon});
+  const GameClass({required this.id});
 
   final String id;
 
@@ -23,16 +23,13 @@ class GameClass {
 
   /// The equipment answer to "What do you train with?".
   String get equipment => t('class.$id.equipment');
-
-  /// Icon id in assets/icons (docs/moodboard/icons).
-  final String icon;
 }
 
 const gameClasses = <GameClass>[
-  GameClass(id: 'scrapper', icon: 'class-scrapper'),
-  GameClass(id: 'bruiser', icon: 'class-bruiser'),
-  GameClass(id: 'paladin', icon: 'class-paladin'),
-  GameClass(id: 'cablemancer', icon: 'class-cablemancer'),
+  GameClass(id: 'scrapper'),
+  GameClass(id: 'bruiser'),
+  GameClass(id: 'paladin'),
+  GameClass(id: 'cablemancer'),
 ];
 
 GameClass classById(String? id) =>
@@ -44,8 +41,6 @@ GameClass classById(String? id) =>
 class Area {
   const Area({
     required this.id,
-    required this.icon,
-    required this.object,
     required this.sky,
     required this.floor,
     required this.accent,
@@ -53,12 +48,6 @@ class Area {
 
   final String id;
   String get name => t('area.$id.name');
-
-  /// Icon id in assets/icons (for lists).
-  final String icon;
-
-  /// Icon id of the object to hit (the scene art is in lib/game/area_art.dart).
-  final String object;
 
   /// The stamp on every 5th set.
   String get stamp => t('area.$id.stamp');
@@ -71,40 +60,30 @@ class Area {
 const areas = <Area>[
   Area(
     id: 'riptide',
-    icon: 'area-riptide',
-    object: 'object-chest',
     sky: 0xFF12061F,
     floor: 0xFFAD9293,
     accent: 0xFFFF5FB0,
   ),
   Area(
     id: 'gainsgard',
-    icon: 'area-gainsgard',
-    object: 'object-wall',
     sky: 0xFF3A2A52,
     floor: 0xFF8672A5,
     accent: 0xFFFFA033,
   ),
   Area(
     id: 'rustbelt',
-    icon: 'area-rustbelt',
-    object: 'object-barrel',
     sky: 0xFF1F0D36,
     floor: 0xFFA6643C,
     accent: 0xFFFFA033,
   ),
   Area(
     id: 'arcade',
-    icon: 'area-arcade',
-    object: 'object-punch',
     sky: 0xFF12061F,
     floor: 0xFF724EB2,
     accent: 0xFFC6FF3D,
   ),
   Area(
     id: 'frostbite',
-    icon: 'area-frostbite',
-    object: 'object-ice',
     sky: 0xFF1A0B3B,
     floor: 0xFFC9B8E8,
     accent: 0xFF3FD2FF,
@@ -147,9 +126,6 @@ const facialHairLooks = [
   Look('facial', 'none', 0), Look('facial', 'stubble', 0), Look('facial', 'moustache', 0),
   Look('facial', 'goatee', 0), Look('facial', 'full', 0), Look('facial', 'long', 0),
 ];
-
-/// Kicker line of the class-select step (design: marketing working name).
-String get pathsKicker => t('class.kicker');
 
 /// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.
 /// They come from the Reward ladder (D554).

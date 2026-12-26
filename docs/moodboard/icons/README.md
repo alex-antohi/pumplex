@@ -36,12 +36,12 @@ It rewrites everything in this folder. Ids never change once shipped.
 
 The class icons use the design ids, which the app uses too (D31).
 
-`icons.mjs` still draws 17 icons for features the app no longer has (ember, swap, skip, gear, sound, chaos, cel,
-drop, fire, bell, crown, skull and the 5 `slot-*` icons). The app does not use them.
+`icons.mjs` still draws all the icons. The app holds only the ones a screen uses (`assets/icons`, 16 on 26 Dec 2026).
 
 ## For the app
 
-Copy `png/` (with its `2.0x` and `3.0x` folders) to `assets/icons/` and register the folder in `pubspec.yaml`:
+Copy only the icon a screen needs from `png/` (and the same file from its `2.0x` and `3.0x` folders) to
+`assets/icons/`. The folder is registered in `pubspec.yaml`:
 
 ```yaml
 flutter:

@@ -38,7 +38,7 @@ missed. During the build the owner added D436–D439.
 
 ## Known gaps
 
-- ChalkPick in chalk.dart is dead code; plan_asked_v1 is not in the backup.
+- plan_asked_v1 is not in the backup.
 - tools/import_original.mjs files no longer load; forged exercises are not in the backup (D78).
 - Auto-save after 4 h was checked by tests only.
 

@@ -1,13 +1,5 @@
 import 'i18n.dart';
 
-/// Calendar-safe (DST-safe) day arithmetic.
-DateTime addDays(DateTime d, int n) => DateTime(d.year, d.month, d.day + n);
-
-int daysBetween(DateTime from, DateTime to) =>
-    DateTime.utc(to.year, to.month, to.day)
-        .difference(DateTime.utc(from.year, from.month, from.day))
-        .inDays;
-
 String _two(int n) => n.toString().padLeft(2, '0');
 
 /// yyyy-MM-dd; sorts the same as the dates do.

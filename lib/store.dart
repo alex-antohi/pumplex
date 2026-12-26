@@ -318,8 +318,6 @@ class LogStore extends ChangeNotifier {
   /// variant), not the card.
   Set<String> get favorites => Set.unmodifiable(_favorites);
 
-  bool isFavorite(String exerciseId) => _favorites.contains(exerciseId);
-
   void toggleFavorite(String exerciseId) {
     if (!_favorites.remove(exerciseId)) _favorites.add(exerciseId);
     _prefs.setString(favoritesKey, jsonEncode(_favorites.toList()));
@@ -405,39 +403,6 @@ class LogStore extends ChangeNotifier {
     if (_prefs.getString(pickedCardKey) != key) _prefs.setString(pickedCardKey, key);
   }
 
-  /// The CHALK picker's two folds, open or closed: `{"vibe":bool,"move":bool}`.
-  /// Null until the lifter taps a header; then it wins over the difficulty
-  /// default. UI state only: not in the backup.
-  static const chalkFoldsKey = 'chalk_folds_v1';
-  ({bool vibe, bool move})? get chalkFolds {
-    final raw = _prefs.getString(chalkFoldsKey);
-    if (raw == null) return null;
-    try {
-      final j = jsonDecode(raw);
-      if (j is Map && j['vibe'] is bool && j['move'] is bool) return (vibe: j['vibe'] as bool, move: j['move'] as bool);
-    } catch (_) {}
-    return null;
-  }
-
-  void setChalkFolds({required bool vibe, required bool move}) =>
-      _prefs.setString(chalkFoldsKey, jsonEncode({'vibe': vibe, 'move': move}));
-
-  /// The move ids the lifter removed from the CHALK move tiles (a JSON list).
-  /// Empty until a tile is removed. UI state only: not in the backup.
-  static const chalkHiddenMovesKey = 'chalk_hidden_moves_v1';
-  Set<String> get chalkHiddenMoves {
-    final raw = _prefs.getString(chalkHiddenMovesKey);
-    if (raw == null) return const {};
-    try {
-      final j = jsonDecode(raw);
-      if (j is List) return {for (final e in j) if (e is String) e};
-    } catch (_) {}
-    return const {};
-  }
-
-  void setChalkHiddenMoves(Set<String> ids) => _prefs.setString(chalkHiddenMovesKey, jsonEncode(ids.toList()..sort()));
-
-
   /// The CHALK line (D72): the words picked in the search, one per row
   /// (`<row>.<id>`, lib/game/chalk.dart). While it has words, the cards are
   /// the search results over ALL exercises (no class, no filters). In
@@ -461,7 +426,7 @@ class LogStore extends ChangeNotifier {
   /// Forge a move from the chalk [words]: it joins the exercise list, and
   /// the workout shows it (the chalk line becomes its words).
   /// A [typed] move word (D83) takes the place of the MOVE word.
-  /// [toToday] false (CHALK for a plan day): the move does not join Today.
+  /// [toToday] false: the move does not join Today.
   ForgedMove forge(Set<String> words, String muscle, String? nickname, {String? typed, bool toToday = true}) {
     var n = _forged.length + 1;
     while (exerciseCatalog.byId.containsKey('custom_$n')) {
@@ -516,13 +481,6 @@ class LogStore extends ChangeNotifier {
     _saveForged();
     notifyListeners();
   }
-
-  /// The sets logged in the app: of every saved session and the open one
-  /// (D512). Below 3, a newly opened set nudges.
-  int get setsInApp => [..._sessions.values, ?_open].fold(0, (a, s) => a + s.totalSets);
-
-  /// How many workouts are saved: it changes when a workout ends.
-  int get savedCount => _sessions.length;
 
   /// All the working sets of exercise [id], in every session (the open one too).
   int allSets(String id) => [..._sessions.values, ?_open]
@@ -1193,10 +1151,6 @@ class LogStore extends ChangeNotifier {
     return buildFromPatterns(patterns, size: daySize(difficulty), difficulty: difficulty, fits: fitsMyGear);
   }
 
-  /// The date of the newest finished session with sets of plan day [id];
-  /// null: never done.
-  String? lastDateOfDay(String id) => history.where((s) => s.from?.planDayId == id).firstOrNull?.date;
-
   /// The first exercise of the empty first day makes DAY 1: a new plan day of
   /// [kind] with the workout's cards (a
   /// plan is made when there is none). An open workout is now started from
@@ -1276,12 +1230,6 @@ class LogStore extends ChangeNotifier {
     final next = s.copyWith(exercises: edit([...s.exercises]), setOrder: order);
     _put(mark ? next.copyWith(lastMarkAt: _now) : next, persist: persist);
     notifyListeners();
-  }
-
-  /// Saves the open session to disk: after a dial drag that edited a done
-  /// set with [setSetLog] `persist: false`.
-  void saveOpenSession() {
-    if (_open != null) _saveCard();
   }
 
   /// LOG SET: one more working set of exercise [id] on the open card; the

@@ -10,7 +10,6 @@ import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
 import 'game/reward_ladder.dart';
-import 'game/rules.dart';
 import 'i18n.dart';
 import 'pumplex.dart';
 import 'store.dart';
@@ -31,9 +30,6 @@ import 'views/workout.dart';
 import 'sound.dart';
 
 export 'views/stage.dart' show Scene, stageRect;
-
-/// Right of the top bar's info line, so it does not touch the screen edge.
-const _infoMargin = 12.0;
 
 /// The phone's bars (D675): the status bar (clock, network, battery) shows;
 /// the navigation bar stays hidden and a swipe from the edge shows it for a
@@ -414,15 +410,6 @@ class GameShellState extends State<GameShell> {
 
   // ------------------------------------------------------------------ build
 
-  String get _info {
-    final l = levelFor(_store.totalXp).level;
-    return switch (_scene) {
-      // Setup is one screen: no steps to tell. The profile's CLASS and AREA are never scenes of the shell.
-      Scene.create || Scene.area => '',
-      Scene.workout => t('bar.workout', {'sets': tn('sets', _store.openSession?.totalSets ?? 0), 'level': l}),
-    };
-  }
-
   /// Android back: one step back in the flow, never out of the app mid-flow.
   Scene? get _backTo => switch (_scene) {
         // The workout is home (D49): back leaves the app (or closes the
@@ -539,7 +526,6 @@ class GameShellState extends State<GameShell> {
           child: Column(
             children: [
               _TopBar(
-                info: _info,
                 // On the workout (home) the bar shows the level button (D560);
                 // a tap opens the Level menu (D562).
                 // Not in the profile: its tall bar would take room from the tabs.
@@ -594,9 +580,9 @@ class GameShellState extends State<GameShell> {
 /// The one top bar of every phone (D676): it sits under the phone's status
 /// bar (D675), so a camera hole never covers it. The bar colour fills the
 /// status bar height; below it one 44 dp row: the burger and the logo at the
-/// left, the level button (or the info line) at the right of the logo.
+/// left, the level button at the right of the logo.
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.info, this.level, this.onMenu, this.language = false});
+  const _TopBar({this.level, this.onMenu, this.language = false});
 
   /// Shows the EN | RO toggle at the right end (setup only).
   final bool language;
@@ -628,9 +614,7 @@ class _TopBar extends StatelessWidget {
         ),
       );
 
-  final String info;
-
-  /// Shown in place of [info] (the workout's level button, D560).
+  /// The workout's level button (D560). Null: nothing.
   final Widget? level;
 
   @override
@@ -663,26 +647,7 @@ class _TopBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: level ??
-                      // Always one line (shrinks instead of wrapping),
-                      // cross-fades when the scene changes.
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: Alignment.centerLeft,
-                          children: [...previous, if (current != null) current],
-                        ),
-                        child: Padding(
-                          key: ValueKey(info),
-                          // The bar has only 2 dp of its own at the right.
-                          padding: const EdgeInsets.only(right: _infoMargin),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(info, key: const ValueKey('top-info'), maxLines: 1, softWrap: false, style: mono(12.5, p.ink)),
-                          ),
-                        ),
-                      ),
+                  child: level ?? const SizedBox.shrink(),
                 ),
                 if (language) const LanguageToggle(key: ValueKey('setup-language')),
               ],

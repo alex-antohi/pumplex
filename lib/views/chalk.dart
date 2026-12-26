@@ -27,35 +27,20 @@ import '../pumplex.dart';
 import '../store.dart';
 import 'forge.dart';
 
-/// Chalk white, for the words on the dark floor (an alias of [Pal.chalk];
-/// workout.dart uses it).
-const kChalk = Pal.chalkWhite;
-
 /// A word's label in the current language: `chalk.<row>.<id>`.
 String chalkLabel(ChalkWord w) => tOr('chalk.${w.key}', w.label);
 
 /// A row's title: `chalk.row.<row>`.
 String chalkRowLabel(String row) => tOr('chalk.row.$row', row);
 
-/// Opens CHALK. With [pick] it adds to a plan day, not to Today: the "+"
-/// and FORGE IT call [ChalkPick.add], DONE only closes.
+/// Opens CHALK. DONE only closes.
 ///
 /// CHALK opens fresh (D143): the picked words are cleared here, at each open,
 /// so it holds whatever closed the last one (DONE, back, swipe, a tap outside).
-Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick}) {
+Future<void> showChalkSheet(BuildContext context, LogStore store) {
   store.setChalk(const {});
-  return showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)), shellFraction: kChalkSheetFraction);
+  return showBrutalSheet(context, (_) => ChalkSheet(store: store), shellFraction: kChalkSheetFraction);
 }
-
-/// CHALK for a plan day: [add] gets each picked exercise id; [has] says
-/// whether an id is in the day already (the card then shows IN THE DAY).
-class ChalkPick {
-  const ChalkPick({required this.add, required this.has});
-
-  final ValueChanged<String> add;
-  final bool Function(String id) has;
-}
-
 
 /// The gear-rack icon of a tool word id (tools/tool_icons.mjs).
 String chalkToolIcon(String id) => 'assets/icons/tools/$id.png';
@@ -89,7 +74,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
         Future<void> forge() async {
           final nav = Navigator.of(context);
           final chalk = ModalRoute.of(context);
-          final forged = await showForge(nav, store, line, onPick: _ChalkScope.pickOf(context)?.add);
+          final forged = await showForge(nav, store, line);
           if (forged && (chalk?.isCurrent ?? false)) nav.pop();
         }
 
@@ -284,20 +269,6 @@ class ChalkChips extends StatelessWidget {
   }
 }
 
-/// What the sheet's cards share: the [store], and the plan-day [pick] if any.
-class _ChalkScope extends InheritedWidget {
-  const _ChalkScope({required this.store, this.pick, required super.child});
-
-  final LogStore store;
-
-  /// Set when CHALK adds to a plan day ([showChalkSheet]).
-  final ChalkPick? pick;
-
-  static ChalkPick? pickOf(BuildContext context) => context.getInheritedWidgetOfExactType<_ChalkScope>()?.pick;
-
-  @override
-  bool updateShouldNotify(_ChalkScope old) => old.store != store;
-}
 
 /// A scroll area with no scrollbar (owner, 16 Dec 2026): a fade at the
 /// bottom edge shows that more content is below.
@@ -528,13 +499,8 @@ class _LootCardState extends State<_LootCard> {
   /// does not pick another.
   CatalogExercise get _v => card.variants.first;
 
-  void _add(ChalkPick? pick, CatalogExercise v) {
-    final id = store.useVariant(v).id;
-    if (pick == null) {
-      store.addToToday(id);
-    } else {
-      pick.add(id);
-    }
+  void _add(CatalogExercise v) {
+    store.addToToday(store.useVariant(v).id);
     // Added: CHALK stays on the list; the card shows IN TODAY /
     // IN THE DAY (D144).
     setState(() {});
@@ -545,13 +511,11 @@ class _LootCardState extends State<_LootCard> {
     final p = Pal.of(context);
     final v = _v;
     final picked = card.variants.any((x) => store.pickedCard == x.id);
-    // For a plan day ([ChalkPick]) "in" is in that day. On HOME it is in the
-    // list an edit changes, so an exercise out of the plan can come back.
-    // CHALK only adds (D384).
-    final pick = _ChalkScope.pickOf(context);
-    final inToday = pick != null ? pick.has(v.id) : store.isAdded(v.id);
+    // "In" is in the list an edit changes, so an exercise out of the plan can
+    // come back. CHALK only adds (D384).
+    final inToday = store.isAdded(v.id);
     // A full plan day takes no more.
-    final full = pick == null && store.dayFull;
+    final full = store.dayFull;
     final forged = store.forgedById(v.id);
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
@@ -605,12 +569,12 @@ class _LootCardState extends State<_LootCard> {
           else if (!inToday)
             Semantics(
               button: true,
-              label: '${t(pick != null ? 'chalk.addDay' : 'chalk.addToday')}, ${groupLabel(card.key, card.name)}',
+              label: '${t('chalk.addToday')}, ${groupLabel(card.key, card.name)}',
               excludeSemantics: true,
-              onTap: () => _add(pick, v),
+              onTap: () => _add(v),
               child: Pressable(
                 key: ValueKey('chalk-result-add-${v.id}'),
-                onTap: () => _add(pick, v),
+                onTap: () => _add(v),
                 child: Container(
                   key: ValueKey('chalk-add-${card.key}'),
                   constraints: const BoxConstraints(minHeight: kChalkTap),
@@ -621,7 +585,7 @@ class _LootCardState extends State<_LootCard> {
                     border: Border.all(color: p.ink, width: 3),
                     boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
                   ),
-                  child: Text(t(pick != null ? 'chalk.addDay' : 'chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
+                  child: Text(t('chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
                 ),
               ),
             )
@@ -637,7 +601,7 @@ class _LootCardState extends State<_LootCard> {
                       children: [
                         PxIcon('check', size: 18, color: p.ink),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(t(pick != null || store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                        Flexible(child: Text(t(store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ),

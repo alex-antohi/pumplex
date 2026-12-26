@@ -4,7 +4,7 @@
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
-import 'package:flutter/material.dart' show Text, ValueKey;
+import 'package:flutter/material.dart' show ValueKey;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -93,8 +93,7 @@ void main() {
       const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
     ];
     await p.show();
-    expect(find.byKey(const ValueKey('top-info')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('top-info'))).data, isEmpty);
+    expect(find.byKey(const ValueKey('top-info')), findsNothing);
     expect(find.textContaining('STEP'), findsNothing);
   });
 

@@ -435,8 +435,6 @@ void main() {
     await t.pump();
     expect(find.byKey(ValueKey('chalk-result-add-${card.variants.first.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-today-${later.id}')), findsNothing);
-    expect(tn('chalk.count', 1), '1 EXERCISE');
-    expect(tn('chalk.count', 3), '3 EXERCISES');
   });
 
   testWidgets('result card: no chips, ONE button; ADD TO TODAY / IN TODAY, no REMOVE; DONE closes', (t) async {
@@ -535,16 +533,11 @@ void main() {
     I18n.instance.useJson(langFiles);
   });
 
-  test('the fold titles exist in EN and RO; the old SAY THE MOVE, WHICH MOVE? and WAYS keys are gone', () {
+  test('the old fold titles, SAY THE MOVE, WHICH MOVE? and WAYS keys are gone', () {
     for (final lang in ['en', 'ro']) {
       final json = jsonDecode(langFiles[lang]!) as Map<String, dynamic>;
-      for (final k in ['chalk.vibe', 'chalk.moveFold']) {
-        expect(json[k], isA<String>(), reason: '$lang $k');
-      }
-      expect(json.keys.where((k) => k == 'chalk.sayMove' || k == 'chalk.narrow' || k.startsWith('chalk.ways.')), isEmpty, reason: lang);
+      expect(json.keys.where((k) => k == 'chalk.vibe' || k == 'chalk.moveFold' || k == 'chalk.sayMove' || k == 'chalk.narrow' || k.startsWith('chalk.ways.')), isEmpty, reason: lang);
     }
-    expect(t('chalk.vibe'), 'VIBE SELECTION');
-    expect(t('chalk.moveFold'), 'MOVE SELECTION');
   });
 
   testWidgets('a one-variation card has no chips; no card has an info line or a selected-name line', (tester) async {

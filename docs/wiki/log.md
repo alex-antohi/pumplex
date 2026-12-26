@@ -1,5 +1,10 @@
 # Wiki Log
 
+## [2026-12-26] ingest | Unused code lessons
+- Added raw/unused-code-lessons.md
+- New: sources/unused-code-lessons.md
+- Updated: sources/clutter-five-lessons.md, sources/simplify-lessons.md, index.md
+
 ## [2026-12-26] ingest | Clutter five lessons
 - Added raw/clutter-five-lessons.md
 - New: sources/clutter-five-lessons.md

@@ -28,8 +28,9 @@ The owner asked to remove five texts and marks that repeat what the screen alrea
 - The WORKOUTS tab and a past workout have no heading: the tab names them.
 - A past workout shows the set count as a number only. The tally marks and their widget are gone.
 - Kept on purpose, for the owner to decide: the LET'S GO!!! burst, the 5th-set stamps, the coach bubble, DONE in CHALK, EDIT FACE, the -1 SET sign.
-- Open: a search found unused texts, widgets and about 68 icon files. Check each one before removal.
+- The unused texts, widgets and icon files are gone too: see [[unused-code-lessons]].
 
 ## Related
 
 - [[plan-builder-removed-lessons]]
+- [[unused-code-lessons]]
