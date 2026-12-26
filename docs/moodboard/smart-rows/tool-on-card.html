@@ -80,7 +80,8 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .card .opts.keys{margin:0}
 .card .opts.keys button{background:var(--orange);color:var(--night);border-color:var(--ink)}
 .in{font-family:Anton;font-size:15px;color:var(--lime);min-height:44px;display:flex;align-items:center;gap:8px}
-.in span{color:var(--ink);display:flex;align-items:center;gap:6px;margin-left:auto}
+.act .in{flex:1}
+.card .opts.keys button:disabled{background:none;color:var(--lime)}
 .empty{font-size:12px;color:var(--soft)}
 .day{padding:12px 14px;border:2px solid var(--line);background:var(--panel);margin-bottom:8px;font-family:Anton;font-size:17px;text-transform:uppercase}
 </style>
@@ -109,7 +110,8 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
       <li><b>Tool on a card:</b> your last tool for that exercise. Without one, the usual tool.</li>
       <li><b>A tool you do not use:</b> if you changed away from a tool and never logged it, the other cards leave it too. They take the tool that you use most.</li>
       <li><b>One tool:</b> the card has no tool button.</li>
-      <li><b>Order:</b> up to 5 cards for movements that the day does not have, then the most common. No class.</li>
+      <li><b>IN TODAY</b> is for one tool. Pick another tool, and you can add that one too.</li>
+      <li><b>Order:</b> up to 5 cards for movements that the day does not have, then the most common. No class. A card with only a tool that you left is not one of the 5.</li>
     </ul>
     <h2>What you decide</h2>
     <ul>
@@ -171,27 +173,29 @@ function missing(day){
 }
 // the tools of a card inside the focus, the usual tool first
 const toolsOf=(c,f)=>{const s=new Set(vars(c,f).map(v=>v[1]));return U[c.n].filter(t=>s.has(t))};
+// the usual tools that the lifter left: another tool was used in their place, and they were never used
+const leftOf=log=>{const u=new Set(log.map(l=>l[1]));return new Set(log.filter(l=>l[1]!==U[l[0]][0]).map(l=>U[l[0]][0]).filter(t=>!u.has(t)))};
 // the tool a card shows: the last one logged on it, else the usual one, else (a tool the lifter left and never used) the most used
 function toolFor(c,f,log){
   const o=toolsOf(c,f),last=[...log].reverse().find(l=>l[0]===c.n&&o.includes(l[1]));
   if(last)return last[1];
   const used={};log.forEach(l=>used[l[1]]=(used[l[1]]||0)+1);
-  const left=new Set(log.filter(l=>l[1]!==U[l[0]][0]).map(l=>U[l[0]][0]).filter(t=>!used[t]));
+  const left=leftOf(log);
   if(!left.has(o[0]))return o[0];
   return o.filter(t=>used[t]).sort((a,b)=>used[b]-used[a])[0]||o.find(t=>!left.has(t))||o[0];
 }
 function common(f){return D.cards.filter(c=>vars(c,f).length).sort((a,b)=>a.r-b.r||(a.n<b.n?-1:1))}
-function lead(list,miss,log){
-  const known=new Set(['bodyweight',...log.map(l=>l[1])]),out=[],by=[...list].sort((a,b)=>a.r-b.r);
-  for(const p of miss){if(out.length>4)break;const c=by.find(c=>c.p===p&&c.r<=60&&(!log.length||U[c.n].some(t=>known.has(t))));if(c)out.push(c);}
+function lead(list,miss,log,f){
+  const left=leftOf(log),out=[],by=[...list].sort((a,b)=>a.r-b.r);
+  for(const p of miss){if(out.length>4)break;const c=by.find(c=>c.p===p&&c.r<=60&&!left.has(toolFor(c,f,log)));if(c)out.push(c);}
   return out;
 }
 
 // ---- one phone
 class Phone{
   constructor(id){this.id=id;this.isNew=id==='new';this.el=document.getElementById(id);this.meta=document.getElementById(id+'-m');this.reset();}
-  reset(){this.day=[...DAYS[G.day][1]];this.log=[...WHO[G.who][2]];this.pick={};this.got={};this.show();}
-  show(){this.path=[];this.tool=null;this.pick={};this.exp=null;this.taps=0;this.open=true;this.miss=this.isNew?missing(this.day):[];this.sx=[0,0];this.draw(true);}
+  reset(){this.day=[...DAYS[G.day][1]];this.log=[...WHO[G.who][2]];this.pick={};this.on=new Set(this.day.map(n=>n+'|'+toolFor(card(n),null,this.log)));this.show();}
+  show(){this.log0=[...this.log];this.path=[];this.tool=null;this.pick={};this.exp=null;this.taps=0;this.open=true;this.miss=this.isNew?missing(this.day):[];this.sx=[0,0];this.draw(true);}
   focus(){return this.path[this.path.length-1]||null}
   tap(fn){this.taps++;fn();this.draw(true)}
   chip(label,on,fn,o={}){
@@ -210,15 +214,15 @@ class Phone{
     const mk=(t,o)=>this.chip(TOOL[t],this.tool===t,set(t),{icon:t,...o});
     return D.rack[G.cls].map(t=>mk(t,{off:this.tool!==t&&!has(f,t)}));
   }
-  add(c,t){this.day.push(c.n);this.got[c.n]=t;this.log.push([c.n,t]);this.exp=null;this.taps++;this.draw()}
+  add(c,t){if(!this.day.includes(c.n))this.day.push(c.n);this.on.add(c.n+'|'+t);this.log.push([c.n,t]);this.exp=null;this.taps++;this.draw()}
   newCard(k,c,f,E){
     const o=toolsOf(c,f),now=o.includes(this.pick[c.n])?this.pick[c.n]:toolFor(c,f,this.log);
     const ic=t=>{const i=new Image();i.src=ICON[t];i.alt='';return i};
-    if(this.day.includes(c.n)){const d=E('div','in','IN TODAY');if(this.got[c.n]&&o.length>1){const s=E('span');s.append(ic(this.got[c.n]),TOOL[this.got[c.n]].toUpperCase());d.append(s);}k.append(d);return;}
+    const isIn=x=>this.on.has(c.n+'|'+x);
     const tools=(cls,order,fn)=>{const g=E('div','opts '+cls);for(const t of order){const b=E('button',cls?'':t===now?'on':'');b.append(ic(t),TOOL[t].toUpperCase());
-      b.setAttribute('aria-label',cls?'Add '+c.n+', '+TOOL[t]:TOOL[t]);if(!cls)b.setAttribute('aria-pressed',t===now);b.onclick=()=>fn(t);g.append(b);}k.append(g);};
+      b.setAttribute('aria-label',cls?'Add '+c.n+', '+TOOL[t]:TOOL[t]);if(!cls)b.setAttribute('aria-pressed',t===now);if(cls&&isIn(t)){b.disabled=true;b.append(' - IN')}b.onclick=()=>fn(t);g.append(b);}k.append(g);};
     if(G.tool==='keys'&&o.length>1){tools('keys',[now,...o.filter(t=>t!==now)],t=>this.add(c,t));return;}
-    const a=E('div','act'),b=E('button','','ADD TO TODAY');b.onclick=()=>this.add(c,now);a.append(b);
+    const a=E('div','act'),b=isIn(now)?E('div','in','IN TODAY'):E('button','','ADD TO TODAY');b.onclick=isIn(now)?null:()=>this.add(c,now);a.append(b);
     if(o.length>1){const s=E('button','tb'),open=this.exp===c.n;s.append(ic(now),TOOL[now].toUpperCase(),E('i'));s.setAttribute('aria-expanded',open);s.setAttribute('aria-label','Tool: '+TOOL[now]+'. Change the tool for '+c.n);
       s.onclick=()=>{this.taps++;this.exp=open?null:c.n;this.draw()};a.append(s);}
     k.append(a);
@@ -231,7 +235,7 @@ class Phone{
     this.el.replaceChildren();
     if(!this.open){
       this.el.append(E('h3','','DAY 1'));const l=E('div','list');
-      this.day.forEach(n=>l.append(E('div','day',n+(this.got[n]?' - '+TOOL[this.got[n]]:''))));if(!this.day.length)l.append(E('p','empty','No exercises yet.'));
+      (this.isNew?[...this.on].map(x=>{const[n,t]=x.split('|');return n+' - '+TOOL[t]}):this.day).forEach(x=>l.append(E('div','day',x)));if(!this.day.length)l.append(E('p','empty','No exercises yet.'));
       const b=E('button','done','ADD EXERCISE');b.onclick=()=>this.show();this.el.append(l,b);this.meta.textContent='';return;
     }
     this.el.append(E('h3','','ADD EXERCISE'));
@@ -243,7 +247,7 @@ class Phone{
     rows.forEach((r,i)=>{r.scrollLeft=this.sx[i];
       const on=[...r.querySelectorAll('.on')].pop();
       if(on){const a=on.offsetLeft-r.offsetLeft;if(a<r.scrollLeft+16||a+on.offsetWidth>r.scrollLeft+r.clientWidth-60)r.scrollLeft=a-90;}});
-    const f=this.focus(),all=this.isNew?common(f):today(f,this.tool),ld=this.isNew?lead(all,this.miss,this.log):[];
+    const f=this.focus(),all=this.isNew?common(f):today(f,this.tool),ld=this.isNew?lead(all,this.miss,this.log0,f):[];
     const list=[...ld,...all.filter(c=>!ld.includes(c))],l=E('div','list'),keep=top?0:this.st;l.onscroll=()=>this.st=l.scrollTop;
     for(const c of list){const k=E('div','card'+(ld.includes(c)?' lead':'')+(G.mark?' mark':''));k.append(E('div','t',c.n));
       if(this.isNew){this.newCard(k,c,f,E);l.append(k);continue;}
