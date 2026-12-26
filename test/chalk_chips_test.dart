@@ -537,6 +537,7 @@ void main() {
         expect(buttons, hasLength(greaterThan(60)));
         for (final card in buttons) {
           whole('chalk-tool-$card');
+          whole('chalk-add-$card');
         }
         // The two cards that have the longest tool names, with each tool picked.
         for (final card in [_bench, _squat]) {
@@ -550,6 +551,16 @@ void main() {
           for (final tool in tools) {
             await _pick(t, card, tool);
             whole('chalk-tool-$card');
+            whole('chalk-add-$card');
+          }
+          // IN TODAY beside the tool button, with every word whole.
+          await t.ensureVisible(_k('chalk-add-$card'));
+          await _frames(t, 4);
+          await t.tap(_k('chalk-add-$card'));
+          await _frames(t, 6);
+          for (final tool in tools) {
+            await _pick(t, card, tool);
+            whole('chalk-add-$card');
           }
         }
         expect(t.takeException(), isNull);
