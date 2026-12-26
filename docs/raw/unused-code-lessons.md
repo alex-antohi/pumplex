@@ -9,5 +9,5 @@ Owner request: "also remove code and files that nothing uses".
 - Removed ChalkPick (CHALK for a plan day), the FORGE pick callback, the fold and hidden-move settings of CHALK, IconText, IconTapButton, ChipSection and the info line of the top bar (its text was always empty or hidden).
 - A removal makes new unused code. Run the search again after each removal.
 - Kept: helpers that only tests use, and FORGE, which is hidden on purpose.
-- Open, for the owner: the `axis.*` and `mod.*` texts (111, for variation chips the app does not show now). `app_test.dart` asks for them.
+- The 111 `axis.*` and `mod.*` texts of the old variation chips are gone too (owner: "Remove them"), with the test lines that asked for them. Exercise names come from the `name.*` and `move.*` texts: keep those.
 - `node tools/app/art_check.mjs` reports down.png and grip.png as new. This was so before the removal.

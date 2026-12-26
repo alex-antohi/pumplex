@@ -194,14 +194,6 @@ void main() {
     for (final k in [for (final a in areas) 'area.${a.id}.name']) {
       expect(en.containsKey(k), isTrue, reason: k);
     }
-    for (final a in modifierAxes) {
-      expect(en['axis.${a.id}'], a.label);
-      expect(en['axis.${a.id}.none'], a.none);
-    }
-    // Every modifier value of the list has a chip text (D55, D69).
-    for (final v in {for (final e in exerciseCatalog.all) ...e.mods.values}) {
-      expect(en.containsKey('mod.$v'), isTrue, reason: v);
-    }
     for (final b in bodyParts) {
       expect(en['part.${b.id}'], b.name);
       for (final m in b.muscles) {

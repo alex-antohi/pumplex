@@ -28,7 +28,7 @@ The owner asked to remove code, texts and icons that nothing uses.
 - ChalkPick, the FORGE pick callback, IconText, IconTapButton, ChipSection and the top bar's info line are gone.
 - A removal makes new unused code. Run the search again after each removal.
 - Kept: helpers that only tests use, and FORGE, which is hidden on purpose.
-- Open, for the owner: 111 `axis.*` and `mod.*` texts for variation chips the app does not show now. `app_test.dart` asks for them.
+- The 111 `axis.*` and `mod.*` texts of the old variation chips are gone too (owner: "Remove them"), with the test lines that asked for them. Exercise names come from the `name.*` and `move.*` texts: keep those.
 
 ## Related
 

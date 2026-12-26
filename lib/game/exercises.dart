@@ -113,10 +113,8 @@ class CatalogExercise {
   /// made-up variant is never normal.
   final bool normal;
 
-  /// The chip word of "no value" per axis for this variant's tool (R2), as
-  /// an English value (`mod.<word>` translates it): `angle: Flat`,
-  /// `position: Seated`. An axis without a word: the global one (axisNone),
-  /// or the move's name for `type`.
+  /// The word of "no value" per axis for this variant's tool (R2), an English
+  /// value: `angle: Flat`, `position: Seated`. The app does not show it.
   final Map<String, String> none;
 
   factory CatalogExercise.fromJson(Map<String, dynamic> j) => CatalogExercise(
@@ -142,30 +140,29 @@ class CatalogExercise {
 /// A modifier axis on a move's card (D55): its id in `mods`, its label,
 /// and the label of "no value" (for example a flat bench).
 class ModifierAxis {
-  const ModifierAxis(this.id, this.label, this.none);
+  const ModifierAxis(this.id);
 
-  final String id, label, none;
+  final String id;
 }
 
 /// The axes, in the order the card shows them. The values are normalized
 /// by tools/exercise_variants.mjs ("Close Grip", "Medium Grip", "Wide Grip").
 /// The variation fixes took out `setup` (gear details are not chips, R3)
 /// and `bands` and `chains` (values of Load now). No axis says "Standard"
-/// (R2): each variant names its own "no value" word ([CatalogExercise.none]);
-/// these are the fallbacks.
+/// (R2): each variant names its own "no value" word ([CatalogExercise.none]).
 const modifierAxes = <ModifierAxis>[
-  ModifierAxis('equip', 'Gear', 'Any'),
-  ModifierAxis('type', 'Type', 'Normal'),
+  ModifierAxis('equip'),
+  ModifierAxis('type'),
   // Split out of Type (D90): Weighted, Band Assisted, Bands, Chains. Right
   // after Type, as in the generated ids (tools/exercise_names.mjs AXIS_ORDER).
-  ModifierAxis('load', 'Load', 'Bodyweight'),
-  ModifierAxis('angle', 'Angle', 'Flat'),
-  ModifierAxis('width', 'Grip width', 'Medium Grip'),
-  ModifierAxis('hand', 'Grip', 'Overhand Grip'),
-  ModifierAxis('stance', 'Stance', 'Shoulder Width'),
-  ModifierAxis('side', 'Arms / legs', 'Both Arms'),
-  ModifierAxis('position', 'Position', 'Standing'),
-  ModifierAxis('attach', 'Attachment', 'Straight Bar'),
+  ModifierAxis('load'),
+  ModifierAxis('angle'),
+  ModifierAxis('width'),
+  ModifierAxis('hand'),
+  ModifierAxis('stance'),
+  ModifierAxis('side'),
+  ModifierAxis('position'),
+  ModifierAxis('attach'),
 ];
 
 /// One card of the workout: a move and its exercises (one, for an
