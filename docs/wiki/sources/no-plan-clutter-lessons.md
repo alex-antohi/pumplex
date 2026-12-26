@@ -30,9 +30,10 @@ The DAY sheet and the + NEW WORKOUT card are gone too. The + page is REORDER DAY
 - In tests, a one-off card is empty after FINISH ([[flow-tests]]).
 - The last day removed on REORDER DAYS opens the empty DAY 1 (`removePlanDay` clears the page key).
 - For the OPPO, build the release with `--split-per-abi`; else `adb install -r` fails with VERSION_DOWNGRADE ([[phone-check]]).
-- Open: the owner does not like the auto-built plan ([[rows-setup-sheets]]).
+- Same day: the auto-built plan went too ([[plan-builder-removed-lessons]]).
 
 ## Related
 
 - [[flow-tests]]
 - [[rows-setup-sheets]]
+- [[plan-builder-removed-lessons]] — 26 Dec 2026: the auto-built plan removed

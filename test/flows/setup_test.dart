@@ -18,79 +18,40 @@ Future<Phone> newPlayer(WidgetTester t) async {
   return p;
 }
 
-/// NEED A PLAN? answered, then LET'S GO!!!.
+/// LET'S GO!!! at once: setup asks no question.
 Future<Phone> setUpNewPlayer(WidgetTester t) async {
   final p = await newPlayer(t);
-  await answerPlan(t);
   await tapText(t, "LET'S GO!!!");
   await frames(t);
   return p;
 }
 
-/// The fill colour of the button [key] is lime (the answer is lit).
-bool litOf(WidgetTester t, String key) {
-  final b = find.descendant(of: k(key), matching: find.byType(DecoratedBox)).evaluate().map((e) => (e.widget as DecoratedBox).decoration).whereType<BoxDecoration>();
-  return b.any((d) => d.color == Pal.of(t.element(k(key))).lime);
-}
-
 void main() {
   flowSetUp();
 
-  group('NEED A PLAN?', () {
-    testWidgets('the question and YES / NO show; neither is lit; LET\'S GO!!! is off', (t) async {
-      final p = await newPlayer(t);
-      expect(find.text('NEED A PLAN?'), findsOneWidget);
-      expect(k('need-plan-yes'), findsOneWidget);
-      expect(k('need-plan-no'), findsOneWidget);
-      expect(litOf(t, 'need-plan-yes'), isFalse);
-      expect(litOf(t, 'need-plan-no'), isFalse);
-      await tapText(t, "LET'S GO!!!");
-      expect(find.text("LET'S GO!!!"), findsOneWidget, reason: 'LET\'S GO waits for YES or NO');
-      expect(p.store.profile, isNull);
-    });
-
-    testWidgets('a tap lights the answer; the other tap moves it', (t) async {
-      await newPlayer(t);
-      await answerPlan(t, yes: false);
-      expect(litOf(t, 'need-plan-no'), isTrue);
-      expect(litOf(t, 'need-plan-yes'), isFalse);
-      await answerPlan(t);
-      expect(litOf(t, 'need-plan-yes'), isTrue);
-      expect(litOf(t, 'need-plan-no'), isFalse);
-    });
-
-    testWidgets('YES: LET\'S GO!!! builds the first plan, with no plan message', (t) async {
-      final p = await newPlayer(t);
-      await answerPlan(t);
-      await tapText(t, "LET'S GO!!!");
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 100));
-      expect(k('plan-message'), findsNothing);
-      expect(p.store.plan, isNotNull);
-      expect(p.store.plan!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
-      await frames(t, 60);
-    });
-
-    testWidgets('NO: LET\'S GO!!! builds no plan and Home opens', (t) async {
-      final p = await newPlayer(t);
-      await answerPlan(t, yes: false);
-      await tapText(t, "LET'S GO!!!");
-      await frames(t, 60);
-      expect(p.store.profile, isNotNull);
-      expect(p.store.plan, isNull);
-      expect(find.text('NEED A PLAN?'), findsNothing);
-      expect(t.takeException(), isNull);
-    });
+  testWidgets('no NEED A PLAN?: LET\'S GO!!! works at once and builds no plan (owner, 26 Dec 2026)', (t) async {
+    final p = await newPlayer(t);
+    expect(find.text('NEED A PLAN?'), findsNothing);
+    expect(find.text('YES'), findsNothing);
+    await tapText(t, "LET'S GO!!!");
+    await frames(t, 60);
+    expect(p.store.profile, isNotNull);
+    expect(p.store.plan, isNull);
+    expect(t.takeException(), isNull);
   });
 
-  testWidgets('a new player logs the first set after 2 taps and a swipe: YES, LET\'S GO!!!, a swipe (D405, D471, D506)', (t) async {
+  testWidgets('a new player logs the first set: LET\'S GO!!!, the empty card, ADD in CHALK, a swipe (D405, D506)', (t) async {
     final p = await setUpNewPlayer(t);
+    await tapKey(t, 'today-open-chalk');
+    await tapOn(t, kPrefix('chalk-result-add-').first);
+    await phoneBack(t);
+    expect(p.store.plan!.days, hasLength(1));
     await logSet(t);
     expect(p.store.started, isTrue);
     expect(p.store.openSession!.totalSets, 1);
   });
 
-  testWidgets('the one screen shows the lifter, class, sex, EDIT FACE, the sliders, NEED A PLAN? and LET\'S GO!!!, no card, no title', (t) async {
+  testWidgets('the one screen shows the lifter, class, sex, EDIT FACE, the sliders and LET\'S GO!!!, no card, no title', (t) async {
     await newPlayer(t);
     expect(k('creator-head'), findsOneWidget);
     expect(k('head-edit'), findsOneWidget);
@@ -99,7 +60,6 @@ void main() {
     expect(k('slider-HEIGHT'), findsOneWidget);
     expect(k('slider-MUSCLE'), findsOneWidget);
     expect(k('slider-WEIGHT'), findsOneWidget);
-    expect(k('need-plan-yes'), findsOneWidget);
     expect(find.text("LET'S GO!!!"), findsOneWidget);
     expect(k('body-card'), findsNothing);
     expect(find.text('Build your character'.toUpperCase()), findsNothing);
@@ -126,7 +86,6 @@ void main() {
     expect(I18n.instance.language, 'ro');
     expect(find.text('LA ATAC!!!'), findsOneWidget);
     expect(find.text("LET'S GO!!!"), findsNothing);
-    await answerPlan(t);
     await tapText(t, 'LA ATAC!!!');
     expect(p.store.profile!.character.sex, 'male', reason: 'the draft stays');
   });
@@ -160,7 +119,6 @@ void main() {
     await tapKey(t, 'class-dot-$second');
     await frames(t, 12);
     expect(find.text(classById(second).name.toUpperCase()), findsOneWidget);
-    await answerPlan(t);
     await tapText(t, "LET'S GO!!!");
     await frames(t);
     expect(p.store.profile!.classId, second);
@@ -214,16 +172,14 @@ void main() {
 
   testWidgets('the phone back on the setup screen leaves the app (no step to go back to)', (t) async {
     await newPlayer(t);
-    await answerPlan(t);
     await phoneBack(t);
     await frames(t);
-    expect(litOf(t, 'need-plan-yes'), isTrue, reason: 'nothing changed: the screen has no BACK');
+    expect(find.text("LET'S GO!!!"), findsOneWidget, reason: 'nothing changed: the screen has no BACK');
     expect(find.text('BACK'), findsNothing);
   });
 
   testWidgets('there is no CLASS step, no STARTING AREA step and no READY? step (D400)', (t) async {
     await newPlayer(t);
-    await answerPlan(t);
     expect(find.textContaining('STARTING AREA'), findsNothing);
     expect(find.textContaining('READY?'), findsNothing);
     expect(find.textContaining('OF 4'), findsNothing);
@@ -231,29 +187,25 @@ void main() {
     expect(find.textContaining('DIFFICULTY'), findsNothing);
   });
 
-  testWidgets('LET\'S GO!!! builds the plan and opens plan day 1 in Riptide Shore (D568, D402)', (t) async {
+  testWidgets('LET\'S GO!!! opens the empty DAY 1 in Riptide Shore (D568, D402)', (t) async {
     final p = await setUpNewPlayer(t);
     expect(p.store.profile!.areaId, 'riptide');
-    expect(p.store.plan, isNotNull);
-    expect(p.store.plan!.days, isNotEmpty);
-    expect(p.store.plan!.days.every((d) => d.exercises!.isNotEmpty), isTrue);
-    expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
-    expect(todayShown, findsOneWidget);
-    expect(inOpen('set-row-0'), findsOneWidget);
-    expect(k('chalk-gear-rack'), findsNothing, reason: 'the GEAR rack does not open');
+    expect(p.store.plan, isNull);
+    expect(dayTitle(t), 'DAY 1');
+    expect(k('today-empty-card'), findsOneWidget);
     expect(p.savedWorkoutOpen, isFalse);
   });
 
   testWidgets('the LET\'S GO!!! burst stays, and the first set\'s burst takes its place (D403, D431)', (t) async {
     final p = await newPlayer(t);
-    await answerPlan(t);
     await t.tap(find.text("LET'S GO!!!"));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     await frames(t, 6);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget);
     // Typed reps would outlast the 2.6 s burst (D403): the store gives them.
-    p.store.setNextSetLog(p.store.openSet!.id, reps: 8);
+    p.store.addToToday(squat);
+    p.store.setNextSetLog(squat, reps: 8);
     await frames(t, 2);
     expect(find.text("LET'S\nGO!!!"), findsOneWidget);
     await logSet(t);
@@ -265,7 +217,7 @@ void main() {
     final p = await setUpNewPlayer(t);
     await p.open();
     expect(find.text("LET'S GO!!!"), findsNothing);
-    expect(k('open-set'), findsOneWidget);
+    expect(k('today-empty-card'), findsOneWidget);
     expect(k('dialogue-done'), findsNothing);
   });
 
@@ -273,22 +225,19 @@ void main() {
     await newPlayer(t);
   });
 
-  testWidgets('every new lifter plans at Sweat: 4 moves a day, no DIFFICULTY slider', (t) async {
+  testWidgets('every new lifter is at Sweat, no DIFFICULTY slider', (t) async {
     final p = await newPlayer(t);
-    await answerPlan(t);
     expect(k('slider-DIFFICULTY'), findsNothing);
     await tapText(t, "LET'S GO!!!");
     await frames(t);
     expect(p.store.difficulty, 2);
     expect(p.store.profile!.difficultyId, 'sweat');
-    expect(p.store.plan!.days.every((d) => d.exercises!.length == 4), isTrue);
   });
 
   testWidgets('the setup screen fits 360 x 780 dp in Romanian at text scale 1.6, LET\'S GO!!! on screen', (t) async {
     bigRomanian(t);
     await newPlayer(t);
     expect(t.takeException(), isNull);
-    await answerPlan(t);
     final go = find.textContaining('!!!').last;
     expect((Offset.zero & const Size(360, 780)).contains(t.getRect(go).center), isTrue);
     expect(t.getRect(go).bottom, lessThanOrEqualTo(780));

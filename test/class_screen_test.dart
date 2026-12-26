@@ -79,7 +79,6 @@ void main() {
     final store = await _store();
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await t.tap(find.byKey(const ValueKey('class-dot-paladin')));
     await _frames(t, 10);
     _checkClassScreen(t, key: 'class-swipe');
@@ -129,7 +128,6 @@ void main() {
     expect(t.getSize(find.byKey(const ValueKey('editor-tab-0'))).height, greaterThanOrEqualTo(48));
     expect(find.byKey(const ValueKey('class-card')), findsNothing);
     expect(find.byKey(const ValueKey('body-card')), findsNothing);
-    expect(find.byKey(const ValueKey('need-plan-yes')), findsNothing);
     expect(find.text(I18n.instance.t('nav.go')), findsNothing);
     expect(find.byKey(const ValueKey('setup-language')), findsNothing);
     _checkClassScreen(t, key: 'class-swipe');

@@ -1,6 +1,6 @@
 // The profile (D394-D397), a sheet: one tab row LIFTER |
 // AREA | WORKOUTS, and under it the lifter editor (the setup screen
-// without NEED A PLAN? and LET'S GO!!!, D60) or the past workouts with the data buttons. A row
+// without LET'S GO!!!, D60) or the past workouts with the data buttons. A row
 // opens one workout. The shell (main.dart) keeps the state; these widgets only
 // show it.
 
@@ -20,7 +20,7 @@ import 'stage.dart';
 const lifterProps = [Scene.create, Scene.area];
 
 /// One property of the lifter editor (D60): the setup screen of [prop]
-/// ([lifterProps]) without NEED A PLAN? and LET'S GO!!!, with its own lifter. Every change saves at once (a slider when it is let go): the shell
+/// ([lifterProps]) without LET'S GO!!!, with its own lifter. Every change saves at once (a slider when it is let go): the shell
 /// saves on [onSave] and in [onClass] and [onArea].
 class LifterEditor extends StatelessWidget {
   const LifterEditor({

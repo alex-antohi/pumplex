@@ -925,7 +925,7 @@ void main() {
     expect(prefs.getString('logs_v2'), _oldLogs);
   });
 
-  testWidgets('first launch: the one setup screen, live sprite, 2 taps to plan day 1', (t) async {
+  testWidgets('first launch: the one setup screen, live sprite, 1 tap to the empty day 1', (t) async {
     _phone(t);
     final pushes = _PushCounter();
     final (store, prefs) = await _store();
@@ -1006,9 +1006,7 @@ void main() {
 
     expect(find.text('NEXT'), findsNothing);
     expect(find.text('NEXT: CLASS'), findsNothing);
-    // LET'S GO!!! waits for NEED A PLAN? (ticket 04).
-    expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNull);
-    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
+    // LET'S GO!!! is on at once: setup asks no question.
     expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNotNull);
 
     // The class (D46): swipe the lifter to change the class, both ways and
@@ -1056,13 +1054,13 @@ void main() {
     expect(saved.character,
         const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk')); // one swipe in the head editor
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'riptide', 1));
-    // The workout is home (D49). LET'S GO!!! built the plan (D402): HOME shows
-    // plan day 1 and nothing is started.
+    // The workout is home (D49). LET'S GO!!! builds no plan (owner, 26 Dec 2026):
+    // HOME shows the empty DAY 1 and nothing is started.
     expect(store.started, isFalse);
-    expect(store.plan!.days.length, 2); // Sweat: upper / lower
-    expect(store.cardKey, store.plan!.days.first.id);
-    expect(store.todayIds, store.plan!.days.first.exercises);
-    expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
+    expect(store.plan, isNull);
+    expect(store.todayIds, isEmpty);
+    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
     expect(pushes.pushes, 1); // the home route only: no plan message
@@ -1298,7 +1296,7 @@ void main() {
     expect(find.byKey(const ValueKey('slider-HEIGHT')), findsOneWidget);
     expect(find.text('NEXT'), findsNothing);
     expect(find.byKey(const ValueKey('profile-lifter')), findsNothing); // no lifter card (D62)
-    // LIFTER is the setup screen without a card, NEED A PLAN? and LET'S GO!!!.
+    // LIFTER is the setup screen without a card and LET'S GO!!!.
     expect(find.byKey(const ValueKey('body-card')), findsNothing);
     expect(find.byKey(const ValueKey('class-swipe')), findsOneWidget);
     // The tabs are the only switch (D394).

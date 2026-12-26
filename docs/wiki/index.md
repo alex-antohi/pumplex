@@ -9,6 +9,7 @@
 
 ## Sources
 
+- [Plan builder removed lessons](sources/plan-builder-removed-lessons.md) — NEED A PLAN?, BUILD A PLAN FOR ME and the gear rack removed (2026-12-26)
 - [No-plan clutter lessons](sources/no-plan-clutter-lessons.md) — LAST TIME, NO PLAN and SAVE AS PLAN DAY removed; the first pick makes DAY 1 (2026-12-26)
 - [Simplify lessons](sources/simplify-lessons.md) — the simplify effort, its checks and its lessons (2026-12-13)
 - [Home list lessons](sources/home-list-lessons.md) — the Home as one list, five phone rounds, decision lessons (2026-12-14)

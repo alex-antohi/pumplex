@@ -198,7 +198,6 @@ void main() {
     final p = await phone(t, profile: null);
     await p.open();
     expect(k('menu-open'), findsNothing);
-    await answerPlan(t);
     await tapText(t, "LET'S GO!!!");
     await frames(t);
     expect(p.store.profile, isNotNull);

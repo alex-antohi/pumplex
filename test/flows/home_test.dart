@@ -70,15 +70,6 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    testWidgets('with no plan and no history BUILD A PLAN FOR ME is in the Menu, not on the empty card (D389, ticket 11)', (t) async {
-      final p = await phone(t);
-      await p.open();
-      expect(k('today-build-plan'), findsNothing);
-      expect(find.text('BUILD A PLAN FOR ME'), findsNothing);
-      await tapKey(t, 'menu-open');
-      expect(k('menu-build-plan'), findsOneWidget);
-      expect(find.text('BUILD A PLAN FOR ME'), findsOneWidget);
-    });
   });
 
   group('the first LOG SET starts the workout (D374)', () {

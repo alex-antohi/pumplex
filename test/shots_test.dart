@@ -28,6 +28,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 final _dir = Platform.environment['SHOTS_DIR'];
 
@@ -210,7 +211,6 @@ Future<void> _setup(WidgetTester t) async {
     await t.binding.handlePopRoute();
     await _frames(t, 30);
   }
-  await _tap(t, _k('need-plan-yes'), 12);
   for (final c in gameClasses) {
     await _tap(t, _k('class-dot-${c.id}'), 12);
     await shot(t, 'class-${c.id}');

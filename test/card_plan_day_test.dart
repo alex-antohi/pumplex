@@ -18,6 +18,7 @@ import 'package:gym_app/store.dart';
 
 import 'flows/support.dart' show cardName;
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -54,7 +55,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     now = DateTime(2026, 11, 21, 10);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), LogStore.planAskedKey: true});
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => now);
     store.setPlan(Plan([

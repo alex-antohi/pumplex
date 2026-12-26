@@ -21,6 +21,7 @@ import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show inSection, openNewDay, openRepsText, tapOn;
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -81,7 +82,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     var now = DateTime(2026, 11, 21, 10);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), LogStore.planAskedKey: true});
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final prefs = await SharedPreferences.getInstance();
     var store = LogStore(prefs, clock: () => now);
     if (plan) {
@@ -188,7 +189,7 @@ void main() {
     expect(_k('day-reorder-list'), findsOneWidget); // still on the + page, REORDER DAYS
   });
 
-  testWidgets('no plan: the empty-day line; no open set until a move is picked; BUILD A PLAN builds (D389)', (t) async {
+  testWidgets('no plan: the empty-day line; no open set until a move is picked', (t) async {
     final store = await open(t, plan: false);
     expect(_line(t), 'DAY 1: no exercises yet. Add one.');
     expect(_k('open-set'), findsNothing, reason: 'no move: no open set to swipe');
@@ -198,12 +199,7 @@ void main() {
     await _frames(t);
     // A picked move with no history starts at 8 reps (D471).
     expect(_k('open-set'), findsOneWidget);
-    await _tap(t, 'menu-open');
-    await _tap(t, 'menu-build-plan'); // in the Menu
-    expect(store.plan, isNotNull);
-    // The open row is now a move of the new plan day.
     expect(t.widget<Text>(openRepsText).data, '8');
-    expect(_k('open-set'), findsOneWidget);
   });
 
   testWidgets('360 x 780 dp, text scale 1.6, Romanian: the bar fits and no line of the bubble is cut', (t) async {

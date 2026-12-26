@@ -20,6 +20,7 @@ import 'package:gym_app/labels.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),

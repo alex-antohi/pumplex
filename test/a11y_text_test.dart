@@ -162,8 +162,6 @@ void main() {
       _phone(t, scale);
       await t.pumpWidget(GymApp(store: await _store()));
       await _frames(t);
-      await t.tap(find.byKey(const ValueKey('need-plan-yes')));
-      await _frames(t);
       await _checkNoDifficulty(t, card: 'class-swipe');
       expect(find.text(I18n.instance.t('nav.go')), findsOneWidget);
     });
@@ -176,7 +174,6 @@ void main() {
       await openProfileDoor(t);
       await _frames(t, 20);
       await _checkNoDifficulty(t, card: 'class-swipe');
-      expect(find.byKey(const ValueKey('need-plan-yes')), findsNothing);
       expect(find.text(I18n.instance.t('nav.go')), findsNothing);
     });
   }

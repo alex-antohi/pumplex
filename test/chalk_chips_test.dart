@@ -14,10 +14,10 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
-import 'package:gym_app/pumplex.dart' show pumplexTheme;
 import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart';
 import 'open_chalk_helper.dart';
+import 'fixtures/plan_days.dart';
 
 const _scrapper = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -37,7 +37,7 @@ Future<LogStore> _open(WidgetTester t, {Map<String, Object> prefs = const {}, bo
   t.view.devicePixelRatio = 2.75;
   t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
   addTearDown(t.view.reset);
-  SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_scrapper.toJson()), LogStore.planAskedKey: true, ...prefs});
+  SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_scrapper.toJson()), ...prefs});
   final sp = await SharedPreferences.getInstance();
   final store = LogStore(sp, clock: () => DateTime(2026, 11, 21, 10));
   if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear))]));
@@ -269,20 +269,7 @@ void main() {
     });
   }
 
-  testWidgets('GearRack with no onPick (BUILD A PLAN) lights a tool or puts it out on a tap', (t) async {
-    final store = await _open(t, chalk: false);
-    await t.pumpWidget(MaterialApp(
-      theme: pumplexTheme(),
-      home: Scaffold(body: ListView(children: [GearRack(store: store)])),
-    ));
-    final lit = store.litTools.contains('dumbbell');
-    await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
-    await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
-    await t.pump();
-    expect(store.litTools.contains('dumbbell'), !lit);
-  });
-
-  testWidgets('HOME with no plan: ADD EXERCISE on the list, BUILD A PLAN only in the Menu', (t) async {
+  testWidgets('HOME with no plan: ADD EXERCISE on the list, no BUILD A PLAN', (t) async {
     await _open(t, chalk: false);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
@@ -315,12 +302,12 @@ void main() {
     }
   });
 
-  test('P6: Band-Assisted Pull-Up needs the band tool; the builder never picks Ab Wheel Rollout', () {
+  test('P6: Band-Assisted Pull-Up needs the band tool; a padded day never gets Ab Wheel Rollout', () {
     exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
     expect(chalkToolOf(exerciseCatalog.byId['Band_Assisted_Pull-Up']!), 'bands');
     expect(fitsGear(exerciseCatalog.byId['Band_Assisted_Pull-Up']!, ['bodyweight']), isFalse);
     expect(fitsGear(exerciseCatalog.byId['Band_Assisted_Pull-Up']!, ['bands']), isTrue);
-    final days = buildPlan(classId: 'scrapper', difficulty: 0, fits: (e) => fitsGear(e, ['bodyweight', 'rings']));
+    final days = starterCycle('scrapper', 0, fits: (e) => fitsGear(e, ['bodyweight', 'rings']));
     for (final d in days) {
       expect(d.exercises, isNot(contains('Ab_Roller')));
       expect(d.exercises, isNot(contains('Band_Assisted_Pull-Up')));

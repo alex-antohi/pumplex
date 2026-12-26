@@ -344,7 +344,7 @@ void main() {
       final p = await twelve(t, 'd10');
       final h = await lift(t);
       await dragOnto(t, h, 8, later: false);
-      p.store.setPlanAsked(); // any change of the store rebuilds the Home
+      p.store.setChalk(const {}); // any change of the store rebuilds the Home
       await frames(t, 4);
       await release(t, h.thumb);
       await frames(t, 20);

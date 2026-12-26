@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
-import 'package:gym_app/store.dart';
 
 import 'support.dart';
 
@@ -189,40 +188,15 @@ void main() {
 
   });
 
-  group('no plan: BUILD A PLAN FOR ME in the Menu (D389, D432, ticket 11)', () {
-    testWidgets('BUILD A PLAN FOR ME makes days with exercises and opens the first', (t) async {
-      final p = await phone(t, extra: {LogStore.myGearKey: '{}'});
-      await p.open();
-      await tapKey(t, 'menu-open');
-      await tapKey(t, 'menu-build-plan');
-      expect(p.store.plan, isNotNull);
-      expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
-      expect(inOpen('set-row-0'), findsOneWidget);
-      expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
-    });
-
-    testWidgets('with no gear set the GEAR rack opens first', (t) async {
-      final p = await phone(t,
-          profile: paladin, extra: {LogStore.myGearKey: '{"added":[],"removed":["barbell","ezbar","dumbbell","kettlebell","bodyweight"]}'});
-      await p.open();
-      await tapKey(t, 'menu-open');
-      await tapKey(t, 'menu-build-plan');
-      expect(k('chalk-gear-rack'), findsOneWidget);
-    });
-
-    testWidgets('after removing every day, BUILD A PLAN FOR ME asks no replace question', (t) async {
-      final p = await phone(t, plan: Plan([threeDays().days.first]));
-      await p.open();
-      await dropDayOnTrash(t);
-      await tapText(t, 'REMOVE');
-      expect(p.store.plan, isNull);
-      expect(k('day-sheet'), findsNothing);
-      expect(k('today-build-plan'), findsNothing);
-      await tapKey(t, 'menu-open');
-      await tapKey(t, 'menu-build-plan');
-      expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
-      expect(p.store.plan != null || k('chalk-gear-rack').evaluate().isNotEmpty, isTrue);
-    });
+  testWidgets('removing every day leaves no plan and the empty first day; the app builds none', (t) async {
+    final p = await phone(t, plan: Plan([threeDays().days.first]));
+    await p.open();
+    await dropDayOnTrash(t);
+    await tapText(t, 'REMOVE');
+    expect(p.store.plan, isNull);
+    expect(k('day-sheet'), findsNothing);
+    expect(k('today-empty-card'), findsOneWidget);
+    expect(dayTitle(t), 'DAY 1');
   });
 
   group('8 and more plan days (D531)', () {

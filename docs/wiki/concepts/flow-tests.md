@@ -42,3 +42,4 @@ does not match the decisions.
 - [[rows-setup-sheets-lessons]]
 - [[launch-cut]] — its tests find cards off screen, so the picker list is not lazy
 - [[launch-cut-lessons]]
+- [[plan-builder-removed-lessons]] — 26 Dec 2026: the auto-built plan removed

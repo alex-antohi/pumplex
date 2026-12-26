@@ -371,7 +371,7 @@ class LogStore extends ChangeNotifier {
   /// minus their removes. The class's tools first. A hint, never a filter.
   List<String> get litTools => _gear.lit(gameClass.id);
 
-  /// A long-press on [tool] in the gear rack: a lit tool goes out, a dim one is lit.
+  /// Puts [tool] out when it is lit, else lights it. No screen calls it (26 Dec 2026).
   void toggleGear(String tool) {
     _gear = _gear.toggle(gameClass.id, tool);
     _prefs.setString(myGearKey, jsonEncode(_gear.toJson()));
@@ -730,17 +730,6 @@ class LogStore extends ChangeNotifier {
     setPlan(Plan([for (final d in p.days) if (d.id != id) d]));
   }
 
-  /// BUILD A PLAN (D389): days from my gear, built fresh (D432), opened on
-  /// day 1. There is no focus: a focus saved by an older version
-  /// (`plan_focus_v1`) is not read (owner, 24 Dec 2026).
-  void buildFreshPlan() {
-    _rowKey = null;
-    setPlan(Plan(buildPlan(
-        classId: _profile?.classId ?? gameClass.id, difficulty: difficulty, fits: fitsMyGear)));
-    setPlanAsked();
-    if (_plan != null) openCard(_plan!.days.first.id);
-  }
-
   /// Page [key]: its draft takes the place of the one shown (D422).
   /// Nothing happens in a workout.
   void openCard(String key) {
@@ -1035,9 +1024,6 @@ class LogStore extends ChangeNotifier {
   /// `after`; a new plan workout makes the cycle count from it again.
   static const todayPinKey = 'plan_today_pin_v1';
 
-  /// Set once the plan setup question was answered (yes or no).
-  static const planAskedKey = 'plan_asked_v1';
-
   Plan? _plan;
 
   /// The plan day ids the sessions were started from (the quest history).
@@ -1109,13 +1095,6 @@ class LogStore extends ChangeNotifier {
     _prefs.remove(todayPinKey);
     _savePlan();
     _dropDraft();
-    notifyListeners();
-  }
-
-  bool get planAsked => _prefs.getBool(planAskedKey) ?? false;
-
-  void setPlanAsked() {
-    _prefs.setBool(planAskedKey, true);
     notifyListeners();
   }
 

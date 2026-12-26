@@ -1,5 +1,10 @@
 # Wiki Log
 
+## [2026-12-26] ingest | Plan builder removed lessons
+- Added raw/plan-builder-removed-lessons.md
+- New: sources/plan-builder-removed-lessons.md
+- Updated: sources/no-plan-clutter-lessons.md, entities/burger-menu.md, entities/launch-cut.md, entities/rows-setup-sheets.md, index.md
+
 ## [2026-12-26] ingest | No-plan clutter lessons
 - New: sources/no-plan-clutter-lessons.md
 - Updated: concepts/flow-tests.md, entities/rows-setup-sheets.md, index.md

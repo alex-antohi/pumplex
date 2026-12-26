@@ -191,7 +191,7 @@ void main() {
       expect(p.store.plan, isNull);
     });
 
-    testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE; BUILD A PLAN is in the Menu (ticket 11)', (t) async {
+    testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE', (t) async {
       final p = await phone(t);
       await p.open();
       expect(dots(t), isEmpty);
@@ -222,9 +222,6 @@ void main() {
       await tapKey(t, 'today-open-chalk');
       await phoneBack(t);
       expect(p.store.plan, isNull);
-      // The way to a plan is BUILD A PLAN FOR ME in the Menu (ticket 11).
-      await tapKey(t, 'menu-open');
-      expect(k('menu-build-plan'), findsOneWidget);
     });
   });
 

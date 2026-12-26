@@ -625,42 +625,6 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  for (final lang in ['en', 'ro']) {
-    testWidgets('GEAR RACK at 360 dp ($lang): one label size, two lines, one slot height, no overflow', (tester) async {
-      tester.view.physicalSize = const Size(990, 2035); // 360 x 740 dp
-      tester.view.devicePixelRatio = 2.75;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
-      final prefs = await SharedPreferences.getInstance();
-      final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
-      I18n.instance.useJson(langFiles, lang: lang);
-      addTearDown(() => I18n.instance.useJson(langFiles));
-      await pumpGearRack(tester, store);
-      final sizes = <double>{}, heights = <double>{}, labels = <double>{};
-      for (final w in chalkRackTools) {
-        final slot = find.byKey(ValueKey('chalk-${w.key}'));
-        heights.add(tester.getSize(slot).height);
-        final label = find.byKey(ValueKey('chalk-rack-label-${w.id}'));
-        labels.add(tester.getSize(label).height);
-        final text = tester.widget<Text>(find.descendant(of: label, matching: find.byType(Text)));
-        // Two lines, or one word that shrinks.
-        expect(text.maxLines, text.data!.contains(RegExp(r'\s')) ? 2 : 1);
-        sizes.add(text.style!.fontSize!);
-      }
-      expect(sizes.length, 1, reason: '$sizes');
-      // A long word is whole and shrinks alone (R5-1), so the one size is
-      // not made small for it.
-      final kettle = find.descendant(
-        of: find.byKey(const ValueKey('chalk-rack-label-kettlebell')),
-        matching: find.byType(Text),
-      );
-      expect(tester.widget<Text>(kettle).data, 'KETTLEBELL');
-      expect(heights.length, 1, reason: '$heights');
-      expect(labels.length, 1, reason: '$labels');
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   testWidgets('DONE: wipes the words, closes CHALK, the picked card stays', (t) async {
     final store = await _openApp(t);
     final a = _cards(store)[2], b = _cards(store)[5];

@@ -15,6 +15,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/plan_days.dart';
 
 const _profile = Profile(character: Character(), classId: 'cablemancer', difficultyId: 'sofa', areaId: 'gainsgard');
 

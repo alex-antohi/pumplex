@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/i18n.dart';
 
 import 'flows/support.dart';
-import 'open_chalk_helper.dart';
 
 /// The first ADD button of the CHALK results: taps it, returns the id.
 Future<String> addFromChalk(WidgetTester t) async {
@@ -80,14 +79,11 @@ void main() {
   });
 
   group('R2-3: GEAR is the word for gear (D415)', () {
-    testWidgets('CHALK has a row of gear chips and no EQUIPMENT word; the rack of BUILD A PLAN says GEAR RACK', (t) async {
+    testWidgets('CHALK has a row of gear chips and no EQUIPMENT word', (t) async {
       final p = await phone(t, plan: threeDays());
       await p.open();
       await tapKey(t, 'today-open-chalk');
       expect(find.byKey(const ValueKey('chalk-chips-gear')), findsOneWidget);
-      expect(find.text('EQUIPMENT'), findsNothing);
-      await pumpGearRack(t, p.store);
-      expect(find.text('GEAR RACK'), findsOneWidget);
       expect(find.text('EQUIPMENT'), findsNothing);
     });
 

@@ -111,7 +111,6 @@ Future<Phone> phone(
   addTearDown(t.view.reset);
   SharedPreferences.setMockInitialValues({
     if (profile != null) 'profile_v1': jsonEncode(profile.toJson()),
-    if (profile != null) LogStore.planAskedKey: true,
     ...extra,
   });
   final p = Phone(t, await SharedPreferences.getInstance(), at ?? DateTime(2026, 11, 21, 10));
@@ -454,8 +453,3 @@ Future<void> openBackupButtons(WidgetTester t) => tapKey(t, 'menu-open');
 /// plan it is on the REORDER DAYS screen, which opens with the page (owner,
 /// 17 Dec 2026); with no days, its own card.
 Future<void> openNewDay(WidgetTester t) => tapKey(t, 'day-new');
-
-/// NEED A PLAN? on the first setup screen: taps YES or NO.
-Future<void> answerPlan(WidgetTester t, {bool yes = true}) async {
-  await tapKey(t, yes ? 'need-plan-yes' : 'need-plan-no');
-}

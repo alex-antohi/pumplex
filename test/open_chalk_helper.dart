@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_app/main.dart' show GymApp;
-import 'package:gym_app/pumplex.dart' show pumplexTheme;
 import 'package:gym_app/store.dart';
-import 'package:gym_app/views/chalk.dart' show GearRack;
 
 /// The store of the app under test.
 LogStore chalkStoreOf(WidgetTester t) => t.widget<GymApp>(find.byType(GymApp)).store;
@@ -41,14 +39,4 @@ Future<void> openChalkSheet(WidgetTester t, {bool carryWords = true}) async {
   await frames();
   await tapOpeningChalk(t, button, words: words);
   await frames();
-}
-
-/// Shows the gear rack on its own, with the padding of the BUILD A PLAN sheet
-/// that hosts it (buildPlanFromGear). CHALK has no rack (owner, 24 Dec 2026).
-Future<void> pumpGearRack(WidgetTester t, LogStore store) async {
-  await t.pumpWidget(MaterialApp(
-    theme: pumplexTheme(),
-    home: Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(14), child: GearRack(store: store))),
-  ));
-  await t.pump(const Duration(milliseconds: 100));
 }

@@ -15,11 +15,6 @@ import '../sound.dart';
 Future<void> showMenuSheet(BuildContext context, List<List<Widget>> groups) =>
     showBrutalSheet(context, (_) => MenuSheet(groups: groups));
 
-/// The first group (E): BUILD A PLAN FOR ME alone. [off] (after the first
-/// set) greys it and turns it off.
-List<Widget> planGroup({required bool off, required MenuAction build}) =>
-    [_ActionRow(key: const ValueKey('menu-build-plan'), id: 'menu-build-plan', label: 'summary.planBuildPlan', run: build, off: off)];
-
 /// Group 1: LANGUAGE and SOUND (D581). Both switch in place; the Menu stays open.
 List<Widget> settingsGroup() => const [_LanguageRow(), _SoundRow()];
 
@@ -88,7 +83,7 @@ class MenuRow extends StatelessWidget {
   const MenuRow({super.key, required this.label, required this.onTap, this.trailing, this.semantics, this.color, this.below});
 
   final String label;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
   final Widget? trailing;
 
   /// What a screen reader says (null: [label]).
@@ -99,21 +94,17 @@ class MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    // No tap: greyed and off, read as disabled.
-    final off = onTap == null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           button: true,
-          enabled: !off,
+          enabled: true,
           label: semantics ?? label,
           excludeSemantics: true,
           onTap: onTap,
-          child: Opacity(
-            opacity: off ? 0.4 : 1,
-            child: Pressable(
+          child: Pressable(
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
@@ -129,7 +120,6 @@ class MenuRow extends StatelessWidget {
                 ],
               ),
             ),
-          ),
           ),
         ),
         if (below != null) below!,
@@ -263,15 +253,12 @@ class _LinkRowState extends State<_LinkRow> {
 
 /// A row that runs a handler and keeps its last result line under it (D591).
 class _ActionRow extends StatefulWidget {
-  const _ActionRow({super.key, required this.id, required this.label, required this.run, this.danger = false, this.off = false});
+  const _ActionRow({super.key, required this.id, required this.label, required this.run, this.danger = false});
 
   final String id;
   final String label;
   final MenuAction run;
   final bool danger;
-
-  /// Greyed and off: no tap.
-  final bool off;
 
   @override
   State<_ActionRow> createState() => _ActionRowState();
@@ -307,7 +294,7 @@ class _ActionRowState extends State<_ActionRow> {
     return MenuRow(
       label: t(widget.label),
       color: widget.danger ? p.pink : null,
-      onTap: widget.off ? null : _tap,
+      onTap: _tap,
       below: line == null
           ? null
           : Padding(

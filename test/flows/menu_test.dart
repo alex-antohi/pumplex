@@ -84,8 +84,7 @@ void main() {
     await onHome(t);
     await openMenu(t);
     expect(menu, findsOneWidget);
-    expect(rowText(t, 'menu-build-plan'), 'BUILD A PLAN FOR ME');
-    expect(t.getRect(k('menu-build-plan')).top, lessThan(t.getRect(k('menu-language')).top), reason: 'its own group, first');
+    expect(k('menu-build-plan'), findsNothing, reason: 'the app builds no plan (owner, 26 Dec 2026)');
     expect(rowText(t, 'menu-language'), contains('LANGUAGE'));
     expect(rowText(t, 'menu-sound'), 'SOUND ON');
     expect(rowText(t, 'menu-contact'), 'CONTACT');

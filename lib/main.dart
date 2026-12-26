@@ -9,7 +9,6 @@ import 'game/area_art.dart';
 import 'game/content.dart';
 import 'game/exercises.dart';
 import 'game/model.dart';
-import 'game/plan.dart';
 import 'game/reward_ladder.dart';
 import 'game/rules.dart';
 import 'i18n.dart';
@@ -18,7 +17,6 @@ import 'store.dart';
 import 'views/area_life.dart';
 import 'views/area_scene.dart' show burstTextMs;
 import 'views/level_burst.dart';
-import 'views/day_sheet.dart';
 import 'views/level_menu.dart';
 import 'views/menu.dart';
 import 'views/profile.dart';
@@ -107,9 +105,6 @@ class GameShellState extends State<GameShell> {
   late Character _char;
   late String _classId, _areaId;
 
-  /// NEED A PLAN? in setup: null until the lifter taps YES or NO.
-  bool? _needPlan;
-
   late final AppLifecycleListener _life;
   bool _precached = false;
 
@@ -160,7 +155,6 @@ class GameShellState extends State<GameShell> {
     final p = _store.profile;
     _char = p?.character ?? const Character();
     _classId = classById(p?.classId).id;
-    _needPlan = null;
     _areaId = p == null ? startArea.id : areaById(p.areaId).id;
   }
 
@@ -250,21 +244,6 @@ class GameShellState extends State<GameShell> {
     return HandlerResult.done;
   }
 
-  /// BUILD A PLAN FOR ME (Menu, before the first set): the Menu closes first;
-  /// with a plan it asks REPLACE YOUR PLAN? and builds the new plan on REPLACE;
-  /// with no gear the GEAR rack opens first.
-  Future<HandlerResult> _buildPlanForMe(VoidCallback close) async {
-    close();
-    if (_store.started) return HandlerResult.cancelled;
-    if (_store.plan != null) {
-      final ok = await confirmRemove(context,
-          title: t('plan.replaceTitle'), yes: t('plan.replace'), keep: t('today.removeKeep'), keyPrefix: 'plan-replace');
-      if (!ok || !mounted) return HandlerResult.cancelled;
-    }
-    await buildPlanFromGear(context, _store);
-    return HandlerResult.done;
-  }
-
   /// The creator's head looks are open (the camera is on the head).
   bool _head = false;
 
@@ -327,18 +306,10 @@ class GameShellState extends State<GameShell> {
   /// Ends the LET'S GO!!! burst.
   VoidCallback? _welcomeOff;
 
-  /// LET'S GO!!! (D402): the profile is saved and the first plan is built from
-  /// the class gear, whole body and the mode's size and split. HOME opens on
-  /// plan day 1.
-  Future<void> _finishSetup() async {
-    // LET'S GO waits for YES or NO of NEED A PLAN?.
-    final needPlan = _needPlan;
-    if (needPlan == null) return;
+  /// LET'S GO!!! (D402): the profile is saved and HOME opens on the empty
+  /// first day. The app builds no plan (owner, 26 Dec 2026).
+  void _finishSetup() {
     _saveDraft();
-    if (needPlan && _store.plan == null) {
-      _store.setPlan(Plan(buildPlan(classId: _classId, difficulty: _store.difficulty, fits: _store.fitsMyGear)));
-    }
-    _store.setPlanAsked();
     _go(Scene.workout);
     _welcomeOff = celebratePr(
       context,
@@ -473,8 +444,6 @@ class GameShellState extends State<GameShell> {
             classId: _classId,
             onCharacter: (c) => setState(() => _char = c),
             onClass: _pickClass,
-            needPlan: _needPlan,
-            onNeedPlan: (yes) => setState(() => _needPlan = yes),
             onGo: _finishSetup,
             headOpen: _head,
             onHead: (open) => setState(() => _head = open),
@@ -586,7 +555,6 @@ class GameShellState extends State<GameShell> {
                 // (D541); not on the profile. The level title left the bar (D586).
                 onMenu: _scene == Scene.workout
                     ? () => showMenuSheet(context, [
-                          planGroup(off: _store.started, build: (_, close) => _buildPlanForMe(close)),
                           settingsGroup(),
                           backupGroup(
                             save: (say, _) => saveBackup(say: say),

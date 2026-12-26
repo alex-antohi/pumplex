@@ -49,7 +49,6 @@ class _Nav extends StatelessWidget {
 
   final String next;
 
-  /// Null: the button is grey and off.
   final VoidCallback? onNext;
 
   @override
@@ -65,47 +64,6 @@ class _Nav extends StatelessWidget {
           child: Text(next, maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: display(24, p.on)),
         ),
       ),
-    );
-  }
-}
-
-/// NEED A PLAN? with YES and NO on one row. [answer] null: neither is lit.
-class _NeedPlan extends StatelessWidget {
-  const _NeedPlan({required this.answer, required this.onAnswer});
-
-  final bool? answer;
-  final ValueChanged<bool> onAnswer;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    Widget button(bool yes) {
-      final lit = answer == yes;
-      return BrutalButton(
-          key: ValueKey(yes ? 'need-plan-yes' : 'need-plan-no'),
-          small: true,
-          color: lit ? p.lime : p.panel,
-          onTap: () => onAnswer(yes),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(t(yes ? 'plan.yes' : 'plan.no'), maxLines: 1, softWrap: false, style: display(18, lit ? p.on : p.ink)),
-          ),
-        );
-    }
-
-    // One row: the question, then YES and NO (the label shrinks before the buttons do).
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 2, 12, 2),
-      child: Row(children: [
-        Expanded(
-          flex: 5,
-          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Shout(t('setup.needPlan'), size: 14, color: p.accentText(p.pink))),
-        ),
-        const SizedBox(width: 8),
-        Expanded(flex: 3, child: button(true)),
-        const SizedBox(width: 8),
-        Expanded(flex: 3, child: button(false)),
-      ]),
     );
   }
 }
@@ -310,31 +268,26 @@ Rect? _spriteGlobal(BuildContext context, Rect stage, int height) {
 // ------------------------------------------------------------ first setup
 
 /// The first setup screen, top to bottom: the lifter (swipe it for the class),
-/// the class name and gear, the class dots, the sliders, NEED A PLAN? and the
+/// the class name and gear, the class dots, the sliders and the
 /// LET'S GO!!! bar. Heights in dp; the panel is measured
-/// (test/body_card_scale_test.dart) and grows with the text by [_setupPanelPerText].
+/// (test/body_card_scale_test.dart) and grows with the text by [_setupSlidersPerText].
 const setupTop = 2.0, setupTextHeight = 72.0, setupDotsHeight = 22.0, _setupBar = 68.0;
-const _setupPanel = 232.0, _setupPanelPerText = 66.0;
-
-/// The same without NEED A PLAN? (the profile's LIFTER tab): the sliders only.
 const _setupSliders = 196.0, _setupSlidersPerText = 48.0;
 
-/// The room the sliders and NEED A PLAN? take at [textScale].
-double setupPanelHeight(double textScale, {bool buttons = true}) => buttons
-    ? _setupPanel + _setupPanelPerText * (textScale - 1)
-    : _setupSliders + _setupSlidersPerText * (textScale - 1);
+/// The room the sliders take at [textScale].
+double setupPanelHeight(double textScale) => _setupSliders + _setupSlidersPerText * (textScale - 1);
 
 /// Where the shell draws the lifter on the first setup screen, in a view of
 /// [a] with [bottomInset] (the phone's navigation bar) at [textScale]: the
 /// biggest whole-number scale whose lifter leaves room for everything under
 /// it; the smallest is 2x (then the panel scrolls, and LET'S GO!!! stays).
 ///
-/// [buttons] false: the profile's LIFTER tab: no NEED A PLAN? and no LET'S
-/// GO!!! bar, so the lifter gets their room.
+/// [buttons] false: the profile's LIFTER tab: no LET'S GO!!! bar, so the
+/// lifter gets its room.
 Rect setupStage(Size a, {double bottomInset = 0, double textScale = 1, bool buttons = true}) {
   final under = setupTextHeight +
       setupDotsHeight +
-      setupPanelHeight(textScale, buttons: buttons) +
+      setupPanelHeight(textScale) +
       (buttons ? _setupBar : 8) +
       bottomInset;
   // The widest lifter must fit between the male / female column and EDIT FACE.
@@ -344,7 +297,7 @@ Rect setupStage(Size a, {double bottomInset = 0, double textScale = 1, bool butt
 
 /// The first setup, one full screen with no card (D400, ticket 06): the lifter
 /// on the dot background, a sideways swipe on it changes the class ([ClassSwipe]),
-/// male / female, EDIT FACE, HEIGHT, WEIGHT, MUSCLE, NEED A PLAN? and LET'S GO!!!.
+/// male / female, EDIT FACE, HEIGHT, WEIGHT, MUSCLE and LET'S GO!!!.
 /// A tap on the head, or EDIT FACE, opens the head editor, full screen too.
 class SetupView extends StatelessWidget {
   const SetupView({
@@ -354,8 +307,6 @@ class SetupView extends StatelessWidget {
     required this.classId,
     required this.onCharacter,
     required this.onClass,
-    this.needPlan,
-    this.onNeedPlan,
     this.onGo,
     required this.headOpen,
     required this.onHead,
@@ -369,12 +320,9 @@ class SetupView extends StatelessWidget {
   final ValueChanged<Character> onCharacter;
   final ValueChanged<String> onClass;
 
-  /// NEED A PLAN?: null until the lifter picks YES or NO. LET'S GO!!! is off until then.
-  final bool? needPlan;
-  final ValueChanged<bool>? onNeedPlan;
   final VoidCallback? onGo;
 
-  /// False in the profile's LIFTER tab: no NEED A PLAN? and no LET'S GO!!!.
+  /// False in the profile's LIFTER tab: no LET'S GO!!!.
   final bool buttons;
 
   /// A slider was let go (the profile saves then).
@@ -434,14 +382,12 @@ class SetupView extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: _bodySliders(character, onCharacter, onSlideEnd)),
                   ),
-                  if (buttons) _NeedPlan(answer: needPlan, onAnswer: onNeedPlan ?? (_) {}),
                 ],
               ),
             ),
           ),
         ),
-        // LET'S GO!!!: grey and off until NEED A PLAN? is answered.
-        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.go'), onNext: needPlan == null ? null : onGo)),
+        if (buttons) _FadeIn(on: fade, delay: 0.3, child: _Nav(next: t('nav.go'), onNext: onGo)),
       ],
     );
   }
