@@ -1,5 +1,9 @@
 # Wiki Log
 
+## [2026-12-26] ingest | No-plan clutter lessons
+- New: sources/no-plan-clutter-lessons.md
+- Updated: concepts/flow-tests.md, entities/rows-setup-sheets.md, index.md
+
 > Newest first.
 
 ## [2026-12-24] ingest | Launch cut lessons

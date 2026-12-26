@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import '../store.dart';
-import 'exercise_card.dart' show AddExerciseCard, EntryCard;
+import 'exercise_card.dart' show AddExerciseCard;
 import 'grow_in.dart';
 
 /// The pages the swipe goes through: all the day pages before the first set,
@@ -283,14 +283,13 @@ class DayPagerState extends State<DayPager> {
 }
 
 /// The end of the list (D451): + ADD
-/// EXERCISE, which opens CHALK, the way to the catalog ([onAdd]), or on the
-/// + NEW WORKOUT page its button ([onNew]), and
+/// EXERCISE, which opens CHALK, the way to the catalog ([onAdd]), and
 /// FINISH after the first set ([onFinish]; lime when every exercise has a
 /// set).
 class DayEndBlock extends StatelessWidget {
-  const DayEndBlock({super.key, this.onAdd, this.onNew, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
+  const DayEndBlock({super.key, this.onAdd, this.onFinish, this.showFinish = false, this.grow = false, this.finishKey, this.loud = false});
 
-  final VoidCallback? onAdd, onNew, onFinish;
+  final VoidCallback? onAdd, onFinish;
   final Key? finishKey;
   final bool loud;
 
@@ -331,10 +330,6 @@ class DayEndBlock extends StatelessWidget {
           // A card of the list (D504), at the cards' own place.
           if (add != null)
             KeyedSubtree(key: const ValueKey('today-open-chalk'), child: grow ? GrowIn(child: AddExerciseCard(onTap: add)) : AddExerciseCard(onTap: add)),
-          // The + NEW WORKOUT page with no days: a boxed card, like the day
-          // cards. With days that page is REORDER DAYS itself (owner, 17 Dec 2026).
-          if (onNew != null)
-            KeyedSubtree(key: const ValueKey('day-new'), child: EntryCard(label: '+ ${t('dialogue.new')}', onTap: onNew!)),
           if (showFinish || onFinish != null) ...[
             const SizedBox(height: 10),
             // With the room of its shadow: the list shows FINISH whole.

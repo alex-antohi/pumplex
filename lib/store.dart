@@ -15,7 +15,6 @@ import 'game/plan.dart';
 import 'game/reward_ladder.dart';
 import 'game/rules.dart';
 import 'i18n.dart' show I18n;
-import 'labels.dart' show planDayLabel, planKindLabel;
 import 'sound.dart';
 
 /// Everything the app remembers, on the phone only (shared_preferences).
@@ -561,7 +560,7 @@ class LogStore extends ChangeNotifier {
     _forged.removeWhere((f) => f.id == id);
     _saveForged();
     if (pickedCard == id) _prefs.remove(pickedCardKey);
-    // LAST TIME and the plan day are read again. The empty card keeps its picks:
+    // The plan day is read again. The empty card keeps its picks:
     // they are not saved anywhere else (D455).
     if (cardKey != freeKey) _dropDraft();
     notifyListeners();
@@ -631,47 +630,36 @@ class LogStore extends ChangeNotifier {
 
   // ------------------------------------------------- the open card (D422)
 
-  /// The day pages that are no plan day: LAST TIME, the empty card (no plan,
-  /// no history) and + NEW WORKOUT.
-  static const lastKey = 'last', freeKey = 'free', newKey = 'new';
+  /// The pages that are no plan day: the empty first day (no plan; its first
+  /// exercise makes DAY 1) and the + page (REORDER DAYS).
+  static const freeKey = 'free', newKey = 'new';
 
   /// The card shown: the open session, else the draft (made on first use).
   Session get _shown => _card ??= _draftFor(_rowKey);
 
-  /// The page of the card shown: a plan day id, [lastKey], [freeKey] or
-  /// [newKey].
+  /// The page of the card shown: a plan day id, [freeKey] or [newKey].
   String get cardKey {
     if (_rowKey == newKey && !started) return newKey;
-    final from = _shown.from;
-    return from?.planDayId ?? (from?.kind == 'last' ? lastKey : freeKey);
+    return _shown.from?.planDayId ?? freeKey;
   }
 
   /// The day pages before the first set, left to right (D448, D485): the plan
-  /// days in plan order, or LAST TIME with no plan (D450), then + NEW WORKOUT.
-  /// With no plan and no history only the empty card. The Home opens on
-  /// today's page ([nextPlanDay]).
-  List<String> get dayPages => _plan != null
-      ? [for (final d in _plan!.days) d.id, newKey]
-      : lastDayQuest != null
-          ? const [lastKey, newKey]
-          : const [freeKey];
+  /// days in plan order, then the + page. With no plan only the empty first
+  /// day. The Home opens on today's page ([nextPlanDay]).
+  List<String> get dayPages => _plan != null ? [for (final d in _plan!.days) d.id, newKey] : const [freeKey];
 
-  /// The page HOME opens on: today's plan day, else LAST TIME (no plan),
-  /// else the empty card.
-  String get _openingKey => nextPlanDay?.id ?? (_plan == null && lastDayQuest != null ? lastKey : freeKey);
+  /// The page HOME opens on: today's plan day, else the empty first day.
+  String get _openingKey => nextPlanDay?.id ?? freeKey;
 
   /// A draft of page [key] (null: the opening one). A page that is gone
   /// gives the opening one.
   Session _draftFor(String? key) {
     final k = key ?? _openingKey;
     final day = _plan?.dayById(k);
-    final last = k == lastKey && _plan == null ? lastDayQuest : null; // D450
-    if (day == null && last == null && k != freeKey && k != newKey) return _draftFor(null);
+    if (day == null && k != freeKey && k != newKey) return _draftFor(null);
     final (from, moves) = day != null
         ? (SessionFrom.plan(day.id), questTemplate(day))
-        : last != null
-            ? (SessionFrom.last(last.id), [for (final m in last.moves) m.id])
-            : (const SessionFrom.picked(), const <String>[]);
+        : (const SessionFrom.picked(), const <String>[]);
     return Session(id: '', date: _today, from: from, moves: moves);
   }
 
@@ -680,9 +668,9 @@ class LogStore extends ChangeNotifier {
   /// own cards. A page that is gone has none.
   List<TodayEntry> cardsOf(String key) {
     if (key == cardKey) return _entriesOf(todayIds);
-    if (key != lastKey && _plan?.dayById(key) == null) return const [];
+    if (_plan?.dayById(key) == null) return const [];
     final draft = _draftFor(key);
-    return _entriesOf(draft.from?.planDayId == key || draft.from?.kind == 'last' ? draft.moves : const []);
+    return _entriesOf(draft.from?.planDayId == key ? draft.moves : const []);
   }
 
   /// + NEW WORKOUT with its first pick (D483): a new plan day at the end (a
@@ -737,7 +725,8 @@ class LogStore extends ChangeNotifier {
   void removePlanDay(String id) {
     final p = _plan;
     if (p == null) return;
-    if (cardKey == id) _rowKey = null;
+    // With no day left there is no + page either: the empty first day opens.
+    if (cardKey == id || p.days.every((d) => d.id == id)) _rowKey = null;
     setPlan(Plan([for (final d in p.days) if (d.id != id) d]));
   }
 
@@ -809,8 +798,8 @@ class LogStore extends ChangeNotifier {
     );
   }
 
-  /// The plan day the card was built from; null: a one-off or LAST TIME
-  /// card, or the day is gone.
+  /// The plan day the card was built from; null: the empty first
+  /// day, or the day is gone.
   PlanDay? get _cardDay => switch (_shown.from?.planDayId) { final id? => _plan?.dayById(id), _ => null };
 
   /// The cards an edit changes: the exercises of the card's plan day (D387),
@@ -1229,19 +1218,8 @@ class LogStore extends ChangeNotifier {
   /// null: never done.
   String? lastDateOfDay(String id) => history.where((s) => s.from?.planDayId == id).firstOrNull?.date;
 
-  /// LAST TIME AGAIN: the newest finished session with moves, its label
-  /// (its plan day's name or kind text when it had one, else the kind text
-  /// of [dayKindOf]) and kind.
-  ({String id, String date, String label, String kind, List<CatalogExercise> moves})? get lastDayQuest {
-    final s = history.where((s) => sessionMoves(s).isNotEmpty).firstOrNull;
-    if (s == null) return null;
-    final moves = sessionMoves(s);
-    final q = s.from?.planDayId == null ? null : _plan?.dayById(s.from!.planDayId!);
-    final kind = q?.kind ?? dayKindOf(moves);
-    return (id: s.id, date: s.date, label: q != null ? planDayLabel(q, _plan) : planKindLabel(kind), kind: kind, moves: moves);
-  }
-
-  /// SAVE AS PLAN DAY: a new plan day of [kind] with the workout's cards (a
+  /// The first exercise of the empty first day makes DAY 1: a new plan day of
+  /// [kind] with the workout's cards (a
   /// plan is made when there is none). An open workout is now started from
   /// it, else the new day's card opens. Null when the card is
   /// empty.

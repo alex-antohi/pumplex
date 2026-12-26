@@ -227,38 +227,6 @@ void main() {
       expect(p.store.plan, isNull);
     });
 
-    testWidgets('LAST TIME: a move makes DAY 1 with the new order (D470)', (t) async {
-      final p = await open(t, noPlan: true);
-      p.store.addToToday(squat);
-      p.store.addToToday(bench);
-      p.store.addSet(squat);
-      p.store.addSet(bench);
-      p.store.finishWorkout();
-      await p.show();
-      expect(dayTitle(t), 'LAST TIME');
-      expect(p.store.plan, isNull);
-      await liftOver(t, squat, bench);
-      expect(p.store.plan, isNotNull);
-      expect(p.store.plan!.days.first.exercises, [bench, squat]);
-      expect(p.store.todayIds, [bench, squat]);
-    });
-
-    testWidgets('LAST TIME: the only card has no trash (D486)', (t) async {
-      final p = await open(t, noPlan: true);
-      p.store.addToToday(squat);
-      p.store.addSet(squat);
-      p.store.finishWorkout();
-      await p.show();
-      expect(dayTitle(t), 'LAST TIME');
-      final thumb = await longPress(t, titleOf(squat));
-      expect(k('lift-float'), findsOneWidget);
-      expect(k('lift-trash'), findsNothing);
-      await dragTo(t, thumb, t.getCenter(k('lift-trash-place')));
-      await release(t, thumb);
-      expect(k('today-remove-confirm'), findsNothing);
-      expect(p.store.todayIds, [squat]);
-    });
-
     testWidgets('a long press on a set row lifts nothing (story 26)', (t) async {
       await open(t);
       final thumb = await t.startGesture(t.getCenter(inSection(squat, 'set-row-0')));
@@ -280,16 +248,5 @@ void main() {
       expect(p.store.todayIds, [squat]);
     });
 
-    testWidgets('screen readers: a Move on LAST TIME makes DAY 1 (D470)', (t) async {
-      final p = await open(t, noPlan: true);
-      p.store.addToToday(squat);
-      p.store.addToToday(bench);
-      p.store.addSet(squat);
-      p.store.addSet(bench);
-      p.store.finishWorkout();
-      await p.show();
-      expect(await titleAction(t, squat, 'Move down'), isTrue);
-      expect(p.store.plan!.days.first.exercises, [bench, squat]);
-    });
   });
 }

@@ -1,4 +1,4 @@
-// OPPO round 3 (docs/tickets/home-list/BUGS-phone.md): a pick on LAST TIME
+// OPPO round 3 (docs/tickets/home-list/BUGS-phone.md): the first pick
 // stays after a swipe (D470), and "60 kg × 8" stays on one line.
 
 import 'dart:io';
@@ -41,32 +41,31 @@ void main() {
   flowSetUp();
   setUpAll(_loadFonts);
 
-  testWidgets('with no plan, a pick on LAST TIME makes DAY 1 and stays after a swipe', (t) async {
+  testWidgets('with no plan, the first pick makes DAY 1 and stays after a swipe', (t) async {
     final p = await phone(t);
     pastWorkout(p, {bench: 1});
     await p.open();
-    expect(dayTitle(t), 'LAST TIME');
+    expect(dayTitle(t), 'DAY 1');
     final id = await _pick(t);
     final day = p.store.plan!.days.single;
-    expect(day.exercises, [bench, id]);
-    expect(dayTitle(t), dayName(p, day.id));
-    expect(openExercise(t), bench, reason: 'before the first set the first card keeps the open set (D500)');
+    expect(day.exercises, [id]);
+    expect(dayTitle(t), 'DAY 1', reason: 'the name does not change');
+    expect(openExercise(t), id);
     await _swipe(t);
     expect(dayTitle(t), 'REORDER DAYS');
     await _swipe(t, back: true);
-    expect(p.store.todayIds, [bench, id]);
-    expect(section(id), findsOneWidget);
+    expect(p.store.todayIds, [id]);
     expect(p.savedWorkoutOpen, isFalse);
   });
 
-  testWidgets('CHALK closed with no pick on LAST TIME makes no plan', (t) async {
+  testWidgets('CHALK closed with no pick makes no plan', (t) async {
     final p = await phone(t);
     pastWorkout(p, {bench: 1});
     await p.open();
     await tapKey(t, 'today-open-chalk');
     await phoneBack(t);
     expect(p.store.plan, isNull);
-    expect(dayTitle(t), 'LAST TIME');
+    expect(dayTitle(t), 'DAY 1');
   });
 
   testWidgets('Romanian: "60 kg × 8" stays on one line', (t) async {
@@ -92,40 +91,15 @@ void main() {
     expect(lines, hasLength(1), reason: shown);
   });
 
-  // D470: every change of the LAST TIME cards makes DAY 1, not only a pick.
-  // A move is the lift of a card: ticket 07.
-  Future<void> remove(WidgetTester t, String id) async {
-    expect(await titleAction(t, id, 'REMOVE'), isTrue);
-  }
-
-  final edits = <String, (Future<void> Function(WidgetTester), List<String>)>{
-    'REMOVE': ((t) => remove(t, squat), [curl]),
-  };
-  for (final e in edits.entries) {
-    testWidgets('with no plan, ${e.key} on LAST TIME makes DAY 1 and stays after a swipe', (t) async {
-      final p = await phone(t);
-      pastWorkout(p, {squat: 1, curl: 1});
-      await p.open();
-      final (edit, after) = e.value;
-      await edit(t);
-      expect(p.store.plan!.days.single.exercises, after);
-      expect(dayTitle(t), dayName(p, p.store.plan!.days.single.id));
-      await _swipe(t);
-      expect(dayTitle(t), 'REORDER DAYS');
-      await _swipe(t, back: true);
-      expect(p.store.todayIds, after);
-      expect(p.savedWorkoutOpen, isFalse);
-    });
-  }
-
-  testWidgets('with no plan, REMOVE of both exercises leaves no empty day (D470, D483)', (t) async {
+  testWidgets('REMOVE of the only exercise of the only day: the empty DAY 1 again (D483)', (t) async {
     final p = await phone(t);
-    pastWorkout(p, {squat: 1, curl: 1});
     await p.open();
-    await remove(t, squat); // DAY 1 with the curl
-    await remove(t, curl); // the only one: the question says the day goes (D479)
+    final id = await _pick(t);
+    expect(await titleAction(t, id, 'REMOVE'), isTrue);
     await tapKey(t, 'today-remove-confirm');
-    expect(p.store.plan?.days ?? const [], isEmpty);
+    expect(p.store.plan, isNull);
+    expect(dayTitle(t), 'DAY 1');
+    expect(k('today-empty-card'), findsOneWidget);
     expect(p.savedWorkoutOpen, isFalse);
   });
 }

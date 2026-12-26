@@ -365,12 +365,7 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-new-workout');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: LAST TIME with a past day, else the empty card with BUILD A PLAN.
-  final noPlan = await _questStore();
-  await _pumpApp(t, noPlan);
-  await _intro(t);
-  await shot(t, 'quest-lasttime');
-  await t.pumpWidget(const SizedBox());
+  // No plan: the empty first day.
   final empty = await _questStore(seedPast: false);
   await _pumpApp(t, empty);
   await _intro(t);
@@ -404,7 +399,7 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-done-tag');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: SAVE AS A PLAN DAY.
+  // No plan: a workout and its result.
   final n = await _questStore();
   addCard(n, _squat);
   n.addToToday(_squat);

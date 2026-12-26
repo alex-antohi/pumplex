@@ -98,17 +98,6 @@ void main() {
       expectOpenRowInView(t);
     });
 
-    // Round 5: a removal on LAST TIME makes DAY 1 (D470), and a new day starts
-    // at the top.
-    testWidgets('REMOVE on LAST TIME, which makes DAY 1', (t) async {
-      final p = await phone(t);
-      t.view.padding = const FakeViewPadding(top: 108, bottom: 144);
-      pastWorkout(p, {squat: 3, bench: 3, row: 3});
-      await p.open();
-      await titleAction(t, squat, 'REMOVE');
-      expect(p.store.plan!.days.single.exercises, [bench, row]);
-      expectOpenRowInView(t);
-    });
   });
 
   group('the accents stay inside the dialog buttons, ro 1.6', () {

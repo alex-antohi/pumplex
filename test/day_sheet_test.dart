@@ -86,7 +86,6 @@ void main() {
       expect(k('day-sheet'), findsNothing);
       expect(k('day-order'), findsNothing);
       expect(kPrefix('order-row-'), findsNothing);
-      expect(k('day-save'), findsNothing, reason: 'a plan day has no SAVE AS PLAN DAY');
       expect(k('day-earlier'), findsNothing);
       expect(k('day-later'), findsNothing);
       expect(k('day-remove'), findsNothing);
@@ -130,27 +129,13 @@ void main() {
       expect(k('day-sheet'), findsNothing);
     });
 
-    testWidgets('a LAST TIME card: the sign opens the sheet; SAVE AS PLAN DAY opens the new day', (t) async {
-      final p = await phone(t); // no plan: it opens on LAST TIME (D450)
-      pastWorkout(p, {curl: 1});
-      await p.open();
-      await openDay(t);
-      expect(k('day-remove'), findsNothing);
-      expect(k('day-order'), findsNothing);
-      await tapKey(t, 'day-save');
-      expect(k('day-sheet'), findsNothing);
-      expect(p.store.plan!.days.single.exercises, [curl]);
-      expect(p.store.cardKey, p.store.plan!.days.single.id);
-      expect(p.savedWorkoutOpen, isFalse);
-    });
-
     testWidgets('a one-off card with no exercise: the day name takes no tap', (t) async {
       final p = await phone(t, plan: twoDays());
       p.store.openCard(LogStore.freeKey);
       await p.show();
       expect(t.widget<Semantics>(k('day-edit')).properties.onTap, isNull);
       await openDay(t);
-      expect(k('day-sheet'), findsNothing);
+      expect(k('arcade-keyboard'), findsNothing);
     });
 
   });
@@ -285,14 +270,11 @@ void main() {
       expect((Offset.zero & const Size(360, 780)).contains(t.getRect(k('arcade-keyboard')).center), isTrue);
     });
 
-    testWidgets('SAVE AS PLAN DAY, the list end with no plan and the gear rack fit', (t) async {
+    testWidgets('the list end with no plan and the gear rack fit', (t) async {
       bigRomanian(t);
       final p = await phone(t, extra: noGear);
       pastWorkout(p, {curl: 1});
       await p.open();
-      await openDay(t);
-      expect(t.takeException(), isNull);
-      await phoneBack(t);
       await buildFromMenu(t);
       expect(t.takeException(), isNull);
       await t.ensureVisible(k('gear-build'));

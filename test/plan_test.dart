@@ -572,24 +572,6 @@ void main() {
     expect(s.questToday, isNull);
   });
 
-  test('lastDayQuest: the plan day label when it had a quest, else the kind of its moves', () async {
-    final (s, _) = await store();
-    expect(s.lastDayQuest, isNull);
-    s.setPlan(Plan([PlanDay(id: 'd1', kind: 'legs', name: 'HEAVY LEGS', exercises: buildDay('legs', difficulty: s.difficulty, fits: s.fitsMyGear))]));
-    s.openCard('d1');
-    logSet(s, s.todayIds.first);
-    nextDay();
-    var last = s.lastDayQuest!;
-    expect((last.date, last.label, last.kind), ('2026-11-21', 'HEAVY LEGS', 'legs'));
-    expect(last.moves.length, 1);
-    for (final id in buildDay('push', difficulty: 0, fits: s.fitsMyGear)) {
-      logSet(s, id);
-    }
-    nextDay();
-    last = s.lastDayQuest!;
-    expect((last.date, last.label, last.kind), ('2026-11-22', 'PUSH DAY', 'push'));
-  });
-
   test('backup: the plan goes in and comes back; a file with no plan has none; the question stays on the phone', () async {
     final (s, prefs) = await store();
     s.setPlan(Plan(starterCycle('paladin', 4)));

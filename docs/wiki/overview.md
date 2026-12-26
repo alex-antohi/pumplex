@@ -3,7 +3,7 @@ title: Overview
 aliases: [Overview]
 type: overview
 created: 2026-12-13
-updated: 2026-12-24
+updated: 2026-12-26
 tags: [overview]
 ---
 
@@ -16,8 +16,8 @@ The tests are the rules; there is no decision log any more. See [[conventions]].
 
 | Item | Count |
 |------|------|
-| Raw sources | 26 |
-| Source pages | 26 |
+| Raw sources | 27 |
+| Source pages | 27 |
 | Entity pages | 9 |
 | Concept pages | 13 |
 | Analysis pages | 0 |

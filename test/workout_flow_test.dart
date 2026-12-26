@@ -65,8 +65,8 @@ void main() {
     final xp = store.totalXp;
     expect(store.finishWorkout(), isTrue);
     expect(store.started, isFalse);
-    expect(store.cardKey, LogStore.lastKey); // the draft of LAST TIME (no plan)
-    expect(store.todayIds, [ids[0], ids[1]]);
+    expect(store.cardKey, LogStore.freeKey); // no plan: the empty first day
+    expect(store.todayIds, isEmpty);
     expect(prefs.containsKey(LogStore.openSessionKey), isFalse);
     expect(store.history.single.totalSets, 3);
     expect(store.history.single.endedAt, isNotNull);

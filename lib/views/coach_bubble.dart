@@ -88,9 +88,8 @@ String resultDayLabel(LogStore store, Session s) {
 }
 
 /// The result lines of the saved workout [s] (D378).
-/// "Last time" is the workout before of the same plan day, or the one LAST
-/// TIME repeated; a one-off workout has none. [from]: what the workout was
-/// started from, before SAVE AS A PLAN DAY made it a new day's.
+/// "Last time" is the workout before of the same plan day (in workouts of
+/// older versions also the one they repeated); a one-off workout has none.
 List<BuddyLine> resultLinesFor(LogStore store, Session s) {
   final before = [for (final x in store.history) if (x.id != s.id) x];
   final start = s.from;

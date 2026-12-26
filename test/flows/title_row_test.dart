@@ -298,17 +298,16 @@ void main() {
       expect(dayTitle(t), dayName(p, 'd3'));
     });
 
-    testWidgets('no plan and a past workout: LAST TIME and +', (t) async {
+    testWidgets('no plan and a past workout: no squares', (t) async {
       await open(t, noPlan: true, past: true);
-      expect(squares(t), ['last', 'new']);
-      expect(filled(t), 'last');
-      expect(outlined(t), isEmpty);
+      expect(squares(t), isEmpty);
+      expect(dayTitle(t), 'DAY 1');
     });
 
     testWidgets('no plan and no history: no squares', (t) async {
       await open(t, noPlan: true);
       expect(squares(t), isEmpty);
-      expect(dayTitle(t), 'NO PLAN');
+      expect(dayTitle(t), 'DAY 1');
     });
   });
 

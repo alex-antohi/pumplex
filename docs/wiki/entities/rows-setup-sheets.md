@@ -3,9 +3,9 @@ title: Rows, setup, sheets effort
 aliases: [Set rows and one-screen setup]
 type: entity
 created: 2026-12-20
-updated: 2026-12-23
+updated: 2026-12-26
 tags: [rows-setup-sheets, map]
-sources: [rows-setup-sheets-lessons]
+sources: [rows-setup-sheets-lessons, no-plan-clutter-lessons]
 ---
 
 # Rows, setup, sheets effort
@@ -67,6 +67,7 @@ and test/flows/sheet_arrow_test.dart.
 
 ## Related
 
+- [[no-plan-clutter-lessons]] — 26 Dec 2026: LAST TIME, NO PLAN and SAVE AS PLAN DAY removed
 - [[rows-setup-sheets-lessons]] — source
 - [[set-feedback]] — the new set rows
 - [[exercise-variations]] — chips gone

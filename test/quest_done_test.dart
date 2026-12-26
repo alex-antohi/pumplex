@@ -319,14 +319,15 @@ void main() {
     expect(find.byKey(const ValueKey('dialogue-done')), findsNothing);
   });
 
-  testWidgets('result lines of a LAST TIME workout compare with last time', (t) async {
+  testWidgets('result lines compare with the last workout of the same day', (t) async {
     phone(t);
     final (s, _) = await fresh();
     final id = exerciseCatalog.byId.keys.first;
-    startWorkout(s, [id]);
+    s.setPlan(Plan([PlanDay(id: 'd1', exercises: [id])]));
+    s.openCard('d1');
     s.addSet(id);
     s.finishWorkout();
-    s.openCard(LogStore.lastKey);
+    s.openCard('d1');
     s.addSet(id);
     s.addSet(id);
     await t.pumpWidget(GymApp(store: s));

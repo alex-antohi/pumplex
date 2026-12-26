@@ -107,20 +107,6 @@ void main() {
       expect(p.store.plan!.dayById('d3'), isNull);
     });
 
-    testWidgets('the only card of LAST TIME has no REMOVE (D486)', (t) async {
-      final p = await phone(t);
-      pastWorkout(p, {bench: 1});
-      await p.open();
-      expect(await titleAction(t, bench, 'REMOVE'), isFalse);
-    });
-
-    testWidgets('a removal on LAST TIME makes DAY 1 of what stays (D470)', (t) async {
-      final p = await phone(t);
-      pastWorkout(p, {bench: 1, curl: 1});
-      await p.open();
-      await titleAction(t, bench, 'REMOVE');
-      expect(exercisesOf(p, p.store.plan!.days.single.id), [curl]);
-    });
   });
 
   group('variants as separate cards (D490, D492)', () {
@@ -251,12 +237,11 @@ void main() {
       expect(exercisesOf(p, p.store.cardKey), picked);
     });
 
-    testWidgets('with no plan, + NEW WORKOUT closed with no pick makes no plan', (t) async {
+    testWidgets('with no plan, CHALK closed with no pick makes no plan', (t) async {
       final p = await phone(t);
       pastWorkout(p, {bench: 1});
       await p.open();
-      await tapKey(t, 'day-sq-new');
-      await openNewDay(t);
+      await tapKey(t, 'today-open-chalk');
       await tapKey(t, 'chalk-back-today');
       expect(p.store.plan, isNull);
     });

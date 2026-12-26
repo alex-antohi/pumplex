@@ -142,9 +142,9 @@ void main() {
     expect(await _fact(t), 'Today: DAY 2. $n2 exercises.');
   });
 
-  testWidgets('no plan: LAST TIME says its exercises and when; no "Today is"', (t) async {
+  testWidgets('no plan: the Buddy says that DAY 1 has no exercises yet', (t) async {
     await open(t, plan: false, past: true);
-    expect(await _fact(t), matches(RegExp(r'^[A-Z ]+: 1 exercise\. Last [A-Z ]+: 2 days ago\.$')));
+    expect(await _fact(t), 'DAY 1: no exercises yet. Add one.');
   });
 
   testWidgets('the history of the open day is the last fact; the next tap goes back to the first', (t) async {
@@ -188,9 +188,9 @@ void main() {
     expect(_k('day-reorder-list'), findsOneWidget); // still on the + page, REORDER DAYS
   });
 
-  testWidgets('no plan: the no-plan line; no open set until a move is picked; BUILD A PLAN builds (D389)', (t) async {
+  testWidgets('no plan: the empty-day line; no open set until a move is picked; BUILD A PLAN builds (D389)', (t) async {
     final store = await open(t, plan: false);
-    expect(_line(t), 'No plan yet. Build one, or add an exercise.');
+    expect(_line(t), 'DAY 1: no exercises yet. Add one.');
     expect(_k('open-set'), findsNothing, reason: 'no move: no open set to swipe');
     await _frames(t);
     expect(store.started, isFalse);

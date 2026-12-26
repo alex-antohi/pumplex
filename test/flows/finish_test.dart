@@ -260,7 +260,7 @@ void main() {
       p.now = DateTime(2026, 11, 22, 10);
       await p.open();
       expect(p.store.history.single.totalSets, 1);
-      expect(dayTitle(t), 'LAST TIME');
+      expect(dayTitle(t), 'DAY 1');
       expect(bubble(t), contains('1 set'));
     });
   });

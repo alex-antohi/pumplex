@@ -3,9 +3,9 @@ title: Flow tests
 aliases: [Spec tests]
 type: concept
 created: 2026-12-13
-updated: 2026-12-24
+updated: 2026-12-26
 tags: [testing, flutter]
-sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons, launch-cut-lessons]
+sources: [simplify-lessons, home-list-lessons, rows-setup-sheets-lessons, launch-cut-lessons, no-plan-clutter-lessons]
 ---
 
 # Flow tests
@@ -32,6 +32,7 @@ does not match the decisions.
 
 ## Related
 
+- [[no-plan-clutter-lessons]] — a one-off card is empty after FINISH
 - [[phone-check]]
 - [[simplify-lessons]]
 - [[home-list-lessons]]
