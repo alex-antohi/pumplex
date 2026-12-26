@@ -53,12 +53,15 @@ Future<TestGesture> grab(WidgetTester t, Finder f) async {
   return thumb;
 }
 
+/// The height of the title of the card at [place] (from 1).
+double titleOf(WidgetTester t, int place) => t.getTopLeft(k('day-row-${rowIds(t)[place - 1]}')).dy + 32;
+
 Future<void> holdRowTo(WidgetTester t, String id, int place) async {
   // The thumb scrolls the day into view first, as on the phone.
   await t.ensureVisible(k('day-row-$id'));
   await frames(t);
   final from = t.getCenter(k('day-row-$id'));
-  final to = Offset(from.dx, t.getCenter(k('day-place-$place')).dy + 8);
+  final to = Offset(from.dx, titleOf(t, place));
   final thumb = await grab(t, k('day-row-$id'));
   await dragTo(t, thumb, to, from: from);
   await release(t, thumb);
@@ -80,6 +83,21 @@ void main() {
       expect(k('day-row-d1'), findsOneWidget);
       expect(k('day-new'), findsOneWidget, reason: 'NEW DAY is on the REORDER DAYS screen');
       expect(k('day-reorder-done'), findsNothing, reason: 'no DONE: it is a page');
+    });
+
+    testWidgets('no place numbers: each day card is as wide as an exercise card', (t) async {
+      final p = await open(t);
+      final exercise = t.getRect(k('exercise-card').first);
+      await openReorder(t, p);
+      expect(kPrefix('day-place-'), findsNothing);
+      for (final id in ['d1', 'd2', 'd3']) {
+        final day = t.getRect(k('day-row-$id'));
+        expect(day.left, exercise.left);
+        expect(day.right, exercise.right);
+      }
+      final add = t.getRect(k('day-new'));
+      expect(add.left, exercise.left);
+      expect(add.right, exercise.right);
     });
 
     testWidgets('a square of a day leaves it: that day opens and the screen goes', (t) async {
@@ -192,11 +210,11 @@ void main() {
       final p = await open(t);
       await openReorder(t, p);
       final from = t.getCenter(k('day-row-d1'));
+      final to = Offset(from.dx, titleOf(t, 2));
       final thumb = await longPress(t, k('day-row-d1'));
       expect(k('lift-float'), findsOneWidget, reason: 'the hold lifts it (owner, 17 Dec 2026)');
       final tilt = t.widget<Transform>(k('lift-float')).transform;
       expect(tilt.storage[1].abs(), greaterThan(0), reason: 'the row tilts');
-      final to = Offset(from.dx, t.getCenter(k('day-place-2')).dy + 8);
       await dragTo(t, thumb, to, from: from);
       await release(t, thumb);
       expect(ids(p), ['d2', 'd1', 'd3']);

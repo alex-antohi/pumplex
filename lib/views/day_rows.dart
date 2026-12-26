@@ -224,9 +224,9 @@ class DayRows extends StatelessWidget {
 
 /// REORDER DAYS: the + page of a plan is its days, as exercise cards, with
 /// no button to open it (owner, 17 Dec 2026). Like the exercise cards, a hold
-/// on a day lifts it, and the pages still swipe. The place number of each day
-/// is in its slot, at the title; today's day has the lime TODAY box around
-/// its card. + NEW DAY ends the list. [live] false: a copy to peek at while
+/// on a day lifts it, and the pages still swipe. The cards are as wide as the
+/// exercise cards, with no place numbers (owner, 26 Dec 2026); today's day has
+/// the lime TODAY box around its card. + NEW DAY ends the list. [live] false: a copy to peek at while
 /// the pages slide (no slot, no hold, no tap).
 class ReorderDays extends StatelessWidget {
   const ReorderDays({super.key, required this.store, this.live = true, this.onNew, this.onMove, this.onRemove});
@@ -241,10 +241,9 @@ class ReorderDays extends StatelessWidget {
   final void Function(String id, int by)? onMove;
   final void Function(String id)? onRemove;
 
-  Widget _card(BuildContext context, List<PlanDay> days, int i) {
+  Widget _card(List<PlanDay> days, int i) {
     final d = days[i];
     final name = dayPageName(store, d.id).toUpperCase(), moves = dayMoves(store, d.id);
-    final p = Pal.of(context);
     final today = d.id == store.nextPlanDay?.id;
     final card = Stack(
       clipBehavior: Clip.none,
@@ -253,41 +252,23 @@ class ReorderDays extends StatelessWidget {
         if (today) Positioned(left: 4, right: 8, top: -4, bottom: 8, child: IgnorePointer(child: _TodayBox(live: live))),
       ],
     );
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          key: live ? ValueKey('day-place-${i + 1}') : null,
-          width: dayPlaceWidth,
-          height: ExerciseCard.titleHeight + 3,
-          child: ExcludeSemantics(
-            child: Center(
-              child: Text('${i + 1}',
-                  key: live ? ValueKey('day-place-number-${i + 1}') : null,
-                  textAlign: TextAlign.center,
-                  textScaler: TextScaler.noScaling,
-                  style: display(16, p.ink.withValues(alpha: 0.75))),
-            ),
-          ),
-        ),
-        Expanded(
-          child: !live
-              ? card
-              : Semantics(
-                  container: true,
-                  label: ['${i + 1}', name, ...moves].join(', '),
-                  excludeSemantics: true,
-                  customSemanticsActions: {
-                    if (i > 0 && onMove != null) CustomSemanticsAction(label: t('day.moveEarlier')): () => onMove!(d.id, -1),
-                    if (i < days.length - 1 && onMove != null) CustomSemanticsAction(label: t('day.moveLater')): () => onMove!(d.id, 1),
-                    if (onRemove != null) CustomSemanticsAction(label: t('today.removeYes')): () => onRemove!(d.id),
-                  },
-                  child: LiftHandle(kind: LiftKind.days, index: i, child: card),
-                ),
-        ),
-      ],
+    if (!live) return card;
+    return LiftSlot(
+      key: ValueKey('day-slot-${d.id}'),
+      kind: LiftKind.days,
+      index: i,
+      child: Semantics(
+        container: true,
+        label: ['${i + 1}', name, ...moves].join(', '),
+        excludeSemantics: true,
+        customSemanticsActions: {
+          if (i > 0 && onMove != null) CustomSemanticsAction(label: t('day.moveEarlier')): () => onMove!(d.id, -1),
+          if (i < days.length - 1 && onMove != null) CustomSemanticsAction(label: t('day.moveLater')): () => onMove!(d.id, 1),
+          if (onRemove != null) CustomSemanticsAction(label: t('today.removeYes')): () => onRemove!(d.id),
+        },
+        child: LiftHandle(kind: LiftKind.days, index: i, child: card),
+      ),
     );
-    return live ? LiftSlot(key: ValueKey('day-slot-${d.id}'), kind: LiftKind.days, index: i, child: row) : row;
   }
 
   @override
@@ -296,13 +277,13 @@ class ReorderDays extends StatelessWidget {
     final add = onNew;
     return Padding(
       key: live ? const ValueKey('day-reorder-list') : null,
-      padding: const EdgeInsets.fromLTRB(6, 4, 2, 8),
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < days.length; i++) _card(context, days, i),
+          for (var i = 0; i < days.length; i++) _card(days, i),
           Padding(
-            padding: const EdgeInsets.only(left: dayPlaceWidth + 8, right: 12, bottom: 12),
+            padding: ExerciseCard.spacing,
             child: _NewDay(onTap: add ?? () {}, live: live),
           ),
         ],
